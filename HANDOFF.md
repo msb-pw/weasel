@@ -4,20 +4,36 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The guide: outline and site set up, Chapter 1 drafted (2026-12-12)
+## The guide: Chapters 1–2 drafted, live embeds and SVG figures working (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
 the engine and how it works that introduces concepts one at a time. can we sketch out what an outline for that would
 look like in a markdown file" / later: "can we copy the basic setup of ~/src/pw/schema-engine's doc site for this?
 keep it independent of all of the current site stuff, in a new docs/guide folder" / "for now, keep the guide build
-separate from the normal ci pipeline so it only runs manually".
+separate from the normal ci pipeline so it only runs manually" / "let's literally converge [Boxes on WeaselChart] for
+now. we can always cut content later" / "future changes should be driven by the source and not the book, and then the
+book should be modified to stay current" / "we're going to want to rely heavily on charts and diagrams and rendered
+examples" / "we can also embed demos right in the flow of a chapter, right? we need to be able to do that" / "svg works".
 
-The outline is `docs/guide/content/outline.md`; the site's config is `docs/guide/properdocs.yml`, and the build
-commands are in `docs/README.md`. Chapter 1 is drafted (`docs/guide/content/01-what-weasel-is.md`, no code). Chapter 2
-is the first with example code, so the outline's open question on testing Boxes needs settling before it.
-Boxes converges literally on WeaselChart (`apps/chart`) — decided 2026-12-12; the outline's "running example"
-paragraph says the source leads: chart never changes to fit the book, and the book is updated when chart changes. Still waiting on Mike: whether Boxes' steps live in a
-new `apps/guide-boxes` workspace (recommended) or `docs/guide/boxes`.
+Where things are, all on `main`:
+- Outline `docs/guide/content/outline.md`; chapters `01-what-weasel-is.md`, `02-a-scene-and-a-canvas.md`. Next is
+  Chapter 3 ("Where things are: poses, world, and view") and its Boxes step.
+- Boxes is `apps/guide-boxes` (symlinked as `docs/guide/boxes`), one complete step per chapter in
+  `src/steps/NN-name/`, registered in `src/steps/index.ts`, each with a `*.browser.test.tsx` beside it.
+  `npm run dev:boxes` (port 33458, through emilia). Chapters quote step files with `--8<-- "boxes/src/steps/..."`.
+- A ```` ```weasel-embed ```` fence (`chapter:`, `height:`, `caption:`) embeds a live step; a ```` ```weasel-figure "caption" ````
+  fence holds Mermaid that `scripts/guide-figures.mjs` draws to `content/figures/<hash>.svg` (gitignored) with
+  weasel's own diagram packages. Both fences are handled by `docs/guide/hooks/embeds.py`. `dev:guide` and
+  `build:guide` draw figures first; under a running `dev:guide`, an edited figure needs `npm run figures:guide`.
+
+**Decided in conversation (2026-12-12), beyond the list below:**
+- Boxes converges literally on WeaselChart: its last step *is* `apps/chart` (Chapter 36). WeaselChart leads and the
+  book follows; steps chart lacks (listed in the outline's running-example paragraph) get side examples.
+- Boxes' code lives in `apps/guide-boxes` with a symlink in `docs/guide/boxes`.
+- Figures are static SVG drawn at build time, not live; demos are live embeds.
+
+**Open, offered to Mike and not answered:** figures use the diagram theme's dark page, which sits dark on the
+guide's light theme (light theme or follow the guide's scheme?); a watcher so `dev:guide` redraws edited figures.
 
 **Decided in conversation (2026-12-12):**
 - Reader: knows TypeScript, React, and the basics of computer graphics; the guide leans on graphics knowledge
@@ -29,8 +45,7 @@ new `apps/guide-boxes` workspace (recommended) or `docs/guide/boxes`.
   `Prefs` pane, and labkit's `ControlPanel`.
 - Labs get their own part. Case studies are two editors on `@weasel-js/editor` (draw, chart), two labkit labs
   (segmento, agnew), and three other shapes (lbx-editor, tracey, skulkr's dashboard).
-- The site lives in `docs/guide` rather than `apps/`: chapters stay readable as files beside the outline, and
-  `apps/` holds npm workspaces. It is ProperDocs + Material via `uv`, its own Python project, and builds only by
+- The site lives in `docs/guide` rather than `apps/`: chapters stay readable as files beside the outline. It is ProperDocs + Material via `uv`, its own Python project, and builds only by
   hand (`npm run dev:guide`, port 33457, through emilia; `npm run build:guide`). Nothing in CI or the gate runs it.
 - The repo's hook refuses `npm run build:*` on this machine; the guide's build was checked on the fleet with
   `onto do --kind build --runtime "uv 0.9.7"`.
