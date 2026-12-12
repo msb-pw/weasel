@@ -1,9 +1,9 @@
 import { chevron } from '../../../packages/icons/scripts/lib/base.mjs';
-import { framed } from './frame.mjs';
+import { badges } from './badge.mjs';
 
 // One badge per changeset entry tag (`TAGS` in apps/shared/releases.ts): the Releases filter's
 // kind-of-change chips.
-export const KINDS = framed({
+export const KINDS = badges({
   // A link pulled apart.
   breaking: `<g transform="rotate(-45 10 10)"><path d="M7.8 7.4H7a2.6 2.6 0 0 0 0 5.2h.8M12.2 7.4H13a2.6 2.6 0 0 1 0 5.2h-.8"/><path d="M10 4.4v1.3M10 7.7v1.3M10 11v1.3M10 14.3v1.3" stroke-width="1.25"/></g>`,
 

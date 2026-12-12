@@ -1,10 +1,10 @@
 import { chevron } from '../../../packages/icons/scripts/lib/base.mjs';
-import { framed } from './frame.mjs';
+import { badges } from './badge.mjs';
 import { planet } from './planet.mjs';
 import { cylinder } from '../../../packages/diagram/icons/network.mjs';
 
 // One badge per published package, keyed by its unscoped name in camelCase: the Releases filter's
-// package chips. Each body is drawn inside FRAME's clear area.
+// package chips. Each body is drawn at the old frame's scale; `badges` grows it to fill the glyph.
 
 const atom = [0, 60, 120]
   .map((a) => `<ellipse cx="10" cy="10" rx="5.6" ry="2.1" transform="rotate(${a} 10 10)" stroke-width="1.25"/>`)
@@ -33,7 +33,7 @@ function slider(y, x) {
   return `<path d="${leftBand}${rightBand}" fill="currentColor" stroke="none"/><circle cx="${x}" cy="${y}" r="${THUMB}" stroke-width="${THUMB_W}"/>`;
 }
 
-export const PACKAGES = framed({
+export const PACKAGES = badges({
   // An ease-in-out curve with its start and end held.
   animator: `<path d="M4.6 15.4C9 15.4 11 4.6 15.4 4.6"/><path d="M4.6 15.4h0M15.4 4.6h0" stroke-width="2.5"/>`,
 
