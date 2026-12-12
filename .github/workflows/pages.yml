@@ -7,6 +7,9 @@ on:
     # covers the CHANGELOG files the Releases view reads, so a release commit
     # redeploys; repo plumbing that touches neither does not.
     paths:
+      # GitHub matches paths against a push's first 300 files only; a version commit's are all
+      # changeset deletions, so without this entry a release never redeploys.
+      - '.changeset/**'
       - 'apps/**'
       - 'packages/**'
       - 'scripts/**'
