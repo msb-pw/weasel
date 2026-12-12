@@ -1188,6 +1188,14 @@ only story runner in the repo.
 
 ## Text & fonts
 
+- **(P3) [agent] An SVG export in `'embed'` text mode warns that a face registered as `sans-serif` is not
+  registered.** `namedFamily` (`packages/svg/src/textModes.ts`) writes a generic-named face's text as the list
+  `"sans-serif", sans-serif`, and something on the export path then resolves that whole list as one family name:
+  `weasel: font family ""sans-serif", sans-serif" (400/normal) is not registered`. Seen 2026-12-12 drawing the
+  guide's figures (`scripts/guide-figures.mjs`, which registers Inter as `sans-serif` and exports with
+  `text: 'embed'`); the SVG still came out right. Closes when that export runs with no warning, with a test beside
+  `regionSvgText.test.ts`.
+
 - **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
   2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
   so `ẞ` under `lowercase` shows as one capital where the canvas draws small-cap `SS`, and `ß` or `ﬁ` under
