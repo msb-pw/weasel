@@ -3,12 +3,14 @@
 **Status: outline only. No chapter is written yet (2026-12-12).**
 
 This is the plan for a book-length guide to weasel. The guide is for a developer who knows TypeScript and
-React and has never seen weasel. It differs from the reference docs (`concepts.md`, `taxonomy.md`,
+React, knows at least the basics of computer graphics (coordinate spaces and transforms, paths and Bézier
+curves, how a frame gets drawn), and has never seen weasel. It leans on that graphics knowledge rather than
+teaching it, and says so where a chapter assumes more. It differs from the reference docs (`concepts.md`, `taxonomy.md`,
 `extending.md`): each chapter introduces one idea, uses only ideas from earlier chapters, and adds a step to
 an example that runs through the whole book.
 
 **The running example** is a small diagram editor, *Boxes*: shapes on a page, connectors between them,
-undo, snapping, save and load, and a minimap. Chapter 31 splits it into a composer and a player that is
+undo, snapping, save and load, and a minimap. Chapter 33 splits it into a composer and a player that is
 shipped separately. A chapter that leaves the example (3D, charts) says so and comes back to it afterward.
 
 Each chapter below lists the concepts it introduces, its step in the example, and the existing docs and
@@ -32,7 +34,7 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 - *Draws on:* `concepts.md` ("Putting it together"), `InsertDemo`.
 
 ### 3. Where things are: poses, world, and view
-- A pose is a node's geometry: the rect pose first, then a note that other kinds of pose exist (Chapter 28).
+- A pose is a node's geometry: the rect pose first, then a note that other kinds of pose exist (Chapter 30).
 - World space and screen space; the view transform; `setView`, `getView`, and `subscribeView`.
 - Workspace, canvas, page, and scene: four words that mean four different things.
 - *Example:* a page with paper size, and panning and zooming done in code.
@@ -110,118 +112,141 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 - *Example:* Boxes snaps to the grid and to other boxes, with alignment guides.
 - *Draws on:* `snapping.md`, `AlignmentGuidesDemo`, `@weasel-js/guides`.
 
-## Part IV — Building an editor
+## Part IV — Preferences and parameters
 
-### 15. Paths
+Every setting in weasel, whether a user preference, a tool's option, an action's parameter, or a lab's
+control, is described by one kind of schema. Learning it once pays off in every later part.
+
+### 15. Schemas and stores
+- A prefs schema: groups of typed leaves with names, defaults, ranges, units, and hints for drawing
+  them; the `pref` builders (`@weasel-js/prefs-schema`, which has no store and no React).
+- A store that keeps values for a schema (`openPrefs`), its storage, and repairing a stored value
+  that no longer fits its leaf.
+- Conditions, tags, and scoped prefs: a value kept separately per document, layout, or mode.
+- Prefs as CSS custom properties (`prefsCss`), so a stylesheet can follow a setting.
+- *Example:* Boxes gets preferences for grid spacing, snapping, and theme, kept across reloads.
+- *Draws on:* `packages/prefs/README.md`, `packages/prefs-schema/README.md`.
+
+### 16. One schema, every settings surface
+- An action's `params` is a prefs group, so the panel for the last operation draws its levers with
+  no code of its own.
+- The surfaces that draw a schema: the `Prefs` dialog, `PropertyPanel`, and labkit's `ControlPanel`.
+- Building and previewing a schema by hand in `@weasel-js/prefs-editor`.
+- *Example:* the box tool's corner radius becomes a parameter the user can change after drawing.
+- *Draws on:* `packages/routing/src/interactions/actions/defineAction.ts`, `conventions.md` ("Panel labels").
+
+## Part V — Building an editor
+
+### 17. Paths
 - Path nodes, compound paths, path operations, and `path-tools`.
 - *Example:* connectors between boxes, which the user can reshape.
 - *Draws on:* `path-operations.md`, `CompoundPathsDemo`, `BooleanOpsDemo`.
 
-### 16. Text
+### 18. Text
 - `text`, `text-shaping`, `bidi`, and `font`: layout, shaping, and the outline tier.
 - *Example:* editable labels on boxes.
 - *Draws on:* `@weasel-js/text`, `@weasel-js/text-tools`, `BidiDemo`.
 
-### 17. The editor package
+### 19. The editor package
 - `@weasel-js/editor`: `EditorShell`, command keys that work before any canvas is pressed, the menu bar,
   topbar, and preferences dialog; a document of several pages, fitting the view to a page, paper and grid.
-- Under it: the `ui` kit, menus and context menus, modes, and prefs (`prefs`, `prefs-schema`, `prefs-editor`);
-  panels that can be resized; theme tokens.
-- *Example:* Boxes moves into an `EditorShell` and gets a menu bar, a properties panel, and saved preferences.
+- Under it: the `ui` kit, menus and context menus, and modes; panels that can be resized; theme tokens.
+  Its preferences dialog draws the schema from Chapter 15.
+- *Example:* Boxes moves into an `EditorShell` and gets a menu bar, a properties panel, and a preferences dialog.
 - *Draws on:* `packages/editor/README.md`, `packages/ui/docs/concepts.md`, `conventions.md`, `ContextMenuDemo`.
 
-### 18. Saving, loading, and export
+### 20. Saving, loading, and export
 - `scene.toJSON()` and `loadScene()`; the function registry; static `*.scene.json` files.
 - Exporting to SVG, PDF, and raster images (`export`, `svg`, `pdf`).
 - *Example:* Boxes saves to a file, reopens it, and exports SVG.
 - *Draws on:* `scene-serialization.md`, `ExportDemo`.
 
-## Part V — Labs
+## Part VI — Labs
 
 A lab is a page where you change parameters and watch something redraw. It is the other common shape of
 weasel app besides an editor, and many of the engine's own features were tuned in one.
 
-### 19. Instruments and trials
+### 21. Instruments and trials
 - `@weasel-js/labkit`: a lab hosts instruments; each open instrument gets a trial, one tile of the
   workspace, with a control panel, toolbar, sidebar, snapshots, and persistence around it.
-- `ControlPanel` over a config schema; sliders that catch on the values that mean something.
+- `ControlPanel` over a prefs schema (Chapter 15); sliders that catch on the values that mean something.
 - Undo and redo: every control edit is an undo step, and a drag on one slider is one step (`undo: {}`).
 - *Example:* a lab for tuning Boxes' snapping: threshold, guide color, and which sources are on.
 - *Draws on:* `packages/labkit/README.md`, `packages/labkit/docs/guides/1-recipes.md`.
 
-### 20. Labs with more than one page, and drawing on a picture
+### 22. Labs with more than one page, and drawing on a picture
 - `<Lab pages={...}>`: one page list every page reads, switched from the title.
 - State outside the trial (a context, the URL) joining undo through `useTrialHistory`.
 - Annotations: letting users draw on an instrument's picture, and exporting it with the marks.
 - *Example:* a second page in the snapping lab that compares two settings side by side.
 - *Draws on:* `1-recipes.md` ("Annotations", "Chrome"), segmento's `apps/lab/src/pages.ts`.
 
-## Part VI — Scaling up
+## Part VII — Scaling up
 
-### 21. Big scenes
+### 23. Big scenes
 - The visibility index, level of detail, tiled layers, and streaming scenes.
 - *Example:* a generated Boxes document with 50,000 boxes.
 - *Draws on:* `concepts.md` ("Visibility index", "Level of detail", "Tiled layers", "Streaming scenes"),
   `PERF.md`.
 
-### 22. More than one view
+### 24. More than one view
 - `<SceneViewCanvas>`, `<MinimapCanvas>`, and parallax.
 - *Example:* the Boxes minimap.
 - *Draws on:* `concepts.md` ("Detached views"), `CanvasViewDemo`.
 
-### 23. The renderer
+### 25. The renderer
 - The renderer pass, batching, custom shaders, and headless rendering to pixels.
 - *Example:* a thumbnail of the document rendered without a canvas on screen.
 - *Draws on:* `docs/traps/rendering.md`, `CustomShaderDemo`, `@weasel-js/headless`.
 
-## Part VII — Motion
+## Part VIII — Motion
 
-### 24. Time and animation
+### 26. Time and animation
 - Clocks; blits as the timing kernel; `animator`'s start, cancel, and replace API.
 - Animation targets and pose overrides; element targets and the compositor.
 - *Example:* boxes animate into place when the document loads.
 - *Draws on:* `blits-seam.md`, `concepts.md` ("Animation target", "Pose override"), `AnimatorDemo`,
   `ClockDemo`.
 
-### 25. Rigs, clips, replay, and simulation
+### 27. Rigs, clips, replay, and simulation
 - Rigs and skins; clips; recording and replaying input; physics.
 - *Example:* replay an editing session in Boxes.
 - *Draws on:* `concepts.md` ("Rig and skin", "Clip"), `ClipDemo`, `@weasel-js/replay`.
 
-## Part VIII — Beyond the page
+## Part IX — Beyond the page
 
-### 26. 3D
+### 28. 3D
 - kernel3d: a `Pose3` in core's scene, the same dispatcher driven by screen points, and rays built from
   each camera. What carries over from the earlier chapters unchanged.
 - *Example:* leaves Boxes; one 3D scene, picked and dragged.
 - *Draws on:* `docs/superpowers/specs/2026-08-22-3d-kernel-design.md`, `@weasel-js/geom/3d`.
 
-### 27. Charts and diagrams
+### 29. Charts and diagrams
 - `scale`, `plot`, `d3`, `diagram`, `diagram-elk`, and `diagram-formats`; automatic layout.
 - *Example:* Boxes gets automatic layout through `diagram-elk`.
 - *Draws on:* the `Diagram*Demo` files, `apps/chart`.
 
-## Part IX — Extending the engine
+## Part X — Extending the engine
 
-### 28. Extension units
+### 30. Extension units
 - Custom node kinds, non-rect poses (`PoseDescriptor`), derived geometry, custom layers, custom actions,
   and custom gesture behaviors.
 - *Example:* a new "sticky note" node kind with its own pose.
 - *Draws on:* `extending.md`.
 
-### 29. Registries
+### 31. Registries
 - Fonts, tools, ops, op factories, scene function fields, and actions: the scope and lifetime of each.
 - *Draws on:* `concepts.md` ("System registries").
 
-### 30. Devtools
+### 32. Devtools
 - Publishing canvases to the devtools panel, and reading the dispatcher's routing decisions.
 - *Draws on:* `devtools.md`, `DevtoolsDemo`.
 
-### 31. Composer and player
+### 33. Composer and player
 - Splitting an app along package lines: what a player needs and what it must not pull in.
 - *Example:* Boxes becomes an editor plus a read-only viewer, and the viewer's bundle is measured.
 
-## Part X — Case studies
+## Part XI — Case studies
 
 Each chapter here walks through a real app built on weasel. It covers the decisions that shaped the app,
 what the app took from the engine, what it built for itself, and what it would do differently. The apps
@@ -241,45 +266,45 @@ were chosen to differ from each other: two editors, two labs, and three other sh
 
 Both are built on `@weasel-js/editor`.
 
-### 32. WeaselDraw: a general vector editor
+### 34. WeaselDraw: a general vector editor
 - Which presets and features it takes whole, and where it overrides a dep instead of writing a tool.
 - How documents persist, how commands reach both menus and keybindings, and how prefs are laid out.
 - What stayed in draw rather than moving into the engine, and why.
 - *Draws on:* `apps/draw`, the "What stayed in draw" section of `retained.md`.
 
-### 33. WeaselChart: data in, marks out
+### 35. WeaselChart: data in, marks out
 - Where a chart's model ends and the scene begins; scales and axes that return geometry rather than `{x, y}`.
 - Automatic layout, and what a user may still move by hand.
 - *Draws on:* `apps/chart`, `@weasel-js/plot`, `@weasel-js/scale`.
 
 ### Labs
 
-### 34. segmento: a lab for tuning an algorithm
+### 36. segmento: a lab for tuning an algorithm
 - Turning an algorithm's levers into a control panel, and deciding which ones a user sees.
 - Several pages over one design, each showing a different step of the pipeline.
 - Undo across controls and state kept outside the trial; saving a trial to a file.
 - *Draws on:* `~/src/segmento/apps/lab`, its README's table of steps and levers.
 
-### 35. agnew: a lab for making art
+### 37. agnew: a lab for making art
 - A lab as the finished product rather than a tool for tuning something else.
 - Drawing 3D line art inside a trial; saving and reopening pieces; a loupe for inspecting detail.
 - *Draws on:* `~/src/agnew/apps/lab`.
 
 ### Other shapes
 
-### 36. lbx-editor: an editor for someone else's file format
+### 38. lbx-editor: an editor for someone else's file format
 - Mapping an outside format onto nodes and poses, and round-tripping it without loss.
 - Working in physical units; printing over WebUSB.
 - Consuming weasel from npm at a pinned version, rather than from a local checkout.
 - *Draws on:* `~/src/lbx-editor`.
 
-### 37. tracey: a player with nothing to install
+### 39. tracey: a player with nothing to install
 - Doing the geometry at build time so the runtime ships none of weasel.
 - Three outputs from one trace: its own runtime, a blits patch, and CSS keyframes.
-- The clearest example of the composer and player split from Chapter 31.
+- The clearest example of the composer and player split from Chapter 33.
 - *Draws on:* `~/src/tracey`.
 
-### 38. skulkr's dashboard: live data with no document
+### 40. skulkr's dashboard: live data with no document
 - An app made of weasel's UI kit, with no canvas document: treemaps, lanes, and charts fed by a server.
 - Preferences, panels that can be resized, and keeping the frame rate steady while data streams in.
 - *Draws on:* `~/src/skulkr/dashboard`.
