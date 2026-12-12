@@ -62,9 +62,12 @@ def figure_key(source: str) -> str:
 def _figure(info: str, source: str, page, docs_dir: str) -> str:
     key = figure_key(source)
     path = os.path.join(docs_dir, "figures", f"{key}.svg")
-    if not os.path.exists(path):
-        raise ValueError(f"{page.file.src_uri}: figure {key} is not drawn; run `npm run figures:guide`")
     caption = info.strip().strip('"')
+    if not os.path.exists(path):
+        if not os.environ.get("GUIDE_FIGURES_WATCH"):
+            raise ValueError(f"{page.file.src_uri}: figure {key} is not drawn; run `npm run figures:guide`")
+        # Under dev:guide the watcher is drawing it; the page rebuilds when the file lands.
+        return f'<figure class="guide-figure guide-figure--pending"><p>Drawing figure…</p></figure>'
     with open(path, encoding="utf-8") as f:
         svg = f.read().replace("<svg ", f'<svg aria-label="{html.escape(caption or "Figure")}" ', 1)
     cap = f"<figcaption>{html.escape(caption)}</figcaption>" if caption else ""

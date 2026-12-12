@@ -8,7 +8,8 @@
  * fence names any more is deleted, so the folder holds exactly the figures the chapters use.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
@@ -57,22 +58,8 @@ async function openBrowser() {
   }
 }
 
-async function main() {
-  cli(import.meta.url, {
-    summary: "Draws the guide's ```weasel-figure Mermaid fences to SVG with weasel's diagram packages, in headless Chromium.",
-    notes: 'Writes docs/guide/content/figures/<hash>.svg and deletes any SVG there no fence names. Runs inside build:guide and dev:guide.',
-  });
-  const figures = figuresIn(CONTENT);
-  mkdirSync(OUT, { recursive: true });
-  for (const name of readdirSync(OUT)) {
-    if (!figures.has(name.replace(/\.svg$/, ''))) rmSync(join(OUT, name));
-  }
-  const todo = [...figures].filter(([key]) => !existsSync(join(OUT, `${key}.svg`)));
-  if (todo.length === 0) {
-    console.log(`guide figures: all ${figures.size} drawn already`);
-    return;
-  }
-
+/** The Boxes figure page, served by a vite server of its own for as long as the script runs. */
+async function openFigureServer() {
   const { createServer } = await import('vite');
   const server = await createServer({
     configFile: join(ROOT, 'apps/guide-boxes/vite.config.ts'),
@@ -80,7 +67,28 @@ async function main() {
     logLevel: 'warn',
   });
   await server.listen();
-  const base = server.resolvedUrls.local[0];
+  return server;
+}
+
+/**
+ * Bring the figures folder in line with the chapters: delete what no fence names, draw what is missing. The figure
+ * server starts on the first pass that has something to draw. Returns how many figures failed.
+ */
+async function drawPass(state) {
+  const figures = figuresIn(CONTENT);
+  mkdirSync(OUT, { recursive: true });
+  for (const name of readdirSync(OUT)) {
+    if (!figures.has(name.replace(/\.svg$/, ''))) rmSync(join(OUT, name));
+  }
+  const todo = [...figures].filter(([key]) => !existsSync(join(OUT, `${key}.svg`)));
+  if (todo.length === 0) {
+    if (!state.watching) console.log(`guide figures: all ${figures.size} drawn already`);
+    return 0;
+  }
+
+  state.server ??= await openFigureServer();
+  const base = state.server.resolvedUrls.local[0];
+  // A context per pass, not one held open: the shared browser closes a context left idle.
   const { browser, context, shared } = await openBrowser();
   let failed = 0;
   try {
@@ -95,9 +103,8 @@ async function main() {
         const light = await draw('light');
         const dark = await draw('dark');
         writeFileSync(join(OUT, `${key}.svg`), mergeSchemes(light.svg, dark.svg, key));
-        const warnings = light.warnings;
         console.log(`${i + 1}/${todo.length} ${key} (${file})`);
-        for (const w of warnings) console.log(`  warning: ${w}`);
+        for (const w of light.warnings) console.log(`  warning: ${w}`);
       } catch (error) {
         failed++;
         console.error(`${i + 1}/${todo.length} ${key} (${file}) failed: ${error.message}`);
@@ -106,9 +113,57 @@ async function main() {
   } finally {
     // The shared browser is everyone's: close only the context made here.
     await (shared ? context.close() : browser.close());
-    await server.close();
   }
-  if (failed > 0) process.exit(1);
+  return failed;
+}
+
+/**
+ * Run `command` with the figures kept current: every change to a chapter redraws what it needs. The command is told
+ * through GUIDE_FIGURES_WATCH, so the guide's hook shows a figure still being drawn rather than failing the page.
+ */
+async function watchWhile(command, state) {
+  state.watching = true;
+  let timer;
+  let running = Promise.resolve();
+  const watcher = watch(CONTENT, { recursive: true }, (_, name) => {
+    if (!name?.endsWith('.md')) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      running = running.then(() => drawPass(state)).catch((e) => console.error(`guide figures: ${e.message}`));
+    }, 150);
+  });
+  const child = spawn(command[0], command.slice(1), { stdio: 'inherit', env: { ...process.env, GUIDE_FIGURES_WATCH: '1' } });
+  const stop = () => child.kill('SIGTERM');
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  const code = await new Promise((resolve) => child.on('exit', (c, signal) => resolve(c ?? (signal ? 1 : 0))));
+  watcher.close();
+  clearTimeout(timer);
+  await running;
+  return code;
+}
+
+async function main() {
+  const { values, rest } = cli(import.meta.url, {
+    summary: "Draws the guide's ```weasel-figure Mermaid fences to SVG with weasel's diagram packages, in headless Chromium.",
+    notes:
+      'Writes docs/guide/content/figures/<hash>.svg and deletes any SVG there no fence names. Runs inside build:guide and dev:guide.\n' +
+      'With --watch, runs the command after -- (dev:guide: properdocs serve) and redraws as chapters change until it exits.',
+    options: { watch: { type: 'boolean', description: 'keep figures current while the command after the flags runs' } },
+    passthrough: true,
+  });
+  if (values.watch && rest.length === 0) {
+    console.error('guide-figures: --watch needs a command to run, e.g. --watch -- uv run properdocs serve');
+    process.exit(2);
+  }
+  const state = { server: undefined, watching: false };
+  try {
+    const failed = await drawPass(state);
+    if (!values.watch) process.exitCode = failed > 0 ? 1 : 0;
+    else process.exitCode = await watchWhile(rest, state);
+  } finally {
+    await state.server?.close();
+  }
 }
 
 await main();
