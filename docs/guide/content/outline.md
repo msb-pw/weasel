@@ -15,8 +15,10 @@ convergence, to be cut back later if it costs too much). Boxes gains shapes on a
 snapping, save and load, and a minimap; Chapter 34 splits it into a composer and a player that is shipped
 separately. Chapter 29 (3D) leaves the example, says so, and comes back to it afterward.
 
-Because the last step is the real app, a step WeaselChart doesn't have yet is a feature WeaselChart gains
-when that chapter is written. As of 2026-12-12 these are: two views of one document (11), the minimap (25),
+**The source leads and the book follows (2026-12-12).** WeaselChart changes for its own reasons, never to
+fit a chapter; when it changes, the chapters and Boxes' steps are updated to stay current with it. So a step
+planned here that WeaselChart doesn't have is taught with a side example off the Boxes line, unless the app
+gains that feature on its own. As of 2026-12-12 these are: two views of one document (11), the minimap (25),
 animating in on load (27), session replay (28), ELK layout (30), and a read-only viewer (34).
 
 Each chapter below lists the concepts it introduces, its step in the example, and the existing docs and
