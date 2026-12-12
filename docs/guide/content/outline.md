@@ -1,6 +1,7 @@
 # The weasel guide: outline
 
-**Status: Chapters 1 and 2 are drafted; no other chapter is written yet (2026-12-12).**
+**Status: Chapters 1 and 2 are drafted. Every other chapter has a page holding an outline of its sections, marked
+"Not written yet" (2026-12-12).**
 
 This is the plan for a book-length guide to weasel. The guide is for a developer who knows TypeScript and
 React, knows at least the basics of computer graphics (coordinate spaces and transforms, paths and Bézier

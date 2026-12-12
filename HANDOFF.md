@@ -16,8 +16,9 @@ book should be modified to stay current" / "we're going to want to rely heavily 
 examples" / "we can also embed demos right in the flow of a chapter, right? we need to be able to do that" / "svg works".
 
 Where things are, all on `main`:
-- Outline `docs/guide/content/outline.md`; chapters `01-what-weasel-is.md`, `02-a-scene-and-a-canvas.md`. Next is
-  Chapter 3 ("Where things are: poses, world, and view") and its Boxes step.
+- Outline `docs/guide/content/outline.md`; chapters `01-what-weasel-is.md`, `02-a-scene-and-a-canvas.md` are drafted,
+  and Chapters 3–41 are skeleton pages ("Not written yet", one `## ` per planned section), grouped by part in the
+  `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its Boxes step.
 - Boxes is `apps/guide-boxes` (symlinked as `docs/guide/boxes`), one complete step per chapter in
   `src/steps/NN-name/`, registered in `src/steps/index.ts`, each with a `*.browser.test.tsx` beside it.
   `npm run dev:boxes` (port 33458, through emilia). Chapters quote step files with `--8<-- "boxes/src/steps/..."`.
@@ -31,8 +32,6 @@ Where things are, all on `main`:
   book follows; steps chart lacks (listed in the outline's running-example paragraph) get side examples.
 - Boxes' code lives in `apps/guide-boxes` with a symlink in `docs/guide/boxes`.
 - Figures are static SVG drawn at build time, not live; demos are live embeds.
-
-**Open, offered to Mike and not answered:** none.
 
 Figures follow the guide's color scheme (decided 2026-12-12): each is drawn in paper and in night's colors on paper's
 widths (`FIGURE_THEMES` in `apps/guide-boxes/src/figure/renderFigure.ts`), merged into one SVG whose colors are CSS

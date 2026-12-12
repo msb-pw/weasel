@@ -5,8 +5,9 @@ sibling packages. Each chapter introduces one idea, uses only ideas from earlier
 step to an example that runs through the whole book.
 
 !!! note "In progress"
-    Chapters [1](01-what-weasel-is.md) and [2](02-a-scene-and-a-canvas.md) are drafted. The [outline](outline.md) lists the chapters
-    planned, who the guide is for, and what each chapter draws on.
+    Chapters [1](01-what-weasel-is.md) and [2](02-a-scene-and-a-canvas.md) are drafted; every later chapter is an outline of
+    its sections, to be filled in. The [outline](outline.md) lists the chapters planned, who the guide is for, and what
+    each chapter draws on.
 
 For reference material rather than a guided path, see the docs beside this folder: `concepts.md`,
 `taxonomy.md`, and `extending.md` in the repository's `docs/`.
