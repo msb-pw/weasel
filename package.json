@@ -26,6 +26,8 @@
     "dev:draw": "vite --config apps/draw/vite.config.ts",
     "dev:chart": "vite --config apps/chart/vite.config.ts",
     "dev:forge": "vite --config apps/forge/vite.config.ts",
+    "dev:guide": "uv run --project docs/guide properdocs serve -f docs/guide/properdocs.yml -a '[::]:33457'",
+    "build:guide": "uv run --project docs/guide properdocs build --strict -f docs/guide/properdocs.yml",
     "dev:theme-editor": "vite --config apps/theme-editor/vite.config.ts",
     "dev:ui-lab": "vite --config apps/ui-lab/vite.config.ts",
     "build": "node scripts/build-workspaces.mjs",

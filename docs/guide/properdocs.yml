@@ -1,0 +1,63 @@
+site_name: The weasel guide
+site_description: A book-length introduction to the weasel engine, one concept at a time
+docs_dir: content
+site_dir: site
+use_directory_urls: true
+
+theme:
+  name: material
+  logo: assets/weasel-logo.svg
+  favicon: assets/weasel-logo.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/brightness-7, name: Switch to dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/brightness-4, name: Switch to light mode }
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - content.code.copy
+    - toc.follow
+    - search.suggest
+
+plugins:
+  - search
+
+extra_css:
+  - assets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  # Material renders these fences as diagrams. Mermaid itself loads from a CDN at runtime.
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+# Chapters are read as files in the repo as often as on the site, so links into the rest of the
+# repo (../../concepts.md) stay; they do not resolve inside docs_dir.
+validation:
+  nav:
+    omitted_files: info
+    not_found: info
+  links:
+    not_found: info
+
+nav:
+  - Home: index.md
+  - Outline: outline.md

@@ -1,0 +1,15 @@
+[project]
+name = "weasel-guide"
+version = "0.0.0"
+description = "The weasel guide's site: build tooling only, never published"
+requires-python = ">=3.11"
+dependencies = [
+    # ProperDocs is the maintained continuation of MkDocs 1.x; its config is properdocs.yml.
+    "properdocs>=1.6.7",
+    # Material reached end of life on 2026-11-05 (security fixes only, then none). It still
+    # builds; its maintainers' successor is Zensical, a different generator.
+    "mkdocs-material>=9.5",
+]
+
+[tool.uv]
+package = false

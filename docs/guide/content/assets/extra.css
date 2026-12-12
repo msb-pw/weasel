@@ -1,0 +1,35 @@
+/* Material sizes the header logo at 1.2rem against a 2.4rem header, where an illustration reads
+   small. The header is as tall as its tallest child, and the logo's box adds its own padding and
+   0.2rem of margin each side, so the image stays under 1.7rem for 2.4rem to hold. */
+.md-header__button.md-logo {
+  padding: 0.15rem 0.3rem;
+}
+
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* Line the header title up with the body column rather than the logo: the primary sidebar
+   (12.1rem) plus the gutter, less the logo's box. Below Material's 76.25em breakpoint there is
+   no sidebar, and the title stays where it is. */
+@media screen and (min-width: 76.25em) {
+  [dir="ltr"] .md-header__title,
+  .md-header .md-header__title {
+    margin-left: 10.5rem;
+  }
+}
+
+/* Table rows highlight in the logo's orange rather than Material's gray. */
+[data-md-color-scheme="default"] {
+  --md-typeset-table-color--light: rgba(236, 152, 80, 0.2);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-typeset-table-color--light: rgba(236, 152, 80, 0.14);
+}
+
+.md-typeset table:not([class]) td {
+  font-variant-numeric: tabular-nums;
+}

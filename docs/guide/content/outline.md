@@ -23,6 +23,7 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 ### 1. What weasel is
 - An engine built around a scene graph, not a widget kit. Packages and their tiers (`base`, `core`,
   `plugin`, `other`), and what core leaves to plugins.
+- 
 - Composers and players: why the package boundaries fall where they do.
 - Not just 2D: one scene graph and one dispatcher serve 2D canvases, 3D hosts, charts, and UI.
 - *Example:* none yet. A map of what Boxes will be.
