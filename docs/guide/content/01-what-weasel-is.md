@@ -20,6 +20,9 @@ What weasel owns:
 - **Input**: pointer, wheel, and keyboard input, turned into gestures and routed to the actions they are bound to.
 - **Changes**: every edit as an invertible op, recorded in an undo history.
 - **Rendering**: layers drawn in order from draw commands, on WebGL 2 or WebGPU.
+- **Settings**: a preferences schema that declares each setting once (its type, default, units, and when it
+  applies). The same schema drives an app's stored preferences, the parameters a user can change after an
+  action, and every panel that edits them.
 
 What you bring is the meaning: what your node data holds, what a pose looks like for your kinds of node, how
 each kind is drawn, and which gestures do what. A minimal app supplies node data and nothing else, and the
@@ -46,7 +49,7 @@ text from `text-tools`; grids and snapping from `guides`. An app opts into each 
 actions and tools that a canvas takes in through one prop.
 
 Beside the engine sit libraries that aren't about the canvas at all: `ui`, a React component library for an
-app's chrome; `prefs`, a preferences schema and store; `labkit`, for building interactive lab pages; and
+app's chrome; `prefs`, the store that loads, validates, and saves values against a preferences schema; `labkit`, for building interactive lab pages; and
 `audio`, a Web Audio engine.
 
 The repository's README lists every package with what it needs at runtime: React, a browser, or WebGL 2.
