@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { registerDefaultFont } from '@shared/defaultFont';
 import { STEPS } from './steps';
 import './page.css';
 
@@ -11,9 +12,13 @@ function initialIndex(): number {
   return i >= 0 ? i : STEPS.length - 1;
 }
 
+/** `?embed` drops the picker: the guide's chapters show one step in a frame. */
+const EMBEDDED = new URLSearchParams(location.search).has('embed');
+
 function StepPicker() {
   const [index, setIndex] = useState(initialIndex);
   const { App } = STEPS[index];
+  if (EMBEDDED) return <div className="boxes-app"><div className="boxes-step"><App /></div></div>;
   return (
     <div className="boxes-app">
       <label className="boxes-steps">
@@ -26,6 +31,8 @@ function StepPicker() {
     </div>
   );
 }
+
+registerDefaultFont('Boxes');
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element');

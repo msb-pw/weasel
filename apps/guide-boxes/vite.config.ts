@@ -18,6 +18,7 @@ export default defineConfig({
   base: '/weasel/boxes/',
   // A distinct cache: servers sharing node_modules/.vite clobber each other's optimized-dep metadata.
   cacheDir: resolve(repoRoot, 'node_modules/.vite-boxes'),
+  publicDir: resolve(repoRoot, 'assets/fonts'),
   resolve: {
     alias: weaselAliases(repoRoot),
   },
@@ -25,7 +26,7 @@ export default defineConfig({
     react(),
     devWatch(),
     devSourcemaps(),
-    prebundleWorkspace(repoRoot, [resolve(import.meta.dirname, 'src')]),
+    prebundleWorkspace(repoRoot, [resolve(import.meta.dirname, 'src'), resolve(repoRoot, 'apps/shared')]),
   ],
   server: { port: ports.guideBoxes, strictPort: true, ...LAN_SERVER },
   define: weaselDefines(repoRoot),

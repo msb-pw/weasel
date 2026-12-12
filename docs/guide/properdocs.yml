@@ -29,6 +29,12 @@ plugins:
 extra_css:
   - assets/extra.css
 
+extra_javascript:
+  - assets/embeds.js
+
+hooks:
+  - hooks/embeds.py
+
 markdown_extensions:
   - admonition
   - attr_list

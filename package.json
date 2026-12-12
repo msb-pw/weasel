@@ -28,7 +28,7 @@
     "dev:boxes": "vite --config apps/guide-boxes/vite.config.ts",
     "dev:forge": "vite --config apps/forge/vite.config.ts",
     "dev:guide": "uv run --project docs/guide properdocs serve -f docs/guide/properdocs.yml -a '[::]:33457'",
-    "build:guide": "uv run --project docs/guide properdocs build --strict -f docs/guide/properdocs.yml",
+    "build:guide": "uv run --project docs/guide properdocs build --strict -f docs/guide/properdocs.yml && vite build --config apps/guide-boxes/vite.config.ts --base ./ --outDir \"$PWD/docs/guide/site/boxes\"",
     "dev:theme-editor": "vite --config apps/theme-editor/vite.config.ts",
     "dev:ui-lab": "vite --config apps/ui-lab/vite.config.ts",
     "build": "node scripts/build-workspaces.mjs",

@@ -33,3 +33,22 @@
 .md-typeset table:not([class]) td {
   font-variant-numeric: tabular-nums;
 }
+
+/* A live embed of Boxes: the frame runs the real engine, so it gets the column's width and a border. */
+.md-typeset figure.guide-embed {
+  display: block;
+  width: 100%;
+  margin: 1em 0;
+}
+
+.md-typeset .guide-embed iframe {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 4px;
+}
+
+.md-typeset .guide-embed figcaption {
+  font-size: 0.85em;
+  color: var(--md-default-fg-color--light);
+}

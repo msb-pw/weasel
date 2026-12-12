@@ -3,7 +3,12 @@
 Two pieces put something on screen: a **scene**, which holds what there is, and a **canvas**, which draws it.
 This chapter builds the first step of Boxes with nothing else: three colored boxes, with no interaction.
 
-The whole step:
+Here it is running, then the whole step:
+
+```weasel-embed
+chapter: 2
+height: 180
+```
 
 ```tsx
 --8<-- "boxes/src/steps/02-scene/Boxes.tsx"
@@ -63,6 +68,10 @@ picks a painter for each node from what the node holds:
 Each of these reads `fill` and `stroke` from the node's data, and draws a `label` over the node when the data
 has one. Boxes' nodes have neither a shape nor a path, so they fall to the last rule: rectangles in their
 `fill`, labeled.
+
+Labels need a font. The renderer draws text from a font atlas the app registers, and with none registered
+it draws no glyphs at all. Boxes' app shell (`src/main.tsx`) registers one before anything mounts, so every
+step has it; Chapter 20 covers fonts and text properly.
 
 A missing `fill` means no fill. The engine never makes one up: a box with no `fill` and no `stroke` is
 invisible, though it is still there to be picked. That's why `BoxData` holds a fill at all.
