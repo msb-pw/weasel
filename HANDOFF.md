@@ -25,7 +25,7 @@ Where things are, all on `main`:
 - A ```` ```weasel-embed ```` fence (`chapter:`, `height:`, `caption:`) embeds a live step; a ```` ```weasel-figure "caption" ````
   fence holds Mermaid that `scripts/guide-figures.mjs` draws to `content/figures/<hash>.svg` (gitignored) with
   weasel's own diagram packages. Both fences are handled by `docs/guide/hooks/embeds.py`. `dev:guide` and
-  `build:guide` draw figures first; under a running `dev:guide`, an edited figure needs `npm run figures:guide`.
+  `build:guide` draw figures first, and `dev:guide` redraws them as chapters change (`guide-figures.mjs --watch`).
 
 **Decided in conversation (2026-12-12), beyond the list below:**
 - Boxes converges literally on WeaselChart: its last step *is* `apps/chart` (Chapter 36). WeaselChart leads and the
