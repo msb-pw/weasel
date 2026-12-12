@@ -15,6 +15,9 @@ separate from the normal ci pipeline so it only runs manually".
 The outline is `docs/guide/content/outline.md`; the site's config is `docs/guide/properdocs.yml`, and the build
 commands are in `docs/README.md`. Chapter 1 is drafted (`docs/guide/content/01-what-weasel-is.md`, no code). Chapter 2
 is the first with example code, so the outline's open question on testing Boxes needs settling before it.
+Boxes converges literally on WeaselChart (`apps/chart`) — decided 2026-12-12; the outline's "running example"
+paragraph lists the steps chart gains as chapters are written. Still waiting on Mike: whether Boxes' steps live in a
+new `apps/guide-boxes` workspace (recommended) or `docs/guide/boxes`.
 
 **Decided in conversation (2026-12-12):**
 - Reader: knows TypeScript, React, and the basics of computer graphics; the guide leans on graphics knowledge

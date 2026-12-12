@@ -9,9 +9,15 @@ teaching it, and says so where a chapter assumes more. It differs from the refer
 `extending.md`): each chapter introduces one idea, uses only ideas from earlier chapters, and adds a step to
 an example that runs through the whole book.
 
-**The running example** is a small diagram editor, *Boxes*: shapes on a page, connectors between them,
-undo, snapping, save and load, and a minimap. Chapter 34 splits it into a composer and a player that is
-shipped separately. Chapter 29 (3D) leaves the example, says so, and comes back to it afterward.
+**The running example** is a diagram editor, *Boxes*, that starts as three rectangles and converges on
+WeaselChart (`apps/chart`): its last step *is* `apps/chart`, read in Chapter 36 (decided 2026-12-12, literal
+convergence, to be cut back later if it costs too much). Boxes gains shapes on a page, connectors, undo,
+snapping, save and load, and a minimap; Chapter 34 splits it into a composer and a player that is shipped
+separately. Chapter 29 (3D) leaves the example, says so, and comes back to it afterward.
+
+Because the last step is the real app, a step WeaselChart doesn't have yet is a feature WeaselChart gains
+when that chapter is written. As of 2026-12-12 these are: two views of one document (11), the minimap (25),
+animating in on load (27), session replay (28), ELK layout (30), and a read-only viewer (34).
 
 Each chapter below lists the concepts it introduces, its step in the example, and the existing docs and
 demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
@@ -175,7 +181,8 @@ control, is described by one kind of schema. Learning it once pays off in every 
   topbar, and preferences dialog; a document of several pages, fitting the view to a page, paper and grid.
 - Under it: the `ui` kit, menus and context menus, and modes; panels that can be resized; theme tokens.
   Its preferences dialog draws the schema from Chapter 17.
-- *Example:* Boxes moves into an `EditorShell` and gets a menu bar, a properties panel, and a preferences dialog.
+- *Example:* Boxes moves into an `EditorShell`, as WeaselChart is built, and gets a menu bar, a properties
+  panel, and a preferences dialog.
 - *Draws on:* `packages/editor/README.md`, `packages/ui/docs/concepts.md`, `conventions.md`, `ContextMenuDemo`.
 
 ## Part VI — Labs
@@ -240,7 +247,9 @@ weasel app besides an editor, and many of the engine's own features were tuned i
 
 ### 30. Charts and diagrams
 - `scale`, `plot`, `d3`, `diagram`, `diagram-elk`, and `diagram-formats`; automatic layout.
-- *Example:* Boxes gets automatic layout through `diagram-elk`.
+- *Example:* Boxes swaps its hand-built boxes and connectors for `diagram`'s stencils, ports, and connectors,
+  gets automatic layout, and gains a `plot` chart as a node. Teaches "the package that does what you built";
+  may need to split in two.
 - *Draws on:* the `Diagram*Demo` files, `apps/chart`.
 
 ## Part X — Extending the engine
@@ -272,7 +281,7 @@ were chosen to differ from each other: two editors, two labs, and three other sh
 | App | Authoring or playback | Source of content | Units and output | Engine surface it leans on |
 |---|---|---|---|---|
 | WeaselDraw | Full authoring | A document the user draws | Page in points; SVG and PDF | Nearly all of it |
-| WeaselChart | Mostly playback | Data | Screen; export | `scale`, `plot`, `diagram` |
+| WeaselChart | Full authoring; where Boxes ends up | A diagram the user draws, with charts in it | Pages; SVG, PNG, PDF, and diagram formats such as draw.io and DOT | `editor`, `diagram`, `diagram-formats`, `plot` |
 | segmento's lab | A lab tuning an algorithm | A font and a glyph set | Screen; exported designs | `labkit` pages, `font`, `geom` |
 | agnew's lab | A lab for art | Parameters | Screen; saved pieces | `labkit`, 3D drawing |
 | lbx-editor | Authoring in a fixed domain | An outside file format (`.lbx`) | Real millimeters; a physical printer | Scene, tools, text, from npm |
@@ -289,10 +298,12 @@ Both are built on `@weasel-js/editor`.
 - What stayed in draw rather than moving into the engine, and why.
 - *Draws on:* `apps/draw`, the "What stayed in draw" section of `retained.md`.
 
-### 36. WeaselChart: data in, marks out
-- Where a chart's model ends and the scene begins; scales and axes that return geometry rather than `{x, y}`.
-- Automatic layout, and what a user may still move by hand.
-- *Draws on:* `apps/chart`, `@weasel-js/plot`, `@weasel-js/scale`.
+### 36. WeaselChart: where Boxes ends up
+- The last step of Boxes is `apps/chart` itself; this chapter reads it rather than extending it.
+- What it has beyond the earlier steps: stencils and sequence diagrams, pages, themes, import and export
+  (including draw.io), and a second mode for pipelines with its own document and audio.
+- Where a chart's model ends and the scene begins: `plot` marks that keep their data, inside a diagram.
+- *Draws on:* `apps/chart`, `@weasel-js/diagram`, `@weasel-js/plot`.
 
 ### Labs
 
@@ -336,8 +347,9 @@ Both are built on `@weasel-js/editor`.
 
 ## Open questions
 
-- **Whether the example code is tested:** each chapter's step of Boxes as a file the suite builds, so the
-  book breaks when the API changes rather than going stale without notice.
+- **Whether the example code is tested, and where it lives:** each chapter's step of Boxes as a file the
+  suite builds, so the book breaks when the API changes rather than going stale without notice. The last
+  step is `apps/chart`, which the suite already tests.
 - **Which case studies:** none of them is a game. collego (nested rectangles in millimeters with a snap grid
   on each axis) is a candidate for another editor. Case studies of apps outside this repo go stale faster,
   since nothing here tests them.

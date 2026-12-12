@@ -74,8 +74,9 @@ So the ideas in this book (nodes, poses, ops, actions, bindings) carry over to 3
 
 ## The example: Boxes
 
-Each chapter adds a step to one app, *Boxes*: a small diagram editor. These are the main things it gains,
-and where:
+Each chapter adds a step to one app, *Boxes*: a diagram editor that starts as three rectangles and ends as
+WeaselChart, the diagram editor in this repository (`apps/chart`). These are the main things it gains, and
+where:
 
 | Chapter | What Boxes gains |
 |---:|---|
@@ -88,7 +89,8 @@ and where:
 | 19–20 | Connectors between boxes, and labels edited in place. |
 | 21 | A menu bar, a properties panel, and a preferences dialog. |
 | 24–25 | A document of 50,000 boxes, and a minimap. |
-| 30 | Automatic layout. |
+| 30 | Stencils and connectors from `@weasel-js/diagram`, automatic layout, and charts as nodes. |
 | 34 | A read-only viewer, shipped apart from the editor. |
+| 36 | Nothing new: this is WeaselChart, read whole. |
 
 Chapter 29, on 3D, is the one chapter that leaves the example; it says so and returns to it afterward.
