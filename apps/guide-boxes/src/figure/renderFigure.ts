@@ -1,5 +1,5 @@
 import { createScene, placedPagesOf, type RectPose } from '@weasel-js/core';
-import { rendererMeasure, withDiagramRegistry } from '@weasel-js/diagram';
+import { DIAGRAM_THEMES, rendererMeasure, withDiagramRegistry, type DiagramTheme } from '@weasel-js/diagram';
 import { addDocumentScene, documentSpecs, exportPageSvg, readDocument } from '@weasel-js/diagram-formats';
 
 /** A figure as an SVG file, and what the reader or the export had to say about it. */
@@ -8,13 +8,31 @@ export interface RenderedFigure {
   warnings: string[];
 }
 
+const { paper, night } = DIAGRAM_THEMES as Record<'paper' | 'night', DiagramTheme>;
+
+/**
+ * The themes the guide's two color schemes draw figures in. Dark is night's colors on paper's line widths, so the
+ * two drawings differ only in color and scripts/lib/guide-figure-schemes.mjs can merge them into one SVG.
+ */
+export const FIGURE_THEMES: Record<'light' | 'dark', DiagramTheme> = {
+  light: paper,
+  dark: {
+    ...night,
+    id: 'guide-night',
+    roles: Object.fromEntries(Object.entries(night.roles).map(([id, role]) => {
+      const { strokeWidth: _, ...rest } = role;
+      return [id, { ...rest, ...(paper.roles[id]?.strokeWidth !== undefined ? { strokeWidth: paper.roles[id].strokeWidth } : {}) }];
+    })) as DiagramTheme['roles'],
+  },
+};
+
 /**
  * Draw `source`, a Mermaid diagram, with weasel's own diagram and plot packages, and write its first page as SVG
- * with its text kept selectable and its faces embedded. `theme` names a shipped diagram theme; unset, the default.
+ * with its text kept selectable and its faces embedded. `scheme` picks one of `FIGURE_THEMES`; unset, the default theme.
  */
-export async function renderFigure(source: string, theme?: string): Promise<RenderedFigure> {
+export async function renderFigure(source: string, scheme?: keyof typeof FIGURE_THEMES): Promise<RenderedFigure> {
   const read = await readDocument(source, 'figure.mmd');
-  const document = theme === undefined ? read.document : { ...read.document, theme };
+  const document = scheme === undefined ? read.document : { ...read.document, theme: FIGURE_THEMES[scheme] };
   const { warnings } = read;
   const out = [...warnings];
   if (document.pages.length > 1) out.push(`the figure has ${document.pages.length} pages; only the first is drawn`);

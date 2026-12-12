@@ -54,7 +54,7 @@
 }
 
 /* A figure weasel drew to SVG: centered, never wider than the column. */
-.md-typeset figure.guide-figure img {
+.md-typeset figure.guide-figure svg {
   max-width: 100%;
   height: auto;
 }

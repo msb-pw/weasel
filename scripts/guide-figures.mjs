@@ -2,7 +2,8 @@
 /**
  * Draws the guide's figures. Each ```weasel-figure fence in docs/guide/content holds a Mermaid diagram; this renders
  * it with weasel's own diagram and plot packages, in headless Chromium against Boxes' figure page
- * (apps/guide-boxes/figure.html), and writes docs/guide/content/figures/<hash>.svg, named for the hash of the source,
+ * (apps/guide-boxes/figure.html), once per color scheme, and writes the two merged (lib/guide-figure-schemes.mjs)
+ * to docs/guide/content/figures/<hash>.svg, named for the hash of the source,
  * which docs/guide/hooks/embeds.py points the chapter at. A figure already drawn is not drawn again, and an SVG no
  * fence names any more is deleted, so the folder holds exactly the figures the chapters use.
  */
@@ -11,6 +12,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { mergeSchemes } from './lib/guide-figure-schemes.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CONTENT = join(ROOT, 'docs/guide/content');
@@ -19,8 +21,11 @@ const OUT = join(CONTENT, 'figures');
 /** The fence the guide's hook reads too: its body, trimmed, is the source and is what the file's name hashes. */
 const FENCE = /^```weasel-figure[^\n]*\n([\s\S]*?)^```[ \t]*$/gm;
 
+/** Raised when what a figure's file holds changes, so every figure is drawn again. embeds.py hashes the same. */
+const FORMAT = 'schemes-1';
+
 /** The name a figure's SVG is written under: embeds.py computes the same. */
-export const figureKey = (source) => createHash('sha1').update(source.trim()).digest('hex').slice(0, 12);
+export const figureKey = (source) => createHash('sha1').update(`${FORMAT}\n${source.trim()}`).digest('hex').slice(0, 12);
 
 function markdownFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -86,8 +91,11 @@ async function main() {
     await page.evaluate(() => window.figureFontsReady);
     for (const [i, [key, { source, file }]] of todo.entries()) {
       try {
-        const { svg, warnings } = await page.evaluate((src) => window.renderFigure(src), source);
-        writeFileSync(join(OUT, `${key}.svg`), svg);
+        const draw = (scheme) => page.evaluate(([src, sc]) => window.renderFigure(src, sc), [source, scheme]);
+        const light = await draw('light');
+        const dark = await draw('dark');
+        writeFileSync(join(OUT, `${key}.svg`), mergeSchemes(light.svg, dark.svg, key));
+        const warnings = light.warnings;
         console.log(`${i + 1}/${todo.length} ${key} (${file})`);
         for (const w of warnings) console.log(`  warning: ${w}`);
       } catch (error) {

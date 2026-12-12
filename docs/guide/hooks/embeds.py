@@ -16,7 +16,8 @@ A ```weasel-figure fence holds a Mermaid diagram, with an optional caption after
       action --> ops --> history
     ```
 
-It becomes an <img> of figures/<hash>.svg, which scripts/guide-figures.mjs draws with weasel's diagram packages.
+It becomes figures/<hash>.svg, inlined so its colors follow the page's scheme; scripts/guide-figures.mjs draws it with
+weasel's diagram packages.
 """
 import hashlib
 import html
@@ -50,21 +51,24 @@ def _embed(body: str, page: str) -> str:
 FIGURE = re.compile(r"^```weasel-figure([^\n]*)\n(.*?)^```[ \t]*$", re.M | re.S)
 
 
+FORMAT = "schemes-1"
+
+
 def figure_key(source: str) -> str:
-    """The name scripts/guide-figures.mjs writes a figure under: the hash of its trimmed source."""
-    return hashlib.sha1(source.strip().encode()).hexdigest()[:12]
+    """The name scripts/guide-figures.mjs writes a figure under: the hash of its format and trimmed source."""
+    return hashlib.sha1(f"{FORMAT}\n{source.strip()}".encode()).hexdigest()[:12]
 
 
 def _figure(info: str, source: str, page, docs_dir: str) -> str:
     key = figure_key(source)
-    if not os.path.exists(os.path.join(docs_dir, "figures", f"{key}.svg")):
+    path = os.path.join(docs_dir, "figures", f"{key}.svg")
+    if not os.path.exists(path):
         raise ValueError(f"{page.file.src_uri}: figure {key} is not drawn; run `npm run figures:guide`")
     caption = info.strip().strip('"')
-    depth = page.url.count("/") if page.url else 0
-    src = f"{'../' * depth}figures/{key}.svg"
-    alt = html.escape(caption or "Figure")
+    with open(path, encoding="utf-8") as f:
+        svg = f.read().replace("<svg ", f'<svg aria-label="{html.escape(caption or "Figure")}" ', 1)
     cap = f"<figcaption>{html.escape(caption)}</figcaption>" if caption else ""
-    return f'<figure class="guide-figure"><img src="{src}" alt="{alt}">{cap}</figure>'
+    return f'<figure class="guide-figure">{svg}{cap}</figure>'
 
 
 def on_page_markdown(markdown, page, config, **_):

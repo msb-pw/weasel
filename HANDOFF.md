@@ -32,8 +32,11 @@ Where things are, all on `main`:
 - Boxes' code lives in `apps/guide-boxes` with a symlink in `docs/guide/boxes`.
 - Figures are static SVG drawn at build time, not live; demos are live embeds.
 
-**Open, offered to Mike and not answered:** figures use the diagram theme's dark page, which sits dark on the
-guide's light theme (light theme or follow the guide's scheme?); a watcher so `dev:guide` redraws edited figures.
+**Open, offered to Mike and not answered:** a watcher so `dev:guide` redraws edited figures.
+
+Figures follow the guide's color scheme (decided 2026-12-12): each is drawn in paper and in night's colors on paper's
+widths (`FIGURE_THEMES` in `apps/guide-boxes/src/figure/renderFigure.ts`), merged into one SVG whose colors are CSS
+variables (`scripts/lib/guide-figure-schemes.mjs`), and inlined by the hook.
 
 **Decided in conversation (2026-12-12):**
 - Reader: knows TypeScript, React, and the basics of computer graphics; the guide leans on graphics knowledge
