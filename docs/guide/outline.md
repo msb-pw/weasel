@@ -199,6 +199,48 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 - Splitting an app along package lines: what a player needs and what it must not pull in.
 - *Example:* Boxes becomes an editor plus a read-only viewer, and the viewer's bundle is measured.
 
+## Part IX — Case studies
+
+Each chapter here walks through a real app built on weasel. It covers the decisions that shaped the app,
+what the app took from the engine, what it built for itself, and what it would do differently. The apps
+were chosen to differ from each other on the axes in this table:
+
+| App | Authoring or playback | Source of content | Units and output | Engine surface it leans on |
+|---|---|---|---|---|
+| WeaselDraw | Full authoring | A document the user draws | Page in points; SVG and PDF | Nearly all of it |
+| WeaselChart | Mostly playback | Data | Screen; export | `scale`, `plot`, `diagram` |
+| lbx-editor | Authoring in a fixed domain | An outside file format (`.lbx`) | Real millimeters; a physical printer | Scene, tools, text, from npm |
+| tracey | Playback only, baked at build time | An SVG file | A runtime with no dependencies, or CSS alone | `geom` and `svg` at build time, blits at runtime |
+| skulkr's dashboard | Read-only and live | A server's event stream | Screen | `ui`, treemap and timeline components |
+
+### 30. WeaselDraw: a general vector editor
+- Which presets and features it takes whole, and where it overrides a dep instead of writing a tool.
+- How documents persist, how commands reach both menus and keybindings, and how prefs are laid out.
+- What stayed in draw rather than moving into the engine, and why.
+- *Draws on:* `apps/draw`, the "What stayed in draw" section of `retained.md`.
+
+### 31. WeaselChart: data in, marks out
+- Where a chart's model ends and the scene begins; scales and axes that return geometry rather than `{x, y}`.
+- Automatic layout, and what a user may still move by hand.
+- *Draws on:* `apps/chart`, `@weasel-js/plot`, `@weasel-js/scale`.
+
+### 32. lbx-editor: an editor for someone else's file format
+- Mapping an outside format onto nodes and poses, and round-tripping it without loss.
+- Working in physical units; printing over WebUSB.
+- Consuming weasel from npm at a pinned version, rather than from a local checkout.
+- *Draws on:* `~/src/lbx-editor`.
+
+### 33. tracey: a player with nothing to install
+- Doing the geometry at build time so the runtime ships none of weasel.
+- Three outputs from one trace: its own runtime, a blits patch, and CSS keyframes.
+- The clearest example of the composer and player split from Chapter 29.
+- *Draws on:* `~/src/tracey`.
+
+### 34. skulkr's dashboard: live data with no document
+- An app made of weasel's UI kit, with no canvas document: treemaps, lanes, and charts fed by a server.
+- Preferences, panels that can be resized, and keeping the frame rate steady while data streams in.
+- *Draws on:* `~/src/skulkr/dashboard`.
+
 ## Appendices
 
 - **A. Glossary**, generated from `taxonomy.md` so it cannot drift from it.
@@ -213,3 +255,6 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
   embedded in each chapter. The site would let each step of Boxes run in place.
 - **Whether the example code is tested:** each chapter's step of Boxes as a file the suite builds, so the
   book breaks when the API changes rather than going stale without notice.
+- **Which case studies:** none of the five above is a 3D app or a game. Candidates for a sixth are agnew
+  (3D line art) and collego (nested rectangles in millimeters with a snap grid on each axis). Case studies
+  of apps outside this repo also go stale faster, since nothing here tests them.
