@@ -8,7 +8,7 @@ React and has never seen weasel. It differs from the reference docs (`concepts.m
 an example that runs through the whole book.
 
 **The running example** is a small diagram editor, *Boxes*: shapes on a page, connectors between them,
-undo, snapping, save and load, and a minimap. Chapter 29 splits it into a composer and a player that is
+undo, snapping, save and load, and a minimap. Chapter 31 splits it into a composer and a player that is
 shipped separately. A chapter that leaves the example (3D, charts) says so and comes back to it afterward.
 
 Each chapter below lists the concepts it introduces, its step in the example, and the existing docs and
@@ -32,7 +32,7 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 - *Draws on:* `concepts.md` ("Putting it together"), `InsertDemo`.
 
 ### 3. Where things are: poses, world, and view
-- A pose is a node's geometry: the rect pose first, then a note that other kinds of pose exist (Chapter 26).
+- A pose is a node's geometry: the rect pose first, then a note that other kinds of pose exist (Chapter 28).
 - World space and screen space; the view transform; `setView`, `getView`, and `subscribeView`.
 - Workspace, canvas, page, and scene: four words that mean four different things.
 - *Example:* a page with paper size, and panning and zooming done in code.
@@ -122,11 +122,13 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 - *Example:* editable labels on boxes.
 - *Draws on:* `@weasel-js/text`, `@weasel-js/text-tools`, `BidiDemo`.
 
-### 17. The editor around the canvas
-- The `ui` kit, menus and context menus, modes, and prefs (`prefs`, `prefs-schema`, `prefs-editor`).
-- Panels that can be resized; theme tokens.
-- *Example:* Boxes gets a menu bar, a properties panel, and saved preferences.
-- *Draws on:* `packages/ui/docs/concepts.md`, `conventions.md`, `ContextMenuDemo`.
+### 17. The editor package
+- `@weasel-js/editor`: `EditorShell`, command keys that work before any canvas is pressed, the menu bar,
+  topbar, and preferences dialog; a document of several pages, fitting the view to a page, paper and grid.
+- Under it: the `ui` kit, menus and context menus, modes, and prefs (`prefs`, `prefs-schema`, `prefs-editor`);
+  panels that can be resized; theme tokens.
+- *Example:* Boxes moves into an `EditorShell` and gets a menu bar, a properties panel, and saved preferences.
+- *Draws on:* `packages/editor/README.md`, `packages/ui/docs/concepts.md`, `conventions.md`, `ContextMenuDemo`.
 
 ### 18. Saving, loading, and export
 - `scene.toJSON()` and `loadScene()`; the function registry; static `*.scene.json` files.
@@ -134,109 +136,150 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 - *Example:* Boxes saves to a file, reopens it, and exports SVG.
 - *Draws on:* `scene-serialization.md`, `ExportDemo`.
 
-## Part V — Scaling up
+## Part V — Labs
 
-### 19. Big scenes
+A lab is a page where you change parameters and watch something redraw. It is the other common shape of
+weasel app besides an editor, and many of the engine's own features were tuned in one.
+
+### 19. Instruments and trials
+- `@weasel-js/labkit`: a lab hosts instruments; each open instrument gets a trial, one tile of the
+  workspace, with a control panel, toolbar, sidebar, snapshots, and persistence around it.
+- `ControlPanel` over a config schema; sliders that catch on the values that mean something.
+- Undo and redo: every control edit is an undo step, and a drag on one slider is one step (`undo: {}`).
+- *Example:* a lab for tuning Boxes' snapping: threshold, guide color, and which sources are on.
+- *Draws on:* `packages/labkit/README.md`, `packages/labkit/docs/guides/1-recipes.md`.
+
+### 20. Labs with more than one page, and drawing on a picture
+- `<Lab pages={...}>`: one page list every page reads, switched from the title.
+- State outside the trial (a context, the URL) joining undo through `useTrialHistory`.
+- Annotations: letting users draw on an instrument's picture, and exporting it with the marks.
+- *Example:* a second page in the snapping lab that compares two settings side by side.
+- *Draws on:* `1-recipes.md` ("Annotations", "Chrome"), segmento's `apps/lab/src/pages.ts`.
+
+## Part VI — Scaling up
+
+### 21. Big scenes
 - The visibility index, level of detail, tiled layers, and streaming scenes.
 - *Example:* a generated Boxes document with 50,000 boxes.
 - *Draws on:* `concepts.md` ("Visibility index", "Level of detail", "Tiled layers", "Streaming scenes"),
   `PERF.md`.
 
-### 20. More than one view
+### 22. More than one view
 - `<SceneViewCanvas>`, `<MinimapCanvas>`, and parallax.
 - *Example:* the Boxes minimap.
 - *Draws on:* `concepts.md` ("Detached views"), `CanvasViewDemo`.
 
-### 21. The renderer
+### 23. The renderer
 - The renderer pass, batching, custom shaders, and headless rendering to pixels.
 - *Example:* a thumbnail of the document rendered without a canvas on screen.
 - *Draws on:* `docs/traps/rendering.md`, `CustomShaderDemo`, `@weasel-js/headless`.
 
-## Part VI — Motion
+## Part VII — Motion
 
-### 22. Time and animation
+### 24. Time and animation
 - Clocks; blits as the timing kernel; `animator`'s start, cancel, and replace API.
 - Animation targets and pose overrides; element targets and the compositor.
 - *Example:* boxes animate into place when the document loads.
 - *Draws on:* `blits-seam.md`, `concepts.md` ("Animation target", "Pose override"), `AnimatorDemo`,
   `ClockDemo`.
 
-### 23. Rigs, clips, replay, and simulation
+### 25. Rigs, clips, replay, and simulation
 - Rigs and skins; clips; recording and replaying input; physics.
 - *Example:* replay an editing session in Boxes.
 - *Draws on:* `concepts.md` ("Rig and skin", "Clip"), `ClipDemo`, `@weasel-js/replay`.
 
-## Part VII — Beyond the page
+## Part VIII — Beyond the page
 
-### 24. 3D
+### 26. 3D
 - kernel3d: a `Pose3` in core's scene, the same dispatcher driven by screen points, and rays built from
   each camera. What carries over from the earlier chapters unchanged.
 - *Example:* leaves Boxes; one 3D scene, picked and dragged.
 - *Draws on:* `docs/superpowers/specs/2026-08-22-3d-kernel-design.md`, `@weasel-js/geom/3d`.
 
-### 25. Charts and diagrams
+### 27. Charts and diagrams
 - `scale`, `plot`, `d3`, `diagram`, `diagram-elk`, and `diagram-formats`; automatic layout.
 - *Example:* Boxes gets automatic layout through `diagram-elk`.
 - *Draws on:* the `Diagram*Demo` files, `apps/chart`.
 
-## Part VIII — Extending the engine
+## Part IX — Extending the engine
 
-### 26. Extension units
+### 28. Extension units
 - Custom node kinds, non-rect poses (`PoseDescriptor`), derived geometry, custom layers, custom actions,
   and custom gesture behaviors.
 - *Example:* a new "sticky note" node kind with its own pose.
 - *Draws on:* `extending.md`.
 
-### 27. Registries
+### 29. Registries
 - Fonts, tools, ops, op factories, scene function fields, and actions: the scope and lifetime of each.
 - *Draws on:* `concepts.md` ("System registries").
 
-### 28. Devtools
+### 30. Devtools
 - Publishing canvases to the devtools panel, and reading the dispatcher's routing decisions.
 - *Draws on:* `devtools.md`, `DevtoolsDemo`.
 
-### 29. Composer and player
+### 31. Composer and player
 - Splitting an app along package lines: what a player needs and what it must not pull in.
 - *Example:* Boxes becomes an editor plus a read-only viewer, and the viewer's bundle is measured.
 
-## Part IX — Case studies
+## Part X — Case studies
 
 Each chapter here walks through a real app built on weasel. It covers the decisions that shaped the app,
 what the app took from the engine, what it built for itself, and what it would do differently. The apps
-were chosen to differ from each other on the axes in this table:
+were chosen to differ from each other: two editors, two labs, and three other shapes. This table compares them:
 
 | App | Authoring or playback | Source of content | Units and output | Engine surface it leans on |
 |---|---|---|---|---|
 | WeaselDraw | Full authoring | A document the user draws | Page in points; SVG and PDF | Nearly all of it |
 | WeaselChart | Mostly playback | Data | Screen; export | `scale`, `plot`, `diagram` |
+| segmento's lab | A lab tuning an algorithm | A font and a glyph set | Screen; exported designs | `labkit` pages, `font`, `geom` |
+| agnew's lab | A lab for art | Parameters | Screen; saved pieces | `labkit`, 3D drawing |
 | lbx-editor | Authoring in a fixed domain | An outside file format (`.lbx`) | Real millimeters; a physical printer | Scene, tools, text, from npm |
 | tracey | Playback only, baked at build time | An SVG file | A runtime with no dependencies, or CSS alone | `geom` and `svg` at build time, blits at runtime |
 | skulkr's dashboard | Read-only and live | A server's event stream | Screen | `ui`, treemap and timeline components |
 
-### 30. WeaselDraw: a general vector editor
+### Editors
+
+Both are built on `@weasel-js/editor`.
+
+### 32. WeaselDraw: a general vector editor
 - Which presets and features it takes whole, and where it overrides a dep instead of writing a tool.
 - How documents persist, how commands reach both menus and keybindings, and how prefs are laid out.
 - What stayed in draw rather than moving into the engine, and why.
 - *Draws on:* `apps/draw`, the "What stayed in draw" section of `retained.md`.
 
-### 31. WeaselChart: data in, marks out
+### 33. WeaselChart: data in, marks out
 - Where a chart's model ends and the scene begins; scales and axes that return geometry rather than `{x, y}`.
 - Automatic layout, and what a user may still move by hand.
 - *Draws on:* `apps/chart`, `@weasel-js/plot`, `@weasel-js/scale`.
 
-### 32. lbx-editor: an editor for someone else's file format
+### Labs
+
+### 34. segmento: a lab for tuning an algorithm
+- Turning an algorithm's levers into a control panel, and deciding which ones a user sees.
+- Several pages over one design, each showing a different step of the pipeline.
+- Undo across controls and state kept outside the trial; saving a trial to a file.
+- *Draws on:* `~/src/segmento/apps/lab`, its README's table of steps and levers.
+
+### 35. agnew: a lab for making art
+- A lab as the finished product rather than a tool for tuning something else.
+- Drawing 3D line art inside a trial; saving and reopening pieces; a loupe for inspecting detail.
+- *Draws on:* `~/src/agnew/apps/lab`.
+
+### Other shapes
+
+### 36. lbx-editor: an editor for someone else's file format
 - Mapping an outside format onto nodes and poses, and round-tripping it without loss.
 - Working in physical units; printing over WebUSB.
 - Consuming weasel from npm at a pinned version, rather than from a local checkout.
 - *Draws on:* `~/src/lbx-editor`.
 
-### 33. tracey: a player with nothing to install
+### 37. tracey: a player with nothing to install
 - Doing the geometry at build time so the runtime ships none of weasel.
 - Three outputs from one trace: its own runtime, a blits patch, and CSS keyframes.
-- The clearest example of the composer and player split from Chapter 29.
+- The clearest example of the composer and player split from Chapter 31.
 - *Draws on:* `~/src/tracey`.
 
-### 34. skulkr's dashboard: live data with no document
+### 38. skulkr's dashboard: live data with no document
 - An app made of weasel's UI kit, with no canvas document: treemaps, lanes, and charts fed by a server.
 - Preferences, panels that can be resized, and keeping the frame rate steady while data streams in.
 - *Draws on:* `~/src/skulkr/dashboard`.
@@ -255,6 +298,6 @@ were chosen to differ from each other on the axes in this table:
   embedded in each chapter. The site would let each step of Boxes run in place.
 - **Whether the example code is tested:** each chapter's step of Boxes as a file the suite builds, so the
   book breaks when the API changes rather than going stale without notice.
-- **Which case studies:** none of the five above is a 3D app or a game. Candidates for a sixth are agnew
-  (3D line art) and collego (nested rectangles in millimeters with a snap grid on each axis). Case studies
-  of apps outside this repo also go stale faster, since nothing here tests them.
+- **Which case studies:** none of them is a game. collego (nested rectangles in millimeters with a snap grid
+  on each axis) is a candidate for another editor. Case studies of apps outside this repo go stale faster,
+  since nothing here tests them.
