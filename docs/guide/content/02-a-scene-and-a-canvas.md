@@ -24,13 +24,13 @@ until a canvas draws it.
 
 `systemLayers` names the layers the scene has. Boxes has one, `'boxes'`, and the layer names are a type
 parameter, so a node naming a layer the scene doesn't have is a type error. Layers set drawing order and
-can be hidden or locked; Chapter 4 covers how they fit with the rest of what a canvas draws.
+can be hidden or locked; Chapter 5 covers them, and Chapter 4 the other kind of layer a canvas draws.
 
 `initial` is what the scene starts with. Each node has four fields that matter here:
 
 | Field | What it is |
 |---|---|
-| `kind` | `'mark'` for a thing that is drawn, or `'group'` for a container of other nodes (Chapter 7). |
+| `kind` | `'mark'` for a thing that is drawn, or `'group'` for a container of other nodes (Chapter 5). |
 | `layer` | Which layer the node is on. |
 | `pose` | The node's geometry. Here it is a rect: `x`, `y`, `width`, and `height` in world units. |
 | `data` | Anything else about the node. Its type is yours: `BoxData` here. |
@@ -71,7 +71,7 @@ has one. Boxes' nodes have neither a shape nor a path, so they fall to the last 
 
 Labels need a font. The renderer draws text from a font atlas the app registers, and with none registered
 it draws no glyphs at all. Boxes' app shell (`src/main.tsx`) registers one before anything mounts, so every
-step has it; Chapter 20 covers fonts and text properly.
+step has it; Chapter 26 covers fonts and text properly.
 
 A missing `fill` means no fill. The engine never makes one up: a box with no `fill` and no `stroke` is
 invisible, though it is still there to be picked. That's why `BoxData` holds a fill at all.

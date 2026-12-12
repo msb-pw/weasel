@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The guide: Chapters 1–2 drafted, live embeds and SVG figures working (2026-12-12)
+## The guide: ontology written, 58 chapters outlined from it, Chapters 1–2 drafted (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
 the engine and how it works that introduces concepts one at a time. can we sketch out what an outline for that would
@@ -14,11 +14,23 @@ separate from the normal ci pipeline so it only runs manually" / "let's literall
 now. we can always cut content later" / "future changes should be driven by the source and not the book, and then the
 book should be modified to stay current" / "we're going to want to rely heavily on charts and diagrams and rendered
 examples" / "we can also embed demos right in the flow of a chapter, right? we need to be able to do that" / "svg works".
+On the ontology (2026-12-12): "start from scratch, ingest the codebase, and come up with a comprehensive, detailed nested
+list of topics ... once that's done, break them up into chapters" / "i want a couple of different products eventually. the
+ontology should just organize all the knowledge about weasel, like a reference guide. i'll also eventually want an
+introductory guide, which might be nearly as long, and should probably be generated from the reference, but is more
+didactically oriented and approachable".
 
 Where things are, all on `main`:
-- Outline `docs/guide/content/outline.md`; chapters `01-what-weasel-is.md`, `02-a-scene-and-a-canvas.md` are drafted,
-  and Chapters 3–41 are skeleton pages ("Not written yet", a nested list of planned sections), grouped by part in the
-  `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its Boxes step.
+- `docs/guide/content/ontology.md` is the reference-shaped map of everything weasel knows: numbered parts and
+  sections of nested one-line entries, organized by subject. It is an outline, not yet written out as a reference.
+  Mike has not reviewed it or the new chapter list.
+- Outline `docs/guide/content/outline.md` (a table per part: scope, example step, ontology sections; plus a coverage
+  list); chapters `01-what-weasel-is.md`, `02-a-scene-and-a-canvas.md` are drafted, and Chapters 3–58 are skeleton
+  pages ("Not written yet", a nested list of planned sections, each citing its ontology sections), grouped by part in
+  the `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its
+  Boxes step, or writing the ontology out as the reference, whichever he picks.
+- Renumbering a chapter means updating: its page's filename and title, the nav, the outline's tables, and the
+  "Chapter N" references in other pages (`grep -rn 'Chapter [0-9]' docs/guide/content`).
 - Boxes is `apps/guide-boxes` (symlinked as `docs/guide/boxes`), one complete step per chapter in
   `src/steps/NN-name/`, registered in `src/steps/index.ts`, each with a `*.browser.test.tsx` beside it.
   `npm run dev:boxes` (port 33458, through emilia). Chapters quote step files with `--8<-- "boxes/src/steps/..."`.
@@ -28,7 +40,7 @@ Where things are, all on `main`:
   `build:guide` draw figures first, and `dev:guide` redraws them as chapters change (`guide-figures.mjs --watch`).
 
 **Decided in conversation (2026-12-12), beyond the list below:**
-- Boxes converges literally on WeaselChart: its last step *is* `apps/chart` (Chapter 36). WeaselChart leads and the
+- Boxes converges literally on WeaselChart: its last step *is* `apps/chart` (Chapter 53). WeaselChart leads and the
   book follows; steps chart lacks (listed in the outline's running-example paragraph) get side examples.
 - Boxes' code lives in `apps/guide-boxes` with a symlink in `docs/guide/boxes`.
 - Figures are static SVG drawn at build time, not live; demos are live embeds.
@@ -40,9 +52,12 @@ variables (`scripts/lib/guide-figure-schemes.mjs`), and inlined by the hook.
 **Decided in conversation (2026-12-12):**
 - Reader: knows TypeScript, React, and the basics of computer graphics; the guide leans on graphics knowledge
   rather than teaching it.
-- Part II is "Changes, history, and persistence" and comes **before** Input: actions are taught as things buttons
-  run (Chapter 8), and Input then binds gestures to them. Ongoing actions (drag previews) are taught in the
-  bindings chapter, where drags first appear.
+- Part II is "The document" and comes **before** Input: actions are taught as things buttons run (Chapter 9),
+  and Input then binds gestures to them. Ongoing actions (drag previews) have their own chapter (14), where drags
+  first appear.
+- Two products: the ontology is the reference's skeleton and the source; the guide is the didactic path derived
+  from it. Re-deriving the chapters from the ontology grew the list from 41 to 58 (the outline's "Decisions" names
+  the new ones); this was my call, not yet confirmed by Mike.
 - Prefs get their own part, right after Input, because one prefs schema drives app prefs, action `params`, the
   `Prefs` pane, and labkit's `ControlPanel`.
 - Labs get their own part. Case studies are two editors on `@weasel-js/editor` (draw, chart), two labkit labs

@@ -4,17 +4,32 @@
     This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
     [guide's outline](outline.md) places the chapter in the book.
 
-    Draws on: `dispatcher.md`, `taxonomy.md` ("Interaction"), `concepts.md` ("Ongoing handle").
+    A binding pairs a gesture with an action. The dispatcher decides which binding wins, the same way for every
+    input.
 
-- Bindings and interactions
-    - A binding joins a gesture to an action from Chapter 8; the pair is an interaction.
-- Keyboard bindings
-    - Keyboard activations are bindings to actions too.
-- Ongoing actions
-    - A drag holds an ongoing handle, shows a live preview, and commits once as one undo step.
-- How the dispatcher picks a winner
-    - View, tier, specificity, context, then registration order.
-- Input scopes
-    - Scopes, and the dispatcher on any element, not only a canvas.
+    The example: A click selects a box, a click on empty canvas clears, and Delete deletes, each a binding; a trace
+    shows why each won.
+
+    Reference: the [ontology](ontology.md), [§5.5](ontology.md#55-bindings) and
+    [§5.6](ontology.md#56-the-dispatcher). Also draws on: `dispatcher.md`, `taxonomy.md` ("Interaction"),
+    `RoutingDemo`.
+
+- A binding
+    - `{ spec, actionId, opts }`; an action's `defaultBinding`.
+    - Options: an id, params (plain or thunked), a target predicate.
+- Adding and changing bindings
+    - The `actions` prop: add, override, remove; ambient bindings.
+- One input, end to end
+    - Normalize, match, filter, rank, walk; `enabled()` has the last word.
+    - The pipeline figure.
+- Which binding wins
+    - Named view, scope tier, specificity, context, registration order.
+    - The fallthrough figure, read top to bottom.
+- Asking without running
+    - `resolveOnly`, `explain`, and the dispatch record.
+- Passing
+    - An immediate action that returns `'pass'`.
+- Not only canvases
+    - The dispatcher on any element; a drag on a control is an action too.
 - The example
-    - Move and resize on Boxes by dragging; rebind marquee to Shift+drag; add a keybinding.
+    - Hand-written select, clear, and delete bindings, with a panel printing each dispatch record.

@@ -74,7 +74,7 @@ distributable that shows what the composer made and installs only what it needs 
 
 The package lines are drawn where a player would cut. Loading, playing, or rendering a document is designed
 never to pull in editing, tools, chrome, or devtools. When a feature has both a runtime half and an authoring half, the two
-halves ship in separate packages or separate subpaths. Chapter 34 splits the book's example along this line.
+halves ship in separate packages or separate subpaths. Chapter 51 splits the book's example along this line.
 
 ## Not just 2D
 
@@ -85,7 +85,7 @@ part of the pipeline that needs to know what is under the pointer builds a ray f
 in whatever geometry they live in rather than as fixed `{x, y}` pairs. The same dispatcher also runs outside canvases, behind controls in weasel's own UI.
 
 So the ideas in this book (nodes, poses, ops, actions, bindings) carry over to 3D, charts, and UI. Chapters
-29 and 30 show how.
+45 through 47 show how.
 
 ## The example: Boxes
 
@@ -97,15 +97,16 @@ where:
 |---:|---|
 | 2 | Three boxes on a canvas, with no interaction. |
 | 3–4 | A page with a paper size; fills, strokes, labels, and a grid behind the boxes. |
-| 5–8 | Buttons that add, delete, duplicate, and group boxes, each undoable. |
-| 9 | Saving to a file, reopening it with its undo history, and SVG export. |
-| 13–16 | Moving, resizing, and drawing boxes by hand; a tool palette; snapping with alignment guides. |
-| 17–18 | Preferences kept across reloads, and settings the user can change after drawing. |
-| 19–20 | Connectors between boxes, and labels edited in place. |
-| 21 | A menu bar, a properties panel, and a preferences dialog. |
-| 24–25 | A document of 50,000 boxes, and a minimap. |
-| 30 | Stencils and connectors from `@weasel-js/diagram`, automatic layout, and charts as nodes. |
-| 34 | A read-only viewer, shipped apart from the editor. |
-| 36 | Nothing new: this is WeaselChart, read whole. |
+| 5–10 | Labels as children of boxes; buttons that add, delete, duplicate, and group boxes, each undoable. |
+| 11 | Saving to a file and reopening it with its undo history. |
+| 12–19 | Moving, resizing, and drawing boxes by hand; shortcuts; a tool palette; snapping with alignment guides. |
+| 20–21 | Preferences kept across reloads, an inspector, and settings the user can change after drawing. |
+| 22–27 | Aligning and styling; swimlanes and pages; connectors that follow boxes; labels edited in place; a stencil palette. |
+| 28–32 | Menus, panels from the UI kit, themes, and the editor frame with autosave. |
+| 36 | A document of 50,000 boxes. |
+| 40 | Export to SVG, PNG, and PDF. |
+| 46–47 | Charts as nodes; stencils, connectors, and automatic layout from `@weasel-js/diagram`. |
+| 53 | Nothing new: this is WeaselChart, read whole. |
 
-Chapter 29, on 3D, is the one chapter that leaves the example; it says so and returns to it afterward.
+Chapter 45, on 3D, leaves the example; it says so and returns to it afterward. Some other chapters teach a
+feature WeaselChart does not have, with a side example of their own.

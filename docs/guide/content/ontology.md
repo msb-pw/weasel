@@ -1,0 +1,1523 @@
+# The weasel ontology
+
+**Status: an outline (2026-12-12). Every entry names a thing weasel has, and most say what it is in a line;
+none is written up yet.**
+
+This is a map of everything there is to know about weasel, organized by subject the way a reference manual
+would be. It is for whoever writes or plans documentation: the [guide's chapters](outline.md) are drawn from
+it, and a reference manual would follow its sections directly. It answers "what exists, and where does it
+belong?", not "what should I learn first?". The guide answers that one, and orders the same material for a
+newcomer.
+
+It was built from the source (2026-12-12), not from the earlier chapter outlines. Section numbers are stable
+handles for citing an area (`§5.6` is the dispatcher); the entries under them are in dependency order where
+one exists, so a section can be read top to bottom. A package named in parentheses is `@weasel-js/<name>`.
+
+| Part | What it holds |
+|---|---|
+| [1. Orientation](#1-orientation) | What weasel is, how its packages divide, and the words with fixed meanings |
+| [2. Foundations](#2-foundations) | The packages that need no scene: geometry, paint, registries, history, units, storage |
+| [3. The scene](#3-the-scene) | The document: nodes, the tree, poses, layout, pages, changes, history, selection, saving |
+| [4. Drawing](#4-drawing) | Draw commands, the renderer, canvases, layers, painters, the view, and large scenes |
+| [5. Input](#5-input) | Gestures, actions, deps, bindings, the dispatcher, tools, presets, chrome, picking, snapping |
+| [6. Editing](#6-editing) | What the editing packages add to a canvas: transforms, style, paths, text, placement aids |
+| [7. Text](#7-text) | The text engine under every canvas and control: runs, layout, fonts, shaping, bidi |
+| [8. Motion](#8-motion) | Clocks, the animator, animating a scene, clips, rigs, simulation, and sound |
+| [9. Data in and out](#9-data-in-and-out) | Storage, SVG, PDF, raster, print, Lottie, and recorded input |
+| [10. Other spaces](#10-other-spaces) | 3D, charts, and diagrams on the same scene graph |
+| [11. App chrome](#11-app-chrome) | The React UI kit, its headless layers, themes, icons, menus, and canvas-drawn widgets |
+| [12. Settings](#12-settings) | Preferences schemas, stores, and every surface drawn from one |
+| [13. App frames](#13-app-frames) | The editor shell, labs, and the component workshop |
+| [14. Tooling](#14-tooling) | Devtools, the debug overlay, traces, and testing |
+| [15. Extending](#15-extending) | Every seam an app or package plugs into, and the registries behind them |
+| [16. Apps](#16-apps) | The apps built on weasel, in this repository and outside it |
+
+---
+
+## 1. Orientation
+
+### 1.1 What weasel is
+
+- **An engine, not a widget kit.** It supplies the machinery editors, viewers, labs, and charts are built
+  from; the app decides what its objects are.
+    - What the engine owns: the scene, the view, input routing, changes and undo, rendering, and settings.
+    - What the app brings: node data, pose shapes, painters, and which gestures do what.
+    - Defaults at every seam: a minimal app supplies node data alone.
+- **One pipeline.** Input becomes a gesture; a binding pairs it with an action; the action writes ops; ops
+  change the scene and are recorded in history; the canvas repaints. Every later part is a stage of it.
+- **Not limited to 2D.** Core draws in 2D, but the scene is generic over its pose and the dispatcher hands
+  actions two numbers; a 3D host builds rays from its own camera (§10.1).
+    - The dimension seam: layouts, scales, axes, and marks answer positions as the geometry they live in.
+- **Scope.** Features go in as engine surface, general and composable, never as the minimum one app needed.
+
+### 1.2 Packages
+
+- **One scope, one version.** Every package is `@weasel-js/*`, released together.
+- **Tiers** (`weasel.tier` in each manifest; `npm run check:tiers`, `npm run graph:packages`).
+    - `base`: core depends on it, and it works without the rest of weasel.
+    - `core`: the scene graph, the canvas, the view, and the action pipeline.
+    - `plugin`: a feature a canvas takes in through core's or the renderer's extension points.
+    - `other`: format readers and writers, app frames, and libraries that stand beside the engine.
+- **What earns a package.** Functionality that needs no other weasel package, or a well-defined functional
+  area; a tool lives with the action family it binds.
+- **Entry points.** A pure root entry with no React or DOM, a `/react` seam beside it, and subpaths for parts
+  with optional peers (`geom/booleans`, `core/ops`, `editing/presets`).
+- **Composer and player.** Package lines fall where a distributable player would cut: loading, playing, and
+  rendering never pull in authoring.
+- **Singletons as peers.** Module-global registries (fonts, paint kinds, painters, markers) mean one copy of
+  core per page; packages that draw take core as a peer.
+- **Outside kernels.** blits (`@msb235/blits`) computes animation values; it is not a `@weasel-js` package
+  (§8.2).
+- **The package map.** Every package with its tier, what it needs at runtime, and the section that covers it.
+
+### 1.3 Words with fixed meanings
+
+- **Surface words.** Workspace (the area around the page), canvas (the `<canvas>` element), document or page
+  (the paper drawn on the canvas), scene (the tree; logical, not visual).
+- **Input words.** Gesture (the form input takes), action (what the user means to do), interaction (a gesture
+  bound to an action), binding (the pairing).
+- **Tree words.** Mark (a node that draws itself), group (a node that draws nothing of its own), leaf (a node
+  with no children), container (a node that frames or lays out children).
+- **Group is not selection.** A group is a persistent node; a selection is a transient set of ids.
+- **Params.** The settings-editing surfaces as a family (`PropertyPanel`, `Prefs`, labkit's `ControlPanel`).
+- **Feature, preset, domain.** A preset turns behavior on for one canvas through the `features` prop; a
+  domain is a source directory; neither is drawn from the other.
+- **Consumer-side and dev-side vocabulary.** What an app wires (contribution, tool, layer, op, action) and how
+  the kit's own source is organized (domain, primitive, role taxonomy: `api`, `attrs`, `layers`).
+- **Kit.** The engine's own shipped surface, as in "kit action", "kit op" (`kit:*` is reserved), "kit setting".
+
+### 1.4 Conventions
+
+- **Naming.** Query functions (`xOf`, `xAt`, `xFor`, `xIn`), builders (`create…`), lookups that throw
+  (`require…`), hooks (`use…`), and action and chrome ids (`viewport.dragPan`, `path-edit.comb`).
+- **Styling.** Design tokens as CSS custom properties, appearance props, and panel-label properties
+  (`--wzl-params-label-*`).
+- **Numbers.** Tabular figures, right alignment, and readouts that never displace their neighbors.
+- **Frame loops and timers.** Every loop runs behind `useVisibleRaf`; a computed delay waits through `after`.
+
+### 1.5 Versions and releases
+
+- **Changesets.** One per change, at its honest semver level; the release level is chosen when versioning.
+- **Version requirements.** A contribution's `requires` names the kit versions it was written against.
+- **Saved-data versions.** A scene's serialized version and its migrations (§3.19); a prefs store's (§12.2).
+- **Checking a publish.** What landed on the registry, and how to tell.
+
+---
+
+## 2. Foundations
+
+The packages under core. Each is usable alone.
+
+### 2.1 Geometry (`geom`)
+
+- **Value types.** Loose numbers over point objects in hot paths.
+    - `Affine` (six numbers in canvas order), `Box` (a tuple), `Rect` (an object), `View`, `GlMat3`.
+    - Building and composing transforms: `translate`, `scale`, `rotate`, `rotateAboutPoint`, `rectToRect`,
+      `multiply`, `invert`, `transformPoint`; the `mat3` namespace and `viewToMat3`.
+- **Paths.** The one shape type every package shares.
+    - `RectPath` and `PolygonPath` (command codes and coordinates in typed arrays, with a fill rule).
+    - Building: `PathBuilder`, the shape constructors (`ellipsePath`, `starPath`, `roundRectPath`, …),
+      `pathFromD` for SVG path data, `schneiderFit` for curves through samples.
+    - Measuring: bounds, signed area, a point along a path, exact pen-order arc length.
+    - Transforming: translate, transform, fit to a rect, reverse.
+    - Hit-testing: the filled region, the stroked outline, rect and polygon containment, nearest point.
+    - Editing form: anchors with control handles (`pathToAnchors`, `anchorsToPath`); splitting compound paths.
+    - Constraints: `PathConstraint` relations, `solvePathConstraints`, `constrainPathEdit`.
+- **Curves** (`geom/curves`). Curve representations and interpolating splines; spiro curves.
+- **Easings.** Named easing curves (`EASINGS`), spring presets, bezier easings; run by blits.
+- **Booleans** (`geom/booleans`). Polygon union, subtract, intersect, exclude; splitting paths at crossings.
+- **Tessellation** (`geom/tessellate`). Fill triangles from a path (earcut).
+- **Warps** (`geom/warp`). Plane, cloth, and pin warps over geometry.
+- **3D math** (`geom/3d`). Vectors, quaternions, 4×4 matrices, rays and their intersections.
+- **Any dimension** (`geom/nd`). The snap resolver (§5.18) and a bounding volume hierarchy answering box,
+  point, ray, and half-space queries.
+
+### 2.2 Paint and stroke (`paint`, `stroke`, `paint-kinds`)
+
+- **Paint as data.** `Paint`, `Fill`, `Stroke`; nothing in `paint` draws.
+    - Solid colors, linear, radial, and conic gradients, a gradient's blend space, tile patterns, image,
+      texture, and mesh gradient.
+    - The `none` and `inherit` states; a child's `'inherit'` reads its parent's paint.
+    - Lengths in world units or `{ px }` screen pixels (`resolveScreenLength`).
+- **Stroke style.** Width, cap, join, miter limit, dash, alignment (center, inner, outer), per-vertex widths,
+  trim.
+- **Markers.** Arrowheads and other terminators as stroke style (`markerStart`, `markerMid`, `markerEnd`).
+    - Marker units, `size`, and `inset`: the line stops short of the head.
+    - The marker registry (`registerMarker`, `BUILTIN_MARKERS`).
+- **A stroke as geometry** (`stroke`). `tessellateStroke` (the ribbon), stroke metrics for non-uniform zoom,
+  marker sites and heads, `strokeToPath` (the ink as a fillable path).
+- **Paint kinds** (`paint-kinds`). The registry that makes `Paint` open.
+    - An entry: label, glyph, seed color, editor, stops, SVG output, and the renderer's draw slots.
+    - `registerPaintKind`, lazily loaded kinds (`registerPaintKindLoader`), `asPaint`, `withPaintKind`.
+    - Why `Paint` stays a closed union.
+
+### 2.3 Registries (`registry`)
+
+- **A reflectable store.** `createReflectable`: keyed entries with a read-only `Reflection` (`get`, `has`,
+  `entries`, `subscribe`, `getVersion`).
+- **Extension registries.** `createExtensionRegistry`: same value is a no-op, a different value throws
+  `ExtensionConflictError`, `replace` overrides, a `parent` is inherited.
+- **Stacking and release.** Each registration returns its own release; overrides stack, newest live.
+- **Shared pieces.** The emitter, the plain-object test, the `MIXED` sentinel, and `after` (a timer that
+  survives long and infinite delays).
+- **The registry catalog.** Every registry in the kit with its key, scope, lifetime, and reflection (§15.3).
+
+### 2.4 History (`history`)
+
+- **An op.** `apply(adapter)`, `invert()`, a `label`, and a `coalesceKey`.
+- **A history.** `createHistory(adapter)`: `apply`, `undo`, `redo`, entries, a limit, and `observe`.
+- **Coalescing.** Ops safe to merge with their predecessor within a time window.
+- **Journals.** A scoped sub-history that keeps its own steps and lands as one entry (`beginJournal`,
+  `commit`).
+- **`createSwapOp`.** The op for replacing one whole value with another.
+- **Persisting history.** Serializing entries and rebuilding ops through op factories (§3.13).
+
+### 2.5 Numbers with units (`quantity`)
+
+- **A quantity.** A number, or a number with a tag: fractions, ratios, currency, durations, lengths.
+- **Displays.** The same quantity as text, spoken text, HTML, and MathML; tones; infinity.
+- **Kinds and units.** The built-in table and adding a kind.
+
+### 2.6 Storage (`storage`)
+
+- **One adapter interface** over IndexedDB, localStorage, sessionStorage, the URL hash, and memory.
+- **A record cache** that writes behind and hears other tabs.
+- **Files.** Browser file download and pick.
+
+### 2.7 Shared React pieces (`react`)
+
+- **`useVisibleRaf`.** A frame loop that stops while its host is unseen, with `onResume` to rebase a clock.
+- **Committed-value refs and content-stable identity.** Reading the latest value without re-subscribing.
+- **Adopted stylesheets.** The stylesheet a component adopts into its root.
+
+### 2.8 Selection as a value (`select`)
+
+- **Which ids a press selects.** Toggle, range, and anchor rules a surface configures; no React, no DOM.
+- **Its users.** Lists and grids in the UI kit (§11.2) and the canvas's click rules (§3.16).
+
+---
+
+## 3. The scene
+
+The document every canvas, action, and exporter reads. All of it is in core.
+
+### 3.1 A scene
+
+- **`Scene<TData, TLayer, TPose>`.** Generic over node data, layer names, and pose shape.
+- **Making one.** `createScene` and `useScene`; `systemLayers`, `initial`, `doc`, `composition`, `registry`,
+  `ops`, `historyLimit`, `coalesceWindowMs`, `generateId`, `quantize`.
+- **A flat list is a scene.** `useScene({ items })`.
+- **Subscribing.** `subscribe`, `getVersion`, `getContentVersion`; `useScene(…, { subscribe: false })` for a
+  host that drives poses from a frame loop.
+- **Reading.** `nodes`, `roots`, `get`, `childrenOf`, `ancestorsOf`, `renderOrder`, `nodesOnLayer`.
+
+### 3.2 Nodes
+
+- **A node.** `id`, `kind`, `layer`, `pose`, `data`, `parent`, and optional declarations.
+- **Kinds.** `'mark'` draws itself and is hit by its ink; `'group'` draws nothing and is hit anywhere in its
+  box. Having children is not a kind.
+- **Ids.** `NodeId`, `mintId`, `generateId`, and `incarnation` (telling a restored node from its predecessor).
+- **Data.** The app's own type; what the default painter reads from it (`shape`, `path`, `text`, an image,
+  `fill`, `stroke`).
+- **Flags.** `locked`, `hidden`, `pickable`; `unlocked(fn)` for a write that must reach a locked node.
+- **Declarations a node can carry.** `dependsOn`, `derivePose`, `derivePath`, `layout`, `clip`,
+  `clipFromPose`, `copiesFromPose`, `consumesChildren`, `units`, `lod`, `page`, `pageRun` (each below).
+
+### 3.3 The tree
+
+- **Parent and children.** `add` with a `parent` and `index`, `move`, `reorder`, `remove`, `removeMany`,
+  `removalClosure`.
+- **Render order.** Layers bottom to top, then the tree depth-first; no child sits below its parent.
+- **Groups.** `group` and `ungroup` as ops that reparent; entering a group to reach its members.
+- **Marks with children.** Parts of a mark (`pickable: false`), and nodes that consume their children.
+- **Drop rules.** `canDropInto`, `canSwap`, and the defaults by kind.
+
+### 3.4 Scene layers
+
+- **A layer record.** System layers named in the type, and user layers added at runtime (`addLayer`).
+- **Layer state.** Order, hide, lock, and `annotation: true` (kept out of export and content picking).
+- **Parallax on a layer.** A layer drawn through a derived view (§4.8).
+- **Not render layers.** A scene layer groups nodes; a render layer is a draw function in a slot (§4.5).
+
+### 3.5 Poses and frames
+
+- **A pose.** The snapshot of an object the kit reads and writes; its shape is the app's.
+    - Shipped shapes: the rect pose, `RotatedPose`, `Path`, `TextPose`, and kernel3d's `Pose3`.
+- **Local and world.** `getPose` and `setPose` are relative to the parent; `getWorldPose` is composed.
+- **Composition.** `scene.composition` says how a child's pose composes with its parent's.
+    - `RIGID_POSE_COMPOSITION` (the default for rect poses), `IDENTITY_POSE_COMPOSITION` (every pose is
+      world), and a host's own (`POSE3_COMPOSITION`).
+- **Frames and envelopes.** A container's pose is a frame its children live in; a container whose pose
+  derives from its children is an envelope, and its children share the frame above.
+- **Transforms on a pose.** `rotation` and `transform`; what rotating or resizing a frame does to its contents.
+
+### 3.6 Pose descriptors
+
+- **`PoseDescriptor<TPose>`.** Projects any pose onto the rect-driven machinery: `getBounds`, `remapBounds`,
+  `fromBounds`, and optionally `translate`, `lerp`, and the rotation trio.
+- **Shipped descriptors.** `RECT_POSE_DESCRIPTOR`, `pathPoseDescriptor`, kernel3d's `createPoseDescriptor`.
+- **Where it is read.** `<SceneCanvas poseDescriptor>`, and the `geometry` prop's `pickEvery` and `boundsOf`.
+
+### 3.7 Derived nodes
+
+- **`dependsOn`.** A node that follows others by id, or its own `'children'`.
+- **`derivePose` and `derivePath`.** Functions that answer the node's geometry from what it depends on.
+- **Followers.** Connectors and labels that re-derive as their ends move; follower home on a paged scene.
+- **Envelopes.** A group hugging its children.
+- **Boolean groups.** A mark deriving its path from its children (`booleanOfChildren`, `consumesChildren`).
+- **Path effects.** A node deriving a path from a source it hides: tween, bend along, repeat along, text
+  along, roughen, zigzag, pucker and bloat (§6.9).
+- **Function fields and saving.** Derivations are functions, so a saved scene names each by a registry key
+  (§3.19).
+
+### 3.8 What a container does for its children
+
+- **Clipping.** Only when declared: `clipFromPose`, or `clip: 'outline'` (the painter's silhouette).
+- **Copies.** `copiesFromPose` draws children again under transforms; symmetry is built on it (§6.13).
+- **Units.** `units` (a `UnitScope`) sets the units children are measured in; `drawnAt` and true lengths.
+- **Level of detail.** `lod` thresholds naming the painter's rungs (§4.12).
+- **Scroll.** A container's scroll offset, held per editing session.
+
+### 3.9 Layout
+
+- **`LayoutStrategy<TPose>`.** A container's policy for arranging its children: `childPoses`,
+  `getDropTargets`, `reflowPoses`, `commitDrop`, `snap`, and optional `fit`, `arrive`, `depart`, and others.
+- **The layout pass.** Runs when a container's children, order, or size change, and records its writes in the
+  same undo entry.
+- **Drops.** A drag over a container reflows siblings live and commits through the layout (`LayoutDrop`,
+  `DropVerdict` and refusing with a reason).
+- **Strategies** (`guides`). `freeform`, `tileGrid`, `snapPoint`, `slots` (row, grid, ring), `pack`,
+  `quadtree`; `createPerContainerStrategy`; the drop-target pickers.
+- **Swapping.** `scene.setLayout`, undoably; a layout named by registry key in a saved scene.
+
+### 3.10 Pages
+
+- **Two modes, read from structure.** Continuous (no page run) and Pages (a page run among the roots).
+- **The page run and pages.** A root group laid out by `pageRunLayout`; each page a group whose pose is its
+  rect, framing and clipping its content.
+- **Membership is the tree.** What is on a page is its child; a drag across pages reparents.
+- **Page structure.** Drawn and in reach, but never selected, picked, deleted, or grouped.
+- **Followers and the pasteboard.** Where a node that spans pages lives (`followerHome`).
+- **Page edits.** `createPageRun`, `pagesOf`, `placedPagesOf`, `setPages`, `addPage`, `removePage`,
+  `movePage`, `resizePage`, `renamePage`; a page's `meta`.
+- **Working with placed pages.** `pageAt`, `pageHolding`, `pageInView`, `fitViewToPage`, `createPagesLayer`,
+  `addOnPages`, `placeOnPages`.
+
+### 3.11 Document values
+
+- **`doc`.** Keyed values that belong to the document and are not nodes (guides, settings saved with a file).
+- **Declared fields.** Fields a package declares on nodes, with setters the scene generates.
+
+### 3.12 Changing a scene
+
+- **Direct mutators.** `add`, `remove`, `update`, `setPose`, `setLayer`, `move`, `reorder`, `setHidden`,
+  `setLocked`, `setDependsOn`, `setLayout`; each is recorded.
+- **Ops.** The invertible mutation actions produce (`@weasel-js/core/ops`): `ops.insert`, `ops.delete`,
+  `ops.setPose`, `ops.setSelection`, `ops.reorder`, and the rest.
+    - Applying: `applyBatch(ops, label)`, `dispatchApplyBatch`; transient ops (no label, no history entry).
+    - Registered ops: an app's own op kinds (`registerOp`, `recordOp`), and the reserved `kit:*` prefix.
+- **Batches.** `scene.batch(label, fn)`: many writes, one undo entry.
+- **Untracked writes.** `scene.untracked(fn)`: a change history never sees (streaming, animation).
+- **Edit passes.** `addEditPass(pass, { order })`: hears what each live edit did and answers with ops that
+  join the same undo entry; never run on undo, redo, or replay.
+- **Arrival handlers.** What happens to a node as it lands in a scene.
+- **Quantizing.** A rule that rounds poses and data as they are written.
+- **Refused edits.** Writes to locked nodes, and what a refusal puts back.
+
+### 3.13 History on a scene
+
+- **One history per document.** `scene.history`, `undo`, `redo`, `canUndo`, `canRedo`.
+- **Entries.** `historyEntries`, `historyIndex`, `jumpToHistoryIndex`.
+- **What an entry restores.** The document, and the selection of the session that made it.
+- **Journals over a scene.** A mode's sub-history (`getActiveJournal`).
+- **Saving history.** The document envelope, op factories (`createOpRegistry`, `registerOpFactory`,
+  `defaultOpRegistry`), `History.restore`, and `scene.restoreHistory`.
+
+### 3.14 The change feed
+
+- **`changesSince(token)`.** The ids touched, the containers whose children changed, and whether render order
+  moved; `'unknown'` when the feed cannot name the change.
+- **The touch journal.** A bounded record of what each kit op named, widened to descendants and dependents.
+- **Pose reports.** What moved and why, for readers that animate or mirror the scene (`createPoseFeed`).
+- **Its readers.** The visibility index, the pick index, tiles, and the render worker (§4.12).
+
+### 3.15 Overrides
+
+- **Document state and shown state.** A pose is undoable and saved; an override is the same value for a
+  frame, read by rendering and hit-testing and never by history or `toJSON`.
+- **`scene.overrides`.** Per-node `{ pose?, alpha?, path?, data? }`; `set`, in-place mutation, `commit`.
+- **Plies.** Several writers over one node, most recent first per field; `has(id, entry)`, `clear(id, entry)`.
+- **Holds.** A writer publishing whole frames (`hold()`, `set`, `show`); `publishPreviews`.
+- **Shown data.** `nodeAsShown`, and a text edit's drafts.
+- **Promoting to the document.** One `setPose` and a clear; the one step that belongs in undo.
+- **Reading the document under overrides.** `documentOf(scene)`, `documentPose`, `effectivePose`.
+
+### 3.16 Selection
+
+- **A transient set of ids.** `SelectionApi` (`get`, `set`, subscribe); immutable values.
+- **Who owns it.** The scene's selection store, the canvas's `selection` prop, a `SelectionContext` around
+  panels, and the adapter's `getSelection`.
+- **Click policy.** Selection modes (`single`, `multi`), the extend and range keys, and `selectable={false}`.
+- **Factories.** `createSelection` (editing), `viewerSelection` (a canvas nothing writes), `useSelection`.
+- **Operands.** The `operands` dep every editing action acts on (`createOperandList`); pointing edits
+  somewhere other than the selection.
+- **Selection in history.** Recorded on entries and restored by undo.
+- **What leaves a selection.** Removed, hidden, and locked nodes.
+
+### 3.17 Editing sessions
+
+- **Document and session.** The document holds nodes, layers, values, and the one history; a session holds a
+  selection, previews (`overrides`), and scroll.
+- **The default session.** A scene is its document and its default session.
+- **Opening another.** `createEditingSession`, `useEditingSession`; a session is a scene wherever one is taken.
+- **Canvases hold sessions.** Two canvases on one session share selection and previews; on two, they do not.
+- **History across sessions.** An edit records its session's selection; an undo restores into the session that
+  stepped.
+- **Subscriptions.** What a session's subscribers hear.
+
+### 3.18 The adapter
+
+- **What it is.** The object the interaction layer reads a scene through and writes it back through.
+- **Slices.** `MoveAdapter`, `InsertAdapter`, `AreaSelectAdapter`, and the others; each reader asks for the
+  narrow part it uses.
+- **Where one comes from.** `<SceneCanvas>` builds one; `useSceneAdapter(scene)` for code outside a canvas.
+- **Writing one by hand.** For a store the kit does not own; `createWrittenPoseTarget` for animating it.
+- **Deps, not adapters.** What an action needs beyond the scene comes through deps (§5.4).
+
+### 3.19 Saving and loading
+
+- **Snapshots.** `scene.toJSON()` and `loadScene()`; `loadState` on a live scene.
+- **The document envelope.** A scene and its history in one file.
+- **The JSON shape.** Nodes, layers, document values, and typed arrays.
+- **Function fields.** The `SceneRegistry` maps `derivePose`, `derivePath`, `clipFromPose`,
+  `copiesFromPose`, and `layout` to string keys and back.
+- **Versions.** Scene versions and their migrations (`localizeWorldPoses`, `adoptLegacyPages`); node
+  upgrades for an app's own data.
+- **What is not saved.** Overrides, selection outside history, and anything a session owns.
+- **Static scenes.** A `*.scene.json` file loaded as data.
+
+### 3.20 Streaming
+
+- **`SceneSource`.** Answers the nodes of one cell of the world.
+- **`streamScene` and `useSceneStream`.** Load around the view, nearest first, with a margin and a lead.
+- **Adoption.** A streamed node a recorded edit touches belongs to the document from then on.
+
+---
+
+## 4. Drawing
+
+How a scene becomes pixels. The renderer is its own package; everything that knows about a scene is core.
+
+### 4.1 Draw commands
+
+- **`DrawCommand`.** What every painter and layer returns: a path, a group, text, an image, a run of sprites,
+  a shader quad, or a tile.
+    - A path carries a fill and a stroke; a group carries a transform, a clip, a color matrix, and effects.
+    - `pickId` on a command, for reading back what a pixel belongs to.
+- **Commands are data.** Returned trees are immutable; a cached tree is handed to the renderer again.
+- **Resolving paint against a box.** `commandPaint` and `commandStroke`.
+- **Culling.** `cullDrawCommands` drops what cannot reach a screen rectangle.
+
+### 4.2 The renderer (`renderer`)
+
+- **`WeaselRenderer`.** Draw commands in, pixels out; no scene, no React.
+- **Backends.** WebGL 2 and WebGPU (`requestRendererDevice`, `renderer.backend`); a canvas's `backend` prop
+  and `CanvasBackendProvider`. There is no 2D canvas path.
+- **Batching.** Neighboring commands that can share a draw call are merged.
+- **Reading ids.** `renderIds` and `renderIdsAsync`.
+- **Patterns.** `createTilePattern`, `resolvePatternSpec`, and the built-in tiles (`renderer/patterns-builtin`).
+- **Paint draw kinds.** `registerPaintDrawKind`; the mesh gradient (`renderer/mesh`).
+- **Shader programs.** `registerProgram` (GLSL, WGSL, or both), the source registry, and each renderer's
+  compiled programs; what a WGSL program supplies and reads.
+- **Textures.** `registerTexture`, `TextureHandle`, `unregisterTexture`.
+- **Effects.** `registerEffect`: full-screen passes a group names; `blur` and `vignette` built in.
+- **Context loss.** Compiled programs and textures are rebuilt from the source registries on restore.
+- **Testing a renderer.** The GL recorder and vertex-upload recorders (`renderer/testing/*`).
+
+### 4.3 Canvases
+
+- **`<SceneCanvas>`.** The component an app mounts: a scene, layers, features, tools, and a view.
+    - A bare one renders its scene and nothing else; behavior comes from `features` (§5.14).
+    - Its ref: `setView`, `getView`, `subscribeView`, `requestRedraw`, `getPaintedVersion`, `subscribeFrame`,
+      `camera`.
+- **`<Canvas>`.** The internal element under it: DPR setup, layer composition, the pointer router.
+- **`<SceneViewCanvas>`.** A read-only, pointer-inert second view of a scene with its own context.
+- **`<CanvasView>`.** A view inside the main canvas, with its own camera over a rect (§4.8).
+- **`<DrawCanvas>`.** Paints a draw-command list with no scene at all.
+- **`WeaselProvider`.** The kit's providers in one component, for an app with chrome around its canvases.
+- **Sizing.** `useCanvasSize`, CSS pixels and device pixels, DPR changes.
+
+### 4.4 The paint loop
+
+- **Paint and render are separate.** The canvas paints from its own animation frame; `requestRedraw` marks it
+  dirty, and many requests in a tick cost one paint.
+- **Pixels lead the DOM.** A view change and a scene change both paint without a React render.
+    - Pinning DOM to the world: position from `subscribeView`.
+    - Lockstep: `getPaintedVersion()` against the version about to render; `syncPaint`.
+    - Never render scene-derived DOM inside `startTransition`.
+- **Controlled and uncontrolled views.** A `view` prop makes every camera move a React render.
+- **Hidden tabs.** Nothing paints while the document is hidden; the dirty flag holds.
+- **Redraw sources.** `redrawOn`, and what else asks for a frame (late images, glyphs, paint kinds).
+- **Frame hooks.** `beforePaint` and `afterPaint` on a contribution; `subscribeFrame` for reading the buffer.
+
+### 4.5 Render layers and slots
+
+- **`RenderLayer`.** A named draw function, in world or screen space.
+- **Slots.** The `layers` prop maps slot names to layers.
+    - Standard slots in canonical order: `grid`, `cellHighlight`, `scene`, `selectionOverlay`,
+      `pathEditingOverlay`, `dispatcherOverlay`.
+    - A standard slot takes a config, a pre-built `{ layer }`, or `null`.
+    - Custom slots with `after` and `before` anchors.
+- **Command caching.** A layer's `deps`, and what a stale `view` in a screen-space layer costs.
+- **Hit-testing a layer.** `hitTest` returns a `LayerHit`; hits reach actions as affordance hits (§5.15).
+- **Layer groups and effects.** Several layers drawn into one group with effects (a dither, a blur).
+- **Retained layers.** One layer's exact pixels kept under one transform.
+- **Gating and backgrounds.** `gateLayer`, background fill, layer visibility.
+- **Preview and overlay layers.** The preview-ghost layer and the dispatcher overlay (§5.7).
+
+### 4.6 Painters
+
+- **`drawOne`.** The scene slot's function: one node at its pose to draw commands; `ctx.rung`.
+- **The default painter.** `defaultDrawOne`: shapes, paths, images, and rects from node data.
+- **Node shapes.** A registry of painters claimed by predicate and priority (`registerNodeShape`,
+  `nodeShapesOf(scene)`).
+    - An entry: `paint`, `ink` (filled, outset, inset), the silhouette, `paintBounds`, a `ladder` of rungs,
+      and a size for level of detail.
+    - Painters a package registers: text (`TEXT_PAINTER`), measurements (`MEASURE_PAINTER`), diagram bodies.
+- **Inherited paint.** A child's `'inherit'` fill or stroke.
+- **Painting without a canvas.** Registering painters for an export or a headless render.
+
+### 4.7 The view
+
+- **`View`.** The world point at the canvas's top-left and pixels per world unit on each axis.
+- **Converting.** `clientToWorld`, `viewToMat3`, `viewportWorldRect`, `sceneNodeClientRect`.
+- **Per-axis zoom.** Scale as `{ x, y }`.
+- **Limits.** Zoom bounds, `clampView`.
+- **Fitting.** `fitViewToBounds`, `useFitOnce`, `homeView`, `fitViewToPage`.
+- **Zooming about a point.** `zoomAt`.
+- **Navigation.** What `presets.view` turns on: wheel pan and zoom, pinch, touch zoom, the zoom keys, edge
+  pan, middle-drag pan, the hand tool on Space; the `viewport` prop configures it.
+- **Inertia.** Velocity tracking and decay.
+- **Animating the camera.** `useViewAnimation`, `animateView`, `interpolateView` (§8.5).
+- **DOM over the canvas.** `useNodeOverlayFrame`: an element that follows a node.
+- **Screen slop.** Screen-pixel tolerances converted against the live view.
+
+### 4.8 Views within a canvas, and parallax
+
+- **`<CanvasView>` and viewport layers.** `createViewportLayer`: an inset drawn inside the main buffer.
+- **`view` and `rootView`.** Inside a view, the `view` dep answers that view's camera; `rootView` is the
+  camera it steers.
+- **Bindings scoped to a view.** `views: [id]` outranks the scope tier (§5.6).
+- **View markers and aims.** A draggable marker of one view's rect in another.
+- **Parallax** (`parallax`). Planes drawn through derived views.
+    - `deriveParallaxView` and `planeMap`: `pan`, `zoom`, `anchor`, and the identity rule.
+    - Paint planes (`createParallaxLayer`) and scene-layer planes (`parallax` on a layer), which stay
+      clickable.
+    - A live plane (`createParallaxPlane`), and tiled layers that repeat across a period
+      (`createTiledLayer`).
+- **The minimap** (`minimap`). `createMinimapContribution` inside the canvas, `<MinimapCanvas>` beside it, and
+  a linked crosshair between surfaces.
+
+### 4.9 Images, shaders, and effects on nodes
+
+- **Images.** Image nodes, late loading and the repaint it triggers.
+- **Sprites.** Runs of sprites for many like marks.
+- **Shader nodes.** A `kind: 'shader'` command with uniforms and textures.
+- **Color matrices and group effects.** Per-group color transforms, blur, vignette, and registered effects.
+- **Vertex colors.** Per-vertex color on a path, and animating it (§8.5).
+- **Dithering** (`dither`). Threshold and Bayer as a live effect on the screen grid or an output device's
+  dot grid (§9.6).
+
+### 4.10 Rendering off screen
+
+- **`renderSceneToPixels`.** A scene region to straight RGBA, with a scale, a background, and a camera.
+- **`buildSceneViewCommands`.** A scene to draw commands with no canvas.
+- **Node rendering** (`headless`). `createNodeRasterHost`: the same renderer in a headless Chromium page.
+- **Determinism.** No level-of-detail state, no hysteresis, and painters the caller registers.
+
+### 4.11 Devices
+
+- **Device profile.** `useDeviceProfile`: pointer coarseness and what it implies for target sizes.
+- **Target sizes.** Kit settings in screen pixels (`targets.snapPx`, `targets.anchorClickPx`, and each
+  package's own), and `useTargetBasePx`.
+- **Stylus.** `usePointerStylus`: pressure and tilt.
+- **Pixel ratio.** DPR-correct buffers and `{ px }` lengths.
+
+### 4.12 Large scenes
+
+- **The visibility index.** A reach tree updated from the change feed, so a culled frame costs what is on
+  screen.
+    - Two boxes per node (its own, and its reach), wide containers kept in a BVH, a tree per zoom octave.
+    - Its readers: the culled scene walk, the pick index, kernel3d's picking.
+- **Level of detail.** A painter's ladder of rungs, the built-in `full`, `box`, and `none`, a node's own
+  thresholds, `collapseBelowPx` for groups, hysteresis, and per-view `LodState`. What is drawn is what is hit.
+- **Tiled layers** (`tiles`). A layer kept as a tile pyramid.
+    - `TileOptions` (`tilePx`, `maxLevel`, `floorTiles`, `fadeMs`), a view's choice.
+    - The pyramid with no GPU in it: schemes, a cache bounded by count and bytes, a pinned floor, a budgeted
+      bake order, stand-ins, and fades.
+    - Baking in parts, and staling tiles by damage from edits.
+- **Streaming.** Loading cells around the view (§3.20), on the same loader as tiles (`TileStream`).
+- **The render worker.** Painting a scene from a worker: the scene mirror and diff, frame sync, worker
+  animations, and health.
+- **Measured costs.** Where each of these is benchmarked (`tests/perf/README.md`, `docs/PERF.md`).
+
+### 4.13 The debug overlay
+
+- **`createDebugOverlayLayer`.** Frame stats, layer and pick panels, drawn on the canvas.
+- **Debug flags.** `parseDebugFlags`, a debug sink, and theming the overlay.
+
+---
+
+## 5. Input
+
+How a press becomes a change. Gestures are described in `gestures`, routed in `routing`, and given a scene
+to act on in core.
+
+### 5.1 Gestures
+
+- **A gesture is a form of input.** It says how input arrives and nothing about what happens next.
+- **Kinds.** Click, double click, pointer down, drag (by button), long-press, hover (and hover leave), wheel,
+  pinch, multi-touch, key, key held, context menu, drop, paste, and carry.
+- **Spatial drags.** `dragRect`, `dragRadial`, and lasso: drags that emit a shape.
+- **`GestureSpec`.** A gesture a binding listens for: its kind, modifiers, target, and phase.
+    - Modifiers, `mod` (Cmd or Ctrl by platform), and the rule that no `mods` means unmodified only.
+    - Targets: `empty`, a body, `selected-body`, an affordance kind, a layer.
+    - Phases: `initial` and `engaged`, and the between-gestures phase for keys.
+- **Routes.** The same description as a string (`[initial] click => empty +shift`): `parseRoute`,
+  `formatRoute`, `routeToSpec`, `describeRoute`, `GESTURE_DESCRIPTORS`.
+- **Browser-reserved chords.** Keys the page never sees (`BROWSER_RESERVED_CHORDS`).
+
+### 5.2 Recognizing and matching
+
+- **`InputEvent`.** One normalized input, keyed by kind.
+- **The pointer recognizer.** `createPointerRecognizer`: samples in, events out; drag and tap thresholds,
+  double-click timing, long-press, multi-touch; no DOM.
+- **Matching.** `matchSpec` and its parts; `specificity` to rank several matches.
+- **Long-press feedback.** `createLongPressStore`, `pressRingAt`.
+- **Pointer sessions.** `openPointerSession`: capture, ownership, lost releases, and teardown under a drag.
+- **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`.
+- **Leaving controls alone.** `isEditableTarget`, `focusedControlOwnsKey`, `isInControlWithin`.
+
+### 5.3 Actions
+
+- **An action is a unit of user intent.** A static descriptor in a registry; not a hook.
+- **The descriptor.** `id`, `label`, `requires`, `eligible`, `enabled`, `defaultBinding`, `params`, `cursor`,
+  and an `invoker`.
+- **Timing.** `immediate` (`run`) and `ongoing` (`start` returns a handle, §5.7).
+- **`InvocationCtx`.** World and screen points, modifiers, the drag's affordance, deps, and params.
+- **Triggering.** `registry.trigger(id, params)`: the same path a gesture takes, for buttons and palettes.
+- **The actions registry.** `ActionsProvider`; registrants stack per id and scope; `list`, `subscribe`, `mute`.
+- **Defining one.** `defineAction`, and action groups.
+- **Params.** An action's tunable values as a prefs group (§12.4); rerunning the last operation.
+- **Refusals and notices.** An action that declines with a reason (`subscribeRefusals`, `useNotices`).
+- **Passing.** Returning `'pass'` so the next candidate takes the input.
+- **Standard actions.** `useStandardActions`, the kit's table of ids and default bindings.
+- **Undo and redo are actions.** As are tool activation and held tools (§5.9).
+
+### 5.4 Deps
+
+- **A dep is live state an action asks for by name.** `requires: ['scene', 'selection', 'applyOps']`.
+- **`DepSchema`.** The typed table of names, extended by declaration merging on `@weasel-js/routing`.
+- **Dep sources.** `useDepSource(name, thunk)`, read at dispatch time; `DepRegistryProvider`.
+- **What a canvas publishes.** `scene`, `selection`, `operands`, `history`, `view`, `rootView`, `pointer`,
+  `activeTool`, `applyOps`, `snap`, `insert`, `layout`, `areaSelect`, `lassoSelect`, `editAnchors`,
+  `textEdit`, `keymaps`, `kitSettings`, `chromeRules`, `dispatchTrace`, and whatever a feature adds.
+- **Overriding a dep.** How an app changes what a tool creates or what edits act on without touching the tool.
+- **A contribution's deps.** Installed while it is (§5.13).
+
+### 5.5 Bindings
+
+- **A binding.** `{ spec, actionId, opts }`; a `BoundGesture`.
+- **Options.** An id, `params` (plain or thunked, so mid-gesture changes are read), behaviors, a `target`
+  predicate, `views`, and a context.
+- **Where bindings come from.** An action's `defaultBinding`, a tool, a contribution, a keymap.
+- **Rebinding.** The `actions` prop: add, override, or remove.
+- **Collisions.** Finding two bindings that answer one input.
+
+### 5.6 The dispatcher
+
+- **One input, one action.** `useGestureDispatcher` normalizes DOM events; the pure `Dispatcher` matches,
+  filters, ranks, and walks.
+- **The pipeline.** Recognize, match every live binding, drop by claim and eligibility, rank, then walk the
+  list asking `enabled()` until one takes it.
+- **Precedence.** Named view, then scope tier (hotkey, active, ambient), then specificity, then context, then
+  registration order.
+- **Claims.** A hit on chrome bars every binding whose target does not consult it (§5.15).
+- **Prediction.** `resolveOnly`, `resolveAll`, and `explain` replay the walk without invoking anything.
+- **`DispatchRecord` and the trace.** Every candidate with its verdict, kept in a rolling buffer (§14.2).
+- **Not canvas-only.** The dispatcher mounts on any element: labkit overlays, UI controls, sweeps.
+- **Channels.** Pointer, keyboard, wheel, and context-menu channels and their `initial` and `engaged` states.
+
+### 5.7 Ongoing actions
+
+- **The handle.** `start(ctx)` returns an `OngoingHandle`; the dispatcher pumps `onMove` and closes it once
+  with `onEnd(ctx, 'commit' | 'cancel')`.
+- **Previews.** `previewIds`, `previewPose`, `previewData`, `previewHidesSource`: the ghost layer, and
+  `publishPreviews` into overrides so everything that derives from a dragged node follows it.
+- **Overlays.** `overlay()`: chrome that displaces nothing (marquee, lasso, insert preview).
+- **One commit.** A drag shows through overrides and writes the document once, as one undo entry.
+- **Cancel.** Escape (`dispatch.cancelAll`), lost capture, and what a canceled gesture restores.
+- **Hand-off.** A handle returning `'pass'` from `onMove`; the empty-handle pattern at `start`.
+- **`kind` and chrome rules.** How chrome asks what is in flight (`getActiveAction`).
+
+### 5.8 Behaviors
+
+- **`ActionBehavior`.** A composable extension to an ongoing action: `onStart`, `onMove`, `onEnd`,
+  `onCancel`, `onSettled`; array order; `scratch`.
+- **Typed per action.** `MoveBehavior`, `BoundsConstraint`, `RotateBehavior`, `InsertBehavior`,
+  `LassoSelectBehavior`, `CloneBehavior`.
+- **Built in.** `snapToContainer`, `snapBackOrDelete`, `swapOnDrop`, `clampMinSize`.
+- **Transient commits.** `defaultTransient`.
+- **Snapping is not a behavior.** It runs before behaviors, through the `snap` dep (§5.18).
+
+### 5.9 Keys
+
+- **Keys are bindings.** A `key` spec on an action's `defaultBinding`.
+- **Tool keys.** `tool.activate` (one parametric action, an entry per tool) and `tool.offhand` (held keys);
+  a tool's `keybinding` and `hotkey`.
+- **Who gets a key.** The canvas last pressed or scrolled in; `claimKeys`; modal dialogs.
+- **Command keys with no canvas.** An app-wide dispatcher (`useEditorKeys`, §13.1).
+- **Showing shortcuts.** Reading bindings from the registry for palettes, menus, and shortcut sheets.
+
+### 5.10 Input scopes
+
+- **Scope.** Every canvas's own actions registry, dep registry, and active tool (`<InputScope>`).
+- **Yoke.** What canvases share on purpose: the tool, the gesture in flight, history (`useYoke`, `<Yoke>`).
+- **Root.** App-wide actions and deps.
+- **Lookups.** A scope answers from itself, then its yoke, then the root; the root answers from the active
+  scope.
+
+### 5.11 Keymaps
+
+- **A keymap.** An entry whose bindings are live only while it is open; reached through a leader key.
+- **Tap and hold.** A tapped leader opens it for the next input; a held one keeps it open.
+- **The stack.** `KeymapStack`, one per surface; only the innermost is live.
+- **Unbound input.** `'modal'` swallows a key, `'cascade'` closes and routes on.
+- **Building one.** `createKeymapContribution`; `KeymapHint` in the UI kit.
+
+### 5.12 Tools
+
+- **A tool is a declarative shell.** A list of bindings live while it holds the active slot or its hotkey is
+  held; it handles nothing itself.
+- **`ToolDef`.** `id`, `bindings`, `actions` (actions the tool owns), `keybinding`, `hotkey`, `cursor`,
+  `presentation`, eligibility, and options.
+- **The active tool.** `useTools`, the active-tool context, a canvas with no active tool, Escape's return
+  target.
+- **Reference tools.** The hand tool (one binding), the rect tool (creates nodes through `insert`), the
+  polygon tool (thunked params and owned actions).
+- **Mounting tools.** `<SceneCanvas tools>`, `defaultTools`, tools a preset offers by id, and tools outside a
+  canvas.
+- **Tool sets.** `ToolSet`s naming tools for a palette (`SHAPE_TOOLS`, `RESHAPE_TOOLS`) and the hooks that
+  build them (`usePathToolsTools`).
+- **Tool options.** `ToolOptionsSpec`, per-tool values, shared keys (§6.15), and `toolOptions` on the canvas.
+- **Reflection.** Reading a tool's routes back as data for an inspector.
+
+### 5.13 Contributions
+
+- **A contribution.** A registry entry: what it contributes and when it is eligible. Every role is optional.
+    - Roles: `bindings`, `actions`, `deps`, an `overlay`, `presentation`.
+- **`SurfaceContribution`.** The canvas's form, and the unit a feature ships as: adds `views`, `layers`,
+  `attach`, `beforePaint` and `afterPaint`, and `requires`.
+- **Eligibility.** A set of conditions: `focus`, `offhand`, `always`, `claimed`, `capabilities`, `keymap`;
+  the scope tier is derived from whichever is live.
+- **Installing.** `<SceneCanvas ambient>`; `mergeContributions`.
+- **Worked examples.** The minimap (every role), the HUD, rulers, the camera rig.
+
+### 5.14 Presets
+
+- **`FeaturePreset`.** What the `features` prop takes: actions, tools, includes, and other roles.
+- **Bundles and atoms.** A preset of actions, tools, and includes can be split; one with any other role works
+  only whole.
+- **Core's presets.** `presets.view`, `presets.viewTools`.
+- **Editing's presets.** `select`, `outline`, `pick`, `move`, `resize`, `rotate`, `transform`, `edit` and its
+  parts, `arrange` and its parts, `pathfinder`, `ingest`, `draw`, `shapeTools` (§6).
+- **A package's presets.** `pathTools.*`, `textTools.*`, `createGridPreset`, and the rest.
+- **Roles built from the canvas.** `build(ctx)` (tools and contributions) and `selection(store, options)`.
+- **Presets as data.** `describePresets`, `namedFeatures`, `FEATURE_NAMES`, `FEATURE_ACTION_IDS`.
+- **Only what is imported ships.** Presets and bundle size.
+
+### 5.15 Affordances and chrome
+
+- **An affordance.** A reusable piece of interactive chrome: `regions(state)`, each with a shape, a paint,
+  and the `hitKind` a press reports. Paint and hit-test come from one declaration.
+- **`ChromeState`.** Selection ids, derived bounds, the union box, and modifier flags; read-only.
+- **Shipped affordances.** Corner resize handles, the rotation handle, anchor dots.
+- **`composeAffordanceLayer`.** A list of affordances as one registered layer.
+- **Hits are claims.** `AffordanceHit`, `strength: 'exclusive'`, owners, and `claimed` eligibility; chrome is
+  hittable whatever tool is active.
+- **The selection overlay.** The outline and union box.
+- **Chrome visibility.** Chrome ids, chrome-caps rules, `chromeVisibility`, the `chromeRules` dep, and hover
+  tracking.
+- **Mode decorations.** Painters that belong to a mode (§5.19).
+
+### 5.16 Picking
+
+- **Ink, not boxes.** `geometry.picking: 'shape'` (the default) and `'pose'`.
+- **What counts.** A painter's `ink`, the stroke's reach by side, and `pickTolerancePx`.
+- **The pick index.** Broad boxes in the reach tree; the GPU id pass.
+- **Custom picking.** `geometry.pickEvery` and `boundsOf`; kernel3d's ray picker.
+- **Region selects.** Marquee and lasso containment and intersection.
+- **Routing traits.** `createNodeRouting` and `NodeRoutingEntry`: what kind of target a node is.
+- **Level of detail and picking.** A collapsed group is one item.
+
+### 5.17 Cursors
+
+- **Three sources.** An affordance's cursor, the predicted action's `cursor`, then the tool's.
+- **The hover pump.** Predicting the drag route at the pointer, re-run on modifier changes.
+- **The cursor sink.** The one writer of the element's cursor style.
+- **Authored cursors** (`cursor`). Glyphs and marks baked to a CSS `url()` (`cursorFor`, `bakeCursor`), the
+  size limit, rotation steps, and painted cursors too big to be one (`brushRing`).
+
+### 5.18 Snapping
+
+- **The pieces.** The `snap` dep, a session (`begin`, `at`, `angle`, `end`), sources, the resolver, and the
+  readout layer.
+- **The model.** Probes by role (`origin`, `box`, `geometry`, `pointer`, `anchor`), loci (a point, a line,
+  a plane), candidates, and the input subspace a gesture is held to.
+- **Ranking.** Targets over fallbacks, codimension, screen displacement, then order; reach in screen pixels.
+- **Modifier roles.** `snap.constrain` (Shift) and `snap.suspend` (Ctrl).
+- **Sources.** Grid, ruler guides, sibling alignment, equal spacing, path anchors and segments, measurement
+  ends, handle angles, 3D boxes and ground grids.
+- **Writing a source, and an action that snaps.**
+- **Configuring a canvas.** `snap={{ sources, reachPx, enabled, anchors }}`.
+- **Angles and 3D.** The same resolver in one dimension and in three.
+
+### 5.19 Modes and capabilities (`modes`)
+
+- **Capability tags.** What a tool or contribution does (`edits-page`, `edits-anchors`, `navigation`).
+- **A mode.** `ModeDefinition`: what it allows, soft or strict, its scoping, its entry and exit, its default
+  tool.
+- **Shipped modes.** Normal, path edit, free transform, text edit, crop.
+- **The registry and eligibility.** `createModeRegistry`, `isToolEligible`, `eligibleForMode`.
+- **The mode machine.** Enter, exit, commit, cancel, discard; a strict mode is one undo step; a soft mode can
+  keep a journal.
+- **Decorations and scoping.** Painters that belong to a mode; dimming what is out of scope.
+- **On a canvas.** `<SceneCanvas modes>`, mode shortcuts, and the tool palette.
+
+### 5.20 Content arriving
+
+- **Drop and paste are gestures.** `DropSpec` and `PasteSpec`, filtered by MIME globs, routed to `ingest`.
+- **Content handlers.** A registry that turns files, images, SVG, and text into nodes.
+- **Placement.** Where arriving content lands, and fitting it to the view.
+- **Carry.** A press that begins on page chrome and ends over a canvas (`startCarry`): palette items and
+  stencils.
+- **The file picker.** `openFilePicker`.
+
+### 5.21 Menus on a canvas
+
+- **`menu.context`.** The context-menu gesture and Shift+F10.
+- **Menu definitions.** `MenuDef` as data naming registered actions; the `menuHost` dep.
+- **Drawing them.** In the DOM (`ContextMenuHost`) or on the canvas (the HUD's menu host) (§11.5).
+
+---
+
+## 6. Editing
+
+What the plugin packages add to a canvas. Each family is a preset an app opts into.
+
+### 6.1 Selecting (`editing`)
+
+- **The select tool.** Picks on press, marquees on an empty drag, clears on an empty click.
+- **Marquee and lasso.** `areaSelect`, `lassoSelect`, and the lasso tool.
+- **Entering groups.** Double-click into a group or a node that consumes its children.
+- **Select all, deselect.**
+- **Hosts of another dimension.** `usePickerSelectTool` and the `editing/engine` entry.
+
+### 6.2 Transforming (`editing`)
+
+- **Move.** A drag on the selection under any tool; layouts and drops; followers.
+- **Clone.** Alt-drag.
+- **Resize.** Corner and edge handles, the union box, rotated resize, minimum sizes.
+- **Rotate.** The rotation handle and its pivot.
+- **Nudge.** Arrow keys, small and big steps.
+- **Flip.**
+- **Duplicate and transform again.** Repeating the last move, rotate, or resize.
+
+### 6.3 Arranging (`editing`)
+
+- **Group and ungroup.**
+- **Reorder.** Forward, backward, to front, to back.
+- **Align and distribute.** Against drawn boxes, strokes included.
+- **Swap.** Two nodes trading places, by command or by drop.
+
+### 6.4 Style (`editing`)
+
+- **Fill and stroke actions.** `setFill`, `setStroke`, opacity.
+- **Active paints.** The paints new shapes take.
+- **The eyedropper and opacity scrub.**
+- **Paint editors.** Kind bars, gradient handles on the canvas, pattern and mesh editors (§11.1).
+
+### 6.5 Clipboard, duplicate, and delete (`editing`)
+
+- **Copy, cut, paste.** Nodes between kit canvases; plain text; SVG on the system clipboard.
+- **Delete.** With its removal closure.
+
+### 6.6 Making shapes (`editing`)
+
+- **The insert action and dep.** A drag or a click places a node; the dep mints it.
+- **Shape tools.** Rect, ellipse, line, polygon, star, image.
+- **Node factories.** `insertNodeFactories` and overriding the `insert` dep.
+- **Rotating while inserting.**
+
+### 6.7 Booleans (`editing`, `geom/booleans`)
+
+- **Pathfinder.** Union, subtract, intersect, exclude, divide, crop.
+- **Live boolean groups.** Make, edit, release.
+- **The Shape Builder tool** (`path-tools`).
+
+### 6.8 Paths (`path-tools`)
+
+- **Path nodes.** Path poses, compound paths, fill rules.
+- **Path edit.** Opening a path, anchors and handles, bending a segment, the anchors tool, anchor selection.
+- **Drawing tools.** The pen, the pencil, the spiro pen.
+- **Cutting tools.** The knife; Snip; cut at an anchor or at crossings.
+- **Path commands.** Join, average, simplify, offset, resample, add extremes, reverse, make start point.
+- **Outlines.** Create Outlines and Outline Stroke.
+- **Shaping tools.** Sand, Tug, Reach, Knead, Bridge, Drape, fairing, Poise and Equalize.
+- **Aids.** The curvature comb, direction arrows, handle locks, handle snapping.
+- **Constraints.** Relations that hold through edits.
+- **Fillets.** Corner widgets and commands.
+- **Stroke width.** The Girth tool and per-vertex widths.
+- **The extension seam.** `PathEditExtension`, `createPathEditHost`, and path edit as a mode.
+- **Which gesture does what.** Drags on a path's parts, clicks, brush strokes, box handles, and commands.
+
+### 6.9 Path effects and warps (`path-tools`)
+
+- **Effects.** Tween, bend along, repeat along, text along, roughen, zigzag, pucker and bloat.
+- **Sources.** Hidden while the effect shows them; edit, release, and expand.
+- **Text along a path.** Its options and limits.
+- **Warps.** Plane, cloth, and pin warps; held warps and expanding them.
+
+### 6.10 Text on a canvas (`text-tools`, `text-dom`)
+
+- **The text node kind.** Its painter, routing, properties, and inserts.
+- **Editing in place.** The contenteditable overlay, drafts shown through overrides, range styling.
+- **The text and sticky-note tools.**
+- **Plain-text paste.**
+- **`textTools.whiteboard`.** A ready-made open canvas.
+
+### 6.11 Placement aids (`guides`)
+
+- **Grids.** `createGridPreset`, per-axis spacing rules, a container's own grid, cell highlight.
+- **Rulers and guides.** `createRulers`, dragging guides off a ruler, guides as document values with ops.
+- **Alignment and spacing.** Sibling edges, equal gaps, spacing hints, distance readouts.
+- **Layout strategies.** (§3.9)
+
+### 6.12 Measuring (`measure`)
+
+- **Measurements are nodes.** On an annotation layer, saved and undone with the document.
+- **The measure tool, and picking a measurement under any tool.**
+- **Move by and Rotate by.**
+- **The readout.**
+
+### 6.13 Symmetry (`symmetry`)
+
+- **A symmetry group.** A container whose copies are drawn from its real children.
+- **Kinds.** Mirror, both, point, radial, kaleidoscope, repeat, wallpaper (all seventeen groups).
+- **Editing through copies.** A click on a copy selects the child it copies; path edits stay symmetric.
+
+### 6.14 Rigging (`rig`)
+
+- **The bone tool and the weight tool.** Editing `data.skeleton` and `data.skin`, one op per edit (§8.7).
+
+### 6.15 Brushes and tool options (`brush`)
+
+- **A brush size is a tool option.** Stepped by `[`, `]`, and Shift+wheel.
+- **Sharing one size.** `shareBrushSize`, `BRUSH_SIZE_PX`.
+- **The ring cursor.**
+
+### 6.16 The last operation
+
+- **Params after the fact.** The last command's params, edited in a panel; changing one reruns the command in
+  place as one undo entry (`LastOperationPanel`).
+
+---
+
+## 7. Text
+
+The text engine has no scene and no renderer in it. Canvases, the HUD, charts, and exports all lay text out
+through it.
+
+### 7.1 Runs and styles (`text`)
+
+- **Styled runs.** `StyledRun`, `toRuns`; what a run can and cannot express.
+- **Styles.** `TextStyle`, `resolveTextStyle`, `resolveRuns`; paint is not part of a style.
+- **Inline grammar.** `runsToMarkdown`, `markdownToRuns`, `RunGrammar`.
+
+### 7.2 Layout and paint (`text`)
+
+- **Layout.** `layoutRuns`: wrap, alignment, line height, kerning; `cachedLayoutRuns`.
+- **Measurement.** `measureTextBounds`.
+- **Paint.** `paintRuns`: glyph groups by face and paint, and decorations; recoloring reuses layout.
+- **Text as paths.** `textToPath`, and glyph outlines for booleans and Create Outlines.
+
+### 7.3 Fonts (`font`)
+
+- **The font registry.** Families, variants, and fallback within a family.
+- **Three glyph tiers.** Baked MSDF atlases, runtime canvas SDF, and outlines above a size threshold; each
+  answers only "can I paint this glyph now?".
+- **Faces from files.** `registerFontOutlines`; formats that load.
+- **Machine fonts.** Installed families and switching them to outlines.
+- **Fallback policy.** `substitute`, `canvas`, `none`.
+- **Emoji and color glyphs.**
+- **Late glyphs.** `subscribeGlyphReady`.
+- **Without a browser.** `font/metrics`.
+- **Generating an atlas.**
+
+### 7.4 Shaping and direction (`text-shaping`, `bidi`)
+
+- **Shaping.** HarfBuzz through `loadShaper` and `registerShaper`: joining, conjuncts, marks, ligatures,
+  small capitals, language forms.
+- **Bidi.** `analyze` per paragraph, `reorder` per line, mirroring; `registerBidi`.
+- **What each needs.** Outlines for shaping; bidi alone for non-joining scripts.
+
+### 7.5 Editing text in the DOM (`text-dom`)
+
+- **`useTextEdit`.** An overlay set in the same face, size, and alignment as the canvas.
+- **Runs and the DOM.** `runsToDom`, `domToRuns`, caret mapping.
+- **Paste and drop as runs.**
+
+---
+
+## 8. Motion
+
+Time, and everything that changes with it. Animation is shown through overrides and holds, and written to
+the document only where a motion ends.
+
+### 8.1 Clocks (`clock`)
+
+- **A clock.** A position (`elapsed`) moved by a signed `rate`, across one pass or many.
+- **Ramps, seeking, and loops.** `ClockSpec`: `duration`, `origin`, `speed`, `loop`.
+- **Shown time.** Per pass; `declare`, `override`, `holdAt`, `holdPosition`.
+- **A registry of clocks.** One frame loop for all (`createClockRegistry`, `useClockLoop`); a clock is not
+  advanced while nothing showing it is in view.
+- **What takes a clock.** The animator, a simulation, a lab's trial, a presented lab's transport.
+
+### 8.2 The animator (`animator`)
+
+- **One frame loop.** `useAnimator`; pause, resume, time scale, `cancelKey`, `onTick`; stopped while unseen.
+- **Primitives.** `tween`, `spring`, `physics`, `decay`, `loop`, `tweenLoop`, `stagger`, `watch`, `live`.
+- **Running backward.** A negative time scale, and how each primitive ends at its start.
+- **Slew.** A value that follows another at a bounded rate.
+- **blits underneath.** The kernel that clocks voices and sums them; what lives on each side of the seam, and
+  what is not yet on it.
+
+### 8.3 Targets and holds (`animator`)
+
+- **A target.** One value the animator moves: how to read and set the committed value, and what to show
+  (`createTarget`).
+- **Offsets add.** A tween or spring commits its destination at the start and contributes what it has left
+  to travel; a second animation bends the first.
+- **Holds stand in.** `animator.hold`: a value shown in place of the committed one; weights, `composite`,
+  angle axes, and `axes` to hold part of a target.
+- **A hold over a move.** What a hold covers of a destination behind it.
+- **Leaving never moves the value.** Cancel and release commit where things stand.
+- **Interrupting.** `cancelKey`, and a spring starting at the velocity of what it interrupts.
+- **Target tables.** `createTargetTable`: thousands of like values as rows of flat arrays; `holdRows`,
+  `readInto`.
+- **Element targets and the compositor.** `createElementTarget`; `compositor: 'off' | 'auto' | 'require'`,
+  the rules for a hand-off, taking a run back, and what it buys and costs.
+
+### 8.4 Timelines and clips (`animator`)
+
+- **Tracks.** Keyframe tracks (`sampleTrack`, the `Track` types), events, nested timelines, and windows.
+- **`animator.timeline`.** Tracks over targets, with weights.
+- **A clip is a timeline as data.** `{ version, tracks, duration }`, with names where a live timeline holds
+  functions.
+- **Binding.** `bindClip(clip, binder)`, `ClipBinder`, `toClip`, and `sceneClipTargets` (`pose:<id>`,
+  `rig:<name>`).
+
+### 8.5 Animating a scene (core)
+
+- **Pose targets.** `adapter.poseTarget(id)`, `scenePoseTarget`, and `createWrittenPoseTarget` for a store
+  with no overrides.
+- **Moving poses.** `tweenPose`, `springPose`, and `rewind` (a move that follows undo).
+- **Animating writes.** `animateOnSetPose`, `instantPose`, `poseTransition`, lifecycle animation on add and
+  remove (departures).
+- **Reflow glides.** `reflowTransition`, `useAnimatedReflow`: siblings easing as a layout reflows.
+- **Momentum and coasts.** A thrown node, and coasting by write or on targets.
+- **Pose runs.** `usePoseRun`: poses published per frame through a hold and committed once.
+- **The camera.** `ViewAnimationApi.viewTarget`, `camera.target`, `camera.animator`; shakes.
+- **Vertex colors.** `tweenVertexColors`, `springVertexColors`, `staggerVertexColors`.
+- **Data targets.** Animating a field of node data.
+- **Path motion.** A node traveling along a path.
+- **Pose blending.**
+- **Why scene nodes cannot go to the compositor.**
+
+### 8.6 Presentation (core)
+
+- **Stepping through pages.** The presentation contribution and its steps (`by`, `end`, `to`).
+
+### 8.7 Rigs and skins (`animator`, core, `rig`)
+
+- **A skeleton.** Joints in a parent chain; `resolveSkeleton`, `skeletonAxes`, `solveIk`, `mirrorPose`.
+- **A rig.** A skeleton bound to nodes (`bindRig`, `useRig`); its pose is one target, `rig.target`.
+- **Bindings and skins.** A whole node riding a joint, or each point of a path by weight (`skinPath`,
+  `autoSkin`).
+- **A rig in the scene.** `data.skeleton`, `data.skin`, `data.joint`, and `useRigNode`.
+- **Editing a skinned path.** Weights carried through anchor edits (`remapSkin`).
+- **Where the blend runs, and what it costs.**
+
+### 8.8 Simulation (`simulation`)
+
+- **An integrator and nothing else.** `createSimulation`: velocity Verlet, `tick`, two or three dimensions.
+- **Forces.** d3-force's protocol, unchanged.
+- **Alpha and settling; reheating.**
+- **The kit does not write to the scene.** `onTick` and committing one op when settled.
+- **On a loop or a clock.** `useSimulation`.
+
+### 8.9 Data joins (`d3`)
+
+- **`d3Bind`.** An array bound to a scene's leaves by key: `pose`, `payload`, `join`, `exit`.
+- **Transitions.** Chained, delayed, and removing on end, over the animator.
+
+### 8.10 Sound (`audio`)
+
+- **An engine with no weasel dependencies.** `createAudioEngine`: voices, buses, loading, and playing.
+- **Lookahead scheduling.** Why sound is booked ahead on the audio clock, never triggered on a frame; the
+  worker timer; late passes.
+- **Synth voices.** Notes and noise, on nodes or in a worklet.
+- **Space.** Positional audio in 2D and 3D.
+- **Notes and patterns; generative scoring.**
+- **Insert effects, a patchable graph, analysis, and streaming.**
+
+### 8.11 Motion from files
+
+- **Animated SVG.** Reading and writing (`svg/animate`, §9.3).
+- **Lottie.** (§9.7)
+
+---
+
+## 9. Data in and out
+
+### 9.1 Documents in storage
+
+- **A scene snapshot and its history.** (§3.19)
+- **Session persistence and autosave.** (§13.1)
+- **Preferences.** (§12.2)
+
+### 9.2 Export (`export`)
+
+- **Regions.** `ExportRegion`: a page, a selection, the view, or any world rect.
+- **A registry of formats.** PNG here; SVG and PDF registered by their packages.
+- **`exportPages` and `exportRegions`.** Scale, background, names.
+- **Diagnostics.** What was skipped, `strict`, and a retry when the scene changes mid-export.
+- **A region is of the document.** No camera, no parallax; capturing a camera is a render (§4.10).
+
+### 9.3 SVG (`svg`)
+
+- **In.** `parseSvg`, `svgNodesToKitDrafts`, `addSvgDrafts`; stylesheets, raster images, markers.
+- **Out.** `svgNodesFromKit`, `warmSvg`, `serializeSvg`, `exportDocumentSvg`; a file weasel reopens as the
+  scene it was.
+- **Fidelity.** What runs can express; paints SVG cannot; a gradient's blend space.
+- **Custom painters.** What is written for a node the kit does not know, and the `leaf` override.
+- **Animation.** Reading and writing animated SVG as clips (`svg/animate`).
+- **Dropped and pasted SVG.** `unpackSvgFiles`.
+
+### 9.4 PDF (`pdf`)
+
+- **`writePdf`.** Pages of draw commands: vector paths, shadings, images, embedded fonts, selectable text.
+- **`exportRegionsPdf`.** A scene's regions as pages (`pdf/export`).
+- **`skipped` and known approximations.**
+
+### 9.5 Raster
+
+- **Pixels from a scene.** `renderSceneToPixels` and the PNG export.
+- **From Node.** `headless` (§4.10).
+
+### 9.6 Print and one-bit output (`dither`, `p-touch`)
+
+- **Dithering pixels.** `ditherPixels`: threshold, Bayer, Floyd–Steinberg, Atkinson; `protect` masks.
+- **Seeing the output grid live.** The dither effect on a device's dot grid.
+- **Labels.** `renderLabel`, `printLabel` over WebUSB or Web Serial, tapes and media, cuts.
+- **`.lbx` files.** `sceneToLbx`: objects another editor can edit.
+
+### 9.7 Lottie (`lottie`)
+
+- **Reading.** `readLottie` to SVG nodes and a clip.
+- **Writing.** A clip with the shapes it moves.
+
+### 9.8 Diagram files (`diagram-formats`)
+
+- **The interchange document.** One model every format reads and writes.
+- **Formats.** Draw-style XML, Mermaid (flowcharts, sequence, charts, and its other kinds), Graphviz DOT.
+- **Pages out.** SVG, PNG, PDF.
+
+### 9.9 Recorded input (`replay`)
+
+- **Recording input, not edits.** Pointer, wheel, and key events with a baseline of the scene and camera.
+- **Profiles.** `gesture-only`, `full`, `events-only`.
+- **Replaying.** At recorded pace or a frame per event.
+- **A session on a canvas.** `createRecordingSession`, `createRecordingContribution`.
+
+---
+
+## 10. Other spaces
+
+The same scene graph and dispatcher under a different geometry or a different model.
+
+### 10.1 3D (`kernel3d`, `geom/3d`)
+
+- **It hosts a renderer.** The app brings its own; the kernel hands it poses.
+- **`Pose3` in core's scene.** Position, quaternion, scale; `POSE3_COMPOSITION`.
+- **The trick.** The dispatcher still hands actions two numbers; each dep builds a ray from the camera it
+  closes over (`World3d`, a `viewport` thunk).
+- **What carries over.** Tools, selection, ops, undo, snapping, the select tool.
+- **What does not.** `ViewApi` has no orientation: the `camera3d` dep.
+- **The camera.** `createCamera`, orbit limits, `camera.orbit`, `camera.pan`, `camera.dolly`, `camera.home`,
+  `createCameraRigContribution`, the orbit tool.
+- **Picking.** `createPickNearest`, `createNodeAtPoint3dDep`, the 3D pick index.
+- **Inserting.** `createInsert3dDep`.
+- **Moving along an axis.** `createAxisMove` and its handles.
+- **Snapping.** `createSnap3dDep`, `groundGridSource`; snaps that land exactly.
+- **Depth a screen rectangle does not name.** Marquee in 3D.
+- **Containers and the bounds seam.**
+- **Aims.**
+- **Lines.** The screen-space line pass.
+- **Up.** A world's up axis, read by every dep.
+- **In a lab.** labkit's `orbit` capability.
+
+### 10.2 Scales and charts (`scale`, `plot`)
+
+- **Scales.** Values onto a range and back: linear, log, power, warped, time, band, ordinal, polar.
+- **Ticks.** What an axis marks and how it reads; `spacedTicks`, `formatTick`.
+- **Marks.** `PlotMark`: a key, a box, and data the kit's painters draw, with its datum (`barMark`,
+  `lineMark`, `areaMark`, `pointMark`, `arcMark`, and the rest); `axisMarks`.
+- **A chart is a node.** A group holding its spec, with its marks as nodes under it.
+- **Chart specs.** `PlotData` by kind: xychart, gantt, timeline, pie, quadrant, journey, gitgraph, sankey,
+  packet, radar.
+- **Compiling and replacing.** `plotSpecs`, `replacePlotData`.
+- **Editing by dragging marks.** `createPlotEditingContribution`, `plot.editValue`, text edits folded into the
+  spec.
+- **Themes.**
+
+### 10.3 Diagrams (`diagram`, `diagram-elk`)
+
+- **Participants.** Any node carrying the `DiagramNode` trait; `sceneParticipants`.
+- **Ports.** Compass defaults, sites, labels, types; `portsOf`.
+- **Edges are derived nodes.** Geometry from the two ends; rerouting as either moves.
+- **Bodies.** `buildBody`: outlines and rows as ordinary nodes.
+- **Connecting.** The ports contribution, the connector tool, connecting to a body, `canConnect`, and
+  refusing a drop with a reason.
+- **Editing edges.** Reconnecting an end, waypoints and route handles, routing around shapes, line jumps.
+- **Labels.** Edge labels, and labels that dodge.
+- **Structure.** Clusters, containers and pools, reordering members, connectors between pages.
+- **Stencils and palettes.** Dropping items from a palette.
+- **Diagram types and themes.**
+- **`DiagramView`.** A data-driven diagram component.
+- **Layout.** Built-in layout plans (`diagram/layout`) and ELK (`diagram-elk`).
+- **Sequence diagrams.**
+- **Effect charts** (`diagram/effect`, `diagram/effect-audio`).
+- **Overlays and hover.**
+
+---
+
+## 11. App chrome
+
+The UI an app puts around its canvases. Behavior is written once, headless, and drawn twice: in the DOM
+(`ui`) and on a canvas (`hud`).
+
+### 11.1 The UI kit (`ui`)
+
+- **Shared systems.**
+    - Appearance props: `stance`, `grade`, `emphasis`, `tint` (`useAppearance`); `variant` is drawing only.
+    - Motifs: the geometry of a titled frame (`MotifFrame`, `motifs.*`).
+    - Sizing: control size, theme density, and panel spacing as separate axes.
+    - Holds: disabled and read-only, with reasons (`Disabled`, `ReadOnly`, `useControlAccess`).
+    - Fields: a name, description, and error wired to a control (`Field`, `useFieldControl`).
+    - The edit protocol: `onInput`, `onChange`, `onCancel`, so one edit is one undo step.
+    - Focus: roving tab index, focus scopes, row navigation.
+    - Portals: overlays contained to a host (`OverlayPortalProvider`).
+    - Locale: `I18nProvider`, numbers in the user's locale.
+    - Labels that shorten to fit (`FitLabel`).
+    - Drag and drop: reorder lists, tree drop targets, drag ghosts.
+- **Component families.**
+    - Buttons and toggles.
+    - Text and number inputs, sliders, and jogs.
+    - Lists, trees, grids, and the layer list.
+    - Bars, docks, sidebars, tabs, floating panels, and resize handles.
+    - Tool palettes, tool rails, and tool option bars.
+    - Settings surfaces: `PrefsForm`, `PrefsDialog`, `PrefsBar`, `PropertyPanel`, `ActionBar`,
+      `CommandPalette` (§12.4).
+    - Overlays: dialogs, popovers, tooltips, toasts, callouts.
+    - Menus: context menus, the menu bar, menu buttons, shortcut sheets, keycaps.
+    - Color and paint editors: color fields, gradient and mesh editors, swatches, pattern pickers.
+    - Curves, data, and time: curve and band editors, timelines, plots, rulers, transports.
+    - Text display: code, inline markdown, badges, icons.
+- **Rules.** Compose with slots before adding a control; prop names follow the DOM; drags are actions on a
+  dispatcher.
+- **Panels are resizable.** `ResizeHandle`, clamped sizes kept across reloads.
+
+### 11.2 Headless behavior (`ui-input`, `ui-logic`)
+
+- **What a key or pointer does to a control, as pure functions** (`ui-input`): list and tree roving,
+  typeahead, arrow steps, sliders and windowed tracks, reorder and drop gaps, edge scroll, presses,
+  hold-to-repeat, selection models, grids, directional focus.
+- **The measure and draw contract** (`ui-logic`). `HeadlessComponent`: `measure` shared across targets,
+  `draw` per target; `MeasureEnv`.
+- **Focus scopes.** `FocusScope`, shared by a DOM component and a canvas-drawn widget.
+- **Holds and control size.** `nestHold`, `controlAccess`, `ControlSize`.
+- **Cuts.** Group dividers in a list, named by row.
+
+### 11.3 Themes (`theme`)
+
+- **Tokens.** `--wzl-*` custom properties and a parallel TypeScript record.
+- **Axes.** Mode, density, and theme, each an attribute that cascades.
+- **Defining a theme.** `defineTheme`, pins, `extends`; `resolveTheme`, `applyTheme`.
+- **Reaching the canvas.** `ThemeProvider` publishes the resolved record, so canvas and WebGL never read
+  computed styles; `tokenPx`, `resolveCurrentColor`.
+- **The appearance vocabulary.** Stances, grades, emphases, and stance slots.
+- **Override hooks.** Properties kit CSS reads with a fallback (`TOKEN_HOOKS`).
+- **Blending between modes.** `blendTheme`.
+- **A theme as a prefs schema.** `themePrefsSchema`, `themeFromPrefs`.
+- **The engine.** Seeds, ramps, and scales (`derive`, `bake`); DTCG in and out.
+- **Desktop themes.** Win9x and Platinum.
+- **Numbers.** Tabular figures where a face has none.
+
+### 11.4 Icons (`icons`, `icons-plugin`)
+
+- **Namespaced names.** `IconRef`, one owner per namespace.
+- **Specs with marks.** A subject glyph and a corner mark.
+- **The registry.** Tables, overrides, lazy variants; `IconRegistryProvider`.
+- **Shipping only what a build names.** The build plugin and `virtual:weasel-icons`.
+- **Drawing a glyph.** The drawing rules.
+
+### 11.5 Menus (`menu`)
+
+- **A headless model.** Entries (items, separators, submenus, and value rows edited in place), a controller,
+  placement, typeahead, access letters, and the submenu grace triangle.
+- **A menu holds no code.** Rows name registered actions; a menu is a prefs group drawn as a menu (§12.4).
+- **Two renderers.** The DOM's and the HUD's.
+
+### 11.6 Widgets on the canvas (`hud`)
+
+- **A HUD.** An ordered set of WebGL-drawn widgets, installed as one contribution and hit ahead of the tool.
+- **Widgets.** Rect, text, image, label, button, list, and window.
+- **Accessibility.** A hidden DOM mirror and text input.
+- **Menus and a loupe on the canvas.**
+- **HUD or DOM text.** Where each is cheaper.
+
+### 11.7 Components bound to a scene (`ui-canvas`)
+
+- **`SelectionPanel`.** The inspector over the selection, with mixed values and unit scopes.
+- **`LastOperationPanel`.** (§6.16)
+- **Layer lists, gradient handles, rulers, and the plot data panel.**
+- **`kitIcons`.** Every kit icon table at once.
+
+### 11.8 The loupe (`loupe`)
+
+- **A magnifier's model with no surface.** Aim, factor, re-rendered content or actual pixels.
+- **Painters live with surfaces.** The HUD's and labkit's.
+- **Sampling.** `createSampler` over pixel sources; the eyedropper model.
+
+---
+
+## 12. Settings
+
+One kind of schema describes every setting in weasel.
+
+### 12.1 Schemas (`prefs-schema`)
+
+- **Leaves.** `pref` builders that return plain literals; the built-in kinds (number, boolean, string, enum,
+  color, paint, object, list, map, union, field, action, actions, alias, label, separator) and custom kinds.
+- **What a leaf carries.** Name, description, default, tags, units, ranges (`endless`), icon, pairing,
+  `auto`, and hints for drawing it.
+- **Groups and sections.** A group's key is a path segment; a section's is not; `as` (page, tab, panel,
+  section, fragment, bar, menu).
+- **Paths and value types.** Type-level paths derived from a schema.
+- **Conditions are data.** `showIf`, `enableIf`, tests and combinators, `from: 'item' | 'group'`; status.
+- **Action leaves.** A leaf that holds no value and fires a registered action.
+- **Scoped prefs.** A value kept separately per option of a selector setting.
+- **Units.** `prefUnit`, linear and function units.
+- **Repair.** Fitting a stored value back to its leaf.
+- **Params.** A lighter JSON-only format for a library's tunables (`ParamSpec`).
+
+### 12.2 Stores (`prefs`)
+
+- **Opening a store.** `openPrefs`, `openPrefsSync`; one record per leaf, over a storage adapter.
+- **Reading and writing.** `get`, `set`, `values`, `unset`; reads repair and never write the repair back.
+- **Migrations.** Records stamped with a version and migrated one by one.
+- **Auto and reset.** `AUTO`, `resetPlan`; one meaning on every surface.
+- **Sources.** `PrefsSource`: where a params surface reads and writes (a store, a record, a selection).
+- **Scopes and weights.** Blending between options.
+- **React.** `usePref`, `usePrefGroup`, `usePrefsState`, `usePrefToggle`.
+- **As CSS.** `prefsCss` and `virtual:weasel-prefs.css`.
+- **Tags.**
+
+### 12.3 Kit settings (`react`)
+
+- **Values every component reads.** Timings, radii, and target sizes (`KitSettings`, `useKitSetting`).
+- **Each package adds its own area.** `uiKitSettingsSchema`, `pathToolsKitSettingsSchema`,
+  `rigKitSettingsSchema`.
+- **From prefs.** `KitSettingsFromPrefs`.
+
+### 12.4 One schema, every surface
+
+- **App preferences.** `PrefsForm`, `PrefsDialog`.
+- **Action params and the last operation.** (§5.3, §6.16)
+- **Tool options.** The options bar.
+- **Node properties.** `SelectionPanel`, `PropertyPanel`.
+- **Menus and bars.** Groups drawn `as: 'menu'` and `as: 'bar'`.
+- **Lab controls.** labkit's `ControlPanel` (§13.2).
+- **Themes.** (§11.3)
+- **Feature settings.** A feature's schema mounted in the app's (`pageGridSchema`, `rulersSchema`,
+  `pathEditAidsSchema`).
+- **Shared label styles.** `--wzl-params-label-*`.
+
+### 12.5 Editing a schema (`prefs-editor`)
+
+- **The edit model.** Tree and leaf edits, printing, and diffing, with no React (`prefs/edit`).
+- **The editor.** `PrefSchemaEditor`, `PrefConditionEditor`, `AssetEditor`.
+
+---
+
+## 13. App frames
+
+### 13.1 The editor frame (`editor`)
+
+- **`EditorShell`.** The kit's providers, the context-menu host, a shortcut sheet, the menu bar, a topbar.
+- **Command keys before any canvas is pressed.** `useEditorKeys`, `EDITOR_ACTIONS`.
+- **Menus.** `editorMenuBar`, menu contributions, context menus.
+- **Preferences.** `useEditorPrefs`, `EditorPrefsDialog`.
+- **Sessions.** `useSessionPersistence`, `useAutosave`, session records, snapshot revival, unreadable
+  entries kept aside; the order a save writes the scene and its undo stack in.
+- **Files.** New, open, and save commands; download and pick.
+- **Clipboard.** `useDocClipboard`.
+- **Pages.** `usePages`, page fit, page settle, the paper layer, the page grid, the page strip, paper sizes.
+- **Rulers and snapping toggles.**
+
+### 13.2 Labs (`labkit`)
+
+- **A lab, an instrument, a trial.** A page where parameters change and something redraws; `defineInstrument`
+  and `<Lab>`.
+- **Config and the control panel.** `f.schema`, groups and sections, paths, `setConfig`, auto fields,
+  `ControlPanel`.
+- **Capabilities.** `canvas`, `stage`, `orbit`, `layers`, `annotations`, `dragDrop`, `undo`, `job`, `clock`,
+  `tools`, `chrome`, and rulers.
+- **Undo.** Every control edit a step; a burst one step; `useTrialHistory` for state outside the trial.
+- **Persistence.** `storageKey`, storage adapters, `usePersistedState`, snapshots, clone and reset.
+- **Pages.** `<Lab pages>` and `labRoutes`.
+- **Presenting.** `present`, `seed`, `usePresentation`, the transport, `postMessage` control, and stills.
+- **Camera gestures.** What a lab's cameras take and what reaches the page.
+- **Annotations.** Marks on an instrument's picture: targets, staleness, statuses, storage, export.
+- **A scene in a trial.** `<TrialSceneCanvas>`, `useTrialScene`, tools, modes, and undo handed to the scene.
+- **Chrome.** Regions, contributions, `suppress` and `hide`, color mode per trial.
+- **The loupe and eyedropper.**
+- **Theming.**
+- **Without the runtime, and driving your own renderer.**
+- **Devtools in a lab.**
+
+### 13.3 The component workshop (`forge`)
+
+- **Stories as trials.** Storybook's story files, each rendered as a labkit trial.
+- **The index.** Read from source without running it.
+- **Where a story renders.** A host element with its own theme and portals.
+- **Config modules, knobs in the URL, timelines, the loupe.**
+- **Index pages, galleries, and labs.**
+- **Story tests.** Every story as a browser test.
+
+---
+
+## 14. Tooling
+
+### 14.1 Devtools (`devtools`)
+
+- **The hook.** What a page publishes once a canvas takes the `devtools` contribution.
+- **Transports and the protocol.** In-page, across windows, and the browser extension.
+- **The panel.** Scene tree, state, registry, history, dispatch trace, and frame stats.
+- **In production.** What records only while a panel is connected.
+
+### 14.2 Traces
+
+- **The dispatch trace.** Every dispatch's record; the fallthrough diagram; predicting a press at the pointer.
+- **The coordinate trace.**
+- **History steps.**
+
+### 14.3 Debugging aids
+
+- **The debug overlay.** (§4.13)
+- **Recorded input.** (§9.9)
+- **Is it stale.** Telling a stale dev server from a stale client.
+
+### 14.4 Testing
+
+- **Test seams.** `core/test-seams`, `routing/testing`, and each package's own.
+- **Renderer recorders.** (§4.2)
+- **Browser tests.** What needs a real browser and what runs in jsdom.
+- **Story tests.** (§13.3)
+- **Measuring cost.** The perf suite and what a benchmark keeps.
+
+---
+
+## 15. Extending
+
+Every seam named above, gathered by what an app or package wants to add.
+
+### 15.1 Extension units
+
+- **A node kind.** A painter in the node-shape registry, routing traits, properties, and inserts.
+- **A pose shape.** A `PoseDescriptor`, a composition, and what the rect-driven actions need from it.
+- **Derived geometry.** `derivePose`, `derivePath`, and a registry key for each.
+- **A render layer.** Custom slots, hit-testing, caching.
+- **An affordance.** Regions, hit kinds, and naming a target.
+- **An action.** A descriptor, its deps, its params, its default binding.
+- **A behavior.** Shaping a move, resize, rotate, or insert.
+- **A tool.** Bindings, owned actions, options.
+- **A dep.** A schema entry and a source.
+- **A snap source.**
+- **A layout strategy.**
+- **An op.** A registered op kind and its factory for restored history.
+- **An edit pass.**
+- **A paint kind, a marker, a shader program, an effect.**
+- **A content handler.**
+- **An export format.**
+- **A pref kind, a quantity display kind, a unit.**
+- **An icon table, a cursor glyph.**
+- **A mode.**
+- **A path-edit extension.**
+- **A HUD widget, a headless component.**
+- **A lab capability or chrome contribution.**
+
+### 15.2 Shipping a feature
+
+- **A preset** for behavior a canvas turns on; **a contribution** for what must attach to a surface.
+- **Frame hooks and version requirements.**
+- **Runtime and authoring halves in separate entries.**
+- **Kit settings and a prefs schema for its tunables.**
+- **Public surface only.** Nothing `@internal` reaches consumer code.
+
+### 15.3 The registry catalog
+
+- **By scope.** Module-wide (fonts, font outlines, paint kinds, markers, textures, shader sources, node
+  shapes, content handlers, export formats), per scene (ops, function fields, op factories), per provider
+  (actions, deps, icons), per component (tools, canvas layers), per renderer (compiled programs).
+- **By rule.** Reflectable stores, extension registries, priority-ordered predicate lists, and read-only
+  tables.
+- **Isolation.** Hosts that must not see each other's extensions.
+
+---
+
+## 16. Apps
+
+### 16.1 In this repository
+
+- **WeaselDraw** (`apps/draw`). A general vector editor on `editor`.
+- **WeaselChart** (`apps/chart`). A diagram editor with charts in it; where the guide's example ends up.
+- **The site** (`apps/site`). The demo gallery, each demo a reference implementation of one feature.
+- **The forge app** (`apps/forge`). The component workshop over the kit's own stories.
+- **The theme editor** (`apps/theme-editor`) and **the UI lab** (`apps/ui-lab`).
+- **The devtools extension** (`apps/devtools-extension`).
+- **Boxes** (`apps/guide-boxes`). The guide's running example.
+
+### 16.2 Outside it
+
+- **segmento's lab.** A lab tuning an algorithm, over several pages.
+- **agnew's lab.** A lab whose output is the product.
+- **lbx-editor.** An editor for another program's file format, in physical units.
+- **tracey.** A player that ships none of weasel at runtime.
+- **skulkr's dashboard.** Live data in the UI kit, with no document.
+
+### 16.3 Shapes of app
+
+- **Editor, viewer, lab, dashboard, player.** What each takes from the engine and what it leaves out.
+- **Composer and player in practice.** Measuring what a viewer's bundle holds.

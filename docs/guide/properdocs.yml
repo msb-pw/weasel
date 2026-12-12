@@ -74,51 +74,69 @@ nav:
       - "2. A scene and a canvas": 02-a-scene-and-a-canvas.md
       - "3. Where things are: poses, world, and view": 03-where-things-are.md
       - "4. Painting": 04-painting.md
-  - "Part II — Changes, history, and persistence":
-      - "5. Ops": 05-ops.md
-      - "6. History and undo": 06-history-and-undo.md
-      - "7. Selection and groups": 07-selection-and-groups.md
-      - "8. Actions": 08-actions.md
-      - "9. Saving, loading, and export": 09-saving-loading-and-export.md
-      - "10. The adapter": 10-the-adapter.md
-      - "11. Documents and editing sessions": 11-documents-and-sessions.md
+  - "Part II — The document":
+      - "5. The scene tree": 05-the-scene-tree.md
+      - "6. Ops": 06-ops.md
+      - "7. History and undo": 07-history-and-undo.md
+      - "8. Selection and groups": 08-selection-and-groups.md
+      - "9. Actions": 09-actions.md
+      - "10. Deps and the adapter": 10-deps-and-the-adapter.md
+      - "11. Saving and loading": 11-saving-and-loading.md
   - "Part III — Input":
       - "12. Gestures": 12-gestures.md
       - "13. Bindings and the dispatcher": 13-bindings-and-the-dispatcher.md
-      - "14. Tools": 14-tools.md
-      - "15. Picking, affordances, and cursors": 15-picking-affordances-and-cursors.md
-      - "16. Snapping and guides": 16-snapping-and-guides.md
+      - "14. Drags: ongoing actions and previews": 14-drags-and-previews.md
+      - "15. Keys, scopes, and keymaps": 15-keys-scopes-and-keymaps.md
+      - "16. Tools": 16-tools.md
+      - "17. Presets and contributions": 17-presets-and-contributions.md
+      - "18. Picking, affordances, and cursors": 18-picking-affordances-and-cursors.md
+      - "19. Snapping, guides, and measuring": 19-snapping-guides-and-measuring.md
   - "Part IV — Preferences and parameters":
-      - "17. Schemas and stores": 17-schemas-and-stores.md
-      - "18. One schema, every settings surface": 18-one-schema-every-surface.md
+      - "20. Schemas and stores": 20-schemas-and-stores.md
+      - "21. One schema, every surface": 21-one-schema-every-surface.md
   - "Part V — Building an editor":
-      - "19. Paths": 19-paths.md
-      - "20. Text": 20-text.md
-      - "21. The editor package": 21-the-editor-package.md
+      - "22. The editing presets": 22-the-editing-presets.md
+      - "23. Containers, layout, and pages": 23-containers-layout-and-pages.md
+      - "24. Paths": 24-paths.md
+      - "25. Nodes that follow other nodes": 25-nodes-that-follow-other-nodes.md
+      - "26. Text": 26-text.md
+      - "27. Clipboard, drop, and paste": 27-clipboard-drop-and-paste.md
+      - "28. Menus and commands": 28-menus-and-commands.md
+      - "29. Modes and capabilities": 29-modes-and-capabilities.md
+      - "30. The UI kit": 30-the-ui-kit.md
+      - "31. Themes, icons, and cursors": 31-themes-icons-and-cursors.md
+      - "32. The editor frame": 32-the-editor-frame.md
   - "Part VI — Labs":
-      - "22. Instruments and trials": 22-instruments-and-trials.md
-      - "23. Labs with more than one page, and drawing on a picture": 23-labs-with-pages.md
+      - "33. Instruments and trials": 33-instruments-and-trials.md
+      - "34. Lab pages, annotations, and presenting": 34-labs-pages-annotations-presenting.md
+      - "35. Forge: a workshop for components": 35-forge.md
   - "Part VII — Scaling up":
-      - "24. Big scenes": 24-big-scenes.md
-      - "25. More than one view": 25-more-than-one-view.md
-      - "26. The renderer": 26-the-renderer.md
+      - "36. Large scenes": 36-large-scenes.md
+      - "37. More than one view": 37-more-than-one-view.md
+      - "38. Documents and editing sessions": 38-documents-and-editing-sessions.md
+      - "39. The renderer": 39-the-renderer.md
+      - "40. Export, print, and rendering off screen": 40-export-and-rendering-off-screen.md
   - "Part VIII — Motion":
-      - "27. Time and animation": 27-time-and-animation.md
-      - "28. Rigs, clips, replay, and simulation": 28-rigs-clips-replay-simulation.md
+      - "41. Time and the animator": 41-time-and-the-animator.md
+      - "42. Animating a scene": 42-animating-a-scene.md
+      - "43. Clips, rigs, and skins": 43-clips-rigs-and-skins.md
+      - "44. Sound": 44-sound.md
   - "Part IX — Beyond the page":
-      - "29. 3D": 29-3d.md
-      - "30. Charts and diagrams": 30-charts-and-diagrams.md
+      - "45. 3D": 45-3d.md
+      - "46. Scales, charts, and simulations": 46-scales-charts-and-simulations.md
+      - "47. Diagrams": 47-diagrams.md
   - "Part X — Extending the engine":
-      - "31. Extension units": 31-extension-units.md
-      - "32. Registries": 32-registries.md
-      - "33. Devtools": 33-devtools.md
-      - "34. Composer and player": 34-composer-and-player.md
+      - "48. Extension units": 48-extension-units.md
+      - "49. Registries": 49-registries.md
+      - "50. Devtools, debugging, and tests": 50-devtools-debugging-and-tests.md
+      - "51. Composer and player": 51-composer-and-player.md
   - "Part XI — Case studies":
-      - "35. WeaselDraw: a general vector editor": 35-weaseldraw.md
-      - "36. WeaselChart: where Boxes ends up": 36-weaselchart.md
-      - "37. segmento: a lab for tuning an algorithm": 37-segmento.md
-      - "38. agnew: a lab for making art": 38-agnew.md
-      - "39. lbx-editor: an editor for someone else's file format": 39-lbx-editor.md
-      - "40. tracey: a player with nothing to install": 40-tracey.md
-      - "41. skulkr's dashboard: live data with no document": 41-skulkr-dashboard.md
+      - "52. WeaselDraw: a general vector editor": 52-weaseldraw.md
+      - "53. WeaselChart: where Boxes ends up": 53-weaselchart.md
+      - "54. segmento: a lab for tuning an algorithm": 54-segmento.md
+      - "55. agnew: a lab for making art": 55-agnew.md
+      - "56. lbx-editor: an editor for someone else's file format": 56-lbx-editor.md
+      - "57. tracey: a player with nothing to install": 57-tracey.md
+      - "58. skulkr's dashboard: live data with no document": 58-skulkr-dashboard.md
   - Outline: outline.md
+  - Ontology: ontology.md
