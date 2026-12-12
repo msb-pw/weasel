@@ -284,6 +284,7 @@ export default defineConfig({
           include: [
             'apps/draw/**/*.test.{ts,tsx}',
             'apps/chart/**/*.test.{ts,tsx}',
+            'apps/guide-boxes/**/*.test.{ts,tsx}',
             'apps/theme-editor/**/*.test.{ts,tsx}',
             'apps/ui-lab/**/*.test.{ts,tsx}',
             'apps/devtools-extension/**/*.test.{ts,tsx}',

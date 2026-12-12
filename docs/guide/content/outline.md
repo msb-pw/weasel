@@ -1,6 +1,6 @@
 # The weasel guide: outline
 
-**Status: Chapter 1 is drafted (`01-what-weasel-is.md`); no other chapter is written yet (2026-12-12).**
+**Status: Chapters 1 and 2 are drafted; no other chapter is written yet (2026-12-12).**
 
 This is the plan for a book-length guide to weasel. The guide is for a developer who knows TypeScript and
 React, knows at least the basics of computer graphics (coordinate spaces and transforms, paths and Bézier
@@ -349,9 +349,6 @@ Both are built on `@weasel-js/editor`.
 
 ## Open questions
 
-- **Whether the example code is tested, and where it lives:** each chapter's step of Boxes as a file the
-  suite builds, so the book breaks when the API changes rather than going stale without notice. The last
-  step is `apps/chart`, which the suite already tests.
 - **Which case studies:** none of them is a game. collego (nested rectangles in millimeters with a snap grid
   on each axis) is a candidate for another editor. Case studies of apps outside this repo go stale faster,
   since nothing here tests them.

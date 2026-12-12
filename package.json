@@ -25,6 +25,7 @@
     "dev:kit": "vite",
     "dev:draw": "vite --config apps/draw/vite.config.ts",
     "dev:chart": "vite --config apps/chart/vite.config.ts",
+    "dev:boxes": "vite --config apps/guide-boxes/vite.config.ts",
     "dev:forge": "vite --config apps/forge/vite.config.ts",
     "dev:guide": "uv run --project docs/guide properdocs serve -f docs/guide/properdocs.yml -a '[::]:33457'",
     "build:guide": "uv run --project docs/guide properdocs build --strict -f docs/guide/properdocs.yml",

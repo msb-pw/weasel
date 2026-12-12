@@ -41,7 +41,10 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  # Chapters quote Boxes through the boxes/ link to apps/guide-boxes: --8<-- "boxes/src/steps/...".
+  - pymdownx.snippets:
+      base_path: [docs/guide]
+      check_paths: true
   # Material renders these fences as diagrams. Mermaid itself loads from a CDN at runtime.
   - pymdownx.superfences:
       custom_fences:
@@ -62,4 +65,5 @@ nav:
   - Home: index.md
   - Chapters:
       - 1. What weasel is: 01-what-weasel-is.md
+      - 2. A scene and a canvas: 02-a-scene-and-a-canvas.md
   - Outline: outline.md

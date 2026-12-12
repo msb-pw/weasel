@@ -43,7 +43,8 @@ Read in roughly this order:
 - [blits-seam.md](./blits-seam.md) — which parts of animation timing and motion
   blits answers and which weasel keeps, file by file.
 
-[guide/](./guide/) is the start of a book-length guide (outline only so far). Its site builds with
+[guide/](./guide/) is the start of a book-length guide (an outline and the first chapters). Its running
+example, Boxes, is `apps/guide-boxes` (linked as `guide/boxes`): `npm run dev:boxes` serves it, one step per chapter. Its site builds with
 ProperDocs through `uv`, only by hand: `npm run dev:guide` serves it, `npm run build:guide` renders it.
 
 [releasing.md](./releasing.md) is the maintainer runbook — the changeset flow,
