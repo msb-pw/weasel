@@ -7,7 +7,7 @@ This is a map of everything there is to know about weasel, organized by subject 
 would be. It is for whoever writes or plans documentation: the [guide's chapters](outline.md) are drawn from
 it, and a reference manual would follow its sections directly. It answers "what exists, and where does it
 belong?", not "what should I learn first?". The guide answers that one, and orders the same material for a
-newcomer.
+newcomer. The [reference](reference/index.md) is this map written out, a page per section, and has begun.
 
 It was built from the source (2026-12-12), not from the earlier chapter outlines. Section numbers are stable
 handles for citing an area (`§5.6` is the dispatcher); the entries under them are in dependency order where
@@ -492,6 +492,8 @@ How a scene becomes pixels. The renderer is its own package; everything that kno
 - **Painting without a canvas.** Registering painters for an export or a headless render.
 
 ### 4.7 The view
+
+Written up: [The view](reference/04-drawing/07-the-view.md).
 
 - **The viewport.** The part of the world a canvas shows. `viewport` names the core directory that owns it,
   the `<SceneCanvas viewport>` navigation options, and the `viewport.*` actions.

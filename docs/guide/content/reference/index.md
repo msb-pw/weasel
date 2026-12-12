@@ -1,0 +1,32 @@
+# The weasel reference
+
+**Status: begun (2026-12-12). One section is written; the [ontology](../ontology.md) lists them all.**
+
+The reference is the [ontology](../ontology.md) written out: one page per numbered section, organized by
+subject. It is for someone who already knows roughly what weasel is and wants everything about one area in one
+place. The [guide](../outline.md) teaches the same material in learning order; the [glossary](../glossary.md)
+defines the words.
+
+## Written so far
+
+| Section | Page |
+|---|---|
+| §4.7 | [The view](04-drawing/07-the-view.md) |
+
+## How a section is written
+
+A page covers one ontology section and takes that section's entries in order.
+
+- **Path and title.** `reference/<part number>-<part>/<section number>-<slug>.md`, titled with the ontology's
+  number and name. The ontology section gains a "Written up" link to it, and the table above gains a row.
+- **Opening.** What the subject is, which package and import path it comes from, and where the neighboring
+  subjects are.
+- **Body.** Every name the ontology entry lists, with its signature or shape, its defaults, and the rules that
+  bite. Option lists and families of functions go in tables.
+- **From the source.** Each page is written from the code and its doc comments, never from the ontology's
+  one-line entries or from memory, and its last section names the files it was read from. A claim that was
+  not checked there is cut.
+- **No teaching order.** A page may use any term in the glossary without building up to it. Worked examples
+  belong to the guide's chapter, which the page links.
+- **Corrections flow back.** When the source contradicts the ontology or a chapter outline, fix those in the
+  same change.

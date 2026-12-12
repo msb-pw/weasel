@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The guide: ontology written, 58 chapters outlined from it, Chapters 1–2 drafted (2026-12-12)
+## The guide: ontology, glossary, 58 chapter outlines, and the reference begun (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
 the engine and how it works that introduces concepts one at a time. can we sketch out what an outline for that would
@@ -29,6 +29,16 @@ Where things are, all on `main`:
   pages ("Not written yet", a nested list of planned sections, each citing its ontology sections), grouped by part in
   the `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its
   Boxes step, or writing the ontology out as the reference, whichever he picks.
+- `docs/guide/content/glossary.md`: 138 terms, each linked to its ontology section and chapter. Hand-maintained.
+- **The reference has begun** (Mike, 2026-12-12: "then start writing the ontology out"). It is the ontology written
+  out, one page per section, under `docs/guide/content/reference/`; `reference/index.md` holds the rules for a page
+  and the table of what is written. Done: §4.7 The view (he had asked "where is the viewport written up?"). Next:
+  Part 1 (§1.1–§1.5), then on in ontology order. Each page is written from the source, never from the ontology's
+  one-liners; when written, add the "Written up" link under the ontology heading, a row in the index's table, and a
+  nav entry. The page-per-section form and the voice of §4.7 are my call; he has not seen them.
+- Mike (2026-12-12): "there's also an api documentation site that you could ingest if it would help". It is TypeDoc:
+  `npm run build:api` writes `dist/typedoc.json` and `dist-demo/reference/<package>.json`. The copy in
+  `dist-demo/reference/` dates from 2026-10-17, so it is stale; a fresh one is a fleet job. Not yet used.
 - Renumbering a chapter means updating: its page's filename and title, the nav, the outline's tables, and the
   "Chapter N" references in other pages (`grep -rn 'Chapter [0-9]' docs/guide/content`).
 - Boxes is `apps/guide-boxes` (symlinked as `docs/guide/boxes`), one complete step per chapter in

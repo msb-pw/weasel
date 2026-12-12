@@ -141,3 +141,7 @@ nav:
   - Outline: outline.md
   - Ontology: ontology.md
   - Glossary: glossary.md
+  - Reference:
+      - reference/index.md
+      - "4. Drawing":
+          - "4.7 The view": reference/04-drawing/07-the-view.md
