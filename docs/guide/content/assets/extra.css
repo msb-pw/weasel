@@ -52,3 +52,9 @@
   font-size: 0.85em;
   color: var(--md-default-fg-color--light);
 }
+
+/* A figure weasel drew to SVG: centered, never wider than the column. */
+.md-typeset figure.guide-figure img {
+  max-width: 100%;
+  height: auto;
+}

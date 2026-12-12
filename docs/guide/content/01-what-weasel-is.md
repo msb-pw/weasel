@@ -24,6 +24,18 @@ What weasel owns:
   applies). The same schema drives an app's stored preferences, the parameters a user can change after an
   action, and every panel that edits them.
 
+Input and changes meet in one pipeline. Later chapters take it a stage at a time:
+
+```weasel-figure "From a press to a repaint"
+flowchart LR
+  input[Pointer, wheel, or key] --> gesture[Gesture]
+  gesture -->|binding| action[Action]
+  action --> ops[Ops]
+  ops --> history[History]
+  ops --> scene[Scene]
+  scene --> paint[Repaint]
+```
+
 What you bring is the meaning: what your node data holds, what a pose looks like for your kinds of node, how
 each kind is drawn, and which gestures do what. A minimal app supplies node data and nothing else, and the
 engine draws each node with a default painter. A full editor replaces almost every default.

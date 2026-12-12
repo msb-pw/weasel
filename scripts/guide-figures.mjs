@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+/**
+ * Draws the guide's figures. Each ```weasel-figure fence in docs/guide/content holds a Mermaid diagram; this renders
+ * it with weasel's own diagram and plot packages, in headless Chromium against Boxes' figure page
+ * (apps/guide-boxes/figure.html), and writes docs/guide/content/figures/<hash>.svg, named for the hash of the source,
+ * which docs/guide/hooks/embeds.py points the chapter at. A figure already drawn is not drawn again, and an SVG no
+ * fence names any more is deleted, so the folder holds exactly the figures the chapters use.
+ */
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cli } from './lib/help.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CONTENT = join(ROOT, 'docs/guide/content');
+const OUT = join(CONTENT, 'figures');
+
+/** The fence the guide's hook reads too: its body, trimmed, is the source and is what the file's name hashes. */
+const FENCE = /^```weasel-figure[^\n]*\n([\s\S]*?)^```[ \t]*$/gm;
+
+/** The name a figure's SVG is written under: embeds.py computes the same. */
+export const figureKey = (source) => createHash('sha1').update(source.trim()).digest('hex').slice(0, 12);
+
+function markdownFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? markdownFiles(join(dir, e.name)) : e.name.endsWith('.md') ? [join(dir, e.name)] : []);
+}
+
+/** Every figure the chapters hold, by key, with the file it first appears in. */
+function figuresIn(dir) {
+  const figures = new Map();
+  for (const file of markdownFiles(dir)) {
+    for (const m of readFileSync(file, 'utf8').matchAll(FENCE)) {
+      const source = m[1].trim();
+      const key = figureKey(source);
+      if (!figures.has(key)) figures.set(key, { source, file: relative(ROOT, file) });
+    }
+  }
+  return figures;
+}
+
+/** The machine's shared headless Chrome (CDP on 127.0.0.1:9222) when one is running, else a headless Chromium of our own. */
+async function openBrowser() {
+  const { chromium } = await import('@playwright/test');
+  try {
+    const browser = await chromium.connectOverCDP('http://127.0.0.1:9222', { timeout: 2000 });
+    return { browser, context: await browser.newContext(), shared: true };
+  } catch {
+    const browser = await chromium.launch({ headless: true });
+    return { browser, context: await browser.newContext(), shared: false };
+  }
+}
+
+async function main() {
+  cli(import.meta.url, {
+    summary: "Draws the guide's ```weasel-figure Mermaid fences to SVG with weasel's diagram packages, in headless Chromium.",
+    notes: 'Writes docs/guide/content/figures/<hash>.svg and deletes any SVG there no fence names. Runs inside build:guide and dev:guide.',
+  });
+  const figures = figuresIn(CONTENT);
+  mkdirSync(OUT, { recursive: true });
+  for (const name of readdirSync(OUT)) {
+    if (!figures.has(name.replace(/\.svg$/, ''))) rmSync(join(OUT, name));
+  }
+  const todo = [...figures].filter(([key]) => !existsSync(join(OUT, `${key}.svg`)));
+  if (todo.length === 0) {
+    console.log(`guide figures: all ${figures.size} drawn already`);
+    return;
+  }
+
+  const { createServer } = await import('vite');
+  const server = await createServer({
+    configFile: join(ROOT, 'apps/guide-boxes/vite.config.ts'),
+    server: { port: 0, strictPort: false, host: '127.0.0.1' },
+    logLevel: 'warn',
+  });
+  await server.listen();
+  const base = server.resolvedUrls.local[0];
+  const { browser, context, shared } = await openBrowser();
+  let failed = 0;
+  try {
+    const page = await context.newPage();
+    page.on('pageerror', (e) => console.error(`figure page: ${e.message}`));
+    await page.goto(`${base}figure.html`);
+    await page.waitForFunction(() => typeof window.renderFigure === 'function');
+    await page.evaluate(() => window.figureFontsReady);
+    for (const [i, [key, { source, file }]] of todo.entries()) {
+      try {
+        const { svg, warnings } = await page.evaluate((src) => window.renderFigure(src), source);
+        writeFileSync(join(OUT, `${key}.svg`), svg);
+        console.log(`${i + 1}/${todo.length} ${key} (${file})`);
+        for (const w of warnings) console.log(`  warning: ${w}`);
+      } catch (error) {
+        failed++;
+        console.error(`${i + 1}/${todo.length} ${key} (${file}) failed: ${error.message}`);
+      }
+    }
+  } finally {
+    // The shared browser is everyone's: close only the context made here.
+    await (shared ? context.close() : browser.close());
+    await server.close();
+  }
+  if (failed > 0) process.exit(1);
+}
+
+await main();
