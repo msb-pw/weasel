@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The guide: outline and site set up, no chapter written (2026-12-12)
+## The guide: outline and site set up, Chapter 1 drafted (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
 the engine and how it works that introduces concepts one at a time. can we sketch out what an outline for that would
@@ -13,8 +13,8 @@ keep it independent of all of the current site stuff, in a new docs/guide folder
 separate from the normal ci pipeline so it only runs manually".
 
 The outline is `docs/guide/content/outline.md`; the site's config is `docs/guide/properdocs.yml`, and the build
-commands are in `docs/README.md`. Nothing is in flight: the next step is whatever Mike asks for (likely the outline's
-"Open questions", or writing Chapter 1).
+commands are in `docs/README.md`. Chapter 1 is drafted (`docs/guide/content/01-what-weasel-is.md`, no code). Chapter 2
+is the first with example code, so the outline's open question on testing Boxes needs settling before it.
 
 **Decided in conversation (2026-12-12):**
 - Reader: knows TypeScript, React, and the basics of computer graphics; the guide leans on graphics knowledge

@@ -60,4 +60,6 @@ validation:
 
 nav:
   - Home: index.md
+  - Chapters:
+      - 1. What weasel is: 01-what-weasel-is.md
   - Outline: outline.md

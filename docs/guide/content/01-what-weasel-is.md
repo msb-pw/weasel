@@ -1,0 +1,94 @@
+# 1. What weasel is
+
+weasel is an engine for apps whose substance is objects on a canvas that a user can grab, move, and arrange:
+diagram editors, vector drawing tools, schematic editors, scene composers, label designers. It is published
+as `@weasel-js/core` and a family of sibling packages under the same scope, all released together at one
+version.
+
+This chapter has no code. It says what the engine owns, how its packages divide the work, and what the
+example that runs through the rest of the book will become.
+
+## An engine, not a widget kit
+
+A widget kit hands you finished pieces: a chart, a flowchart, a whiteboard. weasel hands you the machinery
+those pieces are built from, and expects you to decide what your objects are.
+
+What weasel owns:
+
+- **The scene**: a tree of nodes, each with a kind, a layer, a pose (its geometry), and data of a type you choose.
+- **The view**: the transform between the scene's world coordinates and the pixels on screen, with panning and zooming.
+- **Input**: pointer, wheel, and keyboard input, turned into gestures and routed to the actions they are bound to.
+- **Changes**: every edit as an invertible op, recorded in an undo history.
+- **Rendering**: layers drawn in order from draw commands, on WebGL 2 or WebGPU.
+
+What you bring is the meaning: what your node data holds, what a pose looks like for your kinds of node, how
+each kind is drawn, and which gestures do what. A minimal app supplies node data and nothing else, and the
+engine draws each node with a default painter. A full editor replaces almost every default.
+
+## Packages and tiers
+
+weasel is many packages rather than one, and each package's manifest says which of four tiers it belongs to:
+
+| Tier | What it means | Examples |
+|---|---|---|
+| `base` | `core` depends on it, and it does its job without the rest of weasel. | `geom`, `history`, `registry`, `renderer`, `routing`, `text` |
+| `core` | The scene graph, `<SceneCanvas>`, the view, and the action pipeline. | `core` |
+| `plugin` | Higher-level features a canvas takes in through core's or the renderer's extension points. | `editing`, `path-tools`, `text-tools`, `guides`, `minimap`, `diagram` |
+| `other` | Everything else: format readers and writers, app frames, and libraries that stand beside the engine. | `svg`, `pdf`, `editor`, `labkit`, `ui`, `kernel3d` |
+
+The `base` packages are built to feed core, but each one is usable alone. `geom` is a geometry kernel with no
+other dependency. `history` is an undo engine with no React and no DOM. `renderer` takes draw commands and
+knows nothing of a scene. An app that needs only one of them can install only that one.
+
+Core itself is deliberately small. It does not know how to resize a shape, edit a path, or draw a grid.
+Selecting, moving, resizing, and rotating come from `editing`; the pen and anchor editing from `path-tools`;
+text from `text-tools`; grids and snapping from `guides`. An app opts into each as a *preset*, a bundle of
+actions and tools that a canvas takes in through one prop.
+
+Beside the engine sit libraries that aren't about the canvas at all: `ui`, a React component library for an
+app's chrome; `prefs`, a preferences schema and store; `labkit`, for building interactive lab pages; and
+`audio`, a Web Audio engine.
+
+The repository's README lists every package with what it needs at runtime: React, a browser, or WebGL 2.
+
+## Composers and players
+
+A common shape for an app built on weasel is a pair. One half is a *composer*: a full authoring app (an
+editor, a timeline, a level builder) that takes in most of weasel. The other half is a *player*: a small
+distributable that shows what the composer made and installs only what it needs to load and draw it.
+
+The package lines are drawn where a player would cut. Loading, playing, or rendering a document is designed
+never to pull in editing, tools, chrome, or devtools. When a feature has both a runtime half and an authoring half, the two
+halves ship in separate packages or separate subpaths. Chapter 34 splits the book's example along this line.
+
+## Not just 2D
+
+Core draws in 2D, but its scene graph and input pipeline are not limited to two dimensions.
+`@weasel-js/kernel3d` puts a 3D pose in core's scene and drives core's dispatcher with screen points; each
+part of the pipeline that needs to know what is under the pointer builds a ray from its own camera. Charts
+(`plot`) and diagrams (`diagram`) are scenes too, and their scales and layouts are built to answer positions
+in whatever geometry they live in rather than as fixed `{x, y}` pairs. The same dispatcher also runs outside canvases, behind controls in weasel's own UI.
+
+So the ideas in this book (nodes, poses, ops, actions, bindings) carry over to 3D, charts, and UI. Chapters
+29 and 30 show how.
+
+## The example: Boxes
+
+Each chapter adds a step to one app, *Boxes*: a small diagram editor. These are the main things it gains,
+and where:
+
+| Chapter | What Boxes gains |
+|---:|---|
+| 2 | Three boxes on a canvas, with no interaction. |
+| 3–4 | A page with a paper size; fills, strokes, labels, and a grid behind the boxes. |
+| 5–8 | Buttons that add, delete, duplicate, and group boxes, each undoable. |
+| 9 | Saving to a file, reopening it with its undo history, and SVG export. |
+| 13–16 | Moving, resizing, and drawing boxes by hand; a tool palette; snapping with alignment guides. |
+| 17–18 | Preferences kept across reloads, and settings the user can change after drawing. |
+| 19–20 | Connectors between boxes, and labels edited in place. |
+| 21 | A menu bar, a properties panel, and a preferences dialog. |
+| 24–25 | A document of 50,000 boxes, and a minimap. |
+| 30 | Automatic layout. |
+| 34 | A read-only viewer, shipped apart from the editor. |
+
+Chapter 29, on 3D, is the one chapter that leaves the example; it says so and returns to it afterward.

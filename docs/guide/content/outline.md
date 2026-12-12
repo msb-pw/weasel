@@ -1,6 +1,6 @@
 # The weasel guide: outline
 
-**Status: outline only. No chapter is written yet (2026-12-12).**
+**Status: Chapter 1 is drafted (`01-what-weasel-is.md`); no other chapter is written yet (2026-12-12).**
 
 This is the plan for a book-length guide to weasel. The guide is for a developer who knows TypeScript and
 React, knows at least the basics of computer graphics (coordinate spaces and transforms, paths and Bézier
@@ -11,7 +11,7 @@ an example that runs through the whole book.
 
 **The running example** is a small diagram editor, *Boxes*: shapes on a page, connectors between them,
 undo, snapping, save and load, and a minimap. Chapter 34 splits it into a composer and a player that is
-shipped separately. A chapter that leaves the example (3D, charts) says so and comes back to it afterward.
+shipped separately. Chapter 29 (3D) leaves the example, says so, and comes back to it afterward.
 
 Each chapter below lists the concepts it introduces, its step in the example, and the existing docs and
 demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
@@ -336,8 +336,6 @@ Both are built on `@weasel-js/editor`.
 
 ## Open questions
 
-- **Where the guide lives:** Markdown in `docs/guide/`, or pages on the site with the running example
-  embedded in each chapter. The site would let each step of Boxes run in place.
 - **Whether the example code is tested:** each chapter's step of Boxes as a file the suite builds, so the
   book breaks when the API changes rather than going stale without notice.
 - **Which case studies:** none of them is a game. collego (nested rectangles in millimeters with a snap grid
