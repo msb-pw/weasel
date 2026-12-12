@@ -9,6 +9,6 @@ step to an example that runs through the whole book.
     its sections, to be filled in. The [outline](outline.md) lists the chapters planned, who the guide is for, and what
     each chapter teaches.
 
-For reference material rather than a guided path, see the [ontology](ontology.md), which maps everything weasel
-knows by subject, and the docs beside this folder: `concepts.md`, `taxonomy.md`, and `extending.md` in the
+For a word you don't know, see the [glossary](glossary.md). For reference material rather than a guided path, see
+the [ontology](ontology.md), which maps everything weasel knows by subject, and the docs beside this folder: `concepts.md`, `taxonomy.md`, and `extending.md` in the
 repository's `docs/`.

@@ -73,7 +73,9 @@ one exists, so a section can be read top to bottom. A package named in parenthes
 ### 1.3 Words with fixed meanings
 
 - **Surface words.** Workspace (the area around the page), canvas (the `<canvas>` element), document or page
-  (the paper drawn on the canvas), scene (the tree; logical, not visual).
+  (the paper drawn on the canvas), scene (the tree; logical, not visual), viewport (the part of the world a
+  canvas shows; its state is a view, §4.7).
+- **The glossary.** Every fixed word in alphabetical order, with where it is taught: [glossary](glossary.md).
 - **Input words.** Gesture (the form input takes), action (what the user means to do), interaction (a gesture
   bound to an action), binding (the pairing).
 - **Tree words.** Mark (a node that draws itself), group (a node that draws nothing of its own), leaf (a node
@@ -235,6 +237,8 @@ The document every canvas, action, and exporter reads. All of it is in core.
 ### 3.4 Scene layers
 
 - **A layer record.** System layers named in the type, and user layers added at runtime (`addLayer`).
+- **Annotation layers.** A layer flagged `annotation`: its nodes draw and save, but export leaves them out and
+  content picking passes through them (`isAnnotationLayer`).
 - **Layer state.** Order, hide, lock, and `annotation: true` (kept out of export and content picking).
 - **Parallax on a layer.** A layer drawn through a derived view (§4.8).
 - **Not render layers.** A scene layer groups nodes; a render layer is a draw function in a slot (§4.5).
@@ -489,7 +493,10 @@ How a scene becomes pixels. The renderer is its own package; everything that kno
 
 ### 4.7 The view
 
-- **`View`.** The world point at the canvas's top-left and pixels per world unit on each axis.
+- **The viewport.** The part of the world a canvas shows. `viewport` names the core directory that owns it,
+  the `<SceneCanvas viewport>` navigation options, and the `viewport.*` actions.
+- **`View`.** The viewport's state: the world point at the canvas's top-left and pixels per world unit on each
+  axis.
 - **Converting.** `clientToWorld`, `viewToMat3`, `viewportWorldRect`, `sceneNodeClientRect`.
 - **Per-axis zoom.** Scale as `{ x, y }`.
 - **Limits.** Zoom bounds, `clampView`.

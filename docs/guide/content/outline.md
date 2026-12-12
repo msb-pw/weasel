@@ -182,7 +182,9 @@ The apps in Part XI were chosen to differ from each other: two editors, two labs
 
 ## Appendices
 
-- **A. Glossary**, generated from `taxonomy.md` so it cannot drift from it.
+- **A. Glossary**: [glossary.md](glossary.md), written by hand (2026-12-12) with each term linked to its ontology
+  section and chapter. It was to be generated from `taxonomy.md`, which lacks many of the words a reader meets
+  (viewport, override, preset, dep).
 - **B. Package map**: every package, its tier, and the chapter that introduces it.
 - **C. Conventions**: naming, tokens, and appearance props (`conventions.md`).
 

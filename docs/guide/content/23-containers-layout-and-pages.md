@@ -32,7 +32,7 @@
 - Pages
     - A page is a container with `page`; the page run and its layout.
     - Adding, removing, and reordering pages as ops; the page a node belongs to.
-    - Followers: a node on every page.
+    - Followers: a node that follows others lives on the page they share, or in the run when they span pages.
     - Page structure: sections and numbering.
 - A paper layer
     - Drawing the page itself, and fitting the view to it.
