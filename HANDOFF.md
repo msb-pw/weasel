@@ -4,6 +4,41 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## The guide: outline and site set up, no chapter written (2026-12-12)
+
+Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
+the engine and how it works that introduces concepts one at a time. can we sketch out what an outline for that would
+look like in a markdown file" / later: "can we copy the basic setup of ~/src/pw/schema-engine's doc site for this?
+keep it independent of all of the current site stuff, in a new docs/guide folder" / "for now, keep the guide build
+separate from the normal ci pipeline so it only runs manually".
+
+The outline is `docs/guide/content/outline.md`; the site's config is `docs/guide/properdocs.yml`, and the build
+commands are in `docs/README.md`. Nothing is in flight: the next step is whatever Mike asks for (likely the outline's
+"Open questions", or writing Chapter 1).
+
+**Decided in conversation (2026-12-12):**
+- Reader: knows TypeScript, React, and the basics of computer graphics; the guide leans on graphics knowledge
+  rather than teaching it.
+- Part II is "Changes, history, and persistence" and comes **before** Input: actions are taught as things buttons
+  run (Chapter 8), and Input then binds gestures to them. Ongoing actions (drag previews) are taught in the
+  bindings chapter, where drags first appear.
+- Prefs get their own part, right after Input, because one prefs schema drives app prefs, action `params`, the
+  `Prefs` pane, and labkit's `ControlPanel`.
+- Labs get their own part. Case studies are two editors on `@weasel-js/editor` (draw, chart), two labkit labs
+  (segmento, agnew), and three other shapes (lbx-editor, tracey, skulkr's dashboard).
+- The site lives in `docs/guide` rather than `apps/`: chapters stay readable as files beside the outline, and
+  `apps/` holds npm workspaces. It is ProperDocs + Material via `uv`, its own Python project, and builds only by
+  hand (`npm run dev:guide`, port 33457, through emilia; `npm run build:guide`). Nothing in CI or the gate runs it.
+- The repo's hook refuses `npm run build:*` on this machine; the guide's build was checked on the fleet with
+  `onto do --kind build --runtime "uv 0.9.7"`.
+
+**⚠️ Hazard:** Material reached end of life on 2026-11-05 (no fixes at all now). It builds; its successor, Zensical,
+is a different generator, so a move would be a real decision.
+
+**❓ Waiting on Mike, from the same session:** whether to mark the 174 settled-but-unread weasel kouhai items read
+(`kouhai ls unread --repo weasel --all`). Four weasel items remain owed; all need him or real work
+(`kouhai ls owed --repo weasel --all`).
+
 ## Landed, calls not yet acknowledged: scour's runtime checks against the types (2026-12-08)
 
 Mike's words (2026-12-08): "i'm reviewing the results of all of these skulkr fixes, and at least in the other repo, it
