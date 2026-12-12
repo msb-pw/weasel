@@ -75,10 +75,10 @@ change, history records it, and the result can be saved and loaded again. This p
 ### 8. Actions
 - An action is what the user means to do: move, resize, insert, delete. It runs the same way whether a
   button, a menu, a key, or a drag starts it; Part III binds input to it.
-- `InvocationCtx`; ongoing handles; a live preview followed by a commit as one undo step.
+- `InvocationCtx`, and actions that finish at once. Actions that run over a drag come in Chapter 13.
 - Defining an action, and the actions `features` registers.
 - *Example:* delete, duplicate, and group in Boxes as actions run from buttons, each undoable.
-- *Draws on:* `concepts.md` ("Action", "Ongoing handle"), `hooks.md` ("Actions and bindings"),
+- *Draws on:* `concepts.md` ("Action"), `hooks.md` ("Actions and bindings"),
   `extending.md` ("Custom actions").
 
 ### 9. Saving, loading, and export
@@ -109,10 +109,11 @@ change, history records it, and the result can be saved and loaded again. This p
 ### 13. Bindings and the dispatcher
 - A binding joins a gesture to an action from Chapter 8, and the pair is an interaction.
 - Keyboard activations are bindings to actions too.
+- Ongoing actions: a drag holds an ongoing handle, shows a live preview, and commits once as one undo step.
 - How the dispatcher picks a winner: view, tier, specificity, context, then registration order.
 - Input scopes; the dispatcher works on any element, not only a canvas.
 - *Example:* move and resize on Boxes by dragging; rebind marquee to Shift+drag; add a keybinding.
-- *Draws on:* `dispatcher.md`, `taxonomy.md` ("Interaction").
+- *Draws on:* `dispatcher.md`, `taxonomy.md` ("Interaction"), `concepts.md` ("Ongoing handle").
 
 ### 14. Tools
 - A tool is a declarative shell: it lists bindings and handles nothing itself.
