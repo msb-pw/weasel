@@ -70,12 +70,12 @@ function band(chain, h, head, tail) {
 const slid = (C, rho, u, gap, hint) => ({ C: [C[0] + u[0] * gap, C[1] + u[1] * gap], rho, hint });
 
 export function planet() {
-  const R = 3.6; // planet
+  const R = 4.5; // planet
   const HR = 0.625; // half the rim's width
-  const [A, B, R1] = [6.4, 1.4, 0.9]; // the oval's half-length, half-height and end radius
+  const [A, B, R1] = [8, 1.75, 1.125]; // the oval's half-length, half-height and end radius
   const HO = 0.5; // half the orbit's width
   const GAP = 0.5;
-  const MOON = 0.85;
+  const MOON = 1.0625;
   const TILT = -22;
 
   // The oval: end circles at (±(A - R1), 0), side circles on the y axis, each tangent to both.
