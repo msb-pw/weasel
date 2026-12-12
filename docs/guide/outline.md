@@ -48,7 +48,7 @@ demos it draws from (relative to `docs/`; demos are in `apps/site/demos/`).
 - *Example:* boxes get fill, stroke, and a label; a grid goes behind them.
 - *Draws on:* `concepts.md` ("Paint and render are separate", "Layer"), `docs/traps/rendering.md`.
 
-## Part II — Changing and keeping the scene
+## Part II — Changes, history, and persistence
 
 Everything that changes a document goes through one pipeline: an action decides what to do, ops make the
 change, history records it, and the result can be saved and loaded again. This part follows that pipeline.
