@@ -130,7 +130,8 @@ control, is described by one kind of schema. Learning it once pays off in every 
 ### 16. One schema, every settings surface
 - An action's `params` is a prefs group, so the panel for the last operation draws its levers with
   no code of its own.
-- The surfaces that draw a schema: the `Prefs` dialog, `PropertyPanel`, and labkit's `ControlPanel`.
+- The surfaces that draw a schema: the `Prefs` pane and labkit's `ControlPanel`. `PropertyPanel` is the
+  same family laid out by hand, and shares their label styles.
 - Building and previewing a schema by hand in `@weasel-js/prefs-editor`.
 - *Example:* the box tool's corner radius becomes a parameter the user can change after drawing.
 - *Draws on:* `packages/routing/src/interactions/actions/defineAction.ts`, `conventions.md` ("Panel labels").
