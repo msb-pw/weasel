@@ -17,7 +17,7 @@ examples" / "we can also embed demos right in the flow of a chapter, right? we n
 
 Where things are, all on `main`:
 - Outline `docs/guide/content/outline.md`; chapters `01-what-weasel-is.md`, `02-a-scene-and-a-canvas.md` are drafted,
-  and Chapters 3–41 are skeleton pages ("Not written yet", one `## ` per planned section), grouped by part in the
+  and Chapters 3–41 are skeleton pages ("Not written yet", a nested list of planned sections), grouped by part in the
   `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its Boxes step.
 - Boxes is `apps/guide-boxes` (symlinked as `docs/guide/boxes`), one complete step per chapter in
   `src/steps/NN-name/`, registered in `src/steps/index.ts`, each with a `*.browser.test.tsx` beside it.
