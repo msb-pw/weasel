@@ -35,6 +35,7 @@ export function useSandTool(options: UseSandToolOptions = {}): Tool {
     id: 'sand',
     capabilities: ['edits-anchors'],
     hookName: 'useSandTool',
+    cursor: 'crosshair',
     presentation: { label: 'Sand', group: 'path-edit', icon: icon('core:sand') },
     bindings: [{ spec: { kind: 'drag' }, actionId: 'sand', opts: { id: 'sand.drag' } }],
     options: shareToolOptions(SAND_TOOL_OPTIONS, share),

@@ -31,7 +31,7 @@ and batches are [§3.12](../03-the-scene/12-changing-a-scene.md); tools, [§5.12
 presets, [§5.14](../05-input/14-presets.md); `useOngoingAction`, which drives an action from a control,
 [§5.7](../05-input/07-ongoing-actions.md#driving-one-from-a-control). The shape tools' `fill` and `stroke`
 options are [§6.6](06-making-shapes.md), brushes and tool options shared between tools
-[§6.15](../../ontology.md#615-brushes-and-tool-options-brush), and the last operation panel
+[§6.15](15-brushes-and-tool-options.md), and the last operation panel
 [§6.16](../../ontology.md#616-the-last-operation). The UI kit in full is
 [§11.1](../../ontology.md#111-the-ui-kit-ui), and components bound to a scene
 [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas). Arranging is [§6.3](03-arranging.md).
@@ -142,7 +142,7 @@ left as it is.
 
 The **active paints** are the fill and stroke a new shape takes, and a **focus** naming which of the two a color
 pick, the None toggle, or an alpha slider edits. The paints are not stored here: they are the shared `fill` and
-`stroke` tool options in a `ToolOptionValues` ([§6.15](../../ontology.md#615-brushes-and-tool-options-brush)), so a
+`stroke` tool options in a `ToolOptionValues` ([§6.15](15-brushes-and-tool-options.md)), so a
 swatch pick is what every shape tool draws with next. Only the focus is held beside them.
 
 An `ActivePaint` is `Paint | null`, `null` being None. Every paint written is first put in the tool options'

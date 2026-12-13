@@ -31,7 +31,7 @@ Actions are [§5.3](../05-input/03-actions.md), bindings [§5.5](../05-input/05-
 [§5.18](../05-input/18-snapping.md), and modes [§5.19](../05-input/19-modes-and-capabilities.md). Inserting shapes is
 [§6.6](06-making-shapes.md); booleans and the Shape Builder, [§6.7](07-booleans.md); path effects and warps
 (`pathEffects/` and `warp/` in this package), [§6.9](09-path-effects-and-warps.md); brushes
-and shared tool options, [§6.15](../../ontology.md#615-brushes-and-tool-options-brush); the last-operation panel that
+and shared tool options, [§6.15](15-brushes-and-tool-options.md); the last-operation panel that
 replays a command with new params, [§6.16](../../ontology.md#616-the-last-operation).
 
 ## Presets
@@ -354,7 +354,7 @@ replaces it and does nothing outside a `<DepRegistryProvider>`.
 Sand, Tug, and Knead are ongoing: one undo step per stroke, which the last-operation panel replays from the stroke's
 samples with new params. Sand's and Knead's brush size and strength are their tool options (`SAND_TOOL_OPTIONS`,
 `KNEAD_TOOL_OPTIONS`), stepped by `[` and `]` and Shift with them; a `share` option links the size to other brushes
-([§6.15](../../ontology.md#615-brushes-and-tool-options-brush)). Radii are screen pixels, so a brush covers the same
+([§6.15](15-brushes-and-tool-options.md)). Radii are screen pixels, so a brush covers the same
 part of the canvas at every zoom. Poise grips are the `poise:N` affordances, N the flat index of the anchor the
 segment starts at; they show and take presses only while chrome shows `path-edit.poise`.
 

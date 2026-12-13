@@ -10,6 +10,7 @@ export type BrushRingUnit = 'px' | 'world';
  * world units for `'world'`, which paints it so it follows the zoom. A radius of
  * 0 is a one-pixel ring in either unit. Throws a `RangeError` for an infinite radius, either sign, and for one whose
  * size, in px or at a zoom of 1, overflows to infinity, as `bakeCursor` refuses an infinite size, rather than draw it at the default.
+ * A negative or NaN radius does not throw: `resolveCursor` draws that ring at the default size.
  */
 export function brushRing(radius: number, unit: BrushRingUnit = 'px'): CursorSpec {
   const refuse = (): never => { throw new RangeError(`brushRing: a radius of ${radius} cannot be drawn`); };

@@ -24,7 +24,7 @@ ops, [§3.12](../03-the-scene/12-changing-a-scene.md); undo entries,
 chrome, [§5.15](../05-input/15-affordances-and-chrome.md); capabilities and modes,
 [§5.19](../05-input/19-modes-and-capabilities.md). Path edit, which carries a skin through anchor edits, is
 [§6.8](08-paths.md); brush sizes shared across tools are
-[§6.15](../../ontology.md#615-brushes-and-tool-options-brush).
+[§6.15](15-brushes-and-tool-options.md).
 
 ## Wiring { .react }
 

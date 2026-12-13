@@ -1593,9 +1593,15 @@ Written up: [Rigging](reference/06-editing/14-rigging.md).
 
 ### 6.15 Brushes and tool options (`brush`)
 
-- **A brush size is a tool option.** Stepped by `[`, `]`, and Shift+wheel.
-- **Sharing one size.** `shareBrushSize`, `BRUSH_SIZE_PX`.
-- **The ring cursor.**
+Written up: [Brushes and tool options](reference/06-editing/15-brushes-and-tool-options.md).
+
+- **Packages.** Also cursor (the ring: `brushRing`, `BrushRingUnit`, `CURSOR_MAX_CSS_PX`) and routing (stepping
+  and sharing tool options).
+- **A brush size is a tool option.** Stepped by `[`, `]`, and Shift+wheel (`ToolOptionStep`, `toolOptionSteps`,
+  `WHEEL_SIZE_STEP_PX`, `WHEEL_SIZE_MAX_STEPS`, `WHEEL_SIZE_BURST_MS`), in `PX_UNIT`.
+- **Sharing one size.** `shareBrushSize`, `BRUSH_SIZE_PX`, `shareToolOptions`, `SHARED_TOOL_OPTIONS`.
+- **The ring cursor.** Painted past 128 CSS px.
+- **The brush tools.** Sand, Knead, and Weight (`SAND_TOOL_OPTIONS`, `KNEAD_TOOL_OPTIONS`, `WEIGHT_TOOL_OPTIONS`).
 
 ### 6.16 The last operation
 

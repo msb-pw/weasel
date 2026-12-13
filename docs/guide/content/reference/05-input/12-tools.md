@@ -33,7 +33,7 @@ and which canvas owns a tool, [§5.10](10-input-scopes.md#the-active-tool-in-a-t
 [§5.13](13-contributions.md); presets, [§5.14](14-presets.md); modes,
 [§5.19](19-modes-and-capabilities.md); the shape tools,
 [§6.6](../06-editing/06-making-shapes.md); shared tool options and brushes,
-[§6.15](../../ontology.md#615-brushes-and-tool-options-brush); the prefs schema options are declared in,
+[§6.15](../06-editing/15-brushes-and-tool-options.md); the prefs schema options are declared in,
 [§12.1](../../ontology.md#121-schemas-prefs-schema). The guide teaches tools in
 [Chapter 16](../../16-tools.md).
 
@@ -327,8 +327,9 @@ call its hook and lay that tool over the record.
 
 A tool's **options** are the settings its user adjusts while it is active, declared as a prefs group whose
 leaves are params of the actions it binds ([§12.1](../../ontology.md#121-schemas-prefs-schema)). The host keeps
-their values; the canvas tunes the actions from them while the tool is live. Shared keys and the shape tools'
-style are [§6.15](../../ontology.md#615-brushes-and-tool-options-brush).
+their values; the canvas tunes the actions from them while the tool is live. Shared keys are
+[§6.15](../06-editing/15-brushes-and-tool-options.md); the shape tools' style is
+[§6.6](../06-editing/06-making-shapes.md).
 
 | `ToolOptionsSpec` field | Shape | Meaning |
 |---|---|---|
