@@ -307,11 +307,17 @@ Written up: [A scene](reference/03-the-scene/01-a-scene.md).
 
 ### 3.4 Scene layers
 
-- **A layer record.** System layers named in the type, and user layers added at runtime (`addLayer`).
+Written up: [Scene layers](reference/03-the-scene/04-scene-layers.md).
+
+- **A layer record.** `LayerRecord`: system layers named in the type (`systemLayers`), and user layers added
+  at runtime (`addLayer`, `renameLayer`, `removeLayer`).
+- **Order.** The stack is paint order (`moveLayer`, `nodesOnLayer`); a child sits on its parent's layer or
+  above it, never below. `setLayer` retags a node and its descendants.
+- **Hidden and locked.** `setLayerVisible` and `setLayerLocked`, and how they combine with a node's own flags
+  (`nodeGates`, `isNodeHidden`, `isNodeLocked`).
 - **Annotation layers.** A layer flagged `annotation`: its nodes draw and save, but export leaves them out and
-  content picking passes through them (`isAnnotationLayer`).
-- **Layer state.** Order, hide, lock, and `annotation: true` (kept out of export and content picking).
-- **Parallax on a layer.** A layer drawn through a derived view (§4.8).
+  content picking passes through them (`isAnnotationLayer`, `annotationLayerIds`, `isAnnotationNode`).
+- **Parallax on a layer.** A layer drawn through a derived view (`setLayerParallax`, `ParallaxOptions`; §4.8).
 - **Not render layers.** A scene layer groups nodes; a render layer is a draw function in a slot (§4.5).
 
 ### 3.5 Poses and frames
