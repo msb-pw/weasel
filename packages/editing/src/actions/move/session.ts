@@ -41,8 +41,8 @@ export interface MoveSession extends DragSnap {
   readonly projection: PoseDescriptor<unknown>;
   readonly descriptorOf: (id: NodeId | string) => PoseDescriptor<unknown>;
   readonly pc: PoseComposition<unknown>;
-  /** The binding's behaviors, then the ones the action adds: a layout drop
-   *  when the `layout` dep is present, a page drop in a paged scene, and
+  /** The binding's behaviors, then the ones the action adds: a swap when
+   *  `swapOnDrop` turns one on, a layout drop when the `layout` dep is present, a page drop in a paged scene, and
    *  reparent-on-drop. */
   readonly behaviors: readonly MoveBehavior<unknown>[];
   /** The one of {@link behaviors} whose commit still moves the dragged roots by the drag: reparent-on-drop. */

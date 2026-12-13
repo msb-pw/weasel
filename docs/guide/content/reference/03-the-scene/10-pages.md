@@ -102,7 +102,7 @@ less than 0, a string name or none, and an object `meta` or none, no id twice, a
 What is on a page is the page's subtree; nothing measures it to decide. Content's stored pose is in its page's
 frame, so moving, resizing, or reordering a page carries what is on it without rewriting a stored pose. A drag
 from one page to another reparents the dragged node into the other page
-([§6.2](../../ontology.md#62-transforming-editing)).
+([§6.2](../06-editing/02-transforming.md)).
 
 | Function | Answers |
 |---|---|

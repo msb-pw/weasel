@@ -223,3 +223,4 @@ nav:
           - "5.21 Menus on a canvas": reference/05-input/21-menus-on-a-canvas.md
       - "6. Editing":
           - "6.1 Selecting": reference/06-editing/01-selecting.md
+          - "6.2 Transforming": reference/06-editing/02-transforming.md

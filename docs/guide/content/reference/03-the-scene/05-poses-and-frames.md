@@ -325,7 +325,7 @@ So a write to a frame's pose does this to what it holds:
 - **The resize action holds a frame's contents in place.** A resize changes the box, not where the contents
   draw: each node held in a resized frame and not resized itself is stored again in the frame's new pose, in
   the same undo step. A child selected beside its frame scales with it as a member of the box
-  ([§6.2](../../ontology.md#62-transforming-editing)).
+  ([§6.2](../06-editing/02-transforming.md)).
 - **Under `RECT_POSE_COMPOSITION` only the `x` and `y` row applies,** and under `IDENTITY_POSE_COMPOSITION`
   none does.
 - **A rotated leaf inside a group resize** goes through `remapRotatedLeaf` ([§3.6](06-pose-descriptors.md)).

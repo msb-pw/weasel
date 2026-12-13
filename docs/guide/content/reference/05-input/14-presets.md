@@ -256,21 +256,21 @@ otherwise. "Kind" is bundle or atom.
 | `select` | atom | `selection`, `selectTools` | Area select, lasso select, and clearing on an empty click; through `build`, a contribution entering a group on a double-click (picking with the select tool's own picker) and leaving it on Escape. | [§6.1](../06-editing/01-selecting.md) |
 | `outline` | atom | `selectionChrome` | `PRESET_CHROME.outline`. | [§5.15](15-affordances-and-chrome.md) |
 | `pick` | bundle | `select`, `outline` | | [§6.1](../06-editing/01-selecting.md) |
-| `move` | atom | `selection` | Move and clone, and an ambient entry binding a drag on a body to them under any tool that does not claim the drag. | [§6.2](../../ontology.md#62-transforming-editing) |
-| `resize` | atom | `selectionChrome` | The resize action, its handles (`PRESET_CHROME.resize`) and their ambient bindings, and the resize-policy dep. Refines `move`. | [§6.2](../../ontology.md#62-transforming-editing) |
-| `rotate` | atom | `selectionChrome` | The rotate action, its handle (`PRESET_CHROME.rotate`) and its ambient binding, configured by `selectTool.rotate`. Refines `move`. | [§6.2](../../ontology.md#62-transforming-editing) |
-| `transform` | bundle | `resize`, `rotate` | | [§6.2](../../ontology.md#62-transforming-editing) |
+| `move` | atom | `selection` | Move and clone, and an ambient entry binding a drag on a body to them under any tool that does not claim the drag. | [§6.2](../06-editing/02-transforming.md) |
+| `resize` | atom | `selectionChrome` | The resize action, its handles (`PRESET_CHROME.resize`) and their ambient bindings, and the resize-policy dep. Refines `move`. | [§6.2](../06-editing/02-transforming.md) |
+| `rotate` | atom | `selectionChrome` | The rotate action, its handle (`PRESET_CHROME.rotate`) and its ambient binding, configured by `selectTool.rotate`. Refines `move`. | [§6.2](../06-editing/02-transforming.md) |
+| `transform` | bundle | `resize`, `rotate` | | [§6.2](../06-editing/02-transforming.md) |
 | `escape` | bundle | `selection` | Deselect, and canceling the gesture in flight. | [§6.1](../06-editing/01-selecting.md) |
 | `contextMenu` | bundle | `selection` | The context-menu action. | [§5.21](21-menus-on-a-canvas.md) |
 | `selectAll` | bundle | `selection` | Cmd/Ctrl+A. | [§6.1](../06-editing/01-selecting.md) |
-| `duplicate` | bundle | `selection` | Duplicate, and repeating the last transform. | [§6.2](../../ontology.md#62-transforming-editing) |
+| `duplicate` | bundle | `selection` | Duplicate, and repeating the last transform. | [§6.2](../06-editing/02-transforming.md) |
 | `delete` | bundle | `selection` | Deleting the selection. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |
 | `group` | bundle | `selection` | Group and ungroup. | [§6.3](../../ontology.md#63-arranging-editing) |
-| `nudge` | bundle | `selection` | The four arrow-key nudges. | [§6.2](../../ontology.md#62-transforming-editing) |
+| `nudge` | bundle | `selection` | The four arrow-key nudges. | [§6.2](../06-editing/02-transforming.md) |
 | `style` | bundle | `selection` | Fill and stroke, their opacities, the stroke's width, and a path's vertex colors. | [§6.4](../../ontology.md#64-style-editing) |
 | `clipboard` | bundle | `insert` | Cut, copy, paste, and pasting copied nodes. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |
 | `edit` | bundle | `escape`, `contextMenu`, `selectAll`, `duplicate`, `delete`, `group`, `nudge`, `style`, `clipboard` | | |
-| `flip` | bundle | `selection` | Flipping the selection. | [§6.2](../../ontology.md#62-transforming-editing) |
+| `flip` | bundle | `selection` | Flipping the selection. | [§6.2](../06-editing/02-transforming.md) |
 | `reorder` | bundle | `selection` | Bringing forward and sending backward. | [§6.3](../../ontology.md#63-arranging-editing) |
 | `align` | bundle | `selection` | Aligning edges and centers. | [§6.3](../../ontology.md#63-arranging-editing) |
 | `distribute` | bundle | `selection` | Distributing across or down. | [§6.3](../../ontology.md#63-arranging-editing) |

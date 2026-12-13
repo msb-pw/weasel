@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 68 | 137 | 50% |
+| Reference pages written | 69 | 137 | 50% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 20,232 lines; 56 of them still list names under
+The written pages run to 20,652 lines; 57 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -24,7 +24,7 @@ The written pages run to 20,232 lines; 56 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
-| [6. Editing](#6-editing) | 16 | 1 | 0 |
+| [6. Editing](#6-editing) | 16 | 2 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
@@ -137,7 +137,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§6.1 Selecting](ontology.md#61-selecting-editing) | 5 | [written](reference/06-editing/01-selecting.md) | 358 | 10 | editing, core, kernel3d | [22](22-the-editing-presets.md) ○ |
-| [§6.2 Transforming](ontology.md#62-transforming-editing) | 7 | — |  |  | editing | [22](22-the-editing-presets.md) ○ |
+| [§6.2 Transforming](ontology.md#62-transforming-editing) | 7 | [written](reference/06-editing/02-transforming.md) | 420 | 7 | editing, core, quantity | [22](22-the-editing-presets.md) ○ |
 | [§6.3 Arranging](ontology.md#63-arranging-editing) | 4 | — |  |  | editing | [22](22-the-editing-presets.md) ○ |
 | [§6.4 Style](ontology.md#64-style-editing) | 4 | — |  |  | editing | [22](22-the-editing-presets.md) ○ |
 | [§6.5 Clipboard, duplicate, and delete](ontology.md#65-clipboard-duplicate-and-delete-editing) | 2 | — |  |  | editing | [22](22-the-editing-presets.md) ○ · [27](27-clipboard-drop-and-paste.md) ○ |

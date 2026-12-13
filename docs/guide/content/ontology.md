@@ -1372,13 +1372,22 @@ Written up: [Selecting](reference/06-editing/01-selecting.md).
 
 ### 6.2 Transforming (`editing`)
 
-- **Move.** A drag on the selection under any tool; layouts and drops; followers.
-- **Clone.** Alt-drag.
-- **Resize.** Corner and edge handles, the union box, rotated resize, minimum sizes.
-- **Rotate.** The rotation handle and its pivot.
-- **Nudge.** Arrow keys, small and big steps.
-- **Flip.**
-- **Duplicate and transform again.** Repeating the last move, rotate, or resize.
+Written up: [Transforming](reference/06-editing/02-transforming.md).
+
+- **Move.** A drag on the selection under any tool, or on an unselected body, which the press selects first
+  (`selectPressedBody`); layouts and drops (`layoutDropTarget`, `reparentOnDrop`, `swapOnDrop`); followers
+  (the `transformFollowers` dep, `TransformFollower`, `useTransformFollower`).
+- **Clone.** Alt-drag, on the selection or an unselected body.
+- **Resize.** Corner and edge handles (`edgeHandles`, `resizable`), the union box, rotated resize, minimum
+  sizes (`data.minSize`, `minSizeOf`); the resize policy (`useResizePolicyDepSource`,
+  `resizePolicyOptions`, `createResizeAction({ commit })`).
+- **Rotate.** The rotation handle and its pivot (`pivot: 'union' | 'each'`).
+- **Nudge.** Arrow keys: 1 world unit, or 10 (`COARSE_STEPS`) with Shift.
+- **Flip.** About a `FlipPivot`, which may be a `SpatialReference`.
+- **Duplicate and transform again.** Repeating the last move, nudge, rotate, resize, duplicate, or clone
+  (not a flip); with nothing recorded, a duplicate offset by `DUPLICATE_OFFSET`. `RepeatableTransform`,
+  `recordTransform`, `forgetTransform`, `lastTransform`, `transformSelection`;
+  `createSelectionTransformContribution`.
 
 ### 6.3 Arranging (`editing`)
 

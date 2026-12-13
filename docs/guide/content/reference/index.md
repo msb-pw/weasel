@@ -80,6 +80,7 @@ defines the words.
 | §5.20 | [Content arriving](05-input/20-content-arriving.md) |
 | §5.21 | [Menus on a canvas](05-input/21-menus-on-a-canvas.md) |
 | §6.1 | [Selecting](06-editing/01-selecting.md) |
+| §6.2 | [Transforming](06-editing/02-transforming.md) |
 
 ## How a section is written
 

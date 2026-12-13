@@ -33,7 +33,7 @@ than the other way round, are [§3.7](07-derived-nodes.md). Undo entries and `ba
 [§3.19](19-saving-and-loading.md). Pages and the page run are
 [§3.10](10-pages.md). A drag's previews are [§5.7](../05-input/07-ongoing-actions.md);
 guides' other snap sources are [§5.18](../05-input/18-snapping.md); the move action is
-[§6.2](../../ontology.md#62-transforming-editing).
+[§6.2](../06-editing/02-transforming.md).
 
 ## `LayoutStrategy<TPose>`
 

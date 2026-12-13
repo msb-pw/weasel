@@ -174,7 +174,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   // No default binding: a bare `{ kind: 'drag' }` would clone a non-empty
   // selection on any drag no tool claimed. Alt-drag on a body binds it
   // (`selectionMoveBindings`, the `move` preset).
-  // The platform's duplicate cursor. The select tool binds clone behind
+  // The platform's duplicate cursor. The `move` preset binds clone behind
   // `mods: { alt: true }`, so the pump shows this only while Alt is down.
   cursor: 'copy',
   activeCursor: 'copy',

@@ -302,7 +302,7 @@ by a drop, an insert, or a paste. It checks in this order and answers with the f
 | A `DropRefusal` | A no the user is told about. A drag over the parent draws it refused, with `refuse` beside the pointer, and a release there moves nothing. |
 
 `refusalOf(verdict)` answers the reason a verdict gives, or `null` for `true`, `false`, and `undefined`. The
-drag that asks is the move action's ([§6.2](../../ontology.md#62-transforming-editing)), and what a layout does
+drag that asks is the move action's ([§6.2](../06-editing/02-transforming.md)), and what a layout does
 with a drop is [§3.9](09-layout.md).
 
 ### Swapping two nodes
