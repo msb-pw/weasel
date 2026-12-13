@@ -1312,11 +1312,22 @@ Written up: [Modes and capabilities](reference/05-input/19-modes-and-capabilitie
 
 ### 5.20 Content arriving
 
-- **Drop and paste are gestures.** `DropSpec` and `PasteSpec`, filtered by MIME globs, routed to `ingest`.
-- **Content handlers.** A registry that turns files, images, SVG, and text into nodes.
-- **Placement.** Where arriving content lands, and fitting it to the view.
-- **Carry.** A press that begins on page chrome and ends over a canvas (`startCarry`): palette items and
-  stencils.
+Written up: [Content arriving](reference/05-input/20-content-arriving.md).
+
+- **Drop and paste are gestures.** `DropSpec`, `PasteSpec`, and `CarrySpec`, filtered by MIME globs
+  (`mimeMatchesGlob`, `matchIngestTypes`), routed to `ingest` by default; `clipboard.pasteEvent` takes a
+  text paste where the clipboard preset is on and ingest is not.
+- **Items.** `IngestItem`, read from the event (`itemsFromDataTransfer`, `itemsFromClipboardData`,
+  `itemsFromFiles`, `itemTypesFromDataTransfer`, `INGEST_STRING_MIMES`, `admitIngestMime`).
+- **Content handlers.** What turns files, images, SVG, and text into nodes: a canvas's own
+  (`<SceneCanvas ingestion>`), its presets' `contentHandlers` (editing's `ingest` preset brings
+  `KIT_CONTENT_HANDLERS`; text-tools' `text` preset brings plain text), and the page-wide registry
+  (`registerContentHandler`, `contentHandlerRegistry`), which starts empty. All are tried in priority
+  order: `handlersFor`, `runIngest`, `couldClaim`, `IngestCtx`. `SceneCanvasApi.ingest`; the `ingest`
+  action (`ingestAction`) and its drag preview.
+- **Placement.** Where arriving content lands, and fitting it to the view (`arrivalBounds`).
+- **Carry.** A press that begins on page chrome and ends over a canvas (`startCarry`): the tool palette's
+  tools, diagram items, and labkit's palette.
 - **The file picker.** `openFilePicker`.
 
 ### 5.21 Menus on a canvas

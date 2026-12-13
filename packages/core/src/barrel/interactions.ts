@@ -59,7 +59,7 @@ export {
 } from '@weasel-js/routing';
 export type { PointerSession, PointerSessionCallbacks, PointerSessionCancelReason, PointerSessionOptions } from '@weasel-js/routing';
 export { startCarry } from '@weasel-js/routing';
-export type { Carry, CarryCallbacks, CarryPayload, CarryPointer, CarryStage } from '@weasel-js/routing';
+export type { Carry, CarryCallbacks, CarryOptions, CarryPayload, CarryPointer, CarryStage } from '@weasel-js/routing';
 export { createSweepAction, SWEEP_SPEC } from '@weasel-js/routing';
 export { BETWEEN_GESTURES } from '@weasel-js/routing';
 export type { SweepItem, SweepOptions, SweepPress, SweepRun } from '@weasel-js/routing';

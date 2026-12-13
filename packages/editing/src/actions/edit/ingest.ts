@@ -1,9 +1,10 @@
 /**
  * `ingest` — routes externally-arrived content (OS drop, clipboard paste,
- * file picker / `CanvasExtensionApi.ingest`) through the content-handler
- * registry (`domains/ingestion/contentHandlers`).
+ * file picker / `CanvasExtensionApi.ingest`) through the canvas's own
+ * handlers, its presets' handlers, and the page-wide registry, tried in
+ * `priority` order.
  *
- * Registered ambient with both `drop` and `paste` default bindings, so
+ * Bound ambient with both `drop` and `paste` default bindings, so
  * external content works regardless of the active tool. A tool can still
  * bind `{ kind: 'drop', types: [...] }` itself to intercept (active scope
  * beats ambient).

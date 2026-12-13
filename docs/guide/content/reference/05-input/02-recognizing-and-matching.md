@@ -24,7 +24,7 @@ The spec kinds, `GestureSpec`, modifiers, targets, phases, and routes are [§5.1
 feeds pointers to a recognizer, and ranks matches by scope before `specificity`, is
 [§5.6](06-the-dispatcher.md); ongoing actions, [§5.7](07-ongoing-actions.md). Key
 handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and paste as subjects are
-[§5.20](../../ontology.md#520-content-arriving).
+[§5.20](20-content-arriving.md).
 
 ## `InputEvent`
 

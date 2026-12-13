@@ -12,7 +12,7 @@
  * parsing the file into native scene nodes. The unpacker is injected because
  * the SVG parser lives in `@weasel-js/svg`, which depends on this package.
  *
- * Registered at priority -90: ahead of `kit:image` (-100) so SVG files
+ * At priority -90 (the `ingest` preset brings it to each canvas): ahead of `kit:image` (-100) so SVG files
  * never hit the raster measure path, still behind any consumer handler
  * (default 0).
  */

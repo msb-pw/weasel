@@ -153,7 +153,7 @@ export interface FeaturePreset {
    *  children: for a part that needs React and the mounted canvas, such as an editing overlay. A dep one
    *  publishes sits over the canvas's own and under any its children publish. */
   readonly components?: readonly ComponentType<PresetComponentProps>[];
-  /** Content handlers ingestion tries after the canvas's own `ingestion.handlers` and the kit's. */
+  /** Content handlers ingestion tries beside the canvas's own `ingestion.handlers` and the registry's, all in `priority` order. */
   readonly contentHandlers?: readonly ContentHandlerEntry[];
   /**
    * The parts it makes from the canvas it runs on: tools it offers by id, and contributions. Not a hook: the

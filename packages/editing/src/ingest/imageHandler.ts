@@ -2,8 +2,8 @@
  * The kit's `image/*` content handler. With no consumer `resolveSrc`, a file
  * embeds as a `data:` URI so the scene stays serializable.
  *
- * Registered at priority -100 so any consumer handler (default 0) can take
- * image files first.
+ * At priority -100 (the `ingest` preset brings it to each canvas), so any
+ * consumer handler (default 0) can take image files first.
  */
 import type { ContentHandlerEntry, IngestCtx } from '@weasel-js/core';
 import type { IngestItem } from '@weasel-js/routing';

@@ -54,7 +54,7 @@ Every role is optional but `id`.
 | `properties` | `readonly NodePropertiesEntry[]` | What a `SelectionPanel` given the same presets edits. |
 | `contributions` | `readonly SurfaceContribution[]` | Entries installed beside `<SceneCanvas ambient>`, with every role they declare ([§5.13](13-contributions.md#scenecanvas-ambient)). They apply under a `tools` takeover too, except one whose id the takeover holds. |
 | `components` | `readonly ComponentType<PresetComponentProps>[]` | Components rendered inside the canvas while it is on ("Components", below). |
-| `contentHandlers` | `readonly ContentHandlerEntry[]` | Tried by ingestion after the canvas's own `ingestion.handlers` and the kit's ([§5.20](../../ontology.md#520-content-arriving)). |
+| `contentHandlers` | `readonly ContentHandlerEntry[]` | Tried by ingestion beside the canvas's own `ingestion.handlers` and the registry's, all in `priority` order; the kit's own handlers arrive this way, through editing's `ingest` preset ([§5.20](20-content-arriving.md)). |
 | `build` | `(ctx: PresetBuildContext) => PresetBuild` | Tools offered by id, and contributions, made from the canvas it runs on ("Roles built from the canvas", below). |
 | `selection` | `SelectionFactory` | What builds the canvas's own selection api. |
 | `selectionChrome` | `SelectionChrome` | What draws the `selectionOverlay` slot and says where a press grabs it. |
@@ -279,7 +279,7 @@ otherwise. "Kind" is bundle or atom.
 | `booleans` | atom | | The `booleansAdapter` dep over the canvas's path leaves, which the pathfinder actions and path-tools' shape builder work through. | [§6.7](../../ontology.md#67-booleans-editing-geombooleans) |
 | `pathfinder` | bundle | `selection`, `booleans` | The pathfinder booleans and making a live boolean group. | [§6.7](../../ontology.md#67-booleans-editing-geombooleans) |
 | `insert` | atom | `selection` | The `insert` dep, the kit's insert kinds, and as `toolActions` the actions a tool inserting a node binds. Every tool that makes a node needs it on. | [§6.6](../../ontology.md#66-making-shapes-editing) |
-| `ingest` | atom | `insert` | The ingest action and the kit's content handlers: images, SVG, copied nodes, and whatever `ingestion.handlers` accept, on Cmd/Ctrl+V or an OS drop. | [§5.20](../../ontology.md#520-content-arriving) |
+| `ingest` | atom | `insert` | The ingest action and the kit's content handlers: images, SVG, copied nodes, and whatever `ingestion.handlers` accept, on Cmd/Ctrl+V or an OS drop. | [§5.20](20-content-arriving.md) |
 | `selectToolsOffered` (`toolkit:select`) | atom | `selection` | Offers `select` and `lasso` by id through `build`, with their actions as `toolActions`. | [§6.1](../../ontology.md#61-selecting-editing) |
 | `shapeToolsOffered` (`toolkit:shape`) | atom | `insert` | Offers `rect`, `ellipse`, `line`, `polygon`, and `star` by id through `build`, each given `toolOptions.insert`. | [§6.6](../../ontology.md#66-making-shapes-editing) |
 | `selectTools` (`tools:select`) | bundle | `selectToolsOffered` | Mounts `SELECT_TOOLS`. | [§6.1](../../ontology.md#61-selecting-editing) |

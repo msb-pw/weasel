@@ -29,7 +29,7 @@ handle and the hand-off of a drag between candidates are [§5.7](07-ongoing-acti
 who holds them, and key repeat are [§5.9](09-keys.md); input scopes, [§5.10](10-input-scopes.md);
 keymaps, [§5.11](11-keymaps.md); affordances and chrome claims,
 [§5.15](15-affordances-and-chrome.md); hover cursors, [§5.17](17-cursors.md); drops and pastes,
-[§5.20](../../ontology.md#520-content-arriving); views, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md);
+[§5.20](20-content-arriving.md); views, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md);
 the trace as a devtool, [§14.2](../../ontology.md#142-traces).
 
 ## The pipeline
@@ -125,7 +125,7 @@ Rules that bite:
 - **A throw is contained.** A throw from `run`, `start`, `subscribe`, `onMove`, `onWheel`, or `onEnd` is logged
   with `console.error`; the input counts as handled and nothing is left in flight.
 - **An action with no `invoker`** counts as fired: the binding consumed the input.
-- **Carries** ([§5.20](../../ontology.md#520-content-arriving)): an ongoing action runs on a carry's `'enter'`
+- **Carries** ([§5.20](20-content-arriving.md)): an ongoing action runs on a carry's `'enter'`
   and `'move'` stages, an immediate one on `'drop'`; any other stage passes to the next candidate.
 - **Unhandled keys.** When a non-repeat `key` goes unhandled because every action it reached refused, the first
   refusal goes to `ctx.refused` ([§5.3](03-actions.md#refusals-and-notices)).
@@ -325,7 +325,7 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
 | `wheel` | `wheel`, capture and bubble | `wheel`, in pixels; a handled wheel is `preventDefault`ed and stopped |
 | `pinch` | WebKit `gesturestart`, `gesturechange`, `gestureend` | `pinch`; Safari's ctrl-wheel copies are dropped while a pinch is live |
 | `contextMenu` | `contextmenu` | `contextmenu`. Suppresses the native menu unconditionally; a touch or pen hold's native menu stands for the long-press. Secondary drags need it on. |
-| `ingest` | OS drop on the element, `paste` on the window | Drops and pastes ([§5.20](../../ontology.md#520-content-arriving)) |
+| `ingest` | OS drop on the element, `paste` on the window | Drops and pastes ([§5.20](20-content-arriving.md)) |
 | `carry` | a `startCarry` over the element | `carry` stages |
 | keyboard (`keyboard`) | `keydown`, `keyup` on the window | `key` and `keyHeld`, both forms of each keystroke ([§5.9](09-keys.md)) |
 

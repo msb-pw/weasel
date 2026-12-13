@@ -77,7 +77,7 @@ materializes items before any handler is asked.
 | --- | --- |
 | `contentHandlers.ts` | Registry, `runIngest`, `IngestCtx`. |
 | `openFilePicker.ts` | Programmatic file picker → the same `IngestItem[]`. |
-| `kitHandlers.ts` | The kit handlers and the `kitHandlers` option. |
 | `placement.ts` | Where arriving content lands: on the point or the viewport center, cascading. |
-| `ghost.ts` | What a drag in flight would land as, for `ingest`'s preview. |
-| `*Handler.ts` | The built-in handlers above. |
+
+The kit's handlers (`kitHandlers.ts`, the `*Handler.ts` files) and the drag preview (`ghost.ts`) live in
+`packages/editing/src/ingest/`, and reach a canvas through editing's `ingest` preset.

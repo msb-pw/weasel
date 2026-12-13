@@ -28,7 +28,7 @@ sits among the built-in painters are [§4.6](06-painters.md). A render layer's `
 render (`warmRender`, `resolveImage`) is [§4.10](10-rendering-off-screen.md). Animating vertex colors is
 [§8.5](../../ontology.md#85-animating-a-scene-core); output devices and their dot grids are
 [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch). Files dropped or pasted as images are
-[§5.20](../../ontology.md#520-content-arriving).
+[§5.20](../05-input/20-content-arriving.md).
 
 ## Image nodes
 

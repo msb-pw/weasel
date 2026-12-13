@@ -26,7 +26,7 @@ is matched against an event, and how several matches are ranked by `specificity`
 ongoing actions, [§5.7](07-ongoing-actions.md); keymaps, [§5.11](11-keymaps.md);
 tools, [§5.12](12-tools.md); affordance claims, [§5.15](15-affordances-and-chrome.md).
 Key handling, key repeat, and shortcut chips are [§5.9](09-keys.md); cursors, [§5.17](17-cursors.md). Drop, paste,
-and carry as subjects are [§5.20](../../ontology.md#520-content-arriving); the context menu,
+and carry as subjects are [§5.20](20-content-arriving.md); the context menu,
 [§5.21](../../ontology.md#521-menus-on-a-canvas). The guide teaches gestures in
 [Chapter 12](../../12-gestures.md).
 
