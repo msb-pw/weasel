@@ -9,7 +9,8 @@ export function utf16Hex(text: string): string {
   return out;
 }
 
-/** A ToUnicode CMap for a two-byte identity-encoded font: glyph id to the text it was drawn for. */
+/** A ToUnicode CMap for a two-byte CID-keyed font: each code to the text it was drawn for (a glyph's second
+ *  reading takes a spare code that is not its glyph id). */
 export function toUnicodeCMap(glyphs: ReadonlyMap<number, string>): string {
   const entries = [...glyphs].sort((a, b) => a[0] - b[0]);
   const lines = [

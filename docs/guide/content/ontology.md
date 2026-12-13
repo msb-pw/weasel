@@ -1928,9 +1928,14 @@ Written up: [SVG](reference/09-data-in-and-out/03-svg.md).
 
 ### 9.4 PDF (`pdf`)
 
-- **`writePdf`.** Pages of draw commands: vector paths, shadings, images, embedded fonts, selectable text.
-- **`exportRegionsPdf`.** A scene's regions as pages (`pdf/export`).
-- **`skipped` and known approximations.**
+Written up: [PDF](reference/09-data-in-and-out/04-pdf.md).
+
+- **`writePdf`.** Pages of draw commands: vector paths, shadings, images, embedded fonts, selectable text
+  (`WritePdfOptions`, `PdfPage`, `PdfResult`, `RasterPixels`); fonts from `PdfFontSource`, `registryFontSource`;
+  the `rasterize` hook for what PDF cannot draw; `NESTING_LIMIT`.
+- **`exportRegionsPdf`.** A scene's regions as pages (`pdf/export`; `ExportRegionsPdfOptions`); as an export format,
+  `registerPdfExport`, `PDF_EXPORT`, `PdfExportOptions`.
+- **`skipped` and known approximations.** `PdfSkip`; a group's composite other than source-over is rasterized.
 
 ### 9.5 Raster
 

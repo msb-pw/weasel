@@ -114,6 +114,7 @@ defines the words.
 | §9.1 | [Documents in storage](09-data-in-and-out/01-documents-in-storage.md) |
 | §9.2 | [Export](09-data-in-and-out/02-export.md) |
 | §9.3 | [SVG](09-data-in-and-out/03-svg.md) |
+| §9.4 | [PDF](09-data-in-and-out/04-pdf.md) |
 
 ## How a section is written
 

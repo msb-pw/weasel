@@ -24,7 +24,7 @@ Exporting regions and the format registry are [§9.2](02-export.md); weasel's ow
 [§3.19](../03-the-scene/19-saving-and-loading.md). Paints and strokes are [§2.2](../02-foundations/02-paint-and-stroke.md),
 runs and text layout [§7.1](../07-text/01-runs-and-styles.md) and [§7.2](../07-text/02-layout-and-paint.md), clips
 [§8.4](../08-motion/04-timelines-and-clips.md), drop and paste [§5.20](../05-input/20-content-arriving.md), and
-painters [§4.6](../04-drawing/06-painters.md). PDF is [§9.4](../../ontology.md#94-pdf-pdf), raster files
+painters [§4.6](../04-drawing/06-painters.md). PDF is [§9.4](04-pdf.md), raster files
 [§9.5](../../ontology.md#95-raster), and Lottie [§9.7](../../ontology.md#97-lottie-lottie).
 
 ## The node model

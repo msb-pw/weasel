@@ -169,7 +169,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `lottie` | `other` | React, a browser | `animator`, `svg` | [§9.7](../../ontology.md#97-lottie-lottie) |
 | `loupe` | `other` | React, a browser |  | [§11.8](../../ontology.md#118-the-loupe-loupe) |
 | `p-touch` | `other` | React, a browser | `core` | [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch) |
-| `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../../ontology.md#94-pdf-pdf) |
+| `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../09-data-in-and-out/04-pdf.md) |
 | `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../../ontology.md#122-stores-prefs) |
 | `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor) |
 | `scale` | `other` |  |  | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |

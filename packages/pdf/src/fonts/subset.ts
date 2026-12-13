@@ -1,8 +1,9 @@
 /**
  * A TrueType font program cut down to the glyphs one document draws.
  *
- * Glyph ids do not move: an unused glyph keeps its slot with an empty outline, so `/CIDToGIDMap
- * /Identity`, `/W` and `/ToUnicode` stay keyed by the face's own ids. The tables kept are the ones
+ * Glyph ids do not move: an unused glyph keeps its slot with an empty outline, so the face's own
+ * ids stay valid (`/CIDToGIDMap` is `/Identity` unless a code differs from its glyph id, when
+ * `embedFont` writes a mapping stream). The tables kept are the ones
  * ISO 32000 lists for an embedded TrueType program (9.9); `cmap`, `name`, `post` and the layout
  * tables are dropped, since a CID-keyed font is addressed by glyph id alone.
  */
