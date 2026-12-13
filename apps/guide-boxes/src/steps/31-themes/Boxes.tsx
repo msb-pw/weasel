@@ -10,7 +10,7 @@ import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import type { IconTable } from '@weasel-js/icons';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
-import { ThemeProvider, useResolvedColorMode } from '@weasel-js/theme/react';
+import { ThemeProvider } from '@weasel-js/theme/react';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { ToastRegion } from '@weasel-js/ui/components/Toast';
@@ -94,10 +94,9 @@ function ThemedBoxes() {
   const prefs = useBoxesPrefs();
   const [mode] = usePref(prefs, 'appearance.mode');
   const [density] = usePref(prefs, 'appearance.density');
-  // `auto` is the system's scheme, which the hook follows as it changes. The other two are themselves.
-  const resolved = useResolvedColorMode(mode);
+  // A mode of `auto` is the system's scheme, which the provider follows as it changes.
   return (
-    <ThemeProvider theme={boxesTheme} selection={{ mode: resolved, density }} className="boxes">
+    <ThemeProvider theme={boxesTheme} selection={{ mode, density }} className="boxes">
       <BoxesEditor />
     </ThemeProvider>
   );

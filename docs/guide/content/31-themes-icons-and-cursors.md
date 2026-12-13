@@ -62,13 +62,13 @@ follows. A theme reaches the page through `applyTheme(el, theme, selection)`, or
 which calls it on an element of its own:
 
 ```tsx
---8<-- "boxes/src/steps/31-themes/Boxes.tsx:84:104"
+--8<-- "boxes/src/steps/31-themes/Boxes.tsx:84:103"
 ```
 
 The provider's element is a real `<div>` that takes a `className`, so it is Boxes' layout element and no wrapper
 sits between the app and its frame. Applying a theme stamps the attributes on that element and holds one rule, in
 an adopted stylesheet, carrying every token at that selection. A change of selection swaps the rule, and nothing
-is mounted again. `useResolvedColorMode` turns `auto` into the system's mode and follows it as it changes.
+is mounted again. Handed a mode of `auto`, the provider applies the system's and follows it as it changes.
 
 That rule's selector names the theme and each axis, and its sheet comes after every sheet an app writes, so a
 stylesheet that restates a token there at the same specificity loses, without a warning. An app changes a token

@@ -214,7 +214,7 @@ A glyph is baked into an SVG image the browser shows as its cursor, with `fallba
 the image is refused. A glyph can turn (`angle`), which is how the resize cursor follows a turned box. One too
 big for a CSS cursor, past 128 pixels, or one sized in world units so it tracks zoom, as a brush ring does, is
 painted on the canvas at the pointer instead; the spec decides, and the tool never chooses.
-[Cursors](reference/05-input/17-cursors.md) covers the sink that writes them, and Chapter 31 draws new glyphs.
+[Cursors](reference/05-input/17-cursors.md) covers the sink that writes them, and Chapter 31 authors a cursor of Boxes' own.
 
 ## The example
 
