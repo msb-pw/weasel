@@ -181,8 +181,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * Behavior presets to turn on, as `FeaturePreset` objects, composable in
      * any combination. A canvas with none renders its scene and keeps a
      * selection (the `selection` API works) that no input sets: no tools, no
-     * standard actions or their keys, no clipboard, no drop or paste, and no
-     * selection chrome. The dispatcher is still mounted, so bindings a
+     * standard actions or their keys but undo and redo (Mod+Z, Shift+Mod+Z),
+     * no clipboard, no drop or paste, and no selection chrome. The dispatcher is still mounted, so bindings a
      * consumer adds work. A preset the app does not import is not in its bundle.
      *
      * - `corePresets.view` — wheel pan and zoom, pinch, the zoom keys, edge pan, and
