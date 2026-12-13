@@ -171,7 +171,7 @@ visible layer, in scene-layer order or `layers.layerOrder`, each holding one gro
   `alphaFor` multiplier. A `drawOne` that rotates its own output rotates twice; emit unrotated geometry.
 - **No record, no hysteresis.** Without `lod.state` each node takes the level-of-detail rung its size
   reaches, so the same inputs give the same commands. Level of detail is
-  [§4.12](../../ontology.md#412-large-scenes).
+  [§4.12](12-large-scenes.md).
 
 ## Into a canvas the caller owns
 

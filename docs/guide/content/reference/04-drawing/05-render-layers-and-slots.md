@@ -19,7 +19,7 @@ What a layer's `draw` returns, including a group's `effects` and `retain` as com
 [§4.2](02-the-renderer.md). The canvas components and their other props are [§4.3](03-canvases.md). When a frame
 paints, and `RenderLayer.subscribe`, are [§4.4](04-the-paint-loop.md). What the scene slot draws for each node
 is [§4.6](06-painters.md); the view a layer draws through is [§4.7](07-the-view.md); tiled layers
-and caching beyond `deps` are [§4.12](../../ontology.md#412-large-scenes); the debug overlay layer is
+and caching beyond `deps` are [§4.12](12-large-scenes.md); the debug overlay layer is
 [§4.13](13-the-debug-overlay.md). Affordance hits are [§5.15](../../ontology.md#515-affordances-and-chrome), and
 the previews ongoing actions publish are [§5.7](../../ontology.md#57-ongoing-actions).
 
@@ -46,7 +46,7 @@ interface RenderLayer<TData> {
 | `subscribe` | `RedrawSource['subscribe']` | | State `draw` reads outside the scene and the props; each notification repaints ([§4.4](04-the-paint-loop.md#redraw-sources)). |
 | `effects` | `readonly Effect[]` | | Full-screen passes over this layer's own pixels before it joins the frame. |
 | `retain` | `boolean` | policy | `true` keeps the layer's pixels whatever its size, `false` never; absent, the canvas's [retain policy](#retained-layers) decides. |
-| `tiles` | `TileOptions` | | Keep this world-space layer as a tile pyramid ([§4.12](../../ontology.md#412-large-scenes)). A screen-space layer draws live, with a warning; one with `effects` draws live. |
+| `tiles` | `TileOptions` | | Keep this world-space layer as a tile pyramid ([§4.12](12-large-scenes.md)). A screen-space layer draws live, with a warning; one with `effects` draws live. |
 | `hitTest` | `(worldX, worldY, data, view, dims, isVisible?) => LayerHit \| null` | | Claim a point; see [Hit-testing a layer](#hit-testing-a-layer). |
 | `onUncapturedMove` | `(worldX, worldY, evt, view, dims) => void` | | Called on every pointer move while no gesture is captured. World coordinates; the layer throttles itself. |
 | `onUncapturedLeave` | `() => void` | | Called when the pointer leaves the canvas element. |
@@ -353,7 +353,7 @@ These are what the canvas runs; code that paints layers without a canvas calls t
 `onLayerError` receives a `LayerDrawFailure` (`layerId`, `error`) and defaults to the `console.error` report.
 `spans` receives one `LayerDrawSpan` (`id`, `start`, `end`, `buildMs`) per layer drawn, a group's run as one span
 under the group's id. The tile files in `core/layers/` (`tiles.ts`, `tileHost.ts`, `tileSplit.ts`,
-`tileQuads.ts`) are [§4.12](../../ontology.md#412-large-scenes).
+`tileQuads.ts`) are [§4.12](12-large-scenes.md).
 
 ## Read from
 

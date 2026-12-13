@@ -120,7 +120,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 | `layers` | `SceneCanvasLayers` | a scene slot and a selection overlay | The slot map ([§4.5](05-render-layers-and-slots.md)). A partial scene or overlay config spreads over that slot's defaults; `null` removes a slot. |
 | `layerVisibility` | `Record<string, boolean>` | | Hides render layers in this view only. Scene layers are keyed `scene:<layerId>`. A hidden layer neither paints nor picks here; it cannot show a layer the scene hides. |
 | `layerOrder` | `string[]` | arrival order | Draw order, bottom first. A listed order is the whole list: a layer left out is neither painted nor picked. |
-| `tiles` | `Partial<Record<TLayer, TileOptions>>` | | Scene layers kept as tile pyramids ([§4.12](../../ontology.md#412-large-scenes)). Not saved. |
+| `tiles` | `Partial<Record<TLayer, TileOptions>>` | | Scene layers kept as tile pyramids ([§4.12](12-large-scenes.md)). Not saved. |
 | `alphaFor` | `(id) => number` | | Per-node alpha on the scene slot; 1 adds no group. |
 | `sampleLayers` | `readonly RenderLayer[]` | the scene's layers | What the `colorAt` dep redraws to say what color is at a point. |
 | `views` | `readonly CanvasViewProps[]` | | Extra cameras on this surface, in paint and hit order; `<CanvasView>` children land after them. See [`<CanvasView>`](#canvasview). |
@@ -205,7 +205,7 @@ forbids, so a prop worker mode cannot honor is a type error.
 Under `worker`, `animator`, `paintInto`, `inputElement`, and `backend` are not allowed, the scene slot takes
 data only (`WorkerSceneSlot`: `cull` and `ghostAlpha`), the page and worker canvases paint with WebGL 2,
 `readIdsSync` answers `null`, and `ref.worker` reaches the worker's animator, `status`, and `restart()`. The
-render worker in full is [§4.12](../../ontology.md#412-large-scenes).
+render worker in full is [§4.12](12-large-scenes.md).
 
 ### Device and development
 

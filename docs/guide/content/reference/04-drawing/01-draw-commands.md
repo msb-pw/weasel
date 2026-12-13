@@ -17,7 +17,7 @@ paint a command takes is its [Paint a draw command takes](../02-foundations/02-p
 [§4.2](02-the-renderer.md). Who returns commands is
 [§4.5](05-render-layers-and-slots.md) and [§4.6](06-painters.md); images,
 shaders, and effects on nodes are [§4.9](09-images-shaders-and-effects-on-nodes.md); baked tiles
-and caching beyond a command's shape are [§4.12](../../ontology.md#412-large-scenes). Commands for a scene
+and caching beyond a command's shape are [§4.12](12-large-scenes.md). Commands for a scene
 without a canvas are [§4.10](10-rendering-off-screen.md#to-draw-commands).
 
 ## The kinds

@@ -859,20 +859,26 @@ Written up: [Devices](reference/04-drawing/11-devices.md).
 
 ### 4.12 Large scenes
 
-- **The visibility index.** A reach tree updated from the change feed, so a culled frame costs what is on
-  screen.
-    - Two boxes per node (its own, and its reach), wide containers kept in a BVH, a tree per zoom octave.
-    - Its readers: the culled scene walk, the pick index, kernel3d's picking.
+Written up: [Large scenes](reference/04-drawing/12-large-scenes.md).
+
+- **Reach trees.** `createReachTree` over a `ReachSource`: two boxes per node (its own, and its reach), wide
+  containers kept in a BVH, a tree per zoom octave, queried by region or ray (`ReachQuery`).
+    - The visibility index, updated from the change feed so a culled frame costs what is on screen; the
+      culled scene walk reads it.
+    - Its other instances: the pick index, kernel3d's picking, and tile damage, each over its own boxes.
 - **Level of detail.** A painter's ladder of rungs, the built-in `full`, `box`, and `none`, a node's own
-  thresholds, `collapseBelowPx` for groups, hysteresis, and per-view `LodState`. What is drawn is what is hit.
-- **Tiled layers** (`tiles`). A layer kept as a tile pyramid.
-    - `TileOptions` (`tilePx`, `maxLevel`, `floorTiles`, `fadeMs`), a view's choice.
+  thresholds, `collapseBelowPx` for groups, hysteresis, and per-view `LodState` (`createLodWalk`,
+  `LodOptions`, `scene.setLod`). What is drawn is what is hit.
+- **Tiled layers** (`tiles`). A layer kept as a tile pyramid (`TilePyramid`).
+    - `TileOptions` (`tilePx`, `maxLevel`, `floorTiles`, `fadeMs`), a view's choice; a canvas's shared
+      budget (`TileBudgetOptions`, `DEFAULT_TILE_BUDGET`, `createTileHost`).
     - The pyramid with no GPU in it: schemes, a cache bounded by count and bytes, a pinned floor, a budgeted
-      bake order, stand-ins, and fades.
-    - Baking in parts, and staling tiles by damage from edits.
-- **Streaming.** Loading cells around the view (§3.20), on the same loader as tiles (`TileStream`).
-- **The render worker.** Painting a scene from a worker: the scene mirror and diff, frame sync, worker
-  animations, and health.
+      bake order, stand-ins, and fades; the renderer's side (`RendererTiles`, `TileBake`, `RETAIN_TILE`).
+    - Baking in parts, and staling tiles by damage from edits (`TileDamage`).
+- **Streaming.** Loading cells around the view (§3.20) through `TileStream`, from the same package.
+- **The render worker.** Painting a scene from a worker (`startSceneRenderWorker`, `serveSceneRender`,
+  `<SceneCanvas worker>`): the scene mirror and diff, frame sync, worker animations (`WorkerAnimator`), and
+  health (`RenderWorkerStatus`, restart).
 - **Measured costs.** Where each of these is benchmarked (`tests/perf/README.md`, `docs/PERF.md`).
 
 ### 4.13 The debug overlay

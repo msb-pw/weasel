@@ -25,7 +25,7 @@ included, are [§4.3](03-canvases.md). `parallax` as a field of a scene layer's 
 [§5.4](../../ontology.md#54-deps-dependencies), bindings [§5.5](../../ontology.md#55-bindings), the
 dispatcher's ranking [§5.6](../../ontology.md#56-the-dispatcher), and contributions
 [§5.13](../../ontology.md#513-contributions). Tiles for large scenes are
-[§4.12](../../ontology.md#412-large-scenes).
+[§4.12](12-large-scenes.md).
 
 ## Viewport layers
 

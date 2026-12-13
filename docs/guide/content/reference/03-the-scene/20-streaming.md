@@ -11,8 +11,8 @@ the view has left the cell. Both happen outside undo history, so a pan records n
 Everything here is exported from the root of `@weasel-js/core`. `streamScene` needs no React; `useSceneStream`
 is the same stream for a component.
 
-The loader underneath is `TileStream` from `@weasel-js/tiles`, the one tiled layers load with
-([§4.12](../../ontology.md#412-large-scenes)). The view a stream follows is [§4.7](../04-drawing/07-the-view.md).
+The loader underneath is `TileStream` from `@weasel-js/tiles`, the package tiled layers come from, though
+they bake through its `TilePyramid` instead ([§4.12](../04-drawing/12-large-scenes.md)). The view a stream follows is [§4.7](../04-drawing/07-the-view.md).
 What a recorded edit is, and what `untracked` leaves out of history, are
 [§3.12](12-changing-a-scene.md) and [§3.13](13-history-on-a-scene.md). The guide
 teaches streaming in [Chapter 36](../../36-large-scenes.md).

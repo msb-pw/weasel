@@ -24,7 +24,7 @@ Paint values, `'inherit'`, `resolveFill`, and `resolveStroke` are
 [§3.2](../03-the-scene/02-nodes.md); derived paths are [§3.7](../03-the-scene/07-derived-nodes.md); `clip` is
 [§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md). Image nodes and effects are
 [§4.9](09-images-shaders-and-effects-on-nodes.md). The level-of-detail walk, `LodState`, and
-`collapseBelowPx` are [§4.12](../../ontology.md#412-large-scenes). Picking by ink is
+`collapseBelowPx` are [§4.12](12-large-scenes.md). Picking by ink is
 [§5.16](../../ontology.md#516-picking). Renders with no canvas are [§4.10](10-rendering-off-screen.md).
 
 ## `drawOne`
@@ -237,7 +237,7 @@ as the ink's reach plus `tolerance`, and trimmed where the stroke is.
 ### Level of detail
 
 A painter with a `ladder` has representations by size on screen. The walk picks one per node per frame and
-passes it as `ctx.rung`; the walk itself is [§4.12](../../ontology.md#412-large-scenes).
+passes it as `ctx.rung`; the walk itself is [§4.12](12-large-scenes.md).
 
 | `Ladder` field | Default | Meaning |
 |---|---|---|

@@ -26,7 +26,7 @@ carry is listed in [§3.2](02-nodes.md#declarations-a-node-can-carry). Groups th
 envelopes, in [§3.7](07-derived-nodes.md). Arranging children is layout,
 [§3.9](09-layout.md), and a page's clip to its sheet is [§3.10](10-pages.md).
 What a unit system, a scope, and a band are is [§2.5](../02-foundations/05-numbers-with-units.md). The
-painter's ladders of rungs, hysteresis, and `collapseBelowPx` are [§4.12](../../ontology.md#412-large-scenes).
+painter's ladders of rungs, hysteresis, and `collapseBelowPx` are [§4.12](../04-drawing/12-large-scenes.md).
 Symmetry groups are built on copies, in [§6.13](../../ontology.md#613-symmetry-symmetry). The guide covers
 containers in [Chapter 23](../../23-containers-layout-and-pages.md).
 
@@ -191,7 +191,7 @@ rung is one the node's painter's `ladder` declares, or a built-in.
 - **A name neither the ladder nor the built-ins know draws `'full'`.**
 - **An infinite `fromPx` is a rung never reached;** it loads and is kept.
 - **The size measured is the ladder's `sizeOf`,** else the longest side of the pose box, and the hysteresis
-  is the ladder's. Both are [§4.12](../../ontology.md#412-large-scenes).
+  is the ladder's. Both are [§4.12](../04-drawing/12-large-scenes.md).
 - **What is drawn is what is hit.** Picking passes over a node drawn as `'none'`, and a node drawn as a rung
   that skips its children answers for them.
 - **`lod` covers any node,** not only a container. It is here because a rung that skips children stands in

@@ -56,6 +56,7 @@ defines the words.
 | §4.9 | [Images, shaders, and effects on nodes](04-drawing/09-images-shaders-and-effects-on-nodes.md) |
 | §4.10 | [Rendering off screen](04-drawing/10-rendering-off-screen.md) |
 | §4.11 | [Devices](04-drawing/11-devices.md) |
+| §4.12 | [Large scenes](04-drawing/12-large-scenes.md) |
 | §4.13 | [The debug overlay](04-drawing/13-the-debug-overlay.md) |
 | §5.9 | [Keys](05-input/09-keys.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |

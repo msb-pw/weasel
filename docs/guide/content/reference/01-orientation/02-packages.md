@@ -135,7 +135,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `select` | `base` |  |  | [§2.8](../02-foundations/08-selection-as-a-value.md) |
 | `stroke` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `text` | `base` | a browser | `font` | [§7.1–§7.2](../../ontology.md#71-runs-and-styles-text) |
-| `tiles` | `base` |  |  | [§4.12](../../ontology.md#412-large-scenes) |
+| `tiles` | `base` |  |  | [§4.12](../04-drawing/12-large-scenes.md) |
 | `ui-input` | `base` | a browser |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |
 | `devtools` | `plugin` | React, a browser | `core` | [§14.1](../../ontology.md#141-devtools-devtools) |
 | `diagram` | `plugin` | React, a browser | `animator`, `audio` (optional), `core`, `font`, `geom`, `react`, `simulation`, `text-tools` | [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk) |

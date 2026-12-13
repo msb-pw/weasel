@@ -18,7 +18,7 @@ the built-in effects and how a group runs them, vertex colors on nodes, and the 
 | `@weasel-js/dither` | `ditherPixels`, `maskToRgba`, `protectMask`, `protectRects`, `dither`, `deviceGrid`, `createProtectTexture`. Depends on `@weasel-js/geom` and `@weasel-js/renderer`; no peers | No |
 
 Nothing on this page needs React. A `<SceneCanvas>` repaints when an image lands with no setup; outside
-one, `subscribeImageReady` is the hook to repaint from.
+one, `subscribeImageReady` says when to repaint.
 
 Registering shader programs, textures, and effects, the GLSL and WGSL contracts, and the renderer's
 `imageMinification` option are [§4.2](02-the-renderer.md). Painters, `NodePaintCtx`, and where `kit:image`

@@ -19,7 +19,7 @@ The command types, `commandPaint`, and culling are [§4.1](01-draw-commands.md).
 frame draws is [§4.4](04-the-paint-loop.md). How nodes use programs, textures, effects, and
 images is [§4.9](09-images-shaders-and-effects-on-nodes.md). Rendering a scene without a
 canvas, headless included, is [§4.10](10-rendering-off-screen.md). Retained groups as a caching strategy, and
-baked tiles, are [§4.12](../../ontology.md#412-large-scenes).
+baked tiles, are [§4.12](12-large-scenes.md).
 
 ## Global and per-renderer state
 
