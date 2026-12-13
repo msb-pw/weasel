@@ -95,24 +95,25 @@ Where things are, all on `main`:
   Arial), so labels change face at step 26 and a step's run no longer warns "no metrics for sans-serif"; the
   overview canvas gets a text editor too (a double-click there opens a small overlay); pasted plain text makes
   a loose text node since `presets.draw` includes `ingest`.
-  **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
-  successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
-  kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
-  committed: steps 03 to 27** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
+  **The Boxes kit retrofit (kouhai t-1191; every step converted 2026-12-13; its own session, "Boxes kit retrofit"
+  and successors).** Mike: "do the retrofit in a third tab". Every step's own controls are rebuilt on the UI
+  kit, each step committed with its chapter once its test passed on the fleet. **The retrofit has caught up: a new
+  step copies the newest converted one (28-menus for the Boxes line) and needs no conversion.** **Converted and
+  committed: steps 03 to 28** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
   44d1b52eee, cd164b6131, then 12 to 15 on 2026-12-13: 19c0f24de4, 52d0187f0e, bed456403b, 55f09387c7, then 16
   to 18 the same day: 67ba9938fb, 69f5041409, 73c501059d, then 19 and 20: 1c63f7c442, 872a43903a,
   then 21 to 23: cd55ee93b0, 55416c2f11, f07d43fdf1,
-  then 24 to 27 (the eighth session): e67a68ccf4, d11eac9b92, 2123fc76f4, 8cb2754c2a) and the
-  page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
-  tokens). Steps 23 to 27 have been looked at in the browser at an 860 by 672 embed: nothing
-  overflows, the Paint order rows fit, and each Boxes row shows its page. **Next: step 28** (`28-menus`, the last
-  unconverted step: `merge.py 28-menus` merges from 27), **and when it is committed, send its sha in one line to
-  "Weasel guide chapters drafting"**, which is waiting for it: its agent copies the converted 28-menus for Chapter
-  30's step (`30-kit`) and converts nothing itself (agreed 2026-12-13, replacing the earlier plan that its agent
-  convert its own copy). 29-modes (e04bbd29b4) was built on kit components by the chapter session and needs no
-  conversion; nobody in this line has read it against the mapping. Then say here that the retrofit has caught up,
-  and settle t-1191 once step 30 is committed from the converted 28. `CHAPTER-BRIEF.md` now tells agents to use kit
-  components and tokens (5fdfe660ce), so a step drafted from an unconverted one still needs converting. The mapping, decided where each control first appears:
+  then 24 to 27 (the eighth session): e67a68ccf4, d11eac9b92, 2123fc76f4, 8cb2754c2a, then 28 (the ninth):
+  9b35aa02b9) and the page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
+  tokens). Steps 23 to 28 have been looked at in the browser at their embed sizes: nothing
+  overflows, the Paint order rows fit, and each Boxes row shows its page. 29-modes (e04bbd29b4), which the chapter
+  session built on kit components, was read against the mapping on 2026-12-13 and is clean: no raw control, no
+  root `@weasel-js/ui` import, no inline style, and a sheet that reads only tokens. The chapter session was sent
+  28's sha the moment it landed: its agent copies the converted 28-menus for Chapter 30's step (`30-kit`) and
+  converts nothing itself (agreed 2026-12-13). **What is left of t-1191: read `30-kit` once the chapter session
+  commits it** (it was asked to send a line when it does), **then settle t-1191**; and the stylesheet fix below.
+  `CHAPTER-BRIEF.md` tells agents to use kit components and tokens (5fdfe660ce). The mapping, decided where each
+  control first appears:
   - Imports are `@weasel-js/ui/components/<Name>`, as `packages/ui/README.md` and apps/draw do. Steps 21 on import
     some kit components from the root `@weasel-js/ui`: move those to subpaths when converting them.
   - A toolbar row is a `Bar` with a `label` and `wrap`, its buttons `Button`s (Chapter 3). Rows are labeled
@@ -267,12 +268,15 @@ Where things are, all on `main`:
     a refused button with `refused(name)` (natively `disabled`, or `aria-disabled`), and checks a dropped picture's
     pose to half a unit: a drag event's client point is whole pixels and the kit's bars leave the canvas at a
     fractional one. `s26.py`, `s27.py`, and `t25.py` to `t27.py` in the scratchpad are those edits.
-  - Planned for step 28, not built: `BoxesMenuBar.tsx`, `Commands.tsx`, and `menus.ts` are new in the step and use
-    kit components already (read them for a root `@weasel-js/ui` import to move to a subpath); `Boxes.css` gains
-    `.boxes-menubar`, whose `font: 13px system-ui` and `1px` go for tokens; Save and Open become
-    `<ActionButton id={COMMANDS.save} />` and `<ActionButton id={COMMANDS.open} />` on the File bar; the Edit bar's
-    `<PrefsBar schema={ARRANGE_MENU} />` goes (`arrange.ts` exports `ARRANGE_ROWS` instead); the test compares a
-    pose made from a `contextmenu` event to within a unit already. Chapter 28's embed is still its old height.
+  - Built in step 28 (the retrofit's ninth session). `BoxesMenuBar.tsx`, `Commands.tsx`, and `menus.ts` were new
+    in the step, used kit components by subpath already, and are unchanged. `Boxes.tsx` is step 27's converted one
+    plus what the step adds: `<Commands>`, `<BoxesMenuBar>`, and `<ContextMenuHost />` are the first children of
+    `.boxes` (the portal anchors they render are zero-size and take no gap), Save and Open are
+    `<ActionButton id={COMMANDS.save} />` and `<ActionButton id={COMMANDS.open} />` on the File bar, and the Edit
+    bar's `<PrefsBar schema={ARRANGE_MENU} />` is gone (`arrange.ts` exports `ARRANGE_ROWS`, which the menu bar
+    draws). `Boxes.css` is 27's sheet plus `.boxes-menubar` (padding, a bottom border, surface, and ink, all
+    tokens). The shortcut sheet lists the tools under one heading, "Boxes", since the palette's set of sets
+    flattens. Embed 728: 704 plus the menu bar's row. `s28.py` and `t28.py` are the edits.
   - **Every step's stylesheet loads at once**, because `steps/index.ts` imports every step statically, and a
     later step's rules win for a shared class name: an unconverted step 26 repaints step 3's workspace gray in
     the dev app (tests import one step, so they are unaffected). Fix it once the chapter session is not editing
@@ -286,7 +290,7 @@ Where things are, all on `main`:
     for its `job <id> on <node>` line, then merge the next step. `merge.py` now writes a file with conflicts to
     `stage/<step>/` beside itself, never into the tree, since the chapter session's runs ship the tree too: resolve
     it there with `kr.resolve`, then copy it over the step's file.
-  - Tools, in `/private/tmp/claude-501/s/591194485740/scratchpad/` (its `old/` holds steps through 28; the
+  - Tools, in `/private/tmp/claude-501/s/776938869375/scratchpad/` (its `old/` holds steps through 28; the
     scripts `s19.py` to `s23.py` and `t19.py` to `t23.py` there are the edits those steps took, as patterns; every
     script finds its own directory, so a copy needs only `fleet.sh`'s path and `commit.sh`'s session URL changed):
     `tests.py` (`tests.common(path, extra_pairs, rows=False)` applies the edits every step's test from 09 needs:
@@ -319,7 +323,8 @@ Where things are, all on `main`:
     `…/D3928647-AD4F-4622-B092-9596CB9A8524.png` (and scrolled to Paint order
     `…/EECEE95E-65C8-472B-93B8-16310EC8DDE5.png`), step 24 `…/3A1AB860-F564-4A42-A0CF-D8C5C74BA056.png`, step 25
     `…/80FF6EF6-721C-4C72-A378-AE9EC1C7E87C.png`, step 26 `…/CEC396EB-2EEC-47F2-9E53-FD55593D466E.png`, step 27
-    `…/032EAD26-48B7-467A-B468-274DE723700D.png`.
+    `…/032EAD26-48B7-467A-B468-274DE723700D.png`, step 28 `…/ECBDF041-8079-496D-950C-1D767B03F904.png` (and with
+    its View menu open `…/8F710EBE-3997-4F6B-A7A6-AD5DA9E6F01E.png`).
     The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
