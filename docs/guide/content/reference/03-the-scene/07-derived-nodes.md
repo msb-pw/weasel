@@ -32,7 +32,7 @@ over a derivation, are [§3.15](15-overrides.md). The snapshot codec is
 [§3.19](19-saving-and-loading.md). The geometry of each path effect and the tools that make one
 are [§6.9](../06-editing/09-path-effects-and-warps.md); the boolean shape tools are
 [§6.7](../06-editing/07-booleans.md). Diagram edges and their labels, the kit's
-connectors, are [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk).
+connectors, are [§10.3](../10-other-spaces/03-diagrams.md).
 
 ## Declaring a derivation
 

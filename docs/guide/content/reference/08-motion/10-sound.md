@@ -24,7 +24,7 @@ code that wants both to agree books sound from the clock's events. Timeline even
 [§8.4](04-timelines-and-clips.md); the frame loop, which sound never rides, is
 [§4.4](../04-drawing/04-the-paint-loop.md); geometry in 2D and 3D is
 [§2.1](../02-foundations/01-geometry.md). `diagram/effect-audio` draws effect charts over this engine
-([§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk)).
+([§10.3](../10-other-spaces/03-diagrams.md)).
 
 Every time on this page is in milliseconds, and every engine time is `engine.now()`, which is
 `context.currentTime * 1000`, except where a field says context seconds.

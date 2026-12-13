@@ -2057,10 +2057,14 @@ Written up: [Scales and charts](reference/10-other-spaces/02-scales-and-charts.m
 
 ### 10.3 Diagrams (`diagram`, `diagram-elk`)
 
-- **Participants.** Any node carrying the `DiagramNode` trait; `sceneParticipants`.
+Written up: [Diagrams](reference/10-other-spaces/03-diagrams.md).
+
+- **Participants.** Any node carrying the `DiagramNode` trait; `sceneParticipants`; `withDiagramRegistry`, which
+  saved diagrams need, and `DIAGRAM_PASS_ORDER`.
 - **Ports.** Compass defaults, sites, labels, types; `portsOf`.
 - **Edges are derived nodes.** Geometry from the two ends; rerouting as either moves.
-- **Bodies.** `buildBody`: outlines and rows as ordinary nodes.
+- **Bodies.** `buildBody`: outlines and rows as ordinary nodes; `registerOutline`, `registerDiagramShape`,
+  `footprintNode`, `diagramResizable`.
 - **Connecting.** The ports contribution, the connector tool, connecting to a body, `canConnect`, and
   refusing a drop with a reason.
 - **Editing edges.** Reconnecting an end, waypoints and route handles, routing around shapes, line jumps.
@@ -2068,8 +2072,10 @@ Written up: [Scales and charts](reference/10-other-spaces/02-scales-and-charts.m
 - **Structure.** Clusters, containers and pools, reordering members, connectors between pages.
 - **Stencils and palettes.** Dropping items from a palette.
 - **Diagram types and themes.**
-- **`DiagramView`.** A data-driven diagram component.
-- **Layout.** Built-in layout plans (`diagram/layout`) and ELK (`diagram-elk`).
+- **`DiagramView`.** A data-driven diagram component; `diagramScene` and `DiagramData` build one without React.
+- **Tools.** `DIAGRAM_TOOLS`, `useDiagramTools`.
+- **Layout.** Built-in layout plans (`diagram/layout`, `LayoutPlanner`, `buildGraph`), live layout
+  (`useLiveLayout`), and ELK (`diagram-elk`); `LayoutFrame` and `createSolidFrame` place a layout in 3D.
 - **Sequence diagrams.**
 - **Effect charts** (`diagram/effect`, `diagram/effect-audio`).
 - **Overlays and hover.**

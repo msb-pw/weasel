@@ -301,7 +301,7 @@ Other packages ship presets the same way. Each is a `FeaturePreset` or a functio
 | text-tools | `@weasel-js/text-tools/presets` | `text`, `textTools`, `whiteboard` ([§6.10](../06-editing/10-text-on-a-canvas.md)) |
 | text-tools | `@weasel-js/text-tools` | `createTextPreset`, `createTextToolsPreset` |
 | guides | `@weasel-js/guides` | `createGridPreset`, `createSpacingHintsPreset` ([§6.11](../06-editing/11-placement-aids.md)) |
-| diagram | `@weasel-js/diagram` | `createReorderPreset`, `createClusterReorderPreset` ([§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk)) |
+| diagram | `@weasel-js/diagram` | `createReorderPreset`, `createClusterReorderPreset` ([§10.3](../10-other-spaces/03-diagrams.md)) |
 
 ## Presets as data
 

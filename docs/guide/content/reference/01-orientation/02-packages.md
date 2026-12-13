@@ -138,7 +138,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `tiles` | `base` |  |  | [§4.12](../04-drawing/12-large-scenes.md) |
 | `ui-input` | `base` | a browser |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |
 | `devtools` | `plugin` | React, a browser | `core` | [§14.1](../../ontology.md#141-devtools-devtools) |
-| `diagram` | `plugin` | React, a browser | `animator`, `audio` (optional), `core`, `font`, `geom`, `react`, `simulation`, `text-tools` | [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk) |
+| `diagram` | `plugin` | React, a browser | `animator`, `audio` (optional), `core`, `font`, `geom`, `react`, `simulation`, `text-tools` | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `dither` | `plugin` | a browser, WebGL2 |  | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
 | `editing` | `plugin` | React, a browser | `core`, `geom` | [§6.1–§6.7](../../ontology.md#61-selecting-editing) |
 | `export` | `plugin` | React, a browser | `core` | [§9.2](../09-data-in-and-out/02-export.md) |
@@ -158,7 +158,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `bidi` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `brush` | `other` | React, a browser |  | [§6.15](../06-editing/15-brushes-and-tool-options.md) |
 | `d3` | `other` | React, a browser | `animator`, `core` | [§8.9](../08-motion/09-data-joins.md) |
-| `diagram-elk` | `other` |  | `core`, `diagram`, `geom` | [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk) |
+| `diagram-elk` | `other` |  | `core`, `diagram`, `geom` | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `diagram-formats` | `other` | React, a browser | `core`, `diagram`, `export`, `plot`, `svg` | [§9.8](../09-data-in-and-out/08-diagram-files.md) |
 | `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`, `text-tools`, `ui` | [§13.1](../../ontology.md#131-the-editor-frame-editor) |
 | `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../../ontology.md#133-the-component-workshop-forge) |

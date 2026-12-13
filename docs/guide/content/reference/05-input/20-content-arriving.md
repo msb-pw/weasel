@@ -306,7 +306,7 @@ The kit's carry sources:
 | Source | Payload `type` | Received by |
 |---|---|---|
 | `ToolPalette`'s `carryTool(tool)` and `carryGhost(tool)` ([§11.1](../../ontology.md#111-the-ui-kit-ui)) | Whatever `carryTool` returns; `null` leaves a button plain. | The app's own `carry` binding. The slop is the `gestures.dragPx` setting: a shorter press picks the tool, a longer one carries and picks nothing. |
-| `dragItemProps(item, cb?)` and `startItemDrag(down, item, cb?)` in `@weasel-js/diagram` ([§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk)) | `DIAGRAM_ITEM_CARRY` | `createItemDropAction`, an ongoing action that outlines the target and reports the drop to the host; nothing is written to the scene. |
+| `dragItemProps(item, cb?)` and `startItemDrag(down, item, cb?)` in `@weasel-js/diagram` ([§10.3](../10-other-spaces/03-diagrams.md)) | `DIAGRAM_ITEM_CARRY` | `createItemDropAction`, an ongoing action that outlines the target and reports the drop to the host; nothing is written to the scene. |
 | labkit's palette drag ([§13.2](../../ontology.md#132-labs-labkit)) | its own palette type | An ongoing action of its own. |
 
 ## The file picker

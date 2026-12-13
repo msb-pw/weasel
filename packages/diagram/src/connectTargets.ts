@@ -1,7 +1,7 @@
 /**
  * What a connect may run from and land on: a port, or a participant's body.
  *
- * A body end is Visio's dynamic glue. It names the shape and not a port, and
+ * A body end names the shape and not a port, and
  * the edge resolves to whichever port faces the other end each time it is
  * routed (`resolveEnd`), so it follows the shape around as things move.
  */

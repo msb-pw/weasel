@@ -17,7 +17,7 @@ as one PDF.
 There is no subpath. The package's own code uses no React, but it imports `@weasel-js/core`'s root, and core needs
 React, so an app installing it has React ([§1.2](../01-orientation/02-packages.md)).
 
-Neighbors: the diagram model, its layouts, themes, and painters are [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk);
+Neighbors: the diagram model, its layouts, themes, and painters are [§10.3](../10-other-spaces/03-diagrams.md);
 charts and `PlotData` are [§10.2](../10-other-spaces/02-scales-and-charts.md); a scene's pages and page run are
 [§3.10](../03-the-scene/10-pages.md); weasel's own scene format is [§3.19](../03-the-scene/19-saving-and-loading.md).
 The region exports this package wraps are [§9.2](02-export.md), [§9.3](03-svg.md), [§9.4](04-pdf.md), and

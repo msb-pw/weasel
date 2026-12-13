@@ -156,7 +156,7 @@ then clears the simulation's overrides (`apps/site/demos/forceGraph/overrides.ts
 
 A host that wants the whole relaxation at once, for a layout pass or a pre-warm, skips the loop: it runs
 `createSimulation(…).tick(n)` and reads the nodes. Diagram's `force` layout does this
-([§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk)).
+([§10.3](../10-other-spaces/03-diagrams.md)).
 
 ## `useSimulation` { .react }
 
