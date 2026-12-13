@@ -63,4 +63,5 @@ export const STEPS: readonly Step[] = [
     chapter: 29, title: 'Modes and capabilities', side: true,
     load: () => import('./29-modes/Modes').then((m) => m.Modes),
   },
+  { chapter: 30, title: 'The UI kit', load: () => import('./30-kit/Boxes').then((m) => m.Boxes) },
 ];
