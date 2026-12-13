@@ -198,6 +198,26 @@ its own, apart from the scene snapshot's version and the history's form.
   history naming an op the scene cannot rebuild throws under the strict default.
 - `encodeSceneDocument` and `pairHistory` are not to be called mid-`batch`.
 
+## Replaying another scene's edits
+
+```ts
+scene.replay(ops: readonly SerializedOp[]): void;
+```
+
+`replay` applies ops another scene recorded, given as their `name` and `args`: the `applied` ops of each
+entry that scene's `history.observe` reports, an undo's `revert:` inverses included. It is what a sync layer
+between two scenes calls.
+
+- **Nothing is recorded.** The history is left as it was, apart from a `seal` so no later edit coalesces
+  across the change, and `history.observe` reports nothing. Every step `observe` reports is therefore an edit
+  made on this scene, and a sync layer can forward all of them without echoing back what it received.
+- **Ops rebuild as `restoreHistory` rebuilds a snapshot's,** so a kind taught with `registerOp` has to be
+  registered on the receiving scene too.
+- **All or nothing.** When an op throws, as one addressing a node this scene does not hold does, the ops
+  before it are taken back and the throw propagates: the two scenes have diverged.
+- It throws on an unknown name before applying anything, and inside any other edit.
+- Subscribers are notified once, as for any edit.
+
 ## Read from
 
 `packages/core/src/core/scene/historyFacade.ts`, `historyForm.ts`, `historyIds.ts`, `sceneJournals.ts`,
@@ -206,7 +226,6 @@ directory; `packages/core/src/core/ops/registry.ts` and `createHistory.ts`;
 `packages/core/src/core/persistence/sceneDocument.ts`; and `packages/core/src/barrel/scene.ts` and
 `persistence.ts` for the exports (2026-12-12).
 
-Not yet covered here, and still to be read from the source: `scene.replay(ops)`, which applies another
-scene's recorded ops without recording them, and `history.observe`, which reports them; how a step over an
-entry whose nodes have changed underneath it is handled (`staleReplay.ts`); and the snapshot codec
+Not yet covered here, and still to be read from the source: how a step over an entry whose nodes have
+changed underneath it is handled (`staleReplay.ts`); and the snapshot codec
 (`encodeSnapshot`, `stringifySnapshot`, and the rest), which belongs to §3.19.
