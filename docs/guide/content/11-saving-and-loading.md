@@ -1,23 +1,30 @@
 # 11. Saving and loading
 
 Every chapter so far has started Boxes from the same three boxes. This one lets it keep what the user made. Boxes
-gains a fourth row: "Save" writes the document to a file, "Open" reads one back, and a "Grid" menu sets the
-grid's spacing. A reopened file comes back with its undo history, so the edits made before saving can still be
-undone, and with the grid spacing it was saved with:
+gains a File menu: "Save" writes the document to a file and "Open" reads one back, each a toolbar button as
+well, and a "Grid" select on the toolbar sets the grid's spacing. A reopened file comes back with its undo
+history, so the edits made before saving can still be undone, and with the grid spacing it was saved with:
 
 ```weasel-embed
 chapter: 11
 width: 832
-height: 600
+height: 560
 ```
 
-The new row, in `Boxes.tsx`:
+The two new commands, in `commands.ts`:
+
+```ts
+--8<-- "boxes/src/steps/11-save/commands.ts:41:48"
+```
+
+The File menu lists them, and the toolbar draws them as glyphs in a group of their own. The select and the
+status follow the toolbar's other controls, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:193:208"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:190:201"
 ```
 
-The menu is the kit's `Select`, named by the `Field` around it, and `width="fit"` keeps it as wide as its widest
+The select is the kit's `Select`, named by the `Field` around it, and `width="fit"` keeps it as wide as its widest
 option. The status is a `Bar.Readout`, which never wraps.
 
 Saving and opening live in a module of their own, `file.ts`:
@@ -82,20 +89,20 @@ scene's subscribers. Setting `undefined` removes the key, and a value equal to t
 Keys carry their owner's prefix, as dep names and action ids do, so Boxes' is `boxes:grid`:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:52:56"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:50:54"
 ```
 
 A scene starts with the values `useScene`'s `doc` option gives it, outside history:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:97:97"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:93:93"
 ```
 
-The grid layer reads the value on each render and is rebuilt when it changes. The menu writes it inside a
+The grid layer reads the value on each render and is rebuilt when it changes. The select writes it inside a
 batch, so the history list names the entry "Grid":
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:121:124"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:117:120"
 ```
 
 Values are JSON, written into the snapshot as they are, so a function or a class instance does not survive a
@@ -180,7 +187,7 @@ adds an app's. A rebuilt op of this kind has no call site to hand it an adapter,
 `setHistoryAdapter(fn)`, which Boxes sets once:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:115:120"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:111:116"
 ```
 
 A restore is strict by default. An op nothing can rebuild throws a `HistoryRestoreError` and leaves the history
@@ -233,11 +240,11 @@ full shape of every field above.
 
 ## The example
 
-This step is Chapter 10's app with a file row. `saveToFile` encodes the scene and its history as an envelope and
+This step is Chapter 10's app with a File menu. `saveToFile` encodes the scene and its history as an envelope and
 offers it as `boxes.json`. `openFromFile` asks for a file, decodes it, loads its scene into Boxes' scene in
-place, and restores its history, then answers a line for the status beside the buttons: "Opened boxes.json,
+place, and restores its history, then answers a line for the status at the end of the toolbar: "Opened boxes.json,
 history restored", or why it could not open. The grid's spacing is the document value `boxes:grid`, starting at
-20, which the "Grid" menu sets to 10, 20, or 50 as one undo step. Boxes also hands the scene an adapter for the
+20, which the "Grid" select sets to 10, 20, or 50 as one undo step. Boxes also hands the scene an adapter for the
 restored ops that need one.
 
 ## Testing the step
