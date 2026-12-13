@@ -95,8 +95,8 @@ Where things are, all on `main`:
   Arial), so labels change face at step 26 and a step's run no longer warns "no metrics for sans-serif"; the
   overview canvas gets a text editor too (a double-click there opens a small overlay); pasted plain text makes
   a loose text node since `presets.draw` includes `ingest`.
-  **The Boxes kit retrofit (kouhai t-1191; every step converted 2026-12-13; its own session, "Boxes kit retrofit"
-  and successors).** Mike: "do the retrofit in a third tab". Every step's own controls are rebuilt on the UI
+  **The Boxes kit retrofit (kouhai t-1191, settled 2026-12-13: done; its own session, "Boxes kit retrofit" and
+  successors).** Mike: "do the retrofit in a third tab". Every step's own controls are rebuilt on the UI
   kit, each step committed with its chapter once its test passed on the fleet. **The retrofit has caught up: a new
   step copies the newest converted one (28-menus for the Boxes line) and needs no conversion.** **Converted and
   committed: steps 03 to 28** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
@@ -110,8 +110,11 @@ Where things are, all on `main`:
   session built on kit components, was read against the mapping on 2026-12-13 and is clean: no raw control, no
   root `@weasel-js/ui` import, no inline style, and a sheet that reads only tokens. The chapter session was sent
   28's sha the moment it landed: its agent copies the converted 28-menus for Chapter 30's step (`30-kit`) and
-  converts nothing itself (agreed 2026-12-13). **What is left of t-1191: read `30-kit` once the chapter session
-  commits it** (it was asked to send a line when it does), **then settle t-1191.**
+  converts nothing itself (agreed 2026-12-13). `30-kit` landed that way (1a9776e9d9) and was read against the
+  mapping as committed: clean. Its stencil palette is built by hand on the kit's headless list functions, which
+  is Chapter 30's subject and said there; a key that palette does not handle (Down, on a strip that runs across)
+  reaches the canvas, which refuses it and raises a toast, and the step's test dismisses that toast. **Nothing
+  is left of the retrofit.**
   `CHAPTER-BRIEF.md` tells agents to use kit components and tokens (5fdfe660ce). The mapping, decided where each
   control first appears:
   - Imports are `@weasel-js/ui/components/<Name>`, as `packages/ui/README.md` and apps/draw do. Steps 21 on import
