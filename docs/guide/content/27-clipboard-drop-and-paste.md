@@ -233,8 +233,8 @@ box since Chapter 17, so a stencil's box is the same box whichever way it came. 
 insert's `style`, and `BoxInsert.tsx` now reads them ahead of the preferences' colors. A box drawn with the tool
 carries none, so it is painted as before. The palette is a `Bar` of the kit's `Button`s, each with its stencil's
 picture in its icon slot, and it uses nothing of the canvas but `ingest`, so it could sit anywhere on the page.
-`Boxes.tsx` calls `useBoxesClipboard`, adds the Cut, Copy, and Paste buttons, mounts the palette, and passes both
-canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node types, `SelectionList.tsx` gives a picture a
+`Boxes.tsx` calls `useBoxesClipboard`, adds Cut, Copy, and Paste to the toolbar, mounts the palette, and passes
+both canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node types, `SelectionList.tsx` gives a picture a
 "Picture" row, and `Boxes.css` styles the palette and the drop outline. `file.ts` did not change: a picture's
 `data:` URI, a pasted node, and a stencil's box are plain data.
 
