@@ -24,16 +24,19 @@ import { icons as boxesIcons } from '../../icons.table';
 import { ARRANGE } from './arrange';
 import { BoxesMenuBar } from './BoxesMenuBar';
 import { omissionNote, useBoxesClipboard } from './clipboard';
-import { Commands } from './Commands';
-import { FIRST_GRID, GRID_KEY, PAGE_SIZE, createBoxesScene } from './document';
+import { CommandDialogs } from './CommandDialogs';
+import { useCommands } from './commands';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, createBoxesScene } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { FloatingHistory } from './HistoryPanel';
+import { icon } from '../../icons.gen';
 import { CONTEXT_MENUS } from './menus';
 import { PageCaption } from './PageCaption';
 import { usePlacedPages, viewForPage } from './pages';
 import { paintAction } from './paint';
 import { Panels } from './Panels';
+import { Preferences } from './Preferences';
 import { useBoxesPrefs } from './prefs';
 import { boxesPreset } from './preset';
 import { useRulers } from './rulers';
@@ -159,6 +162,7 @@ function BoxesEditor() {
   const addBoxAction = useMemo(() => defineAction({
     id: 'boxes.addBox',
     label: 'Add box',
+    icon: icon('ui:add'),
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'boxes.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
@@ -177,6 +181,9 @@ function BoxesEditor() {
   const yoke = useYoke();
   // The view the canvas opens in: the first page, whole.
   const [opening] = useState(() => viewForPage(adjacentPage(pages, null, 1), CANVAS, HOME_VIEW));
+  // The rest of Boxes' commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
+  // and moving the group, each an action. Open reports what it did to the status line.
+  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   useEffect(() => {
@@ -187,12 +194,8 @@ function BoxesEditor() {
   // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the
   // rows they replace were drawn again on every render.
   const bars: DockBar[] = [
-    toolbar('view', (orientation) => (
-      <ViewBar orientation={orientation} scene={scene} canvas={canvas} size={CANVAS} pages={pages} />
-    )),
-    toolbar('edit', (orientation) => (
-      <EditBar orientation={orientation} scene={scene} color={paintColor} onColor={setPaintColor} />
-    )),
+    toolbar('view', (orientation) => <ViewBar orientation={orientation} />),
+    toolbar('edit', (orientation) => <EditBar orientation={orientation} color={paintColor} onColor={setPaintColor} />),
     toolbar('history', (orientation) => <HistoryBar orientation={orientation} scene={scene} />),
     toolbar('file', (orientation) => (
       <FileBar orientation={orientation} prefs={prefs} spacing={spacing} onSpacing={setSpacing} status={fileStatus} />
@@ -200,13 +203,15 @@ function BoxesEditor() {
   ];
   return (
     <>
-      {/* Save, Open, the command palette, and the shortcut sheet, each registered as an action a row can name. */}
-      <Commands scene={scene} onStatus={setFileStatus} />
+      {/* The command palette and the shortcut sheet, each opened by an action a row can name. */}
+      <CommandDialogs />
       {/* File, Edit, Arrange, View, and Help, drawn from one schema. It stays above the dock, which moves a bar by
           the lead a `Bar` draws: a menu bar draws none, and is looked for along the top. */}
       <BoxesMenuBar prefs={prefs} />
       {/* Draws whichever menu the host has open, wherever on the page it was asked for. */}
       <ContextMenuHost />
+      {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
+      <Preferences prefs={prefs} />
       {/* The kit's toasts, mounted once. A key that reaches only actions that refuse raises one saying why. */}
       <ToastRegion />
       {/* The toolbars, in docks along the top and the foot of the workspace, which is everything inside. */}

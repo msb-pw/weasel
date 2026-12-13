@@ -13,7 +13,7 @@ width: 832
 height: 720
 ```
 
-On the File toolbar, the switch after Preferences holds the system's mode, Light, and Dark. Choose Light: the
+On the File toolbar, the switch after the grid's spacing holds the system's mode, Light, and Dark. Choose Light: the
 chrome and the workspace around the page change, and the page and its boxes do not. Select Start, and the handle
 at its right is the accent of the mode. Drag from the handle toward Work and watch the cursor. Open View and choose
 Roomy. The box tool in the palette is a rounded box with the line of a label in it.
@@ -62,7 +62,7 @@ follows. A theme reaches the page through `applyTheme(el, theme, selection)`, or
 which calls it on an element of its own:
 
 ```tsx
---8<-- "boxes/src/steps/31-themes/Boxes.tsx:84:103"
+--8<-- "boxes/src/steps/31-themes/Boxes.tsx:87:106"
 ```
 
 The provider's element is a real `<div>` that takes a `className`, so it is Boxes' layout element and no wrapper
@@ -126,7 +126,7 @@ only where a stance differs. **Emphasis** is `high` or `low`. A hint is not a st
 to draw from it. Boxes grades the one button whose press cannot be undone:
 
 ```tsx
---8<-- "boxes/src/steps/31-themes/PrefsButton.tsx:13:15"
+--8<-- "boxes/src/steps/31-themes/Preferences.tsx:20:22"
 ```
 
 A ghost button with a grade stays quiet until the pointer is on it, then shows the grade's color. [The appearance
@@ -192,7 +192,8 @@ them all again. The tool then names its glyph bare:
 A bare name means the caller's own namespace and nothing else, and any other package's glyph is still written
 qualified. An icon that says what a press does to something, as "add a page" does, is a pair: `{ name, mark }`, an
 `IconSpec` whose mark is one of the kit's `ui:mark*` glyphs, set in the subject's corner when it is drawn. The
-subject is drawn whole, with no plus in it. Boxes' buttons that add things show text, so this step composes none.
+subject is drawn whole, with no plus in it. Boxes' buttons that add things show the kit's own glyphs, so this step
+composes none.
 [Specs with marks](reference/11-app-chrome/04-icons.md#specs-with-marks) has the geometry.
 
 Boxes registers whole tables, so its bundle carries every glyph in them. The `weaselIcons` build plugin is for an
@@ -243,7 +244,7 @@ Boxes has no brush. [Cursors](reference/05-input/17-cursors.md) has the rest.
 | `HandleTheme.tsx` | New. Hands each canvas the handle's colors from the theme. `handle.ts` keeps them, and `connect.ts` mounts the component. |
 | `cursors.ts` | New. The link mark, set in the crosshair and baked. `connect.ts` shows it while the drag runs. |
 | `tools.ts` | The box tool's cursor, and its glyph by a bare name. |
-| `PrefsButton.tsx` | "Reset preferences" is graded. |
+| `Preferences.tsx` | "Reset preferences" is graded. |
 | `Boxes.css` | The app's element paints the theme's surface, the dock's gap is set, and the drop outline reads `--wzl-boxes-chrome`. |
 | `icons/` | `tools.mjs` draws the glyph, and the generated `icons.gen.ts` and `icons.table.ts` carry it. |
 

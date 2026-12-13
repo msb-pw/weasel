@@ -3,13 +3,16 @@ import * as groups from '@weasel-js/editing/groups';
 import { pref, type PrefAlias } from '@weasel-js/prefs';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 import { ARRANGE_ROWS } from './arrange';
-import { COMMANDS } from './Commands';
+import { PALETTE_ID } from './CommandDialogs';
+import { PREFS_ID } from './Preferences';
 
-/** Runs of rows that more than one menu shows. A row names a registered action, by its id or by its action group,
- *  and a group with no `as` draws its rows in line, set off by separators. */
-const HISTORY = pref.group('', { all: pref.actions(groups.history) });
-const CLIPBOARD = pref.group('', { all: pref.actions(groups.clipboard) });
-const COPIES = pref.group('', { duplicate: pref.action('duplicate'), delete: pref.action('delete') });
+/** A run of rows in a menu, set off from its neighbors by separators. */
+const rows = (children: Parameters<typeof pref.group>[1]) => pref.group('', children);
+
+/** Runs of rows that more than one menu shows. A row names a registered action, by its id or by its action group. */
+const HISTORY = rows({ all: pref.actions(groups.history) });
+const CLIPBOARD = rows({ all: pref.actions(groups.clipboard) });
+const COPIES = rows({ duplicate: pref.action('duplicate'), delete: pref.action('delete') });
 
 /** What a menu on a selection offers, whatever is selected. `ARRANGE_ROWS` is drawn `as: 'menu'`: here, a submenu. */
 const SELECTION = { clipboard: CLIPBOARD, copies: COPIES, arrange: ARRANGE_ROWS };
@@ -30,7 +33,7 @@ export const CONTEXT_MENUS: MenuDef[] = [
     id: 'boxes.canvas',
     when: { bodyTarget: 'empty' },
     menu: pref.group('', {
-      add: pref.group('', {
+      add: rows({
         paste: pref.action('clipboard.paste'), selectAll: pref.action('selectAll'), addBox: pref.action('boxes.addBox'),
       }),
       history: HISTORY,
@@ -47,24 +50,33 @@ const alias = (of: string, name = ''): PrefAlias => ({ kind: 'alias', name, desc
  *  edits. An alias of a choice draws one row for each of its options, the chosen one checked. */
 export const MENU_BAR = pref.group('Menu bar', {
   file: pref.group('File', {
-    save: pref.action(COMMANDS.save), open: pref.action(COMMANDS.open),
+    file: rows({ save: pref.action('boxes.save'), open: pref.action('boxes.open') }),
+    prefs: rows({ preferences: pref.action(PREFS_ID) }),
   }, { as: 'menu', access: 'f' }),
   edit: pref.group('Edit', {
     history: HISTORY,
     clipboard: CLIPBOARD,
     copies: COPIES,
-    add: pref.group('', { selectAll: pref.action('selectAll'), addBox: pref.action('boxes.addBox') }),
+    add: rows({
+      selectAll: pref.action('selectAll'), addBox: pref.action('boxes.addBox'), addPage: pref.action('boxes.addPage'),
+    }),
+    boxes: rows({ recolor: pref.action('boxes.recolor'), paint: pref.action('boxes.paint') }),
   }, { as: 'menu', access: 'e' }),
-  arrange: ARRANGE_ROWS,
+  // The context menus' Arrange rows, then Boxes' two commands on the group it opens with.
+  arrange: pref.group('Arrange', {
+    ...ARRANGE_ROWS.children,
+    group: rows({ move: pref.action('boxes.moveGroup'), turn: pref.action('boxes.turnGroup') }),
+  }, { as: 'menu', access: 'a' }),
   view: pref.group('View', {
-    // A bare id of an action with variants lists them all: Zoom In, Zoom Out, Reset Zoom, and Fit Content.
-    zoom: pref.group('', { zoom: pref.action('viewport.zoom') }),
-    snap: pref.group('', { on: alias('snap.on'), toBoxes: alias('snap.toBoxes', 'Snap to other boxes') }),
-    show: pref.group('', { rulers: alias('rulers.visible'), accentEvery: alias('grid.accentEvery') }),
-    mode: pref.group('', { mode: alias('appearance.mode') }),
-    density: pref.group('', { density: alias('appearance.density') }),
+    zoom: rows({ zoomIn: pref.action('boxes.zoomIn'), zoomOut: pref.action('boxes.zoomOut') }),
+    whole: rows({ fitPage: pref.action('boxes.fitPage'), actualSize: pref.action('boxes.actualSize') }),
+    pages: rows({ nextPage: pref.action('boxes.nextPage') }),
+    snap: rows({ on: alias('snap.on'), toBoxes: alias('snap.toBoxes', 'Snap to other boxes') }),
+    show: rows({ rulers: alias('rulers.visible'), accentEvery: alias('grid.accentEvery') }),
+    mode: rows({ mode: alias('appearance.mode') }),
+    density: rows({ density: alias('appearance.density') }),
   }, { as: 'menu', access: 'v' }),
   help: pref.group('Help', {
-    commands: pref.action(COMMANDS.palette), shortcuts: pref.action(SHORTCUT_SHEET_ID),
+    commands: pref.action(PALETTE_ID), shortcuts: pref.action(SHORTCUT_SHEET_ID),
   }, { as: 'menu', access: 'h' }),
 });
