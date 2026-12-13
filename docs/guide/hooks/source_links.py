@@ -9,10 +9,17 @@ assets/source-links.js adds a switch to the header that opens them in an editor 
 A name several files export resolves to the one in the page's own packages (its `packages:` front matter, a list
 of directories under packages/), then in a package the page names (`@weasel-js/...`), earliest first; a name that
 is still ambiguous stays plain, as does code inside a link or a fence. An all-lowercase name is as likely a field
-or a word (`id`, `start`), so it links only into the page's own packages.
+or a word (`id`, `start`), so it links only into the page's own packages; and on a page that has its own
+packages, a name led by a lowercase letter links only into those and the packages the page names.
 
-The index is two `git grep` passes for top-level `export` declarations, run again on every build so a page
-rebuilt under `dev:guide` has current lines.
+A link to a `.tsx` file, or to a file that imports a value from React (a type-only import does not count), carries
+a "React" badge, so a hook or a component stands out beside the
+plain functions around it. A page that is React throughout sets `react: true` in its front matter instead: its
+title carries the badge and its names do not repeat it. (A heading takes the badge by hand: `## Hooks { .react }`.)
+
+The index is three `git grep` passes (top-level `export` declarations in the tree and at the pushed commit, and
+the files importing React), run again when a build finds HEAD or the tree's diff under packages/ changed, so a
+page rebuilt under `dev:guide` has current lines.
 """
 import html
 import json
@@ -38,6 +45,7 @@ DECLARATION = re.compile(
     r"^export (?:declare |default |async |abstract )*"
     r"(?:function\*?|const|let|class|interface|type|enum|namespace)\s+([A-Za-z_$][\w$]*)"
 )
+REACT_IMPORT = r"""from ['"]react(-dom)?(/[^'"]*)?['"]"""
 # The leading name of a span, bare or as a JSX tag, and what may follow it: a call, type arguments, a member, an
 # index, or the rest of the tag.
 NAME = re.compile(r"^(?:([A-Za-z_$][\w$]*)(?=$|[(<.\[])|<([A-Z][\w$]*)(?=[ />]))")
@@ -48,7 +56,6 @@ PATH = re.compile(r"^(?:packages|apps|scripts|docs)/[\w./@-]+$")
 TAG = re.compile(r"(<[^>]+>)")
 
 _serving = False
-_pushed: dict[str, dict] = {}
 _index: dict = {}
 
 
@@ -85,11 +92,20 @@ def on_startup(command, **_):
 
 
 def on_pre_build(config, **_):
+    state = _git("rev-parse", "HEAD") + _git("diff", "HEAD", "--numstat", "--", *SOURCES)
+    if _index.get("state") == state:
+        return
     pushed = (_git("merge-base", "HEAD", "origin/main") or _git("rev-parse", "HEAD")).strip()
-    if pushed not in _pushed:
-        _pushed.clear()
-        _pushed[pushed] = _declarations(pushed)
-    _index.update(sha=pushed, tree=_declarations(None), pushed=_pushed[pushed], packages=_packages())
+    _index.update(
+        state=state,
+        sha=pushed,
+        tree=_declarations(None),
+        pushed=_declarations(pushed),
+        react=set(_git(
+            "grep", "-l", "-E", "-e", REACT_IMPORT, "--and", "--not", "-e", "^import type ", "--", *SOURCES
+        ).split("\n")),
+        packages=_packages(),
+    )
 
 
 def _entry(file: str) -> str:
@@ -123,7 +139,10 @@ def _target(text: str, own: list[str], named: list[str]) -> tuple[str, int | Non
     if name.islower():
         named = []
     elif len(files) == 1:
-        return next(iter(files.items()))
+        # A lowercase-led name may be a member (`journal.isActive()`) that some other package happens to export.
+        file = next(iter(files))
+        near = name[0].isupper() or not own or any(file.startswith(d + "/") for d in [*own, *named])
+        return (file, files[file]) if near else None
     for directory in [*own, *named]:
         here = [(f, n) for f, n in files.items() if f.startswith(directory + "/")]
         if len(here) == 1:
@@ -133,13 +152,15 @@ def _target(text: str, own: list[str], named: list[str]) -> tuple[str, int | Non
     return None
 
 
-def _link(text: str, target: tuple[str, int | None]) -> str:
+def _link(text: str, target: tuple[str, int | None], badge: bool) -> str:
     file, line = target
+    needs_react = file.endswith(".tsx") or file in _index["react"]
+    react = " guide-src--react" if badge and line and needs_react else ""
     pushed = _index["pushed"].get(_name(text) or "", {}).get(file) if line else None
     kind = "tree" if os.path.isdir(os.path.join(ROOT, file)) else "blob"
     href = f"{REPO}/{kind}/{_index['sha']}/{file}" + (f"#L{pushed}" if pushed else "")
     local = f' data-file="{html.escape(file)}" data-line="{line or 1}"' if _serving and kind == "blob" else ""
-    return f'<a class="guide-src" href="{html.escape(href)}"{local}><code>{text}</code></a>'
+    return f'<a class="guide-src{react}" href="{html.escape(href)}"{local}><code>{text}</code></a>'
 
 
 def on_page_content(content, page, **_):
@@ -148,6 +169,8 @@ def on_page_content(content, page, **_):
     named = list(dict.fromkeys(
         names[f"@weasel-js/{m}"] for m in PACKAGE.findall(page.markdown or "") if f"@weasel-js/{m}" in names
     ))
+    if page.meta.get("react"):
+        content = content.replace("<h1 ", '<h1 class="react" ', 1)
     parts = TAG.split(content)
     out = []
     shut = 0  # depth inside <a> or <pre>, where code is left alone
@@ -161,7 +184,7 @@ def on_page_content(content, page, **_):
         elif part == "<code>" and not shut and i + 2 < len(parts) and parts[i + 2] == "</code>":
             target = _target(html.unescape(parts[i + 1]), own, named)
             if target:
-                out.append(_link(parts[i + 1], target))
+                out.append(_link(parts[i + 1], target, badge=not page.meta.get("react")))
                 i += 3
                 continue
         out.append(part)

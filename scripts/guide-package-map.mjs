@@ -61,7 +61,8 @@ function anchors(ontology) {
   const out = new Map();
   for (const line of ontology.split('\n')) {
     const m = line.match(/^(?:## (\d+)\.|### (\d+\.\d+)) /);
-    if (m) out.set(m[1] ?? m[2], slugOf(line.replace(/^#+ /, '')));
+    // An attribute list after a heading (`{ .react }`) is not part of its anchor.
+    if (m) out.set(m[1] ?? m[2], slugOf(line.replace(/^#+ /, '').replace(/\s*\{[^}]*\}\s*$/, '')));
   }
   return out;
 }

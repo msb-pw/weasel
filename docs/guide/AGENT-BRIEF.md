@@ -41,6 +41,10 @@ with front matter naming the package directories it documents (`---`, `packages:
   reference/index.md lists one, otherwise to its ontology anchor, e.g.
   [§5.18](../../ontology.md#518-snapping). Anchor = the heading lowercased, punctuation removed, spaces to
   hyphens.
+- Say which parts need React: in the opening (the package, and which import paths), and on any section that
+  is React throughout (hooks, components, a `/react` entry) by ending its heading with ` { .react }`. Single
+  names need no mark: the build badges every name whose source file imports React. If the whole page is
+  React, add `react: true` to the front matter instead and mark no heading.
 - The last section is `## Read from`: the files the page was read from, ending with today's date in
   parentheses. If the package holds more than fits, close with "Not yet covered here, and still to be read
   from the source: …". Aim for 250–400 lines; cover every ontology entry at table depth before covering any

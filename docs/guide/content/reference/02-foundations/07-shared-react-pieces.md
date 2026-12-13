@@ -1,5 +1,6 @@
 ---
 packages: [react]
+react: true
 ---
 
 # 2.7 Shared React pieces

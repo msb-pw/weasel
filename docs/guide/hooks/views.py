@@ -24,7 +24,8 @@ import re
 
 from markdown.extensions.toc import slugify
 
-SECTION = re.compile(r"^### (\d+\.\d+) (.+)$", re.M)
+# A section's heading, less any attribute list (`{ .react }`) after it.
+SECTION = re.compile(r"^### (\d+\.\d+) (.+?)(?:[ \t]*\{[^}]*\})?[ \t]*$", re.M)
 REFERENCE_TITLE = re.compile(r"^# (\d+\.\d+) ", re.M)
 OUTLINE_ROW = re.compile(r"^\| \[\d+\. ([^\]]*)\]\(([\w.-]+\.md)\) \|.*\|([^|]*)\|[ \t]*$", re.M)
 WORD = re.compile(r"[a-z]{4,}")

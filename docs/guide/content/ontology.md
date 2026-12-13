@@ -242,7 +242,7 @@ Written up: [Storage](reference/02-foundations/06-storage.md).
   structured clones.
 - **The page's default.** `defaultStorage`: IndexedDB, or localStorage where it will not open.
 
-### 2.7 Shared React pieces (`react`)
+### 2.7 Shared React pieces (`react`) { .react }
 
 Written up: [Shared React pieces](reference/02-foundations/07-shared-react-pieces.md).
 
@@ -1418,7 +1418,7 @@ One kind of schema describes every setting in weasel.
 - **As CSS.** `prefsCss` and `virtual:weasel-prefs.css`.
 - **Tags.**
 
-### 12.3 Kit settings (`react`)
+### 12.3 Kit settings (`react`) { .react }
 
 - **Values every component reads.** Timings, radii, and target sizes (`KitSettings`, `useKitSetting`).
 - **Each package adds its own area.** `uiKitSettingsSchema`, `pathToolsKitSettingsSchema`,

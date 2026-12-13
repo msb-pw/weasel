@@ -37,6 +37,12 @@ A page covers one ontology section and takes that section's entries in order.
   `packages/`: `packages: [paint, stroke]`. The build links every backticked name a package exports, every
   `@weasel-js/...` package, and every repo path to its source (`hooks/source_links.py`); the front matter is
   what lets an all-lowercase name (`clamp`) or a name several packages export link to the right one.
+- **React.** Say which parts need React. The opening says whether the package needs it, and under which
+  import paths. The build puts a "React" badge after every linked name whose source file is
+  `.tsx` or imports a value from React, so a hook or a component is marked without the author doing anything. A section that is React throughout takes
+  the badge on its heading, `## Hooks { .react }`. A page that is React throughout sets `react: true` in its
+  front matter instead, which badges its title and leaves its names bare, and its ontology heading takes
+  `{ .react }` too.
 - **Opening.** What the subject is, which package and import path it comes from, and where the neighboring
   subjects are.
 - **Body.** Every name the ontology entry lists, with its signature or shape, its defaults, and the rules that

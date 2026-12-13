@@ -131,3 +131,26 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* The "React" badge: after a linked name whose source imports React (hooks/source_links.py), after a heading
+   marked `{ .react }`, and after the title of a page whose front matter says `react: true`. */
+.md-typeset a.guide-src--react::after,
+.md-typeset :is(h1, h2, h3, h4).react::after {
+  content: "React";
+  display: inline-block;
+  margin-inline-start: 0.35em;
+  padding: 0 0.35em;
+  border: 1px solid currentcolor;
+  border-radius: 0.3em;
+  color: var(--md-accent-fg-color);
+  font-family: var(--md-text-font-family);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  vertical-align: 0.15em;
+}
+
+.md-typeset td a.guide-src--react::after {
+  font-size: 0.55rem;
+}
