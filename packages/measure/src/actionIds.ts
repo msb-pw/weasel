@@ -2,7 +2,7 @@
 export const MEASURE_ACTION_IDS = {
   /** The measure tool's drag, which adds a measurement. */
   measure: 'measure',
-  /** The measure tool's click, which picks the measurement under it. */
+  /** The measure tool's click, which picks the measurement under it, or drops the pick on empty canvas. */
   pickAt: 'measure.pickAt',
   /** A click on a measurement under any tool, which picks it. */
   pick: 'measure.pick',

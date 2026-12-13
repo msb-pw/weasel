@@ -90,6 +90,7 @@ defines the words.
 | §6.9 | [Path effects and warps](06-editing/09-path-effects-and-warps.md) |
 | §6.10 | [Text on a canvas](06-editing/10-text-on-a-canvas.md) |
 | §6.11 | [Placement aids](06-editing/11-placement-aids.md) |
+| §6.12 | [Measuring](06-editing/12-measuring.md) |
 
 ## How a section is written
 

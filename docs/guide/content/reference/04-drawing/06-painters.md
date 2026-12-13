@@ -314,7 +314,7 @@ Its `ladder` is `TEXT_LADDER`, measured by `textFontSizeOf`: the largest font si
 ### Measurements
 
 `MEASURE_PAINTER` claims a node with a rect pose or none whose `data.measure` has a `start` and an `end`
-([§6.12](../../ontology.md#612-measuring-measure)). It paints the line and a tick across each end in the canvas's
+([§6.12](../06-editing/12-measuring.md)). It paints the line and a tick across each end in the canvas's
 measure stroke at 1 screen pixel, ticks `MEASURE_TICK_PX` (5) screen pixels each side of the line; with no
 `ctx.scale` it draws as at scale 1. It has no silhouette, ink, or bounds: a measurement is not content to pick.
 `measureDrawCommands(start, end, perPx)` builds the same commands.

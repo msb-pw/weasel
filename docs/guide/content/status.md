@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 78 | 137 | 57% |
+| Reference pages written | 79 | 137 | 58% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 24,106 lines; 66 of them still list names under
+The written pages run to 24,394 lines; 66 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -24,7 +24,7 @@ The written pages run to 24,106 lines; 66 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
-| [6. Editing](#6-editing) | 16 | 11 | 0 |
+| [6. Editing](#6-editing) | 16 | 12 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
@@ -147,7 +147,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.9 Path effects and warps](ontology.md#69-path-effects-and-warps-path-tools) | 6 | [written](reference/06-editing/09-path-effects-and-warps.md) | 350 | 8 | path-tools, core, geom, editing | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.10 Text on a canvas](ontology.md#610-text-on-a-canvas-text-tools-text-dom) | 6 | [written](reference/06-editing/10-text-on-a-canvas.md) | 364 | 6 | text-tools, text-dom, core, editing | [26](26-text.md) ○ |
 | [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | [written](reference/06-editing/11-placement-aids.md) | 428 | 4 | guides, ui-canvas, core | [19](19-snapping-guides-and-measuring.md) ○ |
-| [§6.12 Measuring](ontology.md#612-measuring-measure) | 4 | — |  |  | measure | [19](19-snapping-guides-and-measuring.md) ○ |
+| [§6.12 Measuring](ontology.md#612-measuring-measure) | 6 | [written](reference/06-editing/12-measuring.md) | 288 |  | measure, core, editing | [19](19-snapping-guides-and-measuring.md) ○ |
 | [§6.13 Symmetry](ontology.md#613-symmetry-symmetry) | 3 | — |  |  | symmetry | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.14 Rigging](ontology.md#614-rigging-rig) | 1 | — |  |  | rig | [43](43-clips-rigs-and-skins.md) ○ |
 | [§6.15 Brushes and tool options](ontology.md#615-brushes-and-tool-options-brush) | 3 | — |  |  | brush | [21](21-one-schema-every-surface.md) ○ |

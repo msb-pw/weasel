@@ -24,11 +24,12 @@ export interface UseMeasureToolOptions {
  * Measure tool. A drag adds a measurement from press to release in world
  * units — both ends through the `snap` dep, Shift holding the angle to
  * `angleStep` — as one undo step, and picks it. A click picks the
- * measurement under it, Escape drops the pick, and Delete removes the
- * current measurement. The measurements are scene nodes on an annotation
- * layer, so they stay when the tool changes; editing them under any tool,
- * and the commands that transform by them, come from
- * `createMeasurementsContribution`, which the canvas installs beside this tool.
+ * measurement under it. Escape (drop the pick) and Delete (remove the current
+ * measurement) are bound here but run actions `createMeasurementsContribution`
+ * registers, so without it they do nothing. The measurements are scene nodes
+ * on an annotation layer, so they stay when the tool changes; editing them
+ * under any tool, and the commands that transform by them, come from that
+ * contribution too, which the canvas installs beside this tool.
  */
 export function useMeasureTool(options: UseMeasureToolOptions): Tool {
   const { measurements: ms, keybinding } = options;

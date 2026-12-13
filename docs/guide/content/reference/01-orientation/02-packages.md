@@ -144,7 +144,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `export` | `plugin` | React, a browser | `core` | [§9.2](../../ontology.md#92-export-export) |
 | `guides` | `plugin` | React, a browser | `core`, `geom` | [§6.11](../06-editing/11-placement-aids.md) |
 | `hud` | `plugin` | React, a browser, WebGL2 | `core`, `font` | [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud) |
-| `measure` | `plugin` | React, a browser | `core`, `geom` | [§6.12](../../ontology.md#612-measuring-measure) |
+| `measure` | `plugin` | React, a browser | `core`, `geom` | [§6.12](../06-editing/12-measuring.md) |
 | `minimap` | `plugin` | React, a browser | `animator`, `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `parallax` | `plugin` | React, a browser | `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `path-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.8–§6.9](../../ontology.md#68-paths-path-tools) |

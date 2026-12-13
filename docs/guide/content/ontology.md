@@ -1550,10 +1550,18 @@ Written up: [Placement aids](reference/06-editing/11-placement-aids.md).
 
 ### 6.12 Measuring (`measure`)
 
-- **Measurements are nodes.** On an annotation layer, saved and undone with the document.
-- **The measure tool, and picking a measurement under any tool.**
-- **Move by and Rotate by.**
-- **The readout.**
+Written up: [Measuring](reference/06-editing/12-measuring.md).
+
+- **Measurements are nodes.** On an annotation layer, saved and undone with the document; `MeasureData`, each end's
+  unit-scope frames (a measurement reads in modeled units), `measureNode`, `measurePose`, `MEASURE_PAINTER`.
+- **Reading one.** `measureBetween`, `measurementOf`, `measureEndsOf`, `measureMagnification`.
+- **State and the canvas half.** `createMeasurements` (`picked`, `draft`, `measuring`), `measureIds`,
+  `currentMeasureId`, `createMeasurementsContribution`, `MEASURE_ACTION_IDS`, `MEASURE_LAYER_ID`.
+- **The measure tool, and picking a measurement under any tool.** `useMeasureTool` (`angleStep`), `MEASURE_TOOLS`,
+  `measureHitAt`, `measureEndSource` for snapping; delete, clear all, and unpick.
+- **Move by and Rotate by.** World offsets, through editing's `transformSelection`, so Transform Again repeats
+  them.
+- **The readout.** `<MeasureReadout>`.
 
 ### 6.13 Symmetry (`symmetry`)
 

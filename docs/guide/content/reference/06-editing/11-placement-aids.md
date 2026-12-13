@@ -26,7 +26,7 @@ and the `grid` slot are [§4.5](../04-drawing/05-render-layers-and-slots.md); th
 [§3.12](../03-the-scene/12-changing-a-scene.md); actions, [§5.3](../05-input/03-actions.md); contributions,
 [§5.13](../05-input/13-contributions.md); presets, [§5.14](../05-input/14-presets.md); chrome,
 [§5.15](../05-input/15-affordances-and-chrome.md). Align and distribute commands are
-[§6.3](03-arranging.md); measuring, [§6.12](../../ontology.md#612-measuring-measure); symmetry,
+[§6.3](03-arranging.md); measuring, [§6.12](12-measuring.md); symmetry,
 [§6.13](../../ontology.md#613-symmetry-symmetry).
 
 ## Grids
