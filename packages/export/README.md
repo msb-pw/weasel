@@ -70,8 +70,9 @@ What an export draws without reaches `onDiagnostic` once each, as an
 picture that failed to load, drawn as a placeholder), `font` (a face that
 failed, or glyphs a format could not carry), `paint-kind` (a kind nothing
 registered, or one whose load failed), `shader` (a program with no source the
-target draws), or `unsupported` (what the format cannot hold), and `subject`
-names the source, family, kind or program. An export is best-effort: it
+target draws), `marker` (a stroke's marker head nothing registered), or
+`unsupported` (what the format cannot hold), and `subject` names the source,
+family, kind, program or marker. An export is best-effort: it
 writes the file without them, so a caller that heard nothing has a complete
 file. With `strict: true` it writes nothing when it hears anything and rejects
 with `ExportIncompleteError`, whose `diagnostics` lists them. Nothing goes to

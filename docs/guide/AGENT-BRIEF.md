@@ -42,7 +42,9 @@ with front matter naming the package directories it documents (`---`, `packages:
   reference/index.md lists one, otherwise to its ontology anchor, e.g.
   [§5.18](../../ontology.md#518-snapping). Anchor = the heading lowercased, punctuation removed, spaces to
   hyphens.
-- Say which parts need React: in the opening (the package, and which import paths), and on any section that
+- Say which parts need React: in the opening (the package, and which import paths; a package whose own code uses
+  no React but imports `@weasel-js/core`'s root still needs it through core, so say both, as §1.2's map does),
+  and on any section that
   is React throughout (hooks, components, a `/react` entry) by ending its heading with ` { .react }`. Single
   names need no mark: the build badges every name whose source file imports React. If the whole page is
   React, add `react: true` to the front matter instead and mark no heading.

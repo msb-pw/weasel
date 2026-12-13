@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 100 | 137 | 73% |
+| Reference pages written | 101 | 137 | 74% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 30,960 lines; 78 of them still list names under
+The written pages run to 31,270 lines; 78 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -27,7 +27,7 @@ The written pages run to 30,960 lines; 78 of them still list names under
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 1 | 0 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 2 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 0 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 0 | 0 |
 | [12. Settings](#12-settings) | 5 | 0 | 0 |
@@ -184,7 +184,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§9.1 Documents in storage](ontology.md#91-documents-in-storage) | 4 | [written](reference/09-data-in-and-out/01-documents-in-storage.md) | 226 |  | editor, storage, prefs | [32](32-the-editor-frame.md) ○ |
-| [§9.2 Export](ontology.md#92-export-export) | 5 | — |  |  | export | [40](40-export-and-rendering-off-screen.md) ○ |
+| [§9.2 Export](ontology.md#92-export-export) | 5 | [written](reference/09-data-in-and-out/02-export.md) | 310 |  | export | [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.3 SVG](ontology.md#93-svg-svg) | 6 | — |  |  | svg | [27](27-clipboard-drop-and-paste.md) ○ · [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.4 PDF](ontology.md#94-pdf-pdf) | 3 | — |  |  | pdf | [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.5 Raster](ontology.md#95-raster) | 2 | — |  |  | — | [40](40-export-and-rendering-off-screen.md) ○ |

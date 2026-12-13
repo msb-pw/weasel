@@ -141,7 +141,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `diagram` | `plugin` | React, a browser | `animator`, `audio` (optional), `core`, `font`, `geom`, `react`, `simulation`, `text-tools` | [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk) |
 | `dither` | `plugin` | a browser, WebGL2 |  | [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch) |
 | `editing` | `plugin` | React, a browser | `core`, `geom` | [§6.1–§6.7](../../ontology.md#61-selecting-editing) |
-| `export` | `plugin` | React, a browser | `core` | [§9.2](../../ontology.md#92-export-export) |
+| `export` | `plugin` | React, a browser | `core` | [§9.2](../09-data-in-and-out/02-export.md) |
 | `guides` | `plugin` | React, a browser | `core`, `geom` | [§6.11](../06-editing/11-placement-aids.md) |
 | `hud` | `plugin` | React, a browser, WebGL2 | `core`, `font` | [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud) |
 | `measure` | `plugin` | React, a browser | `core`, `geom` | [§6.12](../06-editing/12-measuring.md) |

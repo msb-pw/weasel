@@ -1894,10 +1894,17 @@ Written up: [Documents in storage](reference/09-data-in-and-out/01-documents-in-
 
 ### 9.2 Export (`export`)
 
-- **Regions.** `ExportRegion`: a page, a selection, the view, or any world rect.
-- **A registry of formats.** PNG here; SVG and PDF registered by their packages.
-- **`exportPages` and `exportRegions`.** Scale, background, names.
-- **Diagnostics.** What was skipped, `strict`, and a retry when the scene changes mid-export.
+Written up: [Export](reference/09-data-in-and-out/02-export.md).
+
+- **Regions.** `ExportRegion`: a page, a selection, the view, or any world rect (`pageRegion`, `pageRegionSource`,
+  `pageRegionsSource`, `selectionRegion`, `selectionRegionSource`, `selectionRegionsSource`,
+  `SelectionRegionOptions`); a region carries its own name.
+- **A registry of formats.** PNG here (`exportRegionPng`, `regionRenderArgs`); SVG and PDF registered by their
+  packages (`exportFormatRegistry`, `exportFormats`, `registerExportFormat`, `pickExportOptions`).
+- **`exportPages` and `exportRegions`.** Scale (PNG only), background (`ExportBackground`, `exportBackgroundOf`).
+- **Diagnostics.** What was skipped, `strict` (`ExportIncompleteError`), `exportReporter`; a retry when the scene
+  changes mid-export (`captureExport`, `ExportCaptureSteps`, `EXPORT_CAPTURE_ATTEMPTS`, `ExportRevisionError`,
+  `regionsOfOne`, `exportRegionsOf`).
 - **A region is of the document.** No camera, no parallax; capturing a camera is a render (§4.10).
 
 ### 9.3 SVG (`svg`)

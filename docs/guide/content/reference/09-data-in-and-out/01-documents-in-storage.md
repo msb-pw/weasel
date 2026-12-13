@@ -26,7 +26,7 @@ Storage adapters and record caches are [§2.6](../02-foundations/06-storage.md).
 [§2.4](../02-foundations/04-history.md), and how a scene's history saves and restores is
 [§3.13](../03-the-scene/13-history-on-a-scene.md). The editor frame around these hooks, with its file commands, is
 [§13.1](../../ontology.md#131-the-editor-frame-editor); preference stores in full are
-[§12.2](../../ontology.md#122-stores-prefs); writing a scene out as a file is [§9.2](../../ontology.md#92-export-export).
+[§12.2](../../ontology.md#122-stores-prefs); writing a scene out as a file is [§9.2](02-export.md).
 
 ## What is written where
 
