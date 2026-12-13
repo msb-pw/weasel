@@ -170,7 +170,7 @@ opts. See [extending.md](./extending.md) for the behavior contract.
 
 Selection-state primitive. Returns `SelectionApi`: `{ current, get, set, add,
 remove, toggle, clear, contains, applyClick, intentOf, adapterMethods }`.
-Options: `mode` (`single` | `multi`, default `single`); `extend`, the key that
+Options: `mode` (`single` | `multiple`, default `single`); `extend`, the key that
 adds or removes the pressed id (default Cmd on Apple platforms, Ctrl
 elsewhere); `range`, the key that selects a run from the last pressed id
 (default Shift), along `order` (default the scene's paint order); `initial`;

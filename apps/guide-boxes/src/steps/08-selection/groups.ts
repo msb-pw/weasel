@@ -1,0 +1,62 @@
+import { inPaintOrder, slotAbove, unionAabb, type NodeId, type Scene, type SelectionApi, type Stroke } from '@weasel-js/core';
+import type { BoxesData } from './drawBox';
+import type { BoxesLayer } from './Boxes';
+
+type BoxesScene = Scene<BoxesData, BoxesLayer>;
+
+/** A group's border: a thin dashed gray line around its box. */
+export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
+
+/** What grouping `ids` would gather, back to front, and the parent they share; null when nothing is selected or
+ *  the selected nodes sit under different parents. */
+export function groupMembersOf(scene: BoxesScene, ids: readonly NodeId[]) {
+  const nodes = ids.flatMap((id) => scene.get(id) ?? []);
+  if (nodes.length === 0) return null;
+  const parent = nodes[0].parent ?? null;
+  if (nodes.some((n) => (n.parent ?? null) !== parent)) return null;
+  return { parent, nodes: inPaintOrder(scene, nodes) };
+}
+
+/** Puts the selected nodes in a new group in the frontmost one's place, as one undo entry, and selects the group. */
+export function groupSelection(scene: BoxesScene, selection: SelectionApi): void {
+  const members = groupMembersOf(scene, selection.get());
+  const box = members && unionAabb(members.nodes.map((n) => n.pose));
+  if (!members || !box) return;
+  const { parent, nodes } = members;
+  const group = scene.batch('Group', () => {
+    const id = scene.add({
+      kind: 'group', layer: 'boxes', parent, index: slotAbove(scene, parent, nodes.at(-1)!.id),
+      pose: box, data: { role: 'group', border: GROUP_BORDER },
+    });
+    for (const node of nodes) {
+      // The group is a frame: each member's pose is re-expressed in it, so nothing moves on screen.
+      const local = scene.composition.decompose(box, node.pose);
+      if (local === null) throw new Error(`Boxes: ${node.id} cannot keep its place in the group`);
+      scene.move(node.id, id);
+      scene.setPose(node.id, local);
+    }
+    return id;
+  });
+  selection.set([group]);
+}
+
+/** Dissolves every selected group into its parent, in its place, as one undo entry, and selects what it held. */
+export function ungroupSelection(scene: BoxesScene, selection: SelectionApi): void {
+  const groups = selection.get().filter((id) => scene.get(id)?.kind === 'group');
+  if (groups.length === 0) return;
+  const freed = scene.batch('Ungroup', () => groups.flatMap((id) => {
+    const group = scene.get(id)!;
+    const parent = group.parent ?? null;
+    const at = (parent === null ? scene.roots : scene.childrenOf(parent)).indexOf(id);
+    const children = [...scene.childrenOf(id)];
+    children.forEach((child, i) => {
+      // Folded through the group's frame, the child's pose is where it stands in the group's parent.
+      const pose = scene.composition.compose(group.pose, scene.get(child)!.pose);
+      scene.move(child, parent, at + i);
+      scene.setPose(child, pose);
+    });
+    scene.remove(id);
+    return children;
+  }));
+  selection.set(freed);
+}
