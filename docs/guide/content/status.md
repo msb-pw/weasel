@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 25 | 58 | 43% |
-| Sections taught by a drafted chapter | 72 | 137 | 53% |
+| Guide chapters drafted | 26 | 58 | 45% |
+| Sections taught by a drafted chapter | 78 | 137 | 57% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -24,8 +24,8 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 18 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 7 |
 | [5. Input](#5-input) | 21 | 21 | 18 |
-| [6. Editing](#6-editing) | 16 | 16 | 14 |
-| [7. Text](#7-text) | 5 | 5 | 0 |
+| [6. Editing](#6-editing) | 16 | 16 | 15 |
+| [7. Text](#7-text) | 5 | 5 | 5 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
@@ -145,7 +145,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.7 Booleans](ontology.md#67-booleans-editing-geombooleans) | 5 | [written](reference/06-editing/07-booleans.md) | 357 | 9 | editing, geom, core, path-tools | [24](24-paths.md) ✓ · [25](25-nodes-that-follow-other-nodes.md) ✓ |
 | [§6.8 Paths](ontology.md#68-paths-path-tools) | 15 | [written](reference/06-editing/08-paths.md) | 547 | 12 | path-tools, core, geom | [24](24-paths.md) ✓ |
 | [§6.9 Path effects and warps](ontology.md#69-path-effects-and-warps-path-tools) | 6 | [written](reference/06-editing/09-path-effects-and-warps.md) | 350 | 8 | path-tools, core, geom, editing | [25](25-nodes-that-follow-other-nodes.md) ✓ |
-| [§6.10 Text on a canvas](ontology.md#610-text-on-a-canvas-text-tools-text-dom) | 6 | [written](reference/06-editing/10-text-on-a-canvas.md) | 364 | 6 | text-tools, text-dom, core, editing | [26](26-text.md) ○ |
+| [§6.10 Text on a canvas](ontology.md#610-text-on-a-canvas-text-tools-text-dom) | 6 | [written](reference/06-editing/10-text-on-a-canvas.md) | 364 | 6 | text-tools, text-dom, core, editing | [26](26-text.md) ✓ |
 | [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | [written](reference/06-editing/11-placement-aids.md) | 428 | 4 | guides, ui-canvas, core | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§6.12 Measuring](ontology.md#612-measuring-measure) | 6 | [written](reference/06-editing/12-measuring.md) | 288 |  | measure, core, editing | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§6.13 Symmetry](ontology.md#613-symmetry-symmetry) | 6 | [written](reference/06-editing/13-symmetry.md) | 357 |  | symmetry, core | [25](25-nodes-that-follow-other-nodes.md) ✓ |
@@ -157,11 +157,11 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§7.1 Runs and styles](ontology.md#71-runs-and-styles-text) | 4 | [written](reference/07-text/01-runs-and-styles.md) | 301 | 1 | text | [26](26-text.md) ○ |
-| [§7.2 Layout and paint](ontology.md#72-layout-and-paint-text) | 6 | [written](reference/07-text/02-layout-and-paint.md) | 375 | 6 | text | [26](26-text.md) ○ |
-| [§7.3 Fonts](ontology.md#73-fonts-font) | 10 | [written](reference/07-text/03-fonts.md) | 408 | 6 | font | [26](26-text.md) ○ |
-| [§7.4 Shaping and direction](ontology.md#74-shaping-and-direction-text-shaping-bidi) | 4 | [written](reference/07-text/04-shaping-and-direction.md) | 306 | 4 | text-shaping, bidi, text | [26](26-text.md) ○ |
-| [§7.5 Editing text in the DOM](ontology.md#75-editing-text-in-the-dom-text-dom) | 4 | [written](reference/07-text/05-editing-text-in-the-dom.md) | 329 | 6 | text-dom | [26](26-text.md) ○ |
+| [§7.1 Runs and styles](ontology.md#71-runs-and-styles-text) | 4 | [written](reference/07-text/01-runs-and-styles.md) | 301 | 1 | text | [26](26-text.md) ✓ |
+| [§7.2 Layout and paint](ontology.md#72-layout-and-paint-text) | 6 | [written](reference/07-text/02-layout-and-paint.md) | 375 | 6 | text | [26](26-text.md) ✓ |
+| [§7.3 Fonts](ontology.md#73-fonts-font) | 10 | [written](reference/07-text/03-fonts.md) | 408 | 6 | font | [26](26-text.md) ✓ |
+| [§7.4 Shaping and direction](ontology.md#74-shaping-and-direction-text-shaping-bidi) | 4 | [written](reference/07-text/04-shaping-and-direction.md) | 306 | 4 | text-shaping, bidi, text | [26](26-text.md) ✓ |
+| [§7.5 Editing text in the DOM](ontology.md#75-editing-text-in-the-dom-text-dom) | 4 | [written](reference/07-text/05-editing-text-in-the-dom.md) | 329 | 6 | text-dom | [26](26-text.md) ✓ |
 
 ## 8. Motion
 
