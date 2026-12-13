@@ -7,10 +7,11 @@ what the engine owns, what an app supplies, and the one pipeline every later par
 The words used here with a fixed meaning are in [§1.3](03-words-with-fixed-meanings.md). The guide teaches
 this in [Chapter 1](../../01-what-weasel-is.md).
 
-## An engine, not a widget kit
+## An engine that ships with a widget kit
 
-A widget kit hands over finished pieces. weasel hands over the machinery they are built from, and the app
-decides what its objects are.
+weasel is an engine first: it hands over the machinery a canvas app is built from, and the app decides what
+its objects are. It is also a widget kit, because it ships one: finished pieces built on that machinery,
+listed under [The kit that ships with it](#the-kit-that-ships-with-it).
 
 | The engine owns | What that is | Written up in |
 |---|---|---|
@@ -48,6 +49,18 @@ return <SceneCanvas width={560} height={160} scene={scene} />;
 The rect fallback paints each node as a rectangle in its data's `fill` and `stroke`, and the canvas lays a
 node's `data.label` over any node whose painter does not draw the label itself. A full editor replaces almost
 every default.
+
+### The kit that ships with it
+
+An app takes these whole or builds its own from the engine beneath them.
+
+| The kit | Package | Written up in |
+|---|---|---|
+| Chrome with no dependency on a canvas: panels, fields, dialogs, toasts, tool rails, a command palette. | `@weasel-js/ui` | [§11.1](../../ontology.md#111-the-ui-kit-ui) |
+| Menus. | `@weasel-js/menu` | [§11.5](../../ontology.md#115-menus-menu) |
+| Components bound to a scene, such as `SelectionPanel` and `Rulers`. | `@weasel-js/ui-canvas` | [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas) |
+| Widgets drawn in WebGL that composite into a canvas. | `@weasel-js/hud` | [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud) |
+| The frame around an editor's canvas: a shell, a menu bar, a topbar, a preferences dialog, and saving. | `@weasel-js/editor` | [§13.1](../../ontology.md#131-the-editor-frame-editor) |
 
 ## One pipeline
 
@@ -111,5 +124,6 @@ fallback painters), `packages/core/src/canvas/nodeShapes/rectFallbackPainter.ts`
 `packages/core/src/canvas/SceneCanvas/features.ts` (what a bare canvas does),
 `packages/routing/src/interactions/actions/invoker.ts` (`InvocationCtx`, `WorldPoint`),
 `packages/kernel3d/src/index.ts`, `packages/kernel3d/src/deps.ts`, and `packages/kernel3d/README.md`,
-`apps/guide-boxes/src/steps/02-scene/Boxes.tsx` (the smallest app), and the repository's `CLAUDE.md` for the
-scope and dimension rules (2026-12-12).
+`apps/guide-boxes/src/steps/02-scene/Boxes.tsx` (the smallest app), the `README.md` of `packages/ui`,
+`packages/hud`, and `packages/editor` and the index of `packages/ui` and `packages/ui-canvas` (the kit), and
+the repository's `CLAUDE.md` for the scope and dimension rules (2026-12-12).

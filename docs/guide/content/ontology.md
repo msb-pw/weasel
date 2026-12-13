@@ -40,8 +40,10 @@ one exists, so a section can be read top to bottom. A package named in parenthes
 
 Written up: [What weasel is](reference/01-orientation/01-what-weasel-is.md).
 
-- **An engine, not a widget kit.** It supplies the machinery editors, viewers, labs, and charts are built
-  from; the app decides what its objects are.
+- **An engine that ships with a widget kit.** It supplies the machinery editors, viewers, labs, and charts
+  are built from; the app decides what its objects are.
+    - The kit that ships with it: the UI kit, menus, components bound to a scene, widgets on the canvas, and
+      the editor frame (Parts 11 and 13).
     - What the engine owns: the scene, the view, input routing, changes and undo, rendering, and settings.
     - What the app brings: node data, pose shapes, painters, and which gestures do what.
     - Defaults at every seam: a minimal app supplies node data alone.

@@ -8,10 +8,12 @@ version.
 This chapter has no code. It says what the engine owns, how its packages divide the work, and what the
 example that runs through the rest of the book will become.
 
-## An engine, not a widget kit
+## An engine that ships with a widget kit
 
-A widget kit hands you finished pieces: a chart, a flowchart, a whiteboard. weasel hands you the machinery
-those pieces are built from, and expects you to decide what your objects are.
+weasel is an engine first. It hands you the machinery a canvas app is built from, and expects you to decide
+what your objects are. It is also a widget kit, because it ships one: panels, fields, menus, toolbars,
+widgets drawn on the canvas, and the frame around an editor, all built on that machinery. You can take those
+pieces whole, and Chapters 28 to 32 do; this book starts beneath them, with the engine.
 
 What weasel owns:
 
