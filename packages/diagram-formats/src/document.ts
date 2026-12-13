@@ -98,7 +98,7 @@ export interface ExportResult {
 
 /** Options for {@link DiagramFormat.write}. */
 export interface WriteOptions {
-  /** The page a format with no pages writes. Default the first; one the document does not have throws. */
+  /** The page a one-page format writes. Default the first; one the document does not have throws. */
   page?: string;
 }
 

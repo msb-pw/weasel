@@ -115,7 +115,7 @@ reaches the format's `read`.
 | Format | Extensions | Reads | Writes |
 | --- | --- | --- | --- |
 | `DIAGRAM_JSON`, the document as JSON | `.diagram.json` | yes, graph, sequence, and plot pages | the whole document |
-| `DIAGRAM_DRAW_XML`, draw-style XML | `.xml` | yes, plain or compressed | every graph page, uncompressed |
+| `DIAGRAM_DRAW_XML`, draw-style XML | `.drawio`, `.xml` | yes, plain or compressed | every graph page, uncompressed |
 | `DIAGRAM_MERMAID`, a Mermaid flowchart, class, state, ER, mind map, requirement, block, architecture, C4, kanban, or sequence diagram, or a chart | `.mmd`, `.mermaid` | yes | one page, a graph, a sequence, or a chart |
 | `DIAGRAM_DOT`, a Graphviz DOT graph | `.dot`, `.gv` | yes | one page |
 
@@ -135,7 +135,7 @@ The file is known by its root element, not its `.xml` extension.
 
 | Diagram | Draw-style XML |
 | --- | --- |
-| Outline | `rhombus` diamond, `ellipse`, `hexagon`, `parallelogram`, `trapezoid`; `startState`, `endState`, and `line` as `start`, `end`, and `bar`; `rounded=1` with `arcSize` 50 or more is a stadium; any other shape reads as a rect, with a warning |
+| Outline | `rhombus` diamond, `ellipse`, `hexagon`, `parallelogram`, `trapezoid`; `startState`, `endState`, and `line` as `start`, `end`, and `bar`; `cylinder3`, `document`, `note`, `cloud`, and BPMN and network shapes (the full table is `src/drawXml/mapping.ts`); `rounded=1` with `arcSize` 50 or more is a stadium; any other shape reads as a rect, with a warning |
 | Colors and font | `fillColor` (`none` is transparent), `strokeColor`, `fontColor`, `strokeWidth`, `dashed`; `fontSize`, `fontFamily`, and bold in `fontStyle` as label rows' style |
 | Text | `value`; with `html=1`, tags stripped and `<br>` and blocks kept as line breaks. Written plain. |
 | Router | `edgeStyle=orthogonalEdgeStyle` orthogonal, `curved=1` bezier, else straight; `avoid` writes as orthogonal along its route |
@@ -174,7 +174,8 @@ cannot read.
 | Diagram | Mermaid flowchart | Graphviz DOT |
 | --- | --- | --- |
 | rect | `A[text]` | `shape=box` |
-| stadium | `A([text])`, and `A(text)` | `shape=box, style=rounded` |
+| rounded rect | `A(text)` | `shape=box, style=rounded` |
+| stadium | `A([text])` | `shape=box, style=rounded`, with `weasel_outline=stadium` so it reads back as a stadium |
 | diamond | `A{text}` | `shape=diamond` |
 | ellipse | `A((text))` | `shape=ellipse`, the default, and `circle` |
 | hexagon | `A{{text}}` | `shape=hexagon` |

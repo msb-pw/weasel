@@ -1977,9 +1977,16 @@ Written up: [Lottie](reference/09-data-in-and-out/07-lottie.md).
 
 ### 9.8 Diagram files (`diagram-formats`)
 
-- **The interchange document.** One model every format reads and writes.
-- **Formats.** Draw-style XML, Mermaid (flowcharts, sequence, charts, and its other kinds), Graphviz DOT.
-- **Pages out.** SVG, PNG, PDF.
+Written up: [Diagram files](reference/09-data-in-and-out/08-diagram-files.md).
+
+- **The interchange document.** One model every format reads and writes: graph, sequence, and plot pages
+  (`GraphPage`, `SequencePage`, `PlotPage`), graph-page settings (`graphPageSettingsOf`), and `requireGraphPage`.
+  Native as `DIAGRAM_JSON`, version 3, with upgrades from 1 and 2.
+- **Formats.** Draw-style XML, Mermaid (flowcharts, sequence, charts, and its other kinds), Graphviz DOT;
+  `detectFormat`, `readDocument`, `DIAGRAM_FORMATS`, `formatFits`.
+- **A document on a scene.** `documentSpecs`, `addDocumentScene`, `documentFromScene`, `pageSpecs`; page templates
+  (`PAGE_TEMPLATES`, `addTemplatePage`).
+- **Pages out.** SVG, PNG, PDF (`pageSvgNodes`, `exportPageSvg`, `exportPagesPdf`).
 
 ### 9.9 Recorded input (`replay`)
 

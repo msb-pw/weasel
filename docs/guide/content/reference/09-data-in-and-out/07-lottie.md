@@ -21,7 +21,7 @@ Neighbors: the clip format, `bindClip`, and nested timelines are [§8.4](../08-m
 easings and the animator are [§8.2](../08-motion/02-the-animator.md); pose targets on a scene are
 [§8.5](../08-motion/05-animating-a-scene.md). The track names every file clip shares, `svgClipBinder`, and the
 animated SVG writers are [§8.11](../08-motion/11-motion-from-files.md); the node model and the static SVG import are
-[§9.3](03-svg.md). Diagram files are [§9.8](../../ontology.md#98-diagram-files-diagram-formats).
+[§9.3](03-svg.md). Diagram files are [§9.8](08-diagram-files.md).
 
 ## Reading
 

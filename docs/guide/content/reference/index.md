@@ -118,6 +118,7 @@ defines the words.
 | §9.5 | [Raster](09-data-in-and-out/05-raster.md) |
 | §9.6 | [Print and one-bit output](09-data-in-and-out/06-print-and-one-bit-output.md) |
 | §9.7 | [Lottie](09-data-in-and-out/07-lottie.md) |
+| §9.8 | [Diagram files](09-data-in-and-out/08-diagram-files.md) |
 
 ## How a section is written
 

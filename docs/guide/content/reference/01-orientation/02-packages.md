@@ -159,7 +159,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `brush` | `other` | React, a browser |  | [§6.15](../06-editing/15-brushes-and-tool-options.md) |
 | `d3` | `other` | React, a browser | `animator`, `core` | [§8.9](../08-motion/09-data-joins.md) |
 | `diagram-elk` | `other` |  | `core`, `diagram`, `geom` | [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk) |
-| `diagram-formats` | `other` | React, a browser | `core`, `diagram`, `export`, `plot`, `svg` | [§9.8](../../ontology.md#98-diagram-files-diagram-formats) |
+| `diagram-formats` | `other` | React, a browser | `core`, `diagram`, `export`, `plot`, `svg` | [§9.8](../09-data-in-and-out/08-diagram-files.md) |
 | `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`, `text-tools`, `ui` | [§13.1](../../ontology.md#131-the-editor-frame-editor) |
 | `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../../ontology.md#133-the-component-workshop-forge) |
 | `headless` | `other` | WebGL2 |  | [§4.10](../04-drawing/10-rendering-off-screen.md) |
