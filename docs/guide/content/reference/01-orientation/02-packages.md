@@ -173,7 +173,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../../ontology.md#122-stores-prefs) |
 | `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor) |
 | `scale` | `other` |  |  | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
-| `simulation` | `other` | React under `/react` |  | [§8.8](../../ontology.md#88-simulation-simulation) |
+| `simulation` | `other` | React under `/react` |  | [§8.8](../08-motion/08-simulation.md) |
 | `storage` | `other` | a browser |  | [§2.6](../02-foundations/06-storage.md) |
 | `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../../ontology.md#93-svg-svg) |
 | `text-dom` | `other` | React, a browser |  | [§7.5](../07-text/05-editing-text-in-the-dom.md) |

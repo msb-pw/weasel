@@ -1,7 +1,7 @@
 {
   "name": "@weasel-js/simulation",
   "version": "2.1.0",
-  "description": "A velocity-Verlet N-body integrator that takes d3-force's forces, and a hook that runs it on a frame loop. The root entry has no React and no DOM.",
+  "description": "A semi-implicit Euler N-body integrator that takes d3-force's forces, and a hook that runs it on a frame loop. The root entry has no React and no DOM.",
   "weasel": {
     "tier": "other"
   },

@@ -107,6 +107,7 @@ defines the words.
 | §8.5 | [Animating a scene](08-motion/05-animating-a-scene.md) |
 | §8.6 | [Presentation](08-motion/06-presentation.md) |
 | §8.7 | [Rigs and skins](08-motion/07-rigs-and-skins.md) |
+| §8.8 | [Simulation](08-motion/08-simulation.md) |
 
 ## How a section is written
 

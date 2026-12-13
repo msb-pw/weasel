@@ -13,7 +13,7 @@ npm install @weasel-js/simulation
 `createSimulation` is the root entry and needs no React or DOM. `useSimulation`
 is in `@weasel-js/simulation/react`.
 
-`createSimulation` is the velocity-Verlet integrator and nothing else: `tick()`
+`createSimulation` is the semi-implicit Euler integrator (d3-force's step) and nothing else: `tick()`
 is the only thing that moves a node, so a caller wanting the whole relaxation at
 once — a layout pass, a pre-warm — runs it to settle and reads the answer.
 `useSimulation` is that integrator on a frame loop, or stepped by a

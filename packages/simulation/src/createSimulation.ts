@@ -1,7 +1,7 @@
 /**
  * The integrator, with no clock attached.
  *
- * Velocity-Verlet over a pluggable force list, contract-compatible with
+ * Semi-implicit Euler (d3-force's step) over a pluggable force list, contract-compatible with
  * d3-force so d3's own bundled forces drop in untranslated. Nothing here
  * advances time: `tick()` is the only thing that moves a node, and the caller
  * decides how often to call it.

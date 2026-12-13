@@ -1,5 +1,5 @@
 /**
- * @weasel-js/simulation — a velocity-Verlet N-body integrator over forces in
+ * @weasel-js/simulation — a semi-implicit Euler N-body integrator over forces in
  * d3-force's protocol. Nothing here needs React or a DOM; the frame-loop hook
  * is in `@weasel-js/simulation/react`.
  *

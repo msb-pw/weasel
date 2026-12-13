@@ -43,7 +43,8 @@ export type SimulationDimensions = 1 | 2 | 3;
 
 /**
  * Force protocol — contract-compatible with d3-force. A force is a function
- * called once per tick with the current alpha; it mutates `vx`/`vy` on nodes.
+ * called once per tick with the current alpha; it mutates the velocities (`vx`, `vy`, and at three
+ * dimensions `vz`) on nodes.
  * Optional `initialize` lets the force compute setup (link indices, etc.).
  */
 export interface SimulationForce<TNode extends SimulationNode = SimulationNode> {
@@ -123,7 +124,7 @@ export interface RunningSimulation<TNode extends SimulationNode> extends Simulat
 /** What {@link Simulation} needs: the nodes, the forces acting on them,
  *  and the cooling schedule. {@link UseSimulationOptions} adds the loop's. */
 export interface SimulationOptions<TNode extends SimulationNode> {
-  /** Mutable array of nodes. Kit + forces mutate vx/vy/x/y in place. */
+  /** Mutable array of nodes. Kit + forces mutate positions and velocities, along each axis it runs, in place. */
   nodes: TNode[];
   /** Forces applied per tick. Each may implement `initialize` for setup. */
   forces?: SimulationForce<TNode>[];
@@ -139,7 +140,7 @@ export interface SimulationOptions<TNode extends SimulationNode> {
   /** Friction multiplier on velocity per tick: vx *= (1 - velocityDecay). Default 0.4. */
   velocityDecay?: number;
   /** How many of {@link SIMULATION_AXES} the integrator moves nodes along.
-   *  Default 2. At 3 it moves `z` too, priming it to 0 where a node has none. */
+   *  Default 2. At 3 it moves `z` too, placing a node with none as {@link SimulationNode.z} says. */
   dimensions?: SimulationDimensions;
   /** Handed to each force's `initialize`. Default `Math.random`; pass a seeded
    *  source to make a run reproducible. */

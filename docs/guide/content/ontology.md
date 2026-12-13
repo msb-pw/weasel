@@ -1826,11 +1826,17 @@ Written up: [Rigs and skins](reference/08-motion/07-rigs-and-skins.md).
 
 ### 8.8 Simulation (`simulation`)
 
-- **An integrator and nothing else.** `createSimulation`: velocity Verlet, `tick`, two or three dimensions.
-- **Forces.** d3-force's protocol, unchanged.
-- **Alpha and settling; reheating.**
+Written up: [Simulation](reference/08-motion/08-simulation.md).
+
+- **An integrator and nothing else.** `createSimulation`: semi-implicit Euler (d3-force's step), `tick`, one,
+  two, or three dimensions (`SimulationDimensions`, `SIMULATION_AXES`, `SimulationAxis`, `SimulationNode`);
+  `setNodes`, `setForces`, the `random` option.
+- **Forces.** d3-force's protocol, unchanged (`SimulationForce`).
+- **Alpha and settling; reheating.** `isSettled`; `DEFAULT_ALPHA_DECAY`, `DEFAULT_ALPHA_MIN`,
+  `DEFAULT_VELOCITY_DECAY`.
 - **The kit does not write to the scene.** `onTick` and committing one op when settled.
-- **On a loop or a clock.** `useSimulation`.
+- **On a loop or a clock.** `useSimulation` (`RunningSimulation`'s `restart` and `stop`; `onEnd`, `clock`); at most
+  64 steps a frame.
 
 ### 8.9 Data joins (`d3`)
 
