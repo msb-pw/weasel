@@ -9,10 +9,10 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 12 | 58 | 21% |
-| Sections taught by a drafted chapter | 30 | 137 | 22% |
+| Guide chapters drafted | 13 | 58 | 22% |
+| Sections taught by a drafted chapter | 32 | 137 | 23% |
 
-The written pages run to 44,563 lines; 109 of them still list names under
+The written pages run to 44,564 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -23,7 +23,7 @@ The written pages run to 44,563 lines; 109 of them still list names under
 | [2. Foundations](#2-foundations) | 8 | 8 | 5 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 12 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 6 |
-| [5. Input](#5-input) | 21 | 21 | 4 |
+| [5. Input](#5-input) | 21 | 21 | 6 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
@@ -114,8 +114,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.2 Recognizing and matching](ontology.md#52-recognizing-and-matching) | 8 | [written](reference/05-input/02-recognizing-and-matching.md) | 410 | 4 | gestures, routing, core | [12](12-gestures.md) ✓ |
 | [§5.3 Actions](ontology.md#53-actions) | 14 | [written](reference/05-input/03-actions.md) | 413 | 8 | routing, core, editing | [9](09-actions.md) ✓ |
 | [§5.4 Deps (dependencies)](ontology.md#54-deps-dependencies) | 8 | [written](reference/05-input/04-deps-dependencies.md) | 286 | 14 | routing, core | [10](10-deps-and-the-adapter.md) ✓ |
-| [§5.5 Bindings](ontology.md#55-bindings) | 5 | [written](reference/05-input/05-bindings.md) | 329 | 7 | routing, core | [13](13-bindings-and-the-dispatcher.md) ○ |
-| [§5.6 The dispatcher](ontology.md#56-the-dispatcher) | 9 | [written](reference/05-input/06-the-dispatcher.md) | 393 | 14 | routing, core | [13](13-bindings-and-the-dispatcher.md) ○ |
+| [§5.5 Bindings](ontology.md#55-bindings) | 5 | [written](reference/05-input/05-bindings.md) | 329 | 7 | routing, core | [13](13-bindings-and-the-dispatcher.md) ✓ |
+| [§5.6 The dispatcher](ontology.md#56-the-dispatcher) | 9 | [written](reference/05-input/06-the-dispatcher.md) | 394 | 14 | routing, core | [13](13-bindings-and-the-dispatcher.md) ✓ |
 | [§5.7 Ongoing actions](ontology.md#57-ongoing-actions) | 8 | [written](reference/05-input/07-ongoing-actions.md) | 323 | 7 | routing, core | [14](14-drags-and-previews.md) ○ |
 | [§5.8 Behaviors](ontology.md#58-behaviors) | 6 | [written](reference/05-input/08-behaviors.md) | 387 | 14 | core, editing | [14](14-drags-and-previews.md) ○ |
 | [§5.9 Keys](ontology.md#59-keys) | 5 | [written](reference/05-input/09-keys.md) | 139 | 1 | routing, gestures, core, editor, ui | [15](15-keys-scopes-and-keymaps.md) ○ |

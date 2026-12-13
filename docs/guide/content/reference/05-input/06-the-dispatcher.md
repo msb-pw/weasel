@@ -265,7 +265,8 @@ for the top candidate, then one of the steps under "Precedence".
 | `subscribe(listener)` | Hear each kept push. |
 
 `DispatchTrace` adds `recordModeSwitch(mode, from, to, detail?)`, which pushes a `ModeSwitchLogEntry`, and
-`setLive(explain)` with `live()`, the record of what a press at the pointer would do, built only when read.
+`setLive(explain)` with `live()`, the record of what a drag starting at the pointer would do (a `pointerdown` with no `stage`, which
+matches drag bindings, not click ones), built only when read.
 
 ## Mounting it { .react }
 
