@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, addPage, adjacentPage, createPagesLayer,
   createToolOptionValues, defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key, nextPageId,
@@ -10,11 +10,22 @@ import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
-import { ActiveToolOptionsBar } from '@weasel-js/ui';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
+import { ColorField } from '@weasel-js/ui/components/ColorField';
+import { Field } from '@weasel-js/ui/components/Field';
+import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
-import { LastOperationPanel, SelectionPanel } from '@weasel-js/ui-canvas';
-import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
+import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
+import { Sidebar } from '@weasel-js/ui/components/Sidebar';
+import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
+import { Slider } from '@weasel-js/ui/components/Slider';
+import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
+import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
+import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
+import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
+import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
 import { BoxesMenuBar } from './BoxesMenuBar';
@@ -25,19 +36,17 @@ import { BOX_COLORS, addBox, canAddBox, colorIndexOf, recolor, setBoxColor } fro
 import { DispatchLog } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
-import { KeymapPanel } from './KeymapPanel';
 import { CONTEXT_MENUS } from './menus';
 import { PageCaption } from './PageCaption';
 import { shownPage, usePlacedPages, viewForPage } from './pages';
 import { paintAction } from './paint';
-import { useBoxesPrefs } from './prefs';
+import { useBoxesPrefs, useSideWidth } from './prefs';
 import { PrefsButton } from './PrefsButton';
 import { boxesPreset } from './preset';
 import { DOCUMENT_UNITS, useRulers } from './rulers';
 import { SelectionList, listedOf } from './SelectionList';
 import { StencilPalette } from './StencilPalette';
 import { StylePanel } from './StylePanel';
-import { ToolPalette } from './ToolPalette';
 import { BOXES_TOOLS } from './tools';
 import { TreePanel } from './TreePanel';
 import './Boxes.css';
@@ -81,8 +90,8 @@ const TURN = Math.PI / 12;
 /** The color Paint starts with: a pale yellow no box opens in. */
 const FIRST_PAINT = '#ffeda0';
 
-/** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. `icons`
- *  registers the kit's glyphs, which the kit's buttons name. */
+/** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. It also
+ *  mounts the registry of the kit's glyphs, where the kit's components look theirs up by name. */
 export function Boxes() {
   return <WeaselProvider icons={kitIcons}><BoxesEditor /></WeaselProvider>;
 }
@@ -176,6 +185,8 @@ function BoxesEditor() {
   useEffect(() => {
     overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
   }, [overview, run]);
+  // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
+  const side = useSideWidth(prefs);
   // One write to the group's pose moves or turns everything in it.
   const moveGroup = () => {
     const pose = scene.get(ID.group)!.pose;
@@ -189,66 +200,67 @@ function BoxesEditor() {
   const hasGroup = scene.get(ID.group) !== undefined;
   const color = colorIndexOf(scene, ID.start);
   return (
-    <div>
+    <div className="boxes">
       {/* Save, Open, the command palette, and the shortcut sheet, each registered as an action a row can name. */}
       <Commands scene={scene} onStatus={setFileStatus} />
       {/* File, Edit, Arrange, View, and Help, drawn from one schema. */}
       <BoxesMenuBar prefs={prefs} />
       {/* Draws whichever menu the host has open, wherever on the page it was asked for. */}
       <ContextMenuHost />
-      <div className="boxes-toolbar">
-        <button type="button" onClick={() => zoomBy(1.25)}>Zoom in</button>
-        <button type="button" onClick={() => zoomBy(1 / 1.25)}>Zoom out</button>
-        <button type="button" onClick={fit}>Fit page</button>
-        <button type="button" onClick={() => canvas?.setView(HOME_VIEW)}>100%</button>
-        <button type="button" onClick={nextPage}>Next page</button>
-        <button type="button" onClick={addNewPage}>Add page</button>
-        <button type="button" disabled={!hasGroup} onClick={moveGroup}>Move group</button>
-        <button type="button" disabled={!hasGroup} onClick={turnGroup}>Turn group</button>
-      </div>
-      <div className="boxes-toolbar">
+      <Bar label="View" wrap>
+        <Button onClick={() => zoomBy(1.25)}>Zoom in</Button>
+        <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
+        <Button onClick={fit}>Fit page</Button>
+        <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
+        <Button onClick={nextPage}>Next page</Button>
+        <Button onClick={addNewPage}>Add page</Button>
+        <Button disabled={!hasGroup} onClick={moveGroup}>Move group</Button>
+        <Button disabled={!hasGroup} onClick={turnGroup}>Turn group</Button>
+      </Bar>
+      <Bar label="Edit" wrap>
         <ActionButton id="boxes.addBox" />
         <ActionButton id="delete" />
         <ActionButton id="duplicate" />
-        <button type="button" onClick={() => recolor(scene)}>Recolor</button>
-        <ActionButton id="group" />
-        <ActionButton id="ungroup" />
-        <ActionButton id="nudge.right" params={{ magnitude: 'big' }} label="Nudge right 10" />
-      </div>
-      <div className="boxes-toolbar">
-        <ActionButton id="undo" />
-        <ActionButton id="redo" />
         {/* The kit's clipboard actions, on since Chapter 17 and refusing until Chapter 27 gave them a clipboard. */}
         <ActionButton id="clipboard.cut" />
         <ActionButton id="clipboard.copy" />
         <ActionButton id="clipboard.paste" />
-        <label className="boxes-color">
-          Start&apos;s color
-          {/* Each step of a drag folds into one entry; letting go seals it, so the next drag starts its own. */}
-          <input
-            type="range" min={0} max={BOX_COLORS.length - 1} step={1} value={Math.max(color, 0)}
-            onChange={(e) => setBoxColor(scene, ID.start, BOX_COLORS[Number(e.target.value)])}
-            onPointerUp={() => scene.history.seal()}
-            onKeyUp={() => scene.history.seal()}
-          />
-        </label>
+        <Button onClick={() => recolor(scene)}>Recolor</Button>
+        <ActionButton id="group" />
+        <ActionButton id="ungroup" />
+        <ActionButton id="nudge.right" params={{ magnitude: 'big' }} label="Nudge right 10" />
         <ActionButton id="boxes.paint" />
-        <label className="boxes-color">
-          Paint color
-          <input type="color" value={paintColor} onChange={(e) => setPaintColor(e.target.value)} />
-        </label>
-      </div>
-      <div className="boxes-toolbar">
+        <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
+      </Bar>
+      <Bar label="History" wrap>
+        <ActionButton id="undo" />
+        <ActionButton id="redo" />
+        <Field orientation="row" label="Start's color">
+          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
+          <Slider
+            className="boxes-color"
+            min={0} max={BOX_COLORS.length - 1} step={1}
+            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
+            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
+            onChange={() => scene.history.seal()}
+          />
+        </Field>
+      </Bar>
+      <Bar label="File" wrap>
         {/* Save and Open are commands now, so these buttons name them as the File menu's rows do. */}
         <ActionButton id={COMMANDS.save} />
         <ActionButton id={COMMANDS.open} />
         <GridField spacing={spacing} onSpacing={setSpacing} />
         <PrefsButton prefs={prefs} />
-        <output className="boxes-file-status" aria-label="File status">{fileStatus}</output>
-      </div>
+        {/* What the last Open did: last in its row, so its changing words move nothing. */}
+        <Bar.Readout muted>
+          <output aria-label="File status">{fileStatus}</output>
+        </Bar.Readout>
+      </Bar>
       <div className="boxes-body">
         <div className="boxes-main">
-          <ToolPalette set={BOXES_TOOLS} />
+          {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
+          <ToolPalette include={BOXES_TOOLS} orientation="horizontal" />
           {/* Box styles to carry onto a page. A click puts one in the middle of this canvas's view. */}
           <StencilPalette canvas={canvas} />
           <div className="boxes-stage">
@@ -273,48 +285,69 @@ function BoxesEditor() {
               yoke={yoke}
               toolOptionValues={toolOptions}
             >
-              <KeymapPanel />
+              {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
+              <KeymapHint className="boxes-keymap" />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
             {pages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+            {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
+            <LastOperationPanel className="boxes-last-operation" />
           </div>
           {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
           <ActiveToolOptionsBar values={toolOptions} />
           <DispatchLog />
         </div>
-        <div className="boxes-side">
-          {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared.
-              Its text editor mounts its overlay in the canvas's containing block, so this box is positioned. */}
-          <div className="boxes-overview" aria-label="Overview" role="group">
-            <SceneCanvas
-              ref={setOverview}
-              className="boxes-workspace"
-              width={OVERVIEW.width}
-              height={OVERVIEW.height}
-              scene={scene}
-              selection={selection}
-              features={features}
-              ingestion={ingestion}
-              snap={snap.on ? SNAP_ON : SNAP_OFF}
-              layers={{ page: { layer: paper } }}
-              yoke={yoke}
-              toolOptionValues={toolOptions}
-            />
-          </div>
-          {/* The inspector: each selected node's kind names the property schema it draws, from the canvas's presets.
-              Given the document's unit scope, it shows a length in the units the selection's containers declare. */}
-          <div className="boxes-inspector" role="group" aria-label="Inspector">
-            <SelectionPanel scene={scene} selection={selection} features={mainFeatures} units={DOCUMENT_UNITS} />
-          </div>
-          {/* The selected boxes' fill and stroke, each a whole paint edited through the kit's style actions. */}
-          <StylePanel scene={scene} selection={selection} />
-          {/* The last command run with params, which a change here reruns in place. */}
-          <LastOperationPanel />
-          <SelectionList scene={scene} selection={selection} pages={pages} />
-          <TreePanel scene={scene} />
-          <HistoryPanel scene={scene} />
-        </div>
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
+        <ResizeHandle invert {...side} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="boxes-side" style={{ '--boxes-side': `${side.value}px` } as CSSProperties}>
+          <SidebarPanel title="Overview">
+            {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared.
+                Its text editor mounts its overlay in the canvas's containing block, so this box is positioned. */}
+            <div className="boxes-overview" aria-label="Overview" role="group">
+              <SceneCanvas
+                ref={setOverview}
+                className="boxes-workspace"
+                width={OVERVIEW.width}
+                height={OVERVIEW.height}
+                scene={scene}
+                selection={selection}
+                features={features}
+                ingestion={ingestion}
+                snap={snap.on ? SNAP_ON : SNAP_OFF}
+                layers={{ page: { layer: paper, before: 'grid' } }}
+                yoke={yoke}
+                toolOptionValues={toolOptions}
+              />
+            </div>
+          </SidebarPanel>
+          <SidebarPanel title="Inspector">
+            {/* The inspector: each selected node's kind names the property schema it draws, from the canvas's presets.
+                Given the document's unit scope, it shows a length in the units the selection's containers declare. */}
+            <div role="group" aria-label="Inspector">
+              <SelectionPanel
+                scene={scene}
+                selection={selection}
+                features={mainFeatures}
+                units={DOCUMENT_UNITS}
+                emptyState={<p className="boxes-empty">Nothing selected</p>}
+              />
+            </div>
+          </SidebarPanel>
+          <SidebarPanel title="Style">
+            {/* The selected boxes' fill and stroke, each a whole paint edited through the kit's style actions. */}
+            <StylePanel scene={scene} selection={selection} />
+          </SidebarPanel>
+          <SidebarPanel title="Boxes">
+            <SelectionList scene={scene} selection={selection} pages={pages} />
+          </SidebarPanel>
+          <SidebarPanel title="Paint order">
+            <TreePanel scene={scene} />
+          </SidebarPanel>
+          <SidebarPanel title="History">
+            <HistoryPanel scene={scene} />
+          </SidebarPanel>
+        </Sidebar>
       </div>
     </div>
   );

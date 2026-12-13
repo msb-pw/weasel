@@ -11,7 +11,7 @@ row can name them.
 
 ```weasel-embed
 chapter: 28
-height: 1290
+height: 728
 ```
 
 Right-click Start: it is selected, and a menu offers Paint, the clipboard rows, Duplicate, Delete, and an Arrange
@@ -96,7 +96,7 @@ A def is live while something declares it: a contribution's `menus` while it is 
 `useMenus(CONTEXT_MENUS)` once in `BoxesEditor`, and mounts one `ContextMenuHost` beside the bar:
 
 ```tsx
---8<-- "boxes/src/steps/28-menus/Boxes.tsx:193:198"
+--8<-- "boxes/src/steps/28-menus/Boxes.tsx:204:209"
 ```
 
 Chapter 17 put Boxes' own pieces in `boxesPreset`, and a preset's contribution can carry `menus`. That suits an

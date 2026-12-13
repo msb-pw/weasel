@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { usePrefsState } from '@weasel-js/prefs/react';
-import { PrefsDialog } from '@weasel-js/ui';
+import { Button } from '@weasel-js/ui/components/Button';
+import { PrefsDialog } from '@weasel-js/ui/components/Prefs';
 import type { BoxesPrefs } from './prefs';
 
 /** A button opening Boxes' preferences as a dialog. The form is drawn from the schema the store holds, reads the
@@ -11,14 +12,14 @@ export function PrefsButton({ prefs }: { prefs: BoxesPrefs }) {
   const { form } = usePrefsState(prefs);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>Preferences</button>
+      <Button onClick={() => setOpen(true)}>Preferences</Button>
       <PrefsDialog
         {...form}
         open={open}
         onOpenChange={setOpen}
         layout="list"
         filterable
-        footer={<button type="button" onClick={() => prefs.reset()}>Reset preferences</button>}
+        footer={<Button onClick={() => prefs.reset()}>Reset preferences</Button>}
       />
     </>
   );

@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -77,12 +78,10 @@ async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
   canvas.scrollIntoView({ block: 'center' });
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0] as HTMLButtonElement;
-  };
+  const button = (name: string) => view.getByRole('button', { name }) as HTMLButtonElement;
+  /** Whether a button's action refuses. The kit leaves a button that has a reason focusable and marks it
+   *  `aria-disabled`, so its tooltip can say why; one with no reason is natively disabled. */
+  const refused = (name: string) => button(name).disabled || button(name).getAttribute('aria-disabled') === 'true';
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, inside(START_POSE))).toBe(START);
   /** A canvas point in client coordinates. */
@@ -118,13 +117,15 @@ async function atHome() {
     return openMenu();
   };
   // An open dialog hides the rest of the page from role queries, so the lists are read hidden or not.
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.queryAllByRole('button', { hidden: true }).map((b) => b.textContent);
-  const list = within(view.getByRole('list', { name: 'Boxes' }));
-  /** The rows of the "Boxes" list with this name. A box's row is named by its label's text. */
-  const rows = (name: string) => list.queryAllByRole('button', { name, hidden: true });
-  const selected = (name: string) => rows(name).map((row) => row.getAttribute('aria-pressed') === 'true');
-  return { view, button, rightClick, takeKeys, openMenu, noMenu, pull, entries, rows, selected };
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
+  const list = within(view.getByRole('listbox', { name: 'Boxes' }));
+  /** The rows of the "Boxes" list with this name. A row's label is its node's name, which for a box is its label's
+   *  text, then its page's. */
+  const rows = (name: string) => list.queryAllByRole('option', { hidden: true })
+    .filter((option) => option.querySelector('.boxes-list-row')?.firstElementChild?.textContent === name);
+  const selected = (name: string) => rows(name).map((row) => row.getAttribute('aria-selected') === 'true');
+  return { view, button, refused, rightClick, takeKeys, openMenu, noMenu, pull, entries, rows, selected };
 }
 
 it('opens the menu for a box on a right-click, whose rows run actions and show which would refuse', async () => {
@@ -149,11 +150,11 @@ it('opens the menu for a box on a right-click, whose rows run actions and show w
 });
 
 it('pastes from the menu of the empty page at the point the menu was opened at', async () => {
-  const { button, rightClick, openMenu, noMenu, pull, entries, rows } = await atHome();
+  const { button, refused, rightClick, openMenu, noMenu, pull, entries, rows } = await atHome();
   fireEvent.click(rows('Start')[0]);
-  await expect.poll(() => button('Copy').disabled).toBe(false);
+  await expect.poll(() => refused('Copy')).toBe(false);
   fireEvent.click(button('Copy'));
-  await expect.poll(() => button('Paste').disabled).toBe(false);
+  await expect.poll(() => refused('Paste')).toBe(false);
 
   const before = entries();
   rightClick(EMPTY_AT);
