@@ -69,13 +69,34 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 30 are drafted and their steps verified (2026-12-13);
-  next is Chapter 31, Themes, icons, and cursors, whose step copies `30-kit`, then 32 The editor frame. No
-  brief or prompt is written for 31. Its premise moved under the retrofit, as Chapter 30's did: Boxes' tools
-  have named glyphs since step 16 (`apps/guide-boxes/icons/` and `src/icons.gen.ts`), so read its outline row
-  and skeleton against that before writing the prompt. The seventh session's scratchpad,
-  `/private/tmp/claude-501/s/879731428212/scratchpad/`, has the tools, `agent-prompt-30.txt` (the newest full
-  prompt for a Boxes step, written for a copy already on the kit), and `ch30-agent-report.md`.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 31 are drafted and their steps verified (2026-12-13);
+  next is Chapter 32, The editor frame, whose step (`32-editor`) copies `31-themes`, then 33 Instruments and
+  trials (the first labkit chapter, a side example). **Chapter 32's prompt and brief are written and no agent has
+  been started:** `/private/tmp/claude-501/s/273317802383/scratchpad/agent-prompt-32.txt` and `chapter-32.md`
+  there (the eighth session's scratchpad, which also has the tools, `agent-prompt-31.txt`, and
+  `ch31-agent-report.md`). Its premise moved as 30's and 31's did: Boxes already mounts by hand most of what
+  `EditorShell` mounts, so the chapter is about what moves into the frame and what the frame adds (command keys
+  before a canvas is pressed, a session kept across reloads, New, a page strip); the prompt lists each piece and
+  the question to settle from the source (above all whether the session hooks work with a scene made by
+  `createScene`, which Boxes has used since step 23).
+  **Owed on Chapter 31 (step dd90ecb338, chapter fa71568487):** its test passed on the fleet (6 tests, clean
+  typecheck, no "no icon" line) and the chapter passed the mechanical checks, the new files and the diffs of
+  `handle.ts`, `connect.ts`, `tools.ts`, and `prefs.ts` were read, and the Box glyph was proofed at 240 pixels
+  beside its palette neighbors (clean joins, neighbor weight; it could be read as a "remove" badge, and Mike has
+  not seen it). Nobody has read the chapter's prose against the theme, icons, and cursor packages, or looked at
+  step 31 in a browser in light mode (overlays, the stencil rows, the picker strip above a light app on the full
+  page). `ch31-agent-report.md` lists the calls to check first: `useResolvedColorMode` is redundant with the
+  provider's own handling of `auto`; the "new glyph" Chapter 18 promised is a mark of Boxes' own set in the
+  shipped crosshair, not a whole `CursorGlyph`; the override hook (`--wzl-dock-gap`) shows only once two bars
+  share a row; the mode defaults to `dark` (the controller's call, so the embed matches earlier chapters). The
+  chapter is 270 lines, 20 over the aim; the report names the cheapest cuts. Settled in Chapter 31: the paper
+  and everything saved in the file never follow the theme; the only chrome Boxes paints itself is the
+  connection handle, whose colors `HandleTheme` (a component of the connect preset) reads with `useColorHex`
+  and keeps per canvas in a `WeakMap`, asking for a frame with `requestRedraw`; the kit's own canvas chrome
+  (selection outline, handles, grid) is literal colors and does not follow the mode, which the chapter says and
+  docs/TODO.md now carries as a P2 ("Canvas chrome follows the theme"); Boxes' icon root draws one glyph, so
+  `gen:icons` writes `apps/guide-boxes/src/icons.table.*` and docs/icons.md lists the namespace; Boxes' build
+  mounts no icon plugin (every step shares one build and passes `kitIcons` directly).
   **Chapter 30 has been read (bfd706115e, 2026-12-13; step 1a9776e9d9, chapter ca1871cd8d):** its prose and
   the step's new files were checked against the kit's source (a dock bar's fields and its redraw rule, `Bar`'s
   `lead`, `framed`, and `overflow`, `FloatingPanel`, the refusal toast's shared id, `useActionStates`, the
