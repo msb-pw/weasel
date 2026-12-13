@@ -44,9 +44,19 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 26 are drafted and their steps verified (2026-12-13);
-  Chapter 27 (step `27-clipboard`, copied from `26-text`) was with its agent when this was written: see the
-  baton prompt for whether it landed. Then 28 Menus and commands, 29 Modes (a side example), 30 The UI kit.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 27 are drafted and their steps verified (2026-12-13);
+  next is Chapter 28, Menus and commands (step `28-menus`, copied from `27-clipboard`), then 29 Modes (a side
+  example), then 30 The UI kit. Chapter 27 was committed on a green fleet run and the mechanical checks alone
+  (includes, links): nobody has read its step against the kit's doc comments or its prose against earlier
+  chapters, so that read is owed. Its agent's report: the clipboard actions were inert in steps 17 to 26 (the
+  kit sources no `clipboard` dep; Chapter 22's row now says so); the Paste button pastes onto the page even
+  with a group entered, while Cmd+V lands in the entered group; a stencil let go over the lane lands on the
+  page on top of it; the embed may need `allow="clipboard-write"` for copies to cross tabs (unchecked).
+  Two other sessions were started beside this line of work on 2026-12-13: "Boxes kit retrofit" (t-1191:
+  converts every committed step to kit components from step 02 upward, rewrites CHAPTER-BRIEF.md's "plain
+  React" rule, and says in this section when it has caught up) and "Guide site: code links, API reference,
+  weasel colors" (t-1192, t-1193, t-1194, in `docs/guide/hooks` and `assets`). Mike pushed `main` through
+  cafeead7c3 himself that morning; sessions still do not push.
   The tools are in the last session's scratchpad (the baton prompt names it): `mkch.py N title slug stepdir
   prevstep "drafted, files"` fills a brief, `ranges.py <chapter.md>` prints each `--8<--` range's first, last,
   and next line, and `commit.sh` commits by path. The session of 2026-12-13 (fifth) took the count from 24 to
