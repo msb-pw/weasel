@@ -1,14 +1,19 @@
-/* The app: its toolbars over the canvas, spaced on the kit's scale. */
+/* The app: its toolbars over the canvas, spaced on the kit's scale. It fills the frame it is given, so the panels
+   beside the canvas scroll in a pane of their own. */
 .boxes {
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
   padding: var(--wzl-space-3);
 }
 
 /* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
 .boxes-stage {
   position: relative;
+  flex-shrink: 0;
+  align-self: flex-start;
   width: fit-content;
   overflow: hidden;
 }
@@ -31,13 +36,15 @@
   pointer-events: none;
 }
 
-/* The canvas, the seam, and the sidebar, side by side. */
+/* The canvas, the seam, and the sidebar, side by side, in the height the toolbars leave. */
 .boxes-body {
   display: flex;
+  flex: 1;
   align-items: stretch;
+  min-height: 0;
 }
 
-/* The sidebar is as wide as its seam was last dragged; the panels in it scroll when they outgrow the canvas. */
+/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
 .boxes-side {
   width: var(--boxes-side);
   flex-shrink: 0;

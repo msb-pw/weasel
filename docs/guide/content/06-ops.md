@@ -13,7 +13,7 @@ latest:
 
 ```weasel-embed
 chapter: 6
-height: 410
+height: 416
 ```
 
 The three edits live in a module of their own:
@@ -22,10 +22,11 @@ The three edits live in a module of their own:
 --8<-- "boxes/src/steps/06-ops/edits.ts"
 ```
 
-and `Boxes.tsx` wires them to the new row:
+and `Boxes.tsx` wires them to a second `Bar`, labeled Edit. The readout is the row's last cell, a `Bar.Readout`
+around an `output` element, which a screen reader announces when its text changes:
 
 ```tsx
---8<-- "boxes/src/steps/06-ops/Boxes.tsx:89:108"
+--8<-- "boxes/src/steps/06-ops/Boxes.tsx:106:127"
 ```
 
 The rest of `Boxes.tsx`, the painters, and the tree panel are Chapter 5's.
