@@ -3,7 +3,7 @@
  *
  * Consumers write only fragment shaders. The vertex shader is fixed:
  * it generates a quad covering the DrawCommand's `bounds` rect and
- * exposes three varyings the fragment shader can consume.
+ * exposes four varyings the fragment shader can consume.
  *
  * PUBLIC CONTRACT (varyings and kit uniforms):
  *
