@@ -4,13 +4,13 @@ Every action so far has run once and finished: a click selects, a key deletes. A
 long as the button is held, it should show its result on every frame, and it should leave one undo step behind,
 not one per frame. This chapter adds dragging to Boxes. Drag a box and it moves, with a live preview; select one
 and drag a corner handle and it resizes, never smaller than 60 by 40; let go and the history gains one entry;
-press Escape before letting go and nothing changes. A menu on the last row of buttons, "Drag with", switches the
+press Escape before letting go and nothing changes. A select on the toolbar, "Drag with", switches the
 canvas between the kit's move and resize and a move action Boxes writes itself, so the two can be compared.
 
 ```weasel-embed
 chapter: 14
 width: 832
-height: 760
+height: 720
 ```
 
 Boxes' own move is `move.ts`, new in this step:
@@ -175,7 +175,7 @@ at. The kit ships several, from `@weasel-js/editing`:
 Boxes holds its boxes to at least 60 by 40:
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:79:82"
+--8<-- "boxes/src/steps/14-drags/Boxes.tsx:77:80"
 ```
 
 A move takes its behaviors from the binding, in `opts.behaviors`, or from `<SceneCanvas selectTool.move>`.
@@ -212,14 +212,14 @@ slides off at an angle to the pointer. The kit's move works out each node's pose
 selects an unselected box as the drag begins, where Boxes' move needs a click first; it clones on Alt-drag; it
 snaps once the canvas has something to snap to (Chapter 19); and it runs behaviors.
 
-Boxes turns them on as presets, and registers its own move when the menu asks for it:
+Boxes turns them on as presets, and registers its own move when the select asks for it:
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:68:78"
+--8<-- "boxes/src/steps/14-drags/Boxes.tsx:66:76"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:241:257"
+--8<-- "boxes/src/steps/14-drags/Boxes.tsx:235:251"
 ```
 
 The `move` preset registers the action and binds a drag on a box's body to it. The `resize` preset registers
@@ -230,7 +230,7 @@ container does for its children. Chapter 17 covers presets, and Chapter 18 the h
 ## The example
 
 This step is Chapter 13's app with dragging added. `move.ts` declares `boxes.move`, bound to a drag on a selected
-box. `Boxes.tsx` adds the "Drag with" menu, a second `Select` on the File bar: its default, "the kit's move and
+box. `Boxes.tsx` adds the "Drag with" select, a second `Select` on the toolbar: its default, "the kit's move and
 resize", turns on the `move` and `resize` presets with `clampMinSize`, and "Boxes' own move" registers
 `boxes.move` instead. Either way the history gains one entry per drag, and Chapter 13's log records each drag with
 the binding that won it.
