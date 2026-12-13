@@ -1,21 +1,23 @@
 # 9. Actions
 
 Every button in Boxes so far calls a function of its own and works out for itself whether it should be
-disabled. This chapter moves the editing buttons onto actions. "Delete", "Duplicate", "Group", "Ungroup", and
+disabled. This chapter moves every command onto an action. "Delete", "Duplicate", "Group", "Ungroup", and
 "Nudge right 10" run the kit's own actions on the selection; "Undo" and "Redo" run the kit's history actions;
-and "Add box" becomes an action Boxes declares itself. Each button reads its label and whether it can run from
-the action it names, and hovering a disabled one shows why it is disabled:
+and "Add box", "Recolor", the zoom commands, and the two that move the group become actions Boxes declares
+itself. With every command an action, the rows of labeled buttons go. A menu bar lists all of them, and one
+toolbar draws the ones reached for most as glyphs. Each row and each button reads its label and whether it can
+run from the action it names, and hovering a disabled button shows why it is disabled:
 
 ```weasel-embed
 chapter: 9
 width: 832
-height: 600
+height: 560
 ```
 
-The two rows of buttons, in `Boxes.tsx`:
+The menu bar and the toolbar, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:142:153"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:121:146"
 ```
 
 `ActionButton` is a component of its own, shown under "Triggering" below. Chapter 8's `groups.ts` is gone: the
@@ -75,7 +77,7 @@ registry and registers its actions in a scope of its own beneath it. The icon re
 providers, so `kitIcons` moves to the provider's `icons` and Chapter 5's `IconRegistryProvider` goes:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:78:82"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:75:79"
 ```
 
 An app's own action is written with `defineAction(action)`, which returns its argument with the members that read
@@ -83,11 +85,19 @@ params typed by the action's id. `useAction(action)` registers it for the lifeti
 it. It registers again whenever the object changes identity, so the descriptor is memoized:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:107:114"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:104:112"
 ```
 
 "Add box" closes over the scene rather than asking for it in `requires`, since Boxes holds its scene directly.
-Its `enabled` answers a sentence when the row is full: any string `enabled` returns is shown as is.
+Its `enabled` answers a sentence when the row is full: any string `enabled` returns is shown as is. Its `icon`
+names a glyph, which is what the toolbar draws for it; Chapter 16 covers how a glyph is named.
+
+Boxes' other commands are declared the same way, in `commands.ts`. They are registered together, by calling the
+registry's `register(action)` for each, which is what `useAction` does for one:
+
+```ts
+--8<-- "boxes/src/steps/09-actions/commands.ts"
+```
 
 **Registrants stack per id.** Registering an id already held in the same scope covers the earlier action, and the
 newest one is live; releasing it uncovers the one beneath. So a component can stand in for an action while it is
@@ -112,9 +122,22 @@ registry. `registry.list()` answers every action that can be reached from the re
 --8<-- "boxes/src/steps/09-actions/ActionButton.tsx"
 ```
 
-The button it draws is the kit's `Button`, as on the other rows. Given a `disabledReason`, a disabled `Button`
-stays focusable and hoverable, so its tooltip can say why, and it ignores presses; with none it is disabled
-outright, as it is for the moment before the canvas registers its actions.
+The button it draws is the kit's own `ActionButton`, which knows nothing of the registry: it takes a label, a
+glyph, and a press. On a bar it draws the glyph and puts the label in a tooltip, and an action with no glyph is
+drawn as its label. Given a `disabledReason`, a disabled one stays focusable and hoverable, so its tooltip can
+say why, and it ignores presses; with none it is disabled outright, as it is for the moment before the canvas
+registers its actions.
+
+The menu bar is the kit's `MenuBar`, and it needs no component of Boxes' own. It draws a schema of rows, in
+`menus.ts`, where a row names an action by its id, or every action in one of the kit's action groups:
+
+```ts
+--8<-- "boxes/src/steps/09-actions/menus.ts"
+```
+
+A row shows the action's label, its glyph, and the key bound to it, and is dimmed while `enabled` refuses, all
+read from the registry as `ActionButton` reads them. Chapter 20 covers the schema these rows are written in, and
+Chapter 28 menus.
 
 The registry runs an action in its **active scope**. With one canvas and no scope activated, that is the
 canvas's scope, so the buttons reach both the canvas's actions and "Add box", which Boxes registered at the root above it.
@@ -136,7 +159,7 @@ one world unit, and to Shift+Right with `{ magnitude: 'big' }`, which moves it t
 two sets of params. "Nudge right 10" passes the big one through `trigger`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:149:149"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:139:141"
 ```
 
 A run with no params gets the action's defaults, so a palette entry that passes none still does something
@@ -177,7 +200,7 @@ A canvas registers the actions its presets name and no others. Boxes turns on fo
 `@weasel-js/editing/presets`, beside Chapter 8's `outline`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:50:52"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:49:51"
 ```
 
 `delete` is a reserved word in JavaScript, so its preset is imported under another name. What each brings:
@@ -211,13 +234,14 @@ grouping rules in full.
 
 ## The example
 
-This step is Chapter 8's app with its editing buttons moved onto actions. `<WeaselProvider>` wraps the app so the
-buttons and the canvas share one registry. The canvas turns on the `delete`, `duplicate`, `group`, and `nudge`
-presets. `ActionButton` draws a button for an action by id: its label, disabled while `enabled` refuses, with the
-reason as its tooltip. "Delete" replaces Chapter 6's "Delete box", which removed the newest added box; it removes
-whatever is selected. "Add box" is Boxes' own action, refusing with "The row is full" once the row holds four
-boxes. "Recolor", "Move group", "Turn group", and the color slider still call their own functions. `groups.ts` is
-deleted, `GROUP_BORDER` moves to `drawBox.ts`, and `SelectionList` lists a node as a group by its `kind`.
+This step is Chapter 8's app with every command moved onto an action. `<WeaselProvider>` wraps the app so the
+menu bar, the toolbar, and the canvas share one registry. The canvas turns on the `delete`, `duplicate`, `group`,
+and `nudge` presets. `ActionButton` draws a button for an action by id: its glyph, disabled while `enabled`
+refuses, with the reason in its tooltip. "Delete" replaces Chapter 6's "Delete box", which removed the newest
+added box; it removes whatever is selected. "Add box" is Boxes' own action, refusing with "The row is full" once
+the row holds four boxes, and `commands.ts` declares the rest of Boxes' own. "Recolor", "Move group", and "Turn
+group" are rows in the menus and have no button. Only the color slider still calls its own function. `groups.ts`
+is deleted, `GROUP_BORDER` moves to `drawBox.ts`, and `SelectionList` lists a node as a group by its `kind`.
 
 ## Testing the step
 
