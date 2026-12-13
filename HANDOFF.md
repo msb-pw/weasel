@@ -36,15 +36,19 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 8, and §9.1 to §9.6 (`grep -c '^Written up' docs/guide/content/ontology.md`
-  over `grep -c '^### '`: 105 of 137). Next, in order, no agent running: §9.7 Lottie, §9.8 Diagram files,
-  §9.9 Recorded input, then Part 10 (folder `reference/10-other-spaces/`) and Part 11 (`reference/11-app-chrome/`).
-  Briefs are written, in /private/tmp/claude-501/s/311976538467/scratchpad/: brief-9.7.md to brief-9.9.md,
-  brief-10.1.md to brief-10.3.md, brief-11.1.md to brief-11.3.md (each made by an mkNN.py beside it; copy
-  mk113.py for the next: `make(...)` from mk615.py, slug "PLACEHOLDER", then sed `06-editing/PLACEHOLDER.md` to
+  Done: Parts 1 to 10, and §11.1 to §11.5 (`grep -c '^Written up' docs/guide/content/ontology.md`
+  over `grep -c '^### '`). Next, in order, no agent running: §11.6 Widgets on the canvas, §11.7, §11.8, then
+  Part 12 (`reference/12-settings/`) and Part 13 (`reference/13-app-frames/`), then Parts 14 to 16 (no briefs yet).
+  Briefs are written, in /private/tmp/claude-501/s/311976538467/scratchpad/: brief-11.6.md to brief-11.8.md,
+  brief-12.1.md to brief-12.5.md, brief-13.1.md to brief-13.3.md (each made by an mkNN.py beside it; copy
+  mk133.py for the next: `make(...)` from mk615.py, slug "PLACEHOLDER", then sed `06-editing/PLACEHOLDER.md` to
   the real path). mk615.py builds on brief-6.12.md, which now also says that a package whose own code uses no
   React but imports core's root needs React through core (agents kept writing "needs no React" against §1.2's
-  map; AGENT-BRIEF.md says it too). The session of 2026-12-13 (morning) wrote §8.7 to §9.6, from 94 to 105,
+  map; AGENT-BRIEF.md says it too). The session of 2026-12-13 (midday) wrote §9.7 to §11.5, from 105 to 116,
+  fixing reported stale docs in each page's commit (one changeset, `replay-error-article.md`; one TODO entry, the
+  kit's own drags outside a dispatcher). Left open from it: the root README's browser mark on `menu` (its own code
+  reads no `document`, `window`, or `navigator`; a dependency may be the reason, unchecked); §8.11's Lottie
+  sections overlap §9.7's page (now linked to it). The session of 2026-12-13 (morning) wrote §8.7 to §9.6, from 94 to 105,
   fixing each reported stale doc comment in the page's commit. Notable: simulation's step was called velocity
   Verlet everywhere and is semi-implicit Euler (fixed in its docs, README, and package.json description);
   animated SVG is read in svg's root entry, and `svg/animate` holds only the writers; the live dither effect
