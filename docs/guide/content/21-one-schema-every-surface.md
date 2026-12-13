@@ -1,8 +1,8 @@
 # 21. One schema, every surface
 
 Chapter 20 gave Boxes a schema and bound a control to each leaf by hand. This chapter stops binding controls.
-"Preferences" now opens a dialog drawn from the schema, with a "Rulers" section the rulers' own package supplies:
-tick "Show rulers" and they appear along the canvas. Select Start and the "Inspector" panel beside the canvas shows
+The gear after Open on the toolbar, or Preferences in the File menu, now opens a dialog drawn from the schema, with
+a "Rulers" section the rulers' own package supplies: tick "Show rulers" and they appear along the canvas. Select Start and the "Inspector" panel beside the canvas shows
 its place and paint; type 100 into "X" and Start moves, as one "Edit X" entry. Press R and a bar under the canvas
 shows the box tool's options, "Label" and "Stroke width". Draw a box and a "Draw box" panel appears over the
 canvas's corner, holding the values it was drawn with; change "Label" there and the box is drawn again with the new
@@ -54,9 +54,11 @@ is **unset** and draws empty rather than the leaf's default, which the next edit
 the same form inside a dialog, titled with the schema root's name. Edits apply as they are made; there is no OK or
 Cancel, and saving is the owner's job. A store already has everything the form needs: `usePrefsState(store).form` is
 the schema, the values, the change handler, and the reset and auto handlers, under the form's own prop names.
+Opening the dialog is a command like Boxes' others, `boxes.preferences`, which the File menu's row and the
+toolbar's gear both name:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/PrefsButton.tsx"
+--8<-- "boxes/src/steps/21-surfaces/Preferences.tsx"
 ```
 
 The form lays out the schema's groups by `layout`:
@@ -99,7 +101,7 @@ The canvas reads the routing entry too, but nothing in Boxes routes by kind yet,
 presets, from which it reads the routing and property entries:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:299:309"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:301:311"
 ```
 
 Its `emptyState` is what it draws while nothing is selected. Select Start and the panel draws its kind's schema,
@@ -134,7 +136,7 @@ The values are kept outside the tool, in a `ToolOptionValues`, one record per to
 `createToolOptionValues()`, passes the one store to both canvases as `toolOptionValues`, and hands it to the bar:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:274:275"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:276:277"
 ```
 
 `ActiveToolOptionsBar` follows the active tool of the canvas beside it, labeled with the tool's name, and draws
@@ -166,7 +168,7 @@ The **last operation** is the latest run of an action that has a params form and
 entry. `LastOperationPanel` draws it, titled with the form's name, at the values the run used:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:271:272"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:273:274"
 ```
 
 The panel sets no position of its own. Boxes mounts it in the canvas's stage, and its class docks it over the
