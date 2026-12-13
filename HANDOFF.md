@@ -37,29 +37,24 @@ Where things are, all on `main`:
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
   Done: Parts 1 and 2 and §4.7 (14 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`).
-  Next: Part 3, from §3.1, after the source links below.
-- **Next before more pages: code names in the guide link to their source (kouhai t-1183, not built).** Mike
-  (2026-12-12): "can we also make all of the references to code entities in this guide link to the source? maybe
-  have a setting at the top that switches between opening on GH and in an IDE?" My design, not yet seen by him:
-    - `scripts/guide-symbols.mjs` writes an index of every exported name under `packages/*/src` to its file and
-      line (one `rg -n '^export '` pass), into `docs/guide/content/assets/symbols.json`, gitignored and drawn by
-      `dev:guide` and `build:guide` as figures are.
-    - A hook beside `hooks/embeds.py` wraps each inline `<code>` whose name is in the index in a link carrying
-      `data-file` and `data-line`, with `href` to GitHub at the commit the build ran at, so line numbers hold. A
-      name several packages export resolves by the page's packages (a reference page names them in its opening;
-      give the page a `packages:` front-matter list), and is left plain when still ambiguous. Code inside a link or
-      a fence is left alone.
-    - `assets/source-links.js` adds a "Source: GitHub / Editor" switch to the header, kept in `localStorage`. In
-      editor mode a click opens `vscode://file/<root>/<file>:<line>` (scheme selectable: vscode, cursor, zed,
-      idea). The root is only known on the machine serving `dev:guide`, so the hook emits it there alone and a
-      built site offers GitHub only.
-- **Stale text in `packages/geom` the §2.1 agent reported, unverified and unfixed.** Verify each against the tree,
-  then fix them in one commit (comments and a README, no behavior): the README describes `geom/nd` as only the
-  port-curve rule, though the entry also exports points math, flats, `resolveSnap`, `stepLine`, `createBvh`, and
-  `createSettledCache`; the README and the doc comment in `src/index.ts` call the root dependency-free, while
-  `package.json` lists `@msb235/blits`; the header of `src/paths/transform.ts` says the polygon variant "mutates
-  the float buffer directly", while `translatePath` returns a new path; the header of `src/spline/catmullRom.ts`
-  mentions `sampleCurve`, which the root does not export.
+  Next: Part 3, from §3.1.
+- **Code names link to their source (built 2026-12-12, kouhai t-1183 settled; Mike has seen screenshots, no
+  word yet).** `docs/guide/hooks/source_links.py` links every inline code span that names a package export, a
+  `@weasel-js/...` package, or a repo path: to GitHub at the newest commit `origin/main` also has, and under
+  `dev:guide` a "Source" select in the header (`assets/source-links.js`) reopens them in VS Code, Cursor,
+  WebStorm, or Zed. No editor was launched to check the URL schemes. A reference page lists its packages in
+  front matter (`packages: [paint, stroke]`), which is what lets a lowercase or multiply-exported name link.
+- **The header strip (Mike, 2026-12-12: "can we put a toggle strip in the topbar that switches between ontology,
+  reference, and guide for the active section?").** `hooks/views.py` and `assets/views.js`. A section's
+  chapter comes from the outline's tables; where several chapters teach one, the chapter whose title shares
+  the most words with the section's wins (my call).
+- **React is denoted (Mike, 2026-12-12: "we should also make a habit of denoting which parts are
+  react-specific").** The rule is in `reference/index.md` and the agent brief: the opening says what needs
+  React, a React-only section's heading ends with `{ .react }`, a React-only page sets `react: true` in its
+  front matter (and its ontology heading takes `{ .react }`), and the build badges every linked name whose
+  file is `.tsx` or imports a value from React. The badge is per file, so a plain helper that shares a file
+  with a hook is badged too.
+- **A hook edited under `dev:guide` is not reloaded.** `emilia down dev:guide`, then `emilia up dev:guide`.
 - **§1.1 was corrected by Mike (2026-12-12):** "it's an engine but it IS also a widget kit. at least, it ships
   with one", and "1.1 should probably also mention that most apps use a hybrid of rendered viewports and
   DOM/react-based chrome". The reference page, Chapter 1, and the ontology now say both; do not write "not a
