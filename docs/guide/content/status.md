@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 29 | 58 | 50% |
-| Ontology sections covered by a drafted chapter | 83 | 137 | 61% |
+| Guide chapters drafted | 30 | 58 | 52% |
+| Ontology sections covered by a drafted chapter | 88 | 137 | 64% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -29,7 +29,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 1 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
-| [11. App chrome](#11-app-chrome) | 8 | 8 | 1 |
+| [11. App chrome](#11-app-chrome) | 8 | 8 | 6 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
@@ -205,14 +205,14 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§11.1 The UI kit](ontology.md#111-the-ui-kit-ui) (React) | 4 | [written](reference/11-app-chrome/01-the-ui-kit.md) | 560 | 16 | ui | [30](30-the-ui-kit.md) ○ · [58](58-skulkr-dashboard.md) ○ |
-| [§11.2 Headless behavior](ontology.md#112-headless-behavior-ui-input-ui-logic) | 6 | [written](reference/11-app-chrome/02-headless-behavior.md) | 561 |  | ui-input, ui-logic | [30](30-the-ui-kit.md) ○ |
+| [§11.1 The UI kit](ontology.md#111-the-ui-kit-ui) (React) | 4 | [written](reference/11-app-chrome/01-the-ui-kit.md) | 560 | 16 | ui | [30](30-the-ui-kit.md) ✓ · [58](58-skulkr-dashboard.md) ○ |
+| [§11.2 Headless behavior](ontology.md#112-headless-behavior-ui-input-ui-logic) | 6 | [written](reference/11-app-chrome/02-headless-behavior.md) | 561 |  | ui-input, ui-logic | [30](30-the-ui-kit.md) ✓ |
 | [§11.3 Themes](ontology.md#113-themes-theme) | 11 | [written](reference/11-app-chrome/03-themes.md) | 493 | 9 | theme | [31](31-themes-icons-and-cursors.md) ○ |
 | [§11.4 Icons](ontology.md#114-icons-icons-icons-plugin) | 5 | [written](reference/11-app-chrome/04-icons.md) | 378 | 11 | icons, icons-plugin | [31](31-themes-icons-and-cursors.md) ○ |
 | [§11.5 Menus](ontology.md#115-menus-menu) | 3 | [written](reference/11-app-chrome/05-menus.md) | 330 | 10 | menu | [28](28-menus-and-commands.md) ✓ |
-| [§11.6 Widgets on the canvas](ontology.md#116-widgets-on-the-canvas-hud) | 7 | [written](reference/11-app-chrome/06-widgets-on-the-canvas.md) | 465 | 8 | hud | [30](30-the-ui-kit.md) ○ |
-| [§11.7 Components bound to a scene](ontology.md#117-components-bound-to-a-scene-ui-canvas) | 7 | [written](reference/11-app-chrome/07-components-bound-to-a-scene.md) | 386 | 6 | ui-canvas | [30](30-the-ui-kit.md) ○ |
-| [§11.8 The loupe](ontology.md#118-the-loupe-loupe) | 5 | [written](reference/11-app-chrome/08-the-loupe.md) | 378 | 8 | loupe | [30](30-the-ui-kit.md) ○ |
+| [§11.6 Widgets on the canvas](ontology.md#116-widgets-on-the-canvas-hud) | 7 | [written](reference/11-app-chrome/06-widgets-on-the-canvas.md) | 465 | 8 | hud | [30](30-the-ui-kit.md) ✓ |
+| [§11.7 Components bound to a scene](ontology.md#117-components-bound-to-a-scene-ui-canvas) | 7 | [written](reference/11-app-chrome/07-components-bound-to-a-scene.md) | 386 | 6 | ui-canvas | [30](30-the-ui-kit.md) ✓ |
+| [§11.8 The loupe](ontology.md#118-the-loupe-loupe) | 5 | [written](reference/11-app-chrome/08-the-loupe.md) | 378 | 8 | loupe | [30](30-the-ui-kit.md) ✓ |
 
 ## 12. Settings
 

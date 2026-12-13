@@ -106,8 +106,8 @@ that were held, and Boxes hands those to `applyClick`. A row is selected while `
 Underneath, these rules are a package of their own. `@weasel-js/select` answers which ids a press selects with
 no React, no DOM, and no scene: `intentOf(modifiers, policy)` says whether a press replaces, toggles, or ranges,
 `select(state, id, intent, context)` answers the selection after it, and `outermost(ids, parentOf)` is the
-subtree rule. `useSelection` is built on them, and so are the lists and grids of the UI kit that Chapter 30 brings
-in. [Selection as a value](reference/02-foundations/08-selection-as-a-value.md) has the package.
+subtree rule. `useSelection` is built on them, and so are the lists and grids of the UI kit that Chapter 30 covers.
+[Selection as a value](reference/02-foundations/08-selection-as-a-value.md) has the package.
 
 ## Selection and history
 

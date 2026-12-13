@@ -121,7 +121,7 @@ Chapter 15 covers scopes, and what changes when an app has two canvases.
 
 An action's deps are read fresh on every call, and nothing tells a button when they change. `ActionButton` asks
 `enabled` again on each render instead, and Boxes renders again after every change to the scene or the
-selection, which are what these actions read. Chapter 30's UI kit has a button that watches its deps for itself.
+selection, which are what these actions read. Chapter 30's UI kit has a hook, `useActionStates`, that watches an action's deps for a button.
 
 The button passes `dynamicActionId(id)` to `trigger` rather than `id`. `trigger` checks a known id's params
 against its type, and an id that arrives as a prop is not known until the app runs, so `dynamicActionId` marks it
