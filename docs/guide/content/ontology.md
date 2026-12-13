@@ -1840,8 +1840,13 @@ Written up: [Simulation](reference/08-motion/08-simulation.md).
 
 ### 8.9 Data joins (`d3`)
 
-- **`d3Bind`.** An array bound to a scene's leaves by key: `pose`, `payload`, `join`, `exit`.
-- **Transitions.** Chained, delayed, and removing on end, over the animator.
+Written up: [Data joins](reference/08-motion/09-data-joins.md).
+
+- **`d3Bind`.** An array bound to a scene's leaves by key: `pose`, `payload`, `join`, `enterFrom`, `exit`; the
+  `layer` and `poseDescriptor` options (`D3BindOptions`, `D3Binding`).
+- **Selections.** `D3Selection`'s `filter`, `each`, and `interrupt`.
+- **Transitions.** Chained, delayed, and removing on end, over the animator (`D3Transition`): named transitions,
+  `tween`, `on`, `ease`, `duration`, `interrupt`, `transitionCancelKey`.
 
 ### 8.10 Sound (`audio`)
 

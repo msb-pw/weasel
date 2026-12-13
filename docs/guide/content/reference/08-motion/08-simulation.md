@@ -24,7 +24,7 @@ springs rather than integrating forces, is [§8.2](02-the-animator.md). Writing 
 is [§3.15](../03-the-scene/15-overrides.md), committing them is [§3.12](../03-the-scene/12-changing-a-scene.md), and
 the one history entry a settle should make is [§3.13](../03-the-scene/13-history-on-a-scene.md). Pose runs and
 other ways of animating a scene are [§8.5](05-animating-a-scene.md); binding data to a scene's leaves, which a
-simulation often feeds, is [§8.9](../../ontology.md#89-data-joins-d3). A node holds plain `x`, `y`, and `z`
+simulation often feeds, is [§8.9](09-data-joins.md). A node holds plain `x`, `y`, and `z`
 fields, not the vector types of [§2.1](../02-foundations/01-geometry.md).
 
 ## Nodes

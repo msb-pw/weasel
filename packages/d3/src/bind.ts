@@ -37,7 +37,8 @@ interface JoinDiff {
  *
  * Diff semantics (by `options.key`):
  * - data has key not in scene → ENTER (scene.add)
- * - data has key in scene → UPDATE (scene.setPose + scene.update)
+ * - data has key on the binding's layer → UPDATE (scene.setPose with `.pose()`, scene.update with
+ *   `.payload()`); a key held by a node off that layer throws
  * - scene has leaf on the target layer with key not in data → EXIT (scene.remove,
  *   or handed to the `.exit()` callback, which decides when they go)
  *

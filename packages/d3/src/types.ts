@@ -14,7 +14,7 @@ export interface D3BindOptions<TData, TPose> {
    *  transition is actually spawned. Calling `.transition()` without it throws. */
   animator?: Animator;
   /** Pose descriptor with `lerp(from, to, t)`. Default `RECT_POSE_DESCRIPTOR`
-   *  (interpolates x/y/width/height linearly). Override for non-rect poses
+   *  (lerps x/y/width/height, turns rotation the short way, lerps a linear matrix). Override for non-rect poses
    *  (e.g. `pathPoseDescriptor`). */
   poseDescriptor?: PoseDescriptor<TPose>;
 }
@@ -84,7 +84,7 @@ export interface D3Selection<TData, TPose> {
 }
 
 /**
- * Transition handle backed by the kit's `useAnimator`. Nothing runs until
+ * Transition handle backed by an `Animator` (`useAnimator`'s or `createHostedAnimator`'s). Nothing runs until
  * `.end()` is called on this transition or on any transition chained to it;
  * starting one starts the whole chain.
  */
