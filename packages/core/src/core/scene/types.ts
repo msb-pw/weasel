@@ -187,7 +187,7 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
   setDependsOn(id: NodeId, dependsOn: readonly NodeId[] | 'children' | undefined): void;
   /** Give container `id` a different layout — a strategy, its key in
    *  `SceneRegistry.layout`, or `null` for none — and re-arrange its children
-   *  under it, as one undoable step. Throws for a mark, or a key the registry
+   *  under it, as one undoable step. Throws for a key the registry
    *  does not hold. A registered layout is recorded by its key, so a
    *  serialized history restores it; an unregistered one lives only as long
    *  as the session.
@@ -304,7 +304,7 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  `label`, and return what it returns. A batch inside another joins it.
    *  When `fn` throws, its edits are reverted and nothing is recorded. */
   batch<T>(label: string, fn: () => T, options?: import('./recorder').SceneBatchOptions): T;
-  /** The layout group `id` declares, or `null` for a mark or a group with none. */
+  /** The layout node `id` declares, or `null` when it declares none. */
   layoutOf(id: NodeId): LayoutStrategy<TPose> | null;
   /** Run `fn` with every mutation applied but none recorded — for writes
    *  that are not edits, such as a simulation stepping poses each frame.
