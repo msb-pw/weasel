@@ -2,28 +2,28 @@
 
 Boxes' "Add box" action closes over the scene, because Boxes holds the scene and declared the action beside it.
 The kit's actions cannot do that: `delete` was written long before Boxes existed, and it still deletes Boxes'
-selection. This chapter is about how. Boxes gets a "Paint" button that fills the selected boxes with a color
-the app holds, picked with the swatch beside it. The action behind it is a constant declared in a file of its
+selection. This chapter is about how. Boxes gets a "Paint" command that fills the selected boxes with a color
+the app holds, picked with the swatch beside its toolbar button. The action behind it is a constant declared in a file of its
 own, with no closure over anything: it asks for the scene, the boxes to paint, and the color by name, and gets
 each one fresh every time it runs.
 
 ```weasel-embed
 chapter: 10
 width: 832
-height: 600
+height: 560
 ```
 
 The color is React state in `Boxes.tsx`, published under a name, and the action is registered beside it:
 
 ```tsx
---8<-- "boxes/src/steps/10-deps/Boxes.tsx:119:122"
+--8<-- "boxes/src/steps/10-deps/Boxes.tsx:117:120"
 ```
 
-The control that sets it is the kit's `ColorField`, beside the button on the Edit row. Its swatch opens the
+The control that sets it is the kit's `ColorField`, beside Paint's button on the toolbar. Its swatch opens the
 platform's color picker, and `onChange` reports once, when the picker closes:
 
 ```tsx
---8<-- "boxes/src/steps/10-deps/Boxes.tsx:158:159"
+--8<-- "boxes/src/steps/10-deps/Boxes.tsx:155:158"
 ```
 
 The rest is Chapter 9's app.
@@ -34,7 +34,7 @@ An action's `requires` lists the live state its code reads, by name. Each name i
 dependency. Paint asks for three:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:27:30"
+--8<-- "boxes/src/steps/10-deps/paint.ts:28:32"
 ```
 
 The action does not look these up. Whoever runs it does, at the moment it runs: `trigger`, a menu row, and the
@@ -60,7 +60,7 @@ Three rules follow from how the object is built:
   kit cannot know any app's data. An action that knows its app's data casts it back, as Paint does:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:17:18"
+--8<-- "boxes/src/steps/10-deps/paint.ts:18:19"
 ```
 
 ## What a canvas publishes
@@ -96,7 +96,7 @@ what changes with two canvases.
 Boxes' color is a dep of its own. First its schema entry, merged into routing's interface:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:1:15"
+--8<-- "boxes/src/steps/10-deps/paint.ts:1:16"
 ```
 
 The augmentation names `'@weasel-js/routing'`, where `DepSchema` is declared, even though Boxes imports
@@ -145,7 +145,7 @@ An op's `apply` takes an **adapter**, Chapter 6 said, and has been handed one ev
 edit. Paint commits the same way Chapter 6's "Recolor" does:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:39:48"
+--8<-- "boxes/src/steps/10-deps/paint.ts:41:50"
 ```
 
 `defaultCommitAdapter(scene)` answers an adapter that writes straight through the scene's own mutators. It is
@@ -199,15 +199,15 @@ This step is Chapter 9's app with a color dep and an action that reads it. `pain
 `boxes.color` entry in `DepSchema` and the `boxes.paint` action:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:20:50"
+--8<-- "boxes/src/steps/10-deps/paint.ts:21:52"
 ```
 
 `enabled` refuses with `'selection-required'` while there are no operands, and `'not-applicable'` while none of
 them is a box, such as when the group is selected. `run` fills every box among the operands with the color, as
 one undo entry labeled "Paint". Boxes keeps the color in state, starting at a pale yellow no box opens in,
 publishes it with `useDepSource`, and registers the action with `useAction`. Since `paintAction` is a constant,
-it needs no `useMemo`, unlike "Add box", which closes over the scene. A "Paint" `ActionButton` and a `ColorField`
-named "Paint color" join the Edit row.
+it needs no `useMemo`, unlike "Add box", which closes over the scene. Its `icon` is a droplet. A "Paint" row joins
+the Edit menu, and a "Paint" `ActionButton` and a `ColorField` named "Paint color" join the toolbar.
 
 ## Testing the step
 
