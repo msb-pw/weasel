@@ -155,5 +155,7 @@ nav:
           - "2.4 History": reference/02-foundations/04-history.md
           - "2.5 Numbers with units": reference/02-foundations/05-numbers-with-units.md
           - "2.6 Storage": reference/02-foundations/06-storage.md
+          - "2.7 Shared React pieces": reference/02-foundations/07-shared-react-pieces.md
+          - "2.8 Selection as a value": reference/02-foundations/08-selection-as-a-value.md
       - "4. Drawing":
           - "4.7 The view": reference/04-drawing/07-the-view.md

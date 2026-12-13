@@ -238,13 +238,22 @@ Written up: [Storage](reference/02-foundations/06-storage.md).
 
 ### 2.7 Shared React pieces (`react`)
 
+Written up: [Shared React pieces](reference/02-foundations/07-shared-react-pieces.md).
+
 - **`useVisibleRaf`.** A frame loop that stops while its host is unseen, with `onResume` to rebase a clock.
 - **Committed-value refs and content-stable identity.** Reading the latest value without re-subscribing.
 - **Adopted stylesheets.** The stylesheet a component adopts into its root.
+- **Refs and listeners.** `assignRef`, `useListenOn`, `useWindowEvent`, `useCanvasFocus`.
+- **Watching the page.** Resize, an element moving, pixel density, media queries, the system color scheme,
+  and reduced motion.
 
 ### 2.8 Selection as a value (`select`)
 
+Written up: [Selection as a value](reference/02-foundations/08-selection-as-a-value.md).
+
 - **Which ids a press selects.** Toggle, range, and anchor rules a surface configures; no React, no DOM.
+- **Over a tree.** `holderOf` and `outermost`: a node is selected whenever something that holds it is.
+- **Where it lives.** `SelectionStore`, which a `Scene` satisfies, and `createSelectionStore`.
 - **Its users.** Lists and grids in the UI kit (§11.2) and the canvas's click rules (§3.16).
 
 ---
