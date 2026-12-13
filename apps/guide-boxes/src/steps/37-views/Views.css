@@ -1,0 +1,73 @@
+/* The example: the palette, the two views side by side, and the minimap under them, in one column spaced on the
+   kit's scale. This is the element the theme is applied to, so the surface, the ink, and the text size are set here
+   from the theme's tokens. */
+.views {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The two views and the seam between them. */
+.views-split {
+  display: flex;
+  flex-shrink: 0;
+}
+
+/* A view: its header over its canvas. Each names the color its outline has in the minimap. */
+.views-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The left view is as wide as the seam was last dragged, and the right takes what is left. */
+.views-pane--left {
+  flex-shrink: 0;
+  width: var(--views-split);
+  --views-mark: var(--wzl-accent);
+}
+
+.views-pane--right {
+  flex: 1;
+  --views-mark: var(--wzl-secondary);
+}
+
+/* A view's name, over a rule in its outline's color. */
+.views-name {
+  padding-block: var(--wzl-space-1);
+  padding-inline: var(--wzl-space-2);
+  border-block-end: calc(2 * var(--wzl-border-w)) solid var(--views-mark);
+  color: var(--wzl-fg-muted);
+}
+
+/* The text editor mounts its overlay against this box, over the label being edited. */
+.views-stage {
+  position: relative;
+}
+
+/* The example has no host around its canvases, so each canvas is the workspace: the theme's stripes where the paper
+   is not. */
+.views-workspace {
+  display: block;
+  background: var(--wzl-workspace);
+}
+
+/* The minimap, with its hint beside it. */
+.views-minimap {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: var(--wzl-space-3);
+}
+
+.views-hint {
+  margin: 0;
+  color: var(--wzl-fg-subtle);
+  font-size: var(--wzl-font-size-xs);
+}
