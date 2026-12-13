@@ -44,11 +44,32 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 20 are drafted and their steps verified (2026-12-13);
-  next is Chapter 21, One schema, every surface (step `21-surfaces`, copied from `20-schemas`), its brief already
-  filled at /private/tmp/claude-501/s/513820841728/scratchpad/chapter-21.md (made by `mkch.py` beside it:
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 24 are drafted and their steps verified (2026-12-13);
+  next is Chapter 25, Nodes that follow other nodes (step `25-followers`, copied from `23-containers`, not from
+  24), its brief already filled at /private/tmp/claude-501/s/247570755486/scratchpad/chapter-25.md (made by `mkch.py` beside it:
   `mkch.py N title slug stepdir prevstep "drafted, files"`; `ranges.py <chapter.md>` beside it prints each
-  `--8<--` range's first, last, and next line). Every chapter needs a pass after its agent: read the
+  `--8<--` range's first, last, and next line; `commit.sh` beside it commits by path). The session of
+  2026-12-13 (fourth) took the count from 20 to 24. What it settled, for later chapters:
+  **side examples** (Chapter 24 is the first; 29, 37, 38, 39, 41 to 44, and 46 to 51 follow, per the outline) are
+  a small app of their own in `steps/<NN-slug>/`, named for the subject (`Paths.tsx`, `Paths.browser.test.tsx`,
+  class prefix `paths-`), entered in `steps/index.ts` with `side: true`; the picker's default skips them, the
+  chapter says in its opening that it leaves Boxes, and the next Boxes step copies the last step that is not a
+  side one. Chapter 24's agent suggested Chapter 29's example be Chapter 24's with a mode registry added (then
+  it can take `presets.draw`, and the handles give way during path edit), and a shared `ToolPalette` for side
+  examples. **Icons:** since step 21 the step's `WeaselProvider` takes `icons={kitIcons}`
+  (`@weasel-js/ui-canvas/kit-icons`); a kit component from a package outside core, editing, the shapes, paint
+  kinds, and ui needs its table added, or the fleet log shows "no icon … is registered" while the test still
+  passes: grep the log for it. **Kit components** are in use since Chapter 21 (`PrefsDialog`, `SelectionPanel`,
+  `ActiveToolOptionsBar`, `LastOperationPanel`, `PrefsBar`, `PaintField`), so tell each agent the brief's "plain
+  React until Chapter 30" covers only the app's own buttons. Boxes gets the kit's CSS through the repo's source
+  aliases; a published consumer imports the stylesheets, which Chapter 30 should say. **Rulers** are off by
+  default since step 21 (a preference). **Step 23** builds its scene with `createScene` and its own
+  `useSyncExternalStore`, because `useScene` cannot make pages (filed in docs/TODO.md, P3); its links sit at the
+  top of the tree on no page, and Chapter 23 promises that Chapter 25 makes a link a follower. An open popover or
+  menu can hide the rest of the page from role queries (step 22's test reads the history with
+  `{ hidden: true }`). Target is ES2022: no `findLast`, `findLastIndex`, `toSorted`. An agent takes 10 to 35
+  minutes; three of the four passed the fleet on the first run.
+  Every chapter needs a pass after its agent: read the
   step's code against the kit's doc comments, check the chapter for hand-typed code blocks and for links outside
   `docs/guide/content` (figures come from Mermaid blocks in the chapter), and expect a test the agent could not
   run to need a fix. Brief each agent with the test traps found so far (the Chapter 20 agent's prompt in this
