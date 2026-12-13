@@ -181,7 +181,8 @@ interface Export {
   readonly kind: SymbolKind;
 }
 
-/** Each name once, in the order it first appears, with every kind it is declared as. */
+/** Each name once, alphabetically whatever its case, with every kind it is declared as. TypeDoc lists a category
+ *  by kind first, which a heading's single list does not show. */
 function merged(exports: readonly Export[]): ReferenceModule['groups'][number]['exports'] {
   const kinds = new Map<string, SymbolKind[]>();
   for (const { name, kind } of exports) {
@@ -189,5 +190,8 @@ function merged(exports: readonly Export[]): ReferenceModule['groups'][number]['
     if (!seen.includes(kind)) seen.push(kind);
     kinds.set(name, seen);
   }
-  return [...kinds].map(([name, of]) => ({ name, kinds: of }));
+  return [...kinds].sort(([a], [b]) => byName(a, b)).map(([name, of]) => ({ name, kinds: of }));
 }
+
+const byName = (a: string, b: string): number =>
+  a.localeCompare(b, 'en', { sensitivity: 'base' }) || (a < b ? -1 : a > b ? 1 : 0);
