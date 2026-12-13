@@ -13,7 +13,7 @@ Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic scene-g
 ## Install
 
 ```sh
-npm install @weasel-js/ui-canvas @weasel-js/ui @weasel-js/core @weasel-js/editing
+npm install @weasel-js/ui-canvas @weasel-js/ui @weasel-js/core @weasel-js/editing @weasel-js/guides
 ```
 
 ## Usage

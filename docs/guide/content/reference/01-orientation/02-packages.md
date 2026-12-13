@@ -153,7 +153,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `rig` | `plugin` | React, a browser | `core`, `geom` | [§6.14](../06-editing/14-rigging.md) |
 | `symmetry` | `plugin` | React, a browser | `core`, `geom` | [§6.13](../06-editing/13-symmetry.md) |
 | `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../06-editing/10-text-on-a-canvas.md) |
-| `ui-canvas` | `plugin` | React, a browser | `core`, `editing`, `guides` | [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas) |
+| `ui-canvas` | `plugin` | React, a browser | `core`, `editing`, `guides` | [§11.7](../11-app-chrome/07-components-bound-to-a-scene.md) |
 | `audio` | `other` | a browser, Web Audio |  | [§8.10](../08-motion/10-sound.md) |
 | `bidi` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `brush` | `other` | React, a browser |  | [§6.15](../06-editing/15-brushes-and-tool-options.md) |

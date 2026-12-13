@@ -9,7 +9,7 @@ react: true
 built from, with no dependency on a weasel canvas. Under the components sit systems every one of them shares:
 appearance props, motifs, sizing, holds, fields, the edit protocol, focus, portals, locale, labels that shorten,
 and drag and drop. The components bound to a scene (`SelectionPanel`, rulers over a canvas, scene layer lists) are
-`@weasel-js/ui-canvas`, [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas).
+`@weasel-js/ui-canvas`, [§11.7](07-components-bound-to-a-scene.md).
 
 The package is React throughout. `react` and `react-dom` (18 or later) are required peers, and so is
 `@weasel-js/animator`, whose keyframe types and easing the curve editor, `Timeline`, and `Transport` read. It does

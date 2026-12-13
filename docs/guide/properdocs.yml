@@ -277,3 +277,4 @@ nav:
           - "11.4 Icons": reference/11-app-chrome/04-icons.md
           - "11.5 Menus": reference/11-app-chrome/05-menus.md
           - "11.6 Widgets on the canvas": reference/11-app-chrome/06-widgets-on-the-canvas.md
+          - "11.7 Components bound to a scene": reference/11-app-chrome/07-components-bound-to-a-scene.md

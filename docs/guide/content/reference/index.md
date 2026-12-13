@@ -129,6 +129,7 @@ defines the words.
 | §11.4 | [Icons](11-app-chrome/04-icons.md) |
 | §11.5 | [Menus](11-app-chrome/05-menus.md) |
 | §11.6 | [Widgets on the canvas](11-app-chrome/06-widgets-on-the-canvas.md) |
+| §11.7 | [Components bound to a scene](11-app-chrome/07-components-bound-to-a-scene.md) |
 
 ## How a section is written
 

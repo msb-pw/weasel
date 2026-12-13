@@ -201,5 +201,5 @@ and `packages/svg/src/sceneSvgWalk.ts` for the annotation readers; and `packages
 and `import-shims/engine.ts` for the exports (2026-12-12). Signatures and doc comments were read, and the
 function bodies of the layer edits and gates.
 
-Not yet covered here, and still to be read from the source: the layer list panel that edits this stack
-(`SceneLayerList` in `@weasel-js/ui-canvas`).
+The layer list panel that edits this stack is ui's `<LayerList>`, given its props by `useSceneLayerList` in
+`@weasel-js/ui-canvas` ([§11.7](../11-app-chrome/07-components-bound-to-a-scene.md)).

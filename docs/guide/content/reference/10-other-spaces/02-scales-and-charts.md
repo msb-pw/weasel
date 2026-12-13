@@ -27,7 +27,7 @@ rebuilds them (derived nodes are [§3.7](../03-the-scene/07-derived-nodes.md)). 
 document, are [§9.8](../09-data-in-and-out/08-diagram-files.md). 3D hosts are [§10.1](01-3d.md); diagrams are
 [§10.3](03-diagrams.md), themes in general
 [§11.3](../11-app-chrome/03-themes.md), `@weasel-js/ui-canvas`'s `PlotDataPanel`
-[§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas), and the chart app
+[§11.7](../11-app-chrome/07-components-bound-to-a-scene.md), and the chart app
 [§16.1](../../ontology.md#161-in-this-repository).
 
 ## Scales

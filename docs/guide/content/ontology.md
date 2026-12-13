@@ -2210,10 +2210,20 @@ Written up: [Widgets on the canvas](reference/11-app-chrome/06-widgets-on-the-ca
 
 ### 11.7 Components bound to a scene (`ui-canvas`)
 
-- **`SelectionPanel`.** The inspector over the selection, with mixed values and unit scopes.
-- **`LastOperationPanel`.** (§6.16)
-- **Layer lists, gradient handles, rulers, and the plot data panel.**
-- **`kitIcons`.** Every kit icon table at once.
+Written up: [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md).
+
+- **Bound to a canvas, not always a scene.** Several read plain props, a dep, or another package's model rather
+  than a `Scene`. **Packages.** `ui-canvas`, which needs `guides` as a required peer.
+- **`SelectionPanel`.** The inspector over the selection, with mixed values (`nodeValueAt`, `sharedNodeValue`,
+  `AnyNode`) and unit scopes.
+- **`LastOperationPanel`.** (§6.16) Reads the actions tree's store.
+- **Layer lists.** `useSceneLayerList`, props for ui's `<LayerList>`; `ANNOTATION_LAYER_ROW`,
+  `SceneLayerListAnnotations`.
+- **Gradient handles, rulers, anchors, and character options.** `SceneGradientHandles`, `PaintedNodeData`;
+  `Rulers` over guides' model; `AnchorFields`, `HandleCoords` over the `editAnchors` dep; `CharacterOptions`,
+  `CHARACTER_OPTIONS`, `isCharacterChrome`.
+- **The plot data panel.** `PlotDataPanel`, `PlotTableView`.
+- **`kitIcons`.** Every kit icon table at once, from the `./kit-icons` subpath only.
 
 ### 11.8 The loupe (`loupe`)
 
