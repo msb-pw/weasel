@@ -37,6 +37,14 @@ Owner tags, after the priority (2026-10-26):
   path-tools' `sceneOutlinesAdapter.ts`; kernel3d's `insert.ts`; core's `pageNodes.ts`. Closes when core exports
   one query for it (`siteIn`'s rule) and every one of these defaults through it.
 
+- **(P3) [agent] core: `useScene` cannot make a scene that has pages** (2026-12-13). A page run is added by
+  `createPageRun(scene, pages)`, after the scene exists, and neither `useScene` nor `createScene` takes pages or
+  a setup step. So the guide's Boxes step 23-containers leaves `useScene` for `createScene` plus its own
+  `useSyncExternalStore` (`apps/guide-boxes/src/steps/23-containers/document.ts`, `Boxes.tsx`), and editor's
+  `PageStrip.stories.tsx` seeds its pages during render. The step also memoizes `placedPagesOf` by hand
+  (`pages.ts`), which only editor's `usePages` does in the kit. Closes when a scene can be made with its pages
+  through `useScene`, core has a hook answering the placed pages stably, and the step uses both.
+
 - **(P3) [agent] gestures: no public way to write an input event as the route it matches** (2026-12-13). The
   guide's Boxes step 12-gestures writes its own `routeOf(event)` (`apps/guide-boxes/src/steps/12-gestures/routes.ts`:
   event kind to gesture and arg, held modifiers as required with `mod` for the platform's command key), and
