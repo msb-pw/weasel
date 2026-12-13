@@ -14,7 +14,7 @@ is the same stream for a component.
 The loader underneath is `TileStream` from `@weasel-js/tiles`, the one tiled layers load with
 ([§4.12](../../ontology.md#412-large-scenes)). The view a stream follows is [§4.7](../04-drawing/07-the-view.md).
 What a recorded edit is, and what `untracked` leaves out of history, are
-[§3.12](../../ontology.md#312-changing-a-scene) and [§3.13](13-history-on-a-scene.md). The guide
+[§3.12](12-changing-a-scene.md) and [§3.13](13-history-on-a-scene.md). The guide
 teaches streaming in [Chapter 36](../../36-large-scenes.md).
 
 ## A source

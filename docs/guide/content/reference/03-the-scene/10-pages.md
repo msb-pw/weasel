@@ -29,7 +29,7 @@ How a container's pose frames its children, and clipping in general, are
 them, are [§3.9](09-layout.md). The `setPage` and `setPageRun` scene methods that write the `page` and `pageRun`
 fields are [§3.11](11-document-values.md). Reparenting, removal, and the rule for which parent takes which
 children are [§3.3](03-the-tree.md); `followerHome`, `pasteboardOn`, and `rehomedFollowers` are tabulated in
-[§3.7](07-derived-nodes.md). Ops and batches are [§3.12](../../ontology.md#312-changing-a-scene); the view and
+[§3.7](07-derived-nodes.md). Ops and batches are [§3.12](12-changing-a-scene.md); the view and
 `fitViewToBounds` are [§4.7](../04-drawing/07-the-view.md); render layers are
 [§4.5](../../ontology.md#45-render-layers-and-slots); saving is
 [§3.19](../../ontology.md#319-saving-and-loading).

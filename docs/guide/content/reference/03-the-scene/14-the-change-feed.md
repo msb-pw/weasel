@@ -20,7 +20,7 @@ All of it is exported from the root of `@weasel-js/core` and from `@weasel-js/co
 needs React.
 
 `subscribe`, `getVersion`, and `getContentVersion` are [§3.1](01-a-scene.md#subscribing). Edits and their
-origins are [§3.12](../../ontology.md#312-changing-a-scene); previews are overrides
+origins are [§3.12](12-changing-a-scene.md); previews are overrides
 ([§3.15](15-overrides.md)). The readers this feed exists for are in
 [§4.12](../../ontology.md#412-large-scenes). The guide uses the feed in
 [Chapter 36](../../36-large-scenes.md).

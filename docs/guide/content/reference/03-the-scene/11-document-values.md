@@ -38,7 +38,7 @@ interface SceneDoc {
 | `keys()` | The keys the document holds, as a fresh array. |
 
 - **A `set` is a scene edit.** It is one undo step, joins an enclosing `batch`, is left out of history inside
-  `untracked`, and is heard by `subscribe` ([§3.12](../../ontology.md#312-changing-a-scene)).
+  `untracked`, and is heard by `subscribe` ([§3.12](12-changing-a-scene.md)).
 - **A value deep-equal to the current one records nothing.**
 - **Values are JSON.** They are written into the snapshot as they are, so a function, a class instance, or
   a cycle does not survive a save.
@@ -60,7 +60,7 @@ interface SceneDoc {
 
 | Key | Constant | Owner | Holds |
 |---|---|---|---|
-| `kit:outputGrid` | `OUTPUT_GRID_KEY` | core | The output grid that `quantize` rounds to ([§3.12](../../ontology.md#312-changing-a-scene)). Read it with `outputGridOf(scene)`. Absent, nothing quantizes. |
+| `kit:outputGrid` | `OUTPUT_GRID_KEY` | core | The output grid that `quantize` rounds to ([§3.12](12-changing-a-scene.md)). Read it with `outputGridOf(scene)`. Absent, nothing quantizes. |
 | `core:pages` | `PAGES_DOC_KEY` | core | Pages as an earlier version stored them. `adoptLegacyPages(scene)` moves them into the tree and clears the key ([§3.10](10-pages.md)). |
 | `diagram:theme` | `DIAGRAM_THEME_KEY` | `@weasel-js/diagram` | The diagram's theme. |
 | `diagram:type` | `DIAGRAM_TYPE_DOC_KEY` | `@weasel-js/diagram` | The diagram's type. |
@@ -87,7 +87,7 @@ All five follow the same rules:
 - **`null` clears the field.** A field is stored only while declared, so a snapshot of a node that declares
   none carries none.
 - **Each throws on an id the scene does not hold, and on a locked node**
-  ([§3.12](../../ontology.md#312-changing-a-scene)).
+  ([§3.12](12-changing-a-scene.md)).
 - **A value equal to the one held records nothing.**
 - **The value is the scene's once set,** kept by reference and frozen in development, as a pose is.
 - **`setPage` and `setPageRun` are the writes under the page edits.** Add, remove, move, and resize a page

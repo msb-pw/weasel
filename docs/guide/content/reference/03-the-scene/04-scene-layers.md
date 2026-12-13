@@ -86,7 +86,7 @@ Each is one undoable step, and each throws on a layer id the scene does not hold
   it. The whole removal is one undo step, and a lock on the layer does not stop it.
 - **Layer edits ignore the lock.** Locking, unlocking, hiding, moving, and removing a locked layer all work.
 - **An animated parallax writes inside `scene.untracked`,** so no frame becomes an undo step
-  ([§3.12](../../ontology.md#312-changing-a-scene)).
+  ([§3.12](12-changing-a-scene.md)).
 
 ### Moving a node between layers
 
@@ -110,7 +110,7 @@ A layer's `visible` and `locked` combine with each node's own flags into two ans
 - **A lock covers the whole subtree,** whatever layers the subtree spans.
 - **A locked layer still paints.** Its nodes are out of reach: picking and area selection pass over them, the
   selection drops them, and every node mutation on them throws
-  ([§3.12](../../ontology.md#312-changing-a-scene)).
+  ([§3.12](12-changing-a-scene.md)).
 - **Pages ignore layer locks.** For a page or the page run only its own `locked` flag counts, so locking the
   paper's layer locks neither the pages nor what is on them ([§3.10](10-pages.md)).
 

@@ -467,18 +467,27 @@ Written up: [Document values](reference/03-the-scene/11-document-values.md).
 
 ### 3.12 Changing a scene
 
-- **Direct mutators.** `add`, `remove`, `update`, `setPose`, `setLayer`, `move`, `reorder`, `setHidden`,
-  `setLocked`, `setDependsOn`, `setLayout`; each is recorded.
+Written up: [Changing a scene](reference/03-the-scene/12-changing-a-scene.md).
+
+- **Direct mutators.** `add`, `remove`, `removeMany`, `update`, `setPose`, `setLayer`, `move`, `reorder`,
+  `setHidden`, `setLocked`, `setDependsOn`, `setLayout`, `mintId`; each is recorded as a kit op (`kit:add`,
+  `kit:setPose`, and the rest, each with its `revert:` inverse). `SceneMembershipError`.
 - **Ops.** The invertible mutation actions produce (`@weasel-js/core/ops`): `ops.insert`, `ops.delete`,
-  `ops.setPose`, `ops.setSelection`, `ops.reorder`, and the rest.
-    - Applying: `applyBatch(ops, label)`, `dispatchApplyBatch`; transient ops (no label, no history entry).
-    - Registered ops: an app's own op kinds (`registerOp`, `recordOp`), and the reserved `kit:*` prefix.
-- **Batches.** `scene.batch(label, fn)`: many writes, one undo entry.
+  `ops.setPose`, `ops.setSelection`, `ops.reorder`, `ops.arrange`, `ops.setPath`, `ops.setText`, `ops.swap`,
+  and the rest; `writtenBy`.
+    - Applying: `applyBatch(ops, label, adapter)`, `commitOps`, `dispatchApplyBatch`, `applyOpsTo`. Without a
+      label an adapter's `applyOps` records each op as a bare call; `untracked` is what records nothing.
+    - Registered ops: an app's own op kinds (`registerOp`, `recordOp`, the `ops` scene option,
+      `registeredOps`), and the reserved `kit:` and `revert:` prefixes.
+- **Batches.** `scene.batch(label, fn, { coalesceKey })`: many writes, one undo entry; a key folds a run of
+  batches into one.
 - **Untracked writes.** `scene.untracked(fn)`: a change history never sees (streaming, animation).
-- **Edit passes.** `addEditPass(pass, { order })`: hears what each live edit did and answers with ops that
-  join the same undo entry; never run on undo, redo, or replay.
-- **Arrival handlers.** What happens to a node as it lands in a scene.
-- **Quantizing.** A rule that rounds poses and data as they are written.
+- **Edit passes.** `addEditPass(pass, { order })`: hears what each live edit did (`SceneEditSummary`) and
+  answers with ops that join the same undo entry; never run on undo, redo, or replay.
+- **Arrival handlers.** `setArrivalHandler`: poses for what lands in a container, or a refusal
+  (`SceneArrivalRefused`).
+- **Quantizing.** A `QuantizeRule` that keeps poses and data on the output grid (`OUTPUT_GRID_KEY`,
+  `outputGridOf`, `quantizedPreview`, `quantizedNodePose`, `quantizedShape`, `quantizeSize`).
 - **Refused edits.** Writes to locked nodes, and what a refusal puts back.
 
 ### 3.13 History on a scene

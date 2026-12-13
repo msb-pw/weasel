@@ -27,7 +27,7 @@ Reading a pose's box and rewriting it under a move or a resize is the pose descr
 ([§3.6](06-pose-descriptors.md)). Parents, children, and reparenting are [§3.3](03-the-tree.md). How an
 envelope's pose is derived is [§3.7](07-derived-nodes.md); clipping, copies, units, and scroll
 are [§3.8](08-what-a-container-does-for-its-children.md); layout is
-[§3.9](09-layout.md). Ops are [§3.12](../../ontology.md#312-changing-a-scene), overrides are
+[§3.9](09-layout.md). Ops are [§3.12](12-changing-a-scene.md), overrides are
 [§3.15](15-overrides.md), and the adapter is [§3.18](18-the-adapter.md). Matrices, `Bounds`, and `Path` as
 geometry are [§2.1](../02-foundations/01-geometry.md). The guide teaches poses in
 [Chapter 3](../../03-where-things-are.md) and frames in [Chapter 5](../../05-the-scene-tree.md).
@@ -76,7 +76,7 @@ two are the same value.
 |---|---|---|
 | `scene.get(id).pose` | Local | The stored pose. |
 | `scene.setPose(id, pose)`, and `pose` in an `add` spec | Local | The pose to store. |
-| `ops.setPose({ id, from, to })` | Local | Both poses ([§3.12](../../ontology.md#312-changing-a-scene)). |
+| `ops.setPose({ id, from, to })` | Local | Both poses ([§3.12](12-changing-a-scene.md)). |
 | Adapter `getPose(id)`, `setPose(id, pose)` | Local | Over a scene, `getPose` answers the effective pose ([§3.18](18-the-adapter.md#the-adapter-over-a-scene)). |
 | Adapter `getWorldPose(id)` | World | The effective pose with every frame above folded in. Equal to `getPose` when the composition composes nothing. |
 | Adapter `worldOfStored(id, stored)` | World | Where `id` would be drawn if it stored `stored`. |

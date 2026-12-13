@@ -27,7 +27,8 @@ export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {
    *  carry matching `coalesceKey` multisets). `0` (default) disables
    *  coalescing: every mutation is a discrete undo entry. Undo of a
    *  coalesced entry returns to the state before the first merged mutation;
-   *  redo restores the latest. `scene.batch` entries never coalesce. */
+   *  redo restores the latest. A `scene.batch` entry merges only through
+   *  its own `SceneBatchOptions.coalesceKey`, not this window. */
   coalesceWindowMs?: number;
   generateId?: () => NodeId;
   /** Per-scene registry for non-serializable function fields (clipFromPose, etc.).

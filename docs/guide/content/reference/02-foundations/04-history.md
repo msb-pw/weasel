@@ -11,7 +11,7 @@ form. It has no React and no DOM, and it knows nothing of a scene: the thing it 
 
 A scene's own history is this engine with the scene as its adapter, and adds the scene's ops, selection,
 and op registry: [§3.13](../03-the-scene/13-history-on-a-scene.md). The ops that change a scene are
-[§3.12](../../ontology.md#312-changing-a-scene). The guide teaches this in
+[§3.12](../03-the-scene/12-changing-a-scene.md). The guide teaches this in
 [Chapter 7](../../07-history-and-undo.md).
 
 ## An op

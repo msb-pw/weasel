@@ -24,7 +24,7 @@ later as a peer dependency.
 This page covers the type, making a scene, hearing that it changed, and reading it. What a node is belongs to
 [§3.2](02-nodes.md), the tree to [§3.3](03-the-tree.md), layers to
 [§3.4](04-scene-layers.md), poses to [§3.5](05-poses-and-frames.md), edits to
-[§3.12](../../ontology.md#312-changing-a-scene), and saving to
+[§3.12](12-changing-a-scene.md), and saving to
 [§3.19](../../ontology.md#319-saving-and-loading). [The rest of a `Scene`](#the-rest-of-a-scene) maps every
 other member to its section. A canvas that draws a scene is [§4.3](../../ontology.md#43-canvases). The guide
 teaches this in [Chapter 2](../../02-a-scene-and-a-canvas.md).
@@ -53,7 +53,7 @@ none of the three takes.
   build deep-freezes its plain objects and arrays, so a write into one throws. Typed arrays and class
   instances are not frozen and are held to the same rule unchecked. A production build freezes nothing.
 - **Edits are undoable.** Each mutating method on nodes, layers, and document values records one undo step,
-  unless it runs inside `batch` or `untracked` ([§3.12](../../ontology.md#312-changing-a-scene)).
+  unless it runs inside `batch` or `untracked` ([§3.12](12-changing-a-scene.md)).
 
 ## Making one
 
@@ -83,10 +83,10 @@ builds a scene from a snapshot and takes the same `registry`, `opRegistry`, `his
 | `doc` | None | The document values the scene starts with, copied in and outside history. Read and written afterward through `scene.doc` ([§3.11](11-document-values.md)). |
 | `composition` | `RIGID_POSE_COMPOSITION` | A `PoseComposition`: how a child's pose folds into its container's frame. The default reads `x`, `y`, `width`, `height`, `rotation`, and `transform`. Under `IDENTITY_POSE_COMPOSITION` every pose is world and a container never carries its children ([§3.5](05-poses-and-frames.md)). The scene carries it as `scene.composition`. |
 | `registry` | `{}` | A `SceneRegistry`: string keys for the functions a node can carry (`clipFromPose`, `copiesFromPose`, `derivePath`, `derivePose`, `layout`), and `upgrades` for saved nodes. Needed only to save or load a scene that uses function fields ([§3.19](../../ontology.md#319-saving-and-loading)). The kit's own entries are merged under it and yours wins a key collision; `scene.registry` is the merged one. |
-| `ops` | None | The app's own op kinds, keyed by kind. Each is a `RegisteredOp`, `{ apply, revert, coalesceKey? }`, registered as `scene.registerOp(kind, handler)` registers it, so a kind that starts with `kit:` or `revert:` throws ([§3.12](../../ontology.md#312-changing-a-scene)). |
+| `ops` | None | The app's own op kinds, keyed by kind. Each is a `RegisteredOp`, `{ apply, revert, coalesceKey? }`, registered as `scene.registerOp(kind, handler)` registers it, so a kind that starts with `kit:` or `revert:` throws ([§3.12](12-changing-a-scene.md)). |
 | `opRegistry` | `defaultOpRegistry` | Where `restoreHistory` and `replay` find the factory of an op the scene does not own, such as one handed to `applyBatch`. The default is shared by every host that names none; pass one from `createOpRegistry` to keep another host's factories out ([§3.13](13-history-on-a-scene.md)). |
 | `historyLimit` | Unbounded | The most entries the undo stack holds, passed to the [history engine](../02-foundations/04-history.md#a-history). |
-| `coalesceWindowMs` | `0` | The window, in milliseconds, in which consecutive edits with matching coalesce keys merge into the previous undo entry: repeated `setPose` on one node, or repeated `applyBatch` calls whose ops carry matching keys. `0` makes every edit its own entry. Undoing a merged entry returns to the state before the first edit in it, and redo restores the latest. A `scene.batch` entry never merges. |
+| `coalesceWindowMs` | `0` | The window, in milliseconds, in which consecutive edits with matching coalesce keys merge into the previous undo entry: repeated `setPose` on one node, or repeated `applyBatch` calls whose ops carry matching keys. `0` makes every edit its own entry. Undoing a merged entry returns to the state before the first edit in it, and redo restores the latest. A `scene.batch` entry merges only through its own `coalesceKey` option ([§3.12](12-changing-a-scene.md#batches)). |
 | `generateId` | The kit's generator | Mints the id of a node added without one. See [Ids](#ids). |
 | `layoutFrame` | Reads the pose's `x`, `y`, `width`, `height` | A `LayoutFrame`: how a laid-out container is measured. `bounds?(pose)` answers its bounds from its world pose, and a pose without those fields is not laid out. `remap?(pose, from, to)` resizes it for a layout that grows its container, by default writing `to`'s fields over the pose ([§3.9](09-layout.md)). |
 | `getActiveJournal` | None | A function returning the active `Journal` or `null`. While it returns one, every recorded edit lands in that journal, and undo and redo step it. The scene state changes as usual. `scene.setActiveJournalAccessor(fn)` installs or replaces it after construction ([§3.13](13-history-on-a-scene.md)). |
@@ -146,7 +146,7 @@ in `scene.doc`. The scene carries the rule as `scene.quantize`.
 
 `stored` must be idempotent: run on its own output it returns `null`, or values equal to what it was given. A
 development build checks this and warns. The pass over committed writes skips a locked node. Quantizing as a
-step of an edit is [§3.12](../../ontology.md#312-changing-a-scene).
+step of an edit is [§3.12](12-changing-a-scene.md).
 
 ### The hook { .react }
 
@@ -251,7 +251,7 @@ Every other member belongs to a later section.
 | `layoutOf`, `setLayout`, `onReflow` | [§3.9 Layout](09-layout.md) |
 | `setPage`, `setPageRun` | [§3.10 Pages](10-pages.md) |
 | `doc` | [§3.11 Document values](11-document-values.md) |
-| `update`, `setPose`, `setLayer`, `applyBatch`, `registerOp`, `registeredOps`, `recordOp`, `batch`, `untracked`, `addEditPass`, `setArrivalHandler`, `quantize` | [§3.12 Changing a scene](../../ontology.md#312-changing-a-scene) |
+| `update`, `setPose`, `setLayer`, `applyBatch`, `registerOp`, `registeredOps`, `recordOp`, `batch`, `untracked`, `addEditPass`, `setArrivalHandler`, `quantize` | [§3.12 Changing a scene](12-changing-a-scene.md) |
 | `history`, `undo`, `redo`, `canUndo`, `canRedo`, `historyEntries`, `historyIndex`, `jumpToHistoryIndex`, `setActiveJournalAccessor`, `serializeHistory`, `restoreHistory`, `replay`, `opRegistry` | [§3.13 History on a scene](13-history-on-a-scene.md) |
 | `changesSince`, `onPoseWrite` | [§3.14 The change feed](14-the-change-feed.md) |
 | `overrides` | [§3.15 Overrides](15-overrides.md) |

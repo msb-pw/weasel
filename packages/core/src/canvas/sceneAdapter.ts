@@ -220,8 +220,8 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     pickIdOf: (id) => scenePickIds(scene).pickIdOf(id),
     subscribeLayers: (listener) => scene.subscribe(listener),
     getLayout: (id) => scene.layoutOf(asNodeId(id)),
-    // With a label the ops are one batch checkpoint; without one they are
-    // applied transiently, with no checkpoint (the AreaSelectAdapter contract).
+    // With a label the ops are one batch checkpoint; without one each op
+    // lands in a scene method, which records it as a bare call does.
     applyOps(ops: Op[], label?: string) {
       if (label !== undefined) {
         scene.applyBatch(ops, label, this);

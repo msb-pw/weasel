@@ -1,7 +1,8 @@
 import type { NodeId } from './types';
 
 /**
- * Thrown by a scene edit — `batch`, `untracked`, or a bare `add` / `move` —
+ * Thrown by a scene edit — `batch`, `untracked`, or a bare scene call such
+ * as `add`, `move`, or a `setPose` that runs the layout pass —
  * whose arrivals the scene's arrival handler refused. The edit has already
  * been reverted when this reaches the caller. An op-driven edit
  * (`applyBatch`, `history.applyOps`, a journal's `applyBatch`) is reverted

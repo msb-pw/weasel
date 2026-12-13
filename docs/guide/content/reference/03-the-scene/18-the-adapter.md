@@ -14,7 +14,7 @@ The adapter contracts are types exported from the root of `@weasel-js/core` and 
 React; `useSceneAdapter` is a hook.
 
 The scene the adapter fronts is [§3.1](01-a-scene.md). Ops and `applyBatch` are
-[§3.12](../../ontology.md#312-changing-a-scene). Local and world poses are
+[§3.12](12-changing-a-scene.md). Local and world poses are
 [§3.5](05-poses-and-frames.md), and pose descriptors are [§3.6](06-pose-descriptors.md). Deps,
 which carry everything else an action needs, are [§5.4](../../ontology.md#54-deps-dependencies). The guide
 teaches the adapter in [Chapter 10](../../10-deps-and-the-adapter.md).
@@ -139,7 +139,8 @@ What it answers, where that is not what the document holds:
 - **`getWorldPose(id)`** folds in every ancestor's frame, and equals `getPose` when the scene's composition
   does not compose. `worldOfStored(id, stored)` is where the node would be drawn if it stored `stored`.
 - **`applyOps(ops, label)` with a label is `scene.applyBatch`,** one undo entry. Without a label the ops are
-  applied one by one and nothing is recorded.
+  applied one by one, and each is recorded as a bare scene call is; wrap the call in `untracked` to record
+  nothing.
 - **`hitTestArea` and `hitTestLasso` answer groups as well as marks.**
 - **`commitInsert` makes a node and does not add it.** It returns a mark on `insertLayer` with a minted id
   when the factory names none; the insert op's `insertNode` is the one path into the scene.

@@ -22,7 +22,7 @@ The scene that holds nodes, and the reads that find them (`get`, `nodes`, `roots
 [§3.1](01-a-scene.md). Placing a node under a parent, moving it, and removing it are
 [§3.3](03-the-tree.md). Layers are [§3.4](04-scene-layers.md), and poses are
 [§3.5](05-poses-and-frames.md). Every edit, and what a lock refuses, is
-[§3.12](../../ontology.md#312-changing-a-scene). Painters are [§4.6](../../ontology.md#46-painters), and
+[§3.12](12-changing-a-scene.md). Painters are [§4.6](../../ontology.md#46-painters), and
 hit-testing is [§5.16](../../ontology.md#516-picking). The guide teaches nodes in
 [Chapter 2](../../02-a-scene-and-a-canvas.md).
 
@@ -246,7 +246,7 @@ scene.unlocked<T>(fn: () => T): T
 
 An edit to a locked node throws and records nothing. So does an `add` under a locked parent or onto a locked
 layer, a `move` into a locked parent, and a `remove` that would take a locked node with it
-([§3.12](../../ontology.md#312-changing-a-scene)). `unlocked` runs `fn` with that guard lifted, for node
+([§3.12](12-changing-a-scene.md)). `unlocked` runs `fn` with that guard lifted, for node
 locks and layer locks alike, and returns what `fn` returns. It is for a programmatic edit that has to reach
 a locked node.
 

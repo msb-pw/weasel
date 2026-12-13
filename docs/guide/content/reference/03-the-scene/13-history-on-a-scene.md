@@ -14,7 +14,7 @@ Everything here is exported from the root of `@weasel-js/core`; `createHistory`,
 `SCENE_HISTORY_FORM`, and `RestoredOpError` are also on `@weasel-js/core/engine`. None of it needs React.
 
 What gets recorded, and how (`batch`, `applyBatch`, `untracked`, registered ops), is
-[§3.12](../../ontology.md#312-changing-a-scene). Selection is [§3.16](16-selection.md), and
+[§3.12](12-changing-a-scene.md). Selection is [§3.16](16-selection.md), and
 which session a step restores it into is [§3.17](17-editing-sessions.md). The scene's snapshot, which a saved
 history is paired with, is [§3.19](../../ontology.md#319-saving-and-loading). The guide teaches history in
 [Chapter 7](../../07-history-and-undo.md).
@@ -27,7 +27,7 @@ configure it, with the engine's defaults.
 | Option (`createScene`, `useScene`) | Default | Meaning |
 |---|---|---|
 | `historyLimit` | Unbounded | The most entries the undo stack holds. |
-| `coalesceWindowMs` | `0` | The window in which consecutive same-shaped edits merge into one entry: repeated `setPose` on one node, or repeated `applyBatch` calls whose ops carry matching `coalesceKey`s. `0` records every edit as its own entry. A `scene.batch` entry never coalesces. |
+| `coalesceWindowMs` | `0` | The window in which consecutive same-shaped edits merge into one entry: repeated `setPose` on one node, or repeated `applyBatch` calls whose ops carry matching `coalesceKey`s. `0` records every edit as its own entry. A `scene.batch` entry merges only through its own `coalesceKey` option ([§3.12](12-changing-a-scene.md#batches)). |
 
 | Scene member | Returns | Meaning |
 |---|---|---|

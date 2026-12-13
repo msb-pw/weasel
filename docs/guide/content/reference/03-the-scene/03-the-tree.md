@@ -27,7 +27,7 @@ The reads that walk the tree (`childrenOf`, `ancestorsOf`, `roots`, `renderOrder
 [§3.1](01-a-scene.md#reading). What a node is, its kinds, and its flags are [§3.2](02-nodes.md). Layers are
 [§3.4](04-scene-layers.md), and what a parent's pose does to its children's is
 [§3.5](05-poses-and-frames.md). Ops in general, batches, and refused edits are
-[§3.12](../../ontology.md#312-changing-a-scene). The guide teaches the tree in
+[§3.12](12-changing-a-scene.md). The guide teaches the tree in
 [Chapter 5](../../05-the-scene-tree.md), and grouping in [Chapter 8](../../08-selection-and-groups.md).
 
 ## Parent and children
@@ -45,7 +45,7 @@ paints first, at the back, and the last entry paints in front.
 | `removeMany` | `(ids: readonly NodeId[]) => void` | `remove` over several nodes as one undo step. | `ids` is empty. |
 | `removalClosure` | `(ids: readonly NodeId[]) => readonly NodeId[]` | A read: every node `removeMany(ids)` would take. | |
 
-Each edit is one undo step ([§3.12](../../ontology.md#312-changing-a-scene)).
+Each edit is one undo step ([§3.12](12-changing-a-scene.md)).
 
 - **An index is where the node ends up.** It is counted in the list as it stands without the node, so
   `reorder(id, 0)` makes `id` the first child and `move(id, parent, 1)` makes it the second. `move(id, parent)`
@@ -104,7 +104,7 @@ What each edit refuses, by throwing before it changes anything:
 ### Ops that edit the tree
 
 An action edits the tree with ops, which it commits as one undo entry
-([§3.12](../../ontology.md#312-changing-a-scene)). Each factory is exported from `@weasel-js/core/ops` under a
+([§3.12](12-changing-a-scene.md)). Each factory is exported from `@weasel-js/core/ops` under a
 short name. The root exports their argument types and not the factories.
 
 | Factory | Arguments | What applying it does | Inverts to |
