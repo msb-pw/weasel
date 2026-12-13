@@ -5,7 +5,7 @@
  * elsewhere leave the groups as they were, and moving that row carries the boundary with it. A cut whose row is
  * gone, or is the first row (unless `minGroup` is 0), splits nothing and is kept as it is, so a row filtered out for a
  * while keeps its cut.
- * Every edit answers a new array with the cut in the same slot, or the array it was given when nothing changed.
+ * Every edit answers a new array, or the array it was given when nothing changed; a move keeps the cut in its slot.
  */
 
 /** What an edit to the cuts must keep. */

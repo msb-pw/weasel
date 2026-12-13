@@ -56,7 +56,7 @@ export interface ButtonMetrics {
   readonly font: FontSpec;
 }
 
-/** The spinner's drawn size at either button size. */
+/** The spinner's drawn size at every button size. */
 export const BUTTON_SPINNER_SIZE = 14;
 
 /** Each size's tokens and defaults, as `Button.module.css`'s `.size_*` rules set them: a token's name, or px where a

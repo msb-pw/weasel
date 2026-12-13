@@ -32,7 +32,7 @@ and `@weasel-js/ui/style.css` for the components' own styles.
 
 Components that draw glyphs look them up by name in the icon registry, so an app mounts an
 `IconRegistryProvider` at its root; icons are [§11.4](../../ontology.md#114-icons-icons-icons-plugin). The
-headless state and key handling under these components is [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic),
+headless state and key handling under these components is [§11.2](02-headless-behavior.md),
 themes and tokens [§11.3](../../ontology.md#113-themes-theme), the headless menu model
 [§11.5](../../ontology.md#115-menus-menu), widgets drawn on the canvas [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud),
 and the settings surfaces' shared schema [§12.4](../../ontology.md#124-one-schema-every-surface). The generic React

@@ -1,6 +1,6 @@
 /**
- * @weasel-js/ui-logic — headless components: the measure/draw contract, the disabled and read-only hold rule, and
- * the focus scope a DOM component and a canvas-drawn widget share. What a key or a pointer does to a control is `@weasel-js/ui-input`.
+ * @weasel-js/ui-logic — headless components: the measure/draw contract, the disabled and read-only hold rule,
+ * control size, cuts, and the focus scope a DOM component and a canvas-drawn widget share. What a key or a pointer does to a control is `@weasel-js/ui-input`.
  *
  * @packageDocumentation
  */

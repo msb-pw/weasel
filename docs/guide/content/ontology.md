@@ -2128,13 +2128,19 @@ Written up: [The UI kit](reference/11-app-chrome/01-the-ui-kit.md).
 
 ### 11.2 Headless behavior (`ui-input`, `ui-logic`)
 
+Written up: [Headless behavior](reference/11-app-chrome/02-headless-behavior.md).
+
 - **What a key or pointer does to a control, as pure functions** (`ui-input`): list and tree roving,
-  typeahead, arrow steps, sliders and windowed tracks, reorder and drop gaps, edge scroll, presses,
-  hold-to-repeat, selection models, grids, directional focus.
+  typeahead, arrow steps, sliders and windowed tracks (`Span`), reorder and drop gaps, edge scroll, wheel pixels
+  (`wheelPixels`), presses, hold-to-repeat, selection models, grids, tab order (`tabSort`, `tabStep`),
+  directional focus, and how a text edit ends (`editEnd`, `imeKey`).
+- **Parameter sweeps** (`ui-input`). `Sweep`, `rangeSweep`, `valuesSweep`, `framesSweep`, `sweepUntil`.
 - **The measure and draw contract** (`ui-logic`). `HeadlessComponent`: `measure` shared across targets,
-  `draw` per target; `MeasureEnv`.
+  `draw` per target; `MeasureEnv` and the `env*` token helpers; the measured button, row list, and menu panel
+  (`measureButton`, `measureRowList`, `measureMenuPanel`).
 - **Focus scopes.** `FocusScope`, shared by a DOM component and a canvas-drawn widget.
-- **Holds and control size.** `nestHold`, `controlAccess`, `ControlSize`.
+- **Holds and control size.** `nestHold`, `controlAccess`, `Hold`, `NO_HOLD`, `ControlSize`,
+  `resolveControlSize`.
 - **Cuts.** Group dividers in a list, named by row.
 
 ### 11.3 Themes (`theme`)

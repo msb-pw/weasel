@@ -124,6 +124,7 @@ defines the words.
 | §10.2 | [Scales and charts](10-other-spaces/02-scales-and-charts.md) |
 | §10.3 | [Diagrams](10-other-spaces/03-diagrams.md) |
 | §11.1 | [The UI kit](11-app-chrome/01-the-ui-kit.md) |
+| §11.2 | [Headless behavior](11-app-chrome/02-headless-behavior.md) |
 
 ## How a section is written
 

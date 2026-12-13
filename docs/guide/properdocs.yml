@@ -272,3 +272,4 @@ nav:
           - "10.3 Diagrams": reference/10-other-spaces/03-diagrams.md
       - "11. App chrome":
           - "11.1 The UI kit": reference/11-app-chrome/01-the-ui-kit.md
+          - "11.2 Headless behavior": reference/11-app-chrome/02-headless-behavior.md

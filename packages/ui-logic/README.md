@@ -1,8 +1,8 @@
 # @weasel-js/ui-logic
 
 Headless components: what a DOM component and a canvas-drawn widget share past their drawing. Today that is
-the measure/draw contract a button, a row list, and a menu panel implement on both targets, and keyboard focus as one
-contract. No React, no DOM. What a key or a pointer does to a control is `@weasel-js/ui-input`.
+the measure/draw contract a button, a row list, and a menu panel implement on both targets, keyboard focus as one
+contract, the disabled and read-only hold rule, control size, and cuts (group dividers in a list). No React, no DOM. What a key or a pointer does to a control is `@weasel-js/ui-input`.
 
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic
 scene-graph engine for React. See the

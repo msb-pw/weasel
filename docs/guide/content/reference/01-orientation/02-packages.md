@@ -136,7 +136,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `stroke` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `text` | `base` | a browser | `font` | [§7.1–§7.2](../../ontology.md#71-runs-and-styles-text) |
 | `tiles` | `base` |  |  | [§4.12](../04-drawing/12-large-scenes.md) |
-| `ui-input` | `base` | a browser |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |
+| `ui-input` | `base` |  |  | [§11.2](../11-app-chrome/02-headless-behavior.md) |
 | `devtools` | `plugin` | React, a browser | `core` | [§14.1](../../ontology.md#141-devtools-devtools) |
 | `diagram` | `plugin` | React, a browser | `animator`, `audio` (optional), `core`, `font`, `geom`, `react`, `simulation`, `text-tools` | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `dither` | `plugin` | a browser, WebGL2 |  | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
@@ -180,7 +180,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `text-shaping` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `theme` | `other` | React under `/react`, a browser |  | [§11.3](../../ontology.md#113-themes-theme) |
 | `ui` | `other` | React, a browser | `animator` | [§11.1](../11-app-chrome/01-the-ui-kit.md) |
-| `ui-logic` | `other` |  |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |
+| `ui-logic` | `other` |  |  | [§11.2](../11-app-chrome/02-headless-behavior.md) |
 
 <!-- package-map:end -->
 

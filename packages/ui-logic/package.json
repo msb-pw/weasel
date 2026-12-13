@@ -1,7 +1,7 @@
 {
   "name": "@weasel-js/ui-logic",
   "version": "2.1.0",
-  "description": "Headless components: the measure/draw contract, button, row-list, and menu-panel layout, and the focus scope that a DOM component and a canvas-drawn widget share. No React, no DOM.",
+  "description": "Headless components: the measure/draw contract, button, row-list, and menu-panel layout, the focus scope, holds, control size, and cuts that a DOM component and a canvas-drawn widget share. No React, no DOM.",
   "weasel": {
     "tier": "other"
   },
