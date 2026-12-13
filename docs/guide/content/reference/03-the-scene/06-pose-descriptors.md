@@ -5,7 +5,7 @@ packages: [core, kernel3d]
 # 3.6 Pose descriptors
 
 A **pose descriptor** is the object through which the kit reads and rewrites poses whose shape it does not
-know. A scene is generic over its pose ([§3.5](../../ontology.md#35-poses-and-frames)), while the kit's
+know. A scene is generic over its pose ([§3.5](05-poses-and-frames.md)), while the kit's
 moving, resizing, rotating, picking, and selection chrome are written against a box. The descriptor answers
 a pose's box and writes a changed box back into a pose of the same kind.
 
@@ -15,7 +15,7 @@ React. `usePoseDescriptorDepSource` is a hook. The 3D descriptor is `createPoseD
 `@weasel-js/kernel3d`.
 
 How a child's pose composes with its parent's is a different object, the scene's `PoseComposition`
-([§3.5](../../ontology.md#35-poses-and-frames)). The box type is `Bounds`, geom's `FramedRect`
+([§3.5](05-poses-and-frames.md)). The box type is `Bounds`, geom's `FramedRect`
 ([§2.1](../02-foundations/01-geometry.md)): `{ x, y, width, height }` with an optional `rotation` and
 `transform`. Path poses are taught in [Chapter 24](../../24-paths.md).
 

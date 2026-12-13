@@ -26,7 +26,7 @@ the hook that registers a drop rule, and `<SceneCanvas>`, which takes the entere
 The reads that walk the tree (`childrenOf`, `ancestorsOf`, `roots`, `renderOrder`) are
 [§3.1](01-a-scene.md#reading). What a node is, its kinds, and its flags are [§3.2](02-nodes.md). Layers are
 [§3.4](04-scene-layers.md), and what a parent's pose does to its children's is
-[§3.5](../../ontology.md#35-poses-and-frames). Ops in general, batches, and refused edits are
+[§3.5](05-poses-and-frames.md). Ops in general, batches, and refused edits are
 [§3.12](../../ontology.md#312-changing-a-scene). The guide teaches the tree in
 [Chapter 5](../../05-the-scene-tree.md), and grouping in [Chapter 8](../../08-selection-and-groups.md).
 
@@ -57,7 +57,7 @@ Each edit is one undo step ([§3.12](../../ontology.md#312-changing-a-scene)).
   throws when the layer it has would sit below the new parent's. The node also keeps its stored `pose`, which
   is now read in the new parent's frame. Where poses compose, as they do by default, the node jumps on screen
   by the difference between the two frames, and `rebaseLocalPose` answers the pose that keeps it in place
-  ([§3.5](../../ontology.md#35-poses-and-frames)).
+  ([§3.5](05-poses-and-frames.md)).
 - **Undo puts a moved node back** under the parent it left, at the index it had.
 - **A parent with a `layout` re-arranges in the same undo step** when a child joins it, leaves it, or changes
   place in it ([§3.9](../../ontology.md#39-layout)).
@@ -174,7 +174,7 @@ hit is [§3.2](02-nodes.md#kinds).
 - **Removing a group removes its members,** as removing any parent removes its subtree. Ungrouping is what
   keeps them.
 - **A group's pose is a frame.** Under the default composition its members' poses are stored relative to it,
-  so writing the group's pose moves them all ([§3.5](../../ontology.md#35-poses-and-frames)).
+  so writing the group's pose moves them all ([§3.5](05-poses-and-frames.md)).
 
 ### `group` and `ungroup`
 

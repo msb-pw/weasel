@@ -2,7 +2,7 @@
  * Pose composition for hierarchical scene graphs.
  *
  * `getPose(id)` on adapters returns the **local** pose — relative to the
- * object's direct parent. Anything in the kit that needs world coordinates
+ * nearest container above that defines a frame. Anything in the kit that needs world coordinates
  * routes through `composeWorldPose`, which folds local poses together via a
  * consumer-supplied `compose`.
  */

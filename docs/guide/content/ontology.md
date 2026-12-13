@@ -341,15 +341,25 @@ Written up: [Scene layers](reference/03-the-scene/04-scene-layers.md).
 
 ### 3.5 Poses and frames
 
-- **A pose.** The snapshot of an object the kit reads and writes; its shape is the app's.
-    - Shipped shapes: the rect pose, `RotatedPose`, `Path`, `TextPose`, and kernel3d's `Pose3`.
-- **Local and world.** `getPose` and `setPose` are relative to the parent; `getWorldPose` is composed.
-- **Composition.** `scene.composition` says how a child's pose composes with its parent's.
-    - `RIGID_POSE_COMPOSITION` (the default for rect poses), `IDENTITY_POSE_COMPOSITION` (every pose is
-      world), and a host's own (`POSE3_COMPOSITION`).
-- **Frames and envelopes.** A container's pose is a frame its children live in; a container whose pose
-  derives from its children is an envelope, and its children share the frame above.
-- **Transforms on a pose.** `rotation` and `transform`; what rotating or resizing a frame does to its contents.
+Written up: [Poses and frames](reference/03-the-scene/05-poses-and-frames.md).
+
+- **A pose.** A node's placement, its `pose` field; its shape is the app's (`TPose`, `RectPose` by default).
+    - Shipped shapes: `RectPose`, `RotatedPose`, `Path`, `TextPose`, and kernel3d's `Pose3`.
+- **Local and world.** A stored pose (`scene.get(id).pose`, `scene.setPose`) is relative to the nearest
+  container above that defines a frame; world is composed.
+    - World reads over a scene: `worldPoseOf`, `worldPoses`, and `scenePoseFrame` (a `PoseFrame`). An
+      adapter's `getPose`, `setPose`, and `getWorldPose` are §3.18.
+    - Folding by hand: `composeWorldPose`, `composeChildFrame`, `childFrameAt`, `rebaseLocalPose`,
+      `frameAtOrAbove`; lists of specs with `localizeWorldPoses` and `worldPosesOf`.
+- **Composition.** `scene.composition` (a `PoseComposition`: `compose`, `decompose`, a `closure`, and an
+  optional `scroll`) says how a child's pose composes with its parent's.
+    - `RIGID_POSE_COMPOSITION` (the default for every scene; a pose that is not a rect needs its own),
+      `RECT_POSE_COMPOSITION` (translation only), `IDENTITY_POSE_COMPOSITION` (every pose is world), and
+      kernel3d's `POSE3_COMPOSITION`.
+- **Frames and envelopes.** A container's pose is a frame its children live in (`definesFrame`); a container
+  whose pose derives from its children is an envelope (`isEnvelope`), and its children share the frame above.
+- **Transforms on a pose.** `rotation` and `transform`; what rotating or resizing a frame does to its
+  contents, and a singular frame (`frameInverts`, `decompose` answering `null`).
 
 ### 3.6 Pose descriptors
 

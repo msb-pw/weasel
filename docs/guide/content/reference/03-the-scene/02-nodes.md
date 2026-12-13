@@ -21,7 +21,7 @@ Everything here is `@weasel-js/core`'s, and nothing on this page needs React.
 The scene that holds nodes, and the reads that find them (`get`, `nodes`, `roots`, `childrenOf`), are
 [§3.1](01-a-scene.md). Placing a node under a parent, moving it, and removing it are
 [§3.3](03-the-tree.md). Layers are [§3.4](04-scene-layers.md), and poses are
-[§3.5](../../ontology.md#35-poses-and-frames). Every edit, and what a lock refuses, is
+[§3.5](05-poses-and-frames.md). Every edit, and what a lock refuses, is
 [§3.12](../../ontology.md#312-changing-a-scene). Painters are [§4.6](../../ontology.md#46-painters), and
 hit-testing is [§5.16](../../ontology.md#516-picking). The guide teaches nodes in
 [Chapter 2](../../02-a-scene-and-a-canvas.md).

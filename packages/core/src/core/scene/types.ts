@@ -37,8 +37,9 @@ export type { LayoutFrame, LayoutMove, PoseHold, PoseOverride, PoseOverrides, Sh
  * Every node carries three independent slots, plus its tree position:
  *
  *   - **`data: TData`** — app-defined payload. The kit never inspects it.
- *   - **`pose: TPose`** — local transform, relative to the node's direct
- *     parent (or world, for root nodes).
+ *   - **`pose: TPose`** — local transform, relative to the nearest container
+ *     above that defines a frame (an envelope is passed over), or world
+ *     where there is none.
  *   - **`layer: TLayer`** — a string tag associating the node with a
  *     visual `RenderLayer` at draw time. Separate from `LayerRecord` (the
  *     per-layer visible/locked metadata held by the `Scene`).

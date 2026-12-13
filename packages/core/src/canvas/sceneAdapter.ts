@@ -107,7 +107,7 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
        *  `getPose` unless the scene composes poses. */
       getWorldPose(id: string): TPose;
       /** Where `id` is drawn if it stores `stored`: `stored` folded into the
-       *  frame of its parent's world pose. */
+       *  child frame of the nearest frame at or above its parent. */
       worldOfStored(id: string, stored: TPose): TPose;
       /** Whether `id`'s pose is a frame its children are expressed in — see
        *  `definesFrame`. */

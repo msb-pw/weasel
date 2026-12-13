@@ -14,7 +14,7 @@ on `@weasel-js/core/engine`. None of it needs React.
 
 Overrides belong to an editing session, not to the document ([§3.17](17-editing-sessions.md)). The pose a
 node stores, and how a child's pose composes with its container's, are
-[§3.5](../../ontology.md#35-poses-and-frames). Derived poses and paths are
+[§3.5](05-poses-and-frames.md). Derived poses and paths are
 [§3.7](../../ontology.md#37-derived-nodes). The handles whose previews become overrides are
 [§5.7](../../ontology.md#57-ongoing-actions), and animation targets, which write overrides for a moving
 node, are [§8.5](../../ontology.md#85-animating-a-scene-core). The guide teaches overrides in

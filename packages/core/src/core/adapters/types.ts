@@ -55,7 +55,8 @@ export interface SnapTarget<TPose = unknown> {
  * `SceneCanvasAdapter` (`sceneToAdapter`).
  *
  * **Pose semantics:** `getPose` / `setPose` work in **local** coordinates —
- * relative to the node's direct parent (or world, for root-parented nodes).
+ * relative to the nearest container above that defines a frame (an envelope
+ * is passed over), or world where there is none.
  * `getWorldPose`, where an adapter has it, is the composed reading.
  *
  * **The tree-walking slices carry the tree** (`MoveAdapter`, `InsertAdapter`):

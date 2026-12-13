@@ -29,6 +29,7 @@ defines the words.
 | §3.2 | [Nodes](03-the-scene/02-nodes.md) |
 | §3.3 | [The tree](03-the-scene/03-the-tree.md) |
 | §3.4 | [Scene layers](03-the-scene/04-scene-layers.md) |
+| §3.5 | [Poses and frames](03-the-scene/05-poses-and-frames.md) |
 | §3.6 | [Pose descriptors](03-the-scene/06-pose-descriptors.md) |
 | §3.11 | [Document values](03-the-scene/11-document-values.md) |
 | §3.13 | [History on a scene](03-the-scene/13-history-on-a-scene.md) |

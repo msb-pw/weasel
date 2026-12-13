@@ -15,7 +15,7 @@ React; `useSceneAdapter` is a hook.
 
 The scene the adapter fronts is [§3.1](01-a-scene.md). Ops and `applyBatch` are
 [§3.12](../../ontology.md#312-changing-a-scene). Local and world poses are
-[§3.5](../../ontology.md#35-poses-and-frames), and pose descriptors are [§3.6](06-pose-descriptors.md). Deps,
+[§3.5](05-poses-and-frames.md), and pose descriptors are [§3.6](06-pose-descriptors.md). Deps,
 which carry everything else an action needs, are [§5.4](../../ontology.md#54-deps-dependencies). The guide
 teaches the adapter in [Chapter 10](../../10-deps-and-the-adapter.md).
 
