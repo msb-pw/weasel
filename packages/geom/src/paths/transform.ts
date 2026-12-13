@@ -1,7 +1,6 @@
 /**
- * In-place and copy-out path transforms. Translation is the most common —
- * called every pointermove during a drag — so the polygon variant mutates
- * the float buffer directly to keep allocation pressure off the GC.
+ * Path transforms; each returns a new path. Translation is the most common,
+ * called every pointermove during a drag.
  *
  * `fitPathToRect` is for the resize interaction: given the path's
  * current AABB and the desired new AABB, scales every coordinate

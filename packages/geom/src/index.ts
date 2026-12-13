@@ -1,4 +1,4 @@
-/** @weasel-js/geom — dependency-free geometry kernel: scalars, affines, curves,
+/** @weasel-js/geom — geometry kernel whose one dependency is `@msb235/blits` (the named easings): scalars, affines, curves,
  *  the `Path` command stream and the math over it, easing curves, and exact
  *  pen-order arc-length queries over 2D or 3D runs of lines and Bézier curves
  *  (`./3d` holds the rest of 3D). Curve representations, tessellation and
