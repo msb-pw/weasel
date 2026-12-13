@@ -1,0 +1,28 @@
+import type { FeaturePreset } from '@weasel-js/core';
+import { insert } from '@weasel-js/editing/presets';
+import { BoxInsert } from './BoxInsert';
+import { connectPreset } from './connect';
+import { BOX_PAINTER, LABEL_PAINTER, LANE_PAINTER } from './drawBox';
+import { LaneDrops } from './lane';
+import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
+import { BOX_TOOL } from './tools';
+
+/** Boxes' own preset: what a canvas needs to draw and make Boxes' boxes, turned on as one item in `features`. */
+export const boxesPreset: FeaturePreset = {
+  id: 'boxes',
+  label: 'Boxes',
+  // Painters for a box, its label, and a lane, installed in the scene's registry while the canvas runs the preset.
+  shapes: [BOX_PAINTER, LABEL_PAINTER, LANE_PAINTER],
+  // A box routes as the kind `box`, and the inspector edits that kind with its property schema.
+  routing: [BOX_ROUTING],
+  properties: [BOX_PROPERTIES],
+  // The box tool, mounted on every canvas the preset is on.
+  tools: [BOX_TOOL],
+  // The kinds Boxes' `insert` dep builds. Without `box` here, the canvas leaves the box tool off.
+  insertKinds: ['box'],
+  // Rendered inside the canvas. `BoxInsert` covers the `insert` dep the kit's `insert` preset sources, and
+  // `LaneDrops` publishes which containers take a drop.
+  components: [BoxInsert, LaneDrops],
+  // The box tool binds the `insert` action, which this preset registers. Connecting comes with Boxes.
+  includes: [insert, connectPreset],
+};
