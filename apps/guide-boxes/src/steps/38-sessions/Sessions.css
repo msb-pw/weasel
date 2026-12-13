@@ -1,0 +1,88 @@
+/* The example: the tab strip over the tab showing, in one column spaced on the kit's scale. This is the element the
+   theme is applied to, so the surface, the ink, and the text size are set here from the theme's tokens. */
+.sessions {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* A tab's document: its panes over its history. */
+.sessions-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+}
+
+/* The first document's two panes and the seam between them. */
+.sessions-split {
+  display: flex;
+  flex-shrink: 0;
+}
+
+/* A pane: its header, its canvas, and what its session has selected. */
+.sessions-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The left pane is as wide as the seam was last dragged, and the right takes what is left. */
+.sessions-pane--left {
+  flex-shrink: 0;
+  width: var(--sessions-split);
+}
+
+.sessions-pane--right {
+  flex: 1;
+}
+
+/* A pane's name, over a rule. */
+.sessions-name {
+  padding-block: var(--wzl-space-1);
+  padding-inline: var(--wzl-space-2);
+  border-block-end: var(--wzl-border-w) solid var(--wzl-border);
+  color: var(--wzl-fg-muted);
+}
+
+/* The text editor mounts its overlay against this box, over the label being edited. */
+.sessions-stage {
+  position: relative;
+}
+
+/* The example has no host around its canvases, so each canvas is the workspace: the theme's stripes where the paper
+   is not. */
+.sessions-workspace {
+  display: block;
+  background: var(--wzl-workspace);
+}
+
+/* What a pane's session has selected, under its canvas. */
+.sessions-selected {
+  display: block;
+  padding-block: var(--wzl-space-1);
+  padding-inline: var(--wzl-space-2);
+  color: var(--wzl-fg-muted);
+}
+
+/* The document's history: a short list that scrolls, and what the last step did beside it. */
+.sessions-history {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wzl-space-3);
+}
+
+.sessions-history > :first-child {
+  flex: 1;
+  max-height: calc(var(--wzl-control-h) * 3);
+  overflow-y: auto;
+}
+
+.sessions-history .boxes-last-step {
+  color: var(--wzl-fg-subtle);
+  font-size: var(--wzl-font-size-xs);
+}
