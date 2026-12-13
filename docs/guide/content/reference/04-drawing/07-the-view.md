@@ -45,8 +45,7 @@ the canvas's top-left.
 
 | Name | What it is |
 |---|---|
-| `IDENTITY_VIEW` | No pan, unit scale. |
-| `HOME_VIEW` | The same value, frozen: what a canvas opens on with no `defaultView`, and what Cmd-0 resets to when nothing supplies a `recenter`. |
+| `HOME_VIEW` | No pan, unit scale, frozen: what a canvas opens on with no `defaultView`, and what Cmd-0 resets to when nothing supplies a `recenter`. |
 | `sameView(a, b)` | Whether two views are the same camera, whatever objects hold them. |
 | `viewZoom(view)` | The zoom as one number. |
 | `normalizeView(view)` | The view inside the invariant above. |
@@ -56,7 +55,7 @@ the canvas's top-left.
 
 | Function | Answers |
 |---|---|
-| `clientToWorld(clientX, clientY, origin, view)` | The world point under a browser client coordinate. `origin` is the client-space origin of the surface the view is a camera on: the canvas's bounding rect for a whole canvas, or that rect offset by an inner view's rect. |
+| `clientToWorld(clientX, clientY)` on a canvas's handle (`SceneCanvasApi`) | The world point under a browser client coordinate. The free function of that name in core's viewport module is not exported. |
 | `viewportWorldRect(…)` | The world rectangle a camera shows in a host of a given CSS size. Its size is positive whichever way the axes run. |
 | `worldPerPxOf(view)` | The world distance one CSS pixel spans on each screen axis, negative on a flipped axis. |
 
@@ -107,8 +106,9 @@ visible rect is larger than the bounds, the bounds are centered.
 
 **`resetView(source)`** is what Cmd-0 gives: the owner's `recenter()` result, else `HOME_VIEW`.
 
-**`useFitOnce(…)`** fits and centers content once, as soon as the canvas has a size and there is content.
-Later changes are ignored.
+**`useFitOnce(width, height, contentW, contentH, setZoom, setPan)`** fits and centers content once, as soon as
+the canvas has a size, through a zoom setter and a pan setter rather than a `View`. Later changes are ignored.
+For a `View`, `fitViewToBounds` and `fitViewToPage` compute the fit.
 
 ## Navigation
 

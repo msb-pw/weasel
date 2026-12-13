@@ -36,14 +36,23 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 14 (`grep -c '^Written up' docs/guide/content/ontology.md`
-  over `grep -c '^### '`). Next, in order, no agent running: §15.1 Extension units, §15.2, §15.3, then §16.1 to
-  §16.3 (`reference/15-extending/`, `reference/16-apps/`). Their briefs are written, in
-  /private/tmp/claude-501/s/311976538467/scratchpad/: brief-15.1.md to brief-15.3.md and brief-16.1.md to
-  brief-16.3.md (made by mk15.py and mk16.py beside them, on mk615.py's `make(...)`). §16.2's brief sends the
-  agent read-only into ~/src/segmento, agnew, lbx-editor, tracey, and skulkr. mk615.py builds on brief-6.12.md, which now also says that a package whose own code uses no
-  React but imports core's root needs React through core (agents kept writing "needs no React" against §1.2's
-  map; AGENT-BRIEF.md says it too). The session of 2026-12-13 (early morning) wrote §11.6 to §14.4, from 116 to 131,
+  **Every section is written: 137 of 137 (2026-12-13), and t-1182 is settled.** The session that finished it
+  (§15.1 to §16.3) found, outside weasel, left for Mike: agnew's lab imports `TrialLoupe` from
+  `@weasel-js/labkit/loupe`, deleted in 2.1.0 (a breaking changeset, 6c8dd3985a of 2026-11-30), and pins
+  `^2.0.0`, so a fresh install breaks it; lbx-editor's `CLAUDE.md` says weasel is pinned at 1.11.0 (it is 2.0.0)
+  and that `Toolbar` and `ZoomControl` come from labkit; skulkr's `dashboard/README.md` and `main.tsx` call
+  features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
+  its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
+  geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
+  **Now: the chapters (kouhai t-1190).** Chapters 3 onward are drafted in order, one agent at a time, from
+  `docs/guide/CHAPTER-BRIEF.md` (fill its slots; a chapter brief goes in the session's scratchpad). An agent
+  writes the chapter and its step of Boxes (`apps/guide-boxes/src/steps/<NN-step>/`, a copy of the previous
+  step changed only where the chapter teaches, with a `Boxes.browser.test.tsx`, and an entry in
+  `steps/index.ts`). The controller verifies the step on the fleet before committing, as one job:
+  `onto do --kind test --expect 10m -- sh -c 'npx vitest run --project=browser <test> && node
+  node_modules/typescript-7/bin/tsc -p apps/guide-boxes/tsconfig.json --rootDir . --types vite/client --singleThreaded'`
+  (the overrides: the app's tsconfig alone has the wrong `rootDir` and no vite types), then checks the guide
+  build log for broken links and snippet errors, and commits by path. The session of 2026-12-13 (early morning) wrote §11.6 to §14.4, from 116 to 131,
   fixing each reported stale doc in the page's commit. Left open from it: ui's `dlog` module re-exports `dlog`
   and `isDebugEnabled` but not `dwarn` (adding it changes ui's surface and needs a changeset; not done);
   `packages/theme/src/generated/manifest.ts` was hand-edited to match a description change in
