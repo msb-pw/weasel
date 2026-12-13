@@ -694,11 +694,18 @@ Written up: [The view](reference/04-drawing/07-the-view.md).
 
 ### 4.11 Devices
 
-- **Device profile.** `useDeviceProfile`: pointer coarseness and what it implies for target sizes.
-- **Target sizes.** Kit settings in screen pixels (`targets.snapPx`, `targets.anchorClickPx`, and each
-  package's own), and `useTargetBasePx`.
-- **Stylus.** `usePointerStylus`: pressure and tilt.
-- **Pixel ratio.** DPR-correct buffers and `{ px }` lengths.
+Written up: [Devices](reference/04-drawing/11-devices.md).
+
+- **Device profile.** `DeviceProfile` (`coarsePointer`, `canHover`, `dpr`, `targetScale`),
+  `resolveDeviceProfile`, `DEFAULT_DEVICE_PROFILE`, and reading it: `useDeviceProfile`,
+  `DeviceProfileProvider`, and `<SceneCanvas device>`.
+- **Target sizes.** Base sizes in screen pixels (`HANDLE_BASE_PX`, `ANCHOR_HIT_BASE_PX`,
+  `ROTATION_HANDLE_BASE_PX`), scaled by `targetScale` (`COARSE_TARGET_SCALE`), and the kit settings that
+  replace them (`coreKitSettingsSchema`'s `targets.handlePx`, `targets.snapPx`, `targets.anchorClickPx`,
+  and each package's own).
+- **Stylus.** `getStylusData`, `pressureToWidth`, `forEachCoalesced`, and `usePointerStylus`: pressure and
+  tilt.
+- **Pixel ratio.** `watchDevicePixelRatio`, DPR-correct buffers, and `{ px }` lengths.
 
 ### 4.12 Large scenes
 

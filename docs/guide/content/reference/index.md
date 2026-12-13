@@ -39,6 +39,7 @@ defines the words.
 | §3.18 | [The adapter](03-the-scene/18-the-adapter.md) |
 | §3.20 | [Streaming](03-the-scene/20-streaming.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
+| §4.11 | [Devices](04-drawing/11-devices.md) |
 | §4.13 | [The debug overlay](04-drawing/13-the-debug-overlay.md) |
 
 ## How a section is written
