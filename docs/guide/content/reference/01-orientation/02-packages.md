@@ -164,7 +164,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../../ontology.md#133-the-component-workshop-forge) |
 | `headless` | `other` | WebGL2 |  | [§4.10](../04-drawing/10-rendering-off-screen.md) |
 | `icons-plugin` | `other` |  |  | [§11.4](../../ontology.md#114-icons-icons-icons-plugin) |
-| `kernel3d` | `other` | React, a browser | `core`, `editing` | [§10.1](../../ontology.md#101-3d-kernel3d-geom3d) |
+| `kernel3d` | `other` | React, a browser | `core`, `editing` | [§10.1](../10-other-spaces/01-3d.md) |
 | `labkit` | `other` | React, a browser, WebGL2 | `core`, `text-tools`, `theme` | [§13.2](../../ontology.md#132-labs-labkit) |
 | `lottie` | `other` | React, a browser | `animator`, `svg` | [§9.7](../09-data-in-and-out/07-lottie.md) |
 | `loupe` | `other` | React, a browser |  | [§11.8](../../ontology.md#118-the-loupe-loupe) |

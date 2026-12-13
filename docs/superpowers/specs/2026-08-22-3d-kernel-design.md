@@ -3,6 +3,8 @@
 Direction doc for a weasel maintainer deciding how 3D would enter the project.
 It answers one question: **where does the boundary go?** — and phases the work
 behind it. It is not an implementation plan. Phases 0, 1 and 2 are built.
+As built, kernel3d is a consumer of core (peers `core` and `editing`), not the
+sibling the next sections propose; a later section says why.
 
 The constraint that shapes every choice below: **2D DX must not get worse.**
 That rules out the two obvious options and picks a third.

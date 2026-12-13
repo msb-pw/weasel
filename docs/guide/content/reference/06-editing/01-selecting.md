@@ -28,7 +28,7 @@ selection as state (`SelectionApi`, click policy) is [§3.16](../03-the-scene/16
 Groups, the entered-group store, and `pressTarget` are [§3.3](../03-the-scene/03-the-tree.md#entering-a-group);
 nodes that consume their children are [§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md).
 Moving and transforming the selection is [§6.2](02-transforming.md), and 3D is
-[§10.1](../../ontology.md#101-3d-kernel3d-geom3d). The guide teaches this in
+[§10.1](../10-other-spaces/01-3d.md). The guide teaches this in
 [Chapter 8](../../08-selection-and-groups.md).
 
 ## The select tool

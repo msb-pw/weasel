@@ -22,7 +22,7 @@ Painters and a ladder as a painter's entry field are [§4.6](06-painters.md#leve
 [§4.4](04-the-paint-loop.md). Rendering off screen is [§4.10](10-rendering-off-screen.md). Streaming cells into a
 scene is [§3.20](../03-the-scene/20-streaming.md), and the change feed every index here updates from is
 [§3.14](../03-the-scene/14-the-change-feed.md). Picking is [§5.16](../05-input/16-picking.md), and 3D is
-[§10.1](../../ontology.md#101-3d-kernel3d-geom3d).
+[§10.1](../10-other-spaces/01-3d.md).
 
 ## The visibility index
 
@@ -124,7 +124,7 @@ answers `undefined` for a layer, or when a box is NaN.
 kernel3d's `WorldPickIndex` is a reach tree of `dim` 3 over each node's world box as shown, asked with a ray
 (`nearestOnRay`, `onRay`, which shorten `tMax` as they find nearer hits) or the half-spaces of a screen rect
 (`inScreenRect`). It rebuilds whole only when the feed cannot say what changed, or the world takes a new `scene`
-or `bounds` function ([§10.1](../../ontology.md#101-3d-kernel3d-geom3d)).
+or `bounds` function ([§10.1](../10-other-spaces/01-3d.md)).
 
 ## Level of detail
 

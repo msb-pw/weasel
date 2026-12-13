@@ -57,7 +57,7 @@ the kit's behalf: the scene's composition, which folds it through the frames abo
 | `RotatedPose` | `Bounds` with `rotation` required | `@weasel-js/core` | The same box where a caller needs the angle present. |
 | `Path` | `{ kind: 'rect', x, y, width, height }`, or `{ kind: 'polygon', commands, coords, fillRule, … }` | `@weasel-js/geom` | The node's outline as its pose ([§2.1](../02-foundations/01-geometry.md#paths)). It has no `rotation` and no `transform`. |
 | `TextPose` | `x`, `y`, `width`, `height`, `text`, and optional `runs`, `style`, `fill`, `stroke`, `verticalAlign`, `fit` | `@weasel-js/text` | A text node's box with the text and its style ([§7.2](../07-text/02-layout-and-paint.md)). |
-| `Pose3` | `position: Vec3`, `rotation: Quat`, `scale: Vec3` | `@weasel-js/kernel3d` | A 3D node's placement ([§10.1](../../ontology.md#101-3d-kernel3d-geom3d)). |
+| `Pose3` | `position: Vec3`, `rotation: Quat`, `scale: Vec3` | `@weasel-js/kernel3d` | A 3D node's placement ([§10.1](../10-other-spaces/01-3d.md)). |
 
 - **`Bounds` has `RectPose`'s fields.** It is geom's `FramedRect`, the type the descriptor answers a box in.
 - **Which shapes the default composition folds.** `RIGID_POSE_COMPOSITION` reads `x`, `y`, `width`, `height`,

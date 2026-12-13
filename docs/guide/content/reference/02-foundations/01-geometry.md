@@ -29,7 +29,7 @@ canvas's view is [§4.7](../04-drawing/07-the-view.md). How a canvas feeds the s
 [§8.2](../08-motion/02-the-animator.md). The editing commands built on this page are
 [§6.7](../06-editing/07-booleans.md), [§6.8](../06-editing/08-paths.md), and
 [§6.9](../06-editing/09-path-effects-and-warps.md); the 3D kernel is
-[§10.1](../../ontology.md#101-3d-kernel3d-geom3d). The guide teaches paths in [Chapter 24](../../24-paths.md).
+[§10.1](../10-other-spaces/01-3d.md). The guide teaches paths in [Chapter 24](../../24-paths.md).
 
 ## Conventions
 

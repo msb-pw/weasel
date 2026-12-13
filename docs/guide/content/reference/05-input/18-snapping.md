@@ -31,7 +31,7 @@ snap are ongoing actions, [§5.7](07-ongoing-actions.md); handles and chrome are
 guides as placement aids are [§6.11](../06-editing/11-placement-aids.md), measuring is
 [§6.12](../06-editing/12-measuring.md), path editing is [§6.8](../06-editing/08-paths.md),
 moving and transforming are [§6.2](../06-editing/02-transforming.md), and 3D is
-[§10.1](../../ontology.md#101-3d-kernel3d-geom3d). The guide teaches snapping in
+[§10.1](../10-other-spaces/01-3d.md). The guide teaches snapping in
 [Chapter 19](../../19-snapping-guides-and-measuring.md).
 
 ## The model

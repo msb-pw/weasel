@@ -167,7 +167,7 @@ function wheelPoint(params: Readonly<Partial<DollyParams>> | undefined): { x: nu
  *  a trackpad pinch delivered as ctrl+wheel, dolly by `exp(deltaY × rate)` —
  *  one rate for both, as a 2D camera zooms by both. Safari's pinch arrives as
  *  a `scale` and divides the distance by it. Bound to all three by default, in
- *  every tool. */
+ *  every tool; a camera rig's options (`createCameraRigActions`) decide its own bindings. */
 export const cameraDollyAction: Action = defineAction({
   id: 'camera.dolly',
   label: 'Dolly',

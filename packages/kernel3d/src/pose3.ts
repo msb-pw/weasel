@@ -18,9 +18,8 @@ export interface Pose3 {
   scale: Vec3;
 }
 
-/** The box a primitive occupies before its pose. A unit primitive centred on
- *  its own origin — which is what the kernel assumes nothing about — is
- *  `UNIT_CUBE`. */
+/** The box a primitive occupies before its pose: a unit primitive centred on
+ *  its own origin. `aabbOfPose` and the default `World3d.bounds` assume it. */
 export const UNIT_CUBE: Aabb = {
   min: { x: -0.5, y: -0.5, z: -0.5 },
   max: { x: 0.5, y: 0.5, z: 0.5 },

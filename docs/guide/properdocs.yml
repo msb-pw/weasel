@@ -266,3 +266,5 @@ nav:
           - "9.7 Lottie": reference/09-data-in-and-out/07-lottie.md
           - "9.8 Diagram files": reference/09-data-in-and-out/08-diagram-files.md
           - "9.9 Recorded input": reference/09-data-in-and-out/09-recorded-input.md
+      - "10. Other spaces":
+          - "10.1 3D": reference/10-other-spaces/01-3d.md

@@ -105,7 +105,7 @@ Charts (`plot`, `scale`) and diagrams (`diagram`) are scenes too. They are 2D to
 held to one rule so that 3D stays open: a layout, a scale, an axis, or a mark answers positions as the
 geometry it lives in, and `{ x, y }` is fixed only below the point where a renderer picks a dimension.
 
-3D is [§10.1](../../ontology.md#101-3d-kernel3d-geom3d).
+3D is [§10.1](../10-other-spaces/01-3d.md).
 
 ## Scope
 

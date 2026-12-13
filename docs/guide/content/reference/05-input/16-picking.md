@@ -34,7 +34,7 @@ hits, and claims are [§5.15](15-affordances-and-chrome.md). How the dispatcher 
 clips and copies a container makes are [§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md);
 stroke geometry is [§2.2](../02-foundations/02-paint-and-stroke.md); selection as state is
 [§3.16](../03-the-scene/16-selection.md). The select and lasso actions as tools are
-[§6.1](../06-editing/01-selecting.md), and 3D is [§10.1](../../ontology.md#101-3d-kernel3d-geom3d). The
+[§6.1](../06-editing/01-selecting.md), and 3D is [§10.1](../10-other-spaces/01-3d.md). The
 guide teaches this in [Chapter 18](../../18-picking-affordances-and-cursors.md).
 
 ## `SceneCanvasGeometry`

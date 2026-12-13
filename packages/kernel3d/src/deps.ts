@@ -63,7 +63,7 @@ function createCastableViewportReader<TData, TLayer extends string>(
  *
  * The kit calls this with what it believes is a world point; a 3D host feeds
  * the dispatcher an identity `clientToWorld`, so it is the pane-relative screen
- * point, which is exactly what a ray needs. *
+ * point, which is exactly what a ray needs.
  * `viewId` names the view whose camera casts the ray; a surface with several
  * 3D views gives each `<CanvasView deps>` its own. The same goes for every
  * factory here that takes one.

@@ -2009,23 +2009,30 @@ The same scene graph and dispatcher under a different geometry or a different mo
 
 ### 10.1 3D (`kernel3d`, `geom/3d`)
 
+Written up: [3D](reference/10-other-spaces/01-3d.md).
+
+- **Packages.** kernel3d takes `core` and `editing` as peers; its math is in `geom/3d`.
 - **It hosts a renderer.** The app brings its own; the kernel hands it poses.
-- **`Pose3` in core's scene.** Position, quaternion, scale; `POSE3_COMPOSITION`.
+- **`Pose3` in core's scene.** Position, quaternion, scale; `POSE3_COMPOSITION`, `pose3`, `poseMatrix`,
+  `UNIT_CUBE`, `aabbOfPose`.
 - **The trick.** The dispatcher still hands actions two numbers; each dep builds a ray from the camera it
-  closes over (`World3d`, a `viewport` thunk).
-- **What carries over.** Tools, selection, ops, undo, snapping, the select tool.
-- **What does not.** `ViewApi` has no orientation: the `camera3d` dep.
-- **The camera.** `createCamera`, orbit limits, `camera.orbit`, `camera.pan`, `camera.dolly`, `camera.home`,
-  `createCameraRigContribution`, the orbit tool.
-- **Picking.** `createPickNearest`, `createNodeAtPoint3dDep`, the 3D pick index.
+  closes over (`World3d`, a `viewport` thunk; `rayThroughScreenPoint`, `projectPoint`).
+- **What carries over.** Tools, selection, ops, undo, the select tool, and snapping's resolver and source
+  contract (3D takes `SnapSource<Vec3>` sources; a gesture's 2D `sources` are not asked).
+- **What does not.** `ViewApi` has no orientation: the `camera3d` dep (`createCameraDep`).
+- **The camera.** `createCamera`, orbit limits, `camera.orbit`, `camera.pan`, `camera.dolly`, `camera.pinchDolly`,
+  `camera.home`, `createCameraRigContribution`, `createCameraRigActions`, the orbit tool; the camera math
+  (`orbitBy`, `dollyBy`, `panBy`, `clampCamera`); `kernel3dKitSettingsSchema`'s orbit and dolly rates.
+- **Picking.** `createPickNearest`, `createNodeAtPoint3dDep`, `screenBoxOf`.
 - **Inserting.** `createInsert3dDep`.
-- **Moving along an axis.** `createAxisMove` and its handles.
-- **Snapping.** `createSnap3dDep`, `groundGridSource`; snaps that land exactly.
-- **Depth a screen rectangle does not name.** Marquee in 3D.
+- **Moving along an axis.** `createAxisMove` and its handles (`axisHandles`, `axisHandleAt`).
+- **Snapping.** `createSnap3dDep`, `groundGridSource`, `boxSnapSource`, `alignPlaneSource`; snaps that land exactly.
+- **Depth a screen rectangle does not name.** Marquee in 3D (`createAreaSelect3dDep`).
 - **Containers and the bounds seam.**
-- **Aims.**
-- **Lines.** The screen-space line pass.
+- **Aims.** `aimOf3d`, `aimSpace3d`, `cameraOfAim3d`.
+- **Lines.** The screen-space line pass (`createLinePass`, `packLines`); log depth (`LOG_DEPTH_GLSL`).
 - **Up.** A world's up axis, read by every dep.
+- **Tools.** `KERNEL3D_TOOLS`, `useKernel3dTools`.
 - **In a lab.** labkit's `orbit` capability.
 
 ### 10.2 Scales and charts (`scale`, `plot`)
