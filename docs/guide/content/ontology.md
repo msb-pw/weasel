@@ -2364,16 +2364,27 @@ Written up: [Editing a schema](reference/12-settings/05-editing-a-schema.md).
 
 ### 13.1 The editor frame (`editor`)
 
-- **`EditorShell`.** The kit's providers, the context-menu host, a shortcut sheet, the menu bar, a topbar.
+Written up: [The editor frame](reference/13-app-frames/01-the-editor-frame.md).
+
+- **`EditorShell`.** The kit's providers, the context-menu host, a shortcut sheet (fed by `PublishEditorTools`,
+  `usePublishEditorTools`), the menu bar, a topbar, devtools mounting (`ShellDevtools`, the `devtools` prop);
+  `EDITOR_PREFS_KEY`, `EditorCommandOptions`, `useHoldContentUnderChrome`.
 - **Command keys before any canvas is pressed.** `useEditorKeys`, `EDITOR_ACTIONS`.
-- **Menus.** `editorMenuBar`, menu contributions, context menus.
-- **Preferences.** `useEditorPrefs`, `EditorPrefsDialog`.
-- **Sessions.** `useSessionPersistence`, `useAutosave`, session records, snapshot revival, unreadable
-  entries kept aside; the order a save writes the scene and its undo stack in.
-- **Files.** New, open, and save commands; download and pick.
-- **Clipboard.** `useDocClipboard`.
-- **Pages.** `usePages`, page fit, page settle, the paper layer, the page grid, the page strip, paper sizes.
-- **Rulers and snapping toggles.**
+- **Menus.** `editorMenuBar`, `menu`, `menuRun`, `EDITOR_MENU_TITLES`, menu contributions, context menus (§5.21).
+- **Preferences.** `useEditorPrefs`, `useOpenPrefs`, `EditorPrefsDialog`.
+- **Sessions.** `useSessionPersistence`, `useAutosave`, session records (`openSessionRecords`, `savedAtOf`,
+  `readStored`, `writeSession`, `sessionSaveReporter`), snapshot revival, unreadable entries kept aside
+  (`isUnreadableKey`); the order a save writes the scene and its undo stack in. (§9.1)
+- **Files.** New, open, and save commands (`useNewCommand`, `useOpenCommand`, `useSaveCommand`, `FILE_KEYS`);
+  download and pick (`downloadExport`); warnings (`describeFileWarnings`, `reportFileWarnings`, `FileDeed`).
+- **Clipboard.** `useDocClipboard`, `DOC_CLIPBOARD_ACTIONS`, `DOC_CLIPBOARD_KEYS`; `describePasteOmissions`,
+  `reportPasteOmissions`.
+- **Pages.** `usePages`, page fit, page settle (`PAGE_SETTLE_MS`), the paper layer, the page grid, the page strip,
+  page commands (`usePageCommands`, `usePageSetupCommand`, `PAGE_COMMANDS`, `pageCommandsFor`, `pageMenuFor`,
+  `pageTabMenusFor`), paper sizes (`papersFor`, `paperSetupOf`, `paperKeyOf`, `isPaperKey`).
+- **Rulers and snapping.** `useEditorRulers` (its `toggle`, and snap sources with `usePageGrid`); `SNAPPING_KEY`.
+  The snapping command itself is the app's (draw's `view.snapping`).
+- **Text.** `TextEditDepPublisher`, `useMachineFontOutlines`.
 
 ### 13.2 Labs (`labkit`)
 

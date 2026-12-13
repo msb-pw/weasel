@@ -31,7 +31,7 @@ grace triangle) is `@weasel-js/menu`, [§11.5](../11-app-chrome/05-menus.md). Wi
 [§5.3](03-actions.md), deps [§5.4](04-deps-dependencies.md), bindings [§5.5](05-bindings.md), the dispatcher's
 channels [§5.6](06-the-dispatcher.md#channels), input scopes [§5.10](10-input-scopes.md), contributions
 [§5.13](13-contributions.md), and presets [§5.14](14-presets.md). The editor frame's menu bar and shell are
-[§13.1](../../ontology.md#131-the-editor-frame-editor). The guide's chapter is
+[§13.1](../13-app-frames/01-the-editor-frame.md). The guide's chapter is
 [28. Menus and commands](../../28-menus-and-commands.md).
 
 ## The path of one menu

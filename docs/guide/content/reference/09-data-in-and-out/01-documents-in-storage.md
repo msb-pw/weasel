@@ -25,7 +25,7 @@ What a snapshot holds, the snapshot codec, and the document envelope are [§3.19
 Storage adapters and record caches are [§2.6](../02-foundations/06-storage.md). History is
 [§2.4](../02-foundations/04-history.md), and how a scene's history saves and restores is
 [§3.13](../03-the-scene/13-history-on-a-scene.md). The editor frame around these hooks, with its file commands, is
-[§13.1](../../ontology.md#131-the-editor-frame-editor); preference stores in full are
+[§13.1](../13-app-frames/01-the-editor-frame.md); preference stores in full are
 [§12.2](../12-settings/02-stores.md); writing a scene out as a file is [§9.2](02-export.md).
 
 ## What is written where

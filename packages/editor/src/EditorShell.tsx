@@ -55,8 +55,8 @@ export interface EditorShellProps<S extends PrefGroup = PrefGroup> {
 }
 
 /**
- * The frame of an editor app: the kit's providers where none is in scope already (deps, actions, the active tool,
- * the selection, and the pointer), a dispatcher that runs the app's command keys with no canvas holding them, the
+ * The frame of an editor app: the kit's providers where none is in scope already (deps, actions, tools, the active
+ * tool, the selection, and the pointer), a dispatcher that runs the app's command keys with no canvas holding them, the
  * menu bar and topbar, the preferences store and dialog, the keyboard shortcut sheet, the context menu host, the default context menus
  * (`contextMenus`), and devtools in development (`devtools`). `children` render below the topbar. Draws no element of its own: what it renders is laid out by the app's container.
  */

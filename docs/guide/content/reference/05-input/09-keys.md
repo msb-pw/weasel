@@ -99,7 +99,7 @@ selection made in its own UI. The keys come back to it when a canvas pressed aft
 `useEditorKeys()` (`@weasel-js/editor`) mounts a dispatcher on the actions registry in scope with no element,
 which runs the keys bound there when no canvas holds them. It listens first, so a canvas in a scope below does
 not also run the same binding; while a canvas on this same registry holds the keys, it hears nothing, and that
-canvas runs them with its own views and deps. The editor frame is [§13.1](../../ontology.md#131-the-editor-frame-editor).
+canvas runs them with its own views and deps. The editor frame is [§13.1](../13-app-frames/01-the-editor-frame.md).
 
 ## Showing shortcuts
 

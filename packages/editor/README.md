@@ -16,25 +16,25 @@ scene-graph engine for React. See the
 npm install @weasel-js/editor
 ```
 
-It runs beside `@weasel-js/core`, `@weasel-js/geom`, `@weasel-js/guides`,
-`@weasel-js/prefs`, and `@weasel-js/ui`, which it takes as peers.
+It takes `@weasel-js/core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`,
+`text-tools`, and `ui`, and React, as peers.
 
 ## What is in it
 
 | Area | Exports |
 |---|---|
-| Shell | `EditorShell`, `EDITOR_ACTIONS`, `EDITOR_PREFS_KEY`, `SNAPPING_KEY`, `useEditorKeys`, `EDITOR_CONTEXT_MENUS`, `EDITOR_CONTEXT_MENUS_CONTRIBUTION` |
+| Shell | `EditorShell`, `PublishEditorTools`, `usePublishEditorTools`, `useHoldContentUnderChrome`, `EDITOR_ACTIONS`, `EDITOR_PREFS_KEY`, `SNAPPING_KEY`, `useEditorKeys`, `EDITOR_CONTEXT_MENUS`, `EDITOR_CONTEXT_MENUS_CONTRIBUTION` |
 | Preferences | `useEditorPrefs`, `useOpenPrefs`, `EditorPrefsDialog` |
 | Menu bar | `editorMenuBar`, `menu`, `menuRun`, `EDITOR_MENU_TITLES` |
-| Session | `useSessionPersistence`, `useAutosave`, `readStored`, `writeSession`, `isUnreadableKey`, `sessionSaveReporter` |
+| Session | `useSessionPersistence`, `useAutosave`, `readStored`, `writeSession`, `isUnreadableKey`, `sessionSaveReporter`, `openSessionRecords`, `savedAtOf` |
 | Snapshots | `docFromSnapshot`, `nodeSpecsFromSnapshot`, `adoptSnapshotPages`, `snapshotRebuildsTree` |
-| Clipboard | `useDocClipboard`, `DOC_CLIPBOARD_ACTIONS`, `DOC_CLIPBOARD_KEYS` |
-| Files | `downloadBlob`, `pickFile`, `describeFileWarnings`, `reportFileWarnings` |
+| Clipboard | `useDocClipboard`, `describePasteOmissions`, `reportPasteOmissions`, `DOC_CLIPBOARD_ACTIONS`, `DOC_CLIPBOARD_KEYS` |
+| Files | `downloadBlob`, `downloadExport`, `pickFile`, `describeFileWarnings`, `reportFileWarnings` |
 | File commands | `useNewCommand`, `useOpenCommand`, `useSaveCommand`, `FILE_KEYS` |
-| Pages | `usePages`, `usePageSettle`, `PAGE_SETTLE_MS`, `usePageFit`, `usePaperLayer`, `usePageGrid`, `pageGridSchema` |
+| Pages | `usePages`, `usePageSettle`, `PAGE_SETTLE_MS`, `usePageFit`, `usePaperLayer`, `usePageGrid`, `pageGridSchema`, `useEditorRulers` |
 | Page commands | `PageStrip`, `usePageCommands`, `usePageSetupCommand`, `PAGE_COMMANDS`, `pageCommandsFor`, `pageMenuFor`, `pageTabMenusFor` |
-| Paper | `PAPERS`, `DEFAULT_PAPER`, `papersFor`, `paperSize`, `paperSetupOf`, `paperKeyOf`, `paperOptions`, `CUSTOM_PAPER`, `orientationOf`, `withOrientation` |
-| Text editing | `TextEditDepPublisher` |
+| Paper | `PAPERS`, `DEFAULT_PAPER`, `papersFor`, `paperSize`, `paperSetupOf`, `paperKeyOf`, `isPaperKey`, `paperOptions`, `CUSTOM_PAPER`, `orientationOf`, `withOrientation` |
+| Text editing | `TextEditDepPublisher`, `useMachineFontOutlines` |
 
 ```tsx
 <EditorShell

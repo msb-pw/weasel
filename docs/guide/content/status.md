@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 124 | 137 | 91% |
+| Reference pages written | 125 | 137 | 91% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 40,451 lines; 98 of them still list names under
+The written pages run to 40,865 lines; 98 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -31,7 +31,7 @@ The written pages run to 40,451 lines; 98 of them still list names under
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
 | [12. Settings](#12-settings) | 5 | 5 | 0 |
-| [13. App frames](#13-app-frames) | 3 | 0 | 0 |
+| [13. App frames](#13-app-frames) | 3 | 1 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 0 | 0 |
 | [15. Extending](#15-extending) | 3 | 0 | 0 |
 | [16. Apps](#16-apps) | 3 | 0 | 0 |
@@ -228,7 +228,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§13.1 The editor frame](ontology.md#131-the-editor-frame-editor) | 9 | — |  |  | editor | [32](32-the-editor-frame.md) ○ |
+| [§13.1 The editor frame](ontology.md#131-the-editor-frame-editor) | 10 | [written](reference/13-app-frames/01-the-editor-frame.md) | 414 |  | editor | [32](32-the-editor-frame.md) ○ |
 | [§13.2 Labs](ontology.md#132-labs-labkit) | 15 | — |  |  | labkit | [33](33-instruments-and-trials.md) ○ · [34](34-labs-pages-annotations-presenting.md) ○ · [54](54-segmento.md) ○ · [55](55-agnew.md) ○ |
 | [§13.3 The component workshop](ontology.md#133-the-component-workshop-forge) | 6 | — |  |  | forge | [35](35-forge.md) ○ |
 
