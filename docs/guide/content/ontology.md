@@ -1406,10 +1406,19 @@ Written up: [Arranging](reference/06-editing/03-arranging.md).
 
 ### 6.4 Style (`editing`)
 
-- **Fill and stroke actions.** `setFill`, `setStroke`, opacity.
-- **Active paints.** The paints new shapes take.
-- **The eyedropper and opacity scrub.**
-- **Paint editors.** Kind bars, gradient handles on the canvas, pattern and mesh editors (§11.1).
+Written up: [Style](reference/06-editing/04-style.md).
+
+- **Fill and stroke actions.** `setFill`, `setStroke`, `setFillOpacity`, `setStrokeOpacity`,
+  `setStrokeWidth`, `setVertexColor`; the `style` preset (`stylePreset`).
+- **Active paints.** The paints new shapes take: `createActivePaints`, `ActivePaintsProvider`,
+  `useActivePaints`, `DEFAULT_ACTIVE_PAINTS`; the color actions (`COLOR_ACTIONS`, on D, X, Shift+X, and `/`,
+  and `color.focus`) and `createActivePaintsContribution`; painting the selection (`paintSelectionThrough`,
+  `usePaintSelection`, the `activePaints` and `paintSelection` deps).
+- **The eyedropper and opacity scrub.** The `colorAt` dep (`ColorAtDep`) and `<SceneCanvas sampleLayers>`;
+  `OPACITY_SCRUB_NUDGE`, `OPACITY_SCRUB_STEPS`. Neither tool is in a preset.
+- **Paint editors.** `PaintInput` and its kind bar, `PaintField`, `PaintEditorPopover`, `FillStrokeSwatch`,
+  gradient handles (`GradientHandles`, and on the canvas `SceneGradientHandles`), mesh handles
+  (`MeshHandles`), and pattern seeding (`seedPattern`, `seedImagePattern`) (§11.1).
 
 ### 6.5 Clipboard, duplicate, and delete (`editing`)
 

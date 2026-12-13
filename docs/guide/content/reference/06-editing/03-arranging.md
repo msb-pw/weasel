@@ -30,7 +30,7 @@ places its children, [§3.9](../03-the-scene/09-layout.md); ops and batches,
 alignment and spacing that snapping offers during a drag are [§5.18](../05-input/18-snapping.md). How a stroke
 widens a drawn box is [§2.2](../02-foundations/02-paint-and-stroke.md). Entering and leaving groups is
 [§6.1](01-selecting.md); move, flip, and the move's drop order are [§6.2](02-transforming.md); style,
-[§6.4](../../ontology.md#64-style-editing); boolean groups, [§6.7](../../ontology.md#67-booleans-editing-geombooleans).
+[§6.4](04-style.md); boolean groups, [§6.7](../../ontology.md#67-booleans-editing-geombooleans).
 
 ## Presets and bindings
 

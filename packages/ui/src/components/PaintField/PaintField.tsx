@@ -58,8 +58,8 @@ function kindLabel(paint: Paint | Inherit | null | undefined, mixed: boolean, la
  * A whole `Paint` in one control slot: a swatch that says which kind it
  * holds, and a popover holding {@link PaintInput}.
  *
- * `PaintInput` itself is a kind bar over a body — six segments and a stop
- * editor — which a property row's control column cannot hold. This is the
+ * `PaintInput` itself is a kind bar over a body — a segment per registered
+ * paint kind and a stop editor — which a property row's control column cannot hold. This is the
  * shape for a narrow slot, and the difference that matters is fidelity: a
  * `ColorField` in that slot reads a gradient's first stop and writes a solid
  * back, so touching the control loses the paint.

@@ -82,6 +82,7 @@ defines the words.
 | §6.1 | [Selecting](06-editing/01-selecting.md) |
 | §6.2 | [Transforming](06-editing/02-transforming.md) |
 | §6.3 | [Arranging](06-editing/03-arranging.md) |
+| §6.4 | [Style](06-editing/04-style.md) |
 
 ## How a section is written
 
