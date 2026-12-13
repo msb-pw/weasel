@@ -107,13 +107,13 @@ An instrument may declare any of these on its `defineInstrument({...})` spec:
 
 | Capability | Adds | Trial effect |
 |---|---|---|
-| `canvas` | Layered `<canvas>` stack with pan/zoom | Replaces `render(ctx)` body |
+| `canvas` | Layered `<canvas>` stack with pan/zoom | `render(ctx)` becomes an unzoomed DOM overlay above the layers |
 | `layers` | Layer toggle/reorder UI | Adds `<LayerList>` to sidebar |
 | `dragDrop` | Palette + drop pipeline | Adds `<Palette>` to sidebar; pointer drag emits `canvas.itemAdded` |
 | `annotations` | Marks drawn over named regions | Adds the annotation tool palette, an overlay per target, a `Marks` sidebar panel, an `Export` toolbar button, and undo/redo |
 | `tools` | Instrument-owned tools | Adds a palette region and a trial tool slot |
 | `job` | Async work with progress | Starts on mount, aborts on unmount and key change; renders progress and cancel into the chrome |
-| `undo` | Undo/redo, on unless `undo: false` | Wires toolbar buttons and Mod+Z; snapshots `state` and `config` together on `snapshotOn` events (default `state.change` and `config.change`), or records settings changes onto a history the instrument hands over with `useTrialHistory` |
+| `undo` | Undo/redo, on unless `undo: false` | Wires toolbar buttons and Mod+Z; snapshots `state` and `config` together on `snapshotOn` events (default `state.change`, `config.change`, and `guides.change`), or records settings changes onto a history the instrument hands over with `useTrialHistory` |
 | `clock` | Playback time | Gives the trial a `TrialClock` on `ctx.trial.clock`; `timed` layers repaint as it moves |
 
 Capabilities compose: an instrument with `canvas` + `dragDrop` gets both behaviors, and undo, automatically. See `src/trial/Trial.tsx` for the wiring.

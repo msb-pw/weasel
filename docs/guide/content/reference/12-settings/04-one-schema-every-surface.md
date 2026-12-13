@@ -28,7 +28,7 @@ are [§12.3](03-kit-settings.md); editing a schema in a form is
 [§5.12](../05-input/12-tools.md#tool-options) and [§6.15](../06-editing/15-brushes-and-tool-options.md). The UI kit
 and its holds are [§11.1](../11-app-chrome/01-the-ui-kit.md), themes [§11.3](../11-app-chrome/03-themes.md), menus
 [§11.5](../11-app-chrome/05-menus.md), and `SelectionPanel` [§11.7](../11-app-chrome/07-components-bound-to-a-scene.md).
-Labs are [§13.2](../../ontology.md#132-labs-labkit). The guide teaches this in
+Labs are [§13.2](../13-app-frames/02-labs.md). The guide teaches this in
 [Chapter 21](../../21-one-schema-every-surface.md).
 
 ## What every surface shares { .react }
@@ -262,7 +262,7 @@ of the whole panel writes the whole config at `''`. With `draftConfig`, the valu
 `setConfig` hears only the settled value; without it, a typed field writes only on Enter or blur and a slider as it
 moves. Its source is `createLabConfigSource` (`useLabConfigSource`). Its rows draw under the `lab` policy. The rest of
 its props (`pack`, `layout`, `motif`, `collapse`, and the matrix and dialog rows) belong to
-[§13.2](../../ontology.md#132-labs-labkit).
+[§13.2](../13-app-frames/02-labs.md).
 
 ## Themes
 

@@ -25,7 +25,7 @@ model, the aim, the geometry, the sampler, and the eyedropper model need no DOM.
 
 Neighbors: the HUD a lens is drawn on, and its window widget, are [§11.6](06-widgets-on-the-canvas.md); the
 eyedropper as a style tool and core's `colorAt` dep are [§6.4](../06-editing/04-style.md#the-eyedropper); labs and
-their loupes are [§13.2](../../ontology.md#132-labs-labkit). Views a lens becomes, and `addView`, are
+their loupes are [§13.2](../13-app-frames/02-labs.md). Views a lens becomes, and `addView`, are
 [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md); the layer sampler the HUD lens reads colors with is
 [§4.10](../04-drawing/10-rendering-off-screen.md). Actions, bindings, and the dispatcher are
 [§5.3](../05-input/03-actions.md), [§5.5](../05-input/05-bindings.md), and [§5.6](../05-input/06-the-dispatcher.md).
@@ -338,7 +338,7 @@ What it draws, and what it reads from the model:
 ### labkit's lenses
 
 labkit draws two kinds of lens over a lab, under `@weasel-js/labkit/loupe` and `@weasel-js/labkit/loupe/lite`.
-Labs themselves are [§13.2](../../ontology.md#132-labs-labkit).
+Labs themselves are [§13.2](../13-app-frames/02-labs.md).
 
 | Surface | What it draws | What it takes from this package |
 |---|---|---|

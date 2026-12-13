@@ -22,7 +22,7 @@ keys as bindings are [§5.9](../05-input/09-keys.md); actions, their variants, a
 
 labkit's presentation mode (`usePresentation`, `?present`) is a different thing: it shows one trial of a lab
 without the lab's chrome, and steps no pages
-([§13.2](../../ontology.md#132-labs-labkit)).
+([§13.2](../13-app-frames/02-labs.md)).
 
 ## The contribution
 

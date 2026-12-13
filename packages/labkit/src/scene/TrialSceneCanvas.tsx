@@ -40,7 +40,7 @@ export type TrialSceneCanvasProps<TData, TLayer extends string, TPose> = (SceneC
   /** The trial it is mounted in, as `render` is handed it. */
   trial: TrialToolSlot;
   /** Whether the trial's Undo and Redo step the scene's history. Default
-   *  `true`; the buttons appear only for an instrument declaring `undo`. */
+   *  `true`; the buttons appear unless the instrument declares `undo: false`. */
   history?: boolean;
   /** Rulers along the canvas and the guides dragged off them, offered to the trial as a `canvas`'s are: its Guides
    *  menu turns them on. Placing, moving and removing a guide is a step of the scene's history. */

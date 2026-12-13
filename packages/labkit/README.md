@@ -732,13 +732,14 @@ directly. Several expose more than the root does, `/state` most of all.
 | `/styles.css` | The one stylesheet |
 | `/primitives` | PersistedFloatingPanel, Split, JobProgress |
 | `/chrome` | Regions, contribution types, built-in contributions |
-| `/controls` | `<ControlPanel>` and the config field types |
+| `/controls` | `<ControlPanel>`, `<ControlMatrix>`, `inDialog`, and `createLabConfigSource` |
 | `/config` | The config schema builder (`f`) and its node types, `AUTO`, and the default-filling helpers |
 | `/theme` | `interstellarTheme` alone, for an app that themes its chrome as labkit does without loading the rest |
 | `/canvas` | `<CanvasStack>`, `<Stage>`, `<Orbit>`, `<CameraInput>`, coordinate helpers |
 | `/layers` | `<LayerList>` from `@weasel-js/ui`, and the layers capability types |
 | `/loupe` | `<LensRegion>`, which says what a lens over part of an instrument's content shows (a `<CanvasStack>` declares itself). `LOUPE_FULL`, the lens overlay every `<Lab>` mounts unless told `loupe={false}` or another `LoupePreset` (Alt+L then L, F2, or the trial's Loupe toggle). Not in the root barrel |
 | `/loupe/lite` | `<LiteLoupe>`, one hover lens over a host with no lens scene or lens actions, and `LOUPE_LITE`, the preset mounting it over a lab. Loads neither `/loupe` nor `@weasel-js/core`'s barrel. Not in the root barrel |
+| `/link` | `packLink`, `unpackLink`, `hashLink`, `useHashLink`: state kept in the page's URL hash |
 | `/overview` | `<TrialOverview>`, a floating panel showing a trial's whole content. Not in the root barrel |
 | `/surface` | Tiled surface hooks for your own renderer |
 | `/job` | `useJob` and the job capability types |

@@ -2388,23 +2388,34 @@ Written up: [The editor frame](reference/13-app-frames/01-the-editor-frame.md).
 
 ### 13.2 Labs (`labkit`)
 
+Written up: [Labs](reference/13-app-frames/02-labs.md).
+
 - **A lab, an instrument, a trial.** A page where parameters change and something redraws; `defineInstrument`
-  and `<Lab>`.
-- **Config and the control panel.** `f.schema`, groups and sections, paths, `setConfig`, auto fields,
-  `ControlPanel`.
+  and `<Lab>` (its `opening`, `clock`, `over`, `configRules`, `renderers`, `menus`, `contextMenus`, `labChrome`,
+  `sidebar="float"`, `header`, `marks`).
+- **Config and the control panel.** `f.schema`, groups and sections, paths, `setConfig`, auto fields
+  (`reportAuto`), `ControlPanel`, `ControlMatrix`, `inDialog`; `useTrialConfigChange`, `onConfigChange`,
+  `migrateConfig`, `serialize`/`deserialize`, `RenderContext.showConfig`.
 - **Capabilities.** `canvas`, `stage`, `orbit`, `layers`, `annotations`, `dragDrop`, `undo`, `job`, `clock`,
-  `tools`, `chrome`, and rulers.
-- **Undo.** Every control edit a step; a burst one step; `useTrialHistory` for state outside the trial.
-- **Persistence.** `storageKey`, storage adapters, `usePersistedState`, snapshots, clone and reset.
+  `tools`, and `chrome`. Rulers are not a capability but an option of `canvas`, `stage`, or `<TrialSceneCanvas>`.
+- **Undo.** Every control edit a step; a burst one step; `useTrialHistory` for state outside the trial;
+  `trialHistoryOf`, `draftState`, `useUndoKeys`, `TRANSIENT_BUILTINS`.
+- **Persistence.** `storageKey`, storage adapters (`@weasel-js/storage`'s, re-exported; labkit's own
+  `labIndexedDbAdapter`, and a default falling back to localStorage with a warning), `usePersistedState`,
+  snapshots, clone and reset.
 - **Pages.** `<Lab pages>` and `labRoutes`.
+- **Links.** `/link`: `packLink`, `unpackLink`, `hashLink`, `useHashLink`.
 - **Presenting.** `present`, `seed`, `usePresentation`, the transport, `postMessage` control, and stills.
 - **Camera gestures.** What a lab's cameras take and what reaches the page.
 - **Annotations.** Marks on an instrument's picture: targets, staleness, statuses, storage, export.
 - **A scene in a trial.** `<TrialSceneCanvas>`, `useTrialScene`, tools, modes, and undo handed to the scene.
-- **Chrome.** Regions, contributions, `suppress` and `hide`, color mode per trial.
-- **The loupe and eyedropper.**
+- **Chrome.** Regions, contributions, `suppress` and `hide`, color mode per trial; sidebar undocking
+  (`undockPanel`, `dockPanel`); `/overview`'s `TrialOverview`.
+- **The loupe and eyedropper.** `labkitKitSettingsSchema` (`loupe.wheelRate`).
 - **Theming.**
-- **Without the runtime, and driving your own renderer.**
+- **Without the runtime, and driving your own renderer.** `LabShell`, `Workspace`, `TileGrip`, `Lightbox`,
+  `SingletonExperimentProvider`, `<Persistence>`, `useTrialState`; `/surface`, `/job` (`useJob`), `/primitives`
+  (`Split`, `JobProgress`, `PersistedFloatingPanel`).
 - **Devtools in a lab.**
 
 ### 13.3 The component workshop (`forge`)

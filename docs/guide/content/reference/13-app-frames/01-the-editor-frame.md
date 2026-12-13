@@ -29,7 +29,7 @@ opens, [§5.21](../05-input/21-menus-on-a-canvas.md); rulers, guides, and grids,
 draws with is [§11.1](../11-app-chrome/01-the-ui-kit.md); the menu bar's model,
 [§11.5](../11-app-chrome/05-menus.md); the preferences dialog and the other surfaces a schema draws on,
 [§12.4](../12-settings/04-one-schema-every-surface.md). The frame a lab gets instead is
-[§13.2](../../ontology.md#132-labs-labkit). The editor built on this package is `apps/draw`
+[§13.2](02-labs.md). The editor built on this package is `apps/draw`
 (`apps/draw/src/Editor.tsx` mounts the shell); the apps in the repository are listed in
 [§16.1](../../ontology.md#161-in-this-repository).
 

@@ -287,3 +287,4 @@ nav:
           - "12.5 Editing a schema": reference/12-settings/05-editing-a-schema.md
       - "13. App frames":
           - "13.1 The editor frame": reference/13-app-frames/01-the-editor-frame.md
+          - "13.2 Labs": reference/13-app-frames/02-labs.md

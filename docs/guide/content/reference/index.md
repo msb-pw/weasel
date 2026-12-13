@@ -137,6 +137,7 @@ defines the words.
 | §12.4 | [One schema, every surface](12-settings/04-one-schema-every-surface.md) |
 | §12.5 | [Editing a schema](12-settings/05-editing-a-schema.md) |
 | §13.1 | [The editor frame](13-app-frames/01-the-editor-frame.md) |
+| §13.2 | [Labs](13-app-frames/02-labs.md) |
 
 ## How a section is written
 
