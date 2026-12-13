@@ -5,7 +5,7 @@ back on and the paint color back to yellow. This chapter gives Boxes **preferenc
 kept across reloads. A new row holds them. Set "Major line every" to 4 and the darker grid lines close up. Untick
 "Snap" and "To other boxes" goes gray beneath it. Pick a "New box fill" and the next box drawn with the box tool
 takes it. Drag the seam beside the panels and their width is a preference too. Reload, and all of it is as you
-left it; "Reset preferences" puts it back. The "Grid" menu becomes a field that reads a typed length: `0.25in` sets
+left it; "Reset preferences" puts it back. The "Grid" select becomes a field that reads a typed length: `0.25in` sets
 the spacing to 24 pixels, as one "Grid" entry in the history.
 
 ```weasel-embed
@@ -106,7 +106,7 @@ through its `display`, reads what is typed back through it, and hands `onChange`
 A unit display's `accepts` says what may be typed: each unit mapped to how many of the shown unit it holds.
 `CSS_LENGTH_UNITS` is that table for CSS's absolute lengths in pixels, so the field reads `0.25in` as 24 and `5mm`
 as 18.9. A world unit is a pixel at 100%, so the pixels are world units, and the field writes them to the document
-through the same batch Chapter 11's menu used. A `UnitField` writes on Enter and on leaving the field, and by
+through the same batch Chapter 11's select used. A `UnitField` writes on Enter and on leaving the field, and by
 default also once typing rests; `settleWhenIdle={false}` turns the last off, so that one edit is one history entry:
 
 ```tsx
@@ -114,7 +114,7 @@ default also once typing rests; `settleWhenIdle={false}` turns the last off, so 
 ```
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/Boxes.tsx:137:139"
+--8<-- "boxes/src/steps/20-schemas/Boxes.tsx:133:135"
 ```
 
 A unit display also reads compound text, such as `1in 4px`. Arithmetic and mixed fractions (`1 1/2in`) are the
@@ -183,7 +183,7 @@ Each re-renders its component when what it reads changes, and only then. `Boxes`
 leaf and the snap settings as a group, beside the spacing it reads from the document:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/Boxes.tsx:140:152"
+--8<-- "boxes/src/steps/20-schemas/Boxes.tsx:136:148"
 ```
 
 The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset joins or
@@ -219,7 +219,7 @@ what is pending. An app writing through a cache of its own registers the same.
 ## The example
 
 The spacing is still `boxes:grid`, saved with the file and undone with the rest; only its control changed, from a
-menu of three spacings to a field that reads any length. The preferences live beside the document, never in it:
+select of three spacings to a field that reads any length. The preferences live beside the document, never in it:
 "Save" writes none of them, and undo does not reach them. `preset.ts` is unchanged from Chapter 19. The controls in
 `PrefsBar.tsx` are the kit's, each bound to its leaf by hand; Chapter 21 draws the same schema as a preferences
 dialog, with no controls written by hand.

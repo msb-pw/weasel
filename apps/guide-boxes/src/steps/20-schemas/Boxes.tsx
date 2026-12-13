@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
-  fitViewToPage, key, useAction, useDepSource, useScene, useYoke, zoomAt, type AddNodeSpec, type NodeId,
+  fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
   type Paint, type PlacedPage, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -9,10 +9,10 @@ import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
-import { Button } from '@weasel-js/ui/components/Button';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { Field } from '@weasel-js/ui/components/Field';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
+import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
@@ -22,12 +22,14 @@ import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
+import { useCommands } from './commands';
 import { GROUP_BORDER, type BoxesData } from './drawBox';
-import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, recolor, setBoxColor } from './edits';
-import { openFromFile, saveToFile } from './file';
+import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
+import { icon } from '../../icons.gen';
+import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
 import { paintAction } from './paint';
 import { useBoxesPrefs, useSideWidth } from './prefs';
@@ -47,10 +49,6 @@ const OVERVIEW = { width: 240, height: 130 };
 export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
-/** How far the buttons may zoom: 25% to 400%. */
-const ZOOM_LIMITS = { min: 0.25, max: 4 };
-/** The screen point the zoom buttons zoom about: the canvas's center. */
-const CENTER = { x: CANVAS.width / 2, y: CANVAS.height / 2 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
 const DONE_FILL: Paint = {
   kind: 'linear-gradient',
@@ -86,8 +84,6 @@ const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
 export type BoxesLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
 export const BACKDROP = '#eef2f7';
-/** How far one press of "Turn group" turns it: 15 degrees. */
-const TURN = Math.PI / 12;
 /** The most undo entries Boxes keeps. A push past it drops the oldest. */
 const HISTORY_LIMIT = 20;
 /** The color Paint starts with: a pale yellow no box opens in. */
@@ -153,13 +149,13 @@ function BoxesEditor() {
   const { rulers, preset: rulersPreset } = useRulers();
   const mainFeatures = useMemo(() => [...features, rulersPreset], [features, rulersPreset]);
   const [fileStatus, setFileStatus] = useState('');
-  const open = () => void openFromFile(scene).then(setFileStatus);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Boxes' own action: declared once, registered for this component's lifetime, refusing with a reason.
   const addBoxAction = useMemo(() => defineAction({
     id: 'boxes.addBox',
     label: 'Add box',
+    icon: icon('ui:add'),
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'boxes.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
@@ -173,46 +169,48 @@ function BoxesEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
-  const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
+  // The rest of Boxes' commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
+  // action. Open reports what it did to the status line.
+  useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
   const side = useSideWidth(prefs);
-  // One write to the group's pose moves or turns everything in it.
-  const moveGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.setPose(ID.group, { ...pose, y: pose.y + 40 });
-  };
-  const turnGroup = () => {
-    const pose = scene.get(ID.group)!.pose;
-    scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN });
-  };
-  // Ungrouping it removes the group these two buttons move.
-  const hasGroup = scene.get(ID.group) !== undefined;
   const color = colorIndexOf(scene, ID.start);
   return (
     <div className="boxes">
-      <Bar label="View" wrap>
-        <Button onClick={() => zoomBy(1.25)}>Zoom in</Button>
-        <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
-        <Button onClick={fit}>Fit page</Button>
-        <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button disabled={!hasGroup} onClick={moveGroup}>Move group</Button>
-        <Button disabled={!hasGroup} onClick={turnGroup}>Turn group</Button>
-      </Bar>
-      <Bar label="Edit" wrap>
-        <ActionButton id="boxes.addBox" />
-        <ActionButton id="delete" />
-        <ActionButton id="duplicate" />
-        <Button onClick={() => recolor(scene)}>Recolor</Button>
-        <ActionButton id="group" />
-        <ActionButton id="ungroup" />
-        <ActionButton id="nudge.right" params={{ magnitude: 'big' }} label="Nudge right 10" />
-        <ActionButton id="boxes.paint" />
+      {/* File, Edit, Arrange, and View: every command Boxes has, each row an action's label and its state. */}
+      <MenuBar className="boxes-menubar" schema={MENU_BAR} />
+      {/* The commands reached for most, as the same actions' glyphs. A group's buttons sit tight together. */}
+      <Bar label="Toolbar" wrap>
+        <Bar.Group>
+          <ActionButton id="boxes.save" />
+          <ActionButton id="boxes.open" />
+        </Bar.Group>
+        <Bar.Group>
+          <ActionButton id="boxes.zoomIn" />
+          <ActionButton id="boxes.zoomOut" />
+          <ActionButton id="boxes.fitPage" />
+          <ActionButton id="boxes.actualSize" />
+        </Bar.Group>
+        <Bar.Group>
+          <ActionButton id="boxes.addBox" />
+          <ActionButton id="duplicate" />
+          <ActionButton id="delete" />
+        </Bar.Group>
+        <Bar.Group>
+          <ActionButton id="group" />
+          <ActionButton id="ungroup" />
+          <ActionButton
+            id="nudge.right" params={{ magnitude: 'big' }} label="Nudge right 10" icon={icon('ui:arrowRight')}
+          />
+        </Bar.Group>
+        <Bar.Group>
+          <ActionButton id="undo" />
+          <ActionButton id="redo" />
+        </Bar.Group>
+        <Bar.Group>
+          <ActionButton id="boxes.paint" />
+        </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
-      </Bar>
-      <Bar label="History" wrap>
-        <ActionButton id="undo" />
-        <ActionButton id="redo" />
         <Field orientation="row" label="Start's color">
           {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
           <Slider
@@ -223,12 +221,8 @@ function BoxesEditor() {
             onChange={() => scene.history.seal()}
           />
         </Field>
-      </Bar>
-      <Bar label="File" wrap>
-        <Button onClick={() => saveToFile(scene)}>Save</Button>
-        <Button onClick={open}>Open</Button>
         <GridField spacing={spacing} onSpacing={setSpacing} />
-        {/* What the last Open did: last in its row, so its changing words move nothing. */}
+        {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
         <Bar.Readout muted>
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
