@@ -85,8 +85,9 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
   > & SceneCameraProps & SceneCanvasSceneProps<TData, TLayer, TPose>
   & {
     /** Layer configuration. When omitted, SceneCanvas applies kit defaults
-     *  (a scene slot that paints `node.data.fill` rects + a default
-     *  selection overlay). A partial scene or selection-overlay config is
+     *  (a scene slot that paints each node through its registered
+     *  node-shape painter, and a selection overlay when an enabled preset
+     *  supplies `selectionChrome`). A partial scene or selection-overlay config is
      *  spread over that slot's defaults; pass `slot: null` to suppress a
      *  default explicitly. */
     layers?: SceneCanvasLayers<Node<TData, TLayer, TPose>, TPose>;
@@ -349,8 +350,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
     /** Curve flatness (`CanvasProps.flattenTolerance`); under `worker`, the page's, not `serveSceneRender`'s. */
     flattenTolerance?: FlattenTolerance;
 
-    /** Fill for the full canvas behind the scene, drawn as a screen-space layer slotted
-     *  before `'scene'` — independent of pan / zoom. */
+    /** Fill for the full canvas behind the scene, drawn as a screen-space layer beneath
+     *  every other, the grid included — independent of pan / zoom. */
     backgroundFill?: Paint;
     /**
      * Per-id alpha multiplier for the scene-render slot: each node's draw output is wrapped

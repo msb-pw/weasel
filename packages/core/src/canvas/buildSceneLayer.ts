@@ -52,7 +52,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which
    *  `<SceneCanvas>` fills in. Absent, `defaultNodeShapes`. */
   shapes?: NodeShapes;
-  /** Default ghost alpha for the move-overlay slot. Default 0.85. */
+  /** Default ghost alpha for the preview ghost layer. Default 0.85. */
   ghostAlpha?: number;
   /** Per-id alpha multiplier. A node's emitted `DrawCommand[]` is wrapped in a
    *  `{ kind: 'group', alpha }` when the returned value is not 1. */
@@ -65,7 +65,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *
    * Commands are world-space — `drawLayers` applies the view transform afterward. Clip
    * nesting is capped at 7 levels; a wrapping group with `clip` consumes one. The
-   * move-overlay ghost (drag preview) is not post-processed.
+   * preview ghost (drag preview) is not post-processed.
    */
   postProcess?: (cmds: DrawCommand[], view: View, dims: Dims) => DrawCommand[];
   /**

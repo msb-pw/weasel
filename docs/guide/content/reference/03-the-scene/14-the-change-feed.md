@@ -177,7 +177,7 @@ moved; `read` says what, relative to the previous read.
 |---|---|---|
 | The visibility index | Which nodes can be on screen. | [§4.12](../../ontology.md#412-large-scenes) |
 | The pick index | A spatial index for hit tests. | [§5.16](../../ontology.md#516-picking) |
-| Cached scene layers | A stamp per scene layer, so an edit to one layer leaves the others' caches alone. | [§4.5](../../ontology.md#45-render-layers-and-slots) |
+| Cached scene layers | A stamp per scene layer, so an edit to one layer leaves the others' caches alone. | [§4.5](../04-drawing/05-render-layers-and-slots.md) |
 | The render worker | A copy of the scene in a worker, sent as diffs. | [§4.12](../../ontology.md#412-large-scenes) |
 | kernel3d's pick index | The same for a 3D host. | [§10.1](../../ontology.md#101-3d-kernel3d-geom3d) |
 | `createPoseFeed` | The last reported snapshot of each node. | Above |

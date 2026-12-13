@@ -715,18 +715,28 @@ Written up: [The paint loop](reference/04-drawing/04-the-paint-loop.md).
 
 ### 4.5 Render layers and slots
 
+Written up: [Render layers and slots](reference/04-drawing/05-render-layers-and-slots.md).
+
 - **`RenderLayer`.** A named draw function, in world or screen space.
 - **Slots.** The `layers` prop maps slot names to layers.
-    - Standard slots in canonical order: `grid`, `cellHighlight`, `scene`, `selectionOverlay`,
-      `pathEditingOverlay`, `dispatcherOverlay`.
-    - A standard slot takes a config, a pre-built `{ layer }`, or `null`.
-    - Custom slots with `after` and `before` anchors.
-- **Command caching.** A layer's `deps`, and what a stale `view` in a screen-space layer costs.
-- **Hit-testing a layer.** `hitTest` returns a `LayerHit`; hits reach actions as affordance hits (§5.15).
-- **Layer groups and effects.** Several layers drawn into one group with effects (a dither, a blur).
-- **Retained layers.** One layer's exact pixels kept under one transform.
-- **Gating and backgrounds.** `gateLayer`, background fill, layer visibility.
+    - Standard slots in canonical order (`STANDARD_SLOTS`): `grid`, `cellHighlight`, `scene`,
+      `selectionOverlay`. `<SceneCanvas>` anchors its own entries among them: `pathEditingOverlay` after the
+      selection overlay, `dispatcherOverlay` beneath it, and the ghost and effect-source layers.
+    - `scene` and `selectionOverlay` take a config (`SceneSlotConfig`), a pre-built `{ layer }`, or `null`;
+      `grid` and `cellHighlight` take `{ layer }` or `null`.
+    - Custom slots with `after` and `before` anchors; tools' `overlayPosition`; a preset's `layers`.
+- **Command caching.** A layer's `deps` (`depsUnchanged`, `LayerCommandCache`), and what a stale `view` in a
+  screen-space layer costs.
+- **Hit-testing a layer.** `hitTest` returns a `LayerHit`; hits reach actions as affordance hits
+  (`layerAffordance`, §5.15).
+- **Layer groups and effects.** Several layers drawn into one group with effects (`blur`, `vignette`, or one
+  registered).
+- **Retained layers.** One layer's exact pixels kept under one transform (`LayerRetainPolicy`,
+  `DEFAULT_LAYER_RETAIN`).
+- **Gating and backgrounds.** `gateLayer`, background fill, layer visibility (`isLayerVisible`,
+  `isLayerPainted`).
 - **Preview and overlay layers.** The preview-ghost layer and the dispatcher overlay (§5.7).
+- **Drawing layers without a canvas.** `drawLayers`, `drawOneLayer`, `createChildrenLayer`.
 
 ### 4.6 Painters
 

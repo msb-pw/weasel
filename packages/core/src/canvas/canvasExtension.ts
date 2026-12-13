@@ -209,7 +209,7 @@ export interface CanvasExtensionApi {
    *  registration of it is released. */
   registerLayer(layer: RenderLayer<unknown>): () => void;
   /**
-   * Hit-test the registered layers (topmost-first, last-registered wins) at a
+   * Hit-test the registered layers and the `layers` map's painted slot layers (topmost-first, last-registered wins) at a
    * world-space point. Returns the id of the layer that claimed the point and
    * whatever its `hitTest` resolved, or `null` when none did.
    *

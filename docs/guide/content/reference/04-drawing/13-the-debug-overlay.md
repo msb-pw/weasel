@@ -13,7 +13,7 @@ Everything here is exported from the root of `@weasel-js/core`. The sink, the la
 no React; a canvas turns them on through its `debug` prop. `DebugSink`, `HitShape`, `HandleKind`, and
 `ViewportMoveKind` are declared in `@weasel-js/routing` and passed on by core.
 
-Render layers are [§4.5](../../ontology.md#45-render-layers-and-slots), and the view the overlay projects
+Render layers are [§4.5](05-render-layers-and-slots.md), and the view the overlay projects
 through is [§4.7](07-the-view.md). Rasterizing a canvas with no canvas element is
 [§4.10](10-rendering-off-screen.md). The devtools panels, which switch these flags from
 outside a canvas, are [§14.1](../../ontology.md#141-devtools-devtools). The guide teaches the overlay in

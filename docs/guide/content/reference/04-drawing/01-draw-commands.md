@@ -15,7 +15,7 @@ The `Paint` and `Stroke` types themselves are [§2.2](../02-foundations/02-paint
 paint a command takes is its [Paint a draw command takes](../02-foundations/02-paint-and-stroke.md#paint-a-draw-command-takes).
 `WeaselRenderer`, batching, reading ids, shader programs, textures, and effects registration are
 [§4.2](02-the-renderer.md). Who returns commands is
-[§4.5](../../ontology.md#45-render-layers-and-slots) and [§4.6](../../ontology.md#46-painters); images,
+[§4.5](05-render-layers-and-slots.md) and [§4.6](../../ontology.md#46-painters); images,
 shaders, and effects on nodes are [§4.9](../../ontology.md#49-images-shaders-and-effects-on-nodes); baked tiles
 and caching beyond a command's shape are [§4.12](../../ontology.md#412-large-scenes). Commands for a scene
 without a canvas are [§4.10](10-rendering-off-screen.md#to-draw-commands).

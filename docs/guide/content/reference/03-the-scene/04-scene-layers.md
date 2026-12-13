@@ -14,7 +14,7 @@ Everything here is exported from the root of `@weasel-js/core`, and the types an
 A node's own `hidden` and `locked` flags are [§3.2](02-nodes.md#flags); the tree a layer cuts across
 is [§3.3](03-the-tree.md). Declaring a scene's layers is `systemLayers` in
 [§3.1](01-a-scene.md#making-one). A scene layer is not a **render layer**, which is a draw function in a
-slot of a canvas ([§4.5](../../ontology.md#45-render-layers-and-slots)); [the last section](#not-render-layers)
+slot of a canvas ([§4.5](../04-drawing/05-render-layers-and-slots.md)); [the last section](#not-render-layers)
 says how one is read in terms of the other. The guide teaches layers in
 [Chapter 5](../../05-the-scene-tree.md).
 

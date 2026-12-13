@@ -23,7 +23,7 @@ the editing presets from `@weasel-js/editing/presets`.
 
 Backends and `CanvasBackendProvider` are [§4.2](02-the-renderer.md#a-canvass-backend). When a frame paints,
 and the redraw members of the ref, are [§4.4](04-the-paint-loop.md). Slots and `RenderLayer`
-are [§4.5](../../ontology.md#45-render-layers-and-slots). The view, its props, and the `viewport` prop are
+are [§4.5](05-render-layers-and-slots.md). The view, its props, and the `viewport` prop are
 [§4.7](07-the-view.md). `<CanvasView>` in full is [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax).
 Rendering without a canvas is [§4.10](10-rendering-off-screen.md); DPR and the device profile are
 [§4.11](11-devices.md); the debug overlay is [§4.13](13-the-debug-overlay.md). The scene a canvas draws is
@@ -117,7 +117,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 
 | Prop | Type | Default | Meaning |
 |---|---|---|---|
-| `layers` | `SceneCanvasLayers` | a scene slot and a selection overlay | The slot map ([§4.5](../../ontology.md#45-render-layers-and-slots)). A partial scene or overlay config spreads over that slot's defaults; `null` removes a slot. |
+| `layers` | `SceneCanvasLayers` | a scene slot and a selection overlay | The slot map ([§4.5](05-render-layers-and-slots.md)). A partial scene or overlay config spreads over that slot's defaults; `null` removes a slot. |
 | `layerVisibility` | `Record<string, boolean>` | | Hides render layers in this view only. Scene layers are keyed `scene:<layerId>`. A hidden layer neither paints nor picks here; it cannot show a layer the scene hides. |
 | `layerOrder` | `string[]` | arrival order | Draw order, bottom first. A listed order is the whole list: a layer left out is neither painted nor picked. |
 | `tiles` | `Partial<Record<TLayer, TileOptions>>` | | Scene layers kept as tile pyramids ([§4.12](../../ontology.md#412-large-scenes)). Not saved. |

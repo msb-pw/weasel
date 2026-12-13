@@ -31,7 +31,7 @@ fields are [§3.11](11-document-values.md). Reparenting, removal, and the rule f
 children are [§3.3](03-the-tree.md); `followerHome`, `pasteboardOn`, and `rehomedFollowers` are tabulated in
 [§3.7](07-derived-nodes.md). Ops and batches are [§3.12](12-changing-a-scene.md); the view and
 `fitViewToBounds` are [§4.7](../04-drawing/07-the-view.md); render layers are
-[§4.5](../../ontology.md#45-render-layers-and-slots); saving is
+[§4.5](../04-drawing/05-render-layers-and-slots.md); saving is
 [§3.19](19-saving-and-loading.md).
 
 ## The page run and its pages

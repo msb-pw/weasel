@@ -6,8 +6,8 @@ import type { PathEditingOverlayStyle } from 'domains/paths/pathEditingOverlayLa
 import type { DispatcherOverlayStyle } from './SceneCanvas/useDispatcherOverlayLayer';
 
 /** Standard slot names — render in this canonical order.
- *  `cellHighlight` is not an anchor for custom layers: it sits between the
- *  grid and the scene, so anchor to one of those. */
+ *  `cellHighlight` is left out of `StandardSlotName`, so the types do not
+ *  offer it as an anchor, though the composer honors it at runtime. */
 /** @internal */
 export const STANDARD_SLOTS = [
   'grid',

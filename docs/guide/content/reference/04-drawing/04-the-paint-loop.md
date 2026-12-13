@@ -17,7 +17,7 @@ React hook from `@weasel-js/react` that `@weasel-js/core` re-exports. None of th
 `@weasel-js/core/engine`.
 
 The components and the ref handle as a whole are [§4.3](03-canvases.md). What a paint draws, and how, is
-[§4.2](02-the-renderer.md); the layers it draws are [§4.5](../../ontology.md#45-render-layers-and-slots). View
+[§4.2](02-the-renderer.md); the layers it draws are [§4.5](05-render-layers-and-slots.md). View
 state and `subscribeView` are [§4.7](07-the-view.md#a-canvass-view). Rendering with no canvas is
 [§4.10](10-rendering-off-screen.md), and frame timings are [§4.13](13-the-debug-overlay.md). Subscribing to
 scene changes is [§3.14](../03-the-scene/14-the-change-feed.md). Contributions are
