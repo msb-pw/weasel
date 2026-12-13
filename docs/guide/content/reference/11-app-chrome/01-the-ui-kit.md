@@ -35,7 +35,7 @@ Components that draw glyphs look them up by name in the icon registry, so an app
 headless state and key handling under these components is [§11.2](02-headless-behavior.md),
 themes and tokens [§11.3](03-themes.md), the headless menu model
 [§11.5](05-menus.md), widgets drawn on the canvas [§11.6](06-widgets-on-the-canvas.md),
-and the settings surfaces' shared schema [§12.4](../../ontology.md#124-one-schema-every-surface). The generic React
+and the settings surfaces' shared schema [§12.4](../12-settings/04-one-schema-every-surface.md). The generic React
 pieces the kit builds on are [§2.7](../02-foundations/07-shared-react-pieces.md), a context menu opened from a
 canvas is [§5.21](../05-input/21-menus-on-a-canvas.md), and keymaps and shortcut text are
 [§5.11](../05-input/11-keymaps.md).
@@ -391,7 +391,7 @@ Each component's own props, slots, and keys are in its doc comment.
 ### Settings surfaces
 
 The surfaces that draw one prefs schema each in their own form; how a schema reaches each is
-[§12.4](../../ontology.md#124-one-schema-every-surface).
+[§12.4](../12-settings/04-one-schema-every-surface.md).
 
 | Component | Purpose |
 |---|---|

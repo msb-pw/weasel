@@ -27,7 +27,7 @@ default.
 Neighbors: the package's other shared React pieces are [§2.7](../02-foundations/07-shared-react-pieces.md); schemas
 and `PrefValuesOf` are [§12.1](01-schemas.md); stores, `mergePrefGroups`, `usePrefsStore`, and `prefsCss` are
 [§12.2](02-stores.md); every surface one schema draws on is
-[§12.4](../../ontology.md#124-one-schema-every-surface). How a kit setting path is named, and the rule that a
+[§12.4](04-one-schema-every-surface.md). How a kit setting path is named, and the rule that a
 component reads `useKitSetting(path) ?? CONSTANT`, are in [§1.4](../01-orientation/04-conventions.md). The rig's and
 the path tools' own leaves are read where those tools are written up, in
 [§6.14](../06-editing/14-rigging.md) and [§6.8](../06-editing/08-paths.md); 3D's orbit rates are

@@ -20,7 +20,7 @@ export const PARAMS_SETTLES: Record<ParamsSurface, Record<LiveControl, boolean>>
 
 /**
  * How long text typed into a control that writes as it changes waits for the next keystroke before it is
- * written, by surface. A lab's text re-runs an instrument, so it waits; a leaf's own `debounceMs` says otherwise.
+ * written, by surface. A lab's text re-runs an instrument, so it waits.
  */
 export const PARAMS_TEXT_WAIT_MS: Record<ParamsSurface, number> = { form: 0, panel: 0, lab: 150 };
 

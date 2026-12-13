@@ -30,7 +30,7 @@ React hooks the kit shares, `useSystemColorScheme` among them, are
 props read this vocabulary, is [§11.1](01-the-ui-kit.md); icons are
 [§11.4](04-icons.md); prefs schemas and stores are
 [§12.1](../12-settings/01-schemas.md) and [§12.2](../12-settings/02-stores.md), and one
-schema driving every surface is [§12.4](../../ontology.md#124-one-schema-every-surface).
+schema driving every surface is [§12.4](../12-settings/04-one-schema-every-surface.md).
 
 ## Tokens
 

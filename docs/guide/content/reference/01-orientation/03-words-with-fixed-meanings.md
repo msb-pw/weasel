@@ -69,7 +69,7 @@ There is no persistent membership list. An app that wants named, saved selection
 The settings-editing surfaces as a family: `PropertyPanel`, `Prefs`, `SelectionPanel`, and labkit's
 `ControlPanel`. It is not a component. The `--wzl-params-*` custom properties are named for it
 ([§1.4](04-conventions.md#styling)), and one schema draws every one of these surfaces
-([§12.4](../../ontology.md#124-one-schema-every-surface)).
+([§12.4](../12-settings/04-one-schema-every-surface.md)).
 
 ## Feature, preset, domain
 

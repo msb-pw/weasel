@@ -2321,16 +2321,27 @@ Written up: [Kit settings](reference/12-settings/03-kit-settings.md).
 
 ### 12.4 One schema, every surface
 
-- **App preferences.** `PrefsForm`, `PrefsDialog`.
-- **Action params and the last operation.** (§5.3, §6.16)
-- **Tool options.** The options bar.
-- **Node properties.** `SelectionPanel`, `PropertyPanel`.
-- **Menus and bars.** Groups drawn `as: 'menu'` and `as: 'bar'`.
-- **Lab controls.** labkit's `ControlPanel` (§13.2).
+Written up: [One schema, every surface](reference/12-settings/04-one-schema-every-surface.md).
+
+- **What every surface shares.** A source (the `PrefsSource` component, `usePrefsSource`, `useValuesSource`,
+  `useSelectionSource`), leaf renderers (`LeafRenderer`, `LeafContext`, `PrefControl`, `renderPrefControl`), and
+  per-surface policy for when a control writes and which control a leaf gets (`ParamsSurface`, `LiveControl`,
+  `PARAMS_SETTLES`, `PARAMS_TEXT_WAIT_MS`, `PARAMS_CONTROLS`, `PARAMS_ENUM_PLACES`, `useParamsPolicy`,
+  `withCommitPolicy`, `withDrafts`, `withSurfaceControl`, `withRowControl`, `enumControlAt`).
+- **App preferences.** `PrefsForm`, `PrefsDialog`, `PrefsPane`, `PrefsRail`, `prefRailItems`.
+- **Action params and the last operation.** (§5.3, §6.16) `LastOperationPanel`; `useActionSettings`,
+  `ActionSettingsPopover`, and `CommandPalette`'s settings dialog.
+- **Tool options.** The options bar (`ToolOptionsBar`, `ActiveToolOptionsBar`).
+- **Node properties.** `SelectionPanel`, the schema-driven inspector on ui's `PanelCells`; `PropertyPanel` is a
+  titled container for `children` and takes no schema.
+- **Menus and bars.** Groups drawn `as: 'menu'` and `as: 'bar'` (`PrefsBar`, `BarMenu`).
+- **Lab controls.** labkit's `ControlPanel` (§13.2); `resolveConfigSchema`, `f.prefs`, `f.params`,
+  `prefsFromConfig`, `createLabConfigSource`.
 - **Themes.** (§11.3)
 - **Feature settings.** A feature's schema mounted in the app's (`pageGridSchema`, `rulersSchema`,
-  `pathEditAidsSchema`).
-- **Shared label styles.** `--wzl-params-label-*`.
+  `pathEditAidsSchema`; `usePageGrid`, `useEditorRulers`, `pathEditAidsVisibility`, `PATH_EDIT_AID_CHROME_IDS`).
+- **Shared label styles.** `--wzl-params-label-*` and `--wzl-params-text-size`; `--wzl-prefs-rail-width`,
+  `--wzl-prefs-column-width`.
 
 ### 12.5 Editing a schema (`prefs-editor`)
 

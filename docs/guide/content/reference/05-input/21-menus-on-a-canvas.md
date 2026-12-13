@@ -26,7 +26,7 @@ The headless menu model the rows are made of (`MenuEntry`, the controller, place
 grace triangle) is `@weasel-js/menu`, [§11.5](../11-app-chrome/05-menus.md). Widgets on the canvas are
 [§11.6](../11-app-chrome/06-widgets-on-the-canvas.md). The prefs schema a menu is written in is
 [§12.1](../12-settings/01-schemas.md), and a group drawn `as: 'menu'` beside its other surfaces is
-[§12.4](../../ontology.md#124-one-schema-every-surface). Gesture kinds are [§5.1](01-gestures.md#kinds), how a
+[§12.4](../12-settings/04-one-schema-every-surface.md). Gesture kinds are [§5.1](01-gestures.md#kinds), how a
 `contextmenu` event is recognized and matched [§5.2](02-recognizing-and-matching.md), actions
 [§5.3](03-actions.md), deps [§5.4](04-deps-dependencies.md), bindings [§5.5](05-bindings.md), the dispatcher's
 channels [§5.6](06-the-dispatcher.md#channels), input scopes [§5.10](10-input-scopes.md), contributions

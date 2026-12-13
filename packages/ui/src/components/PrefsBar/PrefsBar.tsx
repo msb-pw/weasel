@@ -30,7 +30,7 @@ export interface PrefsBarProps extends Omit<BarProps, 'children' | 'keysOf'> {
    * button.
    */
   schema: PrefGroup;
-  /** Each leaf's value, keyed by dotted path. A path with no entry shows its leaf's default, as a params surface does. */
+  /** Each leaf's value, keyed by dotted path, or a nested tree of values (read as a value above the path). A path with no entry shows its leaf's default, as a params surface does. */
   values?: Readonly<Record<string, unknown>>;
   /** A leaf edit, as the dotted path it was declared at and its new value. */
   onChange?: (path: string, value: unknown) => void;

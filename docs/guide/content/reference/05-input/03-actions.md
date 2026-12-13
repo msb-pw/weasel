@@ -269,7 +269,7 @@ Default `params` nests the value at its path: `stroke.width` gives `{ stroke: { 
 
 An action's `params` form is a `PrefGroup` from `@weasel-js/prefs-schema`, one leaf per param with its label,
 range, step, and default; the same schema drawn on every surface is
-[§12.4](../../ontology.md#124-one-schema-every-surface). A function form answers per run from the params resolved,
+[§12.4](../12-settings/04-one-schema-every-surface.md). A function form answers per run from the params resolved,
 or `null` for a run with none to show.
 
 **Tunings** change an action its host did not write, and apply to whichever descriptor holds the id

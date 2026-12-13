@@ -25,7 +25,7 @@ touches no DOM, and `prefsCss` over `createDefaultsSource` runs in Node, which i
 Neighbors: schemas, leaves, conditions, units, and repair are [§12.1](01-schemas.md); storage adapters and the record
 cache a store sits on are [§2.6](../02-foundations/06-storage.md); kit settings and `KitSettingsFromPrefs` are
 [§12.3](03-kit-settings.md); the surfaces one schema draws on are
-[§12.4](../../ontology.md#124-one-schema-every-surface); editing a schema is
+[§12.4](04-one-schema-every-surface.md); editing a schema is
 [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor). Themes kept as a prefs schema are
 [§11.3](../11-app-chrome/03-themes.md), and a selection as a value is [§3.16](../03-the-scene/16-selection.md). The
 guide teaches stores in [Chapter 20](../../20-schemas-and-stores.md).

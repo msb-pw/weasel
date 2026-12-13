@@ -26,7 +26,7 @@ icons [§11.4](04-icons.md), and the HUD's other widgets
 [§11.6](06-widgets-on-the-canvas.md). Number display and units are
 [§2.5](../02-foundations/05-numbers-with-units.md). The prefs schema a menu is written in is
 [§12.1](../12-settings/01-schemas.md), and one schema drawn on every surface
-[§12.4](../../ontology.md#124-one-schema-every-surface).
+[§12.4](../12-settings/04-one-schema-every-surface.md).
 
 ## A headless model
 
@@ -241,7 +241,7 @@ as a disabled row, so that every menu can be saved as data. An app turns a callb
 
 A group drawn `as: 'menu'` (`PrefGroupAs`) is drawn as a menu wherever one fits: on a bar, a button opening its
 contents; in a menu, a submenu; in a panel, a titled box. The same schema therefore draws as a context menu, a menu
-bar, a bar's menu button, or a form ([§12.4](../../ontology.md#124-one-schema-every-surface)).
+bar, a bar's menu button, or a form ([§12.4](../12-settings/04-one-schema-every-surface.md)).
 
 `@weasel-js/menu` sees none of this: it imports nothing from routing or prefs. Routing imports its types, and
 `MenuOpenRequest`'s `under` and `side` are its `MenuRect` and `MenuSide`. Entries can also be built by hand where no

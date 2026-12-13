@@ -18,27 +18,27 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     name: 'params-label-align',
     type: 'string',
     value: 'start',
-    description: 'Text alignment of row labels in PropertyPanel, Prefs and labkit’s ControlPanel.',
+    description: 'Text alignment of row labels in PropertyPanel, Prefs, SelectionPanel and labkit’s ControlPanel.',
   },
   {
     name: 'params-label-case',
     type: 'string',
     value: 'uppercase',
-    description: 'text-transform of every label and title in PropertyPanel, Prefs and labkit’s ControlPanel.',
+    description: 'text-transform of every label and title in PropertyPanel, Prefs, SelectionPanel and labkit’s ControlPanel.',
   },
   {
     name: 'params-label-tracking',
     type: 'dimension',
     value: 'var(--wzl-tracking-wide)',
     description:
-      'Letter spacing of every label and title in PropertyPanel, Prefs and labkit’s ControlPanel. Unset, rows and a stanced PropertyPanel’s title take --wzl-tracking-wide, and group titles --wzl-tracking-wider. A PropertyPanel with no stance titles itself by --wzl-panel-title-tracking instead.',
+      'Letter spacing of every label and title in PropertyPanel, Prefs, SelectionPanel and labkit’s ControlPanel. Unset, rows and a stanced PropertyPanel’s title take --wzl-tracking-wide, and group titles --wzl-tracking-wider. A PropertyPanel with no stance titles itself by --wzl-panel-title-tracking instead.',
     varies: true,
   },
   {
     name: 'params-label-width',
     type: 'dimension',
     value: 'auto',
-    description: 'Inline size of row labels in PropertyPanel, Prefs and labkit’s ControlPanel. Unset, a label takes its own width, and a Prefs rail layout’s row as much as 240px.',
+    description: 'Inline size of row labels in PropertyPanel, Prefs, SelectionPanel and labkit’s ControlPanel. Unset, a label takes its own width, and a Prefs rail layout’s row as much as 240px.',
     varies: true,
   },
   {
