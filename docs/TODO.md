@@ -30,6 +30,13 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P3) [agent] one answer for "which layer does a new top-level node go on"** (2026-12-13). Core's `siteIn`
+  (`packages/core/src/canvas/deps/insertSite.ts`) now skips a locked or hidden layer, but other writers still
+  take `scene.layers[0]`, locked or not, and a locked layer throws on insert: diagram's `sequence/commit.ts`,
+  `connect.ts`, and `stencilTool.ts`; svg's `unpackFiles.ts`; symmetry's `controller.ts`; d3's `bind.ts`;
+  path-tools' `sceneOutlinesAdapter.ts`; kernel3d's `insert.ts`; core's `pageNodes.ts`. Closes when core exports
+  one query for it (`siteIn`'s rule) and every one of these defaults through it.
+
 - **(P3) [agent] gestures: no public way to write an input event as the route it matches** (2026-12-13). The
   guide's Boxes step 12-gestures writes its own `routeOf(event)` (`apps/guide-boxes/src/steps/12-gestures/routes.ts`:
   event kind to gesture and arg, held modifiers as required with `mod` for the platform's command key), and

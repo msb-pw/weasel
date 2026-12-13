@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 15 | 58 | 26% |
-| Sections taught by a drafted chapter | 38 | 137 | 28% |
+| Guide chapters drafted | 16 | 58 | 28% |
+| Sections taught by a drafted chapter | 40 | 137 | 29% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -23,8 +23,8 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [2. Foundations](#2-foundations) | 8 | 8 | 5 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 13 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 6 |
-| [5. Input](#5-input) | 21 | 21 | 11 |
-| [6. Editing](#6-editing) | 16 | 16 | 0 |
+| [5. Input](#5-input) | 21 | 21 | 12 |
+| [6. Editing](#6-editing) | 16 | 16 | 1 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
@@ -121,7 +121,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.9 Keys](ontology.md#59-keys) | 5 | [written](reference/05-input/09-keys.md) | 142 | 1 | routing, gestures, core, editor, ui | [15](15-keys-scopes-and-keymaps.md) ✓ |
 | [§5.10 Input scopes](ontology.md#510-input-scopes) | 4 | [written](reference/05-input/10-input-scopes.md) | 247 | 4 | routing, core | [15](15-keys-scopes-and-keymaps.md) ✓ · [37](37-more-than-one-view.md) ○ |
 | [§5.11 Keymaps](ontology.md#511-keymaps) | 7 | [written](reference/05-input/11-keymaps.md) | 307 | 3 | routing, ui, core | [15](15-keys-scopes-and-keymaps.md) ✓ |
-| [§5.12 Tools](ontology.md#512-tools) | 8 | [written](reference/05-input/12-tools.md) | 441 | 3 | routing, core, editing, path-tools | [16](16-tools.md) ○ |
+| [§5.12 Tools](ontology.md#512-tools) | 8 | [written](reference/05-input/12-tools.md) | 441 | 3 | routing, core, editing, path-tools | [16](16-tools.md) ✓ |
 | [§5.13 Contributions](ontology.md#513-contributions) | 5 | [written](reference/05-input/13-contributions.md) | 354 | 2 | routing, core, minimap, hud, guides, kernel3d | [17](17-presets-and-contributions.md) ○ |
 | [§5.14 Presets](ontology.md#514-presets) | 8 | [written](reference/05-input/14-presets.md) | 374 | 7 | core, editing, prefs-schema, path-tools, text-tools, guides, diagram | [17](17-presets-and-contributions.md) ○ |
 | [§5.15 Affordances and chrome](ontology.md#515-affordances-and-chrome) | 8 | [written](reference/05-input/15-affordances-and-chrome.md) | 476 | 11 | core, editing, modes | [18](18-picking-affordances-and-cursors.md) ○ |
@@ -141,7 +141,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.3 Arranging](ontology.md#63-arranging-editing) | 5 | [written](reference/06-editing/03-arranging.md) | 333 | 5 | editing, core | [22](22-the-editing-presets.md) ○ |
 | [§6.4 Style](ontology.md#64-style-editing) | 4 | [written](reference/06-editing/04-style.md) | 369 | 10 | editing, core, ui, ui-canvas | [22](22-the-editing-presets.md) ○ |
 | [§6.5 Clipboard, duplicate, and delete](ontology.md#65-clipboard-duplicate-and-delete-editing) | 3 | [written](reference/06-editing/05-clipboard-duplicate-and-delete.md) | 357 | 8 | editing, core | [22](22-the-editing-presets.md) ○ · [27](27-clipboard-drop-and-paste.md) ○ |
-| [§6.6 Making shapes](ontology.md#66-making-shapes-editing) | 7 | [written](reference/06-editing/06-making-shapes.md) | 349 | 6 | editing, core, routing, text-tools | [16](16-tools.md) ○ |
+| [§6.6 Making shapes](ontology.md#66-making-shapes-editing) | 7 | [written](reference/06-editing/06-making-shapes.md) | 349 | 6 | editing, core, routing, text-tools | [16](16-tools.md) ✓ |
 | [§6.7 Booleans](ontology.md#67-booleans-editing-geombooleans) | 5 | [written](reference/06-editing/07-booleans.md) | 357 | 9 | editing, geom, core, path-tools | [24](24-paths.md) ○ · [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.8 Paths](ontology.md#68-paths-path-tools) | 15 | [written](reference/06-editing/08-paths.md) | 547 | 12 | path-tools, core, geom | [24](24-paths.md) ○ |
 | [§6.9 Path effects and warps](ontology.md#69-path-effects-and-warps-path-tools) | 6 | [written](reference/06-editing/09-path-effects-and-warps.md) | 350 | 8 | path-tools, core, geom, editing | [25](25-nodes-that-follow-other-nodes.md) ○ |

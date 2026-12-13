@@ -13,6 +13,7 @@ import { Boxes as Gestures } from './12-gestures/Boxes';
 import { Boxes as Bindings } from './13-bindings/Boxes';
 import { Boxes as Drags } from './14-drags/Boxes';
 import { Boxes as Keys } from './15-keys/Boxes';
+import { Boxes as Tools } from './16-tools/Boxes';
 
 /** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it. */
 export const STEPS: readonly { chapter: number; title: string; App: ComponentType }[] = [
@@ -30,4 +31,5 @@ export const STEPS: readonly { chapter: number; title: string; App: ComponentTyp
   { chapter: 13, title: 'Bindings and the dispatcher', App: Bindings },
   { chapter: 14, title: 'Drags and previews', App: Drags },
   { chapter: 15, title: 'Keys, scopes, and keymaps', App: Keys },
+  { chapter: 16, title: 'Tools', App: Tools },
 ];

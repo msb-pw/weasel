@@ -1,35 +1,218 @@
 # 16. Tools
 
-!!! warning "Not written yet"
-    This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
-    [guide's outline](outline.md) places the chapter in the book.
+Since Chapter 13, the mouse has done one set of things in Boxes: a click selects, and a drag moves or resizes. An
+editor usually has several sets, and the user picks one at a time: one for selecting, one for drawing, one for
+panning. This chapter adds them as tools. A palette above the canvas lists Select, Box, and Hand, each with its key.
+Select keeps Chapter 13's clicks. Box draws a new box, label and all, where you drag. Hand pans the view, and
+holding Space picks it up for as long as the key is down. The overview shares the active tool with the main canvas.
 
-    A tool is a declarative shell: a list of bindings that are live while it is active or its key is held.
+```weasel-embed
+chapter: 16
+height: 820
+```
 
-    The example: A tool palette for Boxes with a select tool, a box tool, and a hand tool held on Space.
+The tools are `tools.ts`, new in this step:
 
-    Reference: the [ontology](ontology.md), [§5.12](ontology.md#512-tools) and
-    [§6.6](ontology.md#66-making-shapes-editing). Also draws on: `useHandTool.ts`, `useRectTool.ts`,
-    `usePolygonTool.tsx`, `ToolReflectionDemo`.
+```ts
+--8<-- "boxes/src/steps/16-tools/tools.ts"
+```
 
-- What a tool is
-    - Bindings and nothing else; the dispatcher owns the gesture and the action owns the work.
-- The hand tool
-    - One binding to `viewport.dragPan`, with thunked params.
-- A tool that makes things
-    - The rect tool: a drag bound to `insert`; the `insert` dep mints the node.
-    - Changing what it makes: a node factory, or sourcing the dep.
-- A tool with state
-    - The polygon tool: thunked params, and actions the tool owns (`ToolDef.actions`).
-    - Why a tool hook never calls `useAction`.
-- The active tool
-    - `useTools`; activation keys (`tool.activate`) and held tools (`tool.offhand`).
-    - A canvas with no active tool.
-- Cursors, briefly
-    - `Tool.cursor`; Chapter 18 has the rest.
-- Tool options
-    - Per-tool values; Chapter 21 draws them.
-- Tool sets and a palette
-    - `ToolSet`s; `ToolPalette` from the UI kit.
-- The example
-    - Select, box, and hand tools in a palette.
+`BoxInsert.tsx` builds what the box tool draws, `ToolPalette.tsx` lists the tools, and `Boxes.tsx` mounts them on
+both canvases. `bindings.ts` keeps Chapter 13's two actions but drops their bindings, which the select tool holds now.
+
+## What a tool is
+
+A **tool** is a list of bindings that are live while it is the canvas's **active tool**, or while a key that holds
+it is down. It handles no input itself. The dispatcher owns the gesture, as Chapter 13 said, and the action a
+binding names owns the work, the preview and the commit of Chapter 14. A tool decides only which bindings are in
+play.
+
+That is where Chapter 13's tiers come from. The dispatcher ranks `hotkey` above `active` above `ambient`, and every
+binding until now was ambient: an action's own `defaultBinding`, a preset's, or a keymap's, live whatever tool is
+active. A tool's bindings are `active` while it is the active tool and `hotkey` while its key holds it. So the
+active tool outranks everything ambient on the same input, and a held tool outranks the active one.
+
+`defineTool(def)`, from `@weasel-js/core`, builds a tool from a `ToolDef`. Boxes' tools use these fields:
+
+| Field | Meaning | In Boxes |
+|---|---|---|
+| `id` | The tool's id. | `select`, `box` |
+| `bindings` | Its whole input surface. | Two clicks; one drag |
+| `keybinding` | The key that makes it the active tool. | V, R |
+| `presentation` | What a palette shows: a label, a group, an icon, a description. | Labels and groups |
+| `capabilities` | What it does, for a mode to allow or bar (Chapter 29). | The box tool `creates-shapes` |
+| `cursor` | The cursor while input goes to it. | The box tool's crosshair |
+
+The select tool is Chapter 13's two click bindings, moved off the actions and onto a tool. Nothing else changed
+about them, but where they live decides when they apply: a click selects only while Select is the active tool.
+Under Box, a click on Start does nothing, because no live binding answers it. [`ToolDef` and
+`defineTool`](reference/05-input/12-tools.md#tooldef-and-definetool) lists every field.
+
+## The hand tool
+
+The hand is core's, built by `useHandTool(opts)`. It is the smallest tool in the kit, one binding: a drag with any
+modifiers, over anything but UI floating on the canvas (the target `THROUGH_CHROME`), to the action
+`viewport.dragPan`. The action owns the gesture, the writes to the view, and the grabbing cursor. The tool passes
+it two params, `axis` (both, or only x or y) and `inertia` (momentum after release), and passes them as a
+**thunk**: a function the dispatcher calls each time the binding runs. The hook keeps the latest options where
+the thunk reads them, so options written inline do not build a new tool on every render.
+
+H makes the hand the active tool, and its `hotkey: 'space'` holds it while Space is down. Boxes asks for it in
+`TOOLS` with `hand: true`. In a canvas's `tools` prop, `true` mounts the tool the canvas offers under that id, and
+core offers the hand. A canvas registers `viewport.dragPan` once a tool binds it, so the hand pans without the
+view preset Chapter 17 turns on.
+
+## A tool that makes things
+
+The box tool also has one binding: a drag to the kit's `insert` action, with `params: { kind: 'box' }`. Its
+`mods`, `INSERT_DRAG_MODS` from `@weasel-js/editing`, let the drag carry the modifiers `insert` reads while it
+runs, such as Alt, which grows the box from its center. `insert` is an ongoing action: it previews the new node
+while the drag runs and commits it on release, and a drag too small to make a node commits nothing. The kit's
+`insert` preset, added to `FEATURES` in this step, registers it once a tool binds it. The kit's rectangle tool is
+this same shell with the kind `rect`.
+
+What the drag makes is decided by the **`insert` dep**, never by the tool. `insert` asks it for the node at
+release, so changing what a tool makes means changing the dep, and every tool binding `insert` with that kind
+follows. There are two ways:
+
+| Way | What it does | When it fits |
+|---|---|---|
+| `<SceneCanvas insertNodeFactories={{ box: factory }}>` | `factory(bounds, extras)` returns one node's `data`, and optionally its `pose`. The dep mints the id, picks the parent and layer, and commits it. | The tool makes one node, placed where the kit would place it. |
+| `useDepSource('insert', (below) => …)` in a child of the canvas | Replaces the dep, handing the kinds it does not make to `below()`. | Anything else. |
+
+Boxes needs the second, because a box is two nodes, the box and the label Chapter 5 made its child, and a factory
+returns one. So Boxes writes its own dep, as Chapter 10 said it would:
+
+```tsx
+--8<-- "boxes/src/steps/16-tools/BoxInsert.tsx"
+```
+
+`commit(bounds, extras, ends, select)` is called once, at release, with the drag's box in world units and the
+binding's params in `extras`. `layer()` tells `insert` which layer the node will go on. `select` is the selection
+change to make: `insert` clears the selection at the press, so `createCommitSelectionOps(select, id, label)`
+writes the change into the same entry, and an undo brings back what was selected. The ops go in through one
+`scene.applyBatch`, as Chapter 6's did, so a drawn box is one undo entry, "Draw box". `BoxInsert` is rendered as a
+child of each canvas, where Chapter 10's rank 2 covers the dep the `insert` preset sources. The dep offers no
+`peek`, the method that shows `insert` the node a drag would make, so the preview is the outline of the box the
+drag spans. [Making shapes](reference/06-editing/06-making-shapes.md) covers the dep's other methods and the
+factories.
+
+## A tool with state
+
+Boxes' tools hold nothing, so they are module constants. The kit's polygon tool, `usePolygonTool` from
+`@weasel-js/editing`, shows what a tool with state needs. It binds the same drag to `insert` with the kind
+`polygon`, and keeps a side count that ArrowUp and ArrowDown change, even mid-drag.
+
+The count is a tool option (below), which `insert` reads on every preview frame and again at commit, so a change
+made mid-drag reaches both the preview and the polygon that lands. The action that steps it,
+`polygon.adjustSides`, belongs to the tool, so the tool declares it in `ToolDef.actions`, and the canvas registers
+it for as long as the tool is mounted. The arrows are the tool's own bindings, `active` while it is, so they
+outrank the ambient nudge bindings on the same keys. A wheel binding carries `phase: 'engaged'`, Chapter 12's
+phase, and is live only while the polygon's own drag is in flight, so the wheel steps the sides mid-drag and falls
+through to the view's own wheel bindings otherwise.
+
+**A tool hook never calls `useAction`.** The component that builds a tool usually renders the canvas, so it runs
+above the canvas's input scope, where `useAction` registers nowhere or in the wrong scope, without an error.
+Actions declared on the tool are registered by the canvas, inside its own scope.
+[Reference tools](reference/05-input/12-tools.md#reference-tools) compares the hand, the rectangle, and the polygon.
+
+## The active tool
+
+Each canvas keeps its tools with `useTools`, which `<SceneCanvas>` calls itself. Boxes hands both canvases the same
+tools, a default, and a child that sources the dep:
+
+```tsx
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:248:256"
+```
+
+`tools` is a patch over the tools the canvas mounts by itself: a `Tool` adds or replaces one, `true` mounts one the
+canvas offers, and `false` leaves one out. `defaultActiveTool` is the tool the canvas starts on. Without one it is
+`select` when a tool of that id is mounted. Until this step Boxes had no tools, and a canvas with none has **no
+active tool**. That is a working state: the canvas routes ambient and held bindings alone, which is all Chapters
+13 to 15 needed.
+
+What `useTools` returns, a `ToolsApi`, says where things stand: `active`, the active tool's id; `setActive(id)`;
+`routed`, the tool input goes to now, which is a held tool while one is held and the active tool otherwise; and
+`registry`, every mounted tool by id. Changing the active tool cancels any gesture in flight, as Chapter 14's
+table said.
+
+Keys reach tools through three actions the canvas registers:
+
+| Action | Bound from | Does |
+|---|---|---|
+| `tool.activate` | Each tool's `keybinding`: V, R, H. | Makes that tool the active tool. |
+| `tool.offhand` | Each tool's `hotkey`: Space for the hand. | Holds that tool while the key is down, between gestures only, and lets go when it comes up. |
+| `tool.resetToDefault` | Escape. | Returns to the tool the canvas started on, when nothing else took the Escape first. |
+
+Each canvas has an active tool of its own, so the palette would switch only one of them. Chapter 15 named the fix:
+a yoke. Both canvases join one, and the active tool is the yoke's, shared by both:
+
+```tsx
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:153:154"
+```
+
+So R pressed in the main canvas puts the overview on the box tool too, and a box can be drawn in either.
+[The active tool](reference/05-input/12-tools.md#the-active-tool) covers the hotkey stack, modes' default tools,
+and running tools outside a canvas.
+
+## Cursors, briefly
+
+A tool's `cursor` is the cursor the canvas shows while input goes to it: a CSS cursor name, as the box tool's
+`'crosshair'`, or one of the kit's glyphs. The hand's is `'grab'`, and while it drags, `viewport.dragPan` shows its
+own grabbing cursor. Chapter 18 covers the rest: how a canvas picks a cursor for what a press there would do.
+
+## Tool options
+
+Some tools have settings their user changes while using them: the rectangle's fill and stroke, the polygon's side
+count. A tool declares them in `ToolDef.options`, as a group of settings that are params of the actions it binds.
+The canvas keeps their values, in memory unless its `toolOptionValues` prop names another store, and while the
+tool is live it hands them to those actions. Several tools bind `insert`, and only the live tool's options reach
+it. The rectangle's fill and stroke arrive at the `insert` dep as `extras.style`. A value is kept per tool, or under
+a shared name several tools read, as the kit's shape tools share their fill and stroke. Boxes' box tool declares
+none, and its dep paints every box the same. Chapter 21 draws options in a panel;
+[Tool options](reference/05-input/12-tools.md#tool-options) has the full shape.
+
+## Tool sets and a palette
+
+A palette needs the tools in an order. A **tool set** gives one: `toolSet(id, members)` names tools by id, never
+holding the tools themselves, since a tool is often built by a hook that keeps its state, and whatever mounts the
+set supplies each one. A member may be another set, and `toolIdsOf(entries)` opens them all into one list of ids.
+The kit ships its own: `VIEW_TOOLS` (the hand), and editing's `SELECT_TOOLS` and `SHAPE_TOOLS`.
+
+`<SceneCanvas>` publishes its `ToolsApi`, and `useScopedTools()`, from `@weasel-js/routing/react`, reads it from
+anywhere under the same `<WeaselProvider>`. Both canvases share the yoke's active tool, so whichever one answers,
+the palette shows and sets the same thing:
+
+```tsx
+--8<-- "boxes/src/steps/16-tools/ToolPalette.tsx"
+```
+
+Each button shows its tool's key from `tools.shortcuts`, the keys `tool.activate` binds, read back the way Chapter
+15's buttons read theirs. The UI kit's `<ToolPalette>`, from `@weasel-js/ui`, draws the same thing with icons,
+groups, and stacks of tools that share a button; Chapter 30 brings in the kit, and until then Boxes' palette is
+plain React. [Tool sets](reference/05-input/12-tools.md#tool-sets) lists every set the kit ships.
+
+## The example
+
+This step is Chapter 15's app with tools added. `tools.ts` defines Select and Box, and the canvases mount core's
+hand beside them. Select holds the two clicks `bindings.ts` used to bind; the kit's move and resize stay ambient,
+so a selected box drags under Select and the box tool's drag outranks them under Box. `BoxInsert` covers the
+`insert` dep on each canvas, the palette sits above the main canvas, and the overview joins the main canvas's yoke
+with the same tools:
+
+```tsx
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:264:279"
+```
+
+## Testing the step
+
+```tsx
+--8<-- "boxes/src/steps/16-tools/Boxes.browser.test.tsx"
+```
+
+The first test presses R and checks that the palette marks Box as the active tool, then draws a box and reads it
+back three ways: one "Draw box" entry in the history, its fill painted where the drag went, and its label naming
+it in the list. A click on Start under Box selects nothing, and the same click under Select selects it, which pins
+that a tool's bindings apply only while it is active. The second holds Space, drags, and lets go: Start is painted
+100 pixels to the right, the history is unchanged, and Select is still the active tool. They run in a real browser
+because the canvas needs WebGL and the dispatcher measures real pointer events against the canvas's rect.

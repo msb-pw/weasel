@@ -1,0 +1,32 @@
+import { ANY_MODS, defineTool, toolSet, type Tool } from '@weasel-js/core';
+import { INSERT_DRAG_MODS } from '@weasel-js/editing';
+
+/** Boxes' select tool: Chapter 13's two clicks, live only while it is the active tool. */
+export const SELECT_TOOL = defineTool({
+  id: 'select',
+  keybinding: { key: 'V' },
+  presentation: { label: 'Select', group: 'select' },
+  bindings: [
+    // Any modifier may be held: the selection's click policy reads them.
+    { spec: { kind: 'click', mods: ANY_MODS }, actionId: 'boxes.select', opts: { id: 'select.click' } },
+    { spec: { kind: 'click', target: 'empty' }, actionId: 'clearSelection', opts: { id: 'select.clear' } },
+  ],
+});
+
+/** Boxes' box tool: a drag runs the kit's `insert` action for the kind `box`, which Boxes' `insert` dep builds. */
+export const BOX_TOOL = defineTool({
+  id: 'box',
+  keybinding: { key: 'R' },
+  capabilities: ['creates-shapes'],
+  cursor: 'crosshair',
+  presentation: { label: 'Box', group: 'shape' },
+  bindings: [
+    { spec: { kind: 'drag', mods: INSERT_DRAG_MODS }, actionId: 'insert', opts: { id: 'box.drag', params: { kind: 'box' } } },
+  ],
+});
+
+/** The tools each canvas mounts: Boxes' two, and core's hand, which `true` asks for by its id. */
+export const TOOLS: Record<string, Tool | true> = { select: SELECT_TOOL, box: BOX_TOOL, hand: true };
+
+/** The palette's tools, in order. A set names tools by id, never holding them. */
+export const BOXES_TOOLS = toolSet('boxes', ['select', 'box', 'hand']);

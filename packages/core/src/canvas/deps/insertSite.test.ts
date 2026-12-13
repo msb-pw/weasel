@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE_A, pagedScene } from 'core/pages/pagedFixture';
-import { insertSite } from './insertSite';
+import { createScene } from 'core/scene/scene';
+import { insertSite, siteIn } from './insertSite';
 
 describe('insertSite', () => {
   it('keeps a node inserted into a group on a page partly on that page, with the pasteboard off', () => {
@@ -17,5 +18,14 @@ describe('insertSite', () => {
     const g = scene.add({ kind: 'group', layer: 'ink', parent: PAGE_A, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} } as never);
     const site = insertSite(scene as never, { into: g, at: { x: -500, y: 10 } });
     expect((site.local({ x: -500, y: 10, width: 20, height: 10 }) as { x: number }).x).toBe(-500);
+  });
+
+  it('puts a top-level node on the first layer a locked or hidden one does not refuse', () => {
+    const scene = createScene<object, 'backdrop' | 'hidden' | 'ink', { x: number; y: number }>({
+      systemLayers: [{ id: 'backdrop' }, { id: 'hidden' }, { id: 'ink' }],
+    });
+    scene.setLayerLocked('backdrop', true);
+    scene.setLayerVisible('hidden', false);
+    expect(siteIn(scene as never, null).layer).toBe('ink');
   });
 });

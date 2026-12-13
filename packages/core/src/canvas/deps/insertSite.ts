@@ -18,16 +18,22 @@ export interface InsertSite {
   local: (world: unknown) => unknown;
 }
 
+/** The layer a top-level insert lands on: the first that is unlocked and
+ *  shown, then the first unlocked, since a locked layer refuses the insert. */
+function topLevelLayerOf(sc: AnyScene) {
+  return sc.layers.find((l) => !l.locked && l.visible) ?? sc.layers.find((l) => !l.locked) ?? sc.layers[0];
+}
+
 /**
  * A new node under `parentId`: on that container's layer, with the pose made
  * local to it when the scene composes frames — through its scroll offset,
  * since the world pose is where the view shows it — or at the top of the
- * tree, on the first layer, for `null` and for a container whose frame is
- * singular, where nothing inserted could keep its place.
+ * tree, on the first layer that takes it, for `null` and for a container
+ * whose frame is singular, where nothing inserted could keep its place.
  */
 export function siteIn(sc: AnyScene, parentId: NodeId | null): InsertSite {
   if (parentId === null) {
-    return { parent: null, layer: (sc.layers[0]?.id ?? 'default') as string, local: (p) => p };
+    return { parent: null, layer: (topLevelLayerOf(sc)?.id ?? 'default') as string, local: (p) => p };
   }
   const parent = sc.get(parentId)!;
   const composition = sc.composition;
