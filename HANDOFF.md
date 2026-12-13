@@ -36,11 +36,29 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 and 2, §3.1, §3.20, and §4.7 (16 of 137 sections; `grep -c '^Written up'
-  docs/guide/content/ontology.md`). Next: §3.2 Nodes, then on through Part 3. No agent is running.
-  The §3.1 page leaves three things for later pages, under its "Not yet covered": the `OutputGrid` helpers
-  beside `quantize`, the `ContainerBounds` a `LayoutFrame` answers with, and how `Scene`'s members divide
-  among the interfaces it extends.
+  Done: Parts 1 and 2, §3.1, §3.2, §3.4, §3.6, §3.11, §3.14, §3.17, §3.20, and §4.7 (22 of 137 sections;
+  `grep -c '^Written up' docs/guide/content/ontology.md`). Next: §3.3 The tree, then the rest of Part 3 in
+  order: §3.5, §3.7, §3.8, §3.9, §3.10, §3.12, §3.13, §3.15, §3.16, §3.18, §3.19. No agent is running.
+  Of those, §3.13 and §3.18 look small enough for the main thread; the others are an agent's.
+  Left for later pages, under each page's "Not yet covered": §3.1's `OutputGrid` helpers beside `quantize`,
+  the `ContainerBounds` a `LayoutFrame` answers with, and how `Scene`'s members divide among the interfaces
+  it extends; §3.2's properties trait (`createNodeProperties`, `NodePropertiesEntry`), which no ontology
+  section lists yet and needs an entry, and the flag ops (`createSetHiddenOp`, `createSetLockedOp`), which
+  belong in §3.12; §3.4's layer list panel (`SceneLayerList`, ui-canvas); §3.6's `TargetAxes` members.
+- **After wiring a page, point older pages at it.** Pages written earlier link the section by its ontology
+  anchor (`../../ontology.md#33-the-tree`); once the section has a page, replace those links under
+  `content/reference/` with the page's path (`03-the-tree.md` from the same part, `../03-the-scene/…` from
+  another). `guide-wire-page.mjs` does not do this yet; folding it in would remove the step.
+- **One agent wrote §3.2 in about 7 minutes; four small sections went in from the main thread meanwhile.**
+  The filled-in brief that worked: the template in `AGENT-BRIEF.md` plus "core is very large, so do not
+  survey it", the files to start from, a "Scope" paragraph saying which neighboring sections own what, and
+  "names the source has that the ontology entry lacks" added to the final report. The agent's report of
+  ontology contradictions was accurate each time it was checked; it also found two stale doc comments in
+  `core/scene/types.ts`, fixed in 8aaecdf679.
+- **Looking at a page:** the playwright MCP browser was held by another session ("Browser is already in use").
+  The chrome-devtools MCP works: `new_page` with `isolatedContext` and `background: true`, a screenshot saved
+  under `.playwright-mcp/` (gitignored, and inside the tools' allowed roots), `transom post`, then read it,
+  delete it, and close the page.
 - **Code names link to their source (built 2026-12-12, kouhai t-1183 settled; Mike has seen screenshots, no
   word yet).** `docs/guide/hooks/source_links.py` links every inline code span that names a package export, a
   `@weasel-js/...` package, or a repo path: to GitHub at the newest commit `origin/main` also has, and under
