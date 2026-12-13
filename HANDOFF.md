@@ -62,10 +62,13 @@ Where things are, all on `main`:
   bar not wrapping in a dock is by design (`Bar`'s `overflow` comment: a `'menu'` bar sits at its natural length
   in a row sized to its content and folds once squeezed), so it is not filed. Chapters 8 and 9 already carried
   the rewordings its report asked for, and no chapter or reference page says a slider's sweep runs on a
-  dispatcher. **Seen and not fixed: the guide's embed is 688 pixels wide in a 1440-pixel window, and every step
-  with a sidebar (5 onward) needs about 838, so the sidebar is clipped and the frame scrolls sideways.** The
-  session "Responsive inline examples layout" (the retrofit's successor) was told on 2026-12-13 and appears to
-  be working on it.
+  dispatcher. **The embeds' width is settled at the site (e3d8399bae, by the session "Responsive inline examples
+  layout", the retrofit's successor):** a `weasel-embed` fence takes `width`, an embed wider than the column is
+  drawn scaled down with a "Full size" button, and every chapter with a sidebar carries `width: 832` between
+  `chapter:` and `height:` (CHAPTER-BRIEF.md's template shows it), so a new chapter's fence needs that line.
+  **Pending Mike's call, not started:** he wants the steps' text buttons replaced by icon toolbars, and perhaps
+  the menu bar brought in early, which would rewrite `Boxes.tsx`, the toolbars, and `ActionButton` in steps 3
+  to 30 and move chapter line ranges; that session says it will tell the chapter session before touching a step.
   Settled in Chapter 30: the step mounts neither the HUD nor the loupe (both
   are taught from the reference pages); the stencil palette is the one control built by hand, on ui-input's
   row keys and typeahead; a key it does not handle reaches the canvas, so Down on the strip raises a refusal
