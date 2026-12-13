@@ -4,6 +4,7 @@
  */
 import type { FollowedClock } from '../renderWorker/startSceneRenderWorker';
 import type { CustomLayerEntry } from '../layerSlots';
+import type { LodOptions } from '../lod/lodWalk';
 
 /** The page paints the scene layers. */
 export interface PagePaintedScene {
@@ -16,6 +17,8 @@ export interface PagePaintedScene {
  *  paints. `ghostAlpha` sets the page-painted ghost of a node in flight. */
 export interface WorkerSceneSlot {
   cull?: boolean;
+  /** Level-of-detail options, sent to the worker's scene walk. */
+  lod?: LodOptions;
   ghostAlpha?: number;
   objects?: undefined;
   toPose?: undefined;
