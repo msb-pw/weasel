@@ -1400,6 +1400,12 @@ these entries are what is left of them.
 
 ## Backends (WebGL future)
 
+- **(P3) A layer's `effects` cannot depend on the view** (2026-12-13, read from source; the guide's Chapter 39).
+  `RenderLayer.effects` is a fixed list (`packages/core/src/core/layers/render.ts`), while `LayerGroup.effects` also
+  takes `(view, dims) => Effect[]` (`layerGroup.ts`), so an effect sized in CSS pixels on one layer needs `dims.dpr`
+  and Chapter 39's page shadow builds its group by hand inside `draw`. Closes when `RenderLayer.effects` takes the
+  same function form and the example uses it.
+
 - **(P3) [agent] `tilePreviewSvg` writes a negative or infinite width for such a tile size** (2026-12-07). Found by
   guided fix 377 on renderer.patterns, outside its area: `packages/paint-kinds/src/tileSvg.ts` passes the tile size
   straight into the preview's `width`, where the renderer's tile now guards it. Closes when the preview clamps or

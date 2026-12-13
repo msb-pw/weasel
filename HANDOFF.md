@@ -69,16 +69,27 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 38 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 39** (the renderer; a side example: a shadow effect under the page and a shader-drawn
-  background). Its prompt (`agent-prompt-39.txt`, built by `mk39.py`) was sent to an agent; if it has not
-  reported, check `git status` for `39-renderer`. Later side examples' prompts are built the same way from 38's (`/private/tmp/claude-501/s/643414317343/scratchpad/`,
-  with `mkch.py`, `ranges.py`, and `commit.sh`). Chapters 41 to 44 are side examples too; Chapter 40 (export) is
-  the next Boxes step, from step 36.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 39 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 40** (export, print, and rendering off screen: "Boxes exports its pages as SVG, PNG, and PDF").
+  It is a Boxes step: `40-export`, a copy of `36-large` (not of the side examples 37 to 39), with the session keys'
+  number changed from 36 to 40 (`SESSION` in document.ts, and the test). Write its prompt from
+  `agent-prompt-36.txt` (the last Boxes-step prompt) in `/private/tmp/claude-501/s/643414317343/scratchpad/`,
+  beside `mkch.py`, `ranges.py`, `commit.sh`, and `mk39.py` (how a side example's prompt is built from the one
+  before; 41 to 44 are side examples). Before sending 40's prompt, grep `Chapter 40` in the drafted chapters:
+  Chapters 37 to 39 say Boxes picks up again there.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 39 (step c9c37aeacc, 2026-12-13):** a side example, `39-renderer/Shading.tsx`, fits 688 (no
+  `width`): Boxes' first document with a page shadow, a single-pass effect `boxes:page-shadow` (GLSL and WGSL,
+  `registerEffect` with `replace: true`) on a group wrapping `createPagesLayer`'s layer, and a world-anchored dot
+  grid, program `boxes:dots` (`registerProgram`, fragment only), drawn by a layer returning a `kind: 'shader'`
+  command; two kit `Slider`s set softness and spacing. Only WebGL 2 runs (the WGSL is unexercised). Core has no
+  shader node kind; the chapter says so. Filed: `RenderLayer.effects` takes no `(view, dims)` form (TODO P3). Fixed
+  on the way: the §4.2 page's batching bullet (only an even-odd fill too costly to resolve draws alone) and the
+  shader prelude's "three varyings" (922a8e7134). The chapter is 272 lines. Fleet: 2 of 2, typecheck, eslint,
+  checks clean. Not looked at in a browser, nor were 37 and 38.
   **Chapter 38 (step ccfde1201a, 2026-12-13):** a side example, `38-sessions/Sessions.tsx`: tabs "First" and
   "Second", each a scene from `createFirstScene()` with its own history; on First, a split whose left pane is
   handed the scene (its own default session) and right pane an `EditingSession` from `createEditingSession`,

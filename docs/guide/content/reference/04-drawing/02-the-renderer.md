@@ -153,7 +153,7 @@ draw; something that cannot join it closes it, and the run is drawn then.
 - **A clip the batch can carry does not break the run.** A rect clip that stays axis-aligned is cut on the CPU,
   and a convex clip is tested per fragment on a target with one sample a pixel. Any other clip is drawn into the
   stencil, and what is inside it cannot share a draw with what is outside.
-- **These draw alone:** a path mesh needing a stencil (an even-odd fill), a mesh of more than 96 vertices with
+- **These draw alone:** an even-odd fill too costly to resolve (it draws through the stencil itself), a mesh of more than 96 vertices with
   no run open or 1024 with one open, a shader quad, a registered paint kind, a text layer, and a group drawing
   into a buffer of its own (effects, `isolate`, a `composite`, `retain`).
 - **A run is drawn at most 32768 vertices at a time**; a longer one is drawn in pieces, in order.

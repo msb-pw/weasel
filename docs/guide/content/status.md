@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 38 | 58 | 66% |
-| Ontology sections covered by a drafted chapter | 98 | 137 | 72% |
+| Guide chapters drafted | 39 | 58 | 67% |
+| Ontology sections covered by a drafted chapter | 100 | 137 | 73% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -22,7 +22,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 7 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 20 |
-| [4. Drawing](#4-drawing) | 13 | 13 | 9 |
+| [4. Drawing](#4-drawing) | 13 | 13 | 11 |
 | [5. Input](#5-input) | 21 | 21 | 21 |
 | [6. Editing](#6-editing) | 16 | 16 | 15 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
@@ -93,14 +93,14 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§4.1 Draw commands](ontology.md#41-draw-commands) | 5 | [written](reference/04-drawing/01-draw-commands.md) | 374 | 8 | renderer | [4](04-painting.md) ✓ |
-| [§4.2 The renderer](ontology.md#42-the-renderer-renderer) | 11 | [written](reference/04-drawing/02-the-renderer.md) | 430 | 11 | renderer, core | [39](39-the-renderer.md) ○ |
+| [§4.2 The renderer](ontology.md#42-the-renderer-renderer) | 11 | [written](reference/04-drawing/02-the-renderer.md) | 430 | 11 | renderer, core | [39](39-the-renderer.md) ✓ |
 | [§4.3 Canvases](ontology.md#43-canvases) (React) | 7 | [written](reference/04-drawing/03-canvases.md) | 357 | 13 | core | [2](02-a-scene-and-a-canvas.md) ✓ · [37](37-more-than-one-view.md) ✓ |
 | [§4.4 The paint loop](ontology.md#44-the-paint-loop) | 7 | [written](reference/04-drawing/04-the-paint-loop.md) | 267 | 4 | core, react | [4](04-painting.md) ✓ |
 | [§4.5 Render layers and slots](ontology.md#45-render-layers-and-slots) | 9 | [written](reference/04-drawing/05-render-layers-and-slots.md) | 374 | 4 | core | [4](04-painting.md) ✓ |
 | [§4.6 Painters](ontology.md#46-painters) | 5 | [written](reference/04-drawing/06-painters.md) | 412 | 11 | core, text-tools, measure, diagram | [2](02-a-scene-and-a-canvas.md) ✓ · [4](04-painting.md) ✓ |
 | [§4.7 The view](ontology.md#47-the-view) | 12 | [written](reference/04-drawing/07-the-view.md) | 143 | 3 | core | [3](03-where-things-are.md) ✓ · [17](17-presets-and-contributions.md) ✓ |
 | [§4.8 Views within a canvas, and parallax](ontology.md#48-views-within-a-canvas-and-parallax) | 8 | [written](reference/04-drawing/08-views-within-a-canvas-and-parallax.md) | 409 | 6 | core, parallax, minimap | [37](37-more-than-one-view.md) ✓ |
-| [§4.9 Images, shaders, and effects on nodes](ontology.md#49-images-shaders-and-effects-on-nodes) | 6 | [written](reference/04-drawing/09-images-shaders-and-effects-on-nodes.md) | 376 | 5 | renderer, core, dither | [39](39-the-renderer.md) ○ |
+| [§4.9 Images, shaders, and effects on nodes](ontology.md#49-images-shaders-and-effects-on-nodes) | 6 | [written](reference/04-drawing/09-images-shaders-and-effects-on-nodes.md) | 376 | 5 | renderer, core, dither | [39](39-the-renderer.md) ✓ |
 | [§4.10 Rendering off screen](ontology.md#410-rendering-off-screen) | 5 | [written](reference/04-drawing/10-rendering-off-screen.md) | 271 | 9 | core, headless | [40](40-export-and-rendering-off-screen.md) ○ |
 | [§4.11 Devices](ontology.md#411-devices) | 4 | [written](reference/04-drawing/11-devices.md) | 205 | 2 | core, routing, react | [18](18-picking-affordances-and-cursors.md) ✓ |
 | [§4.12 Large scenes](ontology.md#412-large-scenes) | 6 | [written](reference/04-drawing/12-large-scenes.md) | 504 | 10 | core, tiles, renderer | [36](36-large-scenes.md) ✓ |
