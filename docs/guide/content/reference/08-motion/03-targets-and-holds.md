@@ -23,7 +23,7 @@ declared structurally, so the root entry typechecks without lib.dom.
 Neighbors: the clock an animator runs on is [§8.1](01-clocks.md); the animator's loop, its control calls, and the
 `onTick` forms of the primitives are [§8.2](02-the-animator.md); timelines and clips, whose tracks hold targets
 too, are [§8.4](04-timelines-and-clips.md); pose targets on a scene, built on these, are
-[§8.5](../../ontology.md#85-animating-a-scene-core); `rig.target` is
+[§8.5](05-animating-a-scene.md); `rig.target` is
 [§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig). What a scene's shown state is, which a pose target
 publishes into, is [§3.15](../03-the-scene/15-overrides.md), and what a recorded write is,
 [§3.13](../03-the-scene/13-history-on-a-scene.md): a commit here is a call to the target's `set`, and what that

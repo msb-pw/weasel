@@ -9,7 +9,7 @@ which world point sits at the canvas's top-left corner and how many pixels a wor
 here comes from `@weasel-js/core`; the `View` type itself is `@weasel-js/geom`'s.
 
 Views inside a canvas, the minimap, and parallax are [§4.8](08-views-within-a-canvas-and-parallax.md).
-Animating the camera is [§8.5](../../ontology.md#85-animating-a-scene-core). The guide teaches this in
+Animating the camera is [§8.5](../08-motion/05-animating-a-scene.md). The guide teaches this in
 [Chapter 3](../../03-where-things-are.md).
 
 ## The word "viewport"

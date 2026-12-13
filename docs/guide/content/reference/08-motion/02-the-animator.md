@@ -27,7 +27,7 @@ Neighbors: a clock to run the animator on is [§8.1](01-clocks.md). The target f
 `createTarget`, `animator.hold` and `holdRows`, target tables, element targets, and the compositor are
 [§8.3](03-targets-and-holds.md); `animator.timeline` and clips,
 [§8.4](04-timelines-and-clips.md); moving a scene node's pose (`tweenPose` and the camera),
-[§8.5](../../ontology.md#85-animating-a-scene-core); rigs, [§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig).
+[§8.5](05-animating-a-scene.md); rigs, [§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig).
 How a shown value stands in for a committed one is [§3.15](../03-the-scene/15-overrides.md), and the paint loop and
 `useVisibleRaf` are [§4.4](../04-drawing/04-the-paint-loop.md). The guide teaches the animator in
 [Chapter 41](../../41-time-and-the-animator.md).

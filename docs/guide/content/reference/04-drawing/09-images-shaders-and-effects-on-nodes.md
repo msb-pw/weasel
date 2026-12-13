@@ -26,7 +26,7 @@ sits among the built-in painters are [§4.6](06-painters.md). A render layer's `
 [§4.5](05-render-layers-and-slots.md#layer-groups-and-effects). Pattern and image paints are
 [§2.2](../02-foundations/02-paint-and-stroke.md#patterns). Waiting for images before an export or a headless
 render (`warmRender`, `resolveImage`) is [§4.10](10-rendering-off-screen.md). Animating vertex colors is
-[§8.5](../../ontology.md#85-animating-a-scene-core); output devices and their dot grids are
+[§8.5](../08-motion/05-animating-a-scene.md); output devices and their dot grids are
 [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch). Files dropped or pasted as images are
 [§5.20](../05-input/20-content-arriving.md).
 
@@ -269,7 +269,7 @@ canvas reaches a node's painter as `NodePaintCtx.vertexColors(channel, base)`, w
 `kit:path-pose`, `kit:derived`, `kit:shape`) apply it to their first command, outside their paint memo; an
 answer whose length does not match the path's anchors is ignored. A node nothing overrides passes through
 untouched, and picking never reads overrides. `createPathLayer` takes the same registries. The registries and
-their timing are [§8.5](../../ontology.md#85-animating-a-scene-core).
+their timing are [§8.5](../08-motion/05-animating-a-scene.md).
 
 ## Dithering (`dither`)
 

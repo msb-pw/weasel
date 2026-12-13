@@ -104,6 +104,7 @@ defines the words.
 | §8.2 | [The animator](08-motion/02-the-animator.md) |
 | §8.3 | [Targets and holds](08-motion/03-targets-and-holds.md) |
 | §8.4 | [Timelines and clips](08-motion/04-timelines-and-clips.md) |
+| §8.5 | [Animating a scene](08-motion/05-animating-a-scene.md) |
 
 ## How a section is written
 

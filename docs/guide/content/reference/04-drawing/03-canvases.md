@@ -187,7 +187,7 @@ Picking in full is [§5.16](../05-input/16-picking.md).
 
 | Prop | Type | Meaning |
 |---|---|---|
-| `animator` | `Animator` | Redraws on every active frame and paints its color and trim overrides ([§8.5](../../ontology.md#85-animating-a-scene-core)). |
+| `animator` | `Animator` | Redraws on every active frame and paints its color and trim overrides ([§8.5](../08-motion/05-animating-a-scene.md)). |
 | `poseTransition` | `PoseTransitionSeat | null` | Glides what is shown when the scene writes a pose, and sees removed nodes off. Absent, writes snap. |
 | `reflowTransition` | `ReflowTransition | null` | Carries siblings a layout reflow displaces to their slots over time ([§3.9](../03-the-scene/09-layout.md)). |
 

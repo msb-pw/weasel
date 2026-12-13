@@ -17,9 +17,9 @@
 - Pose targets
     - A node's pose as an animator target; where the shown value lives.
 - Moving a node
-    - `tweenPose` and `springPose`; a move that follows undo (`rewind`).
+    - `tweenPose` and `springPose`; a move that follows undo (`rewind: true`).
 - Animating writes
-    - `animateOnSetPose`: every pose write eases; `instantPose` to opt out.
+    - `animateOnSetPose`: every pose write eases.
     - Arrivals and departures.
 - Reflow
     - Siblings gliding as a layout changes (Chapter 23).

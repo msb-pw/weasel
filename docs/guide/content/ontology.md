@@ -1775,20 +1775,25 @@ Written up: [Timelines and clips](reference/08-motion/04-timelines-and-clips.md)
 
 ### 8.5 Animating a scene (core)
 
-- **Pose targets.** `adapter.poseTarget(id)`, `scenePoseTarget`, and `createWrittenPoseTarget` for a store
-  with no overrides.
-- **Moving poses.** `tweenPose`, `springPose`, and `rewind` (a move that follows undo).
-- **Animating writes.** `animateOnSetPose`, `instantPose`, `poseTransition`, lifecycle animation on add and
-  remove (departures).
-- **Reflow glides.** `reflowTransition`, `useAnimatedReflow`: siblings easing as a layout reflows.
-- **Momentum and coasts.** A thrown node, and coasting by write or on targets.
+Written up: [Animating a scene](reference/08-motion/05-animating-a-scene.md).
+
+- **Packages.** The vertex-color helpers are `animator`'s.
+- **Pose targets.** `adapter.poseTarget(id)`, `scenePoseTarget`, `createPoseTarget`, `poseAxes`, and
+  `createWrittenPoseTarget` for a store with no overrides.
+- **Moving poses.** `tweenPose`, `springPose`, `staggerSpringPose`; `rewind: true`, a move that follows undo.
+- **Animating writes.** `animateOnSetPose`, the `poseTransition` prop (`bindPoseTransition`,
+  `usePoseTransition`), lifecycle animation on add and remove (`animateLifecycle`, `createDepartures`).
+- **Reflow glides.** The `reflowTransition` prop (`createReflowTransition`), `useAnimatedReflow`: siblings
+  easing as a layout reflows.
+- **Momentum and coasts.** `momentum`: a thrown node, coasting by write or on targets.
 - **Pose runs.** `usePoseRun`: poses published per frame through a hold and committed once.
-- **The camera.** `ViewAnimationApi.viewTarget`, `camera.target`, `camera.animator`; shakes.
+- **The camera.** `ViewAnimationApi.viewTarget`, `useViewAnimation`, `camera.target`, `camera.animator`; a
+  shake is an animation added to the camera's.
 - **Vertex colors.** `tweenVertexColors`, `springVertexColors`, `staggerVertexColors`.
-- **Data targets.** Animating a field of node data.
-- **Path motion.** A node traveling along a path.
-- **Pose blending.**
-- **Why scene nodes cannot go to the compositor.**
+- **Data targets.** Animating a field of node data (`sceneDataTarget`, `DataLens`).
+- **Path motion.** A node traveling along a path (`pathMotion`).
+- **Pose blending.** Through a hold's `weight`, `axes`, and `composite` (§8.3), and rig weights (§8.7).
+- **Why scene nodes cannot go to the compositor.** The hand-off takes only `createElementTarget`'s targets.
 
 ### 8.6 Presentation (core)
 
