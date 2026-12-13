@@ -67,7 +67,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
   knows which shape it describes. A caller holding a node asks through `poseDescriptorForNode(descriptor,
   node)`; a caller holding only an id uses the unspecialized descriptor.
 
-`TargetAxes` is the animator's type ([§8.2](../../ontology.md#82-the-animator-animator)).
+`TargetAxes` is the animator's type ([§8.2](../08-motion/02-the-animator.md)).
 
 ## Shipped descriptors
 

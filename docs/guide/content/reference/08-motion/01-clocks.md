@@ -20,7 +20,7 @@ The package depends on `@msb235/blits` (pinned exactly), `@weasel-js/history`, `
 
 A clock runs on blits, the animation kernel: each clock holds a blits `transport`, which keeps its time and rate,
 and the pass arithmetic is blits' `passAt`, `phaseAt`, and `passesOf`. The animator, which can run on a clock, is
-[§8.2](../../ontology.md#82-the-animator-animator); a simulation on a clock,
+[§8.2](02-the-animator.md); a simulation on a clock,
 [§8.8](../../ontology.md#88-simulation-simulation); presenting a lab,
 [§8.6](../../ontology.md#86-presentation-core) and [§13.2](../../ontology.md#132-labs-labkit). The store a
 clock registry is built on is [§2.3](../02-foundations/03-registries.md), and `useVisibleRaf`, the frame loop that
@@ -257,7 +257,7 @@ Each takes a `ClockHandle` and leaves the syncing to a host's `useClockLoop`.
 
 | Taker | How |
 |---|---|
-| The animator | `UseAnimatorOptions.clock`: advances when the clock moves, and a move back plays running animations backward. [§8.2](../../ontology.md#82-the-animator-animator). |
+| The animator | `UseAnimatorOptions.clock`: advances when the clock moves, and a move back plays running animations backward. [§8.2](02-the-animator.md). |
 | A simulation | `UseSimulationOptions.clock`: steps once per `step` ms of the clock's time. Declare it `seekable: false`. [§8.8](../../ontology.md#88-simulation-simulation). |
 | A lab | An instrument's `clock` capability is a `ClockSpec`; `useLabClocks` (`packages/labkit/src/clock/useLabClocks.ts`) makes the lab's registry with the lab's clock as the shared one, reopened from its record, and runs `useClockLoop`. Presenting a lab takes a `ClockRegistry` as well. [§13.2](../../ontology.md#132-labs-labkit). |
 | A workshop story | A story declaring a timeline gets a clock of its own, in a registry of its own, where nothing above supplies one (`packages/forge/src/timeline/StoryClock.tsx`). [§13.3](../../ontology.md#133-the-component-workshop-forge). |

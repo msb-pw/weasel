@@ -1726,12 +1726,18 @@ Written up: [Clocks](reference/08-motion/01-clocks.md).
 
 ### 8.2 The animator (`animator`)
 
-- **One frame loop.** `useAnimator`; pause, resume, time scale, `cancelKey`, `onTick`; stopped while unseen.
-- **Primitives.** `tween`, `spring`, `physics`, `decay`, `loop`, `tweenLoop`, `stagger`, `watch`, `live`.
-- **Running backward.** A negative time scale, and how each primitive ends at its start.
-- **Slew.** A value that follows another at a bounded rate.
-- **blits underneath.** The kernel that clocks voices and sums them; what lives on each side of the seam, and
-  what is not yet on it.
+Written up: [The animator](reference/08-motion/02-the-animator.md).
+
+- **One frame loop.** `useAnimator`, or `createHostedAnimator` without React; pause, resume, time scale,
+  `cancelKey`, `pauseKey`, `resumeKey`, `isActive`, `keepAlive`, `onTick`. The loop stops while the document is
+  hidden; on a `clock` it is gated as that clock is.
+- **Primitives.** `tween`, `spring`, `physics`, `decay`, `loop`, `tweenLoop`, `stagger`; `watch` and `live`
+  observe what runs (`AnimationHandle`, `PhysicsHandle`).
+- **Running backward.** A negative time scale (`setTimeScale`, a handle's, `setTimeScaleByKey`) or a clock moving
+  back, and how each primitive ends at its start.
+- **Slew.** A value that follows another at a bounded rate (`createSlew`, `slewToward`).
+- **blits underneath.** Tweens, springs, path values, per-animation clocks, and due-time timers are blits
+  voices; the animator still runs its own clock, its table, loops, staggers, timelines, and holds.
 
 ### 8.3 Targets and holds (`animator`)
 

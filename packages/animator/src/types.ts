@@ -156,7 +156,8 @@ export interface DecayOptions<T> {
 }
 
 /**
- * Owns every running animation on a canvas and drives them from one rAF loop.
+ * Owns every running animation on a canvas and drives them from one rAF loop,
+ * or from its `clock` when one is given.
  * Beyond the primitives (`tween`, `spring`, `decay`, `physics`) it offers
  * composition — `loop`, `stagger` — and bulk control by handle, by cancel-key,
  * or over everything at once.

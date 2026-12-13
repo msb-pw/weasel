@@ -8,7 +8,7 @@ import type { AnimationHandle, Interpolate, InterpolatorFactory, SpringOptions }
 export interface StaggerOptions {
   /** Cancel-key for the supervising registration. `animator.cancelKey(key)`
    *  cancels the whole stagger; `animator.isActive(key)` returns true while
-   *  any timer or child is alive. */
+   *  any item is waiting or running. */
   cancelKey?: string;
   /** Names this stagger in {@link AnimatorEvent}s and `animator.live()`. */
   label?: string;

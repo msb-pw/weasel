@@ -54,6 +54,6 @@ export { brushWeights, jointShares, setJointWeights } from './rig/weightEdits';
 
 // `createLoop` / `createTweenLoop` / `createStagger` / `createTimeline` are
 // intentionally NOT re-exported. They take internal seams (supervisor factory,
-// completion watcher, timer pair, register) that only `useAnimator` can supply.
+// completion watcher, register) that only `useAnimator` can supply.
 // Consumers access these primitives via `animator.loop` / `animator.tweenLoop` /
 // `animator.stagger` / `animator.timeline`.

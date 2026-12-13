@@ -101,6 +101,7 @@ defines the words.
 | §7.4 | [Shaping and direction](07-text/04-shaping-and-direction.md) |
 | §7.5 | [Editing text in the DOM](07-text/05-editing-text-in-the-dom.md) |
 | §8.1 | [Clocks](08-motion/01-clocks.md) |
+| §8.2 | [The animator](08-motion/02-the-animator.md) |
 
 ## How a section is written
 
