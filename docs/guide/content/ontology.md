@@ -2590,13 +2590,19 @@ Written up: [The registry catalog](reference/15-extending/03-the-registry-catalo
 
 ### 16.1 In this repository
 
+Written up: [In this repository](reference/16-apps/01-in-this-repository.md).
+
 - **WeaselDraw** (`apps/draw`). A general vector editor on `editor`.
-- **WeaselChart** (`apps/chart`). A diagram editor with charts in it; where the guide's example ends up.
+- **WeaselChart** (`apps/chart`). A diagram editor with charts in it, and a Pipeline mode that edits an effect
+  pipeline (`EffectEditor`, `@weasel-js/diagram/effect`); where the guide's example ends up.
 - **The site** (`apps/site`). The demo gallery, each demo a reference implementation of one feature.
-- **The forge app** (`apps/forge`). The component workshop over the kit's own stories.
+- **The forge app** (`apps/forge`). The component workshop over the kit's own stories and those of `apps/draw` and
+  `apps/ui-lab`, with the a11y suite.
 - **The theme editor** (`apps/theme-editor`) and **the UI lab** (`apps/ui-lab`).
 - **The devtools extension** (`apps/devtools-extension`).
-- **Boxes** (`apps/guide-boxes`). The guide's running example.
+- **Boxes** (`apps/guide-boxes`). The guide's running example, and its figure renderer (`figure.html`).
+- **Shared modules** (`apps/shared`), among them `LABS`. Apps have no `package.json`; they reach packages through
+  `weaselAliases` (`scripts/vite-aliases.ts`).
 
 ### 16.2 Outside it
 

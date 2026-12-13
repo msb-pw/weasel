@@ -28,7 +28,7 @@ document, are [§9.8](../09-data-in-and-out/08-diagram-files.md). 3D hosts are [
 [§10.3](03-diagrams.md), themes in general
 [§11.3](../11-app-chrome/03-themes.md), `@weasel-js/ui-canvas`'s `PlotDataPanel`
 [§11.7](../11-app-chrome/07-components-bound-to-a-scene.md), and the chart app
-[§16.1](../../ontology.md#161-in-this-repository).
+[§16.1](../16-apps/01-in-this-repository.md).
 
 ## Scales
 

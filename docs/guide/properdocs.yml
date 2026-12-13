@@ -298,3 +298,5 @@ nav:
           - "15.1 Extension units": reference/15-extending/01-extension-units.md
           - "15.2 Shipping a feature": reference/15-extending/02-shipping-a-feature.md
           - "15.3 The registry catalog": reference/15-extending/03-the-registry-catalog.md
+      - "16. Apps":
+          - "16.1 In this repository": reference/16-apps/01-in-this-repository.md
