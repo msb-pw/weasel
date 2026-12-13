@@ -110,9 +110,10 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
  * what `onEnd` is told; an action with more to offer than `BehaviorEnd`
  * extends it (`MoveEnd`).
  *
- * `defaultTransient`: when one behavior of a move, resize or rotate sets it
- * and the binding leaves `transient` unset, the gesture commits through
- * `scene.untracked` (no history entry). An explicit `transient` wins.
+ * `defaultTransient`: when one behavior of a move, resize, rotate or insert
+ * sets it and the binding leaves `transient` unset, the gesture commits
+ * through `scene.untracked` (no history entry); insert honors it only for
+ * a commit a behavior's ops make. An explicit `transient` wins.
  */
 export interface ActionBehavior<TPose, TProposed, TMoveResult, TEnd extends BehaviorEnd = BehaviorEnd> {
   defaultTransient?: boolean;
@@ -378,8 +379,7 @@ export type CloneBehaviorResult<TPose> = Pick<BehaviorResult<TPose>, 'transform'
  * world pose of each node a copy is placed from, before and after the drag.
  * `onMove` reshapes the translation; `onEnd` may claim the commit with ops of
  * its own, which land in place of the copies, or abort it with `null`. A move
- * behavior that only reshapes the translation, `snap(strategy)` among them,
- * is one of these.
+ * behavior that only reshapes the translation is one of these.
  */
 export type CloneBehavior<TPose> = ActionBehavior<TPose, GroupTransform, CloneBehaviorResult<TPose>, CloneEnd<TPose>>;
 

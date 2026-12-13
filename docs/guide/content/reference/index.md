@@ -65,6 +65,7 @@ defines the words.
 | §5.5 | [Bindings](05-input/05-bindings.md) |
 | §5.6 | [The dispatcher](05-input/06-the-dispatcher.md) |
 | §5.7 | [Ongoing actions](05-input/07-ongoing-actions.md) |
+| §5.8 | [Behaviors](05-input/08-behaviors.md) |
 | §5.9 | [Keys](05-input/09-keys.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 

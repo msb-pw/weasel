@@ -22,12 +22,12 @@ function foldBehaviors(
   gctx.pointer = pointerStateOf(moveCtx.drag!.current, moveCtx);
   gctx.view = readers.view();
   gctx.plane = readers.plane();
-  // `current` is pre-populated from the raw cursor delta BEFORE
+  // `current` is pre-populated from the snapped delta BEFORE
   // any behavior shapes `transform`. Unlike `onEnd`, it is NOT
   // refreshed after each behavior runs — so onMove behaviors
   // should derive position from `origin` + the `proposed`
   // GroupTransform arg, NOT from `ctx.current` (which reflects
-  // the unmodified delta at this frame's start).
+  // the snapped, unshaped delta at this frame's start).
   for (const [id, ori] of session.startPoses) {
     gctx.current.set(id as string, draggedStoredPose(session, id, ori, dx, dy));
   }

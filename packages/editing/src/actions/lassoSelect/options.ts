@@ -1,8 +1,8 @@
-/** Option surface for the `lasso-select` action. */
+/** Option surface for the `lassoSelect` action. */
 
 import type { LassoHitMode, LassoSelectBehavior } from '@weasel-js/core/engine';
 
-/** Options for the `lasso-select` action. */
+/** Options for the `lassoSelect` action. */
 export interface UseLassoSelectOptions {
   behaviors?: LassoSelectBehavior[];
   /** Skip vertices closer than this many screen px to the previous one.

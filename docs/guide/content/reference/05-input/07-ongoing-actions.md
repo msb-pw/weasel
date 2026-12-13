@@ -23,7 +23,7 @@ The `Action` descriptor, timing, and every field of `InvocationCtx` are [§5.3](
 pipeline that pumps a handle, and `Dispatcher` with `cancelAll`, `inFlight`, and `beginUiOngoing` are
 [§5.6](06-the-dispatcher.md). Binding options (`behaviors`, `dragThresholdPx`, `roles`, `over`) are
 [§5.5](05-bindings.md#options). Behaviors, the extension point a move or resize folds into each frame (`ActionBehavior`),
-are [§5.8](../../ontology.md#58-behaviors). Overrides and holds, which previews publish into, are
+are [§5.8](08-behaviors.md). Overrides and holds, which previews publish into, are
 [§3.15](../03-the-scene/15-overrides.md); editing sessions, [§3.17](../03-the-scene/17-editing-sessions.md); one
 undo entry per batch, [§3.13](../03-the-scene/13-history-on-a-scene.md). The ghost and overlay layers as layers are
 [§4.5](../04-drawing/05-render-layers-and-slots.md#preview-and-overlay-layers). Chrome rules are
@@ -319,6 +319,5 @@ wants it.
 Not yet covered here, and still to be read from the source: the departure ghost layer
 (`useDepartureGhostLayer.ts`), which draws nodes `<SceneCanvas poseTransition exit>` removed and belongs with pose
 transitions rather than gestures; edge panning's use of `autoPan` (`useEdgePan.ts`); `handleWith`, the routing-private
-wrapper tunings and the last-operation keeper put around a handle; `RunLifecycleOptions` (`label`, `transient`,
-`onRunStart`, `onRunEnd`) and the behavior lifecycle helpers in `runLifecycle.ts`, which belong with §5.8; and how
+wrapper tunings and the last-operation keeper put around a handle; and how
 `InvocationCtx.drag` is built from gesture facts (`gestureFacts.ts`).

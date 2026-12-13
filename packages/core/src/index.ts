@@ -16,8 +16,8 @@
  *     alike. Pass via `snapBackOrDelete({ ..., origin })`.
  *
  * Placement aids — grids, guides, the snap sources for them, layout
- * strategies — live in `@weasel-js/guides`, built on the seams here
- * (`SnapSource`, `MoveBehavior`, `BoundsConstraint`).
+ * strategies — live in `@weasel-js/guides`, built on the `SnapSource`
+ * seam here.
  */
 
 // One module per area, each naming what it re-exports. A star is safe here

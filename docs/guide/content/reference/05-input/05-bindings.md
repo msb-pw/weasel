@@ -27,7 +27,7 @@ The gesture spec a binding holds is [§5.1](01-gestures.md); how one is matched 
 `specificity`, [§5.2](02-recognizing-and-matching.md). An action's `defaultBinding` as a descriptor field is
 [§5.3](03-actions.md). The deps an action reads are [§5.4](04-deps-dependencies.md). The dispatcher, and the full
 ranking of the bindings that match one input, is [§5.6](06-the-dispatcher.md); ongoing actions,
-[§5.7](07-ongoing-actions.md); behaviors, [§5.8](../../ontology.md#58-behaviors); keys,
+[§5.7](07-ongoing-actions.md); behaviors, [§5.8](08-behaviors.md); keys,
 [§5.9](09-keys.md); keymaps, [§5.11](../../ontology.md#511-keymaps); tools,
 [§5.12](../../ontology.md#512-tools); contributions, [§5.13](../../ontology.md#513-contributions). Bindings
 scoped to a view are also described from the view's side in
@@ -63,7 +63,7 @@ id takes no params (`NoParams`). The schema and those helpers are [§5.3](03-act
 |---|---|---|---|
 | `id` | `string` | `<owner>#<n>` or `<action>@<n>` | The id a binding override names it by ("Binding ids", below). |
 | `params` | `P | (() => P)` | none | Params handed to the action. A thunk is called each time they are needed. |
-| `behaviors` | `unknown[]` | none | Gesture behaviors the action's own invoker runs ([§5.8](../../ontology.md#58-behaviors)). Routing carries the array and never reads an element. |
+| `behaviors` | `unknown[]` | none | Gesture behaviors the action's own invoker runs ([§5.8](08-behaviors.md)). Routing carries the array and never reads an element. |
 | `views` | `readonly (string | null)[]` | every view | The views the binding is live in, by id; `null` is the surface's own camera. |
 | `yields` | `boolean` | `false` | Declared ahead of another binding on the same input on purpose; tells the conflict check the order is the design. |
 | `over` | `boolean` | `false` | A key binding live while the pointer is over this surface, whichever canvas holds the keys, and only then. |

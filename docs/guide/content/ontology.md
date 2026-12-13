@@ -1059,12 +1059,27 @@ Written up: [Ongoing actions](reference/05-input/07-ongoing-actions.md).
 
 ### 5.8 Behaviors
 
+Written up: [Behaviors](reference/05-input/08-behaviors.md).
+
 - **`ActionBehavior`.** A composable extension to an ongoing action: `onStart`, `onMove`, `onEnd`,
-  `onCancel`, `onSettled`; array order; `scratch`.
-- **Typed per action.** `MoveBehavior`, `BoundsConstraint`, `RotateBehavior`, `InsertBehavior`,
-  `LassoSelectBehavior`, `CloneBehavior`.
-- **Built in.** `snapToContainer`, `snapBackOrDelete`, `swapOnDrop`, `clampMinSize`.
-- **Transient commits.** `defaultTransient`.
+  `onCancel`, `onSettled`; array order; a per-gesture `scratch` (`scratchKey`, `getScratch`, `setScratch`,
+  `deleteScratch`).
+    - What a hook sees and returns: `GestureContext` (`ctx.snap` is a container slot a behavior announces;
+      `ctx.refresh`), `BehaviorResult` (`transform`, `poses`, `opaque`, `snap`, `overlays`, `cursor`), and
+      `BehaviorEnd` with `answered`.
+- **Typed per action.** `MoveBehavior` (with `MoveEnd`'s `translateOps` and `pointer`), `BoundsConstraint`,
+  `RotateBehavior`, `InsertBehavior`, `LassoSelectBehavior`, `CloneBehavior` (with `CloneEnd.copyOps`).
+    - How each arrives: from the binding's `opts.behaviors`, except resize, which reads its constraints from
+      the `resizePolicy` dep (`useResizePolicyDepSource`); `FeaturePreset.moveBehaviors`.
+- **Built in.** `clampMove`, `snapToContainer`, `snapBackOrDelete`, `swapOnDrop`, `clampMinSize`,
+  `selectFromLasso` (editing), and `momentum` (core).
+    - The move action appends its own after the binding's: swap, layout drop, page drop, and
+      reparent-on-drop (`swapOnDrop: 'dwell'`, `reparentOnDrop` params).
+- **Running them.** `RunLifecycleOptions` and the helpers an action runs its behaviors with:
+  `runBehaviorStart`, `reduceBehaviorEnd`, `runBehaviorCancel`, `runBehaviorSettled`, `readRunLifecycle`,
+  `commitRunOps`, `closeRun`, `runLifecycleParams`.
+- **Transient commits.** `defaultTransient`: move, resize, and rotate honor it for the whole commit, insert
+  only for a commit a behavior's ops make; the lasso is always transient and a clone never.
 - **Snapping is not a behavior.** It runs before behaviors, through the `snap` dep (§5.18).
 
 ### 5.9 Keys
