@@ -1952,10 +1952,18 @@ Written up: [Raster](reference/09-data-in-and-out/05-raster.md).
 
 ### 9.6 Print and one-bit output (`dither`, `p-touch`)
 
-- **Dithering pixels.** `ditherPixels`: threshold, Bayer, Floyd–Steinberg, Atkinson; `protect` masks.
-- **Seeing the output grid live.** The dither effect on a device's dot grid.
-- **Labels.** `renderLabel`, `printLabel` over WebUSB or Web Serial, tapes and media, cuts.
-- **`.lbx` files.** `sceneToLbx`: objects another editor can edit.
+Written up: [Print and one-bit output](reference/09-data-in-and-out/06-print-and-one-bit-output.md).
+
+- **Dithering pixels.** `ditherPixels`: threshold, Bayer, Floyd–Steinberg, Atkinson; `protect` masks
+  (`protectMask`, `protectRects`, `maskToRgba`; renderer's `idMask` from an id render).
+- **Seeing the output grid live.** The `dither` effect on an output target's dot grid (`OutputGrid`, from `geom`),
+  placed in device pixels by `deviceGrid` (`DitherOptions`, `DeviceGrid`, `createProtectTexture`,
+  `ProtectTexture`). Whole-dot marks in the document are §3.12's quantize rule.
+- **Labels.** `renderLabel`, `printLabel` over WebUSB or Web Serial (obwat's `createBrotherPrinter`,
+  `NoGrantedDeviceError`, `Printers`), tapes and media (`TAPES`, `tapeForWidthMm`, `tapeNamed`, `printableBand`),
+  cuts (`sliceAtCuts`); `labelRaster`, `labelGrid`, `labelRenderPlan`, `LabelGeometry`.
+- **`.lbx` files.** `sceneToLbx`: objects another editor can edit; `writeLbx` (`WriteLbxOptions`, `LbxPage`,
+  `LbxResult`, `LbxSkip`), `lbxConfig`, `lbxObjectsCommand`.
 
 ### 9.7 Lottie (`lottie`)
 

@@ -116,6 +116,7 @@ defines the words.
 | §9.3 | [SVG](09-data-in-and-out/03-svg.md) |
 | §9.4 | [PDF](09-data-in-and-out/04-pdf.md) |
 | §9.5 | [Raster](09-data-in-and-out/05-raster.md) |
+| §9.6 | [Print and one-bit output](09-data-in-and-out/06-print-and-one-bit-output.md) |
 
 ## How a section is written
 

@@ -29,7 +29,7 @@ Rendering a scene off screen, `renderSceneToPixels` and the Node host included, 
 Views and parallax are [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md); registries in general,
 `createReflectable` and its stacking, are [§2.3](../02-foundations/03-registries.md). The SVG and PDF formats in full
 are [§9.3](03-svg.md) and [§9.4](04-pdf.md); raster files are
-[§9.5](05-raster.md), and print and one-bit output [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch).
+[§9.5](05-raster.md), and print and one-bit output [§9.6](06-print-and-one-bit-output.md).
 Saving a document is [§9.1](01-documents-in-storage.md).
 
 ## Regions

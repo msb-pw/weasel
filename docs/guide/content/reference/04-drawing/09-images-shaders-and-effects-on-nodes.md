@@ -27,7 +27,7 @@ sits among the built-in painters are [§4.6](06-painters.md). A render layer's `
 [§2.2](../02-foundations/02-paint-and-stroke.md#patterns). Waiting for images before an export or a headless
 render (`warmRender`, `resolveImage`) is [§4.10](10-rendering-off-screen.md). Animating vertex colors is
 [§8.5](../08-motion/05-animating-a-scene.md); output devices and their dot grids are
-[§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch). Files dropped or pasted as images are
+[§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md). Files dropped or pasted as images are
 [§5.20](../05-input/20-content-arriving.md).
 
 ## Image nodes
@@ -350,7 +350,7 @@ closes its bitmap. The caller disposes it when the mask changes or the view goes
 live dither uses plain `threshold`.
 
 Keeping marks such as barcode modules on whole dots in the document itself, through core's `quantize` rule
-and `OUTPUT_GRID_KEY`, is [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch).
+and `OUTPUT_GRID_KEY`, is [§3.12](../03-the-scene/12-changing-a-scene.md#quantizing).
 
 ## Read from
 

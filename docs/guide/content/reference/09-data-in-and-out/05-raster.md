@@ -33,7 +33,7 @@ included, is [§4.10](../04-drawing/10-rendering-off-screen.md); this page is th
 there rather than repeating it. Device pixel ratio on screen is [§4.11](../04-drawing/11-devices.md#pixel-ratio).
 Regions, the format registry, and diagnostics are [§9.2](02-export.md). SVG is [§9.3](03-svg.md), and PDF, whose
 `rasterize` hook draws what PDF cannot through a raster session, is [§9.4](04-pdf.md). Dithering pixels to one bit and
-printing them is [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch).
+printing them is [§9.6](06-print-and-one-bit-output.md).
 
 ## The pixels
 
@@ -256,7 +256,7 @@ Each of these makes pixels or a PNG outside the routes above:
 | `exportPagePng` | `@weasel-js/diagram-formats` | `exportRegionPng` of a page, on the diagram theme's page color unless `background` says otherwise (`null` is transparent). |
 | `captureTarget` | `@weasel-js/labkit` | A lab's capture as PNG (by default, at `scale` 2) or SVG. Over a raster base, or none, it draws the marks with `renderSceneToPixels`, stacks them on the base on a 2D canvas, and encodes with `toBlob`; over an SVG base it rasterizes one composed SVG document. |
 | `exportedHref` (internal) | `@weasel-js/svg` | An image or image pattern whose `bitmapSrc` names a bitmap made at runtime, written into an SVG as a `data:image/png` URL through a 2D canvas's `toDataURL`, so another document can load it. Where no 2D canvas can draw it, the name is kept and a warning says so ([§9.3](03-svg.md)). |
-| `ditherPixels` | `@weasel-js/dither` | A `RasterImage`-shaped image (`RgbaImage`) quantized to ink, one byte per pixel with 1 for ink ([§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch)). |
+| `ditherPixels` | `@weasel-js/dither` | A `RasterImage`-shaped image (`RgbaImage`) quantized to ink, one byte per pixel with 1 for ink ([§9.6](06-print-and-one-bit-output.md)). |
 
 `image/png` is also one of the clipboard's well-known MIME types, written without Chromium's `web ` prefix
 ([§6.5](../06-editing/05-clipboard-duplicate-and-delete.md)).

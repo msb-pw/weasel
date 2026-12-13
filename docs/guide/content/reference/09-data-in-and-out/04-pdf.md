@@ -26,7 +26,7 @@ Draw commands and their coordinate spaces are [§4.1](../04-drawing/01-draw-comm
 and diagnostics are [§9.2](02-export.md). Paints, gradients, and strokes are
 [§2.2](../02-foundations/02-paint-and-stroke.md); faces and their outlines are [§7.3](../07-text/03-fonts.md). SVG is
 [§9.3](03-svg.md), raster files [§9.5](05-raster.md), and print and one-bit output
-[§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch).
+[§9.6](06-print-and-one-bit-output.md).
 
 ## `writePdf`
 

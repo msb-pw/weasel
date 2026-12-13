@@ -139,7 +139,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `ui-input` | `base` | a browser |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |
 | `devtools` | `plugin` | React, a browser | `core` | [§14.1](../../ontology.md#141-devtools-devtools) |
 | `diagram` | `plugin` | React, a browser | `animator`, `audio` (optional), `core`, `font`, `geom`, `react`, `simulation`, `text-tools` | [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk) |
-| `dither` | `plugin` | a browser, WebGL2 |  | [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch) |
+| `dither` | `plugin` | a browser, WebGL2 |  | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
 | `editing` | `plugin` | React, a browser | `core`, `geom` | [§6.1–§6.7](../../ontology.md#61-selecting-editing) |
 | `export` | `plugin` | React, a browser | `core` | [§9.2](../09-data-in-and-out/02-export.md) |
 | `guides` | `plugin` | React, a browser | `core`, `geom` | [§6.11](../06-editing/11-placement-aids.md) |
@@ -168,7 +168,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `labkit` | `other` | React, a browser, WebGL2 | `core`, `text-tools`, `theme` | [§13.2](../../ontology.md#132-labs-labkit) |
 | `lottie` | `other` | React, a browser | `animator`, `svg` | [§9.7](../../ontology.md#97-lottie-lottie) |
 | `loupe` | `other` | React, a browser |  | [§11.8](../../ontology.md#118-the-loupe-loupe) |
-| `p-touch` | `other` | React, a browser | `core` | [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch) |
+| `p-touch` | `other` | React, a browser | `core` | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
 | `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../09-data-in-and-out/04-pdf.md) |
 | `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../../ontology.md#122-stores-prefs) |
 | `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor) |

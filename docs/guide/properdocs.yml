@@ -262,3 +262,4 @@ nav:
           - "9.3 SVG": reference/09-data-in-and-out/03-svg.md
           - "9.4 PDF": reference/09-data-in-and-out/04-pdf.md
           - "9.5 Raster": reference/09-data-in-and-out/05-raster.md
+          - "9.6 Print and one-bit output": reference/09-data-in-and-out/06-print-and-one-bit-output.md
