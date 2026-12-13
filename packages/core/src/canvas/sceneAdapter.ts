@@ -1,7 +1,7 @@
 /**
  * Synthesize a `<Canvas>`-compatible adapter from a `Scene` primitive.
  * `getPose` / `setPose` return / write **local** coordinates (relative to
- * parent); world composition is the renderer's job via `composeWorldPose`.
+ * parent); `getWorldPose` composes them to world through `composeWorldPose`.
  */
 import type {
   AreaSelectAdapter,

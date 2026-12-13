@@ -76,7 +76,7 @@ describe('composeRigidPose', () => {
     expect(composeRigidPose(p, c)).toEqual({ x: 11, y: 22, width: 3, height: 4 });
   });
 
-  it('is what a rotated parent does to an upright child — the case that is wrong today', () => {
+  it('is what a rotated parent does to an upright child', () => {
     // A child sitting at the parent's own origin, parent turned a quarter turn.
     // Under translation-only composition the child would stay upright at (100,40).
     const parent: RectPose = { x: 0, y: 0, width: 100, height: 100, rotation: Math.PI / 2 };
