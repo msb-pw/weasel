@@ -70,4 +70,8 @@ export const STEPS: readonly Step[] = [
     chapter: 33, title: 'Instruments and trials', side: true,
     load: () => import('./33-routing-lab/RoutingLab').then((m) => m.RoutingLab),
   },
+  {
+    chapter: 34, title: 'Lab pages, annotations, and presenting', side: true,
+    load: () => import('./34-lab-pages/RoutingLab').then((m) => m.RoutingLab),
+  },
 ];

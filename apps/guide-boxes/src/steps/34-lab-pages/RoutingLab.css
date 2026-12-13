@@ -1,0 +1,46 @@
+/* The lab fills the step's frame; it lays out and scrolls its own panes. */
+.routing-lab {
+  height: 100%;
+}
+
+/* A handle over a box in the route trial: transparent, so the box drawn on the canvas shows through. */
+.routing-handle {
+  position: absolute;
+  left: var(--routing-x);
+  top: var(--routing-y);
+  width: var(--routing-w);
+  height: var(--routing-h);
+  box-sizing: border-box;
+  border-radius: var(--wzl-radius-sm);
+  cursor: grab;
+  touch-action: none;
+}
+
+.routing-handle:hover {
+  outline: var(--wzl-border-w) solid var(--wzl-line-strong);
+}
+
+.routing-handle:focus-visible {
+  outline: calc(2 * var(--wzl-border-w)) solid var(--wzl-focus-ring);
+}
+
+.routing-handle:active {
+  cursor: grabbing;
+}
+
+/* The element marks are drawn over: the whole canvas, under the handles. It takes no press, so the camera still
+   pans from anywhere off a handle. Scoped to the lab to outrank the overlay's rule handing presses to its children. */
+.routing-lab .routing-picture {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The route's length in the status strip: it changes as a box moves, so its digits keep one width and its box
+   holds the widest value. */
+.routing-length {
+  display: inline-block;
+  min-width: 7ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
