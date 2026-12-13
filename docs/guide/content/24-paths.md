@@ -7,7 +7,7 @@ Boxes for a small app of its own, and Chapter 25 picks Boxes up again where Chap
 
 ```weasel-embed
 chapter: 24
-height: 480
+height: 560
 ```
 
 Double-click the connector and its anchors appear, each with a handle. Drag a handle, or drag the curve itself to
@@ -41,10 +41,11 @@ pieces, never farther from the curve than `flattenTolerance` units, 0.5 unless t
 An editor works on a path as **anchors**. `pathToAnchors(path)` gives each subpath as a list of points on the
 outline, each with an optional `inHandle` and `outHandle`: the control points of the segments on either side. A
 segment with no handle at either end is straight. geom's `anchorsToPath` is the way back, and `countPathAnchors`
-counts them. The example's readout runs these functions on the selected node's path:
+counts them. The example's readout runs these functions on the selected node's path, and shows the answers in the
+kit's `DetailList`, a list of names and values:
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/PathReadout.tsx:18:40"
+--8<-- "boxes/src/steps/24-paths/PathReadout.tsx:19:44"
 ```
 
 [Geometry](reference/02-foundations/01-geometry.md#paths) lists every constructor, measure, and hit test.
@@ -104,7 +105,7 @@ every path-tools tool but `anchors` is: each returns a tool for `<SceneCanvas to
 tools the presets bring.
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/Paths.tsx:34:61"
+--8<-- "boxes/src/steps/24-paths/Paths.tsx:35:62"
 ```
 
 ## Editing
@@ -213,7 +214,7 @@ keyed by id, so an app that wants everything passes `features={[presets.draw, pa
 `tools={usePathToolsTools()}`. The example takes less:
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/Paths.tsx:17:27"
+--8<-- "boxes/src/steps/24-paths/Paths.tsx:17:28"
 ```
 
 A tool names its glyph, and a palette can only draw one from a table the provider registers. The pen, the
@@ -231,9 +232,9 @@ the engine's seams, and [The extension seam](reference/06-editing/08-paths.md#th
 ## The example
 
 The example is a side example: a step of its own, off the line of Boxes, that the next chapter does not build on.
-`document.ts` holds the starting scene, `Paths.tsx` the canvas and its presets, `ToolPalette.tsx` Chapter 16's
-palette with each tool's glyph, and `PathReadout.tsx` the readout. There is no painter, no tool, and no action of
-the example's own: the kit paints the paths, and the pen, the pencil, and path edit come from path-tools.
+`document.ts` holds the starting scene, `Paths.tsx` the canvas, its presets, and Chapter 16's palette, and
+`PathReadout.tsx` the readout. There is no painter, no tool, and no action of the example's own: the kit paints
+the paths, and the pen, the pencil, and path edit come from path-tools.
 
 ## Testing the step
 

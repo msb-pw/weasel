@@ -3,6 +3,7 @@ import {
   countPathAnchors, measurePath, pathToD, resolveEditablePathOf, type Scene, type SelectionApi,
 } from '@weasel-js/core';
 import type { PathEditStore } from '@weasel-js/path-tools';
+import { DetailList, DetailRow } from '@weasel-js/ui/components/DetailList';
 import type { PathData } from './document';
 
 interface PathReadoutProps {
@@ -25,16 +26,19 @@ export function PathReadout({ scene, selection, pathEdit }: PathReadoutProps) {
     return <p className="paths-hint">Select a shape, or draw one with the pen.</p>;
   }
   return (
-    <dl className="paths-readout">
-      <dt>Anchors</dt>
-      <dd><output aria-label="Anchors">{countPathAnchors(path)}</output></dd>
-      <dt>Length</dt>
-      <dd><output aria-label="Length">{(measurePath(path)?.length ?? 0).toFixed(1)}</output></dd>
-      <dt>Path edit</dt>
+    <DetailList className="paths-readout">
+      <DetailRow label="Anchors"><output aria-label="Anchors">{countPathAnchors(path)}</output></DetailRow>
+      <DetailRow label="Length">
+        <output aria-label="Length">{(measurePath(path)?.length ?? 0).toFixed(1)}</output>
+      </DetailRow>
       {/* The host keeps the path it opened through a deselect; it is open only while its node is selected. */}
-      <dd><output aria-label="Path edit">{open === id ? `Open, ${picked.size} selected` : 'Closed'}</output></dd>
-      <dt>Path data</dt>
-      <dd><output aria-label="Path data">{pathToD(path)}</output></dd>
-    </dl>
+      <DetailRow label="Path edit">
+        <output aria-label="Path edit">{open === id ? `Open, ${picked.size} selected` : 'Closed'}</output>
+      </DetailRow>
+      {/* The path data comes last, since it is the row that grows. */}
+      <DetailRow label="Path data">
+        <output className="paths-data" aria-label="Path data">{pathToD(path)}</output>
+      </DetailRow>
+    </DetailList>
   );
 }

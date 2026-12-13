@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { countPathAnchors, pathDistanceToPoint, pathFromD, pathToAnchors, pointAlongPath } from '@weasel-js/core';
@@ -93,7 +94,7 @@ it('opens the connector on a double-click, bends its segment by a drag, and adds
 it('draws a path with the pen: a click for each anchor, and Enter to finish', async () => {
   const { click, readout, shown, tool } = await mount();
   fireEvent.click(tool('Pen'));
-  await expect.poll(() => tool('Pen').getAttribute('aria-pressed')).toBe('true');
+  await expect.poll(() => tool('Pen').getAttribute('aria-current')).toBe('true');
   expect(readout('Anchors')).toBeUndefined();
 
   // Clicks farther apart than a double click reaches, on empty canvas under the shapes.

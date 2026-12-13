@@ -5,10 +5,10 @@ import * as presets from '@weasel-js/editing/presets';
 import { DRAW_TOOLS, createPathEditHost, usePenTool, usePencilTool } from '@weasel-js/path-tools';
 import { icons as pathToolsIcons } from '@weasel-js/path-tools/icons';
 import * as pathTools from '@weasel-js/path-tools/presets';
+import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { INITIAL, type PathData } from './document';
 import { PathReadout } from './PathReadout';
-import { ToolPalette } from './ToolPalette';
 import './Paths.css';
 
 /** The canvas's size in CSS pixels. The view opens at 100% on the world's origin, so a world unit is a pixel. */
@@ -22,8 +22,9 @@ const ICONS = [...kitIcons, pathToolsIcons];
  *  stay up over an open path's anchors. */
 const FEATURES = [presets.view, presets.pick, presets.move, presets.edit, pathTools.paths];
 
-/** The palette's tools, in order, from each package's own set. A set may name a tool this canvas does not mount,
- *  as `DRAW_TOOLS` names a third drawing tool; the palette draws the ones it finds. */
+/** The palette's tools, from each package's own set: the kit's palette lays its groups out in the order of the
+ *  sets. A set may name a tool this canvas does not mount, as `DRAW_TOOLS` names a third drawing tool; the palette
+ *  draws the ones it finds. */
 const PALETTE = toolSet<string>('paths', [SELECT_TOOLS, DRAW_TOOLS, VIEW_TOOLS]);
 
 /** A provider above the app, so the palette beside the canvas reaches the canvas's tools, and draws their glyphs. */
@@ -42,7 +43,7 @@ function PathsEditor() {
   const [pathEdit] = useState(() => createPathEditHost());
   return (
     <div className="paths">
-      <ToolPalette set={PALETTE} />
+      <ToolPalette include={PALETTE} orientation="horizontal" />
       {/* The example's only canvas, so it takes the keys on mount: P is the pen before the first press. */}
       <SceneCanvas
         className="paths-workspace"
