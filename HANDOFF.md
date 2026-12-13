@@ -20,6 +20,31 @@ ontology should just organize all the knowledge about weasel, like a reference g
 introductory guide, which might be nearly as long, and should probably be generated from the reference, but is more
 didactically oriented and approachable".
 
+**The embeds' size and the button rows (2026-12-13 afternoon, kouhai t-1198 #boxes-icon-toolbars; its own session).**
+Mike's words, in order: "the inline examples are great but they assume desktop size, and the documentation layout
+precludes that. can we do something about that?" / "we might just want to have each example in a lightbox and show a
+scaled-down version of it when embedded. it seems like a choice between that and reworking the page layout" /
+"another option would be to integrate the menu bar from the start. honestly we should probably do that early on
+anyway" / "if not menu bars, then at least toolbars. a big part of the problem is all the random buttons with text
+labels just piled up like rocks" / "actually let's do chapter 9 first WITH the menu bar and show me what it's like".
+- Done, e3d8399bae: a `weasel-embed` fence takes `width` (`hooks/embeds.py`); `assets/embeds.js` draws an embed
+  wider than its column scaled down, and its "Full size" button opens it at its own size over the page without
+  moving the iframe. A step with the sidebar needs 832 against the column's 688 (measured, every step from 5 on),
+  so those chapters declare `width: 832`, and CHAPTER-BRIEF.md's template says so. Chapter 31's fence needs the
+  line too; the chapter session was told. Not exercised: a drag inside the scaled frame.
+- Done as a trial, 21a12aa4b6: step `09-actions` has the kit's `MenuBar` over one toolbar of glyph buttons. Every
+  command is an action (`commands.ts` holds Boxes' own, registered with `registry.register`; `menus.ts` is the
+  schema, with rows by id or by the kit's action groups), and the step's `ActionButton` draws the kit's
+  `ActionButton` with the action's `icon`, or one passed in. Its test is unchanged and passed on the fleet with the
+  app's typecheck. **Mike has been shown it and has not answered.** His yes means the same change through steps 10
+  to 30, their tests, and each chapter's quoted ranges; his no means `git revert 21a12aa4b6`. Tell the chapter
+  session (it writes step 31 as a copy of 30) before touching any step.
+- Open in the trial, none decided by him: "100%" wears the kit's `reset` glyph, a circular arrow, for want of an
+  actual-size one; the menu schema is written with `pref.group` and `pref.action`, which Chapter 20 teaches, so
+  Chapter 9 points ahead; steps 10 to 30 still show the old rows, so the book is uneven until he answers.
+- The fleet job for one step needs `--task` and `--about` now, beside the command above under "The controller
+  verifies the step": `onto do --kind test --expect 10m --task <name> --about "<sentence>" -- sh -c '…'`.
+
 Where things are, all on `main`:
 - `docs/guide/content/ontology.md` is the reference-shaped map of everything weasel knows: numbered parts and
   sections of nested one-line entries, organized by subject. It is an outline, not yet written out as a reference.
