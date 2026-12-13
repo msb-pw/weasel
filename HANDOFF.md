@@ -44,17 +44,26 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 13 are drafted and their steps verified (2026-12-13);
-  next is Chapter 14, Drags and previews (step `14-drags`, copied from `13-bindings`), its brief already filled at
-  /private/tmp/claude-501/s/513820841728/scratchpad/chapter-14.md (made by `mkch.py` beside it:
-  `mkch.py N title slug stepdir prevstep "drafted, files"`). Every chapter needs a pass after its agent: read the
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 20 are drafted and their steps verified (2026-12-13);
+  next is Chapter 21, One schema, every surface (step `21-surfaces`, copied from `20-schemas`), its brief already
+  filled at /private/tmp/claude-501/s/513820841728/scratchpad/chapter-21.md (made by `mkch.py` beside it:
+  `mkch.py N title slug stepdir prevstep "drafted, files"`; `ranges.py <chapter.md>` beside it prints each
+  `--8<--` range's first, last, and next line). Every chapter needs a pass after its agent: read the
   step's code against the kit's doc comments, check the chapter for hand-typed code blocks and for links outside
-  `docs/guide/content` (figures come from Mermaid blocks in the chapter), and expect a type error or a test
-  query the agent could not see (Chapter 9's: the history list's rows share names with the buttons, so a test's
-  `button` helper skips the history list; Chapter 13's: `noImplicitReturns`). A fix that adds or removes a line
-  in a step file shifts the chapter's `--8<--` line ranges: move them. Brief each agent with the `button`
-  helper rule. Filed from the chapters, in docs/TODO.md: groupAction makes groups with empty data and no seam
-  (P2), and gestures has no public event-to-route function (P3). The session of 2026-12-13 (morning, second)
+  `docs/guide/content` (figures come from Mermaid blocks in the chapter), and expect a test the agent could not
+  run to need a fix. Brief each agent with the test traps found so far (the Chapter 20 agent's prompt in this
+  session's transcript lists them): the history list's rows share names with the buttons, so a `button` helper
+  skips the history list; handles paint a frame after the selecting click, so poll for the handle before
+  pressing it; scope a selected-rows query to the "Boxes" list; Shift-click ranges, so add to a selection with
+  Cmd on Apple platforms and Ctrl elsewhere (step 15's `EXTEND`); a held key that switches the tool (Space)
+  needs a wait before the drag; poll the pixel a change alters, never one that already matched before the canvas repaints (Chapter 20's test passed its poll at once and read the old frame); and `noImplicitReturns`. A fix that adds or removes a line in a step file shifts
+  the chapter's `--8<--` line ranges: move them. Watch each agent's design calls against earlier chapters:
+  Chapter 20's first draft moved the grid spacing out of the document into preferences, contradicting
+  Chapter 11, and was sent back (spacing stays a document value; preferences hold what belongs to the person).
+  Filed from the chapters, in docs/TODO.md: groupAction makes groups with empty data and no seam (P2), gestures
+  has no public event-to-route function (P3), and nine writers outside `siteIn` still put a top-level node on
+  `scene.layers[0]` even when locked (P3). The session of 2026-12-13 (morning, third) took the count from 13
+  to 20; the one before it
   took the count from 5 to 13. Chapters 3 onward are drafted in order, one agent at a time, from
   `docs/guide/CHAPTER-BRIEF.md` (fill its slots; a chapter brief goes in the session's scratchpad). An agent
   writes the chapter and its step of Boxes (`apps/guide-boxes/src/steps/<NN-step>/`, a copy of the previous
