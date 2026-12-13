@@ -32,16 +32,16 @@ labels just piled up like rocks" / "actually let's do chapter 9 first WITH the m
   moving the iframe. A step with the sidebar needs 832 against the column's 688 (measured, every step from 5 on),
   so those chapters declare `width: 832`, and CHAPTER-BRIEF.md's template says so. Chapter 31's fence needs the
   line too; the chapter session was told. Not exercised: a drag inside the scaled frame.
-- Done as a trial, 21a12aa4b6: step `09-actions` has the kit's `MenuBar` over one toolbar of glyph buttons. Every
-  command is an action (`commands.ts` holds Boxes' own, registered with `registry.register`; `menus.ts` is the
-  schema, with rows by id or by the kit's action groups), and the step's `ActionButton` draws the kit's
-  `ActionButton` with the action's `icon`, or one passed in. Its test is unchanged and passed on the fleet with the
-  app's typecheck. **Mike has been shown it and has not answered.** His yes means the same change through steps 10
-  to 30, their tests, and each chapter's quoted ranges; his no means `git revert 21a12aa4b6`. Tell the chapter
-  session (it writes step 31 as a copy of 30) before touching any step.
-- Open in the trial, none decided by him: "100%" wears the kit's `reset` glyph, a circular arrow, for want of an
-  actual-size one; the menu schema is written with `pref.group` and `pref.action`, which Chapter 20 teaches, so
-  Chapter 9 points ahead; steps 10 to 30 still show the old rows, so the book is uneven until he answers.
+- Done, 21a12aa4b6 and branch `guide-toolbars`: Mike kept Chapter 9's menu bar over one glyph toolbar (2026-12-13:
+  "let's keep the changes we made to chapter 9 and propagate them to future chapters"), and steps 10 to 32 carry
+  it. Every command is an action (`commands.ts`; Boxes keeps its own zoom, Fit page, and 100% rather than
+  `viewport.zoom`), Recolor, Move group, Turn group, align, reorder, flip, and distribute are menu rows only,
+  Preferences is a gear action from step 21, and `Commands.tsx` became `CommandDialogs.tsx` (it clashed with
+  `commands.ts` on a case-insensitive disk). Chapter 28 now extends the bar rather than introducing it. Steps 30 to 32
+  keep their docked toolbars, drawn as glyphs. Embed heights for 20 to 28 were measured in headless Chromium.
+  A new Boxes step copies the previous one, so it inherits all of this.
+- Open, none decided by him: "100%" wears the kit's `reset` glyph, for want of an actual-size one; the menu schema
+  is written with `pref.group` and `pref.action`, which Chapter 20 teaches, so Chapter 9 points ahead.
 - The fleet job for one step needs `--task` and `--about` now, beside the command above under "The controller
   verifies the step": `onto do --kind test --expect 10m --task <name> --about "<sentence>" -- sh -c '…'`.
 
