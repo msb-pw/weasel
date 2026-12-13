@@ -107,7 +107,7 @@ In React, `useModeMachine(scene, { modes })` from `@weasel-js/modes/react` makes
 history, and `useModeId(machine)` re-renders on a change of mode:
 
 ```tsx
---8<-- "boxes/src/steps/29-modes/Modes.tsx:54:61"
+--8<-- "boxes/src/steps/29-modes/Modes.tsx:55:62"
 ```
 
 The last line is Chapter 24's promise kept. `createMachinePathEditHost(machine)` is a path-edit host that holds
@@ -164,7 +164,7 @@ The **workspace tint** is `createWorkspaceTintLayer({ registry })`, a layer that
 option of all three:
 
 ```tsx
---8<-- "boxes/src/steps/29-modes/Modes.tsx:69:83"
+--8<-- "boxes/src/steps/29-modes/Modes.tsx:70:84"
 ```
 
 ## A mode of your own
@@ -188,11 +188,12 @@ what a mode entered by its key acts on: a node id, `null` for a mode that takes 
 the mode cannot be entered now, as path edit cannot without one node selected.
 
 ```tsx
---8<-- "boxes/src/steps/29-modes/Modes.tsx:63:67"
+--8<-- "boxes/src/steps/29-modes/Modes.tsx:64:68"
 ```
 
 These are registered actions, so the example's buttons are Chapter 9's `ActionButton`, each naming one by id and
-disabled while its mode is not the one to act on. An exit or cancel key pressed while a tool other than the
+disabled while its mode is not the one to act on. The kit gives these actions no glyph, so each button passes its
+own, and the action's label names it in the tooltip. An exit or cancel key pressed while a tool other than the
 mode's `defaultTool` is active goes back to that tool, and the next press leaves.
 [Mode shortcuts](reference/05-input/19-modes-and-capabilities.md#mode-shortcuts) has the order these keys are
 tried in beside a tool's own.
@@ -232,7 +233,7 @@ action knows nothing of journals: `scene.batch` records one edit, and the scene 
 journal. The canvas takes the registry, the host, the keys, and the layers:
 
 ```tsx
---8<-- "boxes/src/steps/29-modes/Modes.tsx:86:122"
+--8<-- "boxes/src/steps/29-modes/Modes.tsx:87:129"
 ```
 
 ## Testing the step

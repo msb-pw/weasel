@@ -17,6 +17,7 @@ import { ActionButton } from './ActionButton';
 import { connectPreset } from './connect';
 import { INITIAL, type PathData } from './document';
 import { HistoryPanel } from './HistoryPanel';
+import { icon } from '../../icons.gen';
 import { ModeReadout } from './ModeReadout';
 import { CONNECT, CONNECTOR_TOOL_ID, MODES, entryTargetFor } from './modeDefs';
 import { portCommands } from './ports';
@@ -85,16 +86,22 @@ function ModesEditor() {
   const connectors = scene.renderOrderNodes().filter((node) => node.data.fill == null).length;
   return (
     <div className="modes">
-      {/* The kit registers an action for each key a mode declares, so a button names one as it names any other. */}
+      {/* The kit registers an action for each key a mode declares, so a button names one as it names any other. Those
+          actions have no glyph of their own, so each button passes one; its label names it in the tooltip. */}
       <Bar label="Modes" wrap>
-        <ActionButton id="mode.path-edit.entry" />
-        <ActionButton id="mode.path-edit.exit" />
-        <ActionButton id="mode.connect.entry" />
-        <ActionButton id="mode.connect.commit" />
-        <ActionButton id="mode.connect.cancel" />
-        <Bar.Divider />
-        <ActionButton id="undo" />
-        <ActionButton id="redo" />
+        <Bar.Group>
+          <ActionButton id="mode.path-edit.entry" icon={icon('ui:enter')} />
+          <ActionButton id="mode.path-edit.exit" icon={icon('ui:leave')} />
+        </Bar.Group>
+        <Bar.Group>
+          <ActionButton id="mode.connect.entry" icon={icon('ui:enter')} />
+          <ActionButton id="mode.connect.commit" icon={icon('ui:check')} />
+          <ActionButton id="mode.connect.cancel" icon={icon('ui:close')} />
+        </Bar.Group>
+        <Bar.Group>
+          <ActionButton id="undo" />
+          <ActionButton id="redo" />
+        </Bar.Group>
       </Bar>
       {/* Handed the registry, the palette grays out each tool whose tags the active mode does not allow. */}
       <ToolPalette include={PALETTE} orientation="horizontal" modeRegistry={registry} />
