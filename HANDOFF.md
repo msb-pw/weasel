@@ -44,7 +44,7 @@ Where things are, all on `main`:
 - **Code names link to their source (built 2026-12-12, kouhai t-1183 settled; Mike has seen screenshots, no
   word yet).** `docs/guide/hooks/source_links.py` links every inline code span that names a package export, a
   `@weasel-js/...` package, or a repo path: to GitHub at the newest commit `origin/main` also has, and under
-  `dev:guide` a "Source" select in the header (`assets/source-links.js`) reopens them in VS Code, Cursor,
+  `dev:guide` a select in the header, under a link icon (`assets/source-links.js`), reopens them in VS Code, Cursor,
   WebStorm, or Zed. No editor was launched to check the URL schemes. A reference page lists its packages in
   front matter (`packages: [paint, stroke]`), which is what lets a lowercase or multiply-exported name link.
 - **The header strip (Mike, 2026-12-12: "can we put a toggle strip in the topbar that switches between ontology,
