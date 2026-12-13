@@ -946,18 +946,30 @@ Written up: [Recognizing and matching](reference/05-input/02-recognizing-and-mat
 
 ### 5.3 Actions
 
+Written up: [Actions](reference/05-input/03-actions.md).
+
 - **An action is a unit of user intent.** A static descriptor in a registry; not a hook.
-- **The descriptor.** `id`, `label`, `requires`, `eligible`, `enabled`, `defaultBinding`, `params`, `cursor`,
-  and an `invoker`.
-- **Timing.** `immediate` (`run`) and `ongoing` (`start` returns a handle, §5.7).
-- **`InvocationCtx`.** World and screen points, modifiers, the drag's affordance, deps, and params.
-- **Triggering.** `registry.trigger(id, params)`: the same path a gesture takes, for buttons and palettes.
-- **The actions registry.** `ActionsProvider`; registrants stack per id and scope; `list`, `subscribe`, `mute`.
-- **Defining one.** `defineAction`, and action groups.
-- **Params.** An action's tunable values as a prefs group (§12.4); rerunning the last operation.
-- **Refusals and notices.** An action that declines with a reason (`subscribeRefusals`, `useNotices`).
+- **The descriptor.** `id`, `label`, `group`, `tags`, `requires`, `eligible`, `enabled`, `active`,
+  `defaultBinding`, `params`, `variants`, `settings`, `modifierRoles`, `cursor` and `activeCursor`, `preview`,
+  and an `invoker`; `scope: 'hotkey'`.
+- **Timing.** `immediate` (`run(deps, params)`) and `ongoing` (`start` returns a handle, §5.7).
+- **`InvocationCtx`.** World and screen points, modifiers, the drag's affordance, deps, and params (filled by
+  `begin`; a gesture's arrive in `start`'s options).
+- **Triggering.** `registry.trigger(id, params)` runs an immediate action through the same gates a gesture
+  meets (`eligible`, `enabled`), with no ranking; an ongoing one goes through `begin`.
+- **The actions registry.** `ActionsProvider`, `useAction`; registrants stack per id and scope; `list`,
+  `subscribe`, `mute`, `tune`, `paramsOf`, `preview`, `unregister`.
+- **Defining one.** `defineAction`, `validateActionId`, `dynamicActionId`; groups are a `group` field and the
+  `/groups` name tables.
+- **Commands and menus.** `useCommand`, `actionItems`, `actionsTagged`, `actionShortcuts`.
+- **Params.** An action's tunable values as a prefs group (§12.4, `ActionParamSchema`, `tuneAction`);
+  rerunning the last operation (`LastOperationStore`, `useLastOperation`).
+- **Refusals.** A keystroke whose command's `enabled` declined, with its reason (`subscribeRefusals`,
+  `ActionDisabledReason`).
+- **Notices.** The `notices` dep an action reports to after it has run (`useNotices`).
 - **Passing.** Returning `'pass'` so the next candidate takes the input.
-- **Standard actions.** `useStandardActions`, the kit's table of ids and default bindings.
+- **Standard actions.** `useStandardActions`, `ENGINE_STANDARD_ACTIONS`, `KIT_STANDARD_ACTIONS`: the kit's
+  table of ids and default bindings.
 - **Undo and redo are actions.** As are tool activation and held tools (§5.9).
 
 ### 5.4 Deps (dependencies)

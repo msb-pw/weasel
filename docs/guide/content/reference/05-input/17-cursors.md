@@ -17,7 +17,7 @@ painted-cursor layer; `<Canvas>` wires the sink and the layer itself, through Re
 
 Affordances, whose hits carry a cursor, are [§5.15](../../ontology.md#515-affordances-and-chrome); what is
 under the pointer is [§5.16](../../ontology.md#516-picking); actions and tools are
-[§5.3](../../ontology.md#53-actions) and [§5.12](../../ontology.md#512-tools). The guide teaches cursors in
+[§5.3](03-actions.md) and [§5.12](../../ontology.md#512-tools). The guide teaches cursors in
 [Chapter 18](../../18-picking-affordances-and-cursors.md) and authoring glyphs in
 [Chapter 31](../../31-themes-icons-and-cursors.md).
 

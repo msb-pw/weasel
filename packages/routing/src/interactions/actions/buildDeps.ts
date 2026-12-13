@@ -3,7 +3,7 @@
  * dispatcher's per-invocation `buildDeps` and every `ActionsRegistry` path that
  * runs an action (`trigger`, `begin`, `preview`, menu rows). Reads the action's declared `requires`, resolves each
  * name against the `DepRegistry`, and (dev builds only) wraps the bag in a
- * Proxy that warns on undeclared reads.
+ * Proxy that warns and throws on undeclared reads.
  */
 import type { Action } from './action';
 import type { DepRegistry } from './depNode';
@@ -25,8 +25,8 @@ export function createActionDeps(action: Action, depRegistry: DepRegistry): Acti
   const entries = requires.map((name) => [name, depRegistry.get(name)]);
   const deps = Object.fromEntries(entries) as ActionDeps;
 
-  // Dev-only: wrap deps in a Proxy that warns when the invoker reads a
-  // key not declared in `requires`. Catches silent-failure-by-typo or
+  // Dev-only: wrap deps in a Proxy that warns and throws when the invoker
+  // reads a key not declared in `requires`. Catches silent-failure-by-typo or
   // forgotten-requires (the #1 bug class in this codebase pre-Phase-14e).
   // Production builds: bypass the Proxy entirely (zero overhead).
   if (DEV) {

@@ -28,7 +28,7 @@ stored, labeled, coalesced, and replayed is [§3.13](13-history-on-a-scene.md); 
 flags and `unlocked` are [§3.2](02-nodes.md#flags); layer edits are [§3.4](04-scene-layers.md); layout
 strategies and the layout pass are [§3.9](09-layout.md); `scene.doc` and the declared-field setters are
 [§3.11](11-document-values.md); page edits are [§3.10](10-pages.md); selection is
-[§3.16](16-selection.md). Actions, which build most ops, are [§5.3](../../ontology.md#53-actions), and a
+[§3.16](16-selection.md). Actions, which build most ops, are [§5.3](../05-input/03-actions.md), and a
 gesture's previews are [§5.7](../../ontology.md#57-ongoing-actions). The guide teaches ops in
 [Chapter 6](../../06-ops.md).
 

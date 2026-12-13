@@ -6,7 +6,7 @@ packages: [gestures, routing, core]
 
 A **gesture** is a form of input: how input arrives, and nothing about what happens next. A click, a drag, a
 wheel turn, a keystroke, a pinch, and a file dropped on the canvas are gestures. An **action** is what to do
-([§5.3](../../ontology.md#53-actions)), and a **binding** joins a gesture to an action
+([§5.3](03-actions.md)), and a **binding** joins a gesture to an action
 ([§5.5](../../ontology.md#55-bindings)), so the same drag can insert a rectangle under one tool and marquee-select
 under another. A gesture is described by a **spec** (`GestureSpec`), an object a binding listens for, or by a
 **route**, the same description as a string: `[initial] click => empty +shift`.
