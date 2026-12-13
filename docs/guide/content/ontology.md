@@ -1207,17 +1207,28 @@ Written up: [Presets](reference/05-input/14-presets.md).
 
 ### 5.15 Affordances and chrome
 
+Written up: [Affordances and chrome](reference/05-input/15-affordances-and-chrome.md).
+
 - **An affordance.** A reusable piece of interactive chrome: `regions(state)`, each with a shape, a paint,
-  and the `hitKind` a press reports. Paint and hit-test come from one declaration.
+  and the `hitKind` a press reports. Paint and hit-test come from one declaration (`hitAffordanceRegions`,
+  `AffordanceRegionHit`, `regionsAt`, `CustomPaintContext`, `CommonAffordanceScratch`).
 - **`ChromeState`.** Selection ids, derived bounds, the union box, and modifier flags; read-only.
-- **Shipped affordances.** Corner resize handles, the rotation handle, anchor dots.
+- **Shipped affordances.** Corner and edge-midpoint resize handles (`createCornerResizeAffordance`), the
+  rotation ring and badge (`rotationHandle`, `hitRotationHandle`, `DEFAULT_ROTATION_HANDLE_DISTANCE`), and
+  core's path anchor affordances (`createPathAnchorAffordances`: segments, extension parts, anchors, controls).
 - **`composeAffordanceLayer`.** A list of affordances as one registered layer.
-- **Hits are claims.** `AffordanceHit`, `strength: 'exclusive'`, owners, and `claimed` eligibility; chrome is
-  hittable whatever tool is active.
-- **The selection overlay.** The outline and union box.
-- **Chrome visibility.** Chrome ids, chrome-caps rules, `chromeVisibility`, the `chromeRules` dep, and hover
-  tracking.
-- **Mode decorations.** Painters that belong to a mode (§5.19).
+- **Hits are claims.** `AffordanceHit`, owners, and `claimed` eligibility. Kit chrome reports `'shared'`; only a
+  composed layer's region or a `LayerHit` (`layerAffordance`) can be `'exclusive'`. Chrome is hittable whatever
+  tool is active, except ids the tool's `hides` lists. Kind predicates: `isResizeHandle`, `isRotateHandle`,
+  `isAnchor`, `isControlHandle`, `isAnchorOrControl`, `isSegment`.
+- **The selection overlay.** `SelectionChrome` and `SELECTION_CHROME`: outlines, resize handles, and the rotate
+  badge; under `multiActive`, each member outlined and the handles on `MULTI_RESIZE_TARGET_ID`
+  (`createSelectionOverlayLayer`, `createSelectionOutlineLayer`, `createSelectionHandlesLayer`,
+  `composeSelectionPose`).
+- **Chrome visibility.** Chrome ids, chrome-caps rules (`VisibilityRule`, `defaultVisibilityRules`,
+  `resolveVisibility`, the `Condition` atoms), `chromeVisibility`, the `chromeRules` dep (`ChromeRulesDep`),
+  `PRESET_OWNED_CHROME`, `gateLayer`, and hover tracking.
+- **Mode decorations.** Painters that belong to a mode (`createModeDecorationLayer`, §5.19).
 
 ### 5.16 Picking
 

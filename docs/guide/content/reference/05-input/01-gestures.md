@@ -24,7 +24,7 @@ How a gesture is recognized from pointer events (thresholds, the recognizer, lon
 is matched against an event, and how several matches are ranked by `specificity` are
 [§5.2](02-recognizing-and-matching.md). The dispatcher is [§5.6](06-the-dispatcher.md);
 ongoing actions, [§5.7](07-ongoing-actions.md); keymaps, [§5.11](11-keymaps.md);
-tools, [§5.12](12-tools.md); affordance claims, [§5.15](../../ontology.md#515-affordances-and-chrome).
+tools, [§5.12](12-tools.md); affordance claims, [§5.15](15-affordances-and-chrome.md).
 Key handling, key repeat, and shortcut chips are [§5.9](09-keys.md); cursors, [§5.17](17-cursors.md). Drop, paste,
 and carry as subjects are [§5.20](../../ontology.md#520-content-arriving); the context menu,
 [§5.21](../../ontology.md#521-menus-on-a-canvas). The guide teaches gestures in
@@ -168,7 +168,7 @@ wildcard:** with no `classifyTarget`, every body and `kind:` form fails. `parseT
 to its form (`TargetSpecForm`), or `null` for a value the build does not know, which every caller treats as no match.
 
 Build a predicate with one of two helpers, which differ under an exclusive affordance claim
-([§5.15](../../ontology.md#515-affordances-and-chrome)), which bars every binding whose target does not read the
+([§5.15](15-affordances-and-chrome.md)), which bars every binding whose target does not read the
 affordance:
 
 | Builder | `readsAffordance` | Under an exclusive claim |

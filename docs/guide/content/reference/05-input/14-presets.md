@@ -23,7 +23,7 @@ need React.
 
 Contributions, their roles, and eligibility are [§5.13](13-contributions.md); tools and tool sets,
 [§5.12](12-tools.md); actions, [§5.3](03-actions.md); move behaviors, [§5.8](08-behaviors.md); affordances and
-selection chrome, [§5.15](../../ontology.md#515-affordances-and-chrome); the view and its navigation,
+selection chrome, [§5.15](15-affordances-and-chrome.md); the view and its navigation,
 [§4.7](../04-drawing/07-the-view.md); render layers and slots, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 shape painters, [§4.6](../04-drawing/06-painters.md). What each editing preset's actions do is Part 6, linked from
 the table under "Editing's presets". The guide teaches presets in
@@ -252,9 +252,9 @@ otherwise. "Kind" is bundle or atom.
 | Export | Kind | Includes | Brings | Part 6 |
 |---|---|---|---|---|
 | `selection` | atom | | The `selection` factory, `createSelection`. Every editing preset that writes the selection includes it. | [§6.1](../../ontology.md#61-selecting-editing) |
-| `selectionChrome` | atom | `selection` | The `selectionChrome` drawing the `selectionOverlay` slot. | [§5.15](../../ontology.md#515-affordances-and-chrome) |
+| `selectionChrome` | atom | `selection` | The `selectionChrome` drawing the `selectionOverlay` slot. | [§5.15](15-affordances-and-chrome.md) |
 | `select` | atom | `selection`, `selectTools` | Area select, lasso select, and clearing on an empty click; through `build`, a contribution entering a group on a double-click (picking with the select tool's own picker) and leaving it on Escape. | [§6.1](../../ontology.md#61-selecting-editing) |
-| `outline` | atom | `selectionChrome` | `PRESET_CHROME.outline`. | [§5.15](../../ontology.md#515-affordances-and-chrome) |
+| `outline` | atom | `selectionChrome` | `PRESET_CHROME.outline`. | [§5.15](15-affordances-and-chrome.md) |
 | `pick` | bundle | `select`, `outline` | | [§6.1](../../ontology.md#61-selecting-editing) |
 | `move` | atom | `selection` | Move and clone, and an ambient entry binding a drag on a body to them under any tool that does not claim the drag. | [§6.2](../../ontology.md#62-transforming-editing) |
 | `resize` | atom | `selectionChrome` | The resize action, its handles (`PRESET_CHROME.resize`) and their ambient bindings, and the resize-policy dep. Refines `move`. | [§6.2](../../ontology.md#62-transforming-editing) |
@@ -371,4 +371,4 @@ and `presets/` (`index.ts`, `baseline.ts`, `chrome.ts`, `toolDriven.ts`, `view.t
 
 Not yet covered here, and still to be read from the source: what each editing preset's `components` publish
 (`ResizePolicyDeps`, `InsertDeps`, `RegionSelectDeps`, `BooleansDeps`), and how `chromeRules` combine with the
-consumer's `chromeVisibility` ([§5.15](../../ontology.md#515-affordances-and-chrome)).
+consumer's `chromeVisibility` ([§5.15](15-affordances-and-chrome.md)).

@@ -72,6 +72,7 @@ defines the words.
 | §5.12 | [Tools](05-input/12-tools.md) |
 | §5.13 | [Contributions](05-input/13-contributions.md) |
 | §5.14 | [Presets](05-input/14-presets.md) |
+| §5.15 | [Affordances and chrome](05-input/15-affordances-and-chrome.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 
 ## How a section is written

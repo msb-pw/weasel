@@ -310,8 +310,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
 
     /**
      * Chrome-caps visibility overrides, keyed by chrome id (`selection.outline`,
-     * `selection.rotation-handle`, `gesture.marquee`, …). Each entry is a composable
-     * {@link Condition} built from the `cond()` builder, merged on top of the kit's
+     * `selection.rotation-handle`, `action.marquee`, …). Each entry is a composable
+     * {@link Condition} built from the `cond()` builder, or a raw `Rule`, merged on top of the kit's
      * `defaultVisibilityRules`. Set an id to `never` to suppress a chrome element
      * entirely (also unhittable), or to `always` to force-show.
      */

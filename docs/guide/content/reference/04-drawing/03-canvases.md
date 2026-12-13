@@ -163,7 +163,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `enteredGroup` | `EnteredGroupApi` | the scene's own | The group a press resolves inside of. |
 | `onClick`, `onDoubleClick` | `(hit: SceneCanvasHit | null) => void` | | Notifications after the click's own behavior. `SceneCanvasHit` is `{ id, kind, world }`; `null` on empty canvas. |
 | `onHover` | `(id | null) => void` | | The topmost pickable node under the pointer changed. |
-| `chromeVisibility` | `VisibilityRules` | | Per chrome id, merged over the defaults; `never` also makes it unhittable ([§5.15](../../ontology.md#515-affordances-and-chrome)). |
+| `chromeVisibility` | `VisibilityRules` | | Per chrome id, merged over the defaults; `never` also makes it unhittable ([§5.15](../05-input/15-affordances-and-chrome.md)). |
 | `getFocused` | `() => boolean` | `true` | The `focused` atom visibility rules read. |
 | `longPress` | `SceneCanvasLongPress` | | `duration` (the `gestures.longPressMs` setting, else 500 ms), `haptics` (default `true`), `feedback` (a filling ring, `false`, or a contribution). |
 | `snap` | `SceneCanvasSnap` | | What gestures snap to ([§5.18](../../ontology.md#518-snapping)). |

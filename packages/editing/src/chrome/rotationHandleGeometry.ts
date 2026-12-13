@@ -2,7 +2,7 @@ import { localToWorld, normalToWorld, targetTransformOf } from '@weasel-js/core'
 import { MULTI_RESIZE_TARGET_ID, ROTATION_HANDLE_BASE_PX, type ChromeState } from '@weasel-js/core';
 import { standoff, type PoseLinear, type Scale2 } from '@weasel-js/geom';
 
-/** Default world-space distance from the rect's top edge to the rotation
+/** Default screen-pixel distance from the rect's top edge to the rotation
  *  handle's center. Matches the demo's visual default; consumers can
  *  override per-call. Unscaled — kit-internal use sites multiply by
  *  `DeviceProfile.targetScale`. */

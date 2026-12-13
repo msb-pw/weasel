@@ -1,8 +1,8 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { ModeRegistry } from './registry';
 
-/** Loose draw-command type — the kit's `DrawCommand` union shape is over in
- *  `src/renderer`. We keep this opaque to avoid a cross-package import in
+/** Loose draw-command type — the kit's `DrawCommand` union shape is in
+ *  `@weasel-js/renderer`. We keep this opaque to avoid a cross-package import in
  *  the type surface; consumers cast to the real DrawCommand at use site. */
 export type ModeDrawCommand = unknown;
 

@@ -28,7 +28,7 @@ Bindings and their tiers are [§5.5](05-bindings.md); actions, [§5.3](03-action
 [§5.4](04-deps-dependencies.md); the dispatcher that walks the tiers, [§5.6](06-the-dispatcher.md); input scopes,
 [§5.10](10-input-scopes.md); keymaps, [§5.11](11-keymaps.md); tools, [§5.12](12-tools.md); presets and
 `features`, [§5.14](14-presets.md); chrome visibility rules,
-[§5.15](../../ontology.md#515-affordances-and-chrome); modes and capability tags,
+[§5.15](15-affordances-and-chrome.md); modes and capability tags,
 [§5.19](../../ontology.md#519-modes-and-capabilities-modes); render layers, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 views and view markers, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md); frame hooks in the paint
 loop, [§4.4](../04-drawing/04-the-paint-loop.md#on-a-contribution); shipping a feature,
@@ -281,7 +281,7 @@ by two entries.
 
 An entry's `eligibility` decides when its bindings are live. An action's `eligible` field is a different thing: a
 `Rule` the dispatcher evaluates against the `RuleCtx` to decide whether the action may run at all
-([§5.3](03-actions.md)), and that chrome visibility reads too ([§5.15](../../ontology.md#515-affordances-and-chrome)).
+([§5.3](03-actions.md)), and that chrome visibility reads too ([§5.15](15-affordances-and-chrome.md)).
 The tree type and its evaluation are routing's; the fluent builders (`cond`, `when`, `and`, `or`, and the rest)
 are core's.
 

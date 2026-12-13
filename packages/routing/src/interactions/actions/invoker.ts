@@ -70,7 +70,8 @@ export interface AffordanceHit {
   cursor?: CursorSpec;
   /**
    * Free-form payload from whatever produced the hit, carried through to the
-   * matching action untouched. Kit affordances leave it unset; it exists for
+   * matching action untouched. Kit affordances set it to the region's `initialScratch` when
+   * one exists; it also exists for
    * a registered layer's own chrome, where the hit-test already resolved
    * *which* of its pieces was hit.
    */

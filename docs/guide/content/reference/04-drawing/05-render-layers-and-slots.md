@@ -20,7 +20,7 @@ What a layer's `draw` returns, including a group's `effects` and `retain` as com
 paints, and `RenderLayer.subscribe`, are [§4.4](04-the-paint-loop.md). What the scene slot draws for each node
 is [§4.6](06-painters.md); the view a layer draws through is [§4.7](07-the-view.md); tiled layers
 and caching beyond `deps` are [§4.12](12-large-scenes.md); the debug overlay layer is
-[§4.13](13-the-debug-overlay.md). Affordance hits are [§5.15](../../ontology.md#515-affordances-and-chrome), and
+[§4.13](13-the-debug-overlay.md). Affordance hits are [§5.15](../05-input/15-affordances-and-chrome.md), and
 the previews ongoing actions publish are [§5.7](../05-input/07-ongoing-actions.md).
 
 ## `RenderLayer`

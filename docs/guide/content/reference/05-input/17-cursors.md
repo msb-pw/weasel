@@ -15,7 +15,7 @@ dispatcher. `@weasel-js/core` re-exports the common names from its root (`cursor
 `resolveCursor`, `bakeCursor`, `createCursorSink`, `createPaintedCursorState`, and their types) and adds the
 painted-cursor layer; `<Canvas>` wires the sink and the layer itself, through React.
 
-Affordances, whose hits carry a cursor, are [§5.15](../../ontology.md#515-affordances-and-chrome); what is
+Affordances, whose hits carry a cursor, are [§5.15](15-affordances-and-chrome.md); what is
 under the pointer is [§5.16](../../ontology.md#516-picking); actions and tools are
 [§5.3](03-actions.md) and [§5.12](12-tools.md). The guide teaches cursors in
 [Chapter 18](../../18-picking-affordances-and-cursors.md) and authoring glyphs in
