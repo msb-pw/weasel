@@ -71,7 +71,8 @@ Where things are, all on `main`:
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
   **Now: the chapters (kouhai t-1190).** Chapters 3 to 38 are drafted and their steps verified (2026-12-13).
   **Next is Chapter 39** (the renderer; a side example: a shadow effect under the page and a shader-drawn
-  background). Build its prompt as `mk38.py` built 38's from 37's (`/private/tmp/claude-501/s/643414317343/scratchpad/`,
+  background). Its prompt (`agent-prompt-39.txt`, built by `mk39.py`) was sent to an agent; if it has not
+  reported, check `git status` for `39-renderer`. Later side examples' prompts are built the same way from 38's (`/private/tmp/claude-501/s/643414317343/scratchpad/`,
   with `mkch.py`, `ranges.py`, and `commit.sh`). Chapters 41 to 44 are side examples too; Chapter 40 (export) is
   the next Boxes step, from step 36.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
