@@ -156,21 +156,30 @@ The packages under core. Each is usable alone.
 
 ### 2.2 Paint and stroke (`paint`, `stroke`, `paint-kinds`)
 
+Written up: [Paint and stroke](reference/02-foundations/02-paint-and-stroke.md).
+
 - **Paint as data.** `Paint`, `Fill`, `Stroke`; nothing in `paint` draws.
     - Solid colors, linear, radial, and conic gradients, a gradient's blend space, tile patterns, image,
-      texture, and mesh gradient.
+      and texture.
     - The `none` and `inherit` states; a child's `'inherit'` reads its parent's paint.
     - Lengths in world units or `{ px }` screen pixels (`resolveScreenLength`).
-- **Stroke style.** Width, cap, join, miter limit, dash, alignment (center, inner, outer), per-vertex widths,
-  trim.
+    - Paint a draw command takes (`CommandPaint`): no `bounds` units, and no pattern but a texture.
+    - Keys and blends: `paintKey`, `strokeKey`, `lerpPaint`, `paintPreviewCss`.
+- **Stroke style.** Width, cap, join, miter limit, dash, alignment (center, inner, outer), per-vertex widths
+  and colors, a nib, trim.
 - **Markers.** Arrowheads and other terminators as stroke style (`markerStart`, `markerMid`, `markerEnd`).
     - Marker units, `size`, and `inset`: the line stops short of the head.
     - The marker registry (`registerMarker`, `BUILTIN_MARKERS`).
+- **Color.** The color math in `paint`: `parseColor`, hex, OKLab and OKLCh, mixing, ramps, palettes, and
+  contrast.
 - **A stroke as geometry** (`stroke`). `tessellateStroke` (the ribbon), stroke metrics for non-uniform zoom,
   marker sites and heads, `strokeToPath` (the ink as a fillable path).
+    - Trim as geometry: `trimmedPath`, and `clipRibbon` with `clipWindow` for a trim a shader clips.
+    - `offsetPath` and `nearestStrokeEdge`.
 - **Paint kinds** (`paint-kinds`). The registry that makes `Paint` open.
     - An entry: label, glyph, seed color, editor, stops, SVG output, and the renderer's draw slots.
     - `registerPaintKind`, lazily loaded kinds (`registerPaintKindLoader`), `asPaint`, `withPaintKind`.
+    - The mesh gradient is a registered kind, loaded on first use, and not a member of `Paint`.
     - Why `Paint` stays a closed union.
 
 ### 2.3 Registries (`registry`)
