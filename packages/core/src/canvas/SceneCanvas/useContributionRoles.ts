@@ -1,9 +1,10 @@
 /**
  * `useContributionRoles` — installs the roles of every entry in the tools
  * registry that a surface owns rather than the dispatcher: its actions into the
- * `<ActionsProvider>`, its deps into the dep registry, its `layers` and its
- * `attach` against the mounted canvas. Views are the fourth such role; `<SceneCanvas>` renders
- * those itself, because a view is a component.
+ * `<ActionsProvider>`, its deps and `watch` into the dep registry, its menus into
+ * the menu host, its `layers`, `attach`, and frame hooks against the mounted
+ * canvas. Views are a role too, but `<SceneCanvas>` renders those itself,
+ * because a view is a component.
  *
  * Tool hooks run wherever the consumer calls them, which may be outside any
  * registry. Declaring roles on the entry and installing them from in here keeps

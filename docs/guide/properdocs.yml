@@ -296,3 +296,4 @@ nav:
           - "14.4 Testing": reference/14-tooling/04-testing.md
       - "15. Extending":
           - "15.1 Extension units": reference/15-extending/01-extension-units.md
+          - "15.2 Shipping a feature": reference/15-extending/02-shipping-a-feature.md

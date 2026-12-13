@@ -32,7 +32,7 @@ Neighbors: the keyed store the registry is built on is [§2.3](../02-foundations
 `<Icon>`, which draws a glyph from the registry in scope, is part of the UI kit,
 [§11.1](01-the-ui-kit.md); the tokens a glyph's color comes from are [§11.3](03-themes.md); every
 kit table at once, `kitIcons`, is [§11.7](07-components-bound-to-a-scene.md);
-shipping a feature with its icons is [§15.2](../../ontology.md#152-shipping-a-feature).
+shipping a feature with its icons is [§15.2](../15-extending/02-shipping-a-feature.md).
 
 ## Namespaced names
 

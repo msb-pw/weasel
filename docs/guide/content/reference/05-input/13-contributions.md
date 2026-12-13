@@ -32,7 +32,7 @@ Bindings and their tiers are [§5.5](05-bindings.md); actions, [§5.3](03-action
 [§5.19](19-modes-and-capabilities.md); render layers, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 views and view markers, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md); frame hooks in the paint
 loop, [§4.4](../04-drawing/04-the-paint-loop.md#on-a-contribution); shipping a feature,
-[§15.2](../../ontology.md#152-shipping-a-feature). The guide teaches contributions in
+[§15.2](../15-extending/02-shipping-a-feature.md). The guide teaches contributions in
 [Chapter 17](../../17-presets-and-contributions.md).
 
 ## `Contribution`

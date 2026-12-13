@@ -2555,9 +2555,15 @@ Written up: [Extension units](reference/15-extending/01-extension-units.md).
 
 ### 15.2 Shipping a feature
 
-- **A preset** for behavior a canvas turns on; **a contribution** for what must attach to a surface.
-- **Frame hooks and version requirements.**
-- **Runtime and authoring halves in separate entries.**
+Written up: [Shipping a feature](reference/15-extending/02-shipping-a-feature.md).
+
+- **A preset** (`FeaturePreset`, through `<SceneCanvas features>`) for behavior a canvas turns on; **a
+  contribution** (`SurfaceContribution`, through `ambient`, an `AmbientContributionsProvider`, or a preset's own
+  `contributions`) for what must attach to a surface. A preset carries contributions too.
+- **Frame hooks and version requirements.** A requirement sits on a contribution only (`FeaturePreset` has no
+  `requires`): `KitRequirements`, `checkRequirements`, `RequirementMismatch`, `VersionCheck`, `KIT_VERSIONS`.
+- **Runtime and authoring halves in separate packages or subpaths**, never one barrel; `weasel.tier` and
+  `check:tiers`.
 - **Kit settings and a prefs schema for its tunables.**
 - **Public surface only.** Nothing `@internal` reaches consumer code.
 

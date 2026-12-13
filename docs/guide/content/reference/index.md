@@ -144,6 +144,7 @@ defines the words.
 | §14.3 | [Debugging aids](14-tooling/03-debugging-aids.md) |
 | §14.4 | [Testing](14-tooling/04-testing.md) |
 | §15.1 | [Extension units](15-extending/01-extension-units.md) |
+| §15.2 | [Shipping a feature](15-extending/02-shipping-a-feature.md) |
 
 ## How a section is written
 

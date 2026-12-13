@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 132 | 137 | 96% |
+| Reference pages written | 133 | 137 | 97% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 43,190 lines; 104 of them still list names under
+The written pages run to 43,468 lines; 105 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -33,7 +33,7 @@ The written pages run to 43,190 lines; 104 of them still list names under
 | [12. Settings](#12-settings) | 5 | 5 | 0 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
-| [15. Extending](#15-extending) | 3 | 1 | 0 |
+| [15. Extending](#15-extending) | 3 | 2 | 0 |
 | [16. Apps](#16-apps) | 3 | 0 | 0 |
 
 In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the
@@ -246,7 +246,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§15.1 Extension units](ontology.md#151-extension-units) | 25 | [written](reference/15-extending/01-extension-units.md) | 284 | 5 | core | [48](48-extension-units.md) ○ |
-| [§15.2 Shipping a feature](ontology.md#152-shipping-a-feature) | 5 | — |  |  | — | [48](48-extension-units.md) ○ |
+| [§15.2 Shipping a feature](ontology.md#152-shipping-a-feature) | 5 | [written](reference/15-extending/02-shipping-a-feature.md) | 278 | 3 | core | [48](48-extension-units.md) ○ |
 | [§15.3 The registry catalog](ontology.md#153-the-registry-catalog) | 3 | — |  |  | — | [49](49-registries.md) ○ |
 
 ## 16. Apps
