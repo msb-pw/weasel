@@ -83,11 +83,11 @@ Where things are, all on `main`:
   **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
   successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
   kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
-  committed: steps 03 to 18** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
+  committed: steps 03 to 20** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
   44d1b52eee, cd164b6131, then 12 to 15 on 2026-12-13: 19c0f24de4, 52d0187f0e, bed456403b, 55f09387c7, then 16
-  to 18 the same day: 67ba9938fb, 69f5041409, 73c501059d) and the
+  to 18 the same day: 67ba9938fb, 69f5041409, 73c501059d, then 19 and 20: 1c63f7c442, 872a43903a) and the
   page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
-  tokens). **Next: step 19** (`19-snapping`), then upward through the newest committed step (28-menus when this was
+  tokens). **Next: step 21** (`21-surfaces`), then upward through the newest committed step (28-menus when this was
   written; 29-modes is a side example like 24-paths). **Step 30 (`30-kit`) is the chapter session's, agreed
   2026-12-13:** its agent copies 28-menus, converts the copy by this paragraph's mapping, then makes Chapter 30's
   changes, and that session writes here what it chose for the grid field, `PrefsButton`, the style panel, the
@@ -164,6 +164,26 @@ Where things are, all on `main`:
     test fails on both. Chapter 16 says what an `IconRef` is. In a test the active tool is
     `button(name).getAttribute('aria-current') === 'true'` (a `current(name)` helper), and a tool's button is named
     by its label alone. Steps 17 and 18 needed nothing else: 18's `Boxes.tsx` merged clean.
+  - Built in steps 19 and 20 (the retrofit's sixth session). Step 19's Snap toggle is the kit's `Checkbox`
+    (`isSelected`, `onChange`) on the File bar, and the overview's page layer is `before: 'grid'`, as the main
+    canvas's is, since both canvases take the grid preset from this step (with `before: 'scene'` the page covered
+    the overview's grid). Step 20: `GridField.tsx` is the kit's `UnitField` (import it from
+    `@weasel-js/ui/components/NumberField`; `label`, `orientation="row"`, `width="fit"`, `display` the step's
+    `unit('px', …)`, `minValue={1}`, `settleWhenIdle={false}` so one edit is one history entry; in a test it is the
+    `spinbutton` named Grid, driven with `fireEvent.change` then `fireEvent.blur`). `PrefsBar.tsx` is a `Bar
+    label="Preferences"` (a `toolbar` in a test) of the kit's `NumberField` (label, range, and step read off the
+    leaf), `Checkbox` spread with `usePrefToggle`, `ColorField` inside a `Field group` that shows its label, and a
+    `Button`; a label there names both a group and its input, so a test passes `{ selector: 'input' }` to
+    `getByLabelText`. The sidebar's width is the leaf `panels.width` (`prefs.ts`, range `SIDE`), driven through
+    `useSideWidth(prefs)` in the same file, whose result is spread onto `ResizeHandle`: a drag is held in state and
+    written once at its end, as apps/draw's `useRightSidebarWidth` does. **So the schema has one more group,
+    "Panels", than the unconverted steps 21 to 28 expect:** the preferences dialog from step 21 will list it, and a
+    test there that counts fields or tabs needs the new one. **Chapter 20's "reads repair" example changed
+    (decided 2026-12-13 by the retrofit's sixth session, not by Mike):** the kit's `NumberField` holds what is typed
+    to the leaf's range before writing, so typing 50 no longer stores 50. The chapter now says a record past the
+    range comes from an earlier build or another tab, and the test writes one to `localStorage` and dispatches the
+    `storage` event (`{ $at: 0, value: 50 }` is a record's shape). To get the typed example back, the field would
+    have to drop its `minValue` and `maxValue`. Embeds: Chapter 19 is 640, Chapter 20 is 672 (one more toolbar row).
   - **The overview drew a blank page in every step from 15 up, fixed from step 15 as the retrofit passes each
     one:** its `layers={{ page: { layer: pageLayer } }}` had no `before`, and a custom layer with neither `before`
     nor `after` is drawn over the scene. It is now `before: 'scene'`, as step 03's main canvas has had, and step
@@ -188,8 +208,8 @@ Where things are, all on `main`:
     what the step changed (`diff old/<prev>/Boxes.tsx old/<step>/Boxes.tsx` shows it; `kr.resolve` and `kr.edit`
     do the edits); write `Boxes.css` as the previous converted sheet plus the step's new rules on tokens, never
     from the merge.
-  - Planned, not yet built (read each component's doc comment first): Chapter 20's grid field is
-    `UnitField`; `PrefsButton`'s buttons are `Button`s; step 24's side example gets the same treatment.
+  - Planned, not yet built (read each component's doc comment first): `PrefsButton`'s buttons are `Button`s
+    (step 21); step 24's side example gets the same treatment.
   - **Every step's stylesheet loads at once**, because `steps/index.ts` imports every step statically, and a
     later step's rules win for a shared class name: an unconverted step 26 repaints step 3's workspace gray in
     the dev app (tests import one step, so they are unaffected). Fix it once the chapter session is not editing
@@ -203,8 +223,8 @@ Where things are, all on `main`:
     for its `job <id> on <node>` line, then merge the next step. `merge.py` now writes a file with conflicts to
     `stage/<step>/` beside itself, never into the tree, since the chapter session's runs ship the tree too: resolve
     it there with `kr.resolve`, then copy it over the step's file.
-  - Tools, in `/private/tmp/claude-501/s/171353116502/scratchpad/` (its `old/` holds steps through 28; the
-    scripts `s16.py`, `t16.py`, `c16.py` and their 17 and 18 siblings there are the edits those steps took, as
+  - Tools, in `/private/tmp/claude-501/s/352428183936/scratchpad/` (its `old/` holds steps through 28; the
+    scripts `s19.py`, `t19.py`, `s20.py`, `s20b.py`, and `t20.py` there are the edits those steps took, as
     patterns):
     `tests.py` (`tests.common(path, extra_pairs, rows=False)` applies the edits every step's test from 09 needs:
     the tokens import, the `button` and `reason` helpers, the list as a `listbox` of `option`s); `remap.py [--write] <chapter.md>` moves each
@@ -229,7 +249,8 @@ Where things are, all on `main`:
     `…/6A28F156-19D5-4D10-B7C1-E36650972D9F.png`, step 14 after `…/F2CE3599-AEE1-4C37-BAEB-D32AF6C22301.png`,
     step 15 after `…/FF005F0C-320A-4C9A-8A55-11F4167ABD16.png`, step 16 after
     `…/A1369D33-A816-4D71-B8B7-6CE8E97BCBD1.png`, step 17 after `…/27FDFF78-A852-4830-B16C-705562F27700.png`,
-    step 18 after `…/1F49E6C1-2B88-46CE-8357-C8B797B8D76E.png`.
+    step 18 after `…/1F49E6C1-2B88-46CE-8357-C8B797B8D76E.png`, step 19 after
+    `…/388DD071-D042-4F06-9172-0D6E46FB0EA5.png`, step 20 after `…/6A827756-A81C-420B-9AFE-5FF925185C2D.png`.
     The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
