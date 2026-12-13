@@ -9,7 +9,7 @@ holding Space picks it up for as long as the key is down. The overview shares th
 ```weasel-embed
 chapter: 16
 width: 832
-height: 640
+height: 600
 ```
 
 The tools are `tools.ts`, new in this step:
@@ -130,7 +130,7 @@ Each canvas keeps its tools with `useTools`, which `<SceneCanvas>` calls itself.
 tools, a default, and a child that sources the dep:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:273:282"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:267:276"
 ```
 
 `tools` is a patch over the tools the canvas mounts by itself: a `Tool` adds or replaces one, `true` mounts one the
@@ -156,7 +156,7 @@ Each canvas has an active tool of its own, so the palette would switch only one 
 a yoke. Both canvases join one, and the active tool is the yoke's, shared by both:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:172:173"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:168:169"
 ```
 
 So R pressed in the main canvas puts the overview on the box tool too, and a box can be drawn in either.
@@ -194,7 +194,7 @@ anywhere under the same `<WeaselProvider>`. The UI kit's `<ToolPalette>` reads i
 it only the set to show:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:252:253"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:246:247"
 ```
 
 `include` picks the tools and their order: one group of buttons for each set inside the set, with a rule between
@@ -214,7 +214,7 @@ so a selected box drags under Select and the box tool's drag outranks them under
 with the same tools:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:293:308"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:287:302"
 ```
 
 ## Testing the step
