@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -58,12 +59,7 @@ function inSlot(index: number, count: number): At {
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   const color = (at: At) => colorAt(canvas, at.x, at.y);
   fireEvent.click(button('100%'));
   await expect.poll(() => color(IN_START)).toBe(START);
@@ -89,16 +85,17 @@ async function atHome() {
       window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
     }
   };
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
-  const list = within(view.getByRole('list', { name: 'Boxes' }));
-  /** The row of the "Boxes" list with this name. */
-  const row = (name: string) => list.getByRole('button', { name });
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
+  const list = within(view.getByRole('listbox', { name: 'Boxes' }));
+  /** The row of the "Boxes" list for the node with this name: a row reads its node's name, then its page's. */
+  const named = (name: string) => new RegExp(`^${name}`);
+  const row = (name: string) => list.getByRole('option', { name: named(name) });
   /** The page the row with this name says its node is on. */
-  const pageOf = (name: string) => row(name).closest('li')!.querySelector('.boxes-list-page')!.textContent;
+  const pageOf = (name: string) => row(name).querySelector('.boxes-list-page')!.textContent;
   const captions = () => Array.from(view.container.querySelectorAll('.boxes-page-caption'), (el) => el.textContent);
   const status = view.getByRole('status', { name: 'File status' });
-  return { view, button, color, drag, tap, entries, list, row, pageOf, captions, status };
+  return { view, button, color, drag, tap, entries, list, named, row, pageOf, captions, status };
 }
 
 it('lays out the boxes added to the lane, each with the room made for it in its own entry', async () => {
@@ -140,13 +137,13 @@ it('drops a dragged box into the lane, which places it and moves the box already
 });
 
 it("shows a box's place in its own container's frame and units", async () => {
-  const { view, color, tap, list, row, pageOf } = await atHome();
+  const { view, color, tap, list, named, row, pageOf } = await atHome();
   const inspector = within(view.getByRole('group', { name: 'Inspector' }));
   const x = async () => (await inspector.findByLabelText('X') as HTMLInputElement).value;
   const shownIn = (unit: string) => inspector.queryAllByText(unit).length > 0;
   tap('b');
   await expect.poll(() => color(inSlot(0, 1))).toBe(BOX_1);
-  await list.findByRole('button', { name: 'Box 1' });
+  await list.findByRole('option', { name: named('Box 1') });
   expect(pageOf('Start')).toBe('Page 1');
   expect(pageOf('Box 1')).toBe('Page 1');
   expect(pageOf('Later')).toBe('Page 2');

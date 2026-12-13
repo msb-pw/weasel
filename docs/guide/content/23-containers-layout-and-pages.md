@@ -7,7 +7,7 @@ millimeters.
 
 ```weasel-embed
 chapter: 23
-height: 1200
+height: 672
 ```
 
 Press B twice and the lane spaces two boxes. Drag Start into the lane and the others make room while it is still
@@ -186,13 +186,14 @@ order, `placedPagesOf(scene)`, each page with its world position and `index`, an
 page a node is on or `null`:
 
 ```ts
---8<-- "boxes/src/steps/23-containers/SelectionList.tsx:32:36"
+--8<-- "boxes/src/steps/23-containers/SelectionList.tsx:34:38"
 ```
 
 The run and its pages are **page structure** (`isPageStructure(node)`): drawn, and holding content, but never
 picked, selected, or dragged, so a press on Start still presses Start. They are groups with no `data`, which is
-why Boxes' painters now read `node.data?.role`, the list gives them no row, and the tree panel marks them. Both
-save as plain fields, with the run's layout and the page's clip under keys every scene's registry carries.
+why Boxes' painters now read `node.data?.role`, the list gives them no row, and the "Paint order" panel says
+"(page run)" and "(page)" after their names. Both save as plain fields, with the run's layout and the page's clip
+under keys every scene's registry carries.
 
 A new node needs a page too. `insertSite(scene, { at })` answers where an insert at a world point lands:
 `parent`, the page under the point, and `local(pose)`, that pose in the page's frame. The box tool's commit in
@@ -210,7 +211,7 @@ A page node paints nothing. The white sheet is a render layer under the scene, a
 now built from the scene's own pages:
 
 ```tsx
---8<-- "boxes/src/steps/23-containers/Boxes.tsx:103:109"
+--8<-- "boxes/src/steps/23-containers/Boxes.tsx:113:119"
 ```
 
 `createPagesLayer(pages, { fill })` caches what it draws on the identity of `pages`, and `placedPagesOf` answers
@@ -230,8 +231,8 @@ editor frame ships this bookkeeping as hooks, with a page strip.
 `document.ts` is new: it builds the scene with `createScene`, since pages are added by a function, then adds the
 pages and their content in one untracked batch. `lane.ts` holds the lane's layout and its drop rule, and
 `pages.ts` the page reads. "Add box" now adds to the lane instead of counting out a row of its own, and is
-disabled, with the reason, once the lane is full. The toolbar gains "Next page" and "Add page", each page has its
-caption, and the "Boxes" list names the page of every row. The grid covers the box around all the pages.
+disabled, with the reason, once the lane is full. The "View" bar gains "Next page" and "Add page", each page has
+its caption, and each row of the "Boxes" list ends with the name of its page. The grid covers the box around all the pages.
 
 ## Testing the step
 
