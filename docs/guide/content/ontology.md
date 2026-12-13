@@ -465,13 +465,18 @@ Written up: [The change feed](reference/03-the-scene/14-the-change-feed.md).
 
 ### 3.17 Editing sessions
 
+Written up: [Editing sessions](reference/03-the-scene/17-editing-sessions.md).
+
 - **Document and session.** The document holds nodes, layers, values, and the one history; a session holds a
   selection, previews (`overrides`), and scroll.
 - **The default session.** A scene is its document and its default session.
-- **Opening another.** `createEditingSession`, `useEditingSession`; a session is a scene wherever one is taken.
+- **Opening another.** `createEditingSession`, `useEditingSession`, `isEditingSession`; an `EditingSession` is
+  a scene wherever one is taken, and its `document` is the scene it edits.
 - **Canvases hold sessions.** Two canvases on one session share selection and previews; on two, they do not.
 - **History across sessions.** An edit records its session's selection; an undo restores into the session that
   stepped.
+- **What every session hears.** Removed, hidden, and locked nodes leave every selection; `loadState` clears
+  every session's previews and scroll.
 - **Subscriptions.** What a session's subscribers hear.
 
 ### 3.18 The adapter
