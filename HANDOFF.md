@@ -36,11 +36,22 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 5, and §6.1 to §6.5 (`grep -c '^Written up' docs/guide/content/ontology.md`
-  over `grep -c '^### '`). Next, in order, no agent running: §6.6 Making shapes (its brief is written:
-  /private/tmp/claude-501/s/389545037758/scratchpad/brief-6.6.md; check it still exists, else rebuild it from
-  brief-6.5.md beside it or AGENT-BRIEF.md), then §6.7 onward. The session of 2026-12-13 morning wrote §5.16,
-  §5.18 to §5.21, and §6.1 to §6.5, from 62 to 72, one agent at a time, pipelined.
+  Done: Parts 1 to 5, and §6.1 to §6.15 (`grep -c '^Written up' docs/guide/content/ontology.md`
+  over `grep -c '^### '`). Next, in order, no agent running: §6.16 The last operation, then §7.1 Runs and
+  styles and §7.2 Layout and paint (Part 7 starts a new folder, `reference/07-text/`). Their briefs are written:
+  /private/tmp/claude-501/s/311976538467/scratchpad/brief-6.16.md, brief-7.1.md, brief-7.2.md (check they still
+  exist, else rebuild from brief-6.12.md beside them, or AGENT-BRIEF.md). Later briefs: copy one and replace the
+  parts; `mk615.py` there has a `make(...)` helper that does it. The session of 2026-12-13 (02:00) wrote §6.6 to
+  §6.15, from 72 to 82; before it, §5.16, §5.18 to §5.21, and §6.1 to §6.5, from 62 to 72.
+  Findings of the 72-to-82 session, all fixed in each page's commit unless named here: two changesets
+  (`path-tools-repeat-along-spacing.md`, a Spacing field in Repeat Along's form; `path-tools-sand-crosshair.md`),
+  neither typechecked nor tested here. Guides are not document values (a `GuideStore` outside the scene), now so in
+  the ontology and Chapter 19's outline. Not yet covered on those pages: §6.6 insertPreviewCommands, createSpanSnap,
+  insertLanding; §6.7 groupingSite, strokeRegion, sceneNodeOutline, previewPaths, boolean groups in SVG; §6.8 pen
+  internals (penTrail, penCommit, penTargets), spiro form, anchor hit-testing (usePathEdit, affordanceAt), the
+  constraint solver, fillet control encoding, girth overlay; §6.9 warp handle drawing, readShape, the pin-warp solver;
+  §6.10 text-dom's overlay internals (for §7.5), overlayCarry, registerPaintStandIn; §6.11 `<Rulers>` drawing in
+  ui-canvas, how alignment and spacing sources pick probes.
   Left from that session, each page's "Not yet covered" and findings, for later pages:
   - §5.16 not yet covered: `reaches` (pickReach.ts), `ownClipOf` for picks, `selectRange` dep and `centersBetween`, select tool press classification (§6.1's), `classifyTarget`.
   - §5.18 not yet covered: path-snap index internals (createPathSnapIndex, segmentFeatures.ts, quadrants.ts, sceneIndex.ts), kernel3d boxIndex.ts, grid unit scopes and container grids, each snapping action's press request beyond move.
