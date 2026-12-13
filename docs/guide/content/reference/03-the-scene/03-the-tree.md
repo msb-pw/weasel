@@ -91,7 +91,7 @@ What each edit refuses, by throwing before it changes anything:
   unlink several separate subtrees at once.
 - **`dependsOn: 'children'` does not cascade.** A parent that derives from its children outlives them: removing
   a child leaves the parent, and an emptied group is still a group
-  ([§3.7](../../ontology.md#37-derived-nodes)).
+  ([§3.7](07-derived-nodes.md)).
 - **`removeMany` reads the tree once, before anything goes.** An id that another id's removal would take is
   absorbed and not removed twice, so a whole selection can be passed as it is.
 - **One locked node refuses the whole removal.** Nothing is removed.
@@ -265,7 +265,7 @@ these ways:
   its children in `childrenOf` and in render order.
 - **The boolean group is the kit's one.** `booleanGroupFields()` answers the fields that make it:
   `kind: 'mark'`, `consumesChildren: true`, `dependsOn: 'children'`, a `derivePath` of `booleanOfChildren`,
-  and a `derivePose` of `unionOfChildren` ([§3.7](../../ontology.md#37-derived-nodes)).
+  and a `derivePose` of `unionOfChildren` ([§3.7](07-derived-nodes.md)).
 
 ## Drop rules
 

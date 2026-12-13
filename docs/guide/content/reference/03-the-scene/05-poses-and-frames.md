@@ -25,7 +25,7 @@ None of the types and functions here needs React. The one React piece is the `co
 
 Reading a pose's box and rewriting it under a move or a resize is the pose descriptor's job
 ([§3.6](06-pose-descriptors.md)). Parents, children, and reparenting are [§3.3](03-the-tree.md). How an
-envelope's pose is derived is [§3.7](../../ontology.md#37-derived-nodes); clipping, copies, units, and scroll
+envelope's pose is derived is [§3.7](07-derived-nodes.md); clipping, copies, units, and scroll
 are [§3.8](../../ontology.md#38-what-a-container-does-for-its-children); layout is
 [§3.9](../../ontology.md#39-layout). Ops are [§3.12](../../ontology.md#312-changing-a-scene), overrides are
 [§3.15](15-overrides.md), and the adapter is [§3.18](18-the-adapter.md). Matrices, `Bounds`, and `Path` as
@@ -47,7 +47,7 @@ the kit's behalf: the scene's composition, which folds it through the frames abo
 - **`scene.setPose(id, pose)` is one undo step.** It throws `SceneMembershipError` for an id the scene does
   not hold, and throws on a locked node. A pose equal by value to the one the node holds records nothing.
 - **`setPose` on a node with a `derivePose` still writes the stored pose.** Nothing reads it while the
-  derivation answers ([§3.7](../../ontology.md#37-derived-nodes)).
+  derivation answers ([§3.7](07-derived-nodes.md)).
 
 ### Shipped shapes
 
@@ -268,7 +268,7 @@ root, and every fold passes over it.
   frame above, so a move writes each of them, and the envelope's pose follows from theirs.
 - **The shipped envelopes** are a container given `dependsOn: 'children'` and `derivePose: unionOfChildren`,
   and the boolean group, whose fields `booleanGroupFields()` answers
-  ([§3.7](../../ontology.md#37-derived-nodes)).
+  ([§3.7](07-derived-nodes.md)).
 - **`carriedDescendants` leaves out what a frame already carries.** A descendant stored in the frame of
   `root`, or of a node under `root`, rides that frame. It writes the rest: those stored above `root` through
   an envelope, and every descendant when the composition composes nothing. `translate(world, id)` answers
@@ -276,7 +276,7 @@ root, and every fold passes over it.
   everything under it. One stored in a singular frame is left out.
 - **A derivation reads each dependency in the deriving node's frame.** Where the scene composes, a
   dependency stored in another container is handed to `derivePose` rebased into the frame the deriving node
-  is stored in ([§3.7](../../ontology.md#37-derived-nodes)).
+  is stored in ([§3.7](07-derived-nodes.md)).
 
 ## Transforms on a pose
 

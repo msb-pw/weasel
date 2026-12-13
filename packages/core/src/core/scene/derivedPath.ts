@@ -1,8 +1,8 @@
 /**
  * `resolveDerivedPath` — the path a node computes from its dependencies.
  *
- * It sits beside `derivedPose` rather than in `canvas/` because a *pose* can
- * derive from a dependency's path.
+ * It sits beside `effectivePose.ts` (which holds `derivedPose`) rather than in
+ * `canvas/` because a *pose* can derive from a dependency's path.
  *
  * Invalidation is both pushed and pulled. The scene pushes — dropping the
  * dependent's memo slot on the edits it performs — and on a memo hit this

@@ -168,7 +168,7 @@ after `kit:image` and before the two fallbacks.
 
 | Painter | Claims a mark when | Reads from `data` | Draws |
 |---|---|---|---|
-| `kit:derived` | It has a non-empty `dependsOn` and a `derivePath`. | `fill`, `stroke`, `vertexColors` | The derived path ([§3.7](../../ontology.md#37-derived-nodes)). |
+| `kit:derived` | It has a non-empty `dependsOn` and a `derivePath`. | `fill`, `stroke`, `vertexColors` | The derived path ([§3.7](07-derived-nodes.md)). |
 | `kit:path` | Its pose is a rect pose and `data.path` is set. | `path`, `fill`, `stroke`, `vertexColors` | The path, its bounds fitted to the pose box. |
 | `kit:shape` | Its pose is a rect pose and `data.shape` is `'rect'`, `'ellipse'`, `'polygon'`, or `'star'`. | `shape`, `sides`, `points`, `fill`, `stroke` | The shape in the pose box. A polygon or a star is built on the largest circle inside the box. |
 | `kit:image` | Its pose is a rect pose and `data.image.src` is a non-empty string. | `image` | The bitmap in the pose box, or an outline until it has decoded. |
@@ -280,10 +280,10 @@ Each is optional, and each belongs to a later section.
 
 | Field | Type | What it does | Setter | Section |
 |---|---|---|---|---|
-| `dependsOn` | `readonly NodeId[] \| 'children'` | The nodes this node's geometry is computed from, in order. `'children'` means its own children, in child order. Removing a node removes every node that names it here. | `setDependsOn` | [§3.7](../../ontology.md#37-derived-nodes) |
-| `derivePose` | `DerivePoseFn<TPose, TData, TLayer>` | Computes the node's pose from its dependencies. Bounds, hit-testing, snapping, and layout read the result. `null` falls back to the authored `pose`. | None | [§3.7](../../ontology.md#37-derived-nodes) |
-| `derivePath` | `DerivePathFn<TPose, TData, TLayer>` | Computes the node's path from its dependencies. It is resolved at paint time and reaches only the painter. `null` draws nothing. | None | [§3.7](../../ontology.md#37-derived-nodes) |
-| `consumesChildren` | `boolean` | Its children are the operands of its own geometry and are drawn only through it. | None | [§3.7](../../ontology.md#37-derived-nodes) |
+| `dependsOn` | `readonly NodeId[] \| 'children'` | The nodes this node's geometry is computed from, in order. `'children'` means its own children, in child order. Removing a node removes every node that names it here. | `setDependsOn` | [§3.7](07-derived-nodes.md) |
+| `derivePose` | `DerivePoseFn<TPose, TData, TLayer>` | Computes the node's pose from its dependencies. Bounds, hit-testing, snapping, and layout read the result. `null` falls back to the authored `pose`. | None | [§3.7](07-derived-nodes.md) |
+| `derivePath` | `DerivePathFn<TPose, TData, TLayer>` | Computes the node's path from its dependencies. It is resolved at paint time and reaches only the painter. `null` draws nothing. | None | [§3.7](07-derived-nodes.md) |
+| `consumesChildren` | `boolean` | Its children are the operands of its own geometry and are drawn only through it. | None | [§3.7](07-derived-nodes.md) |
 | `clip` | `NodeClip`, which is `'outline'` | Clips the children to the node's own outline. | `setClip` | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
 | `clipFromPose` | `ClipFromPoseFn<TPose>` | A clip path computed from the pose on each render. `null` is no clip, an empty path clips everything out, and it wins over `clip`. | None | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
 | `copiesFromPose` | `CopiesFromPoseFn<TPose, TData, TLayer>` | Draws the subtree again under each affine it returns, on top of the original. | None | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |

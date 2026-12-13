@@ -51,8 +51,9 @@ export interface NodeBase<TData, TLayer extends string, TPose> {
   /** Computes this node's path from its dependencies, in `dependsOn` order —
    *  each one the node and the pose it is painted at.
    *  A dependency that has been removed arrives as `undefined`.
-   *  Returning `null` means "nothing to draw right now". Re-evaluated when a
-   *  dependency's world pose changes, never authored. */
+   *  Returning `null` means "nothing to draw right now". Re-evaluated when
+   *  anything it read of a dependency changes (its pose, data, layer, path, or
+   *  inherited paint), never authored. */
   readonly derivePath?: DerivePathFn<TPose, TData, TLayer>;
   /** Computes this node's pose from its dependencies' poses, the same way
    *  `derivePath` computes its path — same `dependsOn` list, same

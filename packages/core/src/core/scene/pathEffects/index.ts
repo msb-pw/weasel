@@ -1,6 +1,6 @@
 /**
  * Path effects: live geometry a node derives from other nodes' shapes — a
- * tween between two, one bent along another, copies along a path, one
+ * tween between two, one bent along another, copies or text along a path, one
  * roughened, zigzagged, or puckered and bloated. The math
  * is `@weasel-js/geom`'s; this is the scene node that keeps it current.
  *

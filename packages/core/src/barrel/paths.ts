@@ -242,7 +242,7 @@ export {
 export { nodeOutline } from '../domains/paths/strokeOutline';
 export { DEFAULT_OVERLAY_STYLE } from '../domains/paths/anchorMarkers';
 
-// ─── Path effects: live tween, bend along, repeat along, and text along ────
+// ─── Path effects: live tween, bend, repeat, text along, roughen, zigzag, pucker ────
 export {
   createPathEffectDerivations,
   PATH_EFFECT,

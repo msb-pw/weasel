@@ -3,7 +3,7 @@
  * handing it to the painter.
  *
  * The resolver itself lives in `core/scene/derivedPath.ts`, beside
- * `derivedPose` — a *pose* can derive from a dependency's path, so
+ * `effectivePose.ts` — a *pose* can derive from a dependency's path, so
  * `effectivePose` has to be able to reach it.
  */
 import { createPart } from '@weasel-js/registry';

@@ -377,15 +377,26 @@ Written up: [Pose descriptors](reference/03-the-scene/06-pose-descriptors.md).
 
 ### 3.7 Derived nodes
 
-- **`dependsOn`.** A node that follows others by id, or its own `'children'`.
-- **`derivePose` and `derivePath`.** Functions that answer the node's geometry from what it depends on.
-- **Followers.** Connectors and labels that re-derive as their ends move; follower home on a paged scene.
-- **Envelopes.** A group hugging its children.
-- **Boolean groups.** A mark deriving its path from its children (`booleanOfChildren`, `consumesChildren`).
+Written up: [Derived nodes](reference/03-the-scene/07-derived-nodes.md).
+
+- **`dependsOn`.** A node that follows others by id, or its own `'children'`; `setDependsOn` (method and op)
+  and the removal cascade (`removalClosure`), which `'children'` does not trigger.
+- **`derivePose` and `derivePath`.** Functions that answer the node's geometry from what it depends on
+  (`DerivedDep`); reading it (`effectivePose`, `derivedPose`, `documentPose`, `resolveDerivedPath`); when it
+  reruns (the memo, pushed invalidation, outside reads such as `noteFontRead`, cycles).
+- **Followers.** Any node whose `dependsOn` names ids (`isFollower`); its home on a paged scene
+  (`followerHome`, `rehomedFollowers`, `followerMoves`). Diagram edges and labels are followers built in
+  `diagram` (§10.3).
+- **Envelopes.** A group hugging its children (`unionOfChildren`, `isEnvelope`, `definesFrame`).
+- **Boolean groups.** A mark deriving its path from its children (`booleanOfChildren`, `consumesChildren`,
+  `booleanGroupFields`).
+- **Paths in parts.** A derived path painted in parts (`DerivedPart`, `pathFromParts`).
 - **Path effects.** A node deriving a path from a source it hides: tween, bend along, repeat along, text
-  along, roughen, zigzag, pucker and bloat (§6.9).
+  along, roughen, zigzag, pucker and bloat (`PATH_EFFECT`, `createPathEffectDerivations`,
+  `withPathEffectsRegistry`, hidden sources). The node and its derivations are core's; the tools that make one
+  are `path-tools`' (§6.9).
 - **Function fields and saving.** Derivations are functions, so a saved scene names each by a registry key
-  (§3.19).
+  (`scene.registry`; §3.19).
 
 ### 3.8 What a container does for its children
 
