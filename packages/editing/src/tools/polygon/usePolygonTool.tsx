@@ -70,7 +70,7 @@ export function createPolygonTool(options: CreatePolygonToolOptions = {}): Tool 
     hookName: 'usePolygonTool',
     options: toolOptions,
     cursor: cursorFor('crosshair', { mark: 'polygon', fallback: 'crosshair' }),
-    // Registered by <ToolActionsMounter>, inside the ActionsProvider —
+    // Registered by core's `useContributionRoles`, inside the ActionsProvider —
     // see `ToolDef.actions` for why the hook can't register it itself.
     actions: [adjust],
     presentation: {

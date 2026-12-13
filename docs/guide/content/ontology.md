@@ -1131,19 +1131,29 @@ Written up: [Keymaps](reference/05-input/11-keymaps.md).
 
 ### 5.12 Tools
 
+Written up: [Tools](reference/05-input/12-tools.md).
+
 - **A tool is a declarative shell.** A list of bindings live while it holds the active slot or its hotkey is
   held; it handles nothing itself.
-- **`ToolDef`.** `id`, `bindings`, `actions` (actions the tool owns), `keybinding`, `hotkey`, `cursor`,
-  `presentation`, eligibility, and options.
-- **The active tool.** `useTools`, the active-tool context, a canvas with no active tool, Escape's return
-  target.
-- **Reference tools.** The hand tool (one binding), the rect tool (creates nodes through `insert`), the
-  polygon tool (thunked params and owned actions).
-- **Mounting tools.** `<SceneCanvas tools>`, `defaultTools`, tools a preset offers by id, and tools outside a
-  canvas.
-- **Tool sets.** `ToolSet`s naming tools for a palette (`SHAPE_TOOLS`, `RESHAPE_TOOLS`) and the hooks that
-  build them (`usePathToolsTools`).
-- **Tool options.** `ToolOptionsSpec`, per-tool values, shared keys (§6.15), and `toolOptions` on the canvas.
+- **`ToolDef`.** `id`, `bindings`, `actions` (actions the tool owns), `keybinding`, `hotkey`, `capabilities`,
+  `cursor`, `presentation`, `hides`, `menus`, `overlay`, `onActivate` and `onDeactivate`, `hookName`, and
+  options. `defineTool` builds the tool's eligibility from `capabilities` and `hotkey`.
+    - `isTool`, `AnyTool`, `ToolSlot`.
+- **The active tool.** `useTools` (`ToolsApi.routed`, `alwaysOn`), the active-tool context, a canvas with no
+  active tool, Escape's return target (`returnToModeDefault`, `modeDefaultToReturnTo`); `ToolsScope`,
+  `usePublishTools`, `useScopedTools`; `toolGaps`.
+- **Reference tools.** The hand tool (one binding; `createDragPanContribution`,
+  `createMiddleDragPanContribution`), the rect tool (creates nodes through `insert`), the polygon tool
+  (thunked params and owned actions); `THROUGH_CHROME`.
+- **Mounting tools.** `<SceneCanvas tools>`, `defaultTools`, tools a preset offers by id
+  (`selectToolsOfferedPreset`, `shapeToolsOfferedPreset`, `selectToolsPreset`, `shapeToolsPreset`), and tools
+  outside a canvas.
+- **Tool sets.** `ToolSet`s naming tools for a palette (`SHAPE_TOOLS`, `RESHAPE_TOOLS`, `WARP_TOOLS`,
+  `PATH_EDIT_TOOLS`, `DRAW_TOOLS`, `SLICE_TOOLS`, `PATH_TOOLS_TOOLS`; `KIT_TOOL_GROUPS`, `KIT_TOOLS`,
+  `TOOL_GROUP_ORDER`), `withoutTools`, `toolStacksOf`; and the hooks that build the tools themselves
+  (`usePathToolsTools`, `usePathEditTools`).
+- **Tool options.** `ToolOptionsSpec`, per-tool values, shared keys (§6.15), and `toolOptions` on the canvas;
+  `toolOptionSteps`, `TOOL_GROUP`, `createWheelSteps`, `toolOptionsPrefs`, `prefsToolOptionValues`.
 - **Reflection.** Reading a tool's routes back as data for an inspector.
 
 ### 5.13 Contributions

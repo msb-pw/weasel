@@ -69,6 +69,7 @@ defines the words.
 | §5.9 | [Keys](05-input/09-keys.md) |
 | §5.10 | [Input scopes](05-input/10-input-scopes.md) |
 | §5.11 | [Keymaps](05-input/11-keymaps.md) |
+| §5.12 | [Tools](05-input/12-tools.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 
 ## How a section is written

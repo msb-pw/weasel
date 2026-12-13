@@ -24,7 +24,7 @@ How a gesture is recognized from pointer events (thresholds, the recognizer, lon
 is matched against an event, and how several matches are ranked by `specificity` are
 [§5.2](02-recognizing-and-matching.md). The dispatcher is [§5.6](06-the-dispatcher.md);
 ongoing actions, [§5.7](07-ongoing-actions.md); keymaps, [§5.11](11-keymaps.md);
-tools, [§5.12](../../ontology.md#512-tools); affordance claims, [§5.15](../../ontology.md#515-affordances-and-chrome).
+tools, [§5.12](12-tools.md); affordance claims, [§5.15](../../ontology.md#515-affordances-and-chrome).
 Key handling, key repeat, and shortcut chips are [§5.9](09-keys.md); cursors, [§5.17](17-cursors.md). Drop, paste,
 and carry as subjects are [§5.20](../../ontology.md#520-content-arriving); the context menu,
 [§5.21](../../ontology.md#521-menus-on-a-canvas). The guide teaches gestures in
@@ -87,7 +87,7 @@ Rules that bite, per kind:
 
 A spatial drag is a drag primitive that reports a shape rather than a point. They live in `@weasel-js/core` and
 are input primitives: the caller decides what the shape means. A tool never runs one; it binds a `drag` spec to an
-action ([§5.12](../../ontology.md#512-tools)). There is no lasso primitive: lasso selection is an action
+action ([§5.12](12-tools.md)). There is no lasso primitive: lasso selection is an action
 (`lassoSelectAction` in `@weasel-js/editing`) bound to a plain `drag`.
 
 | Hook | Reports | Controller `start` / `move` take |

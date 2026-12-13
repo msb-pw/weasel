@@ -73,7 +73,7 @@ export function createStarTool(options: CreateStarToolOptions = {}): Tool {
     hookName: 'useStarTool',
     options: toolOptions,
     cursor: cursorFor('crosshair', { mark: 'star', fallback: 'crosshair' }),
-    // Registered by <ToolActionsMounter>, inside the ActionsProvider —
+    // Registered by core's `useContributionRoles`, inside the ActionsProvider —
     // see `ToolDef.actions` for why the hook can't register it itself.
     actions: [adjust],
     presentation: {

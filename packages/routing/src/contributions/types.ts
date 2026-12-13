@@ -29,7 +29,7 @@ export interface ToolPresentation {
   /** The tool's icon, by qualified name: `icon('rect')` in the package that draws it. */
   icon?: import('@weasel-js/icons').IconSpec;
   /** Palette grouping key. Tools sharing a group render contiguously
-   *  with separators between groups. Free-form string; core's
+   *  with separators between groups. Free-form string; `@weasel-js/editing`'s
    *  `TOOL_GROUP_ORDER` names the kit's own groups, in palette order. */
   group?: string;
   /** Keep the tool off palettes — for a tool that is only ever held, like a

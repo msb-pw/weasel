@@ -6,8 +6,9 @@ import type { SurfaceContribution } from '../surfaceContribution';
 import { useContributionRoles, type VersionCheck } from './useContributionRoles';
 
 /**
- * Runs `useKeybindings`, whose `tool.activate` / `tool.offhand` /
- * `tool.resetToDefault` registrations land in this canvas's scope.
+ * Runs `useKeybindings`, whose `tool.activate` / `tool.resetToDefault`
+ * registrations land in this canvas's scope (`tool.offhand` comes from
+ * `useContributions`).
  *
  * Two calls: the hook snapshots the active tool for Escape-returns-to-default
  * when it is first enabled, so the internal and consumer-supplied `ToolsApi`

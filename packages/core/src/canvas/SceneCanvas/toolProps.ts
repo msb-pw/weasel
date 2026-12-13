@@ -16,9 +16,9 @@ export interface SceneCanvasToolProps {
    *  **Patch form** (`Record<string, Tool | true | false>`): merged
    *  into the built-in registry on top of whatever `defaultTools` and
    *  `features` already selected.
-   *    - `true` pulls in the built-in for this id (`'pen'`, `'lasso'`,
-   *      `'hand'`, …), the same as listing it in `defaultTools`. Unknown
-   *      built-in ids warn in dev and are ignored.
+   *    - `true` pulls in the tool offered under this id (core's `'hand'`,
+   *      or one a preset offers), the same as listing it in `defaultTools`.
+   *      An id nothing offers warns in dev and is ignored.
    *    - `Tool` adds a new id or replaces an existing one in place
    *      (dev-only warning if `defaultTools` also names that id).
    *    - `false` omits a bundled tool entirely.

@@ -17,7 +17,7 @@ canvas needs and adds `useKeybindings`; `@weasel-js/editor` adds `useEditorKeys`
 How a binding is declared and overridden is [§5.5](05-bindings.md); the dispatcher that matches it,
 [§5.6](06-the-dispatcher.md); scopes, [§5.10](10-input-scopes.md); multi-key
 keymaps and leader keys, [§5.11](11-keymaps.md); tools,
-[§5.12](../../ontology.md#512-tools). The guide teaches keys in
+[§5.12](12-tools.md). The guide teaches keys in
 [Chapter 15](../../15-keys-scopes-and-keymaps.md).
 
 ## Keys are bindings
@@ -69,8 +69,8 @@ tool's key separately. A tool declares its keys and the host does no wiring:
   when the hook first ran, or `null` for no Escape). Activation is gated on the active mode: a key is refused for
   a tool whose `eligibility.capabilities` the mode does not allow, the same test that greys it out in
   `ToolPalette`. `<SceneCanvas>` passes its `modes` prop.
-- `createToolActivateAction(bindings, isEligible)` and `createToolOffhandAction(bindings)` build the two actions
-  for a host assembling its own registry.
+- `createToolOffhandAction(bindings)` (routing) builds the offhand action for a host assembling its own registry;
+  the activate action's builder is internal to core.
 
 ## Who gets a key
 
@@ -115,7 +115,7 @@ Shortcuts are read from the bindings, never written down twice. The display form
 | `actionItemShortcuts(item)` | What a menu entry shows: its own `shortcut` text when declared, else its bindings' chips. |
 | `toolShortcutsOf(actions, toolIds, extra)` | Each tool's activation keys (`ToolShortcuts`, by tool id), under the overrides and tunings in force. |
 | `declaredToolShortcuts(tools)` | The keys tools declare in `keybinding`, before any override. |
-| `useToolShortcuts(registry, tools)` | `toolShortcutsOf` kept current as bindings change, stable while they read the same; `ToolsApi.shortcuts`. |
+| `ToolsApi.shortcuts` | `toolShortcutsOf` kept current as bindings change, stable while they read the same (routing's internal `useToolShortcuts`). |
 | `describeShortcuts(actions, { tools, toolSets, overrides })` | A whole sheet: `tools` grouped by tool set (then `other`), `commands` grouped by `Action.group`, and `held` (tools on their hold key and `keyHeld` actions). A key with a required Ctrl or Meta is left out. |
 
 `<ShortcutSheet>` (`@weasel-js/ui`) draws a `describeShortcuts` result. `useShortcutSheetCommand(open, options)`

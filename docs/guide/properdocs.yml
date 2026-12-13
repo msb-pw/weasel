@@ -211,4 +211,5 @@ nav:
           - "5.9 Keys": reference/05-input/09-keys.md
           - "5.10 Input scopes": reference/05-input/10-input-scopes.md
           - "5.11 Keymaps": reference/05-input/11-keymaps.md
+          - "5.12 Tools": reference/05-input/12-tools.md
           - "5.17 Cursors": reference/05-input/17-cursors.md
