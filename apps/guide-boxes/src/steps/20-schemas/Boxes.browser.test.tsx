@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within, type RenderResult } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -30,13 +31,8 @@ function storedAt(path: string): unknown {
 /** Ways to read and drive one rendering of Boxes. */
 function controls(view: RenderResult) {
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
-  const prefs = within(view.getByRole('group', { name: 'Preferences' }));
+  const button = (name: string) => view.getByRole('button', { name });
+  const prefs = within(view.getByRole('toolbar', { name: 'Preferences' }));
   const rect = canvas.getBoundingClientRect();
   const pointer = (type: string, at: At) => canvas.dispatchEvent(new PointerEvent(type, {
     bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
@@ -51,8 +47,8 @@ function controls(view: RenderResult) {
     pointer('pointerup', to);
   };
   const color = (x: number, y: number) => colorAt(canvas, x, y);
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
   return { canvas, button, prefs, drag, color, entries };
 }
 
@@ -68,7 +64,7 @@ async function atHome() {
 
 it('reads a spacing typed in any CSS length into the document as one "Grid" entry, and snaps to it', async () => {
   const { view, drag, color, entries } = await atHome();
-  const field = view.getByRole('textbox', { name: 'Grid' }) as HTMLInputElement;
+  const field = view.getByRole('spinbutton', { name: 'Grid' }) as HTMLInputElement;
   expect(field.value).toBe('20px');
 
   // A quarter inch is 24 pixels, written to the document in one batch.
@@ -86,15 +82,26 @@ it('reads a spacing typed in any CSS length into the document as one "Grid" entr
   expect(color(77, 60)).toBe(START);
 });
 
-it('stores a major-line count past its range as typed, reads it back clamped, and keeps it', async () => {
+it('holds a typed major-line count to its range, and reads a record past the range without rewriting it', async () => {
   const { prefs } = await atHome();
-  const every = prefs.getByRole('spinbutton', { name: 'Major line every' }) as HTMLInputElement;
+  // The label names the number field's group and its input alike.
+  const every = prefs.getByLabelText('Major line every', { selector: 'input' }) as HTMLInputElement;
   expect(every.value).toBe('5');
 
-  // The leaf's range is 2 to 10: the record holds 50, and every read holds it to 10.
-  fireEvent.change(every, { target: { value: '50' } });
+  // The leaf's range is 2 to 10, and the kit's field holds what is typed to it before writing: 1 is written as 2.
+  fireEvent.change(every, { target: { value: '1' } });
+  fireEvent.blur(every);
+  await expect.poll(() => every.value).toBe('2');
+  await expect.poll(() => storedAt('grid.accentEvery')).toBe(2);
+
+  // Another tab, running a build whose range is wider, writes 50. The store hears it, every read holds it to 10,
+  // and the record stays as that tab wrote it.
+  const key = 'boxes.prefs.grid.accentEvery';
+  const record = JSON.stringify({ $at: 0, value: 50 });
+  localStorage.setItem(key, record);
+  window.dispatchEvent(new StorageEvent('storage', { key, newValue: record, storageArea: localStorage }));
   await expect.poll(() => every.value).toBe('10');
-  await expect.poll(() => storedAt('grid.accentEvery')).toBe(50);
+  expect(storedAt('grid.accentEvery')).toBe(50);
 });
 
 it('turns snapping off, disabling the setting under it, and keeps it off across a reload', async () => {
@@ -120,14 +127,17 @@ it('turns snapping off, disabling the setting under it, and keeps it off across 
 
 it('paints a drawn box in the preferred fill, and Reset puts the fill back', async () => {
   const { prefs, button, drag, color } = await atHome();
-  const fill = prefs.getByLabelText('New box fill') as HTMLInputElement;
+  // The label names the field's group and its color input alike.
+  const fill = prefs.getByLabelText('New box fill', { selector: 'input' }) as HTMLInputElement;
   expect(fill.value).toBe('#fcbba1');
-  fireEvent.change(fill, { target: { value: '#c7e9c0' } });
+  // A pick, then the picker closing, which is when the kit's color field writes.
+  fireEvent.input(fill, { target: { value: '#c7e9c0' } });
+  fireEvent(fill, new Event('change', { bubbles: true }));
 
   // R is the box tool's key.
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', bubbles: true, cancelable: true }));
   window.dispatchEvent(new KeyboardEvent('keyup', { key: 'r', code: 'KeyR', bubbles: true, cancelable: true }));
-  await expect.poll(() => button('Box').getAttribute('aria-pressed')).toBe('true');
+  await expect.poll(() => button('Box').getAttribute('aria-current')).toBe('true');
   drag({ x: 300, y: 190 }, { x: 440, y: 280 });
   await expect.poll(() => color(330, 230)).toBe('#c7e9c0');
 

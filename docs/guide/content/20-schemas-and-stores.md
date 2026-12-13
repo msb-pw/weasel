@@ -4,12 +4,13 @@ Until now every setting in Boxes outside the document has lasted as long as the 
 back on and the paint color back to yellow. This chapter gives Boxes **preferences**, the person's own settings,
 kept across reloads. A new row holds them. Set "Major line every" to 4 and the darker grid lines close up. Untick
 "Snap" and "To other boxes" goes gray beneath it. Pick a "New box fill" and the next box drawn with the box tool
-takes it. Reload, and all of it is as you left it; "Reset preferences" puts it back. The "Grid" menu becomes a
-field that reads a typed length: `0.25in` sets the spacing to 24 pixels, as one "Grid" entry in the history.
+takes it. Drag the seam beside the panels and their width is a preference too. Reload, and all of it is as you
+left it; "Reset preferences" puts it back. The "Grid" menu becomes a field that reads a typed length: `0.25in` sets
+the spacing to 24 pixels, as one "Grid" entry in the history.
 
 ```weasel-embed
 chapter: 20
-height: 860
+height: 672
 ```
 
 The settings are declared once, as a **schema**, in `prefs.ts`. A **store** holds their values and writes them to
@@ -24,7 +25,7 @@ A preferences schema is a tree of plain objects. Its leaves are the settings, ea
 name, and a default:
 
 ```ts
---8<-- "boxes/src/steps/20-schemas/prefs.ts:5:24"
+--8<-- "boxes/src/steps/20-schemas/prefs.ts:6:32"
 ```
 
 The `pref` builders from `@weasel-js/prefs` write the literal a hand would: `pref.boolean('Snap', true)` is
@@ -50,13 +51,15 @@ draws but a store neither reads nor writes. Every leaf carries a `name`, the lab
 finds it by. [Schemas](reference/12-settings/01-schemas.md) lists every kind and field.
 
 A number's range is `min` and `max`, in the unit it is stored in, with `step` for the size of one step. "Major
-line every" runs from 2 to 10. A control reads the range off the leaf rather than repeating it:
+line every" runs from 2 to 10. Its control is the kit's `NumberField`, which reads the label, range, and step off
+the leaf rather than repeating them:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:5:19"
+--8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:11:24"
 ```
 
-The range is enforced where the value is read, as the store section below shows.
+The field holds what is typed to that range before it writes. The range is enforced again where a value is read,
+as the store section below shows.
 
 ## Shape
 
@@ -83,10 +86,10 @@ the group's **switch**, spared by its own group's condition: "Snap" stays live w
 
 What a node ends up as, with every group above it counted, is its **status**, `{ shown, enabled }`.
 `prefStatusAt(schema, path, judge)` answers it, where the judge answers conditions from a set of values.
-`PrefsBar` asks it for each checkbox, reading the values the store holds now:
+`PrefsBar` asks it for each of the kit's `Checkbox`es, reading the values the store holds now:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:21:33"
+--8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:26:33"
 ```
 
 ## Numbers with units
@@ -96,19 +99,21 @@ The grid's spacing is a length, and a person may think of it in pixels, inches, 
 a unit and a **display**: plain data saying how it shows, how a screen reader says it, and how typed text reads
 back. `unit('px')` is the display for a length in pixels; `fraction()`, `percent()`, and `duration()` are others.
 `qty(value, display)` wraps a value in a view whose `text` is the shown form and whose `parse(text)` reads typed
-text, `NaN` when it does not read.
+text, `NaN` when it does not read. The kit's `UnitField` is a text field over that pair: it shows its `value`
+through its `display`, reads what is typed back through it, and hands `onChange` a number.
 
 A unit display's `accepts` says what may be typed: each unit mapped to how many of the shown unit it holds.
 `CSS_LENGTH_UNITS` is that table for CSS's absolute lengths in pixels, so the field reads `0.25in` as 24 and `5mm`
 as 18.9. A world unit is a pixel at 100%, so the pixels are world units, and the field writes them to the document
-through the same batch Chapter 11's menu used:
+through the same batch Chapter 11's menu used. A `UnitField` writes on Enter and on leaving the field, and by
+default also once typing rests; `settleWhenIdle={false}` turns the last off, so that one edit is one history entry:
 
 ```tsx
 --8<-- "boxes/src/steps/20-schemas/GridField.tsx"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/Boxes.tsx:127:129"
+--8<-- "boxes/src/steps/20-schemas/Boxes.tsx:137:139"
 ```
 
 A unit display also reads compound text, such as `1in 4px`. Arithmetic and mixed fractions (`1 1/2in`) are the
@@ -126,7 +131,7 @@ synchronously, such as `localStorageAdapter`. A React app uses `usePrefsStore`, 
 first render, so that render has values, and closes it, sending its last writes, when the component unmounts:
 
 ```ts
---8<-- "boxes/src/steps/20-schemas/prefs.ts:26:35"
+--8<-- "boxes/src/steps/20-schemas/prefs.ts:34:43"
 ```
 
 **Components naming the same storage, prefix, and schema share one store.** Boxes' insert dep calls
@@ -138,9 +143,10 @@ with no record reads its default. `get(path)` reads a value, `set(path, value)` 
 once and reaches storage a moment later, and `subscribe(listener)` hears each change as `{ path, value, origin }`,
 the origin `'remote'` when another tab wrote it.
 
-**Reads repair, and never write the repair back.** Type 50 into "Major line every": the record holds 50, and the
-field shows 10, because a stored value is read through its leaf and held to its range. A value of the wrong type
-reads as the default. The record is left as it was, so a later build that raises the maximum finds 50 still
+**Reads repair, and never write the repair back.** A record can hold a value its leaf does not allow: an earlier
+build with a wider range wrote it, or another tab running one did. Say the record for "Major line every" holds 50.
+The field shows 10, because a stored value is read through its leaf and held to its range. A value of the wrong
+type reads as the default. The record is left as it was, so a later build that raises the maximum finds 50 still
 there.
 
 A schema changes between versions of an app. Each record is stamped with the version it was written at, and
@@ -176,7 +182,7 @@ Each re-renders its component when what it reads changes, and only then. `Boxes`
 leaf and the snap settings as a group, beside the spacing it reads from the document:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/Boxes.tsx:130:142"
+--8<-- "boxes/src/steps/20-schemas/Boxes.tsx:140:152"
 ```
 
 The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset joins or
@@ -213,9 +219,19 @@ what is pending. An app writing through a cache of its own registers the same.
 
 The spacing is still `boxes:grid`, saved with the file and undone with the rest; only its control changed, from a
 menu of three spacings to a field that reads any length. The preferences live beside the document, never in it:
-"Save" writes none of them, and undo does not reach them. `preset.ts` is unchanged from Chapter 19, and the
-controls in `PrefsBar.tsx` are plain React; Chapter 21 draws the same schema as a preferences dialog, with no
-controls written by hand.
+"Save" writes none of them, and undo does not reach them. `preset.ts` is unchanged from Chapter 19. The controls in
+`PrefsBar.tsx` are the kit's, each bound to its leaf by hand; Chapter 21 draws the same schema as a preferences
+dialog, with no controls written by hand.
+
+The panels' width, React state since Chapter 5, is the leaf `panels.width`, whose range is the range of the seam
+that drags it. A drag reports a width for every pointer move, and a store write for each would be wasteful, so
+the drag is held in state and the leaf is written once, when the drag ends:
+
+```ts
+--8<-- "boxes/src/steps/20-schemas/prefs.ts:45:56"
+```
+
+`Boxes` spreads the result onto the kit's `ResizeHandle` and reads `value` for the sidebar's width.
 
 ## Testing the step
 
@@ -225,6 +241,9 @@ controls written by hand.
 
 Each test starts by pressing "Reset preferences", since every test shares the page's `localStorage`. The tests
 pin that a spacing typed in inches is one "Grid" entry and moves the grid a box snaps to, that a major-line count
-past its leaf's range is stored as typed and read back held to it, that turning "Snap" off disables the setting under it and survives a second
-rendering, and that the box tool paints in the preferred fill until a reset. `storedAt` reads the records
-themselves, which is where a reload would find them. They run in a real browser because the canvas needs WebGL.
+typed past its leaf's range is written held to it, that a record past the range reads held to it and is left as
+it was, that turning "Snap" off disables the setting under it and survives a second rendering, and that the box
+tool paints in the preferred fill until a reset. `storedAt` reads the records themselves, which is where a reload
+would find them. The record past the range arrives as another tab's write: the test sets it in `localStorage` and
+dispatches the `storage` event a browser sends the other tabs. They run in a real browser because the canvas
+needs WebGL.
