@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 26 | 58 | 45% |
-| Ontology sections covered by a drafted chapter | 78 | 137 | 57% |
+| Guide chapters drafted | 27 | 58 | 47% |
+| Ontology sections covered by a drafted chapter | 80 | 137 | 58% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -23,11 +23,11 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [2. Foundations](#2-foundations) | 8 | 8 | 7 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 18 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 7 |
-| [5. Input](#5-input) | 21 | 21 | 18 |
+| [5. Input](#5-input) | 21 | 21 | 19 |
 | [6. Editing](#6-editing) | 16 | 16 | 15 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 1 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
@@ -129,7 +129,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.17 Cursors](ontology.md#517-cursors) | 4 | [written](reference/05-input/17-cursors.md) | 233 | 2 | cursor, routing, core | [18](18-picking-affordances-and-cursors.md) ✓ · [31](31-themes-icons-and-cursors.md) ○ |
 | [§5.18 Snapping](ontology.md#518-snapping) | 8 | [written](reference/05-input/18-snapping.md) | 440 | 6 | core, geom, guides, path-tools, measure, kernel3d | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§5.19 Modes and capabilities](ontology.md#519-modes-and-capabilities-modes) | 7 | [written](reference/05-input/19-modes-and-capabilities.md) | 442 | 3 | modes, core, path-tools | [29](29-modes-and-capabilities.md) ○ |
-| [§5.20 Content arriving](ontology.md#520-content-arriving) | 6 | [written](reference/05-input/20-content-arriving.md) | 349 | 5 | core, routing, gestures, editing | [27](27-clipboard-drop-and-paste.md) ○ |
+| [§5.20 Content arriving](ontology.md#520-content-arriving) | 6 | [written](reference/05-input/20-content-arriving.md) | 349 | 5 | core, routing, gestures, editing | [27](27-clipboard-drop-and-paste.md) ✓ |
 | [§5.21 Menus on a canvas](ontology.md#521-menus-on-a-canvas) | 4 | [written](reference/05-input/21-menus-on-a-canvas.md) | 351 | 7 | routing, core, ui, hud, gestures, editing, editor | [28](28-menus-and-commands.md) ○ |
 
 ## 6. Editing
@@ -140,7 +140,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.2 Transforming](ontology.md#62-transforming-editing) | 7 | [written](reference/06-editing/02-transforming.md) | 420 | 7 | editing, core, quantity | [22](22-the-editing-presets.md) ✓ |
 | [§6.3 Arranging](ontology.md#63-arranging-editing) | 5 | [written](reference/06-editing/03-arranging.md) | 333 | 5 | editing, core | [22](22-the-editing-presets.md) ✓ |
 | [§6.4 Style](ontology.md#64-style-editing) | 4 | [written](reference/06-editing/04-style.md) | 369 | 10 | editing, core, ui, ui-canvas | [22](22-the-editing-presets.md) ✓ |
-| [§6.5 Clipboard, duplicate, and delete](ontology.md#65-clipboard-duplicate-and-delete-editing) | 3 | [written](reference/06-editing/05-clipboard-duplicate-and-delete.md) | 357 | 8 | editing, core | [22](22-the-editing-presets.md) ✓ · [27](27-clipboard-drop-and-paste.md) ○ |
+| [§6.5 Clipboard, duplicate, and delete](ontology.md#65-clipboard-duplicate-and-delete-editing) | 3 | [written](reference/06-editing/05-clipboard-duplicate-and-delete.md) | 357 | 8 | editing, core | [22](22-the-editing-presets.md) ✓ · [27](27-clipboard-drop-and-paste.md) ✓ |
 | [§6.6 Making shapes](ontology.md#66-making-shapes-editing) | 7 | [written](reference/06-editing/06-making-shapes.md) | 349 | 6 | editing, core, routing, text-tools | [16](16-tools.md) ✓ |
 | [§6.7 Booleans](ontology.md#67-booleans-editing-geombooleans) | 5 | [written](reference/06-editing/07-booleans.md) | 357 | 9 | editing, geom, core, path-tools | [24](24-paths.md) ✓ · [25](25-nodes-that-follow-other-nodes.md) ✓ |
 | [§6.8 Paths](ontology.md#68-paths-path-tools) | 15 | [written](reference/06-editing/08-paths.md) | 547 | 12 | path-tools, core, geom | [24](24-paths.md) ✓ |
@@ -185,7 +185,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 |---|---:|---|---:|---:|---|---|
 | [§9.1 Documents in storage](ontology.md#91-documents-in-storage) | 4 | [written](reference/09-data-in-and-out/01-documents-in-storage.md) | 226 |  | editor, storage, prefs | [32](32-the-editor-frame.md) ○ |
 | [§9.2 Export](ontology.md#92-export-export) | 5 | [written](reference/09-data-in-and-out/02-export.md) | 310 |  | export | [40](40-export-and-rendering-off-screen.md) ○ |
-| [§9.3 SVG](ontology.md#93-svg-svg) | 7 | [written](reference/09-data-in-and-out/03-svg.md) | 464 | 6 | svg | [27](27-clipboard-drop-and-paste.md) ○ · [40](40-export-and-rendering-off-screen.md) ○ |
+| [§9.3 SVG](ontology.md#93-svg-svg) | 7 | [written](reference/09-data-in-and-out/03-svg.md) | 464 | 6 | svg | [27](27-clipboard-drop-and-paste.md) ✓ · [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.4 PDF](ontology.md#94-pdf-pdf) | 3 | [written](reference/09-data-in-and-out/04-pdf.md) | 340 | 5 | pdf | [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.5 Raster](ontology.md#95-raster) | 5 | [written](reference/09-data-in-and-out/05-raster.md) | 287 | 5 | export, headless | [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ○ · [56](56-lbx-editor.md) ○ |

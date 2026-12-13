@@ -29,7 +29,7 @@ height: 1040
 | `align`, `distribute`, `swap` | `align.left` and one for each other edge and center; `distribute.horizontal`, `distribute.vertical`; `swap` | No key |
 | `style` | `setFill`, `setStroke`, `setFillOpacity`, `setStrokeOpacity`, `setStrokeWidth`, `setVertexColor` | No key |
 | `delete` | `delete` | Delete, Backspace |
-| `clipboard` | `clipboard.cut`, `clipboard.copy`, `clipboard.paste` | Mod+X, Mod+C; a paste, which Chapter 27 covers |
+| `clipboard` | `clipboard.cut`, `clipboard.copy`, `clipboard.paste` | Mod+X, Mod+C, and a paste, once the app sources a `clipboard` dep (Chapter 27) |
 
 Bundles gather most of these rows. `presets.edit` is select all, Escape, duplicate, delete, group, nudge, style,
 the clipboard, and the context menu. `presets.arrange` is flip, reorder, align, distribute, and swap. Group and

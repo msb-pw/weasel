@@ -1,31 +1,250 @@
 # 27. Clipboard, drop, and paste
 
-!!! warning "Not written yet"
-    This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
-    [guide's outline](outline.md) places the chapter in the book.
+Every node in Boxes so far was made inside it: by the starting document, by a tool, or by an action. This chapter
+covers content that arrives from outside a canvas: a copy pasted from this document or another one, a file dropped
+from the desktop, and an item dragged in from the page around the canvas. Each arrives as a gesture, which the
+dispatcher routes to an action as it routes a click, and a registry of **content handlers** decides what becomes
+nodes. Much of it has been on since Chapter 17, when `presets.draw` brought the `clipboard` and `ingest` presets.
+This step gives the clipboard actions the dep they were waiting for, and adds a palette of stencils to drag from.
 
-    Content arrives as gestures: paste, drop, and carry. Handlers turn files and text into nodes.
+```weasel-embed
+chapter: 27
+height: 1250
+```
 
-    The example: Boxes pastes boxes between documents, takes dropped images, and gets a stencil palette to drag
-    from.
+Select Start and press Copy, then Paste: a second Start lands 12 units right of and below the first, with its
+label, as one "Paste" entry. Cmd+C and Cmd+V on a Mac, or Ctrl+C and Ctrl+V elsewhere, do the same through the
+system clipboard, and reach a copy of Boxes open in another tab. Drop an image file from the desktop onto the
+page. Drag Note from the row of stencils onto the page, or click it.
 
-    Reference: the [ontology](ontology.md), [§5.20](ontology.md#520-content-arriving),
-    [§6.5](ontology.md#65-clipboard-duplicate-and-delete-editing), and [§9.3](ontology.md#93-svg-svg). Also draws
-    on: `IngestionDemo`, `EditingDemo`.
+## Copy, cut, paste
 
-- Copy, cut, paste
-    - Nodes between canvases; what a paste keeps of ids, parents, and dependencies.
-    - The system clipboard: SVG and plain text.
-- Drop and paste are gestures
-    - `DropSpec` and `PasteSpec`, bound to `ingest` like any other.
-- Content handlers
-    - A registry by MIME type; images, SVG, text.
-    - Writing one for an app's own format.
-- Placement
-    - Where arriving content lands.
-- Carry
-    - A press that starts on chrome and ends on a canvas: `startCarry`, a ghost, and a drop target.
-- SVG in
-    - `parseSvg` to drafts to nodes, and what does not survive.
-- The example
-    - A palette of box styles dragged onto the page.
+The `clipboard` preset registers the actions Chapter 22 listed: `clipboard.copy` on Mod+C, `clipboard.cut` on
+Mod+X, and `clipboard.paste`, which has no key. None of them touches a scene. Each calls the `clipboard` dep, and
+the kit sources none, because building one takes an adapter and a reading of the selection that only the app has.
+So from Chapter 17 until now all of them answered `NotApplicable`, and Mod+C did nothing. Boxes publishes the dep
+here:
+
+```ts
+--8<-- "boxes/src/steps/27-clipboard/clipboard.ts:21:46"
+```
+
+`useSceneAdapter` is Chapter 10's adapter over the scene, and it carries what a clipboard needs:
+`snapshotSelection(ids)` captures nodes as plain data, and `commitPaste` builds new nodes from a snapshot.
+`useClipboardOps` holds the last copy, and pastes it as one batch labeled "Paste": an insert for each new node,
+and a selection of them all. Boxes calls the hook above both canvases, so the canvas and the overview share one
+copy. The wrapper around `copy` renders Boxes again, since nothing else tells the Paste button that `isEmpty()`
+changed.
+
+**What a copy takes.** The outermost selected nodes with everything under them, so a box brings its label and a
+group its boxes. A page is never copied. A node that a copied node derives from comes along only when it is
+hidden, since nothing could have selected it. A link is a node of its own: it is copied when it is selected, and
+its boxes when they are. Cut is a copy and then Chapter 22's delete, as one "Cut" entry.
+
+**What a paste makes.** A snapshot is data, so a paste builds every node again:
+
+| Of the copy | In the paste |
+|---|---|
+| Ids | Each node gets a fresh one from `scene.mintId()`. A pasted label's id is not its box's id plus `-label`, so code finds a label as its box's child, as Boxes' list does. |
+| `children` and `dependsOn` | Rewritten to the new ids, so a copied link follows the copies of the boxes copied with it. |
+| Derive functions | Found again in the scene's registry by the key Chapter 25 saved, so a link pasted into another document computes its line there. |
+| Parents | A node under a copied node stays under its copy. Each root of the copy goes on the page under its middle: a box copied out of the lane or the group is pasted onto the page, not back into its container. |
+| Position | Roots move 12 world units right and down, `DUPLICATE_OFFSET`. Pasting again pastes the last paste's copies, so a run of pastes steps on. A paste given a point puts the copy's top-left corner there. |
+
+**What a paste leaves out.** A link copied without both its boxes has no copies to follow, and one that still
+named the originals would follow them instead. The kit leaves such a node out, with the reason
+`'dependency-not-copied'`, as Chapter 25's table said, and reports each `PasteOmission` to `onPasteOmitted`. Boxes
+writes the first to its status line. The other reasons are a derive function this scene has not registered, and a
+container that was itself left out.
+
+**A copy goes to memory and to the system clipboard.** The hook keeps the copy, and that is what `clipboard.paste`
+pastes: the Paste button. It also writes the copy with `navigator.clipboard.write`, as the JSON text
+`{ "weaselClipboard": 1, "nodes": [...] }`. A clipboard entry holds one piece of content in several formats, its
+**flavors**, and the kit writes the JSON as its own MIME type and again as `text/plain`, the one flavor a browser's
+`paste` event is sure to expose. Cmd+V never runs `clipboard.paste`: the browser fires a `paste` event, which the
+next section routes, and that is how a copy crosses to another tab. A browser that refuses the write costs only
+that route. The kit writes no SVG: an app whose copies should paste into other programs adds an `image/svg+xml`
+flavor through `produceFlavors`.
+[Clipboard, duplicate, and delete](reference/06-editing/05-clipboard-duplicate-and-delete.md#the-wire-format) has
+the format.
+
+## Drop and paste are gestures
+
+Chapter 12 listed `drop`, `paste`, and `carry` among the gesture kinds. Each has a spec a binding can name:
+
+| Spec | Matches | Brings |
+|---|---|---|
+| `DropSpec`: `{ kind: 'drop', types? }` | Something dragged in from outside the page and let go on the canvas. | Items, and the world point under the drop. |
+| `PasteSpec`: `{ kind: 'paste', types? }` | A system paste while this canvas holds the keys. | Items. No point and no modifiers, since the browser's event has neither. |
+| `CarrySpec`: `{ kind: 'carry', types?, target? }` | A press carried in from elsewhere on the page. | A payload, `{ type, value }`, and the point under the pointer. |
+
+`types` is a list of MIME globs such as `image/*`, and leaving it out matches anything. An **item** is a file or a
+string with its MIME type, `{ kind: 'file', mime, file }` or `{ kind: 'string', mime, text }`, read out of the
+browser's event before any binding runs.
+
+The `ingest` preset binds the first two specs to one action, `ingest`: `ingest.drop` on
+`{ kind: 'drop', mods: ANY_MODS }` and `ingest.paste` on `{ kind: 'paste', mods: ANY_MODS }`. `ANY_MODS` matters
+because a spec that names no modifiers matches only input with none held, and on a Mac a drag with Option held is a
+copy. Being bindings, they rank like any others (Chapter 13): a tool that binds a `drop` spec of its own takes
+drops while it is active. The dispatcher feeds each from a different browser event:
+
+- **A drag is claimed before it lands.** While a file hovers, the dispatcher asks which binding would win, from
+  the item types alone, and consults that action's `enabled`. With a winner the canvas shows the copy cursor,
+  wears the class `weasel-dropover`, which Boxes outlines, and draws the action's preview where the content would
+  land. With none, the drag stays the page's. The drop reads its files, then dispatches a moment after the event.
+- **A paste goes to the canvas holding the keys** (Chapter 15), and never when the focus is in a text field or in
+  Chapter 26's text editor. The event's default is prevented only when a binding handled it.
+
+`SceneCanvasApi.ingest(input, point?)` runs the same action from code, with files from a file picker or items
+built by hand. [Content arriving](reference/05-input/20-content-arriving.md) has each path in.
+
+## Content handlers
+
+`ingest` makes no nodes itself. It builds an `IngestCtx`, which holds the arrival's point, the `insert` dep, the
+scene, and the view's rectangle in world units, and hands the items to the canvas's content handlers. A
+`ContentHandlerEntry` is an `id`, a `match` (a MIME glob, a list of them, or a predicate over an item), a
+`priority`, and a `handle(items, ctx)` that gets only the items it matched. Handlers are asked in priority order,
+highest first. `ingest`'s `enabled` refuses an arrival no handler would claim, which is what leaves an unwanted
+drag to the page. These are the kit's:
+
+| Handler | Priority | Claims | Makes |
+|---|---|---|---|
+| `kit:weasel-json` | -50 | The kit's clipboard MIME type, and `text/plain` holding that JSON. | The copied nodes, as one "Paste" batch through the canvas's adapter. |
+| `kit:svg` | -90 | SVG files, and plain text that opens with `<svg`. | One image node per file, or the parsed nodes ("SVG in", below). |
+| `kit:image` | -100 | Files whose MIME type starts `image/`. | One image node per file. |
+| `text-tools:text` | -110 | `text/plain`. | One text node per string. It comes with Chapter 26's `text` preset. |
+
+A handler reaches a canvas through a preset's `contentHandlers`, through `<SceneCanvas ingestion={{ handlers }}>`,
+or page-wide through `registerContentHandler`. `ingestion` also holds settings for the kit's handlers, and Boxes
+passes `clipboard.onOmitted`, so a paste from the system clipboard reports what it left out to the status line too.
+
+**An image node** is a `mark` whose data is `ImageNodeData`: `{ image: { src } }`. A painter built into core draws
+any node holding `data.image.src`, so Boxes registers nothing, and a dropped image has painted since Chapter 17.
+`src` is the file's bytes as a `data:` URI, so Boxes' saved file carries the pixels inline, a third larger than
+the image file. An app with somewhere to upload passes `ingestion.resolveSrc`, which answers the URL to store.
+
+**A handler of your own** claims a MIME type nothing else uses. Boxes' turns a stencil's id into a box:
+
+```ts
+--8<-- "boxes/src/steps/27-clipboard/stencilHandler.ts:7:21"
+```
+
+`ctx.insert` is the canvas's `insert` dep, which in Boxes is Chapter 17's: it makes the box with its label, as one
+"Draw box" entry. The palette reaches this handler on a click, by calling
+`canvas.ingest([{ kind: 'string', mime: STENCIL_TYPE, text: stencil.id }])`. A handler never learns which path its
+items took. Do not claim `text/plain` by glob: a handler at the default priority, 0, is asked before all of the
+kit's, so it would take the text of every copy ahead of `kit:weasel-json`.
+
+## Placement
+
+A handler picks a rectangle, and the kit's all pick it with `arrivalBounds(ctx, size, index)`: centered on the
+arrival's point, or on the middle of the view when it has none, as a paste and a bare `ingest()` have none. The
+`index`-th item of one arrival is stepped 24 CSS pixels down and right of the first, so several dropped files fan
+out. An image keeps its own size unless that is over 90% of the view, and is never enlarged.
+
+The `insert` dep then picks a parent with Chapter 23's `insertSite`. The kit's dep, which makes a picture, asks
+for the group the canvas has entered, else the page under the rectangle's top-left corner, else the top of the
+tree. Boxes' dep, which makes a stencil's box, asks only for the page under the box's middle.
+
+Copied nodes are placed by the paste, not by `arrivalBounds`. A drop of copied nodes puts the copy's top-left
+corner at the drop. A paste event has no point, so it lands by the offset and steps on with each Cmd+V.
+`clipboard.paste` lands at its `world` param when run with one, else at the pointer while that is over a canvas,
+else by the offset. The Paste button always gets the last, since the pointer is on the button. Each pasted root
+then goes on the page under its middle ([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
+
+**The lane.** A stencil let go over the lane lands on the page, on top of the lane, as a box drawn there has since
+Chapter 23, and a drag from there drops it into a slot. `insertSite` takes a container to insert `into`, and Boxes
+passes none: the lane's `canDropInto` counts the nodes being dragged, so it would not refuse an insert when full.
+
+## Carry
+
+A **carry** is a press that begins on the page around a canvas and ends over one: how a palette item is dragged
+in. It is not the browser's drag and drop. There is no `DataTransfer` and no drag image, and the canvas hears it as
+a gesture, so what it drops is an action with a preview and an undo entry like any other. The source starts one
+from its own `pointerdown`:
+
+```tsx
+--8<-- "boxes/src/steps/27-clipboard/StencilPalette.tsx:39:64"
+```
+
+`startCarry(origin, down, payload, callbacks, options)` captures the press to `origin`, so nothing the pointer
+crosses sees a press of its own. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
+here the stencil's id. Each canvas's dispatcher is a **carry surface**, and the innermost one under the pointer
+that nothing covers hears the carry come over, move, drop, or leave. `slop` is how far the pointer travels before
+any surface hears of it: a release short of that is a click. Exactly one of `onEnd` and `onCancel` fires.
+
+**The ghost is the source's.** A carry draws nothing. `onMove` reports every move, and the palette renders the
+kit's `DragGhost` (`@weasel-js/ui`) at the pointer: a portal that positions itself from the client point it is
+given and takes no pointer events, so the canvas under it still counts as uncovered. After a carry that moved, the
+browser still sends the button a click. `swallowNextClick` eats it, or the click would add a second box.
+
+**The drop target is the canvas's.** The receiving side is an action bound to the carry:
+
+```ts
+--8<-- "boxes/src/steps/27-clipboard/stencilDrop.ts:8:43"
+```
+
+It is an ongoing action, Chapter 14's kind. It starts when the carry comes over the canvas, with the payload as
+`ctx.carry`, and hears each move. It ends with `'commit'` on a release, and with `'cancel'` when the carry leaves
+or is canceled. Its `overlay` is the drop target: an `insertPreview` is the outline a box being drawn shows, here
+centered on the pointer. An immediate action bound to the same spec would run once, on the release, with no
+preview. [Content arriving](reference/05-input/20-content-arriving.md#carry) lists the kit's own carry sources,
+the tool palette among them.
+
+## SVG in
+
+`@weasel-js/svg` reads SVG in steps, each usable alone. Boxes calls none of them: its list and inspector know
+boxes, not paths, so a dropped SVG stays one picture.
+
+| Step | Makes |
+|---|---|
+| `parseSvg(text)` | A `ParseResult`: a tree of `SvgNode`s that mirrors the file's elements but holds the kit's own paths and paints, with `warnings`, the `viewBox`, and the size. It never throws: text it cannot read comes back with `error` set. |
+| `svgNodesToKitDrafts(result, nextId)` | A flat list of drafts, parents before children: a group for each `<g>`, and a mark for each leaf with data the kit's painters draw. Poses are world boxes, and ids come from `nextId`. |
+| `addSvgDrafts(scene, drafts, { layer })` | The nodes, each root on its page. Call it inside a batch of your own, so the import is one undo entry under your label. |
+
+On a canvas, `kit:svg` runs all of it for a dropped or pasted file when the app passes
+`<SceneCanvas ingestion={{ svg: { unpack: unpackSvgFiles } }}>`: one "Insert SVG" entry, fitted to 90% of the view
+and never enlarged. Without `unpack` the file becomes one image node holding the SVG as a `data:` URI.
+
+**What does not survive.** Every shape arrives as a path, a `<rect>` and a `<circle>` included, and `<use>`
+arrives expanded, so nothing remembers it was an instance. A group keeps no transform and no opacity: its
+transform is baked into what it holds, and its opacity multiplied into its leaves' paints. A clip made of several
+shapes parses as no clip. `preserveAspectRatio` is read as `none`, so a letterboxed image imports stretched. A
+paint server the parser does not know takes its fallback color. Hidden elements are dropped unless `keepHidden`
+is passed, and a stylesheet's `@import` is never fetched. Each unsupported element adds a line to `warnings`, the
+list to show after an import. [SVG](reference/09-data-in-and-out/03-svg.md#fidelity) has the full tables.
+
+## The example
+
+`clipboard.ts`, `stencils.ts`, `stencilHandler.ts`, `stencilDrop.ts`, and `StencilPalette.tsx` are new. Boxes'
+preset gains the palette's ways in, which puts them on every canvas the preset is on, the overview included:
+
+```ts
+--8<-- "boxes/src/steps/27-clipboard/preset.ts:27:30"
+```
+
+Both end in `insertStencil` in `stencils.ts`, which calls the canvas's `insert` dep, the one way Boxes has made a
+box since Chapter 17, so a stencil's box is the same box whichever way it came. A stencil's colors ride in the
+insert's `style`, and `BoxInsert.tsx` now reads them ahead of the preferences' colors. A box drawn with the tool
+carries none, so it is painted as before. The palette is plain React that uses nothing of the canvas but `ingest`,
+so it could sit anywhere on the page. `Boxes.tsx` calls `useBoxesClipboard`, adds the Cut, Copy, and Paste
+buttons, mounts the palette, and passes both canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node
+types, `SelectionList.tsx` gives a picture a "Picture" row, and `Boxes.css` styles the palette and the drop
+outline. `file.ts` did not change: a picture's `data:` URI, a pasted node, and a stencil's box are plain data.
+
+## Testing the step
+
+```tsx
+--8<-- "boxes/src/steps/27-clipboard/Boxes.browser.test.tsx"
+```
+
+The first test pins the route through memory: Copy and Paste refuse until there is something to act on, a copy
+adds no history entry, a paste adds one, and the saved file holds a second Start 12 units from the first with a
+label of its own. The second pins the route through the system clipboard without touching the real one, which
+every test on the machine shares: it keeps what the copy would have written, mounts a second Boxes, and
+dispatches a `paste` event holding that text. The third copies a link alone and checks that the paste makes
+nothing and says why, then copies it with its boxes and checks that the pasted link names the copies. The fourth
+drops a PNG it drew itself, and checks the node's page, its pose, and that Open brings it back from the file. The
+fifth clicks one stencil and carries another, and checks where each box landed and in which fill. The last
+carries a stencil over the canvas and lets go outside it. They run in a real browser because a drop needs a real
+`DataTransfer` and a decoded image, and a carry finds the canvas with the page's own hit test.
