@@ -69,14 +69,25 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 35 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 36** (large scenes; step `36-large`, a copy of `35-forge`). Its prompt and brief are in
-  `/private/tmp/claude-501/s/643414317343/scratchpad/` (`agent-prompt-36.txt`, `chapter-36.md`, and the tools
-  `mkch.py`, `ranges.py`, `commit.sh`); if its agent has not reported, check `git status` for `36-large`.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 36 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 37** (more than one view; a side example, `37-views`, importing Boxes' modules from
+  `36-large`; Chapter 38 carries on from step 36). Its prompt and brief are in
+  `/private/tmp/claude-501/s/643414317343/scratchpad/` (`agent-prompt-37.txt`, `chapter-37.md`, and the tools
+  `mkch.py`, `ranges.py`, `commit.sh`); if its agent has not reported, check `git status` for `37-views`.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 36 (step 8f412d1afa, chapter 3b337b361f, 2026-12-13):** File > Open large document builds 50,000
+  boxes (ten pages of 50 groups of 100) from a seed (`large.ts`); both canvases cull (`layers.scene.cull`, with
+  the box painter's new `bounds`, without which `defaultPaintBounds` gave boxes none and culling skipped nothing),
+  the box painter has a two-rung ladder (`block` below 12 device pixels), groups collapse below 96 device pixels,
+  and a "Painted N of M" readout reads the canvas's debug sink. Tiles, streaming, the worker, and pixel picking are
+  taught and left off, each with its reason. Past 5,000 nodes the session saves only when the page hides, and the
+  list tabs show a line of text past 2,000. Every figure in the chapter cites tests/perf/README.md or a constant
+  in source. Fleet: 2 of 2, typecheck, eslint, both checks clean. Filed: `useSessionPersistence` saves after every
+  render (docs/PERF.md, P2), `usePageFit` passes no `minScale` (TODO P3), the debug overlay's text font is
+  registered by nothing, which logs "no metrics" in step 36's test (TODO P2). Not looked at in a browser.
   **Chapter 35 (step 77fcb0e4bd, chapter 3a63a06121, 2026-12-13):** step 35 is a copy of step 32 **as branch
   `guide-toolbars` has it** (10bb08397e, plus e8dc29cd8e's `e.timeStamp` in `StencilPalette.tsx`); it landed on main
   at 933f7fdeff. The inspector is `Inspector.tsx` (the kit's
