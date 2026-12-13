@@ -131,6 +131,7 @@ defines the words.
 | §11.6 | [Widgets on the canvas](11-app-chrome/06-widgets-on-the-canvas.md) |
 | §11.7 | [Components bound to a scene](11-app-chrome/07-components-bound-to-a-scene.md) |
 | §11.8 | [The loupe](11-app-chrome/08-the-loupe.md) |
+| §12.1 | [Schemas](12-settings/01-schemas.md) |
 
 ## How a section is written
 

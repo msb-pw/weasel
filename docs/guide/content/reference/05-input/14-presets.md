@@ -325,7 +325,7 @@ presets sharing an id throw, as on a canvas.
 | `includes` | `readonly string[]` | The ids of the presets it includes. |
 
 `PresetDescription` is declared in `@weasel-js/prefs-schema`, so a tool that lists or rearranges presets reads it
-without core; core re-exports it. prefs-schema's other contents are [§12.1](../../ontology.md#121-schemas-prefs-schema).
+without core; core re-exports it. prefs-schema's other contents are [§12.1](../12-settings/01-schemas.md).
 
 Editing's root keys the kit's presets by name:
 

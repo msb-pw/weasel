@@ -126,7 +126,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `modes` | `base` | React under `/react` |  | [§5.19](../05-input/19-modes-and-capabilities.md) |
 | `paint` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `paint-kinds` | `base` | React, a browser |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
-| `prefs-schema` | `base` |  |  | [§12.1](../../ontology.md#121-schemas-prefs-schema) |
+| `prefs-schema` | `base` |  |  | [§12.1](../12-settings/01-schemas.md) |
 | `quantity` | `base` |  |  | [§2.5](../02-foundations/05-numbers-with-units.md) |
 | `react` | `base` | React, a browser |  | [§2.7](../02-foundations/07-shared-react-pieces.md), [§12.3](../../ontology.md#123-kit-settings-react) |
 | `registry` | `base` |  |  | [§2.3](../02-foundations/03-registries.md) |

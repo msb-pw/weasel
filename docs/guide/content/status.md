@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 119 | 137 | 87% |
+| Reference pages written | 120 | 137 | 88% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 38,645 lines; 93 of them still list names under
+The written pages run to 39,076 lines; 94 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -30,7 +30,7 @@ The written pages run to 38,645 lines; 93 of them still list names under
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
-| [12. Settings](#12-settings) | 5 | 0 | 0 |
+| [12. Settings](#12-settings) | 5 | 1 | 0 |
 | [13. App frames](#13-app-frames) | 3 | 0 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 0 | 0 |
 | [15. Extending](#15-extending) | 3 | 0 | 0 |
@@ -218,7 +218,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§12.1 Schemas](ontology.md#121-schemas-prefs-schema) | 10 | — |  |  | prefs-schema | [20](20-schemas-and-stores.md) ○ |
+| [§12.1 Schemas](ontology.md#121-schemas-prefs-schema) | 10 | [written](reference/12-settings/01-schemas.md) | 431 | 8 | prefs-schema | [20](20-schemas-and-stores.md) ○ |
 | [§12.2 Stores](ontology.md#122-stores-prefs) | 9 | — |  |  | prefs | [20](20-schemas-and-stores.md) ○ · [21](21-one-schema-every-surface.md) ○ |
 | [§12.3 Kit settings](ontology.md#123-kit-settings-react) (React) | 3 | — |  |  | react | [21](21-one-schema-every-surface.md) ○ |
 | [§12.4 One schema, every surface](ontology.md#124-one-schema-every-surface) | 9 | — |  |  | — | [21](21-one-schema-every-surface.md) ○ |

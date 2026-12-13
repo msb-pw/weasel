@@ -443,7 +443,7 @@ separates from GL content by a frame during a resize (the window README's reason
 such as `var()`. `loupePrefsSchema` is a prefs group holding the loupe's `mode` (default `'vector'`) and `factor`
 (default `8`), and `LoupePrefs` its values. `loupeControlsSchema` adds an `on` switch, a read-only `color`, and a
 `loupe.copy` button, the rest shown only while `on`. Prefs schemas are
-[§12.1](../../ontology.md#121-schemas-prefs-schema).
+[§12.1](../12-settings/01-schemas.md).
 
 ## Read from
 

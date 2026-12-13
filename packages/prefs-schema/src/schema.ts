@@ -72,13 +72,13 @@ export interface PrefBase<K extends string, Value> {
    *  writes nothing until an edit. */
   absentIsDefault?: boolean;
   /** Render full-width with no label row in schema-driven settings UIs
-   *  (weasel-ui `PrefsForm` honors this for leaves whose control brings
+   *  (`@weasel-js/ui`'s `PrefsForm` honors this for leaves whose control brings
    *  its own chrome). */
   block?: boolean;
   /** Draw the control in the heading of the group or section holding the
    *  leaf, in place of a row of its own. Only a built-in `boolean` or `enum`
    *  that cannot go auto fits there (`prefFitsHeading`); any other leaf stays a row. Honored by
-   *  weasel-ui `PrefsForm` and labkit's `ControlPanel`. A group whose
+   *  `@weasel-js/ui`'s `PrefsForm` and labkit's `ControlPanel`. A group whose
    *  `enableIf` reads this leaf is switched by it: see `PrefGroup.enableIf`. */
   heading?: boolean;
   /** Glyph naming this leaf: an `IconSpec` from `@weasel-js/icons`, a

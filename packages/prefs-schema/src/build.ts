@@ -10,13 +10,12 @@ import type { PrefBoolean, PrefColor, PrefEnumBase, PrefLeaf, PrefNumberBase, Pr
 /** What a builder takes after the leaf's name and default: any of the leaf's other fields. */
 export type PrefLeafRest<L> = Partial<Omit<L, 'kind' | 'name' | 'default'>>;
 
-/** One option of an enum, or its value alone, which is labeled with the value's first letter raised. */
-
 /** A leaf of `rest`'s fields, but for its kind, name, default, and the fields of `own`: those are the builder's arguments,
  *  whatever a wider `rest` holds. */
 const leaf = <L extends PrefLeaf>(kind: L['kind'], name: string, def: unknown, rest: object | undefined, own: object = {}): L =>
   Object.assign({ kind, name, description: '', default: def }, rest, { kind, name, default: def }, own) as L;
 
+/** The label of an enum option given as its value alone: the value with its first letter raised. */
 const labeled = (value: string): string => {
   const first = value.codePointAt(0);
   if (first === undefined) return value;

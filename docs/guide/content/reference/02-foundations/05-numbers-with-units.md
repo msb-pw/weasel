@@ -8,7 +8,7 @@ packages: [quantity]
 and how typed text reads back. It has one entry point, no React, and no DOM.
 
 A prefs schema's number leaves take a display and a unit from here
-([§12.1](../../ontology.md#121-schemas-prefs-schema)), and the fields and readouts that show them are in
+([§12.1](../12-settings/01-schemas.md)), and the fields and readouts that show them are in
 the UI kit ([§11.1](../11-app-chrome/01-the-ui-kit.md)). A container's `units` is a unit scope
 ([§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md)). The guide teaches quantities in
 [Chapter 20](../../20-schemas-and-stores.md).

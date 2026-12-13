@@ -26,7 +26,7 @@ driving one through `begin` are [§5.7](../05-input/07-ongoing-actions.md). Tool
 shows and writes back, are [§5.12](../05-input/12-tools.md#tool-options). Nested actions trees are
 [§5.10](../05-input/10-input-scopes.md). Undo entries, coalescing, journals, and branches are
 [§2.4](../02-foundations/04-history.md); a scene's history, [§3.13](../03-the-scene/13-history-on-a-scene.md).
-The `PrefGroup` a form is written as is [§12.1](../../ontology.md#121-schemas-prefs-schema), and the form drawn
+The `PrefGroup` a form is written as is [§12.1](../12-settings/01-schemas.md), and the form drawn
 on other surfaces, [§12.4](../../ontology.md#124-one-schema-every-surface). Commands that record params here
 include an insert of a polygon or star ([§6.6](06-making-shapes.md#replaying-from-the-last-operation)), the path
 commands and shaping strokes ([§6.8](08-paths.md#path-commands), [§6.8](08-paths.md#shaping-tools)), and the warp

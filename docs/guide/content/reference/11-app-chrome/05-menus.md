@@ -25,7 +25,7 @@ right-click, and which action a row runs are [§5.21](../05-input/21-menus-on-a-
 icons [§11.4](04-icons.md), and the HUD's other widgets
 [§11.6](06-widgets-on-the-canvas.md). Number display and units are
 [§2.5](../02-foundations/05-numbers-with-units.md). The prefs schema a menu is written in is
-[§12.1](../../ontology.md#121-schemas-prefs-schema), and one schema drawn on every surface
+[§12.1](../12-settings/01-schemas.md), and one schema drawn on every surface
 [§12.4](../../ontology.md#124-one-schema-every-surface).
 
 ## A headless model

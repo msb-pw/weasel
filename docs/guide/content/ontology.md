@@ -2251,19 +2251,29 @@ One kind of schema describes every setting in weasel.
 
 ### 12.1 Schemas (`prefs-schema`)
 
-- **Leaves.** `pref` builders that return plain literals; the built-in kinds (number, boolean, string, enum,
-  color, paint, object, list, map, union, field, action, actions, alias, label, separator) and custom kinds.
-- **What a leaf carries.** Name, description, default, tags, units, ranges (`endless`), icon, pairing,
-  `auto`, and hints for drawing it.
+Written up: [Schemas](reference/12-settings/01-schemas.md).
+
+- **Leaves.** `pref` builders that return plain literals (`group`, `section`, `number`, `boolean`, `string`,
+  `color`, `enum`, `ramp`, `action`, `actions`, `label`, `separator`); the other built-in kinds (paint, object,
+  list, map, union, field, alias) are written as literals. Custom kinds (`PrefCustom`, `isBuiltinPref`,
+  `PREF_KINDS`).
+- **What a leaf carries.** Name, description, default, tags, units, ranges (`endless`, `minAt`/`maxAt`,
+  `infinity`), icon, pairing, `auto`, `encoding`, `clearable`, `absentIsDefault`, `readout`, `stops`, `scale`,
+  `measure`, `meta`, and hints for drawing it; `prefDisplayBounds`, `PX_UNIT`.
 - **Groups and sections.** A group's key is a path segment; a section's is not; `as` (page, tab, panel,
-  section, fragment, bar, menu).
-- **Paths and value types.** Type-level paths derived from a schema.
-- **Conditions are data.** `showIf`, `enableIf`, tests and combinators, `from: 'item' | 'group'`; status.
-- **Action leaves.** A leaf that holds no value and fires a registered action.
-- **Scoped prefs.** A value kept separately per option of a selector setting.
+  section, fragment, bar, menu); `admits`, `overflow`, `lead`, `motif`, `resettable`.
+- **Paths and value types.** Type-level paths derived from a schema; `prefSectionPath`.
+- **Conditions are data.** `showIf`, `enableIf`, `activeIf`, tests and combinators, `from: 'item' | 'group'`
+  (`PREF_CONDITION_FIELDS`, `resolvePrefGroupConditions`); status (`prefJudge`, `prefReader`, `prefStatusAt`,
+  `applyPrefConditions`, `applyPrefEntryConditions`, `PREF_ENTRY`).
+- **Action leaves.** A leaf that holds no value and fires a registered action, or runs its own `run`; `action`
+  wins when both are set.
+- **Scoped prefs.** A value kept separately per option of a selector setting (`PrefScope`: `$by`, `$in`;
+  `PREF_ELSE`, `defaultScope`).
 - **Units.** `prefUnit`, linear and function units.
-- **Repair.** Fitting a stored value back to its leaf.
-- **Params.** A lighter JSON-only format for a library's tunables (`ParamSpec`).
+- **Repair.** Fitting a stored value back to its leaf; `VERSION_RECORD`.
+- **Params.** A lighter JSON-only format for a library's tunables (`ParamSpec`, `ParamGroup`, `paramDefault`,
+  `paramDefaults`); `PresetDescription`.
 
 ### 12.2 Stores (`prefs`)
 

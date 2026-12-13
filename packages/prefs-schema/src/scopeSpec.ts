@@ -6,8 +6,8 @@ import { PREF_ELSE, type PrefOverridesLookup, type PrefOverrides, type PrefScope
 import type { PrefLeaf } from './schema';
 
 /**
- * One selector a pref's value is kept separately for, as `.per(selector,
- * overrides?)` declares it. `selector` is the full path of an `enum` pref,
+ * One selector a pref's value is kept separately for, as labkit's config builder
+ * declares it with `.per(selector, overrides?)`. `selector` is the full path of an `enum` pref,
  * or of a selector the schema's root `admits`, whose option the app names as
  * it reads and writes (`at`).
  *
