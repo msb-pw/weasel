@@ -1,4 +1,5 @@
-import type { Scene, SceneNode, SelectionApi } from '@weasel-js/core';
+import { asNodeId, type Scene, type SceneNode, type SelectionApi } from '@weasel-js/core';
+import { ItemList } from '@weasel-js/ui/components/ItemList';
 import type { BoxesData } from './drawBox';
 import type { BoxesLayer } from './Boxes';
 
@@ -18,21 +19,21 @@ function nameOf(scene: BoxesScene, node: BoxesNode): string {
   return label?.role === 'label' ? label.text : node.id;
 }
 
-/** Every box and group, selected by clicking its row under the selection's click policy. */
+/** Every box and group, as the kit's item list. A click on a row, or Enter or Space on it, goes to the selection's
+ *  click policy with the modifiers that were held. */
 export function SelectionList({ scene, selection }: { scene: BoxesScene; selection: SelectionApi }) {
   return (
-    <ol className="boxes-list" aria-label="Boxes">
-      {listedOf(scene).map((node) => (
-        <li key={node.id} data-depth={scene.ancestorsOf(node.id).length}>
-          <button
-            type="button"
-            aria-pressed={selection.contains(node.id)}
-            onClick={(e) => selection.applyClick(node.id, { shift: e.shiftKey, meta: e.metaKey, ctrl: e.ctrlKey })}
-          >
-            {nameOf(scene, node)}
-          </button>
-        </li>
-      ))}
-    </ol>
+    <ItemList
+      className="boxes-list"
+      containerProps={{ 'aria-label': 'Boxes' }}
+      selectionMode="multiple"
+      rows={listedOf(scene).map((node) => ({
+        id: node.id,
+        label: nameOf(scene, node),
+        selected: selection.contains(node.id),
+        rowProps: { 'data-depth': scene.ancestorsOf(node.id).length },
+      }))}
+      onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
+    />
   );
 }

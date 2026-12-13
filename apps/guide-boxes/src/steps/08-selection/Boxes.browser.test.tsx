@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -23,10 +24,10 @@ async function atHome() {
   const canvas = view.container.querySelector('canvas')!;
   fireEvent.click(view.getByRole('button', { name: '100%' }));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
-  const list = view.getByRole('list', { name: 'Boxes' });
-  const rows = () => within(list).getAllByRole('button').map((b) => b.textContent);
-  const selected = () => within(list).getAllByRole('button', { pressed: true }).map((b) => b.textContent);
-  const row = (name: string) => within(list).getByRole('button', { name });
+  const list = view.getByRole('listbox', { name: 'Boxes' });
+  const rows = () => within(list).getAllByRole('option').map((option) => option.textContent);
+  const selected = () => within(list).queryAllByRole('option', { selected: true }).map((option) => option.textContent);
+  const row = (name: string) => within(list).getByRole('option', { name });
   return { ...view, canvas, rows, selected, row };
 }
 

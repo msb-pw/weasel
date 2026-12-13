@@ -14,11 +14,11 @@ height: 600
 The selection and the canvas that draws it, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/08-selection/Boxes.tsx:87:88"
+--8<-- "boxes/src/steps/08-selection/Boxes.tsx:104:105"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/08-selection/Boxes.tsx:138:152"
+--8<-- "boxes/src/steps/08-selection/Boxes.tsx:157:171"
 ```
 
 The list is a component of its own, `SelectionList`, and grouping lives in `groups.ts`. The rest is Chapter 7's
@@ -95,8 +95,9 @@ canvas and a click on a list row follow the same rules. `useSelection` takes the
 nodes. Boxes asks for `'multiple'` and gives `order` as the list's rows, so Shift-click walks the list as the user
 sees it. A range that crosses a group and its members keeps only the group, by the scene's rule above.
 
-Each row hands its click to `applyClick` with the keys that were held, and draws itself pressed while
-`contains` says it is selected:
+The list is the kit's `ItemList`: a column of rows, each with an `id`, a `label`, and whether it is `selected`.
+The list reports a click on a row, or Enter or Space on it, through `onAction`, with the row's id and the keys
+that were held, and Boxes hands those to `applyClick`. A row is selected while `contains` says so:
 
 ```tsx
 --8<-- "boxes/src/steps/08-selection/SelectionList.tsx"
@@ -118,7 +119,7 @@ between.
 
 The selection also changes without anyone writing it. An edit that removes, hides, or locks a selected node
 drops it from the selection, and so does one that puts a selected node under another selected node. Lock the
-`boxes` layer in the tree panel and every row of the list comes unpressed; "Delete box" drops the box it deletes.
+`boxes` layer in the tree panel and every row of the list is deselected; "Delete box" drops the box it deletes.
 
 ## Groups
 
@@ -167,8 +168,8 @@ list of ids no selection names, and Chapter 10 shows how.
 ## The example
 
 This step is Chapter 7's app with a selection added. `useSelection` keeps it on the scene in `'multiple'` mode,
-ranging along the list's rows, and the canvas draws it through the `outline` preset. `SelectionList`, at the top
-of the side panel, lists every box and group in paint order, indented by depth, and names a group by its members.
+ranging along the list's rows, and the canvas draws it through the `outline` preset. `SelectionList`, in the sidebar's
+first panel, lists every box and group in paint order, indented by depth, and names a group by its members.
 "Group" is enabled while the selected nodes share a parent, and "Ungroup" while a group is selected. "Move group"
 and "Turn group" are disabled once the group they move has been ungrouped. `addedBoxesOf` now counts added boxes
 anywhere in the tree rather than among the roots, since grouping can move them under a group.
