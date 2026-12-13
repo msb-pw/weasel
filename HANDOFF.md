@@ -50,7 +50,7 @@ Where things are, all on `main`:
   step changed only where the chapter teaches, with a `Boxes.browser.test.tsx`, and an entry in
   `steps/index.ts`). The controller verifies the step on the fleet before committing, as one job:
   `onto do --kind test --expect 10m -- sh -c 'npx vitest run --project=browser <test> && node
-  node_modules/typescript-7/bin/tsc -p apps/guide-boxes/tsconfig.json --rootDir . --types vite/client --singleThreaded'`
+  node_modules/typescript-7/bin/tsc -p apps/guide-boxes/tsconfig.json --rootDir . --types vite/client,node --singleThreaded'`
   (the overrides: the app's tsconfig alone has the wrong `rootDir` and no vite types), then checks the guide
   build log for broken links and snippet errors, and commits by path. The session of 2026-12-13 (early morning) wrote §11.6 to §14.4, from 116 to 131,
   fixing each reported stale doc in the page's commit. Left open from it: ui's `dlog` module re-exports `dlog`

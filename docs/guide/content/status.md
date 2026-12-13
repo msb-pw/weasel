@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 3 | 58 | 5% |
-| Sections taught by a drafted chapter | 9 | 137 | 7% |
+| Guide chapters drafted | 4 | 58 | 7% |
+| Sections taught by a drafted chapter | 14 | 137 | 10% |
 
 The written pages run to 44,561 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -20,9 +20,9 @@ The written pages run to 44,561 lines; 109 of them still list names under
 | Part | Sections | Written | Taught by a drafted chapter |
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
-| [2. Foundations](#2-foundations) | 8 | 8 | 0 |
+| [2. Foundations](#2-foundations) | 8 | 8 | 2 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 3 |
-| [4. Drawing](#4-drawing) | 13 | 13 | 3 |
+| [4. Drawing](#4-drawing) | 13 | 13 | 6 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
@@ -55,12 +55,12 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§2.1 Geometry](ontology.md#21-geometry-geom) | 9 | [written](reference/02-foundations/01-geometry.md) | 535 | 51 | geom | [24](24-paths.md) ○ |
-| [§2.2 Paint and stroke](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) | 6 | [written](reference/02-foundations/02-paint-and-stroke.md) | 576 | 3 | paint, stroke, paint-kinds | [4](04-painting.md) ○ |
+| [§2.2 Paint and stroke](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) | 6 | [written](reference/02-foundations/02-paint-and-stroke.md) | 576 | 3 | paint, stroke, paint-kinds | [4](04-painting.md) ✓ |
 | [§2.3 Registries](ontology.md#23-registries-registry) | 5 | [written](reference/02-foundations/03-registries.md) | 207 |  | registry | [49](49-registries.md) ○ |
 | [§2.4 History](ontology.md#24-history-history) | 7 | [written](reference/02-foundations/04-history.md) | 201 |  | history | [6](06-ops.md) ○ · [7](07-history-and-undo.md) ○ |
 | [§2.5 Numbers with units](ontology.md#25-numbers-with-units-quantity) | 6 | [written](reference/02-foundations/05-numbers-with-units.md) | 321 | 3 | quantity | [20](20-schemas-and-stores.md) ○ · [23](23-containers-layout-and-pages.md) ○ |
 | [§2.6 Storage](ontology.md#26-storage-storage) | 5 | [written](reference/02-foundations/06-storage.md) | 151 |  | storage | [11](11-saving-and-loading.md) ○ · [20](20-schemas-and-stores.md) ○ |
-| [§2.7 Shared React pieces](ontology.md#27-shared-react-pieces-react) (React) | 5 | [written](reference/02-foundations/07-shared-react-pieces.md) | 151 | 3 | react | [4](04-painting.md) ○ |
+| [§2.7 Shared React pieces](ontology.md#27-shared-react-pieces-react) (React) | 5 | [written](reference/02-foundations/07-shared-react-pieces.md) | 151 | 3 | react | [4](04-painting.md) ✓ |
 | [§2.8 Selection as a value](ontology.md#28-selection-as-a-value-select) | 4 | [written](reference/02-foundations/08-selection-as-a-value.md) | 90 |  | select | [8](08-selection-and-groups.md) ○ |
 
 ## 3. The scene
@@ -92,12 +92,12 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§4.1 Draw commands](ontology.md#41-draw-commands) | 5 | [written](reference/04-drawing/01-draw-commands.md) | 374 | 8 | renderer | [4](04-painting.md) ○ |
+| [§4.1 Draw commands](ontology.md#41-draw-commands) | 5 | [written](reference/04-drawing/01-draw-commands.md) | 374 | 8 | renderer | [4](04-painting.md) ✓ |
 | [§4.2 The renderer](ontology.md#42-the-renderer-renderer) | 11 | [written](reference/04-drawing/02-the-renderer.md) | 430 | 11 | renderer, core | [39](39-the-renderer.md) ○ |
 | [§4.3 Canvases](ontology.md#43-canvases) (React) | 7 | [written](reference/04-drawing/03-canvases.md) | 357 | 13 | core | [2](02-a-scene-and-a-canvas.md) ✓ · [37](37-more-than-one-view.md) ○ |
-| [§4.4 The paint loop](ontology.md#44-the-paint-loop) | 7 | [written](reference/04-drawing/04-the-paint-loop.md) | 267 | 4 | core, react | [4](04-painting.md) ○ |
-| [§4.5 Render layers and slots](ontology.md#45-render-layers-and-slots) | 9 | [written](reference/04-drawing/05-render-layers-and-slots.md) | 374 | 4 | core | [4](04-painting.md) ○ |
-| [§4.6 Painters](ontology.md#46-painters) | 5 | [written](reference/04-drawing/06-painters.md) | 412 | 11 | core, text-tools, measure, diagram | [2](02-a-scene-and-a-canvas.md) ✓ · [4](04-painting.md) ○ |
+| [§4.4 The paint loop](ontology.md#44-the-paint-loop) | 7 | [written](reference/04-drawing/04-the-paint-loop.md) | 267 | 4 | core, react | [4](04-painting.md) ✓ |
+| [§4.5 Render layers and slots](ontology.md#45-render-layers-and-slots) | 9 | [written](reference/04-drawing/05-render-layers-and-slots.md) | 374 | 4 | core | [4](04-painting.md) ✓ |
+| [§4.6 Painters](ontology.md#46-painters) | 5 | [written](reference/04-drawing/06-painters.md) | 412 | 11 | core, text-tools, measure, diagram | [2](02-a-scene-and-a-canvas.md) ✓ · [4](04-painting.md) ✓ |
 | [§4.7 The view](ontology.md#47-the-view) | 12 | [written](reference/04-drawing/07-the-view.md) | 143 | 3 | core | [3](03-where-things-are.md) ✓ · [17](17-presets-and-contributions.md) ○ |
 | [§4.8 Views within a canvas, and parallax](ontology.md#48-views-within-a-canvas-and-parallax) | 8 | [written](reference/04-drawing/08-views-within-a-canvas-and-parallax.md) | 409 | 6 | core, parallax, minimap | [37](37-more-than-one-view.md) ○ |
 | [§4.9 Images, shaders, and effects on nodes](ontology.md#49-images-shaders-and-effects-on-nodes) | 6 | [written](reference/04-drawing/09-images-shaders-and-effects-on-nodes.md) | 376 | 5 | renderer, core, dither | [39](39-the-renderer.md) ○ |
