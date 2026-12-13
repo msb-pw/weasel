@@ -212,7 +212,7 @@ A page node paints nothing. The white sheet is a render layer under the scene, a
 now built from the scene's own pages:
 
 ```tsx
---8<-- "boxes/src/steps/23-containers/Boxes.tsx:113:119"
+--8<-- "boxes/src/steps/23-containers/Boxes.tsx:108:114"
 ```
 
 `createPagesLayer(pages, { fill })` caches what it draws on the identity of `pages`, and `placedPagesOf` answers
@@ -232,8 +232,8 @@ editor frame ships this bookkeeping as hooks, with a page strip.
 `document.ts` is new: it builds the scene with `createScene`, since pages are added by a function, then adds the
 pages and their content in one untracked batch. `lane.ts` holds the lane's layout and its drop rule, and
 `pages.ts` the page reads. "Add box" now adds to the lane instead of counting out a row of its own, and is
-disabled, with the reason, once the lane is full. The "View" bar gains "Next page" and "Add page", each page has
-its caption, and each row of the "Boxes" list ends with the name of its page. The grid covers the box around all the pages.
+disabled, with the reason, once the lane is full. `commands.ts` gains "Next page" and "Add page", each a glyph on
+the toolbar and a row in a menu, "View" and "Edit". Each page has its caption, and each row of the "Boxes" list ends with the name of its page. The grid covers the box around all the pages.
 
 ## Testing the step
 
