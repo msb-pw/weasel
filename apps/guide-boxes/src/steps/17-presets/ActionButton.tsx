@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { actionShortcuts, checkEnabled, dynamicActionId, useActionsRegistry, type Action } from '@weasel-js/core';
 import { formatShortcut } from '@weasel-js/gestures';
 import { actionScopeOf } from '@weasel-js/routing/react';
+import { Button } from '@weasel-js/ui/components/Button';
 
 const NONE: readonly Action[] = [];
 const noSubscribe = () => () => {};
@@ -16,8 +17,8 @@ interface ActionButtonProps {
   label?: string;
 }
 
-/** A button for the action registered under `id`: its label and its key, disabled while `enabled` refuses, with the
- *  refusal's reason as its tooltip, and a click that runs it through the registry. */
+/** A button for the action registered under `id`: its label, with its key in its tooltip, disabled while `enabled`
+ *  refuses, with the refusal's reason as its tooltip instead, and a click that runs it through the registry. */
 export function ActionButton({ id, params, label }: ActionButtonProps) {
   const registry = useActionsRegistry();
   // Re-render when an action is registered or released, so the button finds the one it names.
@@ -33,12 +34,11 @@ export function ActionButton({ id, params, label }: ActionButtonProps) {
   // passes them, so "Nudge right 10" shows Shift+Right.
   const shortcut = action && formatShortcut(actionShortcuts(action, params, 'key')[0]);
   return (
-    <button
-      type="button" aria-label={text} disabled={!state.enabled} title={state.reason}
+    <Button
+      disabled={!state.enabled} disabledReason={state.reason} shortcut={shortcut}
       onClick={() => registry?.trigger(dynamicActionId(id), params)}
     >
       {text}
-      {shortcut && <kbd>{shortcut}</kbd>}
-    </button>
+    </Button>
   );
 }

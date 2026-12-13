@@ -9,13 +9,13 @@ rotation handle, and the palette lists the kit's lasso.
 
 ```weasel-embed
 chapter: 17
-height: 820
+height: 640
 ```
 
 The two presets are the whole of each canvas's `features`:
 
 ```tsx
---8<-- "boxes/src/steps/17-presets/Boxes.tsx:57:58"
+--8<-- "boxes/src/steps/17-presets/Boxes.tsx:67:68"
 ```
 
 ## A bare canvas does nothing
@@ -101,10 +101,11 @@ Every binding Boxes wrote by hand in Chapters 13 to 16 has a counterpart in `pre
 | 16 | The hand, asked for with `hand: true` | `presets.view`, which mounts it through `presets.viewTools` |
 
 So this step deletes `bindings.ts` and `move.ts`, the "Drag with" menu, the `actions` prop, and the `tools` prop.
-The palette names the kit's tools by their sets, the select set holding the select tool and the lasso:
+The palette names the kit's tools by their sets, the select set holding the select tool and the lasso, with Boxes'
+box between them in a `shape` set of its own:
 
 ```ts
---8<-- "boxes/src/steps/17-presets/tools.ts:16:17"
+--8<-- "boxes/src/steps/17-presets/tools.ts:17:19"
 ```
 
 **Move, resize, and rotate belong to the selection, not to the select tool.** The select tool's own bindings only
@@ -202,7 +203,7 @@ tool and the palette's set; `BoxInsert` becomes the preset's component. Both can
 and the main canvas keeps the Arrange keymap and the resize behavior from Chapter 14:
 
 ```tsx
---8<-- "boxes/src/steps/17-presets/Boxes.tsx:205:247"
+--8<-- "boxes/src/steps/17-presets/Boxes.tsx:223:269"
 ```
 
 Try the wheel over the main canvas, which pans, and Cmd+wheel, which zooms. A drag on empty page draws a marquee

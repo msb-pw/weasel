@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -34,12 +35,7 @@ const ON_DRAWN = { x: 315, y: 205 };
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, START_CORNER.x, START_CORNER.y)).toBe(START);
   const rect = canvas.getBoundingClientRect();
@@ -63,21 +59,22 @@ async function atHome() {
   const keyEvent = (type: 'keydown' | 'keyup', key: string, code: string) => {
     window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
   };
-  const pressed = (name: string) => button(name).getAttribute('aria-pressed');
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
-  const boxes = () => within(view.getByRole('list', { name: 'Boxes' }));
-  const rowPressed = (name: string) => boxes().getByRole('button', { name }).getAttribute('aria-pressed');
+  /** Whether the palette marks a tool as the one in use: the kit's palette sets `aria-current` on its button. */
+  const current = (name: string) => button(name).getAttribute('aria-current') === 'true';
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
+  const boxes = () => within(view.getByRole('listbox', { name: 'Boxes' }));
+  const rowSelected = (name: string) => boxes().getByRole('option', { name }).getAttribute('aria-selected');
   const color = (at: At) => colorAt(canvas, at.x, at.y);
-  return { button, drag, wheel, keyEvent, pressed, entries, boxes, rowPressed, color };
+  return { button, drag, wheel, keyEvent, current, entries, boxes, rowSelected, color };
 }
 
 it('marquees and pans with what presets.draw turns on', async () => {
-  const { drag, wheel, entries, rowPressed, color } = await atHome();
+  const { drag, wheel, entries, rowSelected, color } = await atHome();
   // A drag on empty page under the kit's select tool draws a marquee, which selects what it meets.
   drag(MARQUEE_FROM, MARQUEE_TO);
-  await expect.poll(() => rowPressed('Start')).toBe('true');
-  expect(rowPressed('Group (Work, Done)')).toBe('false');
+  await expect.poll(() => rowSelected('Start')).toBe('true');
+  expect(rowSelected('Group (Work, Done)')).toBe('false');
 
   // The wheel pans only because the `view` preset is on. The view moves 100 pixels right, and the document does not change.
   const before = entries();
@@ -87,16 +84,16 @@ it('marquees and pans with what presets.draw turns on', async () => {
 });
 
 it('mounts the box tool, its painters, and its insert dep from Boxes\' own preset', async () => {
-  const { button, drag, keyEvent, pressed, entries, boxes, color } = await atHome();
+  const { button, drag, keyEvent, current, entries, boxes, color } = await atHome();
   // The palette lists the kit's lasso beside Boxes' tools: `presets.draw` mounts it with the select tool.
   expect(button('Lasso')).toBeTruthy();
   keyEvent('keydown', 'r', 'KeyR');
   keyEvent('keyup', 'r', 'KeyR');
-  await expect.poll(() => pressed('Box')).toBe('true');
+  await expect.poll(() => current('Box')).toBe(true);
 
   const before = entries();
   drag(DRAW_FROM, DRAW_TO);
   await expect.poll(entries).toEqual([...before, 'Draw box']);
   await expect.poll(() => color(ON_DRAWN)).toBe(DRAWN);
-  expect(boxes().getByRole('button', { name: 'Drawn' })).toBeTruthy();
+  expect(boxes().getByRole('option', { name: 'Drawn' })).toBeTruthy();
 });
