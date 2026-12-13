@@ -311,7 +311,10 @@ describe('CanvasCapability.onTap', () => {
     fireEvent.pointerUp(host, { pointerId: 1, clientX: 130, clientY: 240 });
 
     // The view is zoom 2 panned by (30, 40), with the world's origin at the top-left.
-    expect(onTap).toHaveBeenCalledWith({ x: 50, y: 100 }, expect.objectContaining({ state: { n: 7 } }));
+    expect(onTap).toHaveBeenCalledWith(
+      { x: 50, y: 100 },
+      expect.objectContaining({ state: { n: 7 } }),
+    );
     vi.restoreAllMocks();
   });
 });
