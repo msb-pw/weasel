@@ -1,0 +1,93 @@
+import type { Dispatch, SetStateAction } from 'react';
+import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene, type View } from '@weasel-js/core';
+import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
+import { icon } from '../../icons.gen';
+import { CANVAS, type BoxesLayer } from './Boxes';
+import { loadFirstDocument } from './document';
+import type { BoxesData } from './drawBox';
+import { recolor } from './edits';
+import { exportBoxes, type BoxesFormat } from './exporting';
+import { openFromFile, saveToFile } from './file';
+import { loadLargeDocument } from './large';
+
+/** How far the zoom commands may zoom: 10% to 400%. A page of the large document fits at about 11%. */
+const ZOOM_LIMITS = { min: 0.1, max: 4 };
+/** How far one "Turn group" turns it: 15 degrees. */
+const TURN = Math.PI / 12;
+
+interface CommandsOf {
+  scene: Scene<BoxesData, BoxesLayer>;
+  /** Sets the main canvas's view, which Boxes holds. */
+  onView: Dispatch<SetStateAction<View>>;
+  /** The scene's pages, from the frame. Fit page fits the one the view is on. */
+  pages: DocPages;
+  /** The group "Move group" and "Turn group" write to. */
+  group: NodeId;
+  /** Where New and Open report what they did, for the status line. */
+  report: (status: string) => void;
+  /** Told that the scene holds another document: a new one, or a file's. */
+  onDocument: () => void;
+}
+
+/** Boxes' own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
+ *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
+ *  its callback afresh each time it runs, so it acts on the pages as they are then. */
+export function useCommands({ scene, onView, pages, group, report, onDocument }: CommandsOf): void {
+  // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
+  // does is still Boxes': the frame knows nothing of the file's format, or of where it is kept.
+  useNewCommand('boxes.new', 'New', () => {
+    loadFirstDocument(scene);
+    report('New document');
+    onDocument();
+  }, { icon: icon('ui:page') });
+  useOpenCommand('boxes.open', 'Open', () => void openFromFile(scene).then(({ loaded, status }) => {
+    report(status);
+    if (loaded) onDocument();
+  }), { icon: icon('ui:open') });
+  // A document built from a seed rather than read from a file, so the same 50,000 boxes open every time.
+  useCommand('boxes.openLarge', 'Open large document', () => {
+    loadLargeDocument(scene);
+    report('Opened 50,000 boxes');
+    onDocument();
+  });
+  useSaveCommand('boxes.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
+  // Export writes the pages through the format registry. The frame's `downloadExport` saves what it wrote and raises
+  // one toast listing what the file was written without, or why nothing was written.
+  const download = (format: BoxesFormat, chosen: readonly PlacedPage[]) => void downloadExport(
+    (warn) => exportBoxes(scene, format, chosen, warn),
+    { warningsId: 'boxes.export', failure: 'Boxes could not export' },
+  );
+  // SVG and PNG hold one page, the one in view; a PDF holds every page.
+  const shown = () => pages.shown !== null || 'No page is in view';
+  useCommand('boxes.export.svg', 'Page as SVG', () => {
+    if (pages.shown) download('svg', [pages.shown]);
+  }, { enabled: shown });
+  useCommand('boxes.export.png', 'Page as PNG', () => {
+    if (pages.shown) download('png', [pages.shown]);
+  }, { enabled: shown });
+  useCommand('boxes.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
+  // The zoom commands zoom about the canvas's center.
+  const zoomBy = (factor: number) => onView((view) => (
+    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
+  ));
+  useCommand('boxes.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
+  useCommand('boxes.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
+  // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's.
+  useCommand('boxes.fitPage', 'Fit page', () => {
+    if (pages.shown) pages.goTo(pages.shown.id);
+  }, { icon: icon('ui:fit') });
+  useCommand('boxes.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
+  useCommand('boxes.recolor', 'Recolor', () => recolor(scene));
+  // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group, and these refuse.
+  const hasGroup = () => scene.get(group) !== undefined || 'The group is gone';
+  const poseGroup = (change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
+    const pose = scene.get(group)!.pose;
+    scene.setPose(group, { ...pose, ...change(pose) });
+  };
+  useCommand('boxes.moveGroup', 'Move group', () => poseGroup((pose) => ({ y: pose.y + 40 })), { enabled: hasGroup });
+  useCommand(
+    'boxes.turnGroup', 'Turn group',
+    () => poseGroup((pose) => ({ rotation: (pose.rotation ?? 0) + TURN })),
+    { enabled: hasGroup },
+  );
+}
