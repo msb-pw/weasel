@@ -77,6 +77,8 @@ reference page that is wrong), say so in your report instead.
   comment of what you would override: a kind of node gets a registered painter (`nodeShapesOf(scene)`), never
   a replaced `drawOne`, and the same goes for every seam that names its intended use.
 - **Small.** Only what the chapter needs.
+- **File names differ by more than case.** `modes.ts` beside `Modes.tsx` is one name to this disk, and the
+  import that meant the component finds the other file, which breaks the app for every chapter.
 - **The app's own controls are the UI kit's components**, imported as `@weasel-js/ui/components/<Name>` (and
   from `@weasel-js/ui-canvas` for the ones bound to a scene): `Button` in a `Bar` for a toolbar, `ActionButton`,
   `ToolPalette`, `HistoryList`, `LayerList`, `ItemList`, `Slider`, `ColorField`, a `Sidebar` of `SidebarPanel`s,

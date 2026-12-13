@@ -44,12 +44,27 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 28 are drafted and their steps verified (2026-12-13);
-  next is Chapter 29, Modes and capabilities (a side example in `steps/29-modes/`, `Modes.tsx`, entered with
-  `side: true`), then 30 The UI kit (read its outline row as the retrofit left it; its step copies `28-menus`).
-  Chapter 29's brief and agent prompt are written and unused, in
-  `/private/tmp/claude-501/s/302065897400/scratchpad/` (`chapter-29.md`, `agent-prompt-29.txt`; the tools and
-  `agent-prompt-28.txt`, the newest full prompt for a Boxes step, are beside them). The sixth session of
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 29 are drafted and their steps verified (2026-12-13);
+  next is Chapter 30, The UI kit, whose step `30-kit` copies `28-menus` (29 is a side example), then 31 Themes,
+  icons, and cursors (copies `30-kit`). Chapter 30's brief and agent prompt are written, in
+  `/private/tmp/claude-501/s/879731428212/scratchpad/` (`chapter-30.md`, `agent-prompt-30.txt`; the tools are
+  beside them). The prompt's bullet "Convert the copy to the UI kit first" is for a copy of an unconverted step
+  28: the retrofit session asked for that when it expected step 28 to be sessions away, then reached step 25
+  within the hour, so the seventh session chose to wait for its commit of the converted `28-menus` and copy
+  that instead (replace the bullet with one line saying the copy is already on the kit, in step 17's form).
+  The seventh session took the count from 28 to 29 and settled, in Chapter 29 (step e04bbd29b4, chapter
+  a3f1047ab1): the example is Chapter 24's two shapes and connector under a mode machine (`useModeMachine`,
+  `createMachinePathEditHost`), with `presets.transform` in, so the handles give way while a path is open; a
+  port is not a node (ports are computed from each filled shape's box, drawn by connect mode's decoration
+  painter, and found by distance), because a child-mark port would be selectable in normal mode and would
+  not stay on its shape's edge without Chapter 25's followers; connect mode is strict, allows only the app's
+  tag `connects-ports`, and its buttons name the kit's own `mode.<id>.<role>` actions; the outline's row no
+  longer says entering a mode is an undo step (the session's edits are, on leaving). The example was built on
+  kit components, so the retrofit has nothing to convert in it. Seen in the headless browser in connect mode
+  (ports, tint, grayed palette, no console errors). Not fixed, an observation only: a node selected when
+  connect mode is entered keeps its selection outline, since the kit's chrome rule hides the outline only
+  in a mode that allows `edits-anchors`. Two files in a step directory must never differ only by case
+  (`modes.ts` beside `Modes.tsx` broke the Boxes dev page for every chapter on this disk). The sixth session of
   2026-12-13 took the count from 27 to 28 and settled, in Chapter 28: Boxes' context menus are three `MenuDef`s
   declared by `useMenus` in the app, not in `boxesPreset`, because a preset's `menus` on two canvases under one
   provider would declare every key twice and `mergeMenuDefs` throws on that (read from source, not run; filed
