@@ -10,4 +10,6 @@ const forward = (port: number) => ({ target: `http://localhost:${port}`, changeO
 export const SITE_PROXY = {
   '/weasel/draw': forward(ports.draw),
   '/weasel/chart': forward(ports.chart),
+  // The guide's dev server serves from its root, so the site's path for it comes off.
+  '/weasel/guide': { ...forward(ports.guide), rewrite: (path: string) => path.replace(/^\/weasel\/guide/, '') },
 };

@@ -16,6 +16,7 @@ describe('the front page', () => {
     expect(hrefs).toEqual([
       '#__get_started',
       '#pkg',
+      './guide/',
       '#__demos',
       FORGE_LAB.href,
       './draw/',
