@@ -43,6 +43,7 @@ defines the words.
 | §3.16 | [Selection](03-the-scene/16-selection.md) |
 | §3.17 | [Editing sessions](03-the-scene/17-editing-sessions.md) |
 | §3.18 | [The adapter](03-the-scene/18-the-adapter.md) |
+| §3.19 | [Saving and loading](03-the-scene/19-saving-and-loading.md) |
 | §3.20 | [Streaming](03-the-scene/20-streaming.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 | §4.10 | [Rendering off screen](04-drawing/10-rendering-off-screen.md) |

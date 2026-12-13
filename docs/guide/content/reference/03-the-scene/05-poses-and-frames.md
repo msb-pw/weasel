@@ -163,7 +163,7 @@ its own world pose, and a view that scrolls a container answers the scrolled fra
 | `localizeInScene(scene, specs)` | `specs`, whose every pose is world, as they are stored once added to `scene`, whether the frame each lands in is among `specs` or already in the scene. |
 
 Each reads a spec's `id`, `parent`, `pose`, `dependsOn`, and `derivePose`. `localizeWorldPoses` is also how a
-save from before poses composed is read ([§3.19](../../ontology.md#319-saving-and-loading)).
+save from before poses composed is read ([§3.19](19-saving-and-loading.md)).
 
 ## Composition
 

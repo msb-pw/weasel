@@ -25,7 +25,7 @@ const isPathKey = (k: string): k is 'commands' | 'coords' => k === 'commands' ||
 const isLegacyNumber = (v: unknown): boolean => typeof v === 'number' || v === null;
 
 /** A path's typed array as a save from before typed arrays were tagged wrote it: a plain array of numbers, or an
- *  object of them under the keys `0`, `1`, .... `null` is how JSON wrote a NaN. Anything else is not one. */
+ *  object of them under the keys `0`, `1`, .... `null` is how JSON wrote a NaN, and it reads back as `0`. Anything else is not one. */
 function legacyNumbers(v: unknown): number[] | undefined {
   if (Array.isArray(v)) return v.every(isLegacyNumber) ? v.map((n) => Number(n ?? 0)) : undefined;
   if (v === null || typeof v !== 'object') return undefined;

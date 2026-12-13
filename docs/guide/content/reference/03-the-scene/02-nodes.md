@@ -298,7 +298,7 @@ Each is optional, and each belongs to a later section.
   `'none'`, or a rung the node's painter declares.
 - **Five of them hold functions or objects a save cannot write:** `clipFromPose`, `copiesFromPose`,
   `derivePath`, `derivePose`, and `layout`. A saved scene names each by its key in the scene's registry
-  ([§3.19](../../ontology.md#319-saving-and-loading)).
+  ([§3.19](19-saving-and-loading.md)).
 
 ## Read from
 

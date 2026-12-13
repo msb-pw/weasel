@@ -590,13 +590,22 @@ Written up: [The adapter](reference/03-the-scene/18-the-adapter.md).
 
 ### 3.19 Saving and loading
 
-- **Snapshots.** `scene.toJSON()` and `loadScene()`; `loadState` on a live scene.
-- **The document envelope.** A scene and its history in one file.
-- **The JSON shape.** Nodes, layers, document values, and typed arrays.
+Written up: [Saving and loading](reference/03-the-scene/19-saving-and-loading.md).
+
+- **Snapshots.** `scene.toJSON()` and `loadScene()` (`LoadSceneOptions`); `loadState` on a live scene;
+  `specsFromSerialized`, `isSerializedScene`, `savedNodeKind`. `SavedScene`, `SerializedSceneV1`/`V2`.
+- **The JSON shape.** Nodes, layers, document values, and stated fields (`statedFields`); what the shape check
+  refuses (`SnapshotShapeError`, `SnapshotKeyError`; `unknownKeys`, `onSkip`).
+- **Typed arrays and numbers.** The snapshot codec (`@weasel-js/core/json`): `encodeSnapshot`, `decodeSnapshot`,
+  `stringifySnapshot`, `parseSnapshot`, `snapshotReplacer`.
+- **The document envelope.** A scene and its history in one file: `encodeSceneDocument`,
+  `decodeSceneDocument`, `pairHistory`, `restorePairedHistory`, `sceneFingerprint`, `SCENE_DOCUMENT_FORMAT`.
 - **Function fields.** The `SceneRegistry` maps `derivePose`, `derivePath`, `clipFromPose`,
-  `copiesFromPose`, and `layout` to string keys and back.
-- **Versions.** Scene versions and their migrations (`localizeWorldPoses`, `adoptLegacyPages`); node
-  upgrades for an app's own data.
+  `copiesFromPose`, and `layout` to string keys and back; the kit's own entries (`UNION_OF_CHILDREN`,
+  `BOOLEAN_OF_CHILDREN`, `CLIP_NOTHING`, `PAGE_RUN`, `PAGE_CLIP`).
+- **Versions.** Scene versions and their migration (`localizeWorldPoses` for version 1 and 2 saves, which held
+  world poses); node upgrades for an app's own data (`SceneRegistry.upgrades`, `NodeUpgrade`). Pages saved as a
+  document value are converted after loading, by the app (`adoptLegacyPages`, §3.10).
 - **What is not saved.** Overrides, selection outside history, and anything a session owns.
 - **Static scenes.** A `*.scene.json` file loaded as data.
 

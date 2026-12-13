@@ -175,7 +175,7 @@ outside a scene are [§4.8](../../ontology.md#48-views-within-a-canvas-and-paral
 `scene.toJSON()` writes the stack in order as `SerializedLayer` records: the `SystemLayerSpec` fields, plus
 `kind` and, on a user layer, `name`. A record with no `kind` loads as a system layer, which is what every
 layer was in a snapshot written before user layers existed. The rest of the saved shape is
-[§3.19](../../ontology.md#319-saving-and-loading).
+[§3.19](19-saving-and-loading.md).
 
 ## Not render layers
 

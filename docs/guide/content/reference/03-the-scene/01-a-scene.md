@@ -25,7 +25,7 @@ This page covers the type, making a scene, hearing that it changed, and reading 
 [§3.2](02-nodes.md), the tree to [§3.3](03-the-tree.md), layers to
 [§3.4](04-scene-layers.md), poses to [§3.5](05-poses-and-frames.md), edits to
 [§3.12](12-changing-a-scene.md), and saving to
-[§3.19](../../ontology.md#319-saving-and-loading). [The rest of a `Scene`](#the-rest-of-a-scene) maps every
+[§3.19](19-saving-and-loading.md). [The rest of a `Scene`](#the-rest-of-a-scene) maps every
 other member to its section. A canvas that draws a scene is [§4.3](../../ontology.md#43-canvases). The guide
 teaches this in [Chapter 2](../../02-a-scene-and-a-canvas.md).
 
@@ -72,7 +72,7 @@ first, the [flat form](#a-flat-list-is-a-scene). Every other object takes the se
 scene of any other pose has no default composition to fall back on in its type. `loadScene(json, options)`
 builds a scene from a snapshot and takes the same `registry`, `opRegistry`, `historyLimit`,
 `coalesceWindowMs`, `generateId`, `ops`, `composition`, `layoutFrame`, and `quantize`
-([§3.19](../../ontology.md#319-saving-and-loading)).
+([§3.19](19-saving-and-loading.md)).
 
 ### Options
 
@@ -82,7 +82,7 @@ builds a scene from a snapshot and takes the same `registry`, `opRegistry`, `his
 | `initial` | None | The nodes the scene starts with, as `AddNodeSpec`s. See [Initial nodes](#initial-nodes). |
 | `doc` | None | The document values the scene starts with, copied in and outside history. Read and written afterward through `scene.doc` ([§3.11](11-document-values.md)). |
 | `composition` | `RIGID_POSE_COMPOSITION` | A `PoseComposition`: how a child's pose folds into its container's frame. The default reads `x`, `y`, `width`, `height`, `rotation`, and `transform`. Under `IDENTITY_POSE_COMPOSITION` every pose is world and a container never carries its children ([§3.5](05-poses-and-frames.md)). The scene carries it as `scene.composition`. |
-| `registry` | `{}` | A `SceneRegistry`: string keys for the functions a node can carry (`clipFromPose`, `copiesFromPose`, `derivePath`, `derivePose`, `layout`), and `upgrades` for saved nodes. Needed only to save or load a scene that uses function fields ([§3.19](../../ontology.md#319-saving-and-loading)). The kit's own entries are merged under it and yours wins a key collision; `scene.registry` is the merged one. |
+| `registry` | `{}` | A `SceneRegistry`: string keys for the functions a node can carry (`clipFromPose`, `copiesFromPose`, `derivePath`, `derivePose`, `layout`), and `upgrades` for saved nodes. Needed only to save or load a scene that uses function fields ([§3.19](19-saving-and-loading.md)). The kit's own entries are merged under it and yours wins a key collision; `scene.registry` is the merged one. |
 | `ops` | None | The app's own op kinds, keyed by kind. Each is a `RegisteredOp`, `{ apply, revert, coalesceKey? }`, registered as `scene.registerOp(kind, handler)` registers it, so a kind that starts with `kit:` or `revert:` throws ([§3.12](12-changing-a-scene.md)). |
 | `opRegistry` | `defaultOpRegistry` | Where `restoreHistory` and `replay` find the factory of an op the scene does not own, such as one handed to `applyBatch`. The default is shared by every host that names none; pass one from `createOpRegistry` to keep another host's factories out ([§3.13](13-history-on-a-scene.md)). |
 | `historyLimit` | Unbounded | The most entries the undo stack holds, passed to the [history engine](../02-foundations/04-history.md#a-history). |
@@ -256,7 +256,7 @@ Every other member belongs to a later section.
 | `changesSince`, `onPoseWrite` | [§3.14 The change feed](14-the-change-feed.md) |
 | `overrides` | [§3.15 Overrides](15-overrides.md) |
 | `getSelection`, `setSelection`, `selectable` | [§3.16 Selection](16-selection.md) |
-| `toJSON`, `loadState`, `registry` | [§3.19 Saving and loading](../../ontology.md#319-saving-and-loading) |
+| `toJSON`, `loadState`, `registry` | [§3.19 Saving and loading](19-saving-and-loading.md) |
 
 ## Read from
 

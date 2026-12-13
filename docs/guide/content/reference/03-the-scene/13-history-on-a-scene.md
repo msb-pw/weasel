@@ -16,7 +16,7 @@ Everything here is exported from the root of `@weasel-js/core`; `createHistory`,
 What gets recorded, and how (`batch`, `applyBatch`, `untracked`, registered ops), is
 [§3.12](12-changing-a-scene.md). Selection is [§3.16](16-selection.md), and
 which session a step restores it into is [§3.17](17-editing-sessions.md). The scene's snapshot, which a saved
-history is paired with, is [§3.19](../../ontology.md#319-saving-and-loading). The guide teaches history in
+history is paired with, is [§3.19](19-saving-and-loading.md). The guide teaches history in
 [Chapter 7](../../07-history-and-undo.md).
 
 ## One history per document

@@ -182,6 +182,7 @@ nav:
           - "3.16 Selection": reference/03-the-scene/16-selection.md
           - "3.17 Editing sessions": reference/03-the-scene/17-editing-sessions.md
           - "3.18 The adapter": reference/03-the-scene/18-the-adapter.md
+          - "3.19 Saving and loading": reference/03-the-scene/19-saving-and-loading.md
           - "3.20 Streaming": reference/03-the-scene/20-streaming.md
       - "4. Drawing":
           - "4.7 The view": reference/04-drawing/07-the-view.md

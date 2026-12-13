@@ -10,8 +10,8 @@ export interface SceneCanvasSceneProps<TData, TLayer extends string, TPose> {
    *  serialized form is read once; pass a `key` on `<SceneCanvas>` to force
    *  a fresh canvas from updated JSON.
    *
-   *  The JSON shape is relaxed (`version: number` rather than the `1`
-   *  literal) so an `import json from './x.json'` result satisfies the type
+   *  The JSON shape is relaxed (`version: number` rather than the
+   *  current version's literal) so an `import json from './x.json'` result satisfies the type
    *  without an `as` cast. */
   scene:
     | Scene<TData, TLayer, TPose>

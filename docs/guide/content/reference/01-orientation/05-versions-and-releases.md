@@ -139,7 +139,7 @@ Two more numbers travel with a saved scene:
 | `SCENE_DOCUMENT_VERSION` | 1 | The scene document envelope (`format: 'weasel/scene-document'`): one JSON value holding the encoded scene and, optionally, its undo history. |
 | `SCENE_HISTORY_FORM` | 4 | The form a scene's undo entries are recorded in. A serialized history carries it, and one carrying another form is not restored: the document loads without its undo history. |
 
-Saving and loading in full is [§3.19](../../ontology.md#319-saving-and-loading).
+Saving and loading in full is [§3.19](../03-the-scene/19-saving-and-loading.md).
 
 ### Preferences
 

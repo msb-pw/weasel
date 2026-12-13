@@ -30,7 +30,7 @@ How a child's pose is stored in its container's frame, and which containers are 
 [§3.8](08-what-a-container-does-for-its-children.md); envelopes, whose pose follows their children rather
 than the other way round, are [§3.7](07-derived-nodes.md). Undo entries and `batch` are
 [§3.13](13-history-on-a-scene.md). Saving a scene, and the registry-key codec for function fields, is
-[§3.19](../../ontology.md#319-saving-and-loading). Pages and the page run are
+[§3.19](19-saving-and-loading.md). Pages and the page run are
 [§3.10](10-pages.md). A drag's previews are [§5.7](../../ontology.md#57-ongoing-actions);
 guides' other snap sources are [§5.18](../../ontology.md#518-snapping); the move action is
 [§6.2](../../ontology.md#62-transforming-editing).
@@ -319,7 +319,7 @@ as one undo step. A string is a key in the scene registry's `layout` table.
 
 **In a saved scene** a node's layout is its `layoutKey`, looked up in the `layout` table of the `registry`
 option. `toJSON` throws on a node whose layout has no key. Loading a key the registry lacks warns and restores
-the node without its layout ([§3.19](../../ontology.md#319-saving-and-loading)).
+the node without its layout ([§3.19](19-saving-and-loading.md)).
 
 ## Read from
 

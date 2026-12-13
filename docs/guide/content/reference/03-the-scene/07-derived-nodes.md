@@ -29,7 +29,7 @@ How a derived pose takes its place among a node's poses, and which containers ar
 [§3.8](08-what-a-container-does-for-its-children.md), layout is
 [§3.9](09-layout.md), and pages are [§3.10](10-pages.md). Overrides, which win
 over a derivation, are [§3.15](15-overrides.md). The snapshot codec is
-[§3.19](../../ontology.md#319-saving-and-loading). The geometry of each path effect and the tools that make one
+[§3.19](19-saving-and-loading.md). The geometry of each path effect and the tools that make one
 are [§6.9](../../ontology.md#69-path-effects-and-warps-path-tools); the boolean shape tools are
 [§6.7](../../ontology.md#67-booleans-editing-geombooleans). Diagram edges and their labels, the kit's
 connectors, are [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk).
@@ -349,7 +349,7 @@ the same table ([§3.8](08-what-a-container-does-for-its-children.md),
 | When a key is missing | What happens |
 |---|---|
 | `toJSON` on a node whose function is not registered | Throws: "no matching registry key". |
-| Loading a snapshot naming a key the registry lacks | Throws `SnapshotKeyError`, unless `unknownKeys` is `'skip'` ([§3.19](../../ontology.md#319-saving-and-loading)). |
+| Loading a snapshot naming a key the registry lacks | Throws `SnapshotKeyError`, unless `unknownKeys` is `'skip'` ([§3.19](19-saving-and-loading.md)). |
 | Replaying or undoing a history op naming one | Warns, and restores the node without its derived pose or path. Its `dependsOn` stays, and it draws as authored. |
 
 ## Read from

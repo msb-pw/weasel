@@ -32,7 +32,7 @@ children are [§3.3](03-the-tree.md); `followerHome`, `pasteboardOn`, and `rehom
 [§3.7](07-derived-nodes.md). Ops and batches are [§3.12](12-changing-a-scene.md); the view and
 `fitViewToBounds` are [§4.7](../04-drawing/07-the-view.md); render layers are
 [§4.5](../../ontology.md#45-render-layers-and-slots); saving is
-[§3.19](../../ontology.md#319-saving-and-loading).
+[§3.19](19-saving-and-loading.md).
 
 ## The page run and its pages
 

@@ -227,7 +227,7 @@ GPU caches.
 
 - **`scene`** is a live `Scene` or its `toJSON()` snapshot, raw or encoded. A raw snapshot holding no typed
   array reads as encoded, so pass the scene itself, or encode the snapshot, when its data holds plain numbers
-  under `coords` or `commands`. Saving is [§3.19](../../ontology.md#319-saving-and-loading).
+  under `coords` or `commands`. Saving is [§3.19](../03-the-scene/19-saving-and-loading.md).
 - **A render rejects** once the host is disposed, when the result is larger than `MAX_RESULT_BYTES` (an RGBA
   render of about 10,000 by 10,000 pixels; render a larger one in tiles), and when the page has not finished
   in two minutes, in which case the host closes that page.

@@ -50,7 +50,7 @@ containers in [Chapter 23](../../23-containers-layout-and-pages.md).
 - **A function field saves by its registry key.** `toJSON` throws on a `clipFromPose` or `copiesFromPose`
   that no entry of the scene's `registry` holds. Loading a key the registry lacks throws `SnapshotKeyError`
   unless the load passes `unknownKeys: 'skip'`. An op replayed with an unknown key warns and restores the
-  node without its clip or copies. Saving is [§3.19](../../ontology.md#319-saving-and-loading).
+  node without its clip or copies. Saving is [§3.19](19-saving-and-loading.md).
 - **Every scene's registry carries two clips:** `clipNothing` under `CLIP_NOTHING` (`'kit:clipNothing'`),
   and `pageClip` under `PAGE_CLIP` ([§3.10](10-pages.md)).
 - **A loaded value is checked.** `units` must be a `{ system: { base, units }, scale?, drawnAt? }` of finite
