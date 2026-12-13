@@ -26,7 +26,7 @@ None of the types and functions here needs React. The one React piece is the `co
 Reading a pose's box and rewriting it under a move or a resize is the pose descriptor's job
 ([§3.6](06-pose-descriptors.md)). Parents, children, and reparenting are [§3.3](03-the-tree.md). How an
 envelope's pose is derived is [§3.7](07-derived-nodes.md); clipping, copies, units, and scroll
-are [§3.8](../../ontology.md#38-what-a-container-does-for-its-children); layout is
+are [§3.8](08-what-a-container-does-for-its-children.md); layout is
 [§3.9](../../ontology.md#39-layout). Ops are [§3.12](../../ontology.md#312-changing-a-scene), overrides are
 [§3.15](15-overrides.md), and the adapter is [§3.18](18-the-adapter.md). Matrices, `Bounds`, and `Path` as
 geometry are [§2.1](../02-foundations/01-geometry.md). The guide teaches poses in
@@ -201,7 +201,7 @@ interface PoseComposition<TPose> {
 | `compose(parent, child)` | Yes | `child`, which is expressed in `parent`'s frame, as the equivalent pose in the frame `parent` is in. |
 | `decompose(parent, world)` | Yes | The local pose `child` for which `compose(parent, child)` equals `world`, or `null` when `parent` is a frame with no such inverse. |
 | `closure` | Yes | What a container's pose does to its children: nothing (`'identity'`), an offset (`'translation'`), or a whole frame (`'rigid'`). |
-| `scroll(frame, offset)` | No | `frame` with its content scrolled by `offset`. Absent, a container's content cannot be scrolled under this composition ([§3.8](../../ontology.md#38-what-a-container-does-for-its-children)). |
+| `scroll(frame, offset)` | No | `frame` with its content scrolled by `offset`. Absent, a container's content cannot be scrolled under this composition ([§3.8](08-what-a-container-does-for-its-children.md)). |
 
 - **The engine calls `compose` and `decompose` detached,** so neither may read `this`.
 - **`compose` must answer from its two arguments alone.** The scene's adapter memoizes it by the identity of

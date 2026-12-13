@@ -161,7 +161,7 @@ export interface PickQuery<TPose> {
   inPlane?(map: PlaneMap): PickQuery<TPose>;
   /** The same question carried by `m`, an affine from world into the source
    *  frame of a copy a container draws. A query without it cannot reach
-   *  copies — see `GroupNode.copiesFromPose`. Undefined skips that copy, as for one collapsed to nothing. */
+   *  copies — see `NodeBase.copiesFromPose`. Undefined skips that copy, as for one collapsed to nothing. */
   inCopy?(m: Affine): PickQuery<TPose> | undefined;
 }
 

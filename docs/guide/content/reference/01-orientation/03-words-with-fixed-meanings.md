@@ -49,7 +49,7 @@ A node's **kind** says whether it draws itself. Having children is not a kind.
 | **Mark** | A node that draws itself through its painter and is hit by its painter's ink. It may have children. | `kind: 'mark'`, `MarkNode` |
 | **Group** | A node that draws nothing of its own, whatever its data, and is hit anywhere in its box. What Cmd+G makes, and what SVG `<g>` round-trips to. | `kind: 'group'`, `GroupNode` |
 | **Leaf** | A node with no children, and nothing else. | `isLeaf(node)`; `hasChildren(node)` is its opposite |
-| **Container** | A node taken as the frame of its children: their poses are local to it, and it may clip them, lay them out, and set their units. Either kind can be one. | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
+| **Container** | A node taken as the frame of its children: their poses are local to it, and it may clip them, lay them out, and set their units. Either kind can be one. | [§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md) |
 
 ## Group is not selection
 

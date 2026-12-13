@@ -247,7 +247,7 @@ Every other member belongs to a later section.
 | `layers`, `addLayer`, `removeLayer`, `renameLayer`, `moveLayer`, `setLayerVisible`, `setLayerLocked`, `setLayerParallax` | [§3.4 Scene layers](04-scene-layers.md) |
 | `composition` | [§3.5 Poses and frames](05-poses-and-frames.md) |
 | `setDependsOn` | [§3.7 Derived nodes](07-derived-nodes.md) |
-| `setUnits`, `setClip`, `setLod`, `scroll` | [§3.8 What a container does for its children](../../ontology.md#38-what-a-container-does-for-its-children) |
+| `setUnits`, `setClip`, `setLod`, `scroll` | [§3.8 What a container does for its children](08-what-a-container-does-for-its-children.md) |
 | `layoutOf`, `setLayout`, `onReflow` | [§3.9 Layout](../../ontology.md#39-layout) |
 | `setPage`, `setPageRun` | [§3.10 Pages](../../ontology.md#310-pages) |
 | `doc` | [§3.11 Document values](11-document-values.md) |

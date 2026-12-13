@@ -26,7 +26,7 @@ alone are not in it.
 How a derived pose takes its place among a node's poses, and which containers are frames, is
 [§3.5](05-poses-and-frames.md); a pose descriptor, which `unionOfChildrenVia` reads boxes through, is
 [§3.6](06-pose-descriptors.md). Clipping, copies, and units are
-[§3.8](../../ontology.md#38-what-a-container-does-for-its-children), layout is
+[§3.8](08-what-a-container-does-for-its-children.md), layout is
 [§3.9](../../ontology.md#39-layout), and pages are [§3.10](../../ontology.md#310-pages). Overrides, which win
 over a derivation, are [§3.15](15-overrides.md). The snapshot codec is
 [§3.19](../../ontology.md#319-saving-and-loading). The geometry of each path effect and the tools that make one
@@ -343,7 +343,7 @@ kit's, which hold `UNION_OF_CHILDREN` under `derivePose` and `BOOLEAN_OF_CHILDRE
 | `derivePath` | `derivePath` | `derivePathKey` | `derivePathKey` |
 
 `dependsOn` is saved as it stands. The other keyed fields, `clipFromPose`, `copiesFromPose`, and `layout`, ride
-the same table ([§3.8](../../ontology.md#38-what-a-container-does-for-its-children),
+the same table ([§3.8](08-what-a-container-does-for-its-children.md),
 [§3.9](../../ontology.md#39-layout)).
 
 | When a key is missing | What happens |

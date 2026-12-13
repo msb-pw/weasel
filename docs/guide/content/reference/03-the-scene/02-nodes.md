@@ -284,11 +284,11 @@ Each is optional, and each belongs to a later section.
 | `derivePose` | `DerivePoseFn<TPose, TData, TLayer>` | Computes the node's pose from its dependencies. Bounds, hit-testing, snapping, and layout read the result. `null` falls back to the authored `pose`. | None | [§3.7](07-derived-nodes.md) |
 | `derivePath` | `DerivePathFn<TPose, TData, TLayer>` | Computes the node's path from its dependencies. It is resolved at paint time and reaches only the painter. `null` draws nothing. | None | [§3.7](07-derived-nodes.md) |
 | `consumesChildren` | `boolean` | Its children are the operands of its own geometry and are drawn only through it. | None | [§3.7](07-derived-nodes.md) |
-| `clip` | `NodeClip`, which is `'outline'` | Clips the children to the node's own outline. | `setClip` | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
-| `clipFromPose` | `ClipFromPoseFn<TPose>` | A clip path computed from the pose on each render. `null` is no clip, an empty path clips everything out, and it wins over `clip`. | None | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
-| `copiesFromPose` | `CopiesFromPoseFn<TPose, TData, TLayer>` | Draws the subtree again under each affine it returns, on top of the original. | None | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
-| `units` | `UnitScope` | The units its children are shown, typed, and snapped in ([§2.5](../02-foundations/05-numbers-with-units.md)). | `setUnits` | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
-| `lod` | `NodeLod` | Which representation the node draws at each size on screen. | `setLod` | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
+| `clip` | `NodeClip`, which is `'outline'` | Clips the children to the node's own outline. | `setClip` | [§3.8](08-what-a-container-does-for-its-children.md) |
+| `clipFromPose` | `ClipFromPoseFn<TPose>` | A clip path computed from the pose on each render. `null` is no clip, an empty path clips everything out, and it wins over `clip`. | None | [§3.8](08-what-a-container-does-for-its-children.md) |
+| `copiesFromPose` | `CopiesFromPoseFn<TPose, TData, TLayer>` | Draws the subtree again under each affine it returns, on top of the original. | None | [§3.8](08-what-a-container-does-for-its-children.md) |
+| `units` | `UnitScope` | The units its children are shown, typed, and snapped in ([§2.5](../02-foundations/05-numbers-with-units.md)). | `setUnits` | [§3.8](08-what-a-container-does-for-its-children.md) |
+| `lod` | `NodeLod` | Which representation the node draws at each size on screen. | `setLod` | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `layout` | `LayoutStrategy<TPose>` | How the node arranges its children. | `setLayout` | [§3.9](../../ontology.md#39-layout) |
 | `page` | `PageInfo` | Makes the node a page. | `setPage` | [§3.10](../../ontology.md#310-pages) |
 | `pageRun` | `PageRunInfo` | Makes a root the page run. | `setPageRun` | [§3.10](../../ontology.md#310-pages) |

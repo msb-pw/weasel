@@ -330,7 +330,7 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
   // Serialization
   /** Snapshot the current scene state to a JSON-serializable shape.
    *  History (undo/redo stacks) is NOT captured. Function fields like
-   *  `GroupNode.clipFromPose` are translated to string keys via the
+   *  `NodeBase.clipFromPose` are translated to string keys via the
    *  scene's registry; throws if any function field has no matching key. */
   toJSON(): SerializedScene<TData, TLayer, TPose>;
   /** Replace this scene's entire node + layer state in place from a snapshot

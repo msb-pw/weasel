@@ -36,7 +36,7 @@ export type SubtreeCull = (parent: string | null, children: readonly string[]) =
  *  paints, the filter it prunes children by. See `sceneSubtreeCull`. */
 export type SubtreeCullFor = (viewOf: (layer: string) => View, painting: ReadonlySet<string>) => SubtreeCull;
 
-/** A clip on the chain, or the transform of a copy a container draws (see `GroupNode.copiesFromPose`),
+/** A clip on the chain, or the transform of a copy a container draws (see `NodeBase.copiesFromPose`),
  *  with the layer whose world it is made in. */
 type ChainEntry = { path: Path; layer: string } | { copy: Affine; layer: string };
 

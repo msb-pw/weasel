@@ -76,9 +76,9 @@ has a scene method that writes it as one undo step.
 
 | Method | Field | Value | Owned by |
 |---|---|---|---|
-| `setUnits(id, units)` | `units` | A `UnitScope`: the units the container's children are measured in. | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
-| `setClip(id, clip)` | `clip` | A `NodeClip`: the clip the node draws its children in. | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
-| `setLod(id, lod)` | `lod` | A `NodeLod`: the rungs the node draws at each size on screen. | [§3.8](../../ontology.md#38-what-a-container-does-for-its-children) |
+| `setUnits(id, units)` | `units` | A `UnitScope`: the units the container's children are measured in. | [§3.8](08-what-a-container-does-for-its-children.md) |
+| `setClip(id, clip)` | `clip` | A `NodeClip`: the clip the node draws its children in. | [§3.8](08-what-a-container-does-for-its-children.md) |
+| `setLod(id, lod)` | `lod` | A `NodeLod`: the rungs the node draws at each size on screen. | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `setPage(id, page)` | `page` | A `PageInfo`: makes the node a page, with a name and meta. | [§3.10](../../ontology.md#310-pages) |
 | `setPageRun(id, pageRun)` | `pageRun` | A `PageRunInfo`: makes a root the page run. | [§3.10](../../ontology.md#310-pages) |
 

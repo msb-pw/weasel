@@ -400,11 +400,19 @@ Written up: [Derived nodes](reference/03-the-scene/07-derived-nodes.md).
 
 ### 3.8 What a container does for its children
 
-- **Clipping.** Only when declared: `clipFromPose`, or `clip: 'outline'` (the painter's silhouette).
-- **Copies.** `copiesFromPose` draws children again under transforms; symmetry is built on it (§6.13).
-- **Units.** `units` (a `UnitScope`) sets the units children are measured in; `drawnAt` and true lengths.
-- **Level of detail.** `lod` thresholds naming the painter's rungs (§4.12).
-- **Scroll.** A container's scroll offset, held per editing session.
+Written up: [What a container does for its children](reference/03-the-scene/08-what-a-container-does-for-its-children.md).
+
+- **Clipping.** Only when declared: `clipFromPose`, or `clip: 'outline'` (the painter's silhouette); `setClip`,
+  `CLIP_NOTHING`, `ownClipOf`, `clipOutline`.
+- **Copies.** `copiesFromPose` draws children again under transforms; symmetry is built on it (§6.13);
+  `copiesWithin`, and the bounds copies carry (`sceneContentBounds`, `carriedBounds`).
+- **Units.** `units` (a `UnitScope`, `setUnits`) sets the units children are shown, typed, and snapped in;
+  poses stay in the root's base units. `drawnAt` and true lengths; `sceneUnitScopes`, `sceneMagnification`,
+  and the undeclared-magnification check (`undeclaredMagnifications`).
+- **Level of detail.** `lod` thresholds (`setLod`) naming the painter's rungs (§4.12) or the built-ins
+  `'full'`, `'box'`, and `'none'`; on any node, not only a container.
+- **Scroll.** A container's scroll offset, held per editing session (`ScrollOffsets`, `scrolledFrames`); wheel
+  scrolling (`containerScrollAction`, `scrollRange`).
 
 ### 3.9 Layout
 
