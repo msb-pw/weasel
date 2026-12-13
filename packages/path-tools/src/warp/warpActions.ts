@@ -140,7 +140,7 @@ type QuantizedScene = Parameters<typeof quantizedShape>[0] | undefined;
  * warp of this kind yet makes one, from the binding's params
  * ({@link WarpSettings}), and the drag is its first edit. One undo step, which
  * the last-operation panel replays with the warp remade under other settings
- * (`warpDragParams`): the control moved as it was, then the warp remade, so an
+ * (`warpDragParams`): the control moved as it was, then the warp remade, so a
  * cloth warp's new grid is resampled from the mesh the drag bent.
  */
 export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {

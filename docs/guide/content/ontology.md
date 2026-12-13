@@ -1498,10 +1498,22 @@ Written up: [Paths](reference/06-editing/08-paths.md).
 
 ### 6.9 Path effects and warps (`path-tools`)
 
-- **Effects.** Tween, bend along, repeat along, text along, roughen, zigzag, pucker and bloat.
-- **Sources.** Hidden while the effect shows them; edit, release, and expand.
-- **Text along a path.** Its options and limits.
-- **Warps.** Plane, cloth, and pin warps; held warps and expanding them.
+Written up: [Path effects and warps](reference/06-editing/09-path-effects-and-warps.md).
+
+- **Packages.** Also core (effects as scene data, `core/scene/pathEffects/`, `domains/pathEffects/`) and
+  `@weasel-js/geom/warp` (optional peer `earcut`).
+- **Effects.** Tween, bend along, repeat along, text along, roughen, zigzag, pucker and bloat; the
+  `pathTools.pathEffects` preset.
+- **Sources.** Text along, roughen, zigzag, and pucker and bloat hide their sources by default; tween, bend along,
+  and repeat along only with `hideSources`. Edit (`editPathEffect`), release, and expand; `setEffectPath`,
+  `setTweenSpine`, `releaseTweenSpine`.
+- **Text along a path.** Its options and limits; editing its text through the effect (`editEffectText`,
+  `effectSourceFor`).
+- **Warps.** Plane, cloth, and pin warps; `configureWarp`, `WARP_TOOLS`, the `pathTools.warp` preset. Held warps
+  (`HeldPathWarp`, `withPathWarp`, `resolvePathWarp`) and expanding them; the old kind names `distort`,
+  `envelope`, and `puppet` still load.
+- **Saving.** An effect round-trips to SVG through `effect` and `depends-on`; a warp is written as its warped path
+  only.
 
 ### 6.10 Text on a canvas (`text-tools`, `text-dom`)
 

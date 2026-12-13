@@ -30,7 +30,7 @@ Actions are [§5.3](../05-input/03-actions.md), bindings [§5.5](../05-input/05-
 [§5.12](../05-input/12-tools.md), presets [§5.14](../05-input/14-presets.md), snapping
 [§5.18](../05-input/18-snapping.md), and modes [§5.19](../05-input/19-modes-and-capabilities.md). Inserting shapes is
 [§6.6](06-making-shapes.md); booleans and the Shape Builder, [§6.7](07-booleans.md); path effects and warps
-(`pathEffects/` and `warp/` in this package), [§6.9](../../ontology.md#69-path-effects-and-warps-path-tools); brushes
+(`pathEffects/` and `warp/` in this package), [§6.9](09-path-effects-and-warps.md); brushes
 and shared tool options, [§6.15](../../ontology.md#615-brushes-and-tool-options-brush); the last-operation panel that
 replays a command with new params, [§6.16](../../ontology.md#616-the-last-operation).
 
@@ -90,7 +90,7 @@ A tool is a declarative shell: it declares bindings to actions and handles nothi
 |---|---|
 | `PATH_EDIT_TOOLS` | `anchors`, `sand`, `tug`. |
 | `DRAW_TOOLS` | `pen`, `pencil`, `spiro`. |
-| `RESHAPE_TOOLS` | `girth`, `snip`, `reach`, `knead`, and `WARP_TOOLS` ([§6.9](../../ontology.md#69-path-effects-and-warps-path-tools)). |
+| `RESHAPE_TOOLS` | `girth`, `snip`, `reach`, `knead`, and `WARP_TOOLS` ([§6.9](09-path-effects-and-warps.md)). |
 | `SLICE_TOOLS` | `slice`. |
 | `PATH_TOOLS_TOOLS` | All of the above and `shapeBuilder` ([§6.7](07-booleans.md#the-shape-builder-tool)). |
 

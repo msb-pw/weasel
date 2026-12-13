@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 75 | 137 | 55% |
+| Reference pages written | 76 | 137 | 55% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 22,964 lines; 63 of them still list names under
+The written pages run to 23,314 lines; 64 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -24,7 +24,7 @@ The written pages run to 22,964 lines; 63 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
-| [6. Editing](#6-editing) | 16 | 8 | 0 |
+| [6. Editing](#6-editing) | 16 | 9 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
@@ -144,7 +144,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.6 Making shapes](ontology.md#66-making-shapes-editing) | 7 | [written](reference/06-editing/06-making-shapes.md) | 349 | 6 | editing, core, routing, text-tools | [16](16-tools.md) ○ |
 | [§6.7 Booleans](ontology.md#67-booleans-editing-geombooleans) | 5 | [written](reference/06-editing/07-booleans.md) | 357 | 9 | editing, geom, core, path-tools | [24](24-paths.md) ○ · [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.8 Paths](ontology.md#68-paths-path-tools) | 15 | [written](reference/06-editing/08-paths.md) | 547 | 12 | path-tools, core, geom | [24](24-paths.md) ○ |
-| [§6.9 Path effects and warps](ontology.md#69-path-effects-and-warps-path-tools) | 4 | — |  |  | path-tools | [25](25-nodes-that-follow-other-nodes.md) ○ |
+| [§6.9 Path effects and warps](ontology.md#69-path-effects-and-warps-path-tools) | 6 | [written](reference/06-editing/09-path-effects-and-warps.md) | 350 | 8 | path-tools, core, geom | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.10 Text on a canvas](ontology.md#610-text-on-a-canvas-text-tools-text-dom) | 5 | — |  |  | text-tools, text-dom | [26](26-text.md) ○ |
 | [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | — |  |  | guides | [19](19-snapping-guides-and-measuring.md) ○ |
 | [§6.12 Measuring](ontology.md#612-measuring-measure) | 4 | — |  |  | measure | [19](19-snapping-guides-and-measuring.md) ○ |

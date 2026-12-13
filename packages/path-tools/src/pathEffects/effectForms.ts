@@ -44,6 +44,9 @@ export const PATH_EFFECT_PARAMS: { readonly [K in PathEffect['kind']]: PrefGroup
   }),
   repeatAlong: pref.group('Repeat Along Path', {
     count: pref.number('Count', 5, { description: 'How many copies.', min: 0, max: 500, step: 1, control: 'input' }),
+    spacing: pref.number('Spacing', 0, {
+      description: 'Space between one copy and the next; 0 spreads them evenly over the path.', min: 0, max: 1000, step: 1, control: 'input',
+    }),
     align: pref.enum('Align', 'start', ALIGN, { description: 'Where a spaced run shorter than the path sits.', control: 'toggle' }),
     offset: pref.number('Offset', 0, {
       description: 'Slide every copy this far along the path.', min: -1000, max: 1000, step: 1, control: 'input',

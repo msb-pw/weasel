@@ -40,9 +40,9 @@ export const WARP_LABELS: Record<WarpKind, string> = { plane: 'Plane Warp', clot
 export type WarpSettings = {
   /** A plane warp's map. Default `'free'`. */
   mode?: PlaneMode;
-  /** An cloth warp's interpolation. Default `'bicubic'`. */
+  /** A cloth warp's interpolation. Default `'bicubic'`. */
   mapping?: ClothMapping;
-  /** An cloth warp's patch rows and columns. Default 3 each. */
+  /** A cloth warp's patch rows and columns. Default 3 each. */
   rows?: number;
   cols?: number;
   /** How far, in world units, the refitted result may stray from the exact
@@ -88,7 +88,7 @@ export function freshWarp(kind: WarpKind, box: WarpRect, settings: WarpSettings)
   }
 }
 
-/** `held` remade under `settings`: a new mode, mapping or tolerance, and an
+/** `held` remade under `settings`: a new mode, mapping or tolerance, and a
  *  cloth warp resampled to a new grid. */
 export function withWarpSettings(held: HeldPathWarp, settings: WarpSettings): HeldPathWarp {
   const { warp } = held;
