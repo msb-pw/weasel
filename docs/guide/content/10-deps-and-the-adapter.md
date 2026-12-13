@@ -3,7 +3,7 @@
 Boxes' "Add box" action closes over the scene, because Boxes holds the scene and declared the action beside it.
 The kit's actions cannot do that: `delete` was written long before Boxes existed, and it still deletes Boxes'
 selection. This chapter is about how. Boxes gets a "Paint" button that fills the selected boxes with a color
-the app holds, picked beside it with "Paint color". The action behind it is a constant declared in a file of its
+the app holds, picked with the swatch beside it. The action behind it is a constant declared in a file of its
 own, with no closure over anything: it asks for the scene, the boxes to paint, and the color by name, and gets
 each one fresh every time it runs.
 
@@ -15,13 +15,14 @@ height: 600
 The color is React state in `Boxes.tsx`, published under a name, and the action is registered beside it:
 
 ```tsx
---8<-- "boxes/src/steps/10-deps/Boxes.tsx:106:109"
+--8<-- "boxes/src/steps/10-deps/Boxes.tsx:119:122"
 ```
 
-The control that sets it sits on the last row of buttons:
+The control that sets it is the kit's `ColorField`, beside the button on the Edit row. Its swatch opens the
+platform's color picker, and `onChange` reports once, when the picker closes:
 
 ```tsx
---8<-- "boxes/src/steps/10-deps/Boxes.tsx:157:161"
+--8<-- "boxes/src/steps/10-deps/Boxes.tsx:158:159"
 ```
 
 The rest is Chapter 9's app.
@@ -204,8 +205,8 @@ This step is Chapter 9's app with a color dep and an action that reads it. `pain
 them is a box, such as when the group is selected. `run` fills every box among the operands with the color, as
 one undo entry labeled "Paint". Boxes keeps the color in state, starting at a pale yellow no box opens in,
 publishes it with `useDepSource`, and registers the action with `useAction`. Since `paintAction` is a constant,
-it needs no `useMemo`, unlike "Add box", which closes over the scene. A "Paint" `ActionButton` and a color input
-labeled "Paint color" join the last row of buttons.
+it needs no `useMemo`, unlike "Add box", which closes over the scene. A "Paint" `ActionButton` and a `ColorField`
+named "Paint color" join the Edit row.
 
 ## Testing the step
 
@@ -215,6 +216,6 @@ labeled "Paint color" join the last row of buttons.
 
 The tests pin the two things the dep is for. Paint refuses with the kit's reasons until a box is among its
 operands, reading them through the `operands` dep. It fills Start with the yellow it starts with, then, after
-the color input changes, with the new color, though the action was registered once and never rebuilt: the
+the color field commits another, with the new color, though the action was registered once and never rebuilt: the
 color is read when the action runs. One "Undo" takes back one run. They run in a real browser because jsdom has
 no WebGL, and `expect.poll` waits for the frame that paints after each change.

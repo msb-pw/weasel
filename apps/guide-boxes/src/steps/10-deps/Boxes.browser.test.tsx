@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -16,31 +17,33 @@ function colorAt(canvas: HTMLCanvasElement, x: number, y: number): string {
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them ("Group", "Add box"); skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
+  const button = (name: string) => view.getByRole('button', { name });
+  /** Why a button is disabled, or `null` for one that is not. The kit leaves a button that has a reason focusable,
+   *  marked `aria-disabled` and described by the reason, so its tooltip can say why. */
+  const reason = (name: string) => {
+    const b = button(name) as HTMLButtonElement;
+    if (b.disabled) return '';
+    return b.getAttribute('aria-disabled') === 'true' ? b.getAttribute('aria-description') : null;
   };
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
-  await expect.poll(() => button('Delete').title).toBe('selection-required');
-  const list = view.getByRole('list', { name: 'Boxes' });
-  const row = (name: string) => within(list).getByRole('button', { name });
+  await expect.poll(() => reason('Delete')).toBe('selection-required');
+  const list = view.getByRole('listbox', { name: 'Boxes' });
+  const row = (name: string) => within(list).getByRole('option', { name });
   const paintColor = view.getByLabelText('Paint color');
-  return { canvas, button, row, paintColor };
+  return { canvas, button, reason, row, paintColor };
 }
 
 it('refuses until a box is among the operands', async () => {
-  const { button, row } = await atHome();
-  expect(button('Paint').title).toBe('selection-required');
+  const { reason, row } = await atHome();
+  expect(reason('Paint')).toBe('selection-required');
 
   // A group is selected, but Paint fills boxes only.
   fireEvent.click(row('Group (Work, Done)'));
-  expect(button('Paint').title).toBe('not-applicable');
+  expect(reason('Paint')).toBe('not-applicable');
 
   fireEvent.click(row('Start'));
-  expect(button('Paint')).toBeEnabled();
+  expect(reason('Paint')).toBeNull();
 });
 
 it('paints with the color the app holds at the moment it runs', async () => {
@@ -50,7 +53,9 @@ it('paints with the color the app holds at the moment it runs', async () => {
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#ffeda0');
 
   // The action was registered once; the dep answers the new color on the next run.
-  fireEvent.change(paintColor, { target: { value: '#bcbddc' } });
+  // The picker reports each color it passes over as `input`, and its closing as a native `change`, which commits.
+  fireEvent.input(paintColor, { target: { value: '#bcbddc' } });
+  fireEvent(paintColor, new Event('change', { bubbles: true }));
   fireEvent.click(button('Paint'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#bcbddc');
 
