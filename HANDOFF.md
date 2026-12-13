@@ -81,18 +81,21 @@ Where things are, all on `main`:
   its icons reach a step in apps/guide-boxes: its report may name a line the controller must add to the app's
   vite config before the step loads. The row will be `{ chapter: 33, title: 'Instruments and trials', load:
   () => import('./33-routing-lab/RoutingLab').then((m) => m.RoutingLab), side: true }`.
-  **Owed on Chapter 32 (step 9333bb057b; the chapter's commit follows it):** its test passed on the fleet on
-  the first run (9 tests, clean typecheck, no "no icon" line) and the chapter passed the mechanical checks (no
-  hand-typed block, no link outside the content). Nobody has read the step's code against the editor package's
-  doc comments, read the chapter's prose against the source, checked its `--8<--` ranges by eye, or looked at
-  step 32 in a browser (the page strip under the canvas at 832 by 756, the frame's dialog and sheet in light
-  mode, a reload keeping the session). `ch32-agent-report.md` lists the calls to check first: Boxes draws the
+  **Chapter 32 has been read (2026-12-13; step 9333bb057b, chapter 596fb99a1e):** its prose and the step's
+  changed files were checked against the editor package's source (what the shell mounts, `useEditorKeys`'
+  dispatcher, `editorMenuBar` and its runs, the store and the dialog, `useSessionPersistence`'s save order and
+  restore rule, `readStored`'s copy aside, the file hooks' keys, `usePages`, `usePageFit`, and `PageStrip`) and
+  hold, with no change to either, and its `--8<--` ranges quote what the prose says. Step 32 was looked at in the
+  headless browser at 832 by 756: nothing scrolls, the strip sits under the canvas, the frame's dialog and sheet
+  follow light mode, a reload keeps an added box and its undo entry, and the console is empty. Found there and
+  fixed in the kit (4d1cd09eca, changeset `ui-page-tabs-no-vertical-scroll.md`): the strip's tab list scrolled 8
+  pixels vertically and drew a scrollbar. The agent's calls stand, each said in the chapter: Boxes draws the
   kit's `MenuBar` itself through the shell's `topbar` (the shell's own bar cannot show a value row; filed);
   `contextMenus={false}` with Boxes' own `useMenus`; `boxes.addBox` moved from the root onto each canvas,
-  because the frame's root dispatcher would take B ahead of the Arrange keymap (filed); the main canvas's view
-  is now controlled; the page captions, `pages.ts`, and `PrefsButton.tsx` are deleted; the bar's order is now
-  File, Edit, View, Arrange, Page, Help; the step is not smaller than step 31 (2836 lines against 2834 outside
-  the test) and the chapter says so. The chapter is 283 lines, 33 over the aim. Settled in Chapter 32: the
+  because the frame's root dispatcher would take B ahead of the Arrange keymap (filed; still read from source
+  and not run); the main canvas's view is controlled; the bar's order is File, Edit, View, Arrange, Page, Help;
+  the step is not smaller than step 31 and the chapter says so. The chapter is 283 lines, 33 over the aim, and
+  was not cut. Settled in Chapter 32: the
   session is `localStorage` under `boxes.session.32.scene` and `.history` (`SESSION` in `document.ts`), **so
   each later copy of the step must change the number in those keys**, and a test clears every key starting
   `boxes.session.`; New loads a fresh first document and clears the history, as Open does;
