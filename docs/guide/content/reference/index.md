@@ -1,6 +1,7 @@
 # The weasel reference
 
-**Status: begun (2026-12-12). One section is written; the [ontology](../ontology.md) lists them all.**
+**Status: begun (2026-12-12). The table below lists the sections that are written; the
+[ontology](../ontology.md) lists them all.**
 
 The reference is the [ontology](../ontology.md) written out: one page per numbered section, organized by
 subject. It is for someone who already knows roughly what weasel is and wants everything about one area in one
@@ -11,6 +12,11 @@ defines the words.
 
 | Section | Page |
 |---|---|
+| §1.1 | [What weasel is](01-orientation/01-what-weasel-is.md) |
+| §1.2 | [Packages](01-orientation/02-packages.md) |
+| §1.3 | [Words with fixed meanings](01-orientation/03-words-with-fixed-meanings.md) |
+| §1.4 | [Conventions](01-orientation/04-conventions.md) |
+| §1.5 | [Versions and releases](01-orientation/05-versions-and-releases.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 
 ## How a section is written
@@ -28,5 +34,8 @@ A page covers one ontology section and takes that section's entries in order.
   not checked there is cut.
 - **No teaching order.** A page may use any term in the glossary without building up to it. Worked examples
   belong to the guide's chapter, which the page links.
+- **Generated tables.** A table that restates the manifests is drawn by a script between markers and never
+  edited by hand: the package map in §1.2 is `npm run guide:package-map -- --write`, and the same command
+  without `--write` fails when the table is stale.
 - **Corrections flow back.** When the source contradicts the ontology or a chapter outline, fix those in the
   same change.

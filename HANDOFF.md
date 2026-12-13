@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The guide: ontology, glossary, 58 chapter outlines, and the reference begun (2026-12-12)
+## The guide: ontology, glossary, 58 chapter outlines, and the reference's Part 1 (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
 the engine and how it works that introduces concepts one at a time. can we sketch out what an outline for that would
@@ -32,10 +32,15 @@ Where things are, all on `main`:
 - `docs/guide/content/glossary.md`: 138 terms, each linked to its ontology section and chapter. Hand-maintained.
 - **The reference has begun** (Mike, 2026-12-12: "then start writing the ontology out"). It is the ontology written
   out, one page per section, under `docs/guide/content/reference/`; `reference/index.md` holds the rules for a page
-  and the table of what is written. Done: §4.7 The view (he had asked "where is the viewport written up?"). Next:
-  Part 1 (§1.1–§1.5), then on in ontology order. Each page is written from the source, never from the ontology's
-  one-liners; when written, add the "Written up" link under the ontology heading, a row in the index's table, and a
-  nav entry. The page-per-section form and the voice of §4.7 are my call; he has not seen them.
+  and the table of what is written. Done: Part 1 (§1.1–§1.5) and §4.7 The view. Next: Part 2 (§2.1–§2.8), then on
+  in ontology order. Each page is written from the source, never from the ontology's one-liners; when written, add
+  the "Written up" link under the ontology heading, a row in the index's table, and a nav entry. The
+  page-per-section form and the voice are my call; he has not reviewed any page.
+- §1.2's package map is drawn by `npm run guide:package-map -- --write` (`scripts/guide-package-map.mjs`) from the
+  manifests, the README's marks, and the script's own package-to-section list; without `--write` it fails when the
+  table is stale or a package has no section. Nothing runs it automatically, like the rest of the guide.
+- A page's links are checked by hand: the dev server's log (`emilia logs dev:guide`) names a link whose target is
+  missing, and a build with `--strict` (fleet only) fails on one.
 - Mike (2026-12-12): "there's also an api documentation site that you could ingest if it would help". It is TypeDoc:
   `npm run build:api` writes `dist/typedoc.json` and `dist-demo/reference/<package>.json`. The copy in
   `dist-demo/reference/` dates from 2026-10-17, so it is stale; a fresh one is a fleet job. Not yet used.

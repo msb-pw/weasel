@@ -1,7 +1,7 @@
 # The weasel ontology
 
-**Status: an outline (2026-12-12). Every entry names a thing weasel has, and most say what it is in a line;
-none is written up yet.**
+**Status: an outline (2026-12-12). Every entry names a thing weasel has, and most say what it is in a line.
+A section with a "Written up" link under its heading has a page in the [reference](reference/index.md).**
 
 This is a map of everything there is to know about weasel, organized by subject the way a reference manual
 would be. It is for whoever writes or plans documentation: the [guide's chapters](outline.md) are drawn from
@@ -38,6 +38,8 @@ one exists, so a section can be read top to bottom. A package named in parenthes
 
 ### 1.1 What weasel is
 
+Written up: [What weasel is](reference/01-orientation/01-what-weasel-is.md).
+
 - **An engine, not a widget kit.** It supplies the machinery editors, viewers, labs, and charts are built
   from; the app decides what its objects are.
     - What the engine owns: the scene, the view, input routing, changes and undo, rendering, and settings.
@@ -52,6 +54,8 @@ one exists, so a section can be read top to bottom. A package named in parenthes
 
 ### 1.2 Packages
 
+Written up: [Packages](reference/01-orientation/02-packages.md).
+
 - **One scope, one version.** Every package is `@weasel-js/*`, released together.
 - **Tiers** (`weasel.tier` in each manifest; `npm run check:tiers`, `npm run graph:packages`).
     - `base`: core depends on it, and it works without the rest of weasel.
@@ -60,17 +64,22 @@ one exists, so a section can be read top to bottom. A package named in parenthes
     - `other`: format readers and writers, app frames, and libraries that stand beside the engine.
 - **What earns a package.** Functionality that needs no other weasel package, or a well-defined functional
   area; a tool lives with the action family it binds.
-- **Entry points.** A pure root entry with no React or DOM, a `/react` seam beside it, and subpaths for parts
-  with optional peers (`geom/booleans`, `core/ops`, `editing/presets`).
+- **Entry points.** A root entry with no React where a `/react` seam sits beside it; `/presets` for a
+  package's ready-made presets (`editing/presets`); subpaths for a part with an optional peer
+  (`geom/booleans`) or one that runs where the whole package cannot (`core/math`); `core/ops` and
+  `core/engine`.
 - **Composer and player.** Package lines fall where a distributable player would cut: loading, playing, and
   rendering never pull in authoring.
-- **Singletons as peers.** Module-global registries (fonts, paint kinds, painters, markers) mean one copy of
-  core per page; packages that draw take core as a peer.
+- **Singletons as peers.** Module-global registries (content handlers, paint kinds, painters, markers) mean
+  one copy of core per page; packages that draw take core as a peer. `registry` is the one package inlined
+  instead.
 - **Outside kernels.** blits (`@msb235/blits`) computes animation values; it is not a `@weasel-js` package
   (§8.2).
 - **The package map.** Every package with its tier, what it needs at runtime, and the section that covers it.
 
 ### 1.3 Words with fixed meanings
+
+Written up: [Words with fixed meanings](reference/01-orientation/03-words-with-fixed-meanings.md).
 
 - **Surface words.** Workspace (the area around the page), canvas (the `<canvas>` element), document or page
   (the paper drawn on the canvas), scene (the tree; logical, not visual), viewport (the part of the world a
@@ -81,7 +90,8 @@ one exists, so a section can be read top to bottom. A package named in parenthes
 - **Tree words.** Mark (a node that draws itself), group (a node that draws nothing of its own), leaf (a node
   with no children), container (a node that frames or lays out children).
 - **Group is not selection.** A group is a persistent node; a selection is a transient set of ids.
-- **Params.** The settings-editing surfaces as a family (`PropertyPanel`, `Prefs`, labkit's `ControlPanel`).
+- **Params.** The settings-editing surfaces as a family (`PropertyPanel`, `Prefs`, `SelectionPanel`, labkit's
+  `ControlPanel`).
 - **Feature, preset, domain.** A preset turns behavior on for one canvas through the `features` prop; a
   domain is a source directory; neither is drawn from the other.
 - **Consumer-side and dev-side vocabulary.** What an app wires (contribution, tool, layer, op, action) and how
@@ -90,18 +100,28 @@ one exists, so a section can be read top to bottom. A package named in parenthes
 
 ### 1.4 Conventions
 
+Written up: [Conventions](reference/01-orientation/04-conventions.md).
+
 - **Naming.** Query functions (`xOf`, `xAt`, `xFor`, `xIn`), builders (`create…`), lookups that throw
-  (`require…`), hooks (`use…`), and action and chrome ids (`viewport.dragPan`, `path-edit.comb`).
+  (`require…`), hooks (`use…`), options bags (`*Options`), preset names, and action, binding, and chrome ids
+  (`viewport.dragPan`, `path-edit.comb`).
+- **Defaults.** A default can be passed explicitly; an action's tunable numbers are its params; a value set
+  once for every component is a kit setting.
 - **Styling.** Design tokens as CSS custom properties, appearance props, and panel-label properties
   (`--wzl-params-label-*`).
-- **Numbers.** Tabular figures, right alignment, and readouts that never displace their neighbors.
+- **Numbers.** Equal-width figures from one `.numeric` class, aligned to the end of a table cell, with a
+  floor on a figure cell's width.
 - **Frame loops and timers.** Every loop runs behind `useVisibleRaf`; a computed delay waits through `after`.
 
 ### 1.5 Versions and releases
 
+Written up: [Versions and releases](reference/01-orientation/05-versions-and-releases.md).
+
 - **Changesets.** One per change, at its honest semver level; the release level is chosen when versioning.
 - **Version requirements.** A contribution's `requires` names the kit versions it was written against.
-- **Saved-data versions.** A scene's serialized version and its migrations (§3.19); a prefs store's (§12.2).
+- **Saved-data versions.** A scene's serialized version, its document envelope's, and its history form's,
+  with node upgrades (§3.19); a prefs store's migrations (§12.2).
+- **The running version.** `VERSION` from core.
 - **Checking a publish.** What landed on the registry, and how to tell.
 
 ---
