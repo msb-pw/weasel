@@ -19,6 +19,7 @@ import { Boxes as Picking } from './18-picking/Boxes';
 import { Boxes as Snapping } from './19-snapping/Boxes';
 import { Boxes as Schemas } from './20-schemas/Boxes';
 import { Boxes as Surfaces } from './21-surfaces/Boxes';
+import { Boxes as Editing } from './22-editing/Boxes';
 
 /** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it. */
 export const STEPS: readonly { chapter: number; title: string; App: ComponentType }[] = [
@@ -42,4 +43,5 @@ export const STEPS: readonly { chapter: number; title: string; App: ComponentTyp
   { chapter: 19, title: 'Snapping, guides, and measuring', App: Snapping },
   { chapter: 20, title: 'Schemas and stores', App: Schemas },
   { chapter: 21, title: 'One schema, every surface', App: Surfaces },
+  { chapter: 22, title: 'The editing presets', App: Editing },
 ];
