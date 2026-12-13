@@ -118,8 +118,9 @@ function sceneToAdapter<TData, TLayer extends string, TPose>(
 ): SceneCanvasAdapter<TData, TLayer, TPose>;
 ```
 
-`SceneCanvasAdapter` is every slice above in one type, with the members a slice leaves optional always
-present. Reads go straight to the scene, and writes are ops applied through its history, so anything done
+`SceneCanvasAdapter` is every slice above in one type. Most members a slice leaves optional are always
+present on it (`getParent`, `getLayers`, `insertNode`, the selection); `composePose`, `childFrame`, and
+`pickIdOf` stay optional, present only when the scene's composition or picking supplies them. Reads go straight to the scene, and writes are ops applied through its history, so anything done
 through the adapter can be undone.
 
 | `SceneToAdapterOptions` | Default | Meaning |

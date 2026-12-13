@@ -9,10 +9,10 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 9 | 58 | 16% |
-| Sections taught by a drafted chapter | 23 | 137 | 17% |
+| Guide chapters drafted | 10 | 58 | 17% |
+| Sections taught by a drafted chapter | 25 | 137 | 18% |
 
-The written pages run to 44,562 lines; 109 of them still list names under
+The written pages run to 44,563 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -21,9 +21,9 @@ The written pages run to 44,562 lines; 109 of them still list names under
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 4 |
-| [3. The scene](#3-the-scene) | 20 | 20 | 9 |
+| [3. The scene](#3-the-scene) | 20 | 20 | 10 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 6 |
-| [5. Input](#5-input) | 21 | 21 | 1 |
+| [5. Input](#5-input) | 21 | 21 | 2 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
@@ -84,7 +84,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§3.15 Overrides](ontology.md#315-overrides) | 7 | [written](reference/03-the-scene/15-overrides.md) | 209 | 5 | core | [14](14-drags-and-previews.md) ○ · [42](42-animating-a-scene.md) ○ |
 | [§3.16 Selection](ontology.md#316-selection) | 7 | [written](reference/03-the-scene/16-selection.md) | 183 | 6 | core, editing, routing, select | [8](08-selection-and-groups.md) ✓ · [38](38-documents-and-editing-sessions.md) ○ |
 | [§3.17 Editing sessions](ontology.md#317-editing-sessions) | 7 | [written](reference/03-the-scene/17-editing-sessions.md) | 117 |  | core | [38](38-documents-and-editing-sessions.md) ○ |
-| [§3.18 The adapter](ontology.md#318-the-adapter) | 5 | [written](reference/03-the-scene/18-the-adapter.md) | 226 | 10 | core | [10](10-deps-and-the-adapter.md) ○ |
+| [§3.18 The adapter](ontology.md#318-the-adapter) | 5 | [written](reference/03-the-scene/18-the-adapter.md) | 227 | 10 | core | [10](10-deps-and-the-adapter.md) ✓ |
 | [§3.19 Saving and loading](ontology.md#319-saving-and-loading) | 8 | [written](reference/03-the-scene/19-saving-and-loading.md) | 324 | 4 | core | [11](11-saving-and-loading.md) ○ |
 | [§3.20 Streaming](ontology.md#320-streaming) | 3 | [written](reference/03-the-scene/20-streaming.md) | 119 |  | core | [36](36-large-scenes.md) ○ |
 
@@ -113,7 +113,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.1 Gestures](ontology.md#51-gestures) | 7 | [written](reference/05-input/01-gestures.md) | 347 | 5 | gestures, routing, core | [12](12-gestures.md) ○ |
 | [§5.2 Recognizing and matching](ontology.md#52-recognizing-and-matching) | 8 | [written](reference/05-input/02-recognizing-and-matching.md) | 410 | 4 | gestures, routing, core | [12](12-gestures.md) ○ |
 | [§5.3 Actions](ontology.md#53-actions) | 14 | [written](reference/05-input/03-actions.md) | 413 | 8 | routing, core, editing | [9](09-actions.md) ✓ |
-| [§5.4 Deps (dependencies)](ontology.md#54-deps-dependencies) | 8 | [written](reference/05-input/04-deps-dependencies.md) | 286 | 14 | routing, core | [10](10-deps-and-the-adapter.md) ○ |
+| [§5.4 Deps (dependencies)](ontology.md#54-deps-dependencies) | 8 | [written](reference/05-input/04-deps-dependencies.md) | 286 | 14 | routing, core | [10](10-deps-and-the-adapter.md) ✓ |
 | [§5.5 Bindings](ontology.md#55-bindings) | 5 | [written](reference/05-input/05-bindings.md) | 329 | 7 | routing, core | [13](13-bindings-and-the-dispatcher.md) ○ |
 | [§5.6 The dispatcher](ontology.md#56-the-dispatcher) | 9 | [written](reference/05-input/06-the-dispatcher.md) | 393 | 14 | routing, core | [13](13-bindings-and-the-dispatcher.md) ○ |
 | [§5.7 Ongoing actions](ontology.md#57-ongoing-actions) | 8 | [written](reference/05-input/07-ongoing-actions.md) | 323 | 7 | routing, core | [14](14-drags-and-previews.md) ○ |
