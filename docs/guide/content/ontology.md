@@ -2478,9 +2478,15 @@ Written up: [Traces](reference/14-tooling/02-traces.md).
 
 ### 14.3 Debugging aids
 
-- **The debug overlay.** (§4.13)
+Written up: [Debugging aids](reference/14-tooling/03-debugging-aids.md).
+
+- **The debug overlay.** (§4.13) The dev HUDs (`cursorCoordsHud`, `pickHud`, `modalityHud`; `CursorCoordsHud`,
+  `PickHud`); laying flags over a canvas's own (`setDebugOverride`, `debug()` on the `inspection` dep).
 - **Recorded input.** (§9.9)
-- **Is it stale.** Telling a stale dev server from a stale client.
+- **Is it stale.** Checking an edit on disk, in the dev server's transform, and in pre-bundled copies; a stale
+  client is what is left when all three agree.
+- **Which build a page runs.** `VERSION`; development-only diagnostics (`isDev`).
+- **Console tracing.** `dlog` namespaces, the `weasel.debug` and `weaseldraw.debug` keys.
 
 ### 14.4 Testing
 

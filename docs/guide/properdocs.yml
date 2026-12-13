@@ -292,3 +292,4 @@ nav:
       - "14. Tooling":
           - "14.1 Devtools": reference/14-tooling/01-devtools.md
           - "14.2 Traces": reference/14-tooling/02-traces.md
+          - "14.3 Debugging aids": reference/14-tooling/03-debugging-aids.md

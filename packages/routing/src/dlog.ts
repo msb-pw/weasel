@@ -8,6 +8,9 @@
  *   localStorage.setItem('weasel.debug', '1')                 // legacy "all"
  *   localStorage.setItem('weasel.debug', 'false')             // off ('0', 'off', 'no' too)
  *
+ * `weaseldraw.debug` is read too, after `weasel.debug`; an off value in the first
+ * does not override the second, since an off key is skipped.
+ *
  * Each call site picks a stable namespace string. Off by default; the flag
  * is read once and cached per page session — reload to pick up a change.
  *
@@ -23,7 +26,9 @@
  *   - scene-canvas    — SceneCanvas mount / unmount
  *   - history         — applyOps push, no-op suppression, serialize/restore
  *   - clipboard       — OS clipboard write/read failures, malformed payloads
- *   - ingest          — dropped or pasted content no handler took
+ *   - ingest          — dropped or pasted content no handler took; svg's file warnings
+ *   - layer-list, property-panel, curve-field, layered-curve-editor,
+ *     function-layer  — @weasel-js/ui's components
  */
 
 const KEYS = ['weasel.debug', 'weaseldraw.debug'] as const;

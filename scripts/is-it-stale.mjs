@@ -18,7 +18,9 @@
  * BUNDLE stale          → a pre-bundled copy predates the edit, and the page
  *                         imports it. Restart the server that owns that cache dir.
  *
- * Exit code is 1 when any layer disagrees, so it drops into a script.
+ * Exit code is 1 when any layer disagrees or SERVER could not be measured, so it
+ * drops into a script. Run it from the repo root: its paths resolve against the
+ * working directory.
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';

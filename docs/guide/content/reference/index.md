@@ -141,6 +141,7 @@ defines the words.
 | §13.3 | [The component workshop](13-app-frames/03-the-component-workshop.md) |
 | §14.1 | [Devtools](14-tooling/01-devtools.md) |
 | §14.2 | [Traces](14-tooling/02-traces.md) |
+| §14.3 | [Debugging aids](14-tooling/03-debugging-aids.md) |
 
 ## How a section is written
 

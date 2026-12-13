@@ -35,7 +35,7 @@ export interface PickHudProps {
    *  animation can move what lies there. Pass the scene's `getVersion`. */
   version?: () => unknown;
   /** Inset from the canvas's top-right corner. Default `{ top: 76, right: 8 }`
-   *  so the HUD clears `CursorCoordsHud` (~64 px tall in its 3-line form). */
+   *  so the HUD clears `CursorCoordsHud`. */
   offset?: { top?: number; right?: number };
 }
 
