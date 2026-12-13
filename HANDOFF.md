@@ -70,10 +70,11 @@ Where things are, all on `main`:
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
   **Now: the chapters (kouhai t-1190).** Chapters 3 to 37 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 38** (documents and editing sessions; a side example, two tabs each a document with its own
-  history, and two sessions on one). Side examples carry on from step 36. Write its prompt from
-  `agent-prompt-37.txt` (another side example) in `/private/tmp/claude-501/s/643414317343/scratchpad/`, with
-  `mkch.py`, `ranges.py`, and `commit.sh` beside it.
+  **Next is Chapter 38** (documents and editing sessions; a side example, `38-sessions`, importing Boxes' modules
+  from `36-large`). Its prompt (`agent-prompt-38.txt`, built by `mk38.py` from 37's) and brief are in
+  `/private/tmp/claude-501/s/643414317343/scratchpad/` with `mkch.py`, `ranges.py`, and `commit.sh`; if its agent
+  has not reported, check `git status` for `38-sessions`. Chapters 39 and 41 to 44 are side examples too; Chapter
+  40 (export) is the next Boxes step, from step 36.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from

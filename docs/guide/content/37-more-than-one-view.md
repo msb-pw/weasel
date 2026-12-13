@@ -4,7 +4,7 @@ Boxes has drawn one document in two canvases since Chapter 15: the main canvas, 
 chapter says what two canvases on one scene keep apart and what they share, whether they share a selection, how one
 canvas holds several views of its own, what a minimap is made of, and how parallax and DOM work across views. Its
 example leaves Boxes for a small app of its own: two full, editable views of Boxes' first document side by side,
-and a minimap under them. Chapter 38 picks Boxes up again where Chapter 36 left it.
+and a minimap under them. Chapter 40 picks Boxes up again where Chapter 36 left it.
 
 ```weasel-embed
 chapter: 37
