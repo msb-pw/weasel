@@ -4,6 +4,7 @@ import { Boxes as View } from './03-view/Boxes';
 import { Boxes as Paint } from './04-paint/Boxes';
 import { Boxes as Tree } from './05-tree/Boxes';
 import { Boxes as Ops } from './06-ops/Boxes';
+import { Boxes as History } from './07-history/Boxes';
 
 /** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it. */
 export const STEPS: readonly { chapter: number; title: string; App: ComponentType }[] = [
@@ -12,4 +13,5 @@ export const STEPS: readonly { chapter: number; title: string; App: ComponentTyp
   { chapter: 4, title: 'Painting', App: Paint },
   { chapter: 5, title: 'The scene tree', App: Tree },
   { chapter: 6, title: 'Ops', App: Ops },
+  { chapter: 7, title: 'History and undo', App: History },
 ];

@@ -27,7 +27,7 @@ configure it, with the engine's defaults.
 | Option (`createScene`, `useScene`) | Default | Meaning |
 |---|---|---|
 | `historyLimit` | Unbounded | The most entries the undo stack holds. |
-| `coalesceWindowMs` | `0` | The window in which consecutive same-shaped edits merge into one entry: repeated `setPose` on one node, or repeated `applyBatch` calls whose ops carry matching `coalesceKey`s. `0` records every edit as its own entry. A `scene.batch` entry merges only through its own `coalesceKey` option ([§3.12](12-changing-a-scene.md#batches)). |
+| `coalesceWindowMs` | `0` | The window in which consecutive same-shaped edits merge into one entry: repeated writes of one kind to one node or layer (`setPose`, `update`, and the other kit ops, each keyed by its kind and the id it addresses), or repeated `applyBatch` calls whose ops carry matching `coalesceKey`s. `0` records every edit as its own entry. A `scene.batch` entry merges only through its own `coalesceKey` option ([§3.12](12-changing-a-scene.md#batches)). |
 
 | Scene member | Returns | Meaning |
 |---|---|---|

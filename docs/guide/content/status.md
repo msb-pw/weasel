@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 6 | 58 | 10% |
-| Sections taught by a drafted chapter | 19 | 137 | 14% |
+| Guide chapters drafted | 7 | 58 | 12% |
+| Sections taught by a drafted chapter | 20 | 137 | 15% |
 
 The written pages run to 44,561 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -21,7 +21,7 @@ The written pages run to 44,561 lines; 109 of them still list names under
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 3 |
-| [3. The scene](#3-the-scene) | 20 | 20 | 7 |
+| [3. The scene](#3-the-scene) | 20 | 20 | 8 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 6 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
@@ -57,7 +57,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§2.1 Geometry](ontology.md#21-geometry-geom) | 9 | [written](reference/02-foundations/01-geometry.md) | 535 | 51 | geom | [24](24-paths.md) ○ |
 | [§2.2 Paint and stroke](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) | 6 | [written](reference/02-foundations/02-paint-and-stroke.md) | 576 | 3 | paint, stroke, paint-kinds | [4](04-painting.md) ✓ |
 | [§2.3 Registries](ontology.md#23-registries-registry) | 5 | [written](reference/02-foundations/03-registries.md) | 207 |  | registry | [49](49-registries.md) ○ |
-| [§2.4 History](ontology.md#24-history-history) | 7 | [written](reference/02-foundations/04-history.md) | 201 |  | history | [6](06-ops.md) ✓ · [7](07-history-and-undo.md) ○ |
+| [§2.4 History](ontology.md#24-history-history) | 7 | [written](reference/02-foundations/04-history.md) | 201 |  | history | [6](06-ops.md) ✓ · [7](07-history-and-undo.md) ✓ |
 | [§2.5 Numbers with units](ontology.md#25-numbers-with-units-quantity) | 6 | [written](reference/02-foundations/05-numbers-with-units.md) | 321 | 3 | quantity | [20](20-schemas-and-stores.md) ○ · [23](23-containers-layout-and-pages.md) ○ |
 | [§2.6 Storage](ontology.md#26-storage-storage) | 5 | [written](reference/02-foundations/06-storage.md) | 151 |  | storage | [11](11-saving-and-loading.md) ○ · [20](20-schemas-and-stores.md) ○ |
 | [§2.7 Shared React pieces](ontology.md#27-shared-react-pieces-react) (React) | 5 | [written](reference/02-foundations/07-shared-react-pieces.md) | 151 | 3 | react | [4](04-painting.md) ✓ |
@@ -79,7 +79,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§3.10 Pages](ontology.md#310-pages) | 7 | [written](reference/03-the-scene/10-pages.md) | 295 | 3 | core | [23](23-containers-layout-and-pages.md) ○ |
 | [§3.11 Document values](ontology.md#311-document-values) | 2 | [written](reference/03-the-scene/11-document-values.md) | 127 |  | core | [11](11-saving-and-loading.md) ○ |
 | [§3.12 Changing a scene](ontology.md#312-changing-a-scene) | 8 | [written](reference/03-the-scene/12-changing-a-scene.md) | 381 | 3 | core | [6](06-ops.md) ✓ |
-| [§3.13 History on a scene](ontology.md#313-history-on-a-scene) | 6 | [written](reference/03-the-scene/13-history-on-a-scene.md) | 231 | 3 | core, history | [7](07-history-and-undo.md) ○ |
+| [§3.13 History on a scene](ontology.md#313-history-on-a-scene) | 6 | [written](reference/03-the-scene/13-history-on-a-scene.md) | 231 | 3 | core, history | [7](07-history-and-undo.md) ✓ |
 | [§3.14 The change feed](ontology.md#314-the-change-feed) | 5 | [written](reference/03-the-scene/14-the-change-feed.md) | 194 | 1 | core | [25](25-nodes-that-follow-other-nodes.md) ○ · [36](36-large-scenes.md) ○ |
 | [§3.15 Overrides](ontology.md#315-overrides) | 7 | [written](reference/03-the-scene/15-overrides.md) | 209 | 5 | core | [14](14-drags-and-previews.md) ○ · [42](42-animating-a-scene.md) ○ |
 | [§3.16 Selection](ontology.md#316-selection) | 7 | [written](reference/03-the-scene/16-selection.md) | 183 | 6 | core, editing, routing, select | [8](08-selection-and-groups.md) ○ · [38](38-documents-and-editing-sessions.md) ○ |
