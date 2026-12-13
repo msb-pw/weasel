@@ -31,8 +31,8 @@ const KEYS: readonly (readonly [Action, string])[] = [
  * an operation's key previews it on the selection, releasing runs it, and
  * Escape while it is held cancels it. Each binding's id is its hold's action
  * id (`pathfinder.union.hold`), which is what a host rebinds it by. The
- * operations themselves come from the `paths` preset; this carries only their
- * holds. Install it with `<SceneCanvas ambient>`.
+ * operations themselves come from the `pathfinder` preset; this carries only
+ * their holds. Install it with `<SceneCanvas ambient>`.
  */
 export const PATHFINDER_KEYMAP: readonly Contribution<never>[] = createKeymapContribution({
   id: PATHFINDER_KEYMAP_ID,

@@ -276,8 +276,8 @@ otherwise. "Kind" is bundle or atom.
 | `distribute` | bundle | `selection` | Distributing across or down. | [§6.3](../06-editing/03-arranging.md) |
 | `swap` | bundle | `selection` | Trading two selected nodes' places. | [§6.3](../06-editing/03-arranging.md) |
 | `arrange` | bundle | `flip`, `reorder`, `align`, `distribute`, `swap` | | [§6.3](../06-editing/03-arranging.md) |
-| `booleans` | atom | | The `booleansAdapter` dep over the canvas's path leaves, which the pathfinder actions and path-tools' shape builder work through. | [§6.7](../../ontology.md#67-booleans-editing-geombooleans) |
-| `pathfinder` | bundle | `selection`, `booleans` | The pathfinder booleans and making a live boolean group. | [§6.7](../../ontology.md#67-booleans-editing-geombooleans) |
+| `booleans` | atom | | The `booleansAdapter` dep over the canvas's path leaves, which the pathfinder actions and path-tools' shape builder work through. | [§6.7](../06-editing/07-booleans.md) |
+| `pathfinder` | bundle | `selection`, `booleans` | The pathfinder booleans and making a live boolean group. | [§6.7](../06-editing/07-booleans.md) |
 | `insert` | atom | `selection` | The `insert` dep, the kit's insert kinds, and as `toolActions` the actions a tool inserting a node binds. Every tool that makes a node needs it on. | [§6.6](../06-editing/06-making-shapes.md) |
 | `ingest` | atom | `insert` | The ingest action and the kit's content handlers: images, SVG, copied nodes, and whatever `ingestion.handlers` accept, on Cmd/Ctrl+V or an OS drop. | [§5.20](20-content-arriving.md) |
 | `selectToolsOffered` (`toolkit:select`) | atom | `selection` | Offers `select` and `lasso` by id through `build`, with their actions as `toolActions`. | [§6.1](../06-editing/01-selecting.md) |

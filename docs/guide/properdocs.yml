@@ -228,3 +228,4 @@ nav:
           - "6.4 Style": reference/06-editing/04-style.md
           - "6.5 Clipboard, duplicate, and delete": reference/06-editing/05-clipboard-duplicate-and-delete.md
           - "6.6 Making shapes": reference/06-editing/06-making-shapes.md
+          - "6.7 Booleans": reference/06-editing/07-booleans.md

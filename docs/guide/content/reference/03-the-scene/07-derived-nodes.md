@@ -31,7 +31,7 @@ How a derived pose takes its place among a node's poses, and which containers ar
 over a derivation, are [§3.15](15-overrides.md). The snapshot codec is
 [§3.19](19-saving-and-loading.md). The geometry of each path effect and the tools that make one
 are [§6.9](../../ontology.md#69-path-effects-and-warps-path-tools); the boolean shape tools are
-[§6.7](../../ontology.md#67-booleans-editing-geombooleans). Diagram edges and their labels, the kit's
+[§6.7](../06-editing/07-booleans.md). Diagram edges and their labels, the kit's
 connectors, are [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk).
 
 ## Declaring a derivation

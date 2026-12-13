@@ -27,7 +27,7 @@ Paint and a stroke as geometry are [§2.2](02-paint-and-stroke.md). A
 canvas's view is [§4.7](../04-drawing/07-the-view.md). How a canvas feeds the snap resolver is
 [§5.18](../05-input/18-snapping.md), and what plays an easing is
 [§8.2](../../ontology.md#82-the-animator-animator). The editing commands built on this page are
-[§6.7](../../ontology.md#67-booleans-editing-geombooleans), [§6.8](../../ontology.md#68-paths-path-tools), and
+[§6.7](../06-editing/07-booleans.md), [§6.8](../../ontology.md#68-paths-path-tools), and
 [§6.9](../../ontology.md#69-path-effects-and-warps-path-tools); the 3D kernel is
 [§10.1](../../ontology.md#101-3d-kernel3d-geom3d). The guide teaches paths in [Chapter 24](../../24-paths.md).
 

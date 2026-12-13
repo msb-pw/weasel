@@ -1453,9 +1453,18 @@ Written up: [Making shapes](reference/06-editing/06-making-shapes.md).
 
 ### 6.7 Booleans (`editing`, `geom/booleans`)
 
-- **Pathfinder.** Union, subtract, intersect, exclude, divide, crop.
-- **Live boolean groups.** Make, edit, release.
-- **The Shape Builder tool** (`path-tools`).
+Written up: [Booleans](reference/06-editing/07-booleans.md).
+
+- **Packages.** Also core (live boolean groups: `booleanGroupFields`, `booleanOfChildren`, `booleanOfPaths`,
+  `BooleanShapeOp`) and path-tools (the Shape Builder).
+- **Pathfinder.** Unite, Minus Front, intersect, exclude, divide, crop, trim, and merge; the `pathfinder` and
+  `booleans` presets; `PATHFINDER_KEYMAP` (held keys behind the leader Alt+P) and `PATHFINDER_STROKES`.
+- **The booleans adapter.** `useBooleans`, `useBooleansAdapter`, `createSceneBooleansAdapter`, `applyBooleanOp`,
+  `previewBooleanOp`, `resolveBooleanOperands`, `commitBooleanPieces`, `createScenePiece`, `BooleanStrokes`.
+- **Live boolean groups.** Make (`makeBooleanGroupAction`, `makeBooleanGroup`, `booleanGroupOps`); edit by changing
+  `data.boolean` (the property panel's "Boolean" section, `booleanGroupRouting`) or entering the group; release with
+  `ungroupAction`, which dissolves any node that `consumesChildren`.
+- **The Shape Builder tool** (`path-tools`). `planShapeBuilder`, `facesAlong`, `pathFacePieces`.
 
 ### 6.8 Paths (`path-tools`)
 

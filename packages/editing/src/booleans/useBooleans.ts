@@ -23,8 +23,8 @@ export interface UseBooleansReturn {
 
 /** Options for `useBooleans`. */
 export interface UseBooleansOptions extends BooleanOpOptions {
-  /** No-op. Retained for source-compatibility; `useStandardActions`
-   *  registers the actions. */
+  /** No-op. Retained for source-compatibility; the `pathfinder` preset
+   *  carries the actions. */
   enableActions?: boolean;
 }
 

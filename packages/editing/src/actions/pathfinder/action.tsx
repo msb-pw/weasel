@@ -82,8 +82,8 @@ function makePathfinderAction(op: BooleanOp): Action {
     group: PATHFINDER_GROUP,
     eligible: { capability: 'creates-shapes' },
     requires: ['operands', 'scene', 'booleansAdapter', 'view', 'previewPaths', 'notices'],
-    // No default keybindings — there's no industry-standard chord set for
-    // boolean ops. Wire bindings explicitly via the actions registry override map.
+    // No chord of its own: `PATHFINDER_KEYMAP` binds each operation to a held
+    // key behind the leader Alt+P.
     invoker: {
       timing: 'immediate',
       run: (deps) => {
