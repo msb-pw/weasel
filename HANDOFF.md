@@ -178,11 +178,19 @@ Where things are, all on `main`:
   `LayerList`, `Slider`, `ColorField`, `NumberField`, `Checkbox`, `ZoomControl`; each step is a full copy, so a
   retrofit touches every step, its test, and its chapter's prose and line ranges, and every chapter drafted
   before it lands adds one more); "can we add an option to the link dropdown to link to the published api
-  reference?" (t-1192, `assets/source-links.js`); "can we switch the guide's theme colors to match weasel's"
-  (t-1193, `properdocs.yml` has only the stock `default`/`slate` schemes); "basically every piece of backticked
-  text should have at least one link inside of it. anything with a name that's defined in code should be
-  clickable" (t-1194, `hooks/source_links.py`; it links a span's leading name when that is an exported
-  top-level declaration, and since 4ba772cf12 the camel-cased members of core's scene types). Done for him the
+  reference?" (t-1192, done 2026-12-13 in 911015858a: the header's link switch lists "API reference", which
+  opens `<site>#pkg/<package>/reference/<export>`; `hooks/source_api.py` decides which names have a page, and a
+  name with none keeps going to GitHub. The switch now shows on the built site too, with GitHub and API
+  reference alone: a session's call, not his, said so in the task's note); "can we switch the guide's theme
+  colors to match weasel's" (t-1193, done 2026-12-13 in ebe578fa3a: `hooks/theme.py` writes the theme package's
+  tokens into the site and `assets/theme.css` states each `--md-*` variable as one; no hex is copied, so add a
+  color there as a `--wzl-*` token. He has seen screenshots, no word yet; light-mode code sits on
+  `surface-sunken` as on weasel's site, which reads heavy on a page dense with inline code); "basically every
+  piece of backticked text should have at least one link inside of it. anything with a name that's defined in
+  code should be clickable" (t-1194, done 2026-12-13 in 5e739b0e64 and 0698c22eb0: links sit inside the `code`,
+  one per name; the rules are the docstring of `hooks/source_resolve.py`. `npm run guide:unlinked` counts the
+  spans with no link, 17,587 of 69,757 that day against 46,838 before, and `-- --page <path>` lists one
+  page's. When a chapter shows a wrong link, fix the rule there, never the chapter's prose). Done for him the
   same morning: the React mark sits before the name inside its `code` (ca7705bbef), and `childrenOf` /
   `ancestorsOf` link to the scene's interface. The dev server loads hooks once: after editing a hook,
   `emilia down dev:guide` then `emilia up dev:guide`. To look at a page, the shared headless Chrome
