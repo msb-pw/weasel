@@ -198,13 +198,15 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      *   drawn and bound; `presets.transform` is both.
      * - `presets.edit` — delete, duplicate, group/ungroup, nudge, select-all,
      *   Escape, cut/copy/paste of kit nodes, fill and stroke, and their keys.
-     * - `presets.arrange` — align, distribute, reorder, flip.
+     * - `presets.arrange` — align, distribute, reorder, flip, swap.
      * - `presets.pathfinder` — the pathfinder booleans and the live boolean group.
      * - `presets.ingest` — dropped and pasted content: images, SVG, files, and
      *   whatever `ingestion.handlers` accept, on Cmd/Ctrl+V or an OS drop.
      * - `presets.draw` — all of the above.
-     * - `presets.selectTools`, `corePresets.viewTools`, `presets.shapeTools` — a
-     *   built-in tool set and nothing else.
+     * - `corePresets.viewTools` — a built-in tool set and nothing else.
+     *   `presets.selectTools` and `presets.shapeTools` mount a tool set and
+     *   include the preset offering its tools, with their actions, deps, and
+     *   the `selection` or `insert` preset.
      *
      * Path edit, the pen, pencil and knife, and the path commands are
      * `@weasel-js/path-tools`' `pathTools.pathTools` and its tools.
@@ -214,7 +216,7 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * goes beside them. Undo and redo are always on. Tools add the actions
      * they bind (a shape tool `insert`, the hand tool drag-pan), and `actions`
      * adds, overrides or removes on top. `namedFeatures` in
-     * `@weasel-js/editing` maps core's names to these objects.
+     * `@weasel-js/editing` maps its `FEATURE_PRESETS` names to these objects.
      */
     features?: readonly FeaturePreset[];
 

@@ -41,7 +41,7 @@ Rendering without a canvas is [§4.10](10-rendering-off-screen.md); DPR and the 
 - **A bare canvas only renders.** With no `features` it renders its scene and keeps a selection that no input
   sets: no tools, no standard actions or their keys, no clipboard, no drop or paste, no selection chrome. The
   gesture dispatcher is still mounted, so bindings a consumer adds work. Behavior comes from `features`
-  ([§5.14](../../ontology.md#514-presets)); undo and redo are always on. A preset the app does not import is
+  ([§5.14](../05-input/14-presets.md)); undo and redo are always on. A preset the app does not import is
   not in its bundle.
 - **It provides its own scope.** Each canvas mounts its own input scope, device profile, and view registry,
   and `children` render inside them. Use [`WeaselProvider`](#weaselprovider) only when something outside the
@@ -128,7 +128,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 
 ### Behavior
 
-Features are [§5.14](../../ontology.md#514-presets), tools [§5.12](../05-input/12-tools.md), contributions
+Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-tools.md), contributions
 [§5.13](../05-input/13-contributions.md), and the dispatcher [§5.6](../05-input/06-the-dispatcher.md).
 
 | Prop | Type | Default | Meaning |

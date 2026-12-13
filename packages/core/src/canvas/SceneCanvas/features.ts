@@ -163,12 +163,14 @@ export interface FeaturePreset {
   readonly build?: (ctx: PresetBuildContext) => PresetBuild;
   /**
    * What builds the canvas's own selection: the api its tools and actions write through, over the scene's
-   * selection store. One per canvas; two presets with different factories throw. With none the canvas keeps a
+   * selection store. One per canvas; of two presets with different factories, the one refining the other wins, and two where
+   * neither refines the other throw. With none the canvas keeps a
    * selection no input writes, and `<SceneCanvas selection>` replaces whichever it would build.
    */
   readonly selection?: SelectionFactory;
   /** What draws the canvas's selection chrome, the `selectionOverlay` slot, and says where a press grabs it. One
-   *  per canvas; two presets with different ones throw. With none the slot paints nothing and no handle is grabbed. */
+   *  per canvas; of two presets with different ones, the one refining the other wins, and two where neither
+   *  refines the other throw. With none the slot paints nothing and no handle is grabbed. */
   readonly selectionChrome?: SelectionChrome;
   /** Ids of presets whose actions, and those of every preset they include,
    *  this one's register ahead of, so that where both bind one gesture, this

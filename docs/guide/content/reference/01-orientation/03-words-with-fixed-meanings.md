@@ -75,7 +75,7 @@ The settings-editing surfaces as a family: `PropertyPanel`, `Prefs`, `SelectionP
 
 | Word | What it is | Where |
 |---|---|---|
-| **Preset** | A `FeaturePreset` object: the actions, tools, bindings, chrome, and contributions one behavior brings, and the presets it includes. It turns behavior on for one canvas. | The `<SceneCanvas features>` prop; [§5.14](../../ontology.md#514-presets) |
+| **Preset** | A `FeaturePreset` object: the actions, tools, bindings, chrome, and contributions one behavior brings, and the presets it includes. It turns behavior on for one canvas. | The `<SceneCanvas features>` prop; [§5.14](../05-input/14-presets.md) |
 | **Feature** | Behavior a canvas turns on through that prop. A feature ships as a preset. | The prop keeps the word. |
 | **Domain** | A source directory, `packages/core/src/domains/<name>/`, that bundles the primitives of one area of core: `selection`, `paths`, `snap`, `viewports`. An organizing principle for the repository, not a runtime concept. | Core's source only |
 

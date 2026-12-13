@@ -1181,15 +1181,28 @@ Written up: [Contributions](reference/05-input/13-contributions.md).
 
 ### 5.14 Presets
 
+Written up: [Presets](reference/05-input/14-presets.md).
+
 - **`FeaturePreset`.** What the `features` prop takes: actions, tools, includes, and other roles.
-- **Bundles and atoms.** A preset of actions, tools, and includes can be split; one with any other role works
-  only whole.
-- **Core's presets.** `presets.view`, `presets.viewTools`.
-- **Editing's presets.** `select`, `outline`, `pick`, `move`, `resize`, `rotate`, `transform`, `edit` and its
-  parts, `arrange` and its parts, `pathfinder`, `ingest`, `draw`, `shapeTools` (§6).
-- **A package's presets.** `pathTools.*`, `textTools.*`, `createGridPreset`, and the rest.
-- **Roles built from the canvas.** `build(ctx)` (tools and contributions) and `selection(store, options)`.
-- **Presets as data.** `describePresets`, `namedFeatures`, `FEATURE_NAMES`, `FEATURE_ACTION_IDS`.
+    - Its roles: `label`, `refines`, `toolActions`, `moveBehaviors`, `snapSources`, `layers`, `chrome`,
+      `chromeRules`, `pathEdit`, `routing`, `insertNodeFactories`, `insertKinds`, `shapes`, `properties`,
+      `components` (`PresetComponentProps`), `contentHandlers`, `selection`, and `selectionChrome`. Two presets
+      giving one key different values throw unless one `refines` the other.
+- **Bundles and atoms.** A preset of actions, built-in tools, and includes can be split; one with any other role,
+  a tool of its own, or `refines` works only whole (`isAtom`).
+- **Core's presets.** `presets.view`, `presets.viewTools`; navigation is on while a preset with the id `'view'`
+  is enabled. `BASELINE_ACTIONS`, `BASELINE_ACTION_IDS`, `PRESET_CHROME`, `PRESET_OWNED_CHROME`.
+- **Editing's presets.** `select`, `selection`, `selectionChrome`, `outline`, `pick`, `move`, `resize`, `rotate`,
+  `transform`, `insert`, `edit` and its parts, `arrange` and its parts, `pathfinder`, `booleans`, `ingest`,
+  `draw`, `selectTools`, `selectToolsOffered`, `shapeTools`, `shapeToolsOffered` (§6).
+- **A package's presets.** `@weasel-js/path-tools/presets` and `@weasel-js/text-tools/presets` (imported as
+  `pathTools` and `textTools`), `createGridPreset`, `createSpacingHintsPreset`, `createReorderPreset`,
+  `createClusterReorderPreset`, `createTextPreset`, and the rest; `createNodeKindPreset` (`NodeKindPresetSpec`,
+  `nodeTraitsOf`).
+- **Roles built from the canvas.** `build(ctx)` (`PresetBuild`, `PresetBuildContext`, `CanvasPickers`; tools and
+  contributions) and `selection(store, options)` (`SelectionFactory`).
+- **Presets as data.** `describePresets` and `PresetDescription` (core); `namedFeatures`, `FEATURE_PRESETS`,
+  `FeatureName`, `FEATURE_NAMES`, `FEATURE_ACTION_IDS`, `KIT_STANDARD_ACTIONS` (editing).
 - **Only what is imported ships.** Presets and bundle size.
 
 ### 5.15 Affordances and chrome

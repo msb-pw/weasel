@@ -27,7 +27,7 @@ re-export `useContributions` or `alwaysOn`. React is a required peer of core.
 Bindings and their tiers are [§5.5](05-bindings.md); actions, [§5.3](03-actions.md); deps and dep sources,
 [§5.4](04-deps-dependencies.md); the dispatcher that walks the tiers, [§5.6](06-the-dispatcher.md); input scopes,
 [§5.10](10-input-scopes.md); keymaps, [§5.11](11-keymaps.md); tools, [§5.12](12-tools.md); presets and
-`features`, [§5.14](../../ontology.md#514-presets); chrome visibility rules,
+`features`, [§5.14](14-presets.md); chrome visibility rules,
 [§5.15](../../ontology.md#515-affordances-and-chrome); modes and capability tags,
 [§5.19](../../ontology.md#519-modes-and-capabilities-modes); render layers, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 views and view markers, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md); frame hooks in the paint
@@ -247,7 +247,7 @@ A canvas's always-on list is assembled in this order:
 
 | Order | Source |
 |---|---|
-| 1 | The enabled presets' `contributions` ([§5.14](../../ontology.md#514-presets)) |
+| 1 | The enabled presets' `contributions` ([§5.14](14-presets.md)) |
 | 2 | What the presets' `build` made on this canvas |
 | 3 | Entries from enclosing `AmbientContributionsProvider`s that `ambient` has no entry of the same id for |
 | 4 | `ambient` |

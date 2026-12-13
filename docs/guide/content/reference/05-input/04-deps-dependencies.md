@@ -28,7 +28,7 @@ How an action reads its deps (`requires`, `ActionDeps` on `run` and in `Invocati
 `<InputScope>`, and a `<Yoke>` mount are [§5.10](10-input-scopes.md); a contribution's `deps`
 are [§5.13](13-contributions.md); the dispatcher that builds the bag for a gesture is
 [§5.6](06-the-dispatcher.md); presets, which mount some of the kit's sources, are
-[§5.14](../../ontology.md#514-presets).
+[§5.14](14-presets.md).
 
 ## `DepSchema` and `DepName`
 
