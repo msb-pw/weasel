@@ -9,7 +9,7 @@
 
     The example: A "paint with the current color" action reads an app-owned color through a dep of Boxes' own.
 
-    Reference: the [ontology](ontology.md), [§3.18](ontology.md#318-the-adapter) and [§5.4](ontology.md#54-deps).
+    Reference: the [ontology](ontology.md), [§3.18](ontology.md#318-the-adapter) and [§5.4](ontology.md#54-deps-dependencies).
     Also draws on: `adapters.md`, `concepts/dep-sources.md`.
 
 - What an action needs

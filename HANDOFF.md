@@ -30,17 +30,31 @@ Where things are, all on `main`:
   the `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its
   Boxes step, or writing the ontology out as the reference, whichever he picks.
 - `docs/guide/content/glossary.md`: 138 terms, each linked to its ontology section and chapter. Hand-maintained.
-- **The reference has begun** (Mike, 2026-12-12: "then start writing the ontology out"). It is the ontology written
-  out, one page per section, under `docs/guide/content/reference/`; `reference/index.md` holds the rules for a page
-  and the table of what is written. Done: Part 1 (§1.1–§1.5) and §4.7 The view. Next: Part 2 (§2.1–§2.8), then on
-  in ontology order. Each page is written from the source, never from the ontology's one-liners; when written, add
-  the "Written up" link under the ontology heading, a row in the index's table, and a nav entry. The
-  page-per-section form and the voice are my call; he has not reviewed any page.
+- **The reference is being written, section by section, until every one is done.** Mike (2026-12-12): "then start
+  writing the ontology out", and later "pass the baton when convenient. keep doing this until we've gone through
+  the whole guide" (kouhai t-1182). So each session writes sections in ontology order and, as its context runs
+  high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
+  It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
+  `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
+  Done: Part 1, §2.3, §2.4, §4.7. Next: §2.1 (see below), §2.2, §2.5–§2.8, then Part 3 on.
+- **§2.1 Geometry was handed to a background agent by the session that ended 2026-12-12 ~21:15.** If
+  `reference/02-foundations/01-geometry.md` exists, it is that agent's page and nobody has reviewed it: check a
+  sample of its identifiers against `packages/geom/src`, then wire it. If it does not exist, write §2.1 afresh.
+- **How a section gets written.** Small packages (registry, history) I wrote in the main thread from the source.
+  A large one goes to one background agent at a time (Mike's cap: never more than one without asking) with the
+  prompt in `docs/guide/AGENT-BRIEF.md`; the controller reviews the page, applies the ontology corrections the
+  agent reports, wires it, and commits. Wiring a page: the "Written up" link under the ontology heading, a row in
+  `reference/index.md`, a nav entry in `properdocs.yml`, and a commit by path.
+- **Mike edits guide files in this checkout while a session runs.** His rename of the heading to
+  "5.4 Deps (dependencies)" rode into 263ea1b8d4 on a by-path commit of `ontology.md`. Before committing a file
+  another hand may have touched, read its `git diff`; and a renamed heading means fixing every link to its anchor.
+  No page of the reference has been reviewed by him yet: the page-per-section form and the voice are my calls.
 - §1.2's package map is drawn by `npm run guide:package-map -- --write` (`scripts/guide-package-map.mjs`) from the
   manifests, the README's marks, and the script's own package-to-section list; without `--write` it fails when the
   table is stale or a package has no section. Nothing runs it automatically, like the rest of the guide.
-- A page's links are checked by hand: the dev server's log (`emilia logs dev:guide`) names a link whose target is
-  missing, and a build with `--strict` (fleet only) fails on one.
+- A page's links are checked from the dev server's log: `emilia logs dev:guide | grep -E "not found|does not
+  contain an anchor"` after its last rebuild names every link whose target or anchor is missing. A build with
+  `--strict` (fleet only) fails on one.
 - Mike (2026-12-12): "there's also an api documentation site that you could ingest if it would help". It is TypeDoc:
   `npm run build:api` writes `dist/typedoc.json` and `dist-demo/reference/<package>.json`. The copy in
   `dist-demo/reference/` dates from 2026-10-17, so it is stale; a fresh one is a fleet job. Not yet used.

@@ -193,7 +193,7 @@ A registry entry that says what it adds (bindings, actions, deps, an overlay) an
 Live state an [action](#action) asks for by name (`scene`, `selection`, `view`), answered at dispatch time by
 whoever sourced it. Overriding a dep changes what a tool acts on without touching the tool.
 
-[§5.4](ontology.md#54-deps) · Chapter [10](10-deps-and-the-adapter.md)
+[§5.4](ontology.md#54-deps-dependencies) · Chapter [10](10-deps-and-the-adapter.md)
 
 ### Derived node
 
