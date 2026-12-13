@@ -305,7 +305,7 @@ button.
 
 | `AnnotationsCapability` | Meaning |
 |---|---|
-| `targets(state, config, trial)` | Required. Called once per trial. Declare each target from the first render, its `ref` empty and `content` 0 by 0 if not yet measured. |
+| `targets(state, config, trial)` | Required. Called for each trial, on every render of it and whenever the store reads its targets. Declare each target from the first render, its `ref` empty and `content` 0 by 0 if not yet measured. |
 | `tools` | Which `AnnotationToolId`s the shared rail offers; unset asks for all. |
 | `meaning.statuses` | `{ id, label, color? }[]`: what a mark may be labeled; the mark follows the status's color. |
 | `storage` | `{ load, save }`, keeping marks in the instrument's own format; labkit then never writes its slot. |
