@@ -2,13 +2,14 @@
 /**
  * Wires a written reference page into the guide: the "Written up" link under its ontology heading, its row in
  * reference/index.md, and its entry in the site's nav, each kept in section order; then points the links other
- * reference pages made to the section's ontology anchor at the page. A page already wired is left as it is, so
- * running this twice changes nothing.
+ * reference pages made to the section's ontology anchor at the page, and redraws the status page. A page already
+ * wired is left as it is, so running this twice changes nothing.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { STATUS_PAGE, anchorOf, statusPage } from './lib/guide-status.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GUIDE = join(ROOT, 'docs/guide');
@@ -49,9 +50,6 @@ function insertInOrder(lines, pattern, number, line, from = 0) {
   if (last < 0) throw new Error(`no line matching ${pattern} to place ${number} beside`);
   lines.splice(last + 1, 0, line);
 }
-
-/** The anchor the site gives an ontology heading: lowercased, punctuation dropped, spaces to hyphens. */
-const anchorOf = (heading) => heading.replace(/\s*\{[^}]*\}\s*$/, '').toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ +/g, '-');
 
 const referencePages = () => readdirSync(join(CONTENT, 'reference'), { recursive: true })
   .filter((f) => f.endsWith('.md')).map((f) => join(CONTENT, 'reference', f));
@@ -115,3 +113,5 @@ for (const arg of positionals) {
 
   console.log(`§${number} ${name}: ${changed.length > 0 ? `wired into ${changed.join(', ')}` : 'already wired'}`);
 }
+
+if (edit(STATUS_PAGE, statusPage)) console.log('status.md redrawn');

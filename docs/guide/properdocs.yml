@@ -146,6 +146,7 @@ nav:
   - Outline: outline.md
   - Ontology: ontology.md
   - Glossary: glossary.md
+  - Status: status.md
   - Reference:
       - reference/index.md
       - "1. Orientation":

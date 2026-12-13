@@ -1,7 +1,7 @@
 # The weasel reference
 
 **Status: begun (2026-12-12). The table below lists the sections that are written; the
-[ontology](../ontology.md) lists them all.**
+[ontology](../ontology.md) lists them all, and the [status page](../status.md) shows where each stands.**
 
 The reference is the [ontology](../ontology.md) written out: one page per numbered section, organized by
 subject. It is for someone who already knows roughly what weasel is and wants everything about one area in one
