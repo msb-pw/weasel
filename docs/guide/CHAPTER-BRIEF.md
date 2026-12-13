@@ -76,8 +76,18 @@ reference page that is wrong), say so in your report instead.
 - **Extend the engine the way its doc comments say.** Before writing an override or a hook, read the doc
   comment of what you would override: a kind of node gets a registered painter (`nodeShapesOf(scene)`), never
   a replaced `drawOne`, and the same goes for every seam that names its intended use.
-- **Small.** Only what the chapter needs. Plain React for any buttons and panels until Chapter 30 brings in
-  the UI kit; no inline styles: put CSS in a `Boxes.css` beside the step and import it.
+- **Small.** Only what the chapter needs.
+- **The app's own controls are the UI kit's components**, imported as `@weasel-js/ui/components/<Name>` (and
+  from `@weasel-js/ui-canvas` for the ones bound to a scene): `Button` in a `Bar` for a toolbar, `ActionButton`,
+  `ToolPalette`, `HistoryList`, `LayerList`, `ItemList`, `Slider`, `ColorField`, a `Sidebar` of `SidebarPanel`s,
+  and a `ResizeHandle` on every seam between panes. Never a raw `<button>`, `<input>`, or hand-built list. Read
+  a component's doc comment and its stories before using it. Build a control by hand only where building it is
+  the chapter's subject, and have the chapter say so in a sentence. A component that draws glyphs looks them up
+  in the icon registry the step mounts with `kitIcons`; one from a package outside core, editing, the shapes,
+  the paint kinds, and ui needs its table added there.
+- **Styles.** Put CSS in a `Boxes.css` beside the step and import it. Every color, space, and type size comes
+  from the theme's tokens (`--wzl-*`, `packages/theme`), never a value that assumes a light page. No inline
+  styles, except a CSS custom property carrying a dragged size, and no `!important`.
 - **It must typecheck**, though you cannot run the checker: read the type of every call you make. A node id is a
   branded `NodeId`, made from an app's own name with `asNodeId`; a plain string literal does not typecheck.
 - **Public API only**: import from package roots and documented subpaths; nothing marked `@internal`.

@@ -7,7 +7,8 @@
     weasel's React components, their shared systems, and the headless logic underneath that the canvas-drawn
     widgets also use.
 
-    The example: Boxes' panels are rebuilt from the kit: a dock with resizable panels, a layer list, and a toolbar.
+    The example: Boxes, built from the kit's components since Chapter 3, takes the kit's layout pieces: its toolbars
+    go in a dock, its panels in tabs and a floating panel, and one control is rebuilt on the headless logic.
 
     Reference: the [ontology](ontology.md), [§11.1](ontology.md#111-the-ui-kit-ui),
     [§11.2](ontology.md#112-headless-behavior-ui-input-ui-logic),
@@ -37,4 +38,5 @@
 - The loupe
     - A magnifier and an eyedropper.
 - The example
-    - Boxes' shell rebuilt on the kit.
+    - Boxes' controls have been the kit's since Chapter 3. This step moves its shell onto the kit's layout
+      pieces, and says what a published app imports: `@weasel-js/theme/tokens.css` and `@weasel-js/ui/style.css`.
