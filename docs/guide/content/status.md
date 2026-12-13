@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 20 | 58 | 34% |
-| Sections taught by a drafted chapter | 52 | 137 | 38% |
+| Guide chapters drafted | 21 | 58 | 36% |
+| Sections taught by a drafted chapter | 57 | 137 | 42% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -24,13 +24,13 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 13 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 7 |
 | [5. Input](#5-input) | 21 | 21 | 18 |
-| [6. Editing](#6-editing) | 16 | 16 | 3 |
+| [6. Editing](#6-editing) | 16 | 16 | 5 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
-| [12. Settings](#12-settings) | 5 | 5 | 2 |
+| [12. Settings](#12-settings) | 5 | 5 | 5 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
 | [15. Extending](#15-extending) | 3 | 3 | 0 |
@@ -150,8 +150,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.12 Measuring](ontology.md#612-measuring-measure) | 6 | [written](reference/06-editing/12-measuring.md) | 288 |  | measure, core, editing | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§6.13 Symmetry](ontology.md#613-symmetry-symmetry) | 6 | [written](reference/06-editing/13-symmetry.md) | 357 |  | symmetry, core | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.14 Rigging](ontology.md#614-rigging-rig) | 4 | [written](reference/06-editing/14-rigging.md) | 280 |  | rig, core | [43](43-clips-rigs-and-skins.md) ○ |
-| [§6.15 Brushes and tool options](ontology.md#615-brushes-and-tool-options-brush) | 5 | [written](reference/06-editing/15-brushes-and-tool-options.md) | 159 |  | brush, cursor, routing, path-tools, rig | [21](21-one-schema-every-surface.md) ○ |
-| [§6.16 The last operation](ontology.md#616-the-last-operation) | 8 | [written](reference/06-editing/16-the-last-operation.md) | 242 |  | routing, ui-canvas, editing, path-tools | [21](21-one-schema-every-surface.md) ○ |
+| [§6.15 Brushes and tool options](ontology.md#615-brushes-and-tool-options-brush) | 5 | [written](reference/06-editing/15-brushes-and-tool-options.md) | 159 |  | brush, cursor, routing, path-tools, rig | [21](21-one-schema-every-surface.md) ✓ |
+| [§6.16 The last operation](ontology.md#616-the-last-operation) | 8 | [written](reference/06-editing/16-the-last-operation.md) | 242 |  | routing, ui-canvas, editing, path-tools | [21](21-one-schema-every-surface.md) ✓ |
 
 ## 7. Text
 
@@ -219,10 +219,10 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§12.1 Schemas](ontology.md#121-schemas-prefs-schema) | 10 | [written](reference/12-settings/01-schemas.md) | 431 | 8 | prefs-schema | [20](20-schemas-and-stores.md) ✓ |
-| [§12.2 Stores](ontology.md#122-stores-prefs) | 10 | [written](reference/12-settings/02-stores.md) | 377 | 6 | prefs | [20](20-schemas-and-stores.md) ✓ · [21](21-one-schema-every-surface.md) ○ |
-| [§12.3 Kit settings](ontology.md#123-kit-settings-react) (React) | 4 | [written](reference/12-settings/03-kit-settings.md) | 241 | 1 | react | [21](21-one-schema-every-surface.md) ○ |
-| [§12.4 One schema, every surface](ontology.md#124-one-schema-every-surface) | 10 | [written](reference/12-settings/04-one-schema-every-surface.md) | 369 | 6 | ui, prefs, prefs-schema | [21](21-one-schema-every-surface.md) ○ |
-| [§12.5 Editing a schema](ontology.md#125-editing-a-schema-prefs-editor) | 6 | [written](reference/12-settings/05-editing-a-schema.md) | 388 | 9 | prefs-editor, prefs | [21](21-one-schema-every-surface.md) ○ |
+| [§12.2 Stores](ontology.md#122-stores-prefs) | 10 | [written](reference/12-settings/02-stores.md) | 377 | 6 | prefs | [20](20-schemas-and-stores.md) ✓ · [21](21-one-schema-every-surface.md) ✓ |
+| [§12.3 Kit settings](ontology.md#123-kit-settings-react) (React) | 4 | [written](reference/12-settings/03-kit-settings.md) | 241 | 1 | react | [21](21-one-schema-every-surface.md) ✓ |
+| [§12.4 One schema, every surface](ontology.md#124-one-schema-every-surface) | 10 | [written](reference/12-settings/04-one-schema-every-surface.md) | 369 | 6 | ui, prefs, prefs-schema | [21](21-one-schema-every-surface.md) ✓ |
+| [§12.5 Editing a schema](ontology.md#125-editing-a-schema-prefs-editor) | 6 | [written](reference/12-settings/05-editing-a-schema.md) | 388 | 9 | prefs-editor, prefs | [21](21-one-schema-every-surface.md) ✓ |
 
 ## 13. App frames
 

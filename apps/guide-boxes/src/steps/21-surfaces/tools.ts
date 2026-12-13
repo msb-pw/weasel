@@ -1,0 +1,29 @@
+import { VIEW_TOOLS, defineTool, toolSet } from '@weasel-js/core';
+import { INSERT_DRAG_MODS, SELECT_TOOLS } from '@weasel-js/editing';
+import { pref } from '@weasel-js/prefs';
+
+/** The box tool's options: params of the `insert` action, which the canvas lays under the binding's own while the
+ *  box tool is the live one. The group's name titles the last-operation panel after a box is drawn. */
+export const BOX_OPTIONS = pref.group('Draw box', {
+  label: pref.string('Label', 'Drawn', { description: "The text a new box's label holds." }),
+  strokeWidth: pref.number('Stroke width', 2, {
+    description: 'How thick a new box is outlined, in world units.',
+    min: 1, max: 8, step: 1, control: 'slider',
+  }),
+});
+
+/** Boxes' box tool: a drag runs the kit's `insert` action for the kind `box`, which Boxes' `insert` dep builds. */
+export const BOX_TOOL = defineTool({
+  id: 'box',
+  keybinding: { key: 'R' },
+  capabilities: ['creates-shapes'],
+  cursor: 'crosshair',
+  presentation: { label: 'Box', group: 'shape' },
+  options: { actionId: 'insert', prefs: BOX_OPTIONS },
+  bindings: [
+    { spec: { kind: 'drag', mods: INSERT_DRAG_MODS }, actionId: 'insert', opts: { id: 'box.drag', params: { kind: 'box' } } },
+  ],
+});
+
+/** The palette's tools, in order: the kit's select and lasso, Boxes' box, and core's hand. */
+export const BOXES_TOOLS = toolSet<string>('boxes', [SELECT_TOOLS, 'box', VIEW_TOOLS]);

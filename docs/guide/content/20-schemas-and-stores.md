@@ -114,7 +114,7 @@ through the same batch Chapter 11's menu used:
 A unit display also reads compound text, such as `1in 4px`. Arithmetic and mixed fractions (`1 1/2in`) are the
 grammar of `parseUnitExpr`, which resolves `+`, `-`, `*`, `/`, and parentheses over tagged numbers. A schema's
 number leaf takes a unit of the same kind, `prefUnit(system, display)`, which keeps the stored value in one unit
-while a form shows and reads another; Chapter 21 draws such fields.
+while a form shows and reads another.
 [Numbers with units](reference/02-foundations/05-numbers-with-units.md) lists every display and system. A
 document's own units, a container measured in millimeters inside a page measured in inches, come in Chapter 23.
 
