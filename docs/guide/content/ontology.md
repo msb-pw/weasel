@@ -740,14 +740,27 @@ Written up: [Render layers and slots](reference/04-drawing/05-render-layers-and-
 
 ### 4.6 Painters
 
-- **`drawOne`.** The scene slot's function: one node at its pose to draw commands; `ctx.rung`.
-- **The default painter.** `defaultDrawOne`: shapes, paths, images, and rects from node data.
-- **Node shapes.** A registry of painters claimed by predicate and priority (`registerNodeShape`,
-  `nodeShapesOf(scene)`).
-    - An entry: `paint`, `ink` (filled, outset, inset), the silhouette, `paintBounds`, a `ladder` of rungs,
-      and a size for level of detail.
-    - Painters a package registers: text (`TEXT_PAINTER`), measurements (`MEASURE_PAINTER`), diagram bodies.
-- **Inherited paint.** A child's `'inherit'` fill or stroke.
+Written up: [Painters](reference/04-drawing/06-painters.md).
+
+- **`drawOne`.** The scene slot's function: one node at its pose to draw commands, upright and opaque; the
+  walk adds rotation and alpha. Its `NodePaintCtx` carries `pixelScale`, `scale`, `shapes`, `rung`, derived
+  paths, inherited paint, and `PaintOverrides`.
+- **The default painter.** `defaultDrawOne`: shapes, paths, images, derived paths (`kit:derived`), path poses
+  (`kit:path-pose`), a group's own box (`GroupBoxData`), the `data.label` overlay, the `'box'` and `'none'`
+  rungs, and the rect fallback; `defaultPaintBounds`.
+- **Node shapes.** A registry of painters claimed by predicate and priority (`registerNodeShape` with
+  `priority` and `replace`, `nodeShapesOf(scene)`, `createNodeShapes`, `defaultNodeShapes`, a preset's
+  `shapes`): high, then built-ins, then normal, then the fallbacks.
+    - An entry (`NodeShapeEntry`): `paint`, `ink` (filled, outset, inset), the silhouette, `bounds` and
+      `drawnBounds`, `outline`, `effectItems`, a `ladder` of rungs (its `sizeOf` is the size for level of
+      detail), and the cache keys (`contentKeys`, `geometryGeneration`, `silhouetteKey`).
+    - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeBounds`,
+      `findShapeDrawnBounds`, `shapeCoversPoint`.
+    - Helpers for writing one: `nodeMemo` and `PAINT_SLOT`, `paintsPose`, `inkReach`, `strokedBounds`.
+    - Painters a package registers: text (`TEXT_PAINTER`), measurements (`MEASURE_PAINTER`), diagram bodies
+      and marks, constraint links, and labkit's marks and lenses.
+- **Inherited paint.** A child's `'inherit'` fill or stroke (`InheritedPaint`, `inheritedPaintOf`,
+  `withInheritedPaints`).
 - **Painting without a canvas.** Registering painters for an export or a headless render.
 
 ### 4.7 The view

@@ -8,7 +8,8 @@
  * ambient readiness.
  *
  * **Only for painters that are a pure function of `(node, pose, data)`.**
- * `kit:image` and text-tools' `kit:text` do not qualify.
+ * `kit:image` does not qualify. text-tools' `kit:text` uses it only at layout
+ * scale 1, and adds its own staleness checks.
  */
 export const PAINT_SLOT = 'shape:paint';
 

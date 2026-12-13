@@ -12,7 +12,7 @@ import type { NodeOutline, NodeOutlineCtx } from './nodeOutline';
 import type { EffectItem } from 'core/scene/pathEffects/source';
 import type { Ladder, RungId } from './lod/ladder';
 
-/** Optional per-call paint context, threaded through `defaultDrawOne`'s third argument. Lets
+/** Optional per-call paint context, threaded through `defaultDrawOne`'s fourth argument. Lets
  *  a rendering entry point override ambient environment reads; custom painters may ignore it
  *  entirely. */
 export interface NodePaintCtx {
@@ -86,7 +86,8 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
    *  `register` returns. Pick something descriptive: `'kit:image'`, `'app:gem'`, etc. */
   id: string;
   /** Returns true when this painter renders the node. The first matching
-   *  painter (`'high'` tier first, then `'normal'`) wins. The kit's own
+   *  painter wins: `'high'` ones first, then the kit's built-ins, then
+   *  `'normal'` ones, then the path-pose and rect fallbacks. The kit's own
    *  painters also require a rect-shaped pose, since their geometry reads
    *  `x`/`y`/`width`/`height` off it. */
   matches(node: Node<TData, string, TPose>): boolean;

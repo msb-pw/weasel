@@ -50,6 +50,7 @@ defines the words.
 | §4.3 | [Canvases](04-drawing/03-canvases.md) |
 | §4.4 | [The paint loop](04-drawing/04-the-paint-loop.md) |
 | §4.5 | [Render layers and slots](04-drawing/05-render-layers-and-slots.md) |
+| §4.6 | [Painters](04-drawing/06-painters.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 | §4.10 | [Rendering off screen](04-drawing/10-rendering-off-screen.md) |
 | §4.11 | [Devices](04-drawing/11-devices.md) |

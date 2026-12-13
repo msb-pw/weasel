@@ -3,7 +3,7 @@
  *
  * Keyed by string, because a key is what sits in `stroke.markerEnd`. That is
  * the difference from `registerNodeShape`, which resolves by first-matching
- * predicate and whose `id` is only a label.
+ * predicate; its `id` names the painter and must be unique, but never selects it.
  *
  * A built-in's SVG slot lives in `@weasel-js/svg` and cannot be imported here
  * without inverting a package dependency, so an entry carries `toSvg` for that

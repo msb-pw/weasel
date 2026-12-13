@@ -22,7 +22,7 @@ The scene that holds nodes, and the reads that find them (`get`, `nodes`, `roots
 [§3.1](01-a-scene.md). Placing a node under a parent, moving it, and removing it are
 [§3.3](03-the-tree.md). Layers are [§3.4](04-scene-layers.md), and poses are
 [§3.5](05-poses-and-frames.md). Every edit, and what a lock refuses, is
-[§3.12](12-changing-a-scene.md). Painters are [§4.6](../../ontology.md#46-painters), and
+[§3.12](12-changing-a-scene.md). Painters are [§4.6](../04-drawing/06-painters.md), and
 hit-testing is [§5.16](../../ontology.md#516-picking). The guide teaches nodes in
 [Chapter 2](../../02-a-scene-and-a-canvas.md).
 
@@ -160,7 +160,7 @@ are what it is made of, and an emptied group is still a group.
   its plain objects and arrays ([§3.1](01-a-scene.md)).
 - **Painters read it.** The default painter, `defaultDrawOne`, picks a mark's painter by what its `data` and
   pose hold. A scene with its own painters, or a canvas with its own `drawOne`, reads what it chooses
-  ([§4.6](../../ontology.md#46-painters)).
+  ([§4.6](../04-drawing/06-painters.md)).
 
 The table lists the built-in painters in the order they are tried, and the first whose test passes paints the
 mark. A registered painter of `'high'` priority is tried before all of them, and one of `'normal'` priority

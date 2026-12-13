@@ -17,7 +17,7 @@ is required for pixels: in a browser, a worker with `OffscreenCanvas`, or a cont
 
 Draw commands are [§4.1](01-draw-commands.md) and the renderer is
 [§4.2](02-the-renderer.md). The per-node `drawOne` callback and painters are
-[§4.6](../../ontology.md#46-painters). The view is [§4.7](07-the-view.md). A still of a canvas with its debug
+[§4.6](06-painters.md). The view is [§4.7](07-the-view.md). A still of a canvas with its debug
 overlay is `renderDebugSnapshot` ([§4.13](13-the-debug-overlay.md)). Export to files is
 [§9.2](../../ontology.md#92-export-export), and SVG is [§9.3](../../ontology.md#93-svg-svg). The guide teaches this in
 [Chapter 40](../../40-export-and-rendering-off-screen.md).

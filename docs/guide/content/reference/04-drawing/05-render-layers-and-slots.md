@@ -18,7 +18,7 @@ What a layer's `draw` returns, including a group's `effects` and `retain` as com
 [§4.1](01-draw-commands.md). Effect registration and the memory retained pixels take are
 [§4.2](02-the-renderer.md). The canvas components and their other props are [§4.3](03-canvases.md). When a frame
 paints, and `RenderLayer.subscribe`, are [§4.4](04-the-paint-loop.md). What the scene slot draws for each node
-is [§4.6](../../ontology.md#46-painters); the view a layer draws through is [§4.7](07-the-view.md); tiled layers
+is [§4.6](06-painters.md); the view a layer draws through is [§4.7](07-the-view.md); tiled layers
 and caching beyond `deps` are [§4.12](../../ontology.md#412-large-scenes); the debug overlay layer is
 [§4.13](13-the-debug-overlay.md). Affordance hits are [§5.15](../../ontology.md#515-affordances-and-chrome), and
 the previews ongoing actions publish are [§5.7](../../ontology.md#57-ongoing-actions).
@@ -100,7 +100,7 @@ pre-built layer. `after: 'scene'` and `before: 'scene'` bracket the whole run. `
 `layerOrder` name these ids, so `{ 'scene:guides': false }` hides one scene layer in this view and stops it
 being picked here; it cannot show a layer the scene itself hides.
 
-`SceneSlotConfig`, at table depth (per-node drawing is [§4.6](../../ontology.md#46-painters)):
+`SceneSlotConfig`, at table depth (per-node drawing is [§4.6](06-painters.md)):
 
 | Field | Default | Meaning |
 |---|---|---|
