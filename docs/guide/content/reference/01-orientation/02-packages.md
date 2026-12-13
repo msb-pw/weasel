@@ -148,7 +148,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `minimap` | `plugin` | React, a browser | `animator`, `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `parallax` | `plugin` | React, a browser | `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `path-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.8–§6.9](../../ontology.md#68-paths-path-tools) |
-| `plot` | `plugin` | React, a browser | `core`, `text-tools` | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
+| `plot` | `plugin` | React, a browser | `core`, `text-tools` | [§10.2](../10-other-spaces/02-scales-and-charts.md) |
 | `replay` | `plugin` | a browser | `core` (optional) | [§9.9](../09-data-in-and-out/09-recorded-input.md) |
 | `rig` | `plugin` | React, a browser | `core`, `geom` | [§6.14](../06-editing/14-rigging.md) |
 | `symmetry` | `plugin` | React, a browser | `core`, `geom` | [§6.13](../06-editing/13-symmetry.md) |
@@ -172,7 +172,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../09-data-in-and-out/04-pdf.md) |
 | `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../../ontology.md#122-stores-prefs) |
 | `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor) |
-| `scale` | `other` |  |  | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
+| `scale` | `other` |  |  | [§10.2](../10-other-spaces/02-scales-and-charts.md) |
 | `simulation` | `other` | React under `/react` |  | [§8.8](../08-motion/08-simulation.md) |
 | `storage` | `other` | a browser |  | [§2.6](../02-foundations/06-storage.md) |
 | `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../09-data-in-and-out/03-svg.md) |

@@ -24,7 +24,7 @@ minSpacing, inset })` takes the finest 1/2/5 step that keeps neighbors
 returns the step and the decimals the column shares, which `formatTick` writes
 every label to. The scales need no React, DOM or scene; a control that places values along a
 track calls one with a range of `[0, 1]`.
-`axisMarks` draws an axis from any of the first four: a rule, ticks, labels
+`axisMarks` draws an axis from any scale: a rule, ticks, labels
 measured through `@weasel-js/text`, grid lines and a title. The mark builders
 (`barMark`, `spanMark`, `lineMark`, `areaMark`, `pointMark`, `arcMark`,
 `ribbonMark`, `ruleMark`, `textMark`) each return a `PlotMark`: a key, a box,
@@ -64,7 +64,7 @@ commits, links, fields or axes (`insertPieSlice`, `removeGanttTask`,
 describes a spec of any kind as fields and tables of rows, some holding tables
 of their own under each row, every read and write going through those edits,
 so a host builds a form or a grid with no knowledge of kinds.
-`@weasel-js/ui`'s `PlotDataPanel` is that form. Commit what it proposes with
+`@weasel-js/ui-canvas`'s `PlotDataPanel` is that form. Commit what it proposes with
 `replacePlotData`, one undo entry per edit.
 
 Colors come from a `PlotTheme`, by role: `text`, `axis`, `grid`, and `series`,

@@ -1,6 +1,6 @@
 /**
- * A plot in a scene: one root node holding the spec, its marks derived
- * children rebuilt from it. An edit replaces the spec and rebuilds the marks
+ * A plot in a scene: one root node holding the spec, its marks plain
+ * children that `replacePlotData` rebuilds from it (not derived nodes). An edit replaces the spec and rebuilds the marks
  * as one undo entry.
  */
 import type { AddNodeSpec, NodeId, RectPose, Scene, AnyScene } from '@weasel-js/core';

@@ -121,6 +121,7 @@ defines the words.
 | §9.8 | [Diagram files](09-data-in-and-out/08-diagram-files.md) |
 | §9.9 | [Recorded input](09-data-in-and-out/09-recorded-input.md) |
 | §10.1 | [3D](10-other-spaces/01-3d.md) |
+| §10.2 | [Scales and charts](10-other-spaces/02-scales-and-charts.md) |
 
 ## How a section is written
 

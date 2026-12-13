@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 109 | 137 | 80% |
+| Reference pages written | 110 | 137 | 80% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 34,283 lines; 85 of them still list names under
+The written pages run to 34,634 lines; 86 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -28,7 +28,7 @@ The written pages run to 34,283 lines; 85 of them still list names under
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
-| [10. Other spaces](#10-other-spaces) | 3 | 1 | 0 |
+| [10. Other spaces](#10-other-spaces) | 3 | 2 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 0 | 0 |
 | [12. Settings](#12-settings) | 5 | 0 | 0 |
 | [13. App frames](#13-app-frames) | 3 | 0 | 0 |
@@ -198,7 +198,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§10.1 3D](ontology.md#101-3d-kernel3d-geom3d) | 18 | [written](reference/10-other-spaces/01-3d.md) | 437 | 10 | kernel3d, geom | [45](45-3d.md) ○ |
-| [§10.2 Scales and charts](ontology.md#102-scales-and-charts-scale-plot) | 8 | — |  |  | scale, plot | [46](46-scales-charts-and-simulations.md) ○ · [53](53-weaselchart.md) ○ |
+| [§10.2 Scales and charts](ontology.md#102-scales-and-charts-scale-plot) | 9 | [written](reference/10-other-spaces/02-scales-and-charts.md) | 351 | 4 | scale, plot | [46](46-scales-charts-and-simulations.md) ○ · [53](53-weaselchart.md) ○ |
 | [§10.3 Diagrams](ontology.md#103-diagrams-diagram-diagram-elk) | 15 | — |  |  | diagram, diagram-elk | [47](47-diagrams.md) ○ · [53](53-weaselchart.md) ○ |
 
 ## 11. App chrome

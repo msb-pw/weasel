@@ -2037,17 +2037,23 @@ Written up: [3D](reference/10-other-spaces/01-3d.md).
 
 ### 10.2 Scales and charts (`scale`, `plot`)
 
-- **Scales.** Values onto a range and back: linear, log, power, warped, time, band, ordinal, polar.
-- **Ticks.** What an axis marks and how it reads; `spacedTicks`, `formatTick`.
+Written up: [Scales and charts](reference/10-other-spaces/02-scales-and-charts.md).
+
+- **Scales.** Values onto a range and back: linear, log, power, warped, time, band, ordinal, polar
+  (`ContinuousScaleFactory`).
+- **Ticks.** What an axis marks and how it reads; `spacedTicks`, `stepTicks`, `niceDomain`, `formatTick`,
+  `formatNumber`, `formatInstant`.
 - **Marks.** `PlotMark`: a key, a box, and data the kit's painters draw, with its datum (`barMark`,
-  `lineMark`, `areaMark`, `pointMark`, `arcMark`, and the rest); `axisMarks`.
-- **A chart is a node.** A group holding its spec, with its marks as nodes under it.
+  `lineMark`, `areaMark`, `pointMark`, `arcMark`, and the rest); `axisMarks`, `axisTicks`, `chartTitle`.
+- **A chart is a node.** A group holding its spec, with its marks as plain nodes under it, rebuilt by
+  `replacePlotData` (not derived nodes); `plotRootContaining`, `plotRootsIn`.
 - **Chart specs.** `PlotData` by kind: xychart, gantt, timeline, pie, quadrant, journey, gitgraph, sankey,
-  packet, radar.
-- **Compiling and replacing.** `plotSpecs`, `replacePlotData`.
-- **Editing by dragging marks.** `createPlotEditingContribution`, `plot.editValue`, text edits folded into the
-  spec.
-- **Themes.**
+  packet, radar; the schema layer (`plotSchemaOf`, `PlotTable`, `PlotColumn`) and pure spec edits.
+- **Compiling and replacing.** `plotSpecs`, `compilePlot`, `markSpecs`, `replacePlotData`.
+- **Editing by dragging marks.** `createPlotEditingContribution`, `plot.editValue`, `plot.grabHandle`, the
+  handle layer and `PlotFrame`; text edits folded into the spec (`plot.editTextAt`, `usePlotTextEdit`).
+- **Themes.** `PlotTheme`, `plotThemeFrom`, `PLOT_THEME`, `seriesColor`.
+- **Drawing one.** `PlotView`.
 
 ### 10.3 Diagrams (`diagram`, `diagram-elk`)
 

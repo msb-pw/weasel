@@ -27,7 +27,7 @@ Pose targets and the lifecycle animation of a scene's own adds and removes are
 are d3-force's, with nothing from this package. The direct mutators a join writes through, and batches, are
 [§3.12](../03-the-scene/12-changing-a-scene.md); marks, ids, and incarnations are
 [§3.2](../03-the-scene/02-nodes.md). Scales, axes, and chart marks are
-[§10.2](../../ontology.md#102-scales-and-charts-scale-plot).
+[§10.2](../10-other-spaces/02-scales-and-charts.md).
 
 ## `d3Bind`
 
