@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, fitViewToPage, nodeShapesOf,
   useAction, useDepSource, useScene, zoomAt, type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
@@ -6,6 +6,16 @@ import {
 import { useSelection } from '@weasel-js/editing';
 import { delete as del, duplicate, group, nudge, outline } from '@weasel-js/editing/presets';
 import { createGridLayer } from '@weasel-js/guides';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
+import { ColorField } from '@weasel-js/ui/components/ColorField';
+import { Field } from '@weasel-js/ui/components/Field';
+import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
+import { Select } from '@weasel-js/ui/components/Select';
+import { Sidebar } from '@weasel-js/ui/components/Sidebar';
+import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
+import { Slider } from '@weasel-js/ui/components/Slider';
+import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { BOX_PAINTER, GROUP_BORDER, LABEL_PAINTER, type BoxesData } from './drawBox';
 import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, recolor, setBoxColor } from './edits';
@@ -49,6 +59,9 @@ const FIRST_GRID = 20;
  *  duplicating, grouping, and nudging it. */
 const FEATURES = [outline, del, duplicate, group, nudge];
 
+/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
+const SIDE = { min: 200, max: 480 };
+
 /** The scene's layers, bottom first. */
 export type BoxesLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
@@ -72,9 +85,10 @@ const ID = {
   work: asNodeId('work'), done: asNodeId('done'),
 };
 
-/** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. */
+/** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. It also
+ *  mounts the registry of the kit's glyphs, where the kit's components look theirs up by name. */
 export function Boxes() {
-  return <WeaselProvider><BoxesEditor /></WeaselProvider>;
+  return <WeaselProvider icons={kitIcons}><BoxesEditor /></WeaselProvider>;
 }
 
 function BoxesEditor() {
@@ -128,6 +142,8 @@ function BoxesEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
+  // The sidebar's width, which the seam beside it sets.
+  const [side, setSide] = useState(260);
   // One write to the group's pose moves or turns everything in it.
   const moveGroup = () => {
     const pose = scene.get(ID.group)!.pose;
@@ -141,54 +157,56 @@ function BoxesEditor() {
   const hasGroup = scene.get(ID.group) !== undefined;
   const color = colorIndexOf(scene, ID.start);
   return (
-    <div>
-      <div className="boxes-toolbar">
-        <button type="button" onClick={() => zoomBy(1.25)}>Zoom in</button>
-        <button type="button" onClick={() => zoomBy(1 / 1.25)}>Zoom out</button>
-        <button type="button" onClick={fit}>Fit page</button>
-        <button type="button" onClick={() => canvas?.setView(HOME_VIEW)}>100%</button>
-        <button type="button" disabled={!hasGroup} onClick={moveGroup}>Move group</button>
-        <button type="button" disabled={!hasGroup} onClick={turnGroup}>Turn group</button>
-      </div>
-      <div className="boxes-toolbar">
+    <div className="boxes">
+      <Bar label="View" wrap>
+        <Button onClick={() => zoomBy(1.25)}>Zoom in</Button>
+        <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
+        <Button onClick={fit}>Fit page</Button>
+        <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
+        <Button disabled={!hasGroup} onClick={moveGroup}>Move group</Button>
+        <Button disabled={!hasGroup} onClick={turnGroup}>Turn group</Button>
+      </Bar>
+      <Bar label="Edit" wrap>
         <ActionButton id="boxes.addBox" />
         <ActionButton id="delete" />
         <ActionButton id="duplicate" />
-        <button type="button" onClick={() => recolor(scene)}>Recolor</button>
+        <Button onClick={() => recolor(scene)}>Recolor</Button>
         <ActionButton id="group" />
         <ActionButton id="ungroup" />
         <ActionButton id="nudge.right" params={{ magnitude: 'big' }} label="Nudge right 10" />
-      </div>
-      <div className="boxes-toolbar">
+        <ActionButton id="boxes.paint" />
+        <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
+      </Bar>
+      <Bar label="History" wrap>
         <ActionButton id="undo" />
         <ActionButton id="redo" />
-        <label className="boxes-color">
-          Start&apos;s color
-          {/* Each step of a drag folds into one entry; letting go seals it, so the next drag starts its own. */}
-          <input
-            type="range" min={0} max={BOX_COLORS.length - 1} step={1} value={Math.max(color, 0)}
-            onChange={(e) => setBoxColor(scene, ID.start, BOX_COLORS[Number(e.target.value)])}
-            onPointerUp={() => scene.history.seal()}
-            onKeyUp={() => scene.history.seal()}
+        <Field orientation="row" label="Start's color">
+          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
+          <Slider
+            className="boxes-color"
+            min={0} max={BOX_COLORS.length - 1} step={1}
+            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
+            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
+            onChange={() => scene.history.seal()}
           />
-        </label>
-        <ActionButton id="boxes.paint" />
-        <label className="boxes-color">
-          Paint color
-          <input type="color" value={paintColor} onChange={(e) => setPaintColor(e.target.value)} />
-        </label>
-      </div>
-      <div className="boxes-toolbar">
-        <button type="button" onClick={() => saveToFile(scene)}>Save</button>
-        <button type="button" onClick={open}>Open</button>
-        <label className="boxes-color">
-          Grid
-          <select value={spacing} onChange={(e) => setSpacing(Number(e.target.value))}>
-            {GRID_SPACINGS.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        <output className="boxes-file-status" aria-label="File status">{fileStatus}</output>
-      </div>
+        </Field>
+      </Bar>
+      <Bar label="File" wrap>
+        <Button onClick={() => saveToFile(scene)}>Save</Button>
+        <Button onClick={open}>Open</Button>
+        <Field orientation="row" label="Grid">
+          <Select
+            width="fit"
+            options={GRID_SPACINGS.map((s) => ({ value: s, label: String(s) }))}
+            selectedKey={spacing}
+            onSelectionChange={setSpacing}
+          />
+        </Field>
+        {/* What the last Open did: last in its row, so its changing words move nothing. */}
+        <Bar.Readout muted>
+          <output aria-label="File status">{fileStatus}</output>
+        </Bar.Readout>
+      </Bar>
       <div className="boxes-body">
         <div className="boxes-main">
           <div className="boxes-stage">
@@ -211,11 +229,19 @@ function BoxesEditor() {
           </div>
           <GestureLog canvas={canvas} />
         </div>
-        <div className="boxes-side">
-          <SelectionList scene={scene} selection={selection} />
-          <TreePanel scene={scene} />
-          <HistoryPanel scene={scene} />
-        </div>
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
+        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="boxes-side" style={{ '--boxes-side': `${side}px` } as CSSProperties}>
+          <SidebarPanel title="Boxes">
+            <SelectionList scene={scene} selection={selection} />
+          </SidebarPanel>
+          <SidebarPanel title="Paint order">
+            <TreePanel scene={scene} />
+          </SidebarPanel>
+          <SidebarPanel title="History">
+            <HistoryPanel scene={scene} />
+          </SidebarPanel>
+        </Sidebar>
       </div>
     </div>
   );

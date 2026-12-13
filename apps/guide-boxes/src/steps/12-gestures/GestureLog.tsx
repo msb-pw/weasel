@@ -3,6 +3,7 @@ import type { SceneCanvasApi } from '@weasel-js/core';
 import {
   describeRoute, formatRoute, matchSpec, parseRoute, routeToSpec, specificity, type GestureSpec, type InputEvent,
 } from '@weasel-js/gestures';
+import { Input } from '@weasel-js/ui/components/Input';
 import { routeOf } from './routes';
 import { watchGestures } from './watchGestures';
 
@@ -59,10 +60,10 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
   const spec = typed && 'spec' in typed ? typed.spec : null;
   return (
     <div className="boxes-gestures">
-      <label>
-        Match route
-        <input value={text} placeholder="[*:*] click +shift" onChange={(e) => setText(e.target.value)} />
-      </label>
+      <Input
+        label="Match route" orientation="row" placeholder="[*:*] click +shift"
+        value={text} onChange={setText} invalid={typed !== null && 'error' in typed}
+      />
       <output aria-label="Route meaning">
         {typed === null ? '' : 'error' in typed ? typed.error : `${typed.sentence} Specificity ${specificity(typed.spec).join(', ')}.`}
       </output>

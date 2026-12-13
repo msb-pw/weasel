@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { Boxes } from './Boxes';
@@ -8,13 +9,15 @@ afterEach(cleanup);
 async function mounted() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
+  const button = (name: string) => view.getByRole('button', { name });
+  /** Why a button is disabled, or `null` for one that is not. The kit leaves a button that has a reason focusable,
+   *  marked `aria-disabled` and described by the reason, so its tooltip can say why. */
+  const reason = (name: string) => {
+    const b = button(name) as HTMLButtonElement;
+    if (b.disabled) return '';
+    return b.getAttribute('aria-disabled') === 'true' ? b.getAttribute('aria-description') : null;
   };
-  await expect.poll(() => button('Delete').title).toBe('selection-required');
+  await expect.poll(() => reason('Delete')).toBe('selection-required');
   const rect = canvas.getBoundingClientRect();
   /** A mouse event at a CSS-pixel point on the canvas, with the primary button. */
   const pointer = (type: string, x: number, y: number, init: PointerEventInit = {}) => canvas.dispatchEvent(new PointerEvent(type, {

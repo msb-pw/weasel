@@ -14,7 +14,7 @@ height: 660
 The log sits under the canvas, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/Boxes.tsx:192:213"
+--8<-- "boxes/src/steps/12-gestures/Boxes.tsx:210:231"
 ```
 
 It is three new files: `watchGestures.ts` hears the input, `routes.ts` writes it as routes, and `GestureLog.tsx`
@@ -163,7 +163,7 @@ The panel turns on the watch once the canvas has mounted, converting points with
 `canvas.clientToWorld`, and keeps a short list of the latest routes:
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:38:57"
+--8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:39:58"
 ```
 
 ## Matching
@@ -173,11 +173,11 @@ the arg, the modifiers, and the target. The "Match route" field parses what you 
 marks every row whose event the spec matches:
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:22:32"
+--8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:23:33"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:58:77"
+--8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:59:78"
 ```
 
 Try the strict rule. With a plain click and a Shift-click in the log, `[*:*] click` marks only the plain one, and
@@ -228,9 +228,12 @@ modifiers and renders again when they change, for chrome that shows them.
 This step is Chapter 11's app with a gesture log under the canvas. `watchGestures` feeds the canvas element's
 pointer events to a recognizer of its own and builds wheel and key events itself. `routeOf` writes each event as
 the narrowest route the log can know, with `[*:*]` for the phase and no target. `GestureLog` lists them newest
-first, counts a repeated route on one row, and shows each as a sentence on hover. Its "Match route" field parses a
-typed route, shows its sentence and specificity or the parse error, and marks the rows it matches. A new
-`.boxes-main` column holds the canvas and the log, and `Boxes.css` styles them.
+first, counts a repeated route on one row, and shows each as a sentence on hover. Its "Match route" field is the
+kit's `Input`, which calls `onChange` with the text and draws itself as invalid while the route does not parse.
+The field's text becomes a spec, the line under it shows the route's sentence and specificity or the parse error,
+and the rows the spec matches are marked. The log's rows are a list built by hand, since the log is this
+chapter's subject and nothing in it is a control. A new `.boxes-main` column holds the canvas and the log, and
+`Boxes.css` styles them from the theme's tokens.
 
 ## Testing the step
 
