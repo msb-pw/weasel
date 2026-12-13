@@ -111,7 +111,7 @@ Where things are, all on `main`:
   root `@weasel-js/ui` import, no inline style, and a sheet that reads only tokens. The chapter session was sent
   28's sha the moment it landed: its agent copies the converted 28-menus for Chapter 30's step (`30-kit`) and
   converts nothing itself (agreed 2026-12-13). **What is left of t-1191: read `30-kit` once the chapter session
-  commits it** (it was asked to send a line when it does), **then settle t-1191**; and the stylesheet fix below.
+  commits it** (it was asked to send a line when it does), **then settle t-1191.**
   `CHAPTER-BRIEF.md` tells agents to use kit components and tokens (5fdfe660ce). The mapping, decided where each
   control first appears:
   - Imports are `@weasel-js/ui/components/<Name>`, as `packages/ui/README.md` and apps/draw do. Steps 21 on import
@@ -277,14 +277,14 @@ Where things are, all on `main`:
     draws). `Boxes.css` is 27's sheet plus `.boxes-menubar` (padding, a bottom border, surface, and ink, all
     tokens). The shortcut sheet lists the tools under one heading, "Boxes", since the palette's set of sets
     flattens. Embed 728: 704 plus the menu bar's row. `s28.py` and `t28.py` are the edits.
-  - **Every step's stylesheet loads at once**, because `steps/index.ts` imports every step statically, and a
-    later step's rules win for a shared class name: an unconverted step 26 repaints step 3's workspace gray in
-    the dev app (tests import one step, so they are unaffected). Fix it once the chapter session is not editing
-    `index.ts`: load each step with `React.lazy` and have the picker change `?chapter=` and reload, so one step's
-    CSS is on the page. Until then, look at a step with the other steps' sheets switched off: pass
-    `navigate_page` an `initScript` that sets `media = 'not all'` on each added `<style>` whose
-    `data-vite-dev-id` names another step's directory. The canvas reads its background once at mount, so
-    switching sheets off after load leaves the old workspace color.
+  - **The page loads one step, and so one step's stylesheet (1203cc82fd, 2026-12-13).** `steps/index.ts` used to
+    import every step statically, so a later step's rules won for a shared class name. A row of `STEPS` is now
+    `{ chapter, title, load: () => import('./NN-step/Boxes').then((m) => m.Boxes) }`, `main.tsx` shows the one
+    step `?chapter=` names through `React.lazy`, and the picker changes `?chapter=` and reloads. Looking at a step
+    needs no `initScript` any more. Seen once and not chased: in the 728-pixel headless window a devtools `click`
+    on the chapter picker chose the list's first chapter. The kit keeps a click's release from the row under it
+    (`alignOverTrigger.release.test.tsx`) with a listener armed after the list renders, so a tool's press and
+    release with no time between them may slip past it; not checked with a real pointer.
   - **A fleet job ships the working tree when a node takes it, not when it is sent**, and it can wait a minute
     for room: step 16's first run died on step 17's conflict markers, merged while it waited. Send the job, wait
     for its `job <id> on <node>` line, then merge the next step. `merge.py` now writes a file with conflicts to
