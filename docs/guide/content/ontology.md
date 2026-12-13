@@ -812,13 +812,21 @@ Written up: [Views within a canvas, and parallax](reference/04-drawing/08-views-
 
 ### 4.9 Images, shaders, and effects on nodes
 
-- **Images.** Image nodes, late loading and the repaint it triggers.
-- **Sprites.** Runs of sprites for many like marks.
-- **Shader nodes.** A `kind: 'shader'` command with uniforms and textures.
-- **Color matrices and group effects.** Per-group color transforms, blur, vignette, and registered effects.
-- **Vertex colors.** Per-vertex color on a path, and animating it (§8.5).
+Written up: [Images, shaders, and effects on nodes](reference/04-drawing/09-images-shaders-and-effects-on-nodes.md).
+
+- **Images.** Image nodes (`ImageNodeData`: `previous`, a fractional `source`, `flipX`, `flipY`), the image
+  cache and its budget (`setImageCacheBudget`, `holdImageBitmaps`, `releaseImage`, `retryImage`), `bitmapSrc`
+  for pixels made in code, vector sources rasterized again at their drawn size, and late loading and the
+  repaint it triggers (`subscribeImageReady`, `imageLoadsSettled`).
+- **Sprites.** Runs of sprites for many like marks (`frameRect`, `SPRITE_STRIDE`).
+- **Shader commands.** A `kind: 'shader'` command, returned by a painter or a render layer, with uniforms and
+  textures; there is no shader node kind.
+- **Color matrices and group effects.** Per-group color transforms (`composeColorMatrix`,
+  `applyColorMatrix`), the built-in effects `blur`, `vignette`, and `dilate` (renderer only), registered
+  effects, and how far they reach (`effectsReach`).
+- **Vertex colors.** Per-vertex color on a path or a stroke, and animating it through `PaintOverrides` (§8.5).
 - **Dithering** (`dither`). Threshold and Bayer as a live effect on the screen grid or an output device's
-  dot grid (§9.6).
+  dot grid (`deviceGrid`, §9.6), protect masks, and error diffusion on the CPU (`ditherPixels`).
 
 ### 4.10 Rendering off screen
 

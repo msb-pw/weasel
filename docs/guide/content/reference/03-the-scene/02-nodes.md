@@ -183,7 +183,7 @@ after `kit:image` and before the two fallbacks.
 | `sides` | `number` | A polygon's sides. Default 6, rounded and held to 3 through 32. |
 | `points` | `number` | A star's points. Default 5, rounded and held to 3 through 32. |
 | `path` | `Path` | The outline to draw ([§2.1](../02-foundations/01-geometry.md)). |
-| `image` | `{ src, previous?, opacity?, source?, flipX?, flipY? }` | `src` is a URL, a `blob:` URL, or a data URI. `previous` is a `src` drawn while this one decodes. `source` is the part of the bitmap to draw, as fractions of its width and height from its top-left ([§4.9](../../ontology.md#49-images-shaders-and-effects-on-nodes)). |
+| `image` | `{ src, previous?, opacity?, source?, flipX?, flipY? }` | `src` is a URL, a `blob:` URL, or a data URI. `previous` is a `src` drawn while this one decodes. `source` is the part of the bitmap to draw, as fractions of its width and height from its top-left ([§4.9](../04-drawing/09-images-shaders-and-effects-on-nodes.md)). |
 | `vertexColors` | `number[]` | Per-anchor colors, drawn only when the node has a fill. |
 | `label` | `string` | Text laid over the node in a sans-serif at font size 11, starting 6 right of and 14 below the pose's `x` and `y`. |
 | `text` | Anything but `null` or `undefined` | Suppresses the `label` overlay. |

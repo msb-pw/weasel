@@ -23,7 +23,7 @@ Paint values, `'inherit'`, `resolveFill`, and `resolveStroke` are
 [§2.2](../02-foundations/02-paint-and-stroke.md). A node's `data`, `kind`, and `lod` are
 [§3.2](../03-the-scene/02-nodes.md); derived paths are [§3.7](../03-the-scene/07-derived-nodes.md); `clip` is
 [§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md). Image nodes and effects are
-[§4.9](../../ontology.md#49-images-shaders-and-effects-on-nodes). The level-of-detail walk, `LodState`, and
+[§4.9](09-images-shaders-and-effects-on-nodes.md). The level-of-detail walk, `LodState`, and
 `collapseBelowPx` are [§4.12](../../ontology.md#412-large-scenes). Picking by ink is
 [§5.16](../../ontology.md#516-picking). Renders with no canvas are [§4.10](10-rendering-off-screen.md).
 

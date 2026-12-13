@@ -4,7 +4,7 @@ The kit's per-`src` image loader and cache: `imageCache`, with how a `src` decod
 
 ## The problem it solves
 
-Shape painters are **synchronous** — `kit:image` in `NodeShape.ts` has to
+Shape painters are **synchronous** — `kit:image` (`packages/core/src/canvas/nodeShapes/imagePainter.ts`) has to
 return draw commands now — but decoding an image is **async**. `imageCache`
 bridges the two without making the painter async:
 

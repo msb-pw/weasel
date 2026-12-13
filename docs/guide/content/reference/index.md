@@ -53,6 +53,7 @@ defines the words.
 | §4.6 | [Painters](04-drawing/06-painters.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 | §4.8 | [Views within a canvas, and parallax](04-drawing/08-views-within-a-canvas-and-parallax.md) |
+| §4.9 | [Images, shaders, and effects on nodes](04-drawing/09-images-shaders-and-effects-on-nodes.md) |
 | §4.10 | [Rendering off screen](04-drawing/10-rendering-off-screen.md) |
 | §4.11 | [Devices](04-drawing/11-devices.md) |
 | §4.13 | [The debug overlay](04-drawing/13-the-debug-overlay.md) |

@@ -44,8 +44,9 @@ export interface PathDrawCommand {
 }
 
 /** Draw a list of commands under a shared transform, opacity, color matrix
- *  and clip. Groups nest, and their effects accumulate down the stack — this
- *  is how a container node's transform reaches its descendants. */
+ *  and clip. Groups nest, and transform, opacity, color matrix, and clip
+ *  accumulate down the stack (the `effects` field does not) — this is how a
+ *  container node's transform reaches its descendants. */
 export interface GroupDrawCommand {
   kind: 'group';
   transform?: GlMat3;
