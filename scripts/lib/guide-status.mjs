@@ -113,24 +113,24 @@ export function statusPage() {
     '# Status',
     '',
     'How far each section of the [ontology](ontology.md) has got: its [reference](reference/index.md) page and the',
-    "[guide](outline.md) chapters that teach it. Redrawn whenever a reference page is wired in",
+    "[guide](outline.md) chapters that cover it. Redrawn whenever a reference page is wired in",
     '(`node scripts/guide-wire-page.mjs`), and by `npm run guide:status -- --write`.',
     '',
     '| Axis | Done | Of | |',
     '|---|---:|---:|---:|',
     `| Reference pages written | ${written} | ${sections.length} | ${pct(written, sections.length)} |`,
     `| Guide chapters drafted | ${drafted} | ${chapters.length} | ${pct(drafted, chapters.length)} |`,
-    `| Sections taught by a drafted chapter | ${taughtDrafted} | ${sections.length} | ${pct(taughtDrafted, sections.length)} |`,
+    `| Ontology sections covered by a drafted chapter | ${taughtDrafted} | ${sections.length} | ${pct(taughtDrafted, sections.length)} |`,
     '',
     `The written pages run to ${refLines.toLocaleString('en-US')} lines; ${withGaps} of them still list names under`,
     '"Not yet covered". ' +
       (untaught.length
-        ? `No chapter teaches ${new Intl.ListFormat('en-US').format(untaught.map((s) => `§${s.number}`))}.`
-        : 'Every section is taught by some chapter.'),
+        ? `No chapter covers ${new Intl.ListFormat('en-US').format(untaught.map((s) => `§${s.number}`))}.`
+        : 'Every section is covered by some chapter.'),
     '',
     '## By part',
     '',
-    '| Part | Sections | Written | Taught by a drafted chapter |',
+    '| Part | Sections | Written | Covered by a drafted chapter |',
     '|---|---:|---:|---:|',
     ...parts.map(({ part, sections: ss }) => {
       const w = ss.filter((s) => s.page).length;
@@ -140,7 +140,7 @@ export function statusPage() {
     '',
     'In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the',
     "reference page's length, **Open** is how many names its \"Not yet covered\" paragraph still lists, and",
-    '**Guide** names each chapter that teaches the section, drafted (✓) or still an outline (○).',
+    '**Guide** names each chapter that covers the section, drafted (✓) or still an outline (○).',
   ];
 
   for (const { part, sections: ss } of parts) {

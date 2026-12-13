@@ -3,21 +3,21 @@
 # Status
 
 How far each section of the [ontology](ontology.md) has got: its [reference](reference/index.md) page and the
-[guide](outline.md) chapters that teach it. Redrawn whenever a reference page is wired in
+[guide](outline.md) chapters that cover it. Redrawn whenever a reference page is wired in
 (`node scripts/guide-wire-page.mjs`), and by `npm run guide:status -- --write`.
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
 | Guide chapters drafted | 26 | 58 | 45% |
-| Sections taught by a drafted chapter | 78 | 137 | 57% |
+| Ontology sections covered by a drafted chapter | 78 | 137 | 57% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
-"Not yet covered". No chapter teaches §1.4 and §1.5.
+"Not yet covered". No chapter covers §1.4 and §1.5.
 
 ## By part
 
-| Part | Sections | Written | Taught by a drafted chapter |
+| Part | Sections | Written | Covered by a drafted chapter |
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 7 |
@@ -38,7 +38,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 
 In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the
 reference page's length, **Open** is how many names its "Not yet covered" paragraph still lists, and
-**Guide** names each chapter that teaches the section, drafted (✓) or still an outline (○).
+**Guide** names each chapter that covers the section, drafted (✓) or still an outline (○).
 
 ## 1. Orientation
 
