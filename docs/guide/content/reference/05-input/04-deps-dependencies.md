@@ -27,7 +27,7 @@ How an action reads its deps (`requires`, `ActionDeps` on `run` and in `Invocati
 [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md). The nested registries a canvas, an
 `<InputScope>`, and a `<Yoke>` mount are [§5.10](../../ontology.md#510-input-scopes); a contribution's `deps`
 are [§5.13](../../ontology.md#513-contributions); the dispatcher that builds the bag for a gesture is
-[§5.6](../../ontology.md#56-the-dispatcher); presets, which mount some of the kit's sources, are
+[§5.6](06-the-dispatcher.md); presets, which mount some of the kit's sources, are
 [§5.14](../../ontology.md#514-presets).
 
 ## `DepSchema` and `DepName`

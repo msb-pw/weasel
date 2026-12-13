@@ -1012,17 +1012,29 @@ Written up: [Bindings](reference/05-input/05-bindings.md).
 
 ### 5.6 The dispatcher
 
-- **One input, one action.** `useGestureDispatcher` normalizes DOM events; the pure `Dispatcher` matches,
-  filters, ranks, and walks.
-- **The pipeline.** Recognize, match every live binding, drop by claim and eligibility, rank, then walk the
-  list asking `enabled()` until one takes it.
+Written up: [The dispatcher](reference/05-input/06-the-dispatcher.md).
+
+- **One input, one action.** `useGestureDispatcher` turns DOM events into `InputEvent`s (pointer input
+  through the recognizer, §5.2); the pure `Dispatcher` matches, filters, ranks, and walks.
+- **The pipeline.** Match every live binding, drop by claim and eligibility, rank, then walk the list asking
+  `enabled()` until one takes it; each variant (an action with its params) is tried once.
 - **Precedence.** Named view, then scope tier (hotkey, active, ambient), then specificity, then context, then
-  registration order.
-- **Claims.** A hit on chrome bars every binding whose target does not consult it (§5.15).
-- **Prediction.** `resolveOnly`, `resolveAll`, and `explain` replay the walk without invoking anything.
-- **`DispatchRecord` and the trace.** Every candidate with its verdict, kept in a rolling buffer (§14.2).
-- **Not canvas-only.** The dispatcher mounts on any element: labkit overlays, UI controls, sweeps.
-- **Channels.** Pointer, keyboard, wheel, and context-menu channels and their `initial` and `engaged` states.
+  order: held entries first (newest hold first), then the rest, then every action's own `defaultBinding`.
+- **Claims.** A claim with `strength: 'exclusive'` bars the bindings of its `claimedKinds` whose target does
+  not consult it (§5.15); `'shared'`, the default, bars nothing; keys, drops, pastes, multi-touch, and
+  middle or right presses are never barred.
+- **Prediction.** `resolveOnly`, `resolveAll` (`evaluateShadowed`), and `explain` replay the walk without
+  invoking anything.
+- **`DispatchRecord` and the trace.** Every candidate with its verdict (`WalkStep`, `PlacedBy`,
+  `DroppedCandidate`), kept in a ring of 200 in dev builds or while something watches it
+  (`createDispatchTrace`, §14.2).
+- **In flight.** `inFlight`, `cancelAll` (`keepUi`), `subscribe`, `beginUiOngoing` for a control's own drag,
+  and the gesture-id scheme.
+- **Not canvas-only.** The dispatcher mounts on any element inside an `ActiveToolContextProvider` and a
+  `DepRegistryProvider`: labkit overlays, UI controls, sweeps; `usePageActions`.
+- **Channels.** Pointer, hover, wheel, pinch, context menu, keyboard, ingest, and carry
+  (`DispatcherChannels`), and the options that shape them (`hears`, `controls`, `presses`, `yieldKeys`,
+  `wheelFirst`).
 
 ### 5.7 Ongoing actions
 

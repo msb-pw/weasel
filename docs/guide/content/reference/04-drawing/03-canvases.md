@@ -129,7 +129,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 ### Behavior
 
 Features are [§5.14](../../ontology.md#514-presets), tools [§5.12](../../ontology.md#512-tools), contributions
-[§5.13](../../ontology.md#513-contributions), and the dispatcher [§5.6](../../ontology.md#56-the-dispatcher).
+[§5.13](../../ontology.md#513-contributions), and the dispatcher [§5.6](../05-input/06-the-dispatcher.md).
 
 | Prop | Type | Default | Meaning |
 |---|---|---|---|

@@ -26,7 +26,7 @@ The `<SceneCanvas>` props `tune`, `bindingOverrides`, and `actions` are core's a
 The gesture spec a binding holds is [§5.1](01-gestures.md); how one is matched against an event and ranked by
 `specificity`, [§5.2](02-recognizing-and-matching.md). An action's `defaultBinding` as a descriptor field is
 [§5.3](03-actions.md). The deps an action reads are [§5.4](04-deps-dependencies.md). The dispatcher, and the full
-ranking of the bindings that match one input, is [§5.6](../../ontology.md#56-the-dispatcher); ongoing actions,
+ranking of the bindings that match one input, is [§5.6](06-the-dispatcher.md); ongoing actions,
 [§5.7](../../ontology.md#57-ongoing-actions); behaviors, [§5.8](../../ontology.md#58-behaviors); keys,
 [§5.9](09-keys.md); keymaps, [§5.11](../../ontology.md#511-keymaps); tools,
 [§5.12](../../ontology.md#512-tools); contributions, [§5.13](../../ontology.md#513-contributions). Bindings
@@ -88,7 +88,7 @@ Rules that bite:
   otherwise (a `Date`, a `Map`, a model object).
 - **`views`.** A binding is not live in a view its `views` omits. A binding naming the view the input landed in
   outranks every binding that does not, whatever their tiers: this is the first step of the ranking
-  ([§5.6](../../ontology.md#56-the-dispatcher)). Without it a drag bound inside a minimap view loses to the
+  ([§5.6](06-the-dispatcher.md)). Without it a drag bound inside a minimap view loses to the
   active tool's marquee.
 - **`over` and `inFields` decide which key bindings a key reaches.** Without `over`, a key binding is live while
   its surface holds the keys; with it, while the pointer is over the surface. A held key follows the pointer:

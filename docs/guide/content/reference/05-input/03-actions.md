@@ -21,7 +21,7 @@ Deps, what `requires` names, are [§5.4](04-deps-dependencies.md). A `defaultBin
 binding, its options and overrides, is [§5.5](05-bindings.md); the gesture specs it holds are
 [§5.1](01-gestures.md), and how an input is matched to one is [§5.2](02-recognizing-and-matching.md). The
 dispatcher that ranks the bindings matching an input and runs the winner is
-[§5.6](../../ontology.md#56-the-dispatcher). An ongoing action's `start` and the handle it returns are
+[§5.6](06-the-dispatcher.md). An ongoing action's `start` and the handle it returns are
 [§5.7](../../ontology.md#57-ongoing-actions). Keys and held tools are [§5.9](09-keys.md); nested registries,
 [§5.10](../../ontology.md#510-input-scopes); tools, [§5.12](../../ontology.md#512-tools); presets,
 [§5.14](../../ontology.md#514-presets); capability rules for `eligible`,

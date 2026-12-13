@@ -177,7 +177,7 @@ fires without contact where the browser reports pen hover.
   nothing while the ref is empty or `target` is `null`, and moves to whatever element the ref names next,
   with `hovering` false until that one is entered.
 - **It consumes nothing.** The hook does not take `pointerdown` or `pointerup`; gestures stay the
-  dispatcher's ([§5.6](../../ontology.md#56-the-dispatcher)).
+  dispatcher's ([§5.6](../05-input/06-the-dispatcher.md)).
 
 ## Pixel ratio
 

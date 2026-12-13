@@ -43,7 +43,8 @@ function usePublishRuleCtx(depRegistry: DepRegistry, getRuleCtx: (() => RuleCtx 
  * dispatcher to whichever action a binding names.
  *
  * The active tool and the dep registry come from context, so it must be
- * mounted inside `<SceneCanvas>`'s providers.
+ * mounted inside an `ActiveToolContextProvider` and a `DepRegistryProvider`
+ * (`<SceneCanvas>` provides both; ui's `SegmentSweeper` mounts its own).
  */
 export function useGestureDispatcher(opts: UseGestureDispatcherOptions): void {
   useDispatcherIn(opts, useActiveToolContext(), useDepRegistry());

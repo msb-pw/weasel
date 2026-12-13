@@ -124,7 +124,7 @@ export interface UseGestureDispatcherOptions {
   claimKeys?: boolean;
   /** Ref to the canvas element. Pointer/wheel/multitouch listeners attach here. */
   canvasRef: RefObject<HTMLElement | null>;
-  /** Action registry (ActionsRegistry from registry.tsx). */
+  /** Action registry (ActionsRegistry from actions/registry.ts). */
   actions: ActionsRegistry;
   /**
    * Which actions this dispatcher matches. `'scope'` (default): every action a

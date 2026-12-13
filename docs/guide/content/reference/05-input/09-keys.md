@@ -15,7 +15,7 @@ canvas needs and adds `useKeybindings`; `@weasel-js/editor` adds `useEditorKeys`
 `@weasel-js/ui` has the shortcut sheet.
 
 How a binding is declared and overridden is [§5.5](05-bindings.md); the dispatcher that matches it,
-[§5.6](../../ontology.md#56-the-dispatcher); scopes, [§5.10](../../ontology.md#510-input-scopes); multi-key
+[§5.6](06-the-dispatcher.md); scopes, [§5.10](../../ontology.md#510-input-scopes); multi-key
 keymaps and leader keys, [§5.11](../../ontology.md#511-keymaps); tools,
 [§5.12](../../ontology.md#512-tools). The guide teaches keys in
 [Chapter 15](../../15-keys-scopes-and-keymaps.md).

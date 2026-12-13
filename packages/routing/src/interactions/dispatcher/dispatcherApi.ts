@@ -143,7 +143,8 @@ export interface ResolveOnlyResult {
  *    already fired, which by default is reported over its own `eligible`
  *    rule and leaves `enabled()` unasked, or it is a repeat binding of the
  *    action that itself won higher in the list (several bindings may point
- *    at one action, and the dispatcher runs each action at most once). A repeat of an action that was
+ *    at one action, and the dispatcher tries each variant, an action with
+ *    its params, at most once). A repeat of an action that was
  *    already judged `ineligible` or `disabled` is NOT shadowed — it inherits
  *    that action's verdict, since that is the reason it doesn't fire.
  */
@@ -182,9 +183,10 @@ export interface ResolveAllOptions {
 /**
  * Routes input events to actions.
  *
- * For each event it assembles the bindings in scope (hotkey, then active tool,
- * then ambient), matches them in specificity order, filters by eligibility and
- * each action's `enabled` gate, and invokes the first survivor. Ongoing
+ * For each event it matches the bindings in scope, drops those a claim bars or
+ * eligibility rules out, ranks the rest (a binding naming the routed view, then
+ * scope tier: hotkey, active tool, ambient; then specificity), and walks them
+ * asking each action's `enabled` gate, invoking the first survivor. Ongoing
  * actions — anything that runs across a drag — are kept in flight here and
  * pumped with subsequent moves until the gesture ends.
  */
@@ -192,8 +194,9 @@ export interface Dispatcher {
   /**
    * Route an input event through the binding pipeline. Returns `'handled'`
    * when a binding matched and the action invoked successfully (whether it
-   * returned ops or not). Returns `'unhandled'` when no binding matched or
-   * the matched action's `enabled()` returned a disabled reason.
+   * returned ops or not). Returns `'unhandled'` when no binding matched, the
+   * matched action's `enabled()` returned a disabled reason, or the action
+   * was misbound.
    */
   handleInput(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled';
 

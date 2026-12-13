@@ -22,7 +22,7 @@ long-press feedback set, `openPointerSession`, and the control tests from its ro
 The spec kinds, `GestureSpec`, modifiers, targets, phases, and routes are [§5.1](01-gestures.md). Bindings are
 [§5.5](05-bindings.md); the dispatcher, which builds the key, wheel, hover, and drop events itself,
 feeds pointers to a recognizer, and ranks matches by scope before `specificity`, is
-[§5.6](../../ontology.md#56-the-dispatcher); ongoing actions, [§5.7](../../ontology.md#57-ongoing-actions). Key
+[§5.6](06-the-dispatcher.md); ongoing actions, [§5.7](../../ontology.md#57-ongoing-actions). Key
 handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and paste as subjects are
 [§5.20](../../ontology.md#520-content-arriving).
 
@@ -103,7 +103,7 @@ MIMEs are normalized to bare lowercase `type/subtype`, parameters stripped; an e
 into `InputEvent`s. It holds no DOM: the host feeds it every sample, supplies the clock, and receives each event
 through a sink. It is not a pure function of its input, because it reads the sink's answers: a long-press spends its
 press only when something handled it. The dispatcher's pointer channel builds one per surface
-([§5.6](../../ontology.md#56-the-dispatcher)).
+([§5.6](06-the-dispatcher.md)).
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -232,7 +232,7 @@ function specificity(spec: GestureSpec, apple?: boolean): readonly [number, numb
 ```
 
 A tuple compared left to right; the higher wins. It ranks bindings within one scope tier; the full order (view,
-tier, specificity, eligibility, registration) is [§5.6](../../ontology.md#56-the-dispatcher), and equal tuples fall
+tier, specificity, eligibility, registration) is [§5.6](06-the-dispatcher.md), and equal tuples fall
 to registration order.
 
 | Index | Dimension | Values |
@@ -286,7 +286,7 @@ A pointer session is the DOM layer under a drag: one pointer, held down, from pr
 capture, which events belong to the pointer, how the drag ends when no `pointerup` arrives, and what teardown
 removes; thresholds, coordinate spaces, and meaning belong to its caller. The
 dispatcher yields a press to a session opened inside its surface, which is how an item's own drag beats its
-surface's ([§5.6](../../ontology.md#56-the-dispatcher)).
+surface's ([§5.6](06-the-dispatcher.md)).
 
 ```ts
 function openPointerSession(

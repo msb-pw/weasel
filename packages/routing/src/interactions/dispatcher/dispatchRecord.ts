@@ -3,7 +3,7 @@ import type { BindingScope } from './matcher';
 /**
  * How one input was resolved: every binding that matched it, what each filter
  * dropped, the order the rest were ranked in and why, and what the walk down
- * that order did. The dispatcher fills one per input in dev builds, and
+ * that order did. The dispatcher fills one per input in dev builds, and in any build while the trace is watched, and
  * `Dispatcher.explain` fills one on request without invoking anything.
  *
  * Plain data — no functions, no live objects — so it can be kept in a trace
@@ -95,7 +95,7 @@ export type WalkStep =
   | { kind: 'empty-handle' }
   /** An ongoing action bound to a press-time `pointerDown` spec; refused. */
   | { kind: 'misbound' }
-  /** Its action was already tried higher up with the same params; each variant runs at most once. */
+  /** Its action was already tried higher up with the same params; each variant is tried at most once. */
   | { kind: 'duplicate' }
   | { kind: 'no-such-action' }
   /** Below the winner; never asked. */
