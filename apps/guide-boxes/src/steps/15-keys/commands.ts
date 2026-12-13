@@ -1,0 +1,90 @@
+import { useEffect } from 'react';
+import {
+  HOME_VIEW, defineAction, fitViewToPage, useActionsRegistry, zoomAt, type Action, type NodeId, type Scene,
+  type SceneCanvasApi,
+} from '@weasel-js/core';
+import { icon } from '../../icons.gen';
+import { CANVAS, PAGE, type BoxesLayer } from './Boxes';
+import type { BoxesData } from './drawBox';
+import { recolor } from './edits';
+import { openFromFile, saveToFile } from './file';
+
+/** How far the zoom commands may zoom: 25% to 400%. */
+const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** How far one "Turn group" turns it: 15 degrees. */
+const TURN = Math.PI / 12;
+
+interface CommandsOf {
+  scene: Scene<BoxesData, BoxesLayer>;
+  /** The canvas whose view the View commands set, once it has mounted. */
+  canvas: SceneCanvasApi | null;
+  /** The group "Move group" and "Turn group" write to. */
+  group: NodeId;
+  /** Where Open reports what it did, for the status line. */
+  report: (status: string) => void;
+}
+
+/** Boxes' own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
+ *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
+function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
+  // The zoom commands zoom about the canvas's center.
+  const zoomBy = (factor: number) => canvas?.setView((view) => (
+    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
+  ));
+  // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group, and these refuse.
+  const hasGroup = () => scene.get(group) !== undefined || 'The group is gone';
+  const poseGroup = (change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
+    const pose = scene.get(group)!.pose;
+    scene.setPose(group, { ...pose, ...change(pose) });
+  };
+  return [
+    defineAction({
+      id: 'boxes.save', label: 'Save', icon: icon('ui:save'),
+      invoker: { timing: 'immediate', run: () => saveToFile(scene) },
+    }),
+    defineAction({
+      id: 'boxes.open', label: 'Open', icon: icon('ui:open'),
+      invoker: { timing: 'immediate', run: () => void openFromFile(scene).then(report) },
+    }),
+    defineAction({
+      id: 'boxes.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),
+      invoker: { timing: 'immediate', run: () => zoomBy(1.25) },
+    }),
+    defineAction({
+      id: 'boxes.zoomOut', label: 'Zoom out', icon: icon('ui:zoomOut'),
+      invoker: { timing: 'immediate', run: () => zoomBy(1 / 1.25) },
+    }),
+    defineAction({
+      id: 'boxes.fitPage', label: 'Fit page', icon: icon('ui:fit'),
+      invoker: { timing: 'immediate', run: () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view) },
+    }),
+    defineAction({
+      id: 'boxes.actualSize', label: '100%', icon: icon('ui:reset'),
+      invoker: { timing: 'immediate', run: () => canvas?.setView(HOME_VIEW) },
+    }),
+    defineAction({
+      id: 'boxes.recolor', label: 'Recolor',
+      invoker: { timing: 'immediate', run: () => recolor(scene) },
+    }),
+    defineAction({
+      id: 'boxes.moveGroup', label: 'Move group',
+      invoker: { timing: 'immediate', run: () => poseGroup((pose) => ({ y: pose.y + 40 })) },
+      enabled: hasGroup,
+    }),
+    defineAction({
+      id: 'boxes.turnGroup', label: 'Turn group',
+      invoker: { timing: 'immediate', run: () => poseGroup((pose) => ({ rotation: (pose.rotation ?? 0) + TURN })) },
+      enabled: hasGroup,
+    }),
+  ];
+}
+
+/** Registers Boxes' commands for the component's lifetime, and again when the canvas they act on mounts. */
+export function useCommands({ scene, canvas, group, report }: CommandsOf): void {
+  const registry = useActionsRegistry();
+  useEffect(() => {
+    if (!registry) return;
+    const disposers = commandsOf({ scene, canvas, group, report }).map((action) => registry.register(action));
+    return () => disposers.forEach((dispose) => dispose());
+  }, [registry, scene, canvas, group, report]);
+}
