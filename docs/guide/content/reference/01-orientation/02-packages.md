@@ -142,7 +142,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `dither` | `plugin` | a browser, WebGL2 |  | [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch) |
 | `editing` | `plugin` | React, a browser | `core`, `geom` | [§6.1–§6.7](../../ontology.md#61-selecting-editing) |
 | `export` | `plugin` | React, a browser | `core` | [§9.2](../../ontology.md#92-export-export) |
-| `guides` | `plugin` | React, a browser | `core`, `geom` | [§6.11](../../ontology.md#611-placement-aids-guides) |
+| `guides` | `plugin` | React, a browser | `core`, `geom` | [§6.11](../06-editing/11-placement-aids.md) |
 | `hud` | `plugin` | React, a browser, WebGL2 | `core`, `font` | [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud) |
 | `measure` | `plugin` | React, a browser | `core`, `geom` | [§6.12](../../ontology.md#612-measuring-measure) |
 | `minimap` | `plugin` | React, a browser | `animator`, `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |

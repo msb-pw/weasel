@@ -71,7 +71,7 @@ const sameView = (a: View | null, b: View): boolean =>
  * follows the view and the pointer, claims presses on the strips the rulers
  * cover, and turns a drag off one into a guide; the rulers themselves are
  * chrome drawn over the canvas from {@link Rulers.layout} — `<Rulers>` in
- * `@weasel-js/ui` draws them. Labels read in the unit scopes of the frame
+ * `@weasel-js/ui-canvas` draws them. Labels read in the unit scopes of the frame
  * under the pointer, falling back to `root`.
  *
  * One instance serves one canvas: its state is that canvas's view, size and

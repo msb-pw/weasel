@@ -24,7 +24,7 @@
 - Grids
     - `createGridPreset`; spacing per axis; a container's own grid.
 - Rulers and guides
-    - `createRulers`; guides as document values, each drag one undo step.
+    - `createRulers`; guides kept in a `GuideStore` outside the document, each drag one undo step.
 - Alignment and spacing
     - Sibling edges, equal gaps, spacing hints.
 - Measuring

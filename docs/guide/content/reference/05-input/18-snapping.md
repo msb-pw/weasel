@@ -28,7 +28,7 @@ snap are ongoing actions, [§5.7](07-ongoing-actions.md); handles and chrome are
 [§5.15](15-affordances-and-chrome.md); picking is [§5.16](16-picking.md). The readout is a render layer
 ([§4.5](../04-drawing/05-render-layers-and-slots.md)); reach is measured through the view
 ([§4.7](../04-drawing/07-the-view.md)); flats are geometry ([§2.1](../02-foundations/01-geometry.md)). Grids and
-guides as placement aids are [§6.11](../../ontology.md#611-placement-aids-guides), measuring is
+guides as placement aids are [§6.11](../06-editing/11-placement-aids.md), measuring is
 [§6.12](../../ontology.md#612-measuring-measure), path editing is [§6.8](../06-editing/08-paths.md),
 moving and transforming are [§6.2](../06-editing/02-transforming.md), and 3D is
 [§10.1](../../ontology.md#101-3d-kernel3d-geom3d). The guide teaches snapping in

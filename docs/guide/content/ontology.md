@@ -1533,10 +1533,20 @@ Written up: [Text on a canvas](reference/06-editing/10-text-on-a-canvas.md).
 
 ### 6.11 Placement aids (`guides`)
 
-- **Grids.** `createGridPreset`, per-axis spacing rules, a container's own grid, cell highlight.
-- **Rulers and guides.** `createRulers`, dragging guides off a ruler, guides as document values with ops.
-- **Alignment and spacing.** Sibling edges, equal gaps, spacing hints, distance readouts.
-- **Layout strategies.** (§3.9)
+Written up: [Placement aids](reference/06-editing/11-placement-aids.md).
+
+- **Grids.** `createGridPreset`, `createGridLayer`, per-axis spacing rules, a container's own grid (`GridScopes`,
+  `GridOwners`, `sceneGridRegions`, `regionAt`), cell highlight (`createCellHighlightLayer`, `useGridCellHover`,
+  `pointToGridCell`, `roundToCell`, `gridFit`); line queries (`gridLines`, `resolveGridLines`, `linesNear`,
+  `nearestLine`, `linesIn`, `cellOf`).
+- **Rulers and guides.** `createRulers` (drawn by ui-canvas's `<Rulers>`), `rulersSchema`, `rulerTicks`,
+  `rulersLayout`, `createRulerFrameLookup`, `rulerPartAt`; dragging guides off a ruler. Guides live in a
+  `GuideStore` outside the scene, not in the document: `useGuides` (in memory, no history of its own),
+  `createGuidesLayer`, and the ops `createAddGuideOp`, `createReplaceGuideOp`, `createRemoveGuideOp`.
+- **Alignment and spacing.** Sibling edges (`deriveAlignmentGuides`, `siblingBounds`), equal gaps (`matchSpacing`,
+  `measureGaps`), spacing hints (`createSpacingHintsPreset`), distance readouts
+  (`createDistanceReadoutContribution`, `measureDistances`).
+- **Layout strategies.** (§3.9) `createPerContainerStrategy`.
 
 ### 6.12 Measuring (`measure`)
 

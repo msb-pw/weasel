@@ -62,7 +62,7 @@ points sits on its crossings.
 | Area | Exports |
 |---|---|
 | Grid | `createGridPreset`, `createGridLayer`, `createCellHighlightLayer`, `useGridCellHover`, `pointToGridCell`, `roundToCell`, `sceneGridRegions`, `gridLines`, `gridFit` |
-| Rulers | `createRulers` (below), `rulersSchema`, `rulerTicks`, `createRulerFrameLookup`, `rulersLayout`; `<Rulers>` in `@weasel-js/ui` draws them |
+| Rulers | `createRulers` (below), `rulersSchema`, `rulerTicks`, `createRulerFrameLookup`, `rulersLayout`; `<Rulers>` in `@weasel-js/ui-canvas` draws them |
 | Guides | `useGuides`, `createGuidesLayer`, `createAddGuideOp`, `createRemoveGuideOp`, `createReplaceGuideOp`, `deriveAlignmentGuides`, `matchSpacing`, `measureGaps`, `siblingBounds`, `worldBoundsOf`, `worldUnionOf` |
 | Snap sources | `gridSnapSource`, `guideSnapSource`, `alignmentSnapSource`, `spacingSnapSource`, for `<SceneCanvas snap={{ sources }}>` or a preset's `snapSources` |
 | Spacing hints | `createSpacingHintsPreset` (below), `createDistanceReadoutContribution`, `measureDistances` |
@@ -72,7 +72,7 @@ Rulers run along the top and left of a 2D view. `createRulers` returns a
 contribution for `<SceneCanvas ambient>`, which follows the view and the
 pointer and takes the drags: off a ruler to place a guide, on a placed guide to
 move it, and back onto a ruler to remove it, each one undo step. `<Rulers>` from
-`@weasel-js/ui` draws them over the canvas from the same object. The labeled
+`@weasel-js/ui-canvas` draws them over the canvas from the same object. The labeled
 step is the one `scaleBar` picks, and the labels read in the unit scopes of the
 frame under the pointer, so inside a frame that declares `drawnAt` they show its
 true lengths.
