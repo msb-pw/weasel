@@ -8,7 +8,7 @@ Three packages say what a shape is painted with, and none of them draws.
 | `@weasel-js/stroke` | A stroke as geometry: the ribbon mesh, marker heads and their registry, trims, and the region the ink covers as a path. | `geom`, `paint`, `registry` |
 | `@weasel-js/paint-kinds` | The registry of the kinds a `Paint` can be. `/react` holds its hooks (React is an optional peer, and only this subpath loads it); `/mesh` registers the mesh gradient on import. | `paint`, `renderer`, `icons`, `registry` |
 
-Paths and meshes are [§2.1](../../ontology.md#21-geometry-geom). The commands a fill and a stroke ride on are
+Paths and meshes are [§2.1](01-geometry.md). The commands a fill and a stroke ride on are
 [§4.1](../../ontology.md#41-draw-commands), and the renderer that draws them is
 [§4.2](../../ontology.md#42-the-renderer-renderer). Actions that set a selection's fill and stroke are
 [§6.4](../../ontology.md#64-style-editing), the editors are in [§11.1](../../ontology.md#111-the-ui-kit-ui),

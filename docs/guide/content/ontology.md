@@ -134,6 +134,8 @@ The packages under core. Each is usable alone.
 
 ### 2.1 Geometry (`geom`)
 
+Written up: [Geometry](reference/02-foundations/01-geometry.md).
+
 - **Value types.** Loose numbers over point objects in hot paths.
     - `Affine` (six numbers in canvas order), `Box` (a tuple), `Rect` (an object), `View`, `GlMat3`.
     - Building and composing transforms: `translate`, `scale`, `rotate`, `rotateAboutPoint`, `rectToRect`,
@@ -141,15 +143,18 @@ The packages under core. Each is usable alone.
 - **Paths.** The one shape type every package shares.
     - `RectPath` and `PolygonPath` (command codes and coordinates in typed arrays, with a fill rule).
     - Building: `PathBuilder`, the shape constructors (`ellipsePath`, `starPath`, `roundRectPath`, …),
-      `pathFromD` for SVG path data, `schneiderFit` for curves through samples.
+      `pathFromD` for SVG path data, `schneiderFit` for cubics fitted to samples within a tolerance.
     - Measuring: bounds, signed area, a point along a path, exact pen-order arc length.
     - Transforming: translate, transform, fit to a rect, reverse.
     - Hit-testing: the filled region, the stroked outline, rect and polygon containment, nearest point.
     - Editing form: anchors with control handles (`pathToAnchors`, `anchorsToPath`); splitting compound paths.
     - Constraints: `PathConstraint` relations, `solvePathConstraints`, `constrainPathEdit`.
-- **Curves** (`geom/curves`). Curve representations and interpolating splines; spiro curves.
-- **Easings.** Named easing curves (`EASINGS`), spring presets, bezier easings; run by blits.
-- **Booleans** (`geom/booleans`). Polygon union, subtract, intersect, exclude; splitting paths at crossings.
+- **Curves.** Curve representations over one anchor list (`geom/curves`); interpolating splines and the
+  spiro solver, which are root exports.
+- **Easings.** Named easing curves (`EASINGS`) and bezier easings, run by blits; spring presets, which are
+  data only.
+- **Booleans** (`geom/booleans`). Union, subtract, intersect, and exclude on path fills, keeping curves;
+  divide, crop, trim, merge, and face arrangement; splitting paths at crossings.
 - **Tessellation** (`geom/tessellate`). Fill triangles from a path (earcut).
 - **Warps** (`geom/warp`). Plane, cloth, and pin warps over geometry.
 - **3D math** (`geom/3d`). Vectors, quaternions, 4×4 matrices, rays and their intersections.

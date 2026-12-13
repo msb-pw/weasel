@@ -150,6 +150,7 @@ nav:
           - "1.4 Conventions": reference/01-orientation/04-conventions.md
           - "1.5 Versions and releases": reference/01-orientation/05-versions-and-releases.md
       - "2. Foundations":
+          - "2.1 Geometry": reference/02-foundations/01-geometry.md
           - "2.2 Paint and stroke": reference/02-foundations/02-paint-and-stroke.md
           - "2.3 Registries": reference/02-foundations/03-registries.md
           - "2.4 History": reference/02-foundations/04-history.md

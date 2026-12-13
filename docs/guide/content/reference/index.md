@@ -17,6 +17,7 @@ defines the words.
 | §1.3 | [Words with fixed meanings](01-orientation/03-words-with-fixed-meanings.md) |
 | §1.4 | [Conventions](01-orientation/04-conventions.md) |
 | §1.5 | [Versions and releases](01-orientation/05-versions-and-releases.md) |
+| §2.1 | [Geometry](02-foundations/01-geometry.md) |
 | §2.2 | [Paint and stroke](02-foundations/02-paint-and-stroke.md) |
 | §2.3 | [Registries](02-foundations/03-registries.md) |
 | §2.4 | [History](02-foundations/04-history.md) |
