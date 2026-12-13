@@ -164,6 +164,7 @@ nav:
           - "2.7 Shared React pieces": reference/02-foundations/07-shared-react-pieces.md
           - "2.8 Selection as a value": reference/02-foundations/08-selection-as-a-value.md
       - "3. The scene":
+          - "3.1 A scene": reference/03-the-scene/01-a-scene.md
           - "3.20 Streaming": reference/03-the-scene/20-streaming.md
       - "4. Drawing":
           - "4.7 The view": reference/04-drawing/07-the-view.md

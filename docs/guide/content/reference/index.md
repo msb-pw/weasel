@@ -25,6 +25,7 @@ defines the words.
 | §2.6 | [Storage](02-foundations/06-storage.md) |
 | §2.7 | [Shared React pieces](02-foundations/07-shared-react-pieces.md) |
 | §2.8 | [Selection as a value](02-foundations/08-selection-as-a-value.md) |
+| §3.1 | [A scene](03-the-scene/01-a-scene.md) |
 | §3.20 | [Streaming](03-the-scene/20-streaming.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 

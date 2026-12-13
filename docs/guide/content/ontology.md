@@ -270,13 +270,19 @@ The document every canvas, action, and exporter reads. All of it is in core.
 
 ### 3.1 A scene
 
+Written up: [A scene](reference/03-the-scene/01-a-scene.md).
+
 - **`Scene<TData, TLayer, TPose>`.** Generic over node data, layer names, and pose shape.
-- **Making one.** `createScene` and `useScene`; `systemLayers`, `initial`, `doc`, `composition`, `registry`,
-  `ops`, `historyLimit`, `coalesceWindowMs`, `generateId`, `quantize`.
-- **A flat list is a scene.** `useScene({ items })`.
-- **Subscribing.** `subscribe`, `getVersion`, `getContentVersion`; `useScene(…, { subscribe: false })` for a
+- **Making one.** `createScene` (no React; also from `core/engine`) and `useScene` (a hook, which reads its
+  options once); `systemLayers`, `initial`, `doc`, `composition`, `registry`, `ops`, `opRegistry`,
+  `historyLimit`, `coalesceWindowMs`, `generateId`, `quantize`, `layoutFrame`, `getActiveJournal`.
+    - `SceneOptions` and `UseSceneOptions`, which requires `composition` when the pose is not a rect pose.
+- **A flat list is a scene.** `useScene({ items })` and `createScene({ items })`; `UseSceneTrivialOptions`,
+  `DefaultLayer`.
+- **Subscribing.** `subscribe`, `getVersion`, `getContentVersion`; `useScene({ …, subscribe: false })` for a
   host that drives poses from a frame loop.
-- **Reading.** `nodes`, `roots`, `get`, `childrenOf`, `ancestorsOf`, `renderOrder`, `nodesOnLayer`.
+- **Reading.** `nodes`, `roots`, `get`, `childrenOf`, `ancestorsOf`, `renderOrder`, `renderOrderNodes`,
+  `renderOrderCompare`, `nodesOnLayer`; `AnyScene` and `AnyNode`.
 
 ### 3.2 Nodes
 
