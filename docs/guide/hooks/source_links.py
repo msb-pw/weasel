@@ -45,6 +45,10 @@ DECLARATION = re.compile(
     r"^export (?:declare |default |async |abstract )*"
     r"(?:function\*?|const|let|class|interface|type|enum|namespace)\s+([A-Za-z_$][\w$]*)"
 )
+# A scene's own methods are members of an interface, which no `export` line names. A page writes them bare
+# (`childrenOf`), so without this a name some other package happens to export takes the link.
+SCENE_TYPES = "packages/core/src/core/scene/types.ts"
+MEMBER = re.compile(r"^  (?:readonly )?([a-z]+[A-Z][\w$]*)\??[(<:]")
 REACT_IMPORT = r"""from ['"]react(-dom)?(/[^'"]*)?['"]"""
 # The leading name of a span, bare or as a JSX tag, and what may follow it: a call, type arguments, a member, an
 # index, or the rest of the tag.
@@ -101,11 +105,28 @@ def on_pre_build(config, **_):
         sha=pushed,
         tree=_declarations(None),
         pushed=_declarations(pushed),
+        members=_members(None),
+        pushed_members=_members(pushed),
         react=set(_git(
             "grep", "-l", "-E", "-e", REACT_IMPORT, "--and", "--not", "-e", "^import type ", "--", *SOURCES
         ).split("\n")),
         packages=_packages(),
     )
+
+
+def _members(rev: str | None) -> dict[str, int]:
+    """Each camel-cased member of the scene's interfaces, as name -> first line, in the tree or at a commit."""
+    if rev:
+        text = _git("show", f"{rev}:{SCENE_TYPES}")
+    else:
+        with open(os.path.join(ROOT, SCENE_TYPES), encoding="utf-8") as f:
+            text = f.read()
+    found: dict[str, int] = {}
+    for n, row in enumerate(text.split("\n"), 1):
+        m = MEMBER.match(row)
+        if m:
+            found.setdefault(m.group(1), n)
+    return found
 
 
 def _entry(file: str) -> str:
@@ -134,6 +155,10 @@ def _target(text: str, own: list[str], named: list[str]) -> tuple[str, int | Non
         return None
     name = _name(text)
     files = _index["tree"].get(name) if name else None
+    member = _index["members"].get(name) if name else None
+    # A scene member, unless core or one of the page's own packages exports the name.
+    if member and not any(f.startswith(d + "/") for f in (files or {}) for d in ["packages/core", *own]):
+        return (SCENE_TYPES, member)
     if not files:
         return None
     if name.islower():
@@ -156,7 +181,10 @@ def _link(text: str, target: tuple[str, int | None], badge: bool) -> str:
     file, line = target
     needs_react = file.endswith(".tsx") or file in _index["react"]
     react = " guide-src--react" if badge and line and needs_react else ""
-    pushed = _index["pushed"].get(_name(text) or "", {}).get(file) if line else None
+    name = _name(text) or ""
+    pushed = _index["pushed"].get(name, {}).get(file) if line else None
+    if line and not pushed and file == SCENE_TYPES:
+        pushed = _index["pushed_members"].get(name)
     kind = "tree" if os.path.isdir(os.path.join(ROOT, file)) else "blob"
     href = f"{REPO}/{kind}/{_index['sha']}/{file}" + (f"#L{pushed}" if pushed else "")
     local = f' data-file="{html.escape(file)}" data-line="{line or 1}"' if _serving and kind == "blob" else ""
