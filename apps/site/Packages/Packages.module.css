@@ -120,11 +120,16 @@
   line-height: 1.5;
 }
 
+.indexHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-1);
+}
+
 .since {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
-  color: var(--wzl-fg);
-  font-weight: 600;
-  margin-inline-end: 0.5ch;
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-xs);
 }
 
 /* ---------- Overview ---------- */

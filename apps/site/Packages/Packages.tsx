@@ -31,9 +31,11 @@ function PackageIndex() {
       <ul className={s.index}>
         {PACKAGES.map((pkg) => (
           <li key={pkg.name}>
-            <a className={s.indexName} href={`#${packageRoute(pkg.name)}`}>{pkg.specifier}</a>
+            <div className={s.indexHead}>
+              <a className={s.indexName} href={`#${packageRoute(pkg.name)}`}>{pkg.specifier}</a>
+              {pkg.since && <span className={s.since}>since {pkg.since}</span>}
+            </div>
             <span className={s.indexAbout}>
-              {pkg.since && <strong className={s.since}>since {pkg.since}</strong>}
               <InlineMarkdown text={pkg.description} links="text" />
             </span>
           </li>
