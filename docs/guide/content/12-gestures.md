@@ -9,13 +9,13 @@ as a **route**, a one-line string that names it, newest first. Hovering a row sh
 ```weasel-embed
 chapter: 12
 width: 832
-height: 660
+height: 620
 ```
 
 The log sits under the canvas, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/Boxes.tsx:210:231"
+--8<-- "boxes/src/steps/12-gestures/Boxes.tsx:204:225"
 ```
 
 It is three new files: `watchGestures.ts` hears the input, `routes.ts` writes it as routes, and `GestureLog.tsx`
