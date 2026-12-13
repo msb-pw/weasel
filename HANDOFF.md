@@ -69,8 +69,9 @@ Where things are, all on `main`:
   **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
   successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
   kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
-  committed: steps 03, 04, 05** (37e10805a8, 8113f48f64) and the page shell (`main.tsx`'s picker is the kit's
-  `Select`, `page.css` reads tokens). **Next: step 06**, then upward through the newest committed step; settle
+  committed: steps 03 to 08** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396) and the page shell
+  (`main.tsx`'s picker is the kit's `Select`, `page.css` reads tokens). **Next: step 09** (`ActionButton`, and
+  `WeaselProvider` takes the icons), then upward through the newest committed step; settle
   t-1191 when every step is done, and say here when caught up so the chapter session's next step copies a
   converted one. `CHAPTER-BRIEF.md` now tells agents to use kit components and tokens (5fdfe660ce), so a step
   drafted from an unconverted one still needs converting. The mapping, decided where each control first appears:
@@ -93,10 +94,31 @@ Where things are, all on `main`:
     does (a drag shadows the pref until it ends). Chapter 5 already promises that.
   - Icons: steps 05 to 08 mount `IconRegistryProvider` (`@weasel-js/icons/react`) with `kitIcons`; at step 09
     the `WeaselProvider` that chapter introduces takes `icons={kitIcons}` instead (it already does from 21).
-  - Planned, not yet built (read each component's doc comment first): Chapter 7's history panel is
-    `HistoryList` (`entries`, `current`, `onJump`; rows are an `ItemList`), keeping the "Last step" `<output>`;
-    the color slider is `Slider` on the edit protocol (`onInput` writes and folds, `onChange` seals); Chapter 8's
-    list is `ItemList` (`rows` with `selected`, `onAction(id, index, mods)` to `selection.applyClick`); Chapter
+  - Built in steps 06 to 08: step 06's readout is an `<output>` inside a `Bar.Readout`, last in the Edit bar.
+    Step 07's History bar holds `Button`s and a `Field orientation="row"` labeling a one-thumb `Slider`
+    (`onInput` calls `setBoxColor`, which folds; `onChange` seals; class `boxes-color` gives the track its
+    length), and `HistoryPanel` is `HistoryList` (a `listbox` named History, rows are `option`s) over the "Last
+    step" `<output>`. Step 08's `SelectionList` is `ItemList` (`selectionMode="multiple"`, a `listbox` named
+    Boxes, `aria-selected` rows, `rowProps` carrying `data-depth` for the indent, `onAction` to
+    `selection.applyClick`). Sidebar panels, top first: Boxes, Paint order, History.
+  - **The app fills its frame** (from step 05): `.boxes` is `height: 100%` with `box-sizing: border-box`,
+    `.boxes-body` is `flex: 1; min-height: 0`, `.boxes-stage` keeps its size, and `.boxes-side` scrolls. So a
+    chapter's embed `height` no longer has to hold every panel: the old heights (up to 1250) can come down to
+    the toolbars plus the canvas plus room for a couple of panels, around 600 to 640 at most.
+  - **A step's test imports `@weasel-js/theme/tokens.css` first** (from step 07), as the app's entry does:
+    without the tokens a `calc()` on one is invalid, the slider has no width, and a drag goes nowhere. A drag of
+    the kit `Slider` in a test is `pointerDown` on the thumb at its center (read its rect fresh each drag, since
+    a drag is relative to where the thumb was grabbed), `pointerMove` and `pointerUp` on `document`; the track is
+    the thumb's parent.
+  - **How a step is carried forward:** `merge.py <NN-step>` in the scratchpad three-way merges each file
+    (converted previous step, old previous step, old step) into the working tree, copies files the step did not
+    change, and skips tests; `old/` there is the steps as of cafeead7c3, before the retrofit (rebuild it with
+    `git archive cafeead7c3 apps/guide-boxes/src/steps | tar -x -C <scratchpad>/old`, and add each newer step
+    from the commit that drafted it). Resolve `Boxes.tsx` conflicts by taking the converted side and patching in
+    what the step changed (`diff old/<prev>/Boxes.tsx old/<step>/Boxes.tsx` shows it; `kr.resolve` and `kr.edit`
+    do the edits); write `Boxes.css` as the previous converted sheet plus the step's new rules on tokens, never
+    from the merge.
+  - Planned, not yet built (read each component's doc comment first): Chapter
     9's `ActionButton.tsx` keeps its registry lookup, which is that chapter's subject, and draws the kit's
     `ActionButton` (`label`, `shortcut`, `disabled`, `disabledReason`, `onPress`; a reason makes it
     `aria-disabled`, not natively disabled, so `toBeDisabled` assertions change); Chapter 10's paint color is
@@ -113,16 +135,20 @@ Where things are, all on `main`:
     `navigate_page` an `initScript` that sets `media = 'not all'` on each added `<style>` whose
     `data-vite-dev-id` names another step's directory. The canvas reads its background once at mount, so
     switching sheets off after load leaves the old workspace color.
-  - Tools, in `/private/tmp/claude-501/s/020604858947/scratchpad/`: `remap.py [--write] <chapter.md>` moves each
+  - Tools, in `/private/tmp/claude-501/s/622862340172/scratchpad/`: `remap.py [--write] <chapter.md>` moves each
     `--8<--` line range by diffing the quoted file against HEAD and flags a range whose edge line was edited;
-    `commit.sh`; `kr.py`. Embed heights rose from 370 to 384 for the padded root (measure `.boxes` when a step
+    `ranges.py <chapter.md>` prints each range's edge lines; `commit.sh`; `kr.py`; `merge.py`; `fleet.sh <log>
+    "<about>" <step-dir>...` runs those steps' browser tests and the app's typecheck as one fleet job and prints
+    the verdict lines. Embed heights rose from 370 to 384 for the padded root (measure `.boxes` when a step
     grows a toolbar row). The fleet job is the one in the retrofit's first baton prompt
     (`/private/tmp/claude-501/s/553121169945/scratchpad/side-boxes-kit-retrofit.md`, step 6); `onto do` ships the
     working tree, so the typecheck also covers whatever step the chapter session has in flight.
   - Screenshots for Mike so far, on the wall: step 03 before
     `http://localhost:8787/to/weasel/82EC4F92-B855-4F44-BD0C-82075366518D.png`, step 26 before
     `…/10034808-1C80-45B4-8B56-6EEFAAA7EF99.png`, step 03 after `…/C91306E9-DC94-4B4F-95ED-2996110F1DB5.png`,
-    step 05 after `…/BB6B2325-934B-4F95-BCD2-AEBF792C13D2.png`. The wall is ephemeral: retake before reporting.
+    step 05 after `…/BB6B2325-934B-4F95-BCD2-AEBF792C13D2.png`, step 06 after
+    `…/1FC548E6-BD63-4670-98F1-487FFEEA476E.png`, step 07 after `…/A387A77C-7C58-4B6B-899D-F46C86A28507.png`,
+    step 08 after `…/B61300B6-F2DF-451B-A38E-F966E51331B4.png`. The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
   proper kit styles and components?" (t-1191: `main.tsx` now imports `@weasel-js/theme/fonts.css`; still owed is
