@@ -467,6 +467,8 @@ The document every canvas, action, and exporter reads. All of it is in core.
 
 ### 3.20 Streaming
 
+Written up: [Streaming](reference/03-the-scene/20-streaming.md).
+
 - **`SceneSource`.** Answers the nodes of one cell of the world.
 - **`streamScene` and `useSceneStream`.** Load around the view, nearest first, with a margin and a lead.
 - **Adoption.** A streamed node a recorded edit touches belongs to the document from then on.

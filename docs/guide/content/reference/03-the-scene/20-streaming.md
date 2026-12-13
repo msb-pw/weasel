@@ -1,0 +1,119 @@
+---
+packages: [core]
+---
+
+# 3.20 Streaming
+
+A streamed scene is larger than memory and loaded around the view. A **source** answers the nodes of one
+cell of a grid over the world; the **stream** adds a cell's nodes when its load lands and removes them once
+the view has left the cell. Both happen outside undo history, so a pan records nothing.
+
+Everything here is exported from the root of `@weasel-js/core`. `streamScene` needs no React; `useSceneStream`
+is the same stream for a component.
+
+The loader underneath is `TileStream` from `@weasel-js/tiles`, the one tiled layers load with
+([§4.12](../../ontology.md#412-large-scenes)). The view a stream follows is [§4.7](../04-drawing/07-the-view.md).
+What a recorded edit is, and what `untracked` leaves out of history, are
+[§3.12](../../ontology.md#312-changing-a-scene) and [§3.13](../../ontology.md#313-history-on-a-scene). The guide
+teaches streaming in [Chapter 36](../../36-large-scenes.md).
+
+## A source
+
+```ts
+interface SceneSource<TData, TLayer extends string, TPose> {
+  readonly cellSize: number;
+  load(cell: SceneCell, signal: AbortSignal): Promise<readonly AddNodeSpec<TData, TLayer, TPose>[]>;
+}
+
+interface SceneCell {
+  readonly x: number;
+  readonly y: number;
+  readonly box: readonly [number, number, number, number];
+}
+```
+
+- `cellSize` is the side of a cell in world units. The grid starts at the world's origin, and a cell's `x`
+  and `y` count cells from there.
+- `box` is the cell's world box as `[x0, y0, x1, y1]`.
+- `load` answers the cell's nodes as the specs `scene.add` takes, as roots or under each other. Each `id` has
+  to be unique across every cell.
+- `signal` aborts when the view leaves before the load ends. A source that honors it may answer part of a
+  cell; the stream discards an aborted answer, so a cell wanted again loads afresh.
+- A spec whose `id` the scene already holds is skipped, as is one a recorded edit has adopted (below).
+
+## A stream
+
+```ts
+function streamScene<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  source: SceneSource<TData, TLayer, TPose>,
+  opts?: StreamSceneOptions,
+): SceneStream;
+```
+
+| `StreamSceneOptions` | Default | Meaning |
+|---|---|---|
+| `maxConcurrent` | 4 | Cells loading at once. An aborted load counts until it settles. |
+| `maxCells` | 64 | Cells held at once. The stream never holds fewer than the view wants; past the bound it drops the cell that has gone unwanted longest. |
+| `margin` | 1 | Cells past the screen's edge to keep loaded. |
+| `lead` | 12 | Frames of the view's last motion to look ahead, so the cells where a fling lands are loading before it arrives. |
+| `onError(cell, error)` | none | A load that failed. The cell is asked for again on a later `update`. |
+
+| `SceneStream` | Meaning |
+|---|---|
+| `update(view, dims)` | Follow the view: load what it shows, then its margin, then where it is heading; abort loads it no longer wants; drop cells it left. |
+| `stats()` | `{ cells, loading, waiting, nodes }`: cells held, loads in flight, loads queued, and nodes the stream has in the scene. |
+| `dispose()` | Remove every streamed node and stop loading. An adopted node stays. |
+
+- **Nothing loads until `update` is called.** Call it with the first view and on every view change.
+- **Order.** Cells on screen load first, nearest the view's center, then the margin, then the cells the lead
+  names. The lead is the distance the view moved between the last two `update` calls, times `lead`.
+- **A cell is always one cell.** A view that shows more cells than `maxCells` still asks the source for single
+  cells; the stream has no coarser level to fall back to.
+- **The stream's edits are not the user's.** It adds and removes inside `scene.untracked` and
+  `scene.unlocked`: nothing reaches history, and a lock neither keeps a cell's nodes out nor keeps dropped ones
+  in. If one `add` of a cell throws, every add of that cell is taken back, and the load counts as failed.
+
+## Adoption
+
+A streamed node that a recorded edit touches belongs to the document from then on. The stream watches every
+recorded edit through an edit pass; a node the edit posed, changed the data or fields of, reparented,
+reordered, or removed is **adopted**:
+
+- No drop removes it and no reload adds it again, because undo has to find it.
+- Its parent and the nodes it `dependsOn`, as its spec named them, are adopted with it, since undoing its
+  removal restores it there.
+- Persisting it is up to whoever owns the source. The stream does not write back.
+
+Dropping a cell removes each of its nodes with the node's removal closure (its subtree and its dependents).
+Two cases keep a node instead:
+
+| The removal would take | What happens |
+|---|---|
+| A node the stream does not own: an adopted one, or one the document added itself | The streamed node is adopted. |
+| A node of a cell that is still held | The node moves to that cell and is dropped with it. |
+
+## The hook { .react }
+
+```ts
+function useSceneStream<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  source: SceneSource<TData, TLayer, TPose>,
+  opts?: StreamSceneOptions,
+): SceneStream;
+```
+
+One stream for as long as `scene` and `source` stay the same, disposed on unmount. Call the returned `update`
+from `<SceneCanvas onViewChange>`, and once with the first view.
+
+- `opts` is read once per stream. Changing an option does nothing until `scene` or `source` changes.
+- A new `source` makes a new stream, which replays the last view it was given, so it loads where the view
+  already is.
+- The stream is made in an effect, not during render. Before the effect runs, `update` only remembers the
+  view and `stats()` answers zeros.
+
+## Read from
+
+`packages/core/src/core/stream/streamScene.ts`, `packages/core/src/core/stream/useSceneStream.ts`,
+`packages/core/src/barrel/canvas.ts` (the exports), and `packages/tiles/src/stream.ts` and
+`packages/tiles/src/scheme.ts` for the load order and the bound (2026-12-12).
