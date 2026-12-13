@@ -44,14 +44,32 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 29 are drafted and their steps verified (2026-12-13);
-  next is Chapter 30, The UI kit, whose step `30-kit` copies `28-menus` (29 is a side example), then 31 Themes,
-  icons, and cursors (copies `30-kit`). Chapter 30's brief and agent prompt are written, in
-  `/private/tmp/claude-501/s/879731428212/scratchpad/` (`chapter-30.md`, `agent-prompt-30.txt`; the tools are
-  beside them). The prompt's bullet "Convert the copy to the UI kit first" is for a copy of an unconverted step
-  28: the retrofit session asked for that when it expected step 28 to be sessions away, then reached step 25
-  within the hour, so the seventh session chose to wait for its commit of the converted `28-menus` and copy
-  that instead (replace the bullet with one line saying the copy is already on the kit, in step 17's form).
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 30 are drafted and their steps verified (2026-12-13);
+  next is Chapter 31, Themes, icons, and cursors, whose step copies `30-kit`, then 32 The editor frame. No
+  brief or prompt is written for 31. Its premise moved under the retrofit, as Chapter 30's did: Boxes' tools
+  have named glyphs since step 16 (`apps/guide-boxes/icons/` and `src/icons.gen.ts`), so read its outline row
+  and skeleton against that before writing the prompt. The seventh session's scratchpad,
+  `/private/tmp/claude-501/s/879731428212/scratchpad/`, has the tools, `agent-prompt-30.txt` (the newest full
+  prompt for a Boxes step, written for a copy already on the kit), and `ch30-agent-report.md`.
+  **Owed on Chapter 30 (step 1a9776e9d9, chapter ca1871cd8d):** its test passed on the fleet and the chapter
+  passed the mechanical checks (every code block an include, no link outside the guide, line ranges quote
+  what they should), but nobody has read the chapter's prose or the step's code against the kit's doc
+  comments, and nobody has looked at step 30 in a browser. `ch30-agent-report.md` is the agent's report as
+  received: start from its doubtful calls (held-button tooltips now read "Selection required" where Chapters
+  9 to 28 showed the raw code; the toolbars trade `wrap` for `overflow="menu"`; the history floats, anchored
+  bottom-right of `.boxes-body`; the dock layout, open tab, and history's place are hidden prefs under
+  `shell.*`, and Chapters 20 and 21 never taught `hidden` or an app's own `data` leaf). Two engine gaps it
+  found are not yet filed in docs/TODO.md: `MenuBar` never calls `useDockHandle`, so it cannot be a dock bar,
+  and a bar cannot `wrap` in a dock slot; check each against the source, then fix or file. The skeleton's "a
+  slider's sweep is an action on a dispatcher" was false (`Slider` runs a pointer session; `SegmentedBar`'s
+  sweep and `ItemList`'s cut drag are the dispatcher cases): check the reference page for §11.1 and Chapter
+  13's sentence say nothing else. Settled in Chapter 30: the step mounts neither the HUD nor the loupe (both
+  are taught from the reference pages); the stencil palette is the one control built by hand, on ui-input's
+  row keys and typeahead; a key it does not handle reaches the canvas, so Down on the strip raises a refusal
+  toast ("Nudge Down: Selection required"), which the test dismisses because the toast queue outlives the app
+  that mounted its region. `steps/index.ts` loads each step lazily since 1203cc82fd: a row is `{ chapter, title,
+  load: () => import('./NN-step/Boxes').then((m) => m.Boxes) }`, with no import line, and the page holds one
+  step's stylesheet. The retrofit is done through step 28 and found nothing to convert in 30-kit.
   The seventh session took the count from 28 to 29 and settled, in Chapter 29 (step e04bbd29b4, chapter
   a3f1047ab1): the example is Chapter 24's two shapes and connector under a mode machine (`useModeMachine`,
   `createMachinePathEditHost`), with `presets.transform` in, so the handles give way while a path is open; a
