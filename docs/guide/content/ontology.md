@@ -227,9 +227,14 @@ Written up: [Numbers with units](reference/02-foundations/05-numbers-with-units.
 
 ### 2.6 Storage (`storage`)
 
+Written up: [Storage](reference/02-foundations/06-storage.md).
+
 - **One adapter interface** over IndexedDB, localStorage, sessionStorage, the URL hash, and memory.
 - **A record cache** that writes behind and hears other tabs.
 - **Files.** Browser file download and pick.
+- **Comparing stored values.** `sameStored` for a store that keeps JSON, `cloneEqual` for one that keeps
+  structured clones.
+- **The page's default.** `defaultStorage`: IndexedDB, or localStorage where it will not open.
 
 ### 2.7 Shared React pieces (`react`)
 

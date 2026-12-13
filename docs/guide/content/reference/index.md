@@ -21,6 +21,7 @@ defines the words.
 | §2.3 | [Registries](02-foundations/03-registries.md) |
 | §2.4 | [History](02-foundations/04-history.md) |
 | §2.5 | [Numbers with units](02-foundations/05-numbers-with-units.md) |
+| §2.6 | [Storage](02-foundations/06-storage.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 
 ## How a section is written
