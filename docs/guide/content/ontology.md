@@ -334,10 +334,17 @@ Written up: [Scene layers](reference/03-the-scene/04-scene-layers.md).
 
 ### 3.6 Pose descriptors
 
+Written up: [Pose descriptors](reference/03-the-scene/06-pose-descriptors.md).
+
 - **`PoseDescriptor<TPose>`.** Projects any pose onto the rect-driven machinery: `getBounds`, `remapBounds`,
-  `fromBounds`, and optionally `translate`, `lerp`, and the rotation trio.
-- **Shipped descriptors.** `RECT_POSE_DESCRIPTOR`, `pathPoseDescriptor`, kernel3d's `createPoseDescriptor`.
-- **Where it is read.** `<SceneCanvas poseDescriptor>`, and the `geometry` prop's `pickEvery` and `boundsOf`.
+  `fromBounds`, and optionally `translate` (with a `TranslateLead`), `lerp`, `axes`, the rotation trio
+  (`getRotation`, `supportsRotation`, `withRotation`), and `forNode` (`poseDescriptorForNode`).
+- **Shipped descriptors.** `RECT_POSE_DESCRIPTOR`, `pathPoseDescriptor`, `AUTO_POSE_DESCRIPTOR` (the default,
+  which picks between the two per pose: `isPathLike`, `isRectPose`), and kernel3d's `createPoseDescriptor`.
+- **Helpers over a descriptor.** `translatePoseViaDescriptor`, `framedBounds`, `visualBoundsViaDescriptor`,
+  `remapRotatedLeaf`, `leadUnder`.
+- **Where it is read.** `<SceneCanvas poseDescriptor>`, the `poseDescriptor` dep
+  (`usePoseDescriptorDepSource`), and the `geometry` prop's `pickEvery` and `boundsOf`.
 
 ### 3.7 Derived nodes
 
