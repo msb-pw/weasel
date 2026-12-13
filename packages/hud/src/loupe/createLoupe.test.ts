@@ -245,7 +245,7 @@ describe('createLoupe', () => {
     } as unknown as WebGL2RenderingContext);
     const pane = { x: 420, y: 20, width: 380, height: 360 };
     const views = {
-      addView: vi.fn(() => ({ id: 'lens', draw: () => [], remove: () => {} })),
+      addView: vi.fn(() => ({ id: 'lens', draw: () => [], content: () => null, remove: () => {} })),
       getSurfaceRect: () => pane,
     };
     const loupe = createLoupe({ hud, canvas: el, requestRedraw: () => {}, views });
@@ -494,7 +494,7 @@ describe('createLoupe on a shared canvas', () => {
     bindHost(hud);
     const ids: string[] = [];
     const views = {
-      addView: vi.fn((v: { id: string }) => { ids.push(v.id); return { id: v.id, draw: () => [], remove: () => {} }; }),
+      addView: vi.fn((v: { id: string }) => { ids.push(v.id); return { id: v.id, draw: () => [], content: () => null, remove: () => {} }; }),
       getSurfaceRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
     };
     const a = createLoupe({ hud, canvas: makeElement(), requestRedraw: () => {}, views });
@@ -512,7 +512,7 @@ describe('createLoupe on a shared canvas', () => {
     const views = {
       addView: vi.fn((v: { id: string; bounds?: unknown }) => {
         bounds = v.bounds;
-        return { id: v.id, draw: () => [], remove };
+        return { id: v.id, draw: () => [], content: () => null, remove };
       }),
       getSurfaceRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
     };

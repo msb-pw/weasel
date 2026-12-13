@@ -1,6 +1,7 @@
 import type { WorkerCanvasHandle } from './renderWorker/WorkerSceneView';
 import type { LayerHit } from '../affordances/types';
 import type { Dims, LayerDims, RenderLayer } from '../core/layers/render';
+import type { LayerStack } from '../core/layers/layerStack';
 import type { View } from '../core/viewport/view';
 import type { IngestItem } from '@weasel-js/routing';
 import type { ViewAnimationOptions } from '../core/viewport/useViewAnimation';
@@ -24,6 +25,9 @@ export interface CanvasViewHandle {
    *  camera, clipped to its rect. For a view added with `paint: false`, whose
    *  host draws it; empty until the view has mounted. */
   draw(data: unknown, outer: View, dims: LayerDims): DrawCommand[];
+  /** What the view draws for one frame of the canvas, as a stack `renderLayersToPixels` draws at any
+   *  `pixelRatio`: the export path for the view. `null` until the view has mounted. */
+  content(data: unknown, outer: View, dims: LayerDims): LayerStack | null;
   /** Stop painting and routing the view. */
   remove(): void;
 }

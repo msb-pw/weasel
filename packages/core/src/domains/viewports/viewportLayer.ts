@@ -1,6 +1,6 @@
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import { drawOneLayer, subscribeToSources, type Dims, type RenderLayer } from 'core/layers/render';
-import { backgroundFillCommands } from 'core/layers/backgroundFill';
+import { subscribeToSources, type Dims, type RenderLayer } from 'core/layers/render';
+import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
 import { normalizeView, type View } from 'core/viewport/view';
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { ResolvableView, ViewRect } from './viewResolver';
@@ -66,7 +66,7 @@ export interface CreateViewportLayerOptions<TData, TSource = TData> {
  * A {@link RenderLayer} that can also describe itself as a routing target.
  * Returned by {@link createViewportLayer}.
  */
-export interface ViewportLayer<TData> extends RenderLayer<TData> {
+export interface ViewportLayer<TData, TSource = TData> extends RenderLayer<TData> {
   /**
    * This viewport as a routing candidate for {@link createViewResolver} —
    * its inner view and the rect it paints into for the given outer frame.
@@ -76,18 +76,34 @@ export interface ViewportLayer<TData> extends RenderLayer<TData> {
    * painted rather than a remembered one.
    */
   resolvable(outer: View, dims: Dims): ResolvableView;
+  /**
+   * What this viewport draws for the given outer frame — its source layers,
+   * their data, the inner view, its background, and the size of `bounds` —
+   * as a stack `renderLayersToPixels` draws on its own, at any `pixelRatio`.
+   * The whole of `bounds`, without the outer `clip`.
+   */
+  content(data: TData, outer: View, dims: Dims): LayerStack<TSource>;
 }
 
 /** Build a layer that renders other layers through a second view, inside a
  *  sub-region of the canvas — a minimap, an inset, a magnifier. */
 export function createViewportLayer<TData, TSource = TData>(
   opts: CreateViewportLayerOptions<TData, TSource>,
-): ViewportLayer<TData> {
+): ViewportLayer<TData, TSource> {
   const { id, label, source, view, bounds, clip: clipAt, background, data: sourceData } = opts;
   const fixedView = typeof view === 'function' ? null : normalizeView(view);
   const viewAt = (outer: View, dims: Dims): View =>
     fixedView ?? normalizeView((view as (outer: View, dims: Dims) => View)(outer, dims));
   const sourceAt = typeof source === 'function' ? source : () => source;
+  const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect): LayerStack<TSource> => ({
+    layers: sourceAt(),
+    // The cast holds up because `TSource` defaults to `TData`: without a
+    // thunk the two are the same type by construction.
+    data: sourceData ? sourceData(data) : (data as unknown as TSource),
+    view: viewAt(outer, dims),
+    size: { width: b.width, height: b.height },
+    background,
+  });
   return {
     id,
     label,
@@ -99,21 +115,12 @@ export function createViewportLayer<TData, TSource = TData>(
         ? { id, view: viewAt(outer, dims), rect, clip: clipAt(outer, dims) }
         : { id, view: viewAt(outer, dims), rect };
     },
+    content: (data, outer, dims) => contentAt(data, outer, dims, bounds(outer, dims)),
     draw: (data, outerView, dims): DrawCommand[] => {
       const b = bounds(outerView, dims);
       // Inner content drawn through `view`, then translated so the inner
       // view's screen origin lines up with the viewport top-left.
-      const innerDims = { width: b.width, height: b.height, dpr: dims.dpr };
-      const children: DrawCommand[] = background
-        ? backgroundFillCommands({ kind: 'solid', color: background }, innerDims)
-        : [];
-      // The cast holds up because `TSource` defaults to `TData`: without a
-      // thunk the two are the same type by construction.
-      const innerData = sourceData ? sourceData(data) : (data as unknown as TSource);
-      const v = viewAt(outerView, dims);
-      for (const layer of sourceAt()) {
-        for (const c of drawOneLayer(layer, innerData, v, innerDims)) children.push(c);
-      }
+      const children = layerStackCommands(contentAt(data, outerView, dims, b), dims.dpr);
       const transform: GlMat3 = mat3.translated(mat3.identity(), b.x, b.y);
       const group: GroupDrawCommand = {
         kind: 'group',

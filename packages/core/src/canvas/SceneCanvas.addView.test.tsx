@@ -40,6 +40,19 @@ describe('SceneCanvasApi.addView', () => {
     expect(first!.draw({}, ROOT, DIMS)).toEqual([]);
   });
 
+  it('hands over what the view draws, sized to its bounds, for an export at another density', () => {
+    const api = createRef<SceneCanvasApi>();
+    const scene = createScene<{ kind: 'rect' }, 'main', { x: number; y: number; width: number; height: number }>({ systemLayers: [{ id: 'main' }] });
+    render(<SceneCanvas scene={scene} layers={{}} width={400} height={300} view={ROOT} ref={api} />);
+    let first: CanvasViewHandle | undefined;
+    act(() => { first = api.current!.addView(pip('#444444')); });
+    const stack = first!.content({}, ROOT, DIMS)!;
+    expect(stack.size).toEqual({ width: 100, height: 100 });
+    expect(stack.layers.map((l) => l.id)).toContain('probe');
+    act(() => { api.current!.addView(pip('#555555')); });
+    expect(first!.content({}, ROOT, DIMS)).toBeNull();
+  });
+
   it('keeps a re-add of the same props when the handle it replaced removes', () => {
     const api = createRef<SceneCanvasApi>();
     const scene = createScene<{ kind: 'rect' }, 'main', { x: number; y: number; width: number; height: number }>({ systemLayers: [{ id: 'main' }] });

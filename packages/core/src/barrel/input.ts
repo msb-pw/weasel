@@ -59,6 +59,9 @@ export { renderSceneToPixels, planPixelRender, createRasterSession, warmRender }
 export { checkPixelRenderRect, pixelRenderSize } from '../canvas/pixelRenderRect';
 export { createLayerSampler, planLayerSample } from '../canvas/layerSample';
 export type { LayerSampleArgs, LayerSamplePlan, LayerSampler } from '../canvas/layerSample';
+export { renderLayersToPixels, planLayerRaster } from '../canvas/layerRaster';
+export type { LayerRasterArgs, LayerRasterPlan } from '../canvas/layerRaster';
+export { layerStackCommands, type LayerStack } from '../core/layers/layerStack';
 export { scenePickIds, type ScenePickIds } from '../canvas/scenePickIds';
 export { commandRasterizer } from '../canvas/commandRasterizer';
 export type { CommandRasterizer, CommandRasterizerOptions, RasterRect } from '../canvas/commandRasterizer';

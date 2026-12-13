@@ -24,6 +24,15 @@ record, and `<SceneCanvas>` routes events between them. Reach for the module
 directly when you want a viewport the canvas does not route input to — a
 minimap, a magnifier — or when you are building your own routing.
 
+## Exporting a viewport
+
+A viewport paints into the outer canvas's buffer, so on screen it is never
+denser than that buffer. To get its pixels at another density, take
+`content(data, outer, dims)`: its source layers, data, inner view, background,
+and the size of its bounds. Draw that offscreen with
+`renderLayersToPixels({ ...stack, pixelRatio })`. A `<CanvasView>` added
+through `api.addView` hands over the same stack from its handle's `content`.
+
 ## Viewports are lenses, not copies
 
 The same source layer can be rendered through several viewports with different

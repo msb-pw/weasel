@@ -1,0 +1,30 @@
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from 'core/viewport/view';
+import { backgroundFillCommands } from './backgroundFill';
+import { drawOneLayer, type Dims, type RenderLayer } from './render';
+
+/** Layers drawn together onto one surface: what they draw with, and the surface they fill. */
+export interface LayerStack<TData = unknown> {
+  /** The layers to draw, bottom first. */
+  layers: readonly RenderLayer<TData>[];
+  /** What the layers receive as `data`. */
+  data: TData;
+  /** The view they draw through. */
+  view: View;
+  /** The surface's size in CSS pixels. */
+  size: Dims;
+  /** Solid color painted under the layers. Default: transparent. */
+  background?: string;
+}
+
+/** `stack`'s commands in its surface's CSS pixels, its layers seeing `dpr` device pixels to the CSS pixel. */
+export function layerStackCommands<TData>(stack: LayerStack<TData>, dpr: number): DrawCommand[] {
+  const dims = { width: stack.size.width, height: stack.size.height, dpr };
+  const out: DrawCommand[] = stack.background
+    ? backgroundFillCommands({ kind: 'solid', color: stack.background }, dims)
+    : [];
+  for (const layer of stack.layers) {
+    for (const c of drawOneLayer(layer, stack.data, stack.view, dims)) out.push(c);
+  }
+  return out;
+}

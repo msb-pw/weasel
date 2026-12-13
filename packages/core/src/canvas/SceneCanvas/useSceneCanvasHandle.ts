@@ -22,11 +22,13 @@ export function useAddedViews(): {
     const token = {};
     owners.current.set(props.id, token);
     setViews((list) => [...list.filter((v) => v.id !== props.id), props]);
+    const layer = () => (owners.current.get(props.id) === token
+      ? surfaceViewRegistry?.list().find((r) => r.id === props.id)?.layer
+      : undefined);
     return {
       id: props.id,
-      draw: (data, outer, dims) => (owners.current.get(props.id) === token
-        ? surfaceViewRegistry?.list().find((r) => r.id === props.id)?.layer.draw(data, outer, dims) ?? []
-        : []),
+      draw: (data, outer, dims) => layer()?.draw(data, outer, dims) ?? [],
+      content: (data, outer, dims) => layer()?.content(data, outer, dims) ?? null,
       remove: () => {
         if (owners.current.get(props.id) !== token) return;
         owners.current.delete(props.id);
