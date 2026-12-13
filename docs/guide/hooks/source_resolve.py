@@ -54,6 +54,7 @@ class Target(NamedTuple):
     decl: Decl | None = None  # the declaration it is, or the one that owns the member
     member: str | None = None
     title: str | None = None  # said on hover, when the text alone does not say where the link goes
+    api: str | None = None  # its page in the API reference, when that is not its declaration's own
 
 
 def _of(decl: Decl) -> Target:
@@ -194,7 +195,8 @@ class Page:
                 file = self.idx.packages[name]
             if file:
                 self.paths.append((span, file))
-            return [(0, len(text), Target(file))] if file else []
+            page = self.idx.reference.entry(name + sub) or self.idx.reference.entry(name)
+            return [(0, len(text), Target(file, api=page))] if file else []
         if FILE.match(text) or DIRECTORY.match(text):
             target = self._path(text, span)
             if target:
@@ -266,8 +268,10 @@ class Page:
         if len(decls) != 1:
             return
         decl = next(iter(decls.values()))
-        tok.target, tok.types = _of(decl)._replace(title=decl.name), (decl,)
-        recv.target = Target(self.idx.entries[found[0][0]], title=found[0][0])
+        module = self.idx.reference.entry(found[0][0])
+        tok.target = _of(decl)._replace(title=decl.name, api=module and f"{module}/{tok.text}")
+        tok.types = (decl,)
+        recv.target = Target(self.idx.entries[found[0][0]], title=found[0][0], api=module)
 
     def _export(self, specifier: str, name: str) -> Decl | None:
         found = [d for d in self.idx.decls.get(name, ()) if d.exported]

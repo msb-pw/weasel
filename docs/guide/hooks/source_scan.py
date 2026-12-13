@@ -47,6 +47,7 @@ class Decl:
     members: dict = field(default_factory=dict)  # name -> (line, type names on that line)
     literals: dict = field(default_factory=dict)  # string literal -> line
     id: str | None = None  # the value of its own `id:` member
+    internal: bool = False  # its doc comment says `@internal`
 
 
 def outer(text: str) -> list[str]:
@@ -91,6 +92,7 @@ def scan(file: str, text: str) -> tuple[list[Decl], list[tuple[str, int, int, De
     strings: list[tuple[str, int, int, Decl | None]] = []
     cur: Decl | None = None
     top: Decl | None = None  # the declaration the line is inside, whatever its lines hold
+    internal = False  # a doc comment since the last declaration said `@internal`
     mode: str | None = None
     for n, row in enumerate(text.split("\n"), 1):
         if not row:
@@ -110,6 +112,7 @@ def scan(file: str, text: str) -> tuple[list[Decl], list[tuple[str, int, int, De
             rest = row[m.end():]
             tail = rest.rstrip()
             cur = top = decls.setdefault(name, Decl(name, file, n, kind, bool(m.group(1))))
+            cur.internal, internal = internal, False
             cur.refs.extend(t for t in outer(rest) if t != name)
             if "'" in rest:
                 for s in STRING.findall(rest):
@@ -167,6 +170,8 @@ def scan(file: str, text: str) -> tuple[list[Decl], list[tuple[str, int, int, De
                     cur.refs.extend(outer(row))
                 if first != ">":
                     cur = None
+        if "@internal" in row and row.lstrip()[:1] in ("*", "/"):
+            internal = cur is None
         if "id: '" in row:
             m = ID.search(row)
             if m:

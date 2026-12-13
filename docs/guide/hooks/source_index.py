@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 
+from source_api import Reference
 from source_scan import Decl, scan
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -56,15 +57,18 @@ def _entries() -> dict[str, str]:
         return {}
 
 
-def _packages() -> dict[str, str]:
-    """npm name -> directory, for every package with a manifest."""
-    found = {}
+def _packages() -> tuple[dict[str, str], set[str]]:
+    """npm name -> directory, for every package with a manifest; and the directories of the private ones."""
+    found, private = {}, set()
     for entry in sorted(os.listdir(os.path.join(ROOT, "packages"))):
         manifest = os.path.join(ROOT, "packages", entry, "package.json")
         if os.path.exists(manifest):
             with open(manifest, encoding="utf-8") as f:
-                found[json.load(f).get("name", "")] = f"packages/{entry}"
-    return found
+                package = json.load(f)
+            found[package.get("name", "")] = f"packages/{entry}"
+            if package.get("private"):
+                private.add(f"packages/{entry}")
+    return found, private
 
 
 def _read(file: str) -> str:
@@ -137,7 +141,7 @@ class Index:
         self.react = set(git(
             "grep", "-l", "-E", "-e", REACT_IMPORT, "--and", "--not", "-e", "^import type ", "--", *SOURCES
         ).split("\n"))
-        self.packages = _packages()
+        self.packages, self.unpublished = _packages()
         self.entries = _entries() or {name: _entry(d) for name, d in self.packages.items()}
         self.namespaces: dict[str, list[tuple[str, dict[str, str]]]] = {}
         for specifier, file in self.entries.items():
@@ -182,6 +186,9 @@ class Index:
             decls, strings = scan(file, text)
             self.pushed[file] = ({d.name: d for d in decls}, {s[0]: s[1] for s in reversed(strings)})
         self._memo: dict = {}
+        self.reference = Reference(self, _read)
+        with open(os.path.join(ROOT, "package.json"), encoding="utf-8") as f:
+            self.site = json.load(f).get("homepage", "")
         return True
 
     def declared_in(self, file: str) -> list[Decl]:

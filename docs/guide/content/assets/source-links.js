@@ -1,5 +1,7 @@
-// Where a code name's source link opens. hooks/source_links.py writes each link to GitHub; under dev:guide it also
-// says where the checkout is, and this adds a switch to the header, under a link icon, that opens links in an editor instead.
+// Where a code name's link opens. hooks/source_links.py writes each link to GitHub and, for a name the published API
+// reference has a page for, says which page. This adds a switch to the header, under a link icon, that sends links to
+// the API reference instead (a name with no page there keeps going to GitHub). Under dev:guide the page also says
+// where the checkout is, and the switch offers the editors on this machine.
 (() => {
   const KEY = 'weasel-guide:source';
   const EDITORS = {
@@ -19,8 +21,10 @@
     for (const a of links) {
       const at = editor && SOURCE.exec(a.dataset.github);
       const local = Boolean(at);
-      a.href = local ? editor(`${root}/${at[1]}`, a.dataset.line ?? at[2] ?? 1) : a.dataset.github;
-      // GitHub opens beside the page; an editor's scheme leaves the page where it is.
+      const page = where === 'api' && a.dataset.api;
+      if (local) a.href = editor(`${root}/${at[1]}`, a.dataset.line ?? at[2] ?? 1);
+      else a.href = page ? `${api}#pkg/${page}` : a.dataset.github;
+      // GitHub and the reference open beside the page; an editor's scheme leaves the page where it is.
       if (local) a.removeAttribute('target');
       else a.target = '_blank';
     }
@@ -42,7 +46,8 @@
   }
 
   const root = document.querySelector('meta[name="guide-source-root"]')?.content;
-  if (!root) return open('github');
+  const api = document.querySelector('meta[name="guide-api-reference"]')?.content;
+  if (!root && !api) return open('github');
 
   let saved = 'github';
   try {
@@ -50,13 +55,14 @@
   } catch {}
   const label = document.createElement('label');
   label.className = 'guide-source';
-  label.title = 'Where source links open';
+  label.title = 'Where code links open';
   label.append(linkIcon());
   const select = document.createElement('select');
   select.setAttribute('aria-label', label.title);
   select.add(new Option('GitHub', 'github'));
-  for (const [id, [name]] of Object.entries(EDITORS)) select.add(new Option(name, id));
-  select.value = saved in EDITORS ? saved : 'github';
+  if (api) select.add(new Option('API reference', 'api'));
+  if (root) for (const [id, [name]] of Object.entries(EDITORS)) select.add(new Option(name, id));
+  select.value = [...select.options].some((option) => option.value === saved) ? saved : 'github';
   select.addEventListener('change', () => {
     try {
       localStorage.setItem(KEY, select.value);

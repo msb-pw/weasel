@@ -8,8 +8,9 @@ links sit inside the `code`, one per name, so a span can hold several. Which dec
 source_resolve.py's; what the packages declare is source_index.py's. Code inside a link or a fence is left alone.
 
 A link goes to GitHub, at the newest commit origin/main also has, so the line it names is the line GitHub
-shows. Under `dev:guide` each link also carries the working tree's line where that differs, and
-assets/source-links.js adds a switch to the header that opens them in an editor on this machine instead.
+shows. A name with a page in the published API reference (source_api.py) carries that page's address too, and
+assets/source-links.js adds a switch to the header that sends links there instead. Under `dev:guide` each link
+also carries the working tree's line where that differs, and the switch offers the editors on this machine.
 
 A link whose text does not say where it goes (`id`, `'hotkey'`) says so on hover: `ActionDispatch.id`.
 
@@ -61,6 +62,9 @@ def _anchor(text: str, target: Target, badge: bool) -> str:
         attrs += f' title="{html.escape(target.title)}"'
     if _serving and line and line != pushed:
         attrs += f' data-line="{line}"'
+    page = target.api or (target.decl and _index.reference.page(target.decl))
+    if page:
+        attrs += f' data-api="{html.escape(page)}"'
     return f"<a{attrs}>{html.escape(text, quote=False)}</a>"
 
 
@@ -132,8 +136,9 @@ def on_page_content(content, page, **_):
 
 
 def on_post_page(output, **_):
-    """Under dev:guide, tell the page where the checkout is so links can open in an editor. A built site never says."""
-    if not _serving:
-        return output
-    meta = f'<meta name="guide-source-root" content="{html.escape(ROOT)}">'
+    """Tell the page where the API reference is published, and under dev:guide where the checkout is, so links can
+    open in an editor. A built site never says the second."""
+    meta = f'<meta name="guide-api-reference" content="{html.escape(_index.site)}">'
+    if _serving:
+        meta += f'<meta name="guide-source-root" content="{html.escape(ROOT)}">'
     return output.replace("</head>", f"{meta}</head>", 1)

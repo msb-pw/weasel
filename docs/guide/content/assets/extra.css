@@ -74,7 +74,7 @@
   text-decoration-color: var(--md-accent-fg-color);
 }
 
-/* The header's source switch (assets/source-links.js), present only under dev:guide. */
+/* The header's switch for where code links open (assets/source-links.js). */
 .md-header .guide-source {
   display: flex;
   align-items: center;
