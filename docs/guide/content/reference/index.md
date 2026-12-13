@@ -98,6 +98,7 @@ defines the words.
 | §7.1 | [Runs and styles](07-text/01-runs-and-styles.md) |
 | §7.2 | [Layout and paint](07-text/02-layout-and-paint.md) |
 | §7.3 | [Fonts](07-text/03-fonts.md) |
+| §7.4 | [Shaping and direction](07-text/04-shaping-and-direction.md) |
 
 ## How a section is written
 

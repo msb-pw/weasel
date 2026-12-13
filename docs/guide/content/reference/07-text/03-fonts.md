@@ -27,7 +27,7 @@ Nothing here needs React. `@weasel-js/core/renderer` re-exports the registration
 Runs name a face through their `fontFamily`, `fontWeight`, and `fontStyle` ([§7.1](01-runs-and-styles.md)).
 How a resolved face lays out and which tier each glyph paints from is [§7.2](02-layout-and-paint.md), and that
 page owns `outlineMinSize`. Shaping engines that read a face's file are
-[§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi); DOM text set in the canvas's face,
+[§7.4](04-shaping-and-direction.md); DOM text set in the canvas's face,
 [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom). The renderer's text pass and texture cache are
 [§4.2](../04-drawing/02-the-renderer.md), texture limits [§4.11](../04-drawing/11-devices.md), and the text node
 [§6.10](../06-editing/10-text-on-a-canvas.md). The reflectable store behind `fontRegistry` and

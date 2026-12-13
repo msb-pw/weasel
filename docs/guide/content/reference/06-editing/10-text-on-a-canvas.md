@@ -19,7 +19,7 @@ ready-made whiteboard. A **sticky note** is a text node with a `background`; it 
 
 The text itself is Part 7: runs and styles ([§7.1](../07-text/01-runs-and-styles.md)), layout and
 paint ([§7.2](../07-text/02-layout-and-paint.md)), fonts ([§7.3](../07-text/03-fonts.md)),
-shaping ([§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi)), and the DOM editor in depth
+shaping ([§7.4](../07-text/04-shaping-and-direction.md)), and the DOM editor in depth
 ([§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom)). Nodes are [§3.2](../03-the-scene/02-nodes.md);
 overrides and holds, [§3.15](../03-the-scene/15-overrides.md); editing sessions,
 [§3.17](../03-the-scene/17-editing-sessions.md); painters, ladders, and the `TEXT_PAINTER` field table,

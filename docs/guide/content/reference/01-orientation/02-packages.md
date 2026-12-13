@@ -155,7 +155,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../06-editing/10-text-on-a-canvas.md) |
 | `ui-canvas` | `plugin` | React, a browser | `core`, `editing`, `guides` | [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas) |
 | `audio` | `other` | a browser, Web Audio |  | [§8.10](../../ontology.md#810-sound-audio) |
-| `bidi` | `other` |  |  | [§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi) |
+| `bidi` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `brush` | `other` | React, a browser |  | [§6.15](../06-editing/15-brushes-and-tool-options.md) |
 | `d3` | `other` | React, a browser | `animator`, `core` | [§8.9](../../ontology.md#89-data-joins-d3) |
 | `diagram-elk` | `other` |  | `core`, `diagram`, `geom` | [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk) |
@@ -177,7 +177,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `storage` | `other` | a browser |  | [§2.6](../02-foundations/06-storage.md) |
 | `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../../ontology.md#93-svg-svg) |
 | `text-dom` | `other` | React, a browser |  | [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom) |
-| `text-shaping` | `other` |  |  | [§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi) |
+| `text-shaping` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `theme` | `other` | React under `/react`, a browser |  | [§11.3](../../ontology.md#113-themes-theme) |
 | `ui` | `other` | React, a browser | `animator` | [§11.1](../../ontology.md#111-the-ui-kit-ui) |
 | `ui-logic` | `other` |  |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |

@@ -28,7 +28,7 @@ and its text is shaped from that file. A baked atlas must be cut from the same f
 advances disagree with the shaper's. On an atlas face, a letter the shaping leaves as its own
 glyph still draws from the atlas; a shaped cluster (a conjunct, a joining form, a placed mark)
 draws from its outline, and on a canvas face below the outline size from a tile baked from that
-outline. A face loaded from WOFF, whose bytes HarfBuzz cannot read, is laid out as before.
+outline. A face loaded from WOFF 1 is shaped from the sfnt it wraps; WOFF2 does not load.
 Right-to-left text also needs the bidi engine, which puts its letters in visual order.
 
 With a shaper registered, `fontVariantCaps: 'small-caps'` on a face that has an `smcp`
