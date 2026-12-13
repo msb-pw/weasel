@@ -59,9 +59,11 @@ function PackagePage({ pkg, route }: { pkg: PackageEntry; route: PackageRoute })
   return (
     <article className={s.page}>
       <header className={s.header}>
-        <div className="ckd-eyebrow"><a href={`#${PACKAGES_ID}`}>Packages</a></div>
+        <div className={`ckd-eyebrow ${s.scope}`}>
+          <a href={`#${PACKAGES_ID}`}>{pkg.specifier.slice(0, -pkg.name.length)}</a>
+        </div>
         <div className={s.titleRow}>
-          <h2 className={s.title}>{pkg.specifier}</h2>
+          <h2 className={s.title}>{pkg.name}</h2>
           <span className={s.version}>v{pkg.version}</span>
         </div>
         <p className="ckd-desc"><InlineMarkdown text={pkg.description} links="text" /></p>

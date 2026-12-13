@@ -49,7 +49,9 @@ describe('the package pages', () => {
   it('opens a package on its overview: its entries from the manifest, then its README', async () => {
     go('#pkg/geom');
     renderWithIcons(<WeaselDemos />);
-    await heading(2, '@weasel-js/geom');
+    await heading(2, 'geom');
+    // The scope over the title leads back to the index.
+    expect(main().getByRole('link', { name: '@weasel-js/' }).getAttribute('href')).toBe('#pkg');
     expect(main().getByRole('link', { name: '@weasel-js/geom/booleans' }).getAttribute('href')).toBe(
       '#pkg/geom/reference/booleans',
     );
@@ -68,7 +70,7 @@ describe('the package pages', () => {
     const filed = DEMOS.find((demo) => demo.package === 'geom')!;
     go('#pkg/geom/demos');
     renderWithIcons(<WeaselDemos />);
-    await heading(2, '@weasel-js/geom');
+    await heading(2, 'geom');
     expect(main().getByRole('link', { name: filed.title }).getAttribute('href')).toBe(`#${filed.id}`);
   });
 
@@ -76,7 +78,7 @@ describe('the package pages', () => {
     const bare = PACKAGES.find((pkg) => pkg.guides.length === 0)!;
     go(`#pkg/${bare.name}`);
     renderWithIcons(<WeaselDemos />);
-    await heading(2, bare.specifier);
+    await heading(2, bare.name);
     expect(main().queryByRole('link', { name: 'Guides' })).toBeNull();
     expect(main().getByRole('link', { name: 'Reference' })).toBeTruthy();
   });

@@ -11,6 +11,13 @@
   gap: var(--wzl-space-3);
 }
 
+/* The scope over a package's title is a specifier, so it keeps its case. */
+.header .scope {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--wzl-font-mono);
+}
+
 .titleRow {
   display: flex;
   flex-wrap: wrap;
