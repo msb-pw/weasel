@@ -11,7 +11,7 @@ export interface SnapOutcomeStore<P = Point> {
 
 const NONE: readonly never[] = [];
 
-/** An empty outcome store, which notifies only when the marks change. */
+/** An empty outcome store. Every `set` notifies, except clearing marks that are already empty. */
 export function createSnapOutcomeStore<P = Point>(): SnapOutcomeStore<P> {
   let marks: readonly SnapMark<P>[] = NONE;
   const changed = createEmitter();

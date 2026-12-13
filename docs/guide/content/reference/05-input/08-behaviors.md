@@ -28,7 +28,7 @@ required peer, and the places that wire behaviors into a canvas (`useResizePolic
 The handle a behavior runs inside, its previews, and the one-commit rule are [§5.7](07-ongoing-actions.md); the
 `behaviors` binding option, [§5.5](05-bindings.md#options); actions, [§5.3](03-actions.md); deps,
 [§5.4](04-deps-dependencies.md). Snapping, which runs before every behavior, is
-[§5.18](../../ontology.md#518-snapping). The drops the move action adds as behaviors of its own are layout
+[§5.18](18-snapping.md). The drops the move action adds as behaviors of its own are layout
 drops ([§3.9](../03-the-scene/09-layout.md)), page drops ([§3.10](../03-the-scene/10-pages.md)), and
 reparenting and swap ([§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md)). The actions
 themselves are Part 6: move, clone, resize, and rotate in [§6.2](../../ontology.md#62-transforming-editing),
@@ -339,7 +339,7 @@ per `onRunStart`.
 
 ## Snapping is not a behavior
 
-Move, clone, resize, rotate, and insert snap through the `snap` dep's session ([§5.18](../../ontology.md#518-snapping))
+Move, clone, resize, rotate, and insert snap through the `snap` dep's session ([§5.18](18-snapping.md))
 before any behavior runs: the session snaps the pointer, and the behaviors fold over what it answered. So a
 behavior's `proposed` is already snapped, and a behavior that wants the last word over a snap (`clampMove`) gets
 it by running after. Insert lets a point a snap target holds override a behavior. `ctx.snap` and a result's

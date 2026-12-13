@@ -166,7 +166,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `chromeVisibility` | `VisibilityRules` | | Per chrome id, merged over the defaults; `never` also makes it unhittable ([§5.15](../05-input/15-affordances-and-chrome.md)). |
 | `getFocused` | `() => boolean` | `true` | The `focused` atom visibility rules read. |
 | `longPress` | `SceneCanvasLongPress` | | `duration` (the `gestures.longPressMs` setting, else 500 ms), `haptics` (default `true`), `feedback` (a filling ring, `false`, or a contribution). |
-| `snap` | `SceneCanvasSnap` | | What gestures snap to ([§5.18](../../ontology.md#518-snapping)). |
+| `snap` | `SceneCanvasSnap` | | What gestures snap to ([§5.18](../05-input/18-snapping.md)). |
 | `insertNodeFactories` | `InsertNodeFactories` | | Node factories for the `insert` action, by tool kind; `null` rejects an insert. |
 | `ingestion` | `SceneCanvasIngestion` | | Drop, paste, and the file picker: `handlers`, `kitHandlers`, `resolveSrc`, `svg`, `clipboard` ([§5.20](../../ontology.md#520-content-arriving)). |
 | `pathEdit`, `defaultPathEdit` | `PathEditHost`, `PathEditOpening` | | Which path is anchor-edited, reported to the host, and one to open on mount (read once) ([§6.8](../../ontology.md#68-paths-path-tools)). |

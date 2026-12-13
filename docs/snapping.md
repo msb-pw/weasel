@@ -33,7 +33,7 @@ is only ever offered probes of the roles it names:
 |---|---|---|
 | `origin` | each moved root's pose origin, read through an `OriginProjection` | grid, on a turned container's lattice |
 | `box` | the subject's drawn box (stroke included): its min, center and max corners; on a resize, the moving edges | grid, ruler guides, alignment, equal spacing |
-| `geometry` | the point of the subject's own outline nearest the press, on a move | path targets, 3D boxes |
+| `geometry` | the point of the subject's own outline nearest the press, on a move, looked for only when a source answering the gesture names this role; otherwise, or when no outline is in reach, the press | path targets, 3D boxes |
 | `pointer` | the pointer, for point gestures; the dragged corner, for a resize | path targets, measurement ends, grid, ruler guides, alignment, 3D sources |
 | `anchor` | points a node declares in its own box frame (`snap={{ anchors }}`), on a move | grid, which then lands them in place of the box |
 
@@ -49,6 +49,7 @@ A **candidate** is one locus offered for one probe. Since a move shifts every pr
 
 | Gesture | `H` |
 |---|---|
+| any gesture whose request sets `along` | that line, overriding every row below |
 | move, point gesture | the whole plane |
 | Shift (`snap.constrain`) on a move or an anchor drag | the line through the press at the nearest multiple of 45° |
 | Shift on a line insert, a measurement, a rotate, a symmetry axis | the nearest multiple of 15° (`SNAP_ANGLE_STEP`) about the start or pivot |
@@ -87,7 +88,8 @@ A candidate may be `required`: the result must meet one, whatever its reach (Shi
 are required). Each probe keeps its 24 nearest in-reach candidates, and every required one.
 
 The marks drawn are those of every in-reach candidate the result meets, not only the winning
-combination's: when three siblings share the edge you landed on, all three lines show.
+combination's: when three siblings share the edge you landed on, all three lines show. A candidate
+whose source yields no mark draws nothing: a ruler guide's does not.
 
 `snap.suspend` (Ctrl) turns every source off for the frame; `H` still applies.
 `<SceneCanvas snap={{ enabled: false }}>` does the same for every frame until it is set back, which
@@ -101,7 +103,7 @@ in `@weasel-js/editor`).
 | `pathSnapSource(opts)` | core | target | path targets: anchors, box centers, crossings, tangent and perpendicular points from the gesture's `origin`, midpoints, extremes, quadrant points, the nearest point on a stroke; `only` and `kinds` pick them |
 | `measureEndSource(opts)` | measure | target | measurement ends |
 | `rotationSnapSource()` | core | target | quarter turns and other nodes' angles, for a rotate |
-| `gridSnapSource({ spacing, origin?, unitSystem?, scopes? })` | guides | fallback | the grid line either side of each box or pointer probe, on each axis (the origin probe, on a turned container's lattice; a subject's anchor probes, when it declares any); with `scopes`, on the pitch of the unit scope the subject sits in, or for an insert the scope of its `parent` |
+| `gridSnapSource({ spacing, origin?, unitSystem?, scopes?, gridOf?, id? })` | guides | fallback | the grid line either side of each box or pointer probe, on each axis (the origin probe, on a turned container's lattice; a subject's anchor probes, when it declares any); with `scopes`, on the pitch of the unit scope the subject sits in, or for an insert the scope of its `parent` |
 | `guideSnapSource({ getGuides })` | guides | target | ruler guides |
 | `alignmentSnapSource(opts)` | guides | target | siblings' edges and centers, and an optional page box |
 | `spacingSnapSource(opts)` | guides | target | positions that repeat a gap already between siblings, or center between two |
@@ -252,7 +254,8 @@ sharing an id throw, as on a canvas:
   `projectSnapMarks(marks, viewport)` turns the store's `Vec3` marks into screen lines and points
   for the host to draw.
 
-A host with neither `<SceneCanvas>` nor kernel3d builds its session from `gatherSnapCandidates`
+A host with no scene at all, such as a bare camera, takes `createPointerSnapSession`. Any other host
+with neither `<SceneCanvas>` nor kernel3d builds its session from `gatherSnapCandidates`
 (asks the sources), `resolveHolding` (runs `resolveSnap` again without members that do not hold),
 and `resolvedSnapMarks` (the marks of what the result met).
 

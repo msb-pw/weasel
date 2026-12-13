@@ -1266,17 +1266,27 @@ Written up: [Cursors](reference/05-input/17-cursors.md).
 
 ### 5.18 Snapping
 
-- **The pieces.** The `snap` dep, a session (`begin`, `at`, `angle`, `end`), sources, the resolver, and the
-  readout layer.
+Written up: [Snapping](reference/05-input/18-snapping.md).
+
+- **The pieces.** The `snap` dep (`SnapDep.begin`, its `SnapBegin`), a session (`at`, `angle`, `end`),
+  sources, the resolver, and the readout (`snapReadout` dep, `SnapOutcomeStore`, the readout layer).
 - **The model.** Probes by role (`origin`, `box`, `geometry`, `pointer`, `anchor`), loci (a point, a line,
-  a plane), candidates, and the input subspace a gesture is held to.
-- **Ranking.** Targets over fallbacks, codimension, screen displacement, then order; reach in screen pixels.
-- **Modifier roles.** `snap.constrain` (Shift) and `snap.suspend` (Ctrl).
-- **Sources.** Grid, ruler guides, sibling alignment, equal spacing, path anchors and segments, measurement
-  ends, handle angles, 3D boxes and ground grids.
-- **Writing a source, and an action that snaps.**
-- **Configuring a canvas.** `snap={{ sources, reachPx, enabled, anchors }}`.
-- **Angles and 3D.** The same resolver in one dimension and in three.
+  a plane), candidates (`required`, `holds`, target and fallback tiers), and the input subspace a gesture is
+  held to (`along`, `plane`).
+- **Ranking.** Required candidates first; then how much of the subspace the target tier pins, codimension
+  within it, screen displacement, then order; reach in screen pixels (`targets.snapPx`).
+- **Modifier roles.** `snap.constrain` (Shift) and `snap.suspend` (Ctrl); `SNAP_ROLE_MODS`, `snapMods`,
+  and `SnapMods.hold`.
+- **Sources.** Grid, ruler guides, sibling alignment, equal spacing, rotation (`rotationSnapSource`), path
+  anchors and segments, measurement ends, handle angles (`createHandleSnapPreset`), 3D boxes, align planes,
+  and ground grids.
+- **Writing a source, and an action that snaps.** `useSnapSource`; session helpers (`createLazySnapSession`,
+  `pointSnap`, `createSpanSnap`, `createBareSnapSession`, `createPointerSnapSession`); a host's own session
+  from `gatherSnapCandidates`, `resolveHolding`, `resolvedSnapMarks`, and `snapSourcesFor`.
+- **Configuring a canvas.** `snap={{ sources, omit, reachPx, enabled, anchors, originProjection, readout,
+  readoutStyle }}`.
+- **Angles and 3D.** The same resolver in one dimension and in three (`SNAP_ANGLE_STEP`, `stepAngles`;
+  `Landing3d`, `projectSnapMarks`).
 
 ### 5.19 Modes and capabilities (`modes`)
 

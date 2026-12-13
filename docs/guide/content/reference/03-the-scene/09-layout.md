@@ -32,7 +32,7 @@ than the other way round, are [§3.7](07-derived-nodes.md). Undo entries and `ba
 [§3.13](13-history-on-a-scene.md). Saving a scene, and the registry-key codec for function fields, is
 [§3.19](19-saving-and-loading.md). Pages and the page run are
 [§3.10](10-pages.md). A drag's previews are [§5.7](../05-input/07-ongoing-actions.md);
-guides' other snap sources are [§5.18](../../ontology.md#518-snapping); the move action is
+guides' other snap sources are [§5.18](../05-input/18-snapping.md); the move action is
 [§6.2](../../ontology.md#62-transforming-editing).
 
 ## `LayoutStrategy<TPose>`

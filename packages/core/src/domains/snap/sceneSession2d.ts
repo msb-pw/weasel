@@ -133,8 +133,8 @@ export interface SnapSession2dOptions {
 }
 
 /**
- * One gesture's snapping over a scene, for a host without `<SceneCanvas>`:
- * the session a canvas's `snap` dep begins, built from the same probes and
+ * One gesture's snapping over a scene: the session a canvas's `snap` dep
+ * begins (exported only to tests, as `createSnapSession2dForTests`), built from the same probes and
  * drawn boxes. Call `at` with each world point the gesture reaches, and
  * `end` when it lets go. Throws if two of `sources` share an id, as a canvas does.
  */

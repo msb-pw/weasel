@@ -187,7 +187,7 @@ whose subject has its own section gets its shape here and the rest there.
 | `insertLive?` | `InsertLive`: the insert gesture in flight, for `insert.rotate` | editing's `insertPreset` |
 | `insertInto?` | `InsertIntoDep`: the container new nodes go into. Absent or `null`: the top of the tree. | The canvas, over `below()`, then the entered group |
 | `actionParams?` | `ActionsRegistry['paramsOf']` | The canvas |
-| `snap?` | `SnapDep` (`begin(req)` returns a `SnapSession`). Absent means no snapping. [§5.18](../../ontology.md#518-snapping) | The canvas |
+| `snap?` | `SnapDep` (`begin(req)` returns a `SnapSession`). Absent means no snapping. [§5.18](18-snapping.md) | The canvas |
 | `snapReadout?` | `SnapReadoutDep`: the store the snap readout layer draws | The canvas |
 | `layout?` | `LayoutDep`: `getLayout(containerId)`, `reflow?`. Absent: `move` skips reflow. [§3.9](../03-the-scene/09-layout.md) | The canvas |
 | `canDropInto?` | `CanDropIntoDep`: which containers a move may drop into | A host (diagram's `DiagramView`) |

@@ -60,7 +60,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
   from where the pose sits, as under a perspective camera, moves the pose by the lead's own change, so every
   pose in the move lands by the amount the lead landed.
 - **`landing`.** The host's own exact answer for where this `(dx, dy)` puts the pose, as its snap session
-  reported it ([§5.18](../../ontology.md#518-snapping)). Core passes it through without reading it. A
+  reported it ([§5.18](../05-input/18-snapping.md)). Core passes it through without reading it. A
   descriptor that recognizes it lands there, so a snapped coordinate is stored as the target it snapped to.
 - **`forNode`.** Every other method sees only the pose, so shapes that share a pose type are indistinguishable
   to them. A descriptor that implements `forNode` reads `node.data` once and hands back a descriptor that
