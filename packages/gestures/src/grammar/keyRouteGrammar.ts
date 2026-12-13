@@ -1,11 +1,11 @@
 /**
- * Mini-grammar for the `arg` slot of `keyDown` / `keyUp` routes.
+ * Mini-grammar for the `arg` slot of `keyDown`, `keyUp`, and `keyHeld` routes.
  *
  *   keyRoute    = key ('?' optionalMod)*               -- a leading '?' is the '?' key
  *   optionalMod = 'mod' | 'shift' | 'alt' | 'ctrl' | 'meta'
  *
  * `?shift` means "shift may or may not be held; either fires this route."
- * Required modifiers still belong in the route's `:modifiers` slot — this
+ * Required modifiers still belong in the route's mod slot (`+shift`) — this
  * grammar only widens which events match, never narrows.
  */
 import type { KeySpec, ModSpec } from '../ui/spec';
@@ -25,7 +25,7 @@ export interface ParsedKeyRoute {
   optionalMods: readonly OptionalMod[];
 }
 
-/** Parse the `arg` slot of a `keyDown` / `keyUp` route. Throws on an empty
+/** Parse the `arg` slot of a `keyDown`, `keyUp`, or `keyHeld` route. Throws on an empty
  *  key, the `*` wildcard (the asterisk key is `Asterisk`), an unrecognized
  *  optional modifier, or a repeated one. */
 export function parseKeyRoute(input: string): ParsedKeyRoute {

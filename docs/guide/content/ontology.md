@@ -903,17 +903,27 @@ to act on in core.
 
 ### 5.1 Gestures
 
+Written up: [Gestures](reference/05-input/01-gestures.md).
+
 - **A gesture is a form of input.** It says how input arrives and nothing about what happens next.
-- **Kinds.** Click, double click, pointer down, drag (by button), long-press, hover (and hover leave), wheel,
-  pinch, multi-touch, key, key held, context menu, drop, paste, and carry.
-- **Spatial drags.** `dragRect`, `dragRadial`, and lasso: drags that emit a shape.
+- **Kinds.** Click, double click, pointer down, drag (by button), long-press, hover (moving or held, and
+  hover leave), wheel, pinch, multi-touch and multi-touch tap, key (down, up, held), context menu, drop,
+  paste, and carry.
+- **Spatial drags.** `useDragRect` and `useDragRadial` over `useDragGesture`, in core: drags that emit a
+  shape. Lasso is an action on a plain drag, not a gesture.
 - **`GestureSpec`.** A gesture a binding listens for: its kind, modifiers, target, and phase.
-    - Modifiers, `mod` (Cmd or Ctrl by platform), and the rule that no `mods` means unmodified only.
-    - Targets: `empty`, a body, `selected-body`, an affordance kind, a layer.
-    - Phases: `initial` and `engaged`, and the between-gestures phase for keys.
+    - Modifiers, `mod` (Cmd or Ctrl by platform, `isApplePlatform`, `modHeld`), `ANY_MODS`, and the rule
+      that no `mods` means unmodified only.
+    - Targets: `empty`, `selected-body`, `unselected-body`, `kind:<k>` (optionally `:selected`),
+      `affordance:<k>` (a layer is `affordance:layer:<id>`), and `{ kindOf }` predicates (`parseTargetSpec`).
+    - Phases: `initial` and `engaged`; `BETWEEN_GESTURES` is the atom list keys use between gestures.
+    - Key sugar: `key`, `held`, `unbound`, `bindingSpec`.
 - **Routes.** The same description as a string (`[initial] click => empty +shift`): `parseRoute`,
-  `formatRoute`, `routeToSpec`, `describeRoute`, `GESTURE_DESCRIPTORS`.
-- **Browser-reserved chords.** Keys the page never sees (`BROWSER_RESERVED_CHORDS`).
+  `formatRoute`, `routeToSpec`, `describeRoute`, `GESTURE_DESCRIPTORS`; the key-route grammar
+  (`parseKeyRoute`, `formatKeyRoute`); the route registry (`routesForSpec`, `buildRouteRegistry`).
+- **Press helpers.** `pressButtonOf`, `isPrimaryPress`, `isContextPress`, `stylusOf`.
+- **Browser-reserved chords.** Keys the page never sees (`BROWSER_RESERVED_CHORDS`,
+  `browserReservedChord`).
 
 ### 5.2 Recognizing and matching
 

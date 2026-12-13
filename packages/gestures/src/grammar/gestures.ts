@@ -59,7 +59,7 @@ export interface GestureArgSpec {
 export interface GestureDescriptor {
   name: GestureName;
   /** Does the route's `.target` slot apply? Targetless gestures (the key
-   *  gestures, `multiTouch`, `multiTouchTap`, `drop` and `paste`) elide it entirely in the v2 grammar. */
+   *  gestures, `multiTouch`, `multiTouchTap`, `drop` and `paste`) elide it entirely in the route grammar. */
   hasTarget: boolean;
   /** Optional argument spec. Encoded as `gesture(value)` in the route string. */
   arg?: GestureArgSpec;

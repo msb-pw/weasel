@@ -7,8 +7,8 @@ const IDENTITY: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 
 /**
  * The {@link DragGesturePoint} a pointer event stands for, for feeding
- * `useDragGesture`, `useDragRect`, or `useDragRadial` from raw pointer
- * handlers. `element` is the surface the gesture is measured on. With no
+ * `useDragGesture` from raw pointer handlers (`useDragRect` and
+ * `useDragRadial` take `(worldX, worldY, modifiers)` instead). `element` is the surface the gesture is measured on. With no
  * `view`, world coordinates are the position inside the element's content box,
  * in CSS pixels.
  */
