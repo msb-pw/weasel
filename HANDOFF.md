@@ -36,16 +36,23 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 7, and §8.1 to §8.6 (`grep -c '^Written up' docs/guide/content/ontology.md`
-  over `grep -c '^### '`: 94 of 137). Next, in order, no agent running: §8.7 Rigs and skins, §8.8 Simulation,
-  §8.9 Data joins, §8.10 Sound, §8.11 Motion from files, then Part 9 (folder `reference/09-data-in-and-out/`)
-  from §9.1 Documents in storage and §9.2 Export. Their briefs are written, in
-  /private/tmp/claude-501/s/311976538467/scratchpad/: brief-8.7.md to brief-8.11.md, brief-9.1.md, brief-9.2.md
-  (each made by an mkNN.py beside it; copy mk92.py for the next: `make(...)` from mk615.py, slug "PLACEHOLDER",
-  then sed `06-editing/PLACEHOLDER.md` to the real path). The session of 2026-12-13 (03:00) wrote §6.16 to §8.6,
-  from 82 to 94, fixing the stale doc comments each agent reported in that page's commit (none needed a changeset
-  or a TODO). Also from it: useTextEdit no longer re-exports the @internal `overlayTop` (its test imports it from
-  overlayFrame; linted, not tested). Mike, going to bed at ~03:00 (2026-12-13): "if you finish the reference pages,
+  Done: Parts 1 to 8, and §9.1 to §9.6 (`grep -c '^Written up' docs/guide/content/ontology.md`
+  over `grep -c '^### '`: 105 of 137). Next, in order, no agent running: §9.7 Lottie, §9.8 Diagram files,
+  §9.9 Recorded input, then Part 10 (folder `reference/10-other-spaces/`) and Part 11 (`reference/11-app-chrome/`).
+  Briefs are written, in /private/tmp/claude-501/s/311976538467/scratchpad/: brief-9.7.md to brief-9.9.md,
+  brief-10.1.md to brief-10.3.md, brief-11.1.md to brief-11.3.md (each made by an mkNN.py beside it; copy
+  mk113.py for the next: `make(...)` from mk615.py, slug "PLACEHOLDER", then sed `06-editing/PLACEHOLDER.md` to
+  the real path). mk615.py builds on brief-6.12.md, which now also says that a package whose own code uses no
+  React but imports core's root needs React through core (agents kept writing "needs no React" against §1.2's
+  map; AGENT-BRIEF.md says it too). The session of 2026-12-13 (morning) wrote §8.7 to §9.6, from 94 to 105,
+  fixing each reported stale doc comment in the page's commit. Notable: simulation's step was called velocity
+  Verlet everywhere and is semi-implicit Euler (fixed in its docs, README, and package.json description);
+  animated SVG is read in svg's root entry, and `svg/animate` holds only the writers; the live dither effect
+  runs on an output target's `OutputGrid`, not §4.11's input device. Left open: §1.2's map marks `dither` as
+  needing a browser and WebGL2, though `ditherPixels` runs anywhere (the README's marks feed it); obwat
+  0.3.1's PT-P710BT printable-dot table carries "TODO(task8): confirm against hardware" upstream; pdf drops
+  `tile` commands with no `skipped` entry (stated on §9.4's page, not filed).
+  Mike, going to bed at ~03:00 (2026-12-13): "if you finish the reference pages,
   start on drafting the chapters" (kouhai t-1190): when the last section has a page, settle t-1182 and start
   drafting chapters from Chapter 3 in order, passing the baton the same way.
   Not yet covered on this session's pages: §7.2 placeLine's reorder and mirroring, shapedRuns, layout column
