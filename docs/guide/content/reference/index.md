@@ -92,6 +92,7 @@ defines the words.
 | §6.11 | [Placement aids](06-editing/11-placement-aids.md) |
 | §6.12 | [Measuring](06-editing/12-measuring.md) |
 | §6.13 | [Symmetry](06-editing/13-symmetry.md) |
+| §6.14 | [Rigging](06-editing/14-rigging.md) |
 
 ## How a section is written
 

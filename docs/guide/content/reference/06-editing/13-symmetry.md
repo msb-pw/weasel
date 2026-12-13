@@ -26,7 +26,7 @@ the tree, [§3.3](../03-the-scene/03-the-tree.md); derived nodes,
 [§5.14](../05-input/14-presets.md); handles and chrome, [§5.15](../05-input/15-affordances-and-chrome.md);
 picking, [§5.16](../05-input/16-picking.md). Selecting is [§6.1](01-selecting.md); path edit,
 [§6.8](08-paths.md#path-edit); guides and smart guides, [§6.11](11-placement-aids.md); rigging,
-[§6.14](../../ontology.md#614-rigging-rig).
+[§6.14](14-rigging.md).
 
 ## Wiring
 

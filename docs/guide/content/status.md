@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 80 | 137 | 58% |
+| Reference pages written | 81 | 137 | 59% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 24,751 lines; 66 of them still list names under
+The written pages run to 25,031 lines; 66 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -24,7 +24,7 @@ The written pages run to 24,751 lines; 66 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
-| [6. Editing](#6-editing) | 16 | 13 | 0 |
+| [6. Editing](#6-editing) | 16 | 14 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
@@ -149,7 +149,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | [written](reference/06-editing/11-placement-aids.md) | 428 | 4 | guides, ui-canvas, core | [19](19-snapping-guides-and-measuring.md) ○ |
 | [§6.12 Measuring](ontology.md#612-measuring-measure) | 6 | [written](reference/06-editing/12-measuring.md) | 288 |  | measure, core, editing | [19](19-snapping-guides-and-measuring.md) ○ |
 | [§6.13 Symmetry](ontology.md#613-symmetry-symmetry) | 6 | [written](reference/06-editing/13-symmetry.md) | 357 |  | symmetry, core | [25](25-nodes-that-follow-other-nodes.md) ○ |
-| [§6.14 Rigging](ontology.md#614-rigging-rig) | 1 | — |  |  | rig | [43](43-clips-rigs-and-skins.md) ○ |
+| [§6.14 Rigging](ontology.md#614-rigging-rig) | 4 | [written](reference/06-editing/14-rigging.md) | 280 |  | rig, core | [43](43-clips-rigs-and-skins.md) ○ |
 | [§6.15 Brushes and tool options](ontology.md#615-brushes-and-tool-options-brush) | 3 | — |  |  | brush | [21](21-one-schema-every-surface.md) ○ |
 | [§6.16 The last operation](ontology.md#616-the-last-operation) | 1 | — |  |  | — | [21](21-one-schema-every-surface.md) ○ |
 

@@ -150,7 +150,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `path-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.8–§6.9](../../ontology.md#68-paths-path-tools) |
 | `plot` | `plugin` | React, a browser | `core`, `text-tools` | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
 | `replay` | `plugin` | a browser | `core` (optional) | [§9.9](../../ontology.md#99-recorded-input-replay) |
-| `rig` | `plugin` | React, a browser | `core`, `geom` | [§6.14](../../ontology.md#614-rigging-rig) |
+| `rig` | `plugin` | React, a browser | `core`, `geom` | [§6.14](../06-editing/14-rigging.md) |
 | `symmetry` | `plugin` | React, a browser | `core`, `geom` | [§6.13](../06-editing/13-symmetry.md) |
 | `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../06-editing/10-text-on-a-canvas.md) |
 | `ui-canvas` | `plugin` | React, a browser | `core`, `editing`, `guides` | [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas) |

@@ -1580,7 +1580,16 @@ Written up: [Symmetry](reference/06-editing/13-symmetry.md).
 
 ### 6.14 Rigging (`rig`)
 
-- **The bone tool and the weight tool.** Editing `data.skeleton` and `data.skin`, one op per edit (§8.7).
+Written up: [Rigging](reference/06-editing/14-rigging.md).
+
+- **The bone tool and the weight tool.** Editing `data.skeleton` and `data.skin`, one undo entry per edit, which
+  may hold several ops (§8.7). `useRigTools`, `RIG_TOOLS`, keys J and W; both carry `edits-page`.
+- **Which node is the rig.** `rigOfSelection`, `placedRig`, and the state the tools share (`RigEditState`,
+  `createRigEditState`).
+- **Actions.** `bone.shape`, `bone.pick`, `bone.remove`, `bone.deselect`, `weight.paint`, `weight.dab`;
+  `WEIGHT_TOOL_OPTIONS`, `WEIGHT_BRUSH_PARAMS`, `DEFAULT_WEIGHT_RADIUS_PX`, `weighedPaths`; core's `PaintedSkins`.
+- **Chrome and settings.** `createBoneOverlay`, `createWeightOverlay`, `JOINT_RADIUS_PX`, `POINT_RADIUS_PX`,
+  `rigKitSettingsSchema`.
 
 ### 6.15 Brushes and tool options (`brush`)
 

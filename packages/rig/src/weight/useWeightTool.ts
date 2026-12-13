@@ -41,7 +41,7 @@ export interface UseWeightToolOptions {
  * their `data.skin`. A click on a joint makes it the active one. A drag is a round brush:
  * points under it follow the active joint more, the nearer the brush's center, and their
  * other joints give way; with Alt held they follow it less. A click away from any joint is
- * one dab. Its size is its options' `radiusPx` ({@link WEIGHT_TOOL_OPTIONS}), stepped by `[` `]`
+ * one dab while a joint is active, and nothing while none is. Its size is its options' `radiusPx` ({@link WEIGHT_TOOL_OPTIONS}), stepped by `[` `]`
  * and Shift+wheel, and its cursor is a ring that size. Every point shows as a dot colored by
  * the active joint's share of it. A stroke is one undo entry, and until it ends its weights are in `state.painted()`, which `useRigNode`
  * binds when given the same `state` as `painting`.
