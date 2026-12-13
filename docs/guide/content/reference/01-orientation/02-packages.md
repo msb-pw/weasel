@@ -145,8 +145,8 @@ repository README's package table, and the script's own list of sections. Don't 
 | `guides` | `plugin` | React, a browser | `core`, `geom` | [§6.11](../../ontology.md#611-placement-aids-guides) |
 | `hud` | `plugin` | React, a browser, WebGL2 | `core`, `font` | [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud) |
 | `measure` | `plugin` | React, a browser | `core`, `geom` | [§6.12](../../ontology.md#612-measuring-measure) |
-| `minimap` | `plugin` | React, a browser | `animator`, `core` | [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax) |
-| `parallax` | `plugin` | React, a browser | `core` | [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax) |
+| `minimap` | `plugin` | React, a browser | `animator`, `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
+| `parallax` | `plugin` | React, a browser | `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `path-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.8–§6.9](../../ontology.md#68-paths-path-tools) |
 | `plot` | `plugin` | React, a browser | `core`, `text-tools` | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
 | `replay` | `plugin` | a browser | `core` (optional) | [§9.9](../../ontology.md#99-recorded-input-replay) |

@@ -22,12 +22,6 @@ import { createIndicatorLayer, createLinkedCursorLayer } from './layers';
 import { accentColorOf, FALLBACK_ACCENT, watchThemeOf } from '@weasel-js/core';
 
 
-/**
- * The linked crosshair's live half: follows the pointer store, and asks the
- * surface to repaint whenever the crosshair shows, moves, or has just hidden.
- * `ownViews` are the view ids this surface paints; the crosshair shows in any
- * of them the pointer is not over.
- */
 /** Hands `set` the theme's accent on `api`'s element now and whenever its theme changes, repainting on each change. */
 function followAccent(api: CanvasExtensionApi, set: (color: string) => void): () => void {
   const read = () => set(accentColorOf(api.element));
@@ -38,6 +32,12 @@ function followAccent(api: CanvasExtensionApi, set: (color: string) => void): ()
   });
 }
 
+/**
+ * The linked crosshair's live half: follows the pointer store, and asks the
+ * surface to repaint whenever the crosshair shows, moves, or has just hidden.
+ * `ownViews` are the view ids this surface paints; the crosshair shows in any
+ * of them the pointer is not over.
+ */
 function linkedCursor(id: string, ownViews: readonly (string | null)[]) {
   let pointer: PointerWorldPos = null;
   let color = FALLBACK_ACCENT;

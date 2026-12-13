@@ -24,7 +24,7 @@ the editing presets from `@weasel-js/editing/presets`.
 Backends and `CanvasBackendProvider` are [§4.2](02-the-renderer.md#a-canvass-backend). When a frame paints,
 and the redraw members of the ref, are [§4.4](04-the-paint-loop.md). Slots and `RenderLayer`
 are [§4.5](05-render-layers-and-slots.md). The view, its props, and the `viewport` prop are
-[§4.7](07-the-view.md). `<CanvasView>` in full is [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax).
+[§4.7](07-the-view.md). `<CanvasView>` in full is [§4.8](08-views-within-a-canvas-and-parallax.md).
 Rendering without a canvas is [§4.10](10-rendering-off-screen.md); DPR and the device profile are
 [§4.11](11-devices.md); the debug overlay is [§4.13](13-the-debug-overlay.md). The scene a canvas draws is
 [Part 3](../03-the-scene/01-a-scene.md).
@@ -247,7 +247,7 @@ rather than from props: `getView()` is the value the next paint uses.
 | `camera` | `{ target, animator }`: the camera as an animation target and the canvas's own animator for it, apart from the `animator` prop. |
 | `addView(props)` | Adds a view from outside React and returns a `CanvasViewHandle` (`{ id, draw, remove }`). Re-adding an id replaces it. |
 | `viewAt(at, opts?)` | The innermost view painted under a canvas point: `ViewAt`, `{ id, view, rect }`, with `id: null` for the canvas. `except` skips a view and those nested in it. |
-| `aimOf(id)`, `setAim(id, aim)` | What a view shows, and pointing it elsewhere ([§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax)). |
+| `aimOf(id)`, `setAim(id, aim)` | What a view shows, and pointing it elsewhere ([§4.8](08-views-within-a-canvas-and-parallax.md)). |
 | `setPathEdit(opening)` | Opens a path in anchor edit while it is selected; `null` closes it. |
 
 ## `<Canvas>`
@@ -302,7 +302,7 @@ the same GL context, with input inside its rect routed through its camera. It re
 surface it is inert. Declaring it in the canvas's `views` prop is the same thing. `CanvasViewProps` takes `id`
 and `bounds`, then either a camera (`view`, `defaultView`, `onViewChange`, `viewBounds`) or an `aim`. Its
 `cameraRef` receives a `CanvasViewCamera`: `getView`, `setView`, and `subscribeView`. The rest is
-[§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax).
+[§4.8](08-views-within-a-canvas-and-parallax.md).
 
 ## `WeaselProvider`
 

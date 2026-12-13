@@ -19,9 +19,8 @@ export interface ResolvableView {
 }
 
 
-/** Right and bottom edges are exclusive, so neighboring views never both
- *  claim a pixel. */
-/** Whether `v` takes a canvas-local point: inside its rect and its clip. */
+/** Whether `v` takes a canvas-local point: inside its rect and its clip. Right and bottom
+ *  edges are exclusive, so neighboring views never both claim a pixel. */
 export function viewContains(v: ResolvableView, x: number, y: number): boolean {
   return rectContainsPointHalfOpen(v.rect, x, y) && (v.clip === undefined || rectContainsPointHalfOpen(v.clip, x, y));
 }

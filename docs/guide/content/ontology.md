@@ -785,19 +785,30 @@ Written up: [The view](reference/04-drawing/07-the-view.md).
 
 ### 4.8 Views within a canvas, and parallax
 
+Written up: [Views within a canvas, and parallax](reference/04-drawing/08-views-within-a-canvas-and-parallax.md).
+
 - **`<CanvasView>` and viewport layers.** `createViewportLayer`: an inset drawn inside the main buffer.
+  `CanvasViewProps` (`parent`, `follows`, `paint`, `deps`, `cameraRef`), camera-held and aim-held views; on
+  the surface, `addView`, `viewAt`, `aimOf`, and `setAim`.
+- **Routing input to views.** `createViewResolver`: which view a canvas point belongs to (`ViewTarget`,
+  `ResolvableView`, `viewContains`).
 - **`view` and `rootView`.** Inside a view, the `view` dep answers that view's camera; `rootView` is the
   camera it steers.
-- **Bindings scoped to a view.** `views: [id]` outranks the scope tier (§5.6).
-- **View markers and aims.** A draggable marker of one view's rect in another.
-- **Parallax** (`parallax`). Planes drawn through derived views.
-    - `deriveParallaxView` and `planeMap`: `pan`, `zoom`, `anchor`, and the identity rule.
-    - Paint planes (`createParallaxLayer`) and scene-layer planes (`parallax` on a layer), which stay
-      clickable.
+- **Bindings scoped to a view.** `views: [id]` on a binding (`@weasel-js/routing`) outranks the scope tier
+  (§5.6).
+- **Aims.** What a view looks at, 2D or 3D (`ViewAim`, `rectAim`, `aimRectOf`, `viewForAim`, `aimSpace2d`,
+  `AimSource`).
+- **View markers.** A draggable outline of one view's aim in another (`<ViewMarker>`,
+  `createViewMarkerContribution`, `createViewMarkerLayer`, `VIEW_MARKER_DRAG`).
+- **Parallax.** Planes drawn through derived views.
+    - In core: `deriveParallaxView` and `planeMap` (`pan`, `zoom`, `anchor`, and the identity rule), and the
+      plane maps `toPlane`, `fromPlane`, `rectToPlane`, `planeToPlane`, `planeMatrix`.
+    - Paint planes (`createParallaxLayer`, `@weasel-js/parallax`) and scene-layer planes (`parallax` on a
+      layer), which stay clickable and editable (`inPlane`).
     - A live plane (`createParallaxPlane`), and tiled layers that repeat across a period
-      (`createTiledLayer`).
-- **The minimap** (`minimap`). `createMinimapContribution` inside the canvas, `<MinimapCanvas>` beside it, and
-  a linked crosshair between surfaces.
+      (`createTiledLayer`, `tileRange`).
+- **The minimap** (`minimap`). `createMinimapContribution` inside the canvas, `<MinimapCanvas>` beside it, its
+  actions, and a linked crosshair between surfaces (`createLinkedCursorContribution`).
 
 ### 4.9 Images, shaders, and effects on nodes
 

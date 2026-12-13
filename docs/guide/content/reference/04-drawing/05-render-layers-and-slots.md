@@ -142,7 +142,7 @@ stack reads bottom to top:
 | the decoration | `decorationLayer` | The `decorationLayer` prop, above every slot and custom entry. |
 
 Above that list the canvas paints the root view markers and registered views
-([§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax)), the debug overlay
+([§4.8](08-views-within-a-canvas-and-parallax.md)), the debug overlay
 ([§4.13](13-the-debug-overlay.md)), layers added with `registerLayer` in registration order, and last the painted
 cursor.
 

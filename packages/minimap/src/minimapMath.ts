@@ -1,4 +1,4 @@
-/** Pure math helpers for `<MinimapCanvas>`: no GL, DOM, or renderer. */
+/** Pure math helpers for `<MinimapCanvas>` and `createMinimapContribution`: no GL, DOM, or renderer. */
 import {
   boundsOfPath, fitViewToBounds, hidesSubtree, paintedSceneLayers, sceneContentBounds, sceneDerivedPathOf, unionAabb, viewportWorldRect,
   worldPoses,
@@ -9,7 +9,7 @@ import type { Bounds, ViewportDims } from '@weasel-js/core';
 import { FALLBACK_ACCENT, poseDescriptorForNode, type PoseDescriptor } from '@weasel-js/core';
 import type { PathDrawCommand } from '@weasel-js/core';
 
-/** Inset (CSS px) around the fit rect on each side. Matches the spec note. */
+/** Inset (CSS px) around the fit rect on each side. */
 const DEFAULT_FIT_PADDING = 8;
 
 /** Fallback view returned when there is nothing to fit (empty scene, etc.). Frozen: {@link computeFitView} hands

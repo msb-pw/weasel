@@ -35,7 +35,7 @@ export interface ViewMarkerProps {
   interactive?: boolean;
 }
 
-/** The marker style a {@link ViewMarkerProps.style} fills in from: the minimap indicator's. */
+/** The marker style a {@link ViewMarkerProps.style} fills in from. */
 export const VIEW_MARKER_DEFAULT_STYLE: Required<ViewMarkerStyle> = { stroke: '#ffffff', width: 1, dash: [2, 3] };
 
 /** What a marker resolves aims through: the surface's views. */

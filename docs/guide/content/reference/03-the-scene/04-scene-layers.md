@@ -168,7 +168,7 @@ type ScalarOrXY = number | { x: number; y: number };
 
 `pan: 1` with `zoom: 1` is the camera's own view. The scene keeps the options by reference, as it keeps a
 pose, so replace them through `setLayerParallax` and never write into them. Derived views and parallax planes
-outside a scene are [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax).
+outside a scene are [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md).
 
 ## Saved layers
 

@@ -192,6 +192,7 @@ nav:
           - "4.5 Render layers and slots": reference/04-drawing/05-render-layers-and-slots.md
           - "4.6 Painters": reference/04-drawing/06-painters.md
           - "4.7 The view": reference/04-drawing/07-the-view.md
+          - "4.8 Views within a canvas, and parallax": reference/04-drawing/08-views-within-a-canvas-and-parallax.md
           - "4.10 Rendering off screen": reference/04-drawing/10-rendering-off-screen.md
           - "4.11 Devices": reference/04-drawing/11-devices.md
           - "4.13 The debug overlay": reference/04-drawing/13-the-debug-overlay.md
