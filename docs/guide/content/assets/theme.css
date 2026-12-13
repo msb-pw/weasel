@@ -1,0 +1,76 @@
+/* The guide in weasel's colors. Material draws everything from its `--md-*` variables; this states each one as a
+   token of the kit's theme (`--wzl-*`, from assets/weasel-tokens.css, which hooks/theme.py writes from the theme
+   package), once, for both schemes: the tokens themselves differ between `slate` (the kit's dark mode) and
+   `default` (its light mode). properdocs.yml sets `primary` and `accent` to `custom`, so no stock palette applies.
+
+   The roles, as weasel's site draws them: the page is `surface`, the header and anything raised is
+   `surface-raised`, code sits on `surface-sunken`, a link is `accent-fg`, and Material's "accent" (what a link or
+   control turns on hover) is the kit's second brand color, `secondary-fg`. */
+[data-md-color-scheme] {
+  --md-default-bg-color: var(--wzl-surface);
+  --md-default-bg-color--light: color-mix(in srgb, var(--wzl-surface) 70%, transparent);
+  --md-default-bg-color--lighter: color-mix(in srgb, var(--wzl-surface) 30%, transparent);
+  --md-default-bg-color--lightest: color-mix(in srgb, var(--wzl-surface) 12%, transparent);
+  --md-default-fg-color: var(--wzl-fg);
+  --md-default-fg-color--light: color-mix(in srgb, var(--wzl-fg) 70%, transparent);
+  --md-default-fg-color--lighter: var(--wzl-line-strong);
+  --md-default-fg-color--lightest: var(--wzl-border-on-sunken);
+
+  --md-primary-fg-color: var(--wzl-surface-raised);
+  --md-primary-fg-color--light: var(--wzl-gray-600);
+  --md-primary-fg-color--dark: var(--wzl-surface-sunken);
+  --md-primary-bg-color: var(--wzl-fg);
+  --md-primary-bg-color--light: color-mix(in srgb, var(--wzl-fg) 70%, transparent);
+
+  --md-accent-fg-color: var(--wzl-secondary-fg);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--wzl-secondary-fg) 10%, transparent);
+  --md-accent-bg-color: var(--wzl-fg-inverse);
+  --md-accent-bg-color--light: color-mix(in srgb, var(--wzl-fg-inverse) 70%, transparent);
+
+  --md-typeset-color: var(--wzl-fg);
+  --md-typeset-a-color: var(--wzl-accent-fg);
+  --md-typeset-mark-color: color-mix(in srgb, var(--wzl-secondary-base) 35%, transparent);
+  --md-typeset-table-color: var(--wzl-line);
+  --md-typeset-kbd-color: var(--wzl-surface-raised);
+  --md-typeset-kbd-accent-color: var(--wzl-surface);
+  --md-typeset-kbd-border-color: var(--wzl-border-strong);
+
+  --md-admonition-fg-color: var(--wzl-fg);
+  --md-admonition-bg-color: var(--wzl-surface);
+
+  --md-code-fg-color: var(--wzl-fg);
+  --md-code-bg-color: var(--wzl-surface-sunken);
+  --md-code-bg-color--light: color-mix(in srgb, var(--wzl-surface-sunken) 90%, transparent);
+  --md-code-bg-color--lighter: color-mix(in srgb, var(--wzl-surface-sunken) 54%, transparent);
+  --md-code-hl-color: var(--wzl-accent);
+  --md-code-hl-color--light: color-mix(in srgb, var(--wzl-accent) 16%, transparent);
+  /* The kit's `CodeBlock` colors, by the same roles. */
+  --md-code-hl-keyword-color: var(--wzl-code-keyword);
+  --md-code-hl-string-color: var(--wzl-code-string);
+  --md-code-hl-special-color: var(--wzl-code-string);
+  --md-code-hl-number-color: var(--wzl-code-number);
+  --md-code-hl-constant-color: var(--wzl-code-constant);
+  --md-code-hl-variable-color: var(--wzl-code-property);
+  --md-code-hl-function-color: var(--wzl-code-name);
+  --md-code-hl-name-color: var(--wzl-fg);
+  --md-code-hl-operator-color: var(--md-default-fg-color--light);
+  --md-code-hl-punctuation-color: var(--md-default-fg-color--light);
+  --md-code-hl-comment-color: var(--md-default-fg-color--light);
+  --md-code-hl-generic-color: var(--md-default-fg-color--light);
+
+  --md-footer-fg-color: var(--wzl-gray-100);
+  --md-footer-fg-color--light: color-mix(in srgb, var(--wzl-gray-100) 70%, transparent);
+  --md-footer-fg-color--lighter: color-mix(in srgb, var(--wzl-gray-100) 45%, transparent);
+  --md-footer-bg-color: var(--wzl-gray-900);
+  --md-footer-bg-color--dark: var(--wzl-gray-900);
+}
+
+/* Material colors a tag as a keyword; the kit's `CodeBlock` colors it as a property, with its attributes. */
+.md-typeset .highlight .nt {
+  color: var(--wzl-code-property);
+}
+
+/* A code block's edge, as the site's prose draws it. */
+.md-typeset pre > code {
+  border: 1px solid var(--wzl-border-strong);
+}

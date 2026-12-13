@@ -11,9 +11,13 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
+      primary: custom
+      accent: custom
       toggle: { icon: material/brightness-7, name: Switch to dark mode }
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
+      primary: custom
+      accent: custom
       toggle: { icon: material/brightness-4, name: Switch to light mode }
   # No navigation.sections: it keeps every part open, and 58 chapters made the nav a second scrolling
   # column beside the page. Without it a part is a group that opens when one of its pages is.
@@ -28,6 +32,8 @@ plugins:
   - search
 
 extra_css:
+  - assets/weasel-tokens.css  # written by hooks/theme.py
+  - assets/theme.css
   - assets/extra.css
 
 extra_javascript:
@@ -37,6 +43,7 @@ extra_javascript:
 
 hooks:
   - hooks/embeds.py
+  - hooks/theme.py
   - hooks/source_links.py
   - hooks/views.py
 
