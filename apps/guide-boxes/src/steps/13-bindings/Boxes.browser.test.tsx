@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -40,9 +41,9 @@ async function atHome() {
     window.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true }));
     window.dispatchEvent(new KeyboardEvent('keyup', { key, code: key, bubbles: true, cancelable: true }));
   };
-  const boxes = view.getByRole('list', { name: 'Boxes' });
-  const selected = () => within(boxes).queryAllByRole('button', { pressed: true }).map((b) => b.textContent);
-  const rows = () => within(boxes).getAllByRole('button').map((b) => b.textContent);
+  const boxes = view.getByRole('listbox', { name: 'Boxes' });
+  const selected = () => within(boxes).queryAllByRole('option', { selected: true }).map((option) => option.textContent);
+  const rows = () => within(boxes).getAllByRole('option').map((option) => option.textContent);
   const log = view.getByRole('list', { name: 'Dispatches' });
   /** The newest record whose input line starts with `input`: that line, and each of this step's candidates as
    *  `[action, placed by, walk]`, in rank order. */

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { checkEnabled, dynamicActionId, useActionsRegistry, type Action } from '@weasel-js/core';
 import { actionScopeOf } from '@weasel-js/routing/react';
+import { Button } from '@weasel-js/ui/components/Button';
 
 const NONE: readonly Action[] = [];
 const noSubscribe = () => () => {};
@@ -28,8 +29,11 @@ export function ActionButton({ id, params, label }: ActionButtonProps) {
     ? checkEnabled(action, scope.depsOf(action), undefined, params)
     : { enabled: false, reason: undefined };
   return (
-    <button type="button" disabled={!state.enabled} title={state.reason} onClick={() => registry?.trigger(dynamicActionId(id), params)}>
+    <Button
+      disabled={!state.enabled} disabledReason={state.reason}
+      onClick={() => registry?.trigger(dynamicActionId(id), params)}
+    >
       {label ?? action?.label ?? id}
-    </button>
+    </Button>
   );
 }

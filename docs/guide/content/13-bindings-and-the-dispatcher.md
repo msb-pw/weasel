@@ -15,7 +15,7 @@ height: 760
 The canvas takes the new bindings through its `actions` prop, and the log sits under it, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/13-bindings/Boxes.tsx:194:215"
+--8<-- "boxes/src/steps/13-bindings/Boxes.tsx:212:233"
 ```
 
 `bindings.ts` declares the two actions, and `DispatchLog.tsx` draws the log. The rest is Chapter 12's app, less
@@ -155,7 +155,7 @@ log reads it through the dep registry, which answers from the canvas, and watche
 not only in development:
 
 ```tsx
---8<-- "boxes/src/steps/13-bindings/DispatchLog.tsx:29:52"
+--8<-- "boxes/src/steps/13-bindings/DispatchLog.tsx:69:92"
 ```
 
 Chapter 50's devtools read the same trace. [The dispatch record and the trace](reference/05-input/06-the-dispatcher.md#the-dispatch-record-and-the-trace)
@@ -187,8 +187,11 @@ This step is Chapter 12's app with its gesture log replaced. `bindings.ts` decla
 the node under a click by the selection's click policy and passes when there is none, and gives the kit's
 `clearSelection` a click on empty canvas; the canvas takes both through `actions`. The kit's `delete` keeps its own
 Delete and Backspace binding. `DispatchLog` reads the canvas's dispatch trace, keeps the five newest records an
-input matched something in, and prints each as a line, "click ran clearSelection: handled", over a table of its
-candidates in rank order with the route, tier, specificity, placing step, and walk step of each.
+input matched something in, and prints each as a line, "click ran clearSelection: handled", over a grid of its
+candidates in rank order with the route, tier, specificity, placing step, and walk step of each. The grid is the
+kit's `DataGrid`, which takes its rows as objects and its columns as a list. A `DataGrid` column sorts its rows
+when its header is clicked, and here every column sets `sortable: false`, because the order of the rows is the
+dispatcher's ranking.
 
 ## Testing the step
 
