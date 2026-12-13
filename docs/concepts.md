@@ -77,9 +77,11 @@ clipboard, no drop or paste, and no selection chrome. The gesture dispatcher is
 mounted, so a binding a consumer adds — an `ambient` entry, a tool, an action
 with a `defaultBinding` — routes as usual, with no base tool ahead of it.
 
-Behavior is turned on by passing `FeaturePreset` objects in `features`, which
-`@weasel-js/core` exports. A preset can include others, and passing it turns
-those on too; any of them can also be passed alone:
+Behavior is turned on by passing `FeaturePreset` objects in `features`. The
+presets below come from `@weasel-js/editing/presets` (`import * as presets`);
+core exports the `FeaturePreset` type and, from `@weasel-js/core/presets`, the
+view presets, which editing re-exports. A preset can include others, and
+passing it turns those on too; any of them can also be passed alone:
 
 | Preset | Registers |
 |---|---|

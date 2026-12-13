@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 16 | 58 | 28% |
-| Sections taught by a drafted chapter | 40 | 137 | 29% |
+| Guide chapters drafted | 17 | 58 | 29% |
+| Sections taught by a drafted chapter | 42 | 137 | 31% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -23,7 +23,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [2. Foundations](#2-foundations) | 8 | 8 | 5 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 13 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 6 |
-| [5. Input](#5-input) | 21 | 21 | 12 |
+| [5. Input](#5-input) | 21 | 21 | 14 |
 | [6. Editing](#6-editing) | 16 | 16 | 1 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
@@ -98,7 +98,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§4.4 The paint loop](ontology.md#44-the-paint-loop) | 7 | [written](reference/04-drawing/04-the-paint-loop.md) | 267 | 4 | core, react | [4](04-painting.md) ✓ |
 | [§4.5 Render layers and slots](ontology.md#45-render-layers-and-slots) | 9 | [written](reference/04-drawing/05-render-layers-and-slots.md) | 374 | 4 | core | [4](04-painting.md) ✓ |
 | [§4.6 Painters](ontology.md#46-painters) | 5 | [written](reference/04-drawing/06-painters.md) | 412 | 11 | core, text-tools, measure, diagram | [2](02-a-scene-and-a-canvas.md) ✓ · [4](04-painting.md) ✓ |
-| [§4.7 The view](ontology.md#47-the-view) | 12 | [written](reference/04-drawing/07-the-view.md) | 143 | 3 | core | [3](03-where-things-are.md) ✓ · [17](17-presets-and-contributions.md) ○ |
+| [§4.7 The view](ontology.md#47-the-view) | 12 | [written](reference/04-drawing/07-the-view.md) | 143 | 3 | core | [3](03-where-things-are.md) ✓ · [17](17-presets-and-contributions.md) ✓ |
 | [§4.8 Views within a canvas, and parallax](ontology.md#48-views-within-a-canvas-and-parallax) | 8 | [written](reference/04-drawing/08-views-within-a-canvas-and-parallax.md) | 409 | 6 | core, parallax, minimap | [37](37-more-than-one-view.md) ○ |
 | [§4.9 Images, shaders, and effects on nodes](ontology.md#49-images-shaders-and-effects-on-nodes) | 6 | [written](reference/04-drawing/09-images-shaders-and-effects-on-nodes.md) | 376 | 5 | renderer, core, dither | [39](39-the-renderer.md) ○ |
 | [§4.10 Rendering off screen](ontology.md#410-rendering-off-screen) | 5 | [written](reference/04-drawing/10-rendering-off-screen.md) | 271 | 9 | core, headless | [40](40-export-and-rendering-off-screen.md) ○ |
@@ -122,8 +122,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.10 Input scopes](ontology.md#510-input-scopes) | 4 | [written](reference/05-input/10-input-scopes.md) | 247 | 4 | routing, core | [15](15-keys-scopes-and-keymaps.md) ✓ · [37](37-more-than-one-view.md) ○ |
 | [§5.11 Keymaps](ontology.md#511-keymaps) | 7 | [written](reference/05-input/11-keymaps.md) | 307 | 3 | routing, ui, core | [15](15-keys-scopes-and-keymaps.md) ✓ |
 | [§5.12 Tools](ontology.md#512-tools) | 8 | [written](reference/05-input/12-tools.md) | 441 | 3 | routing, core, editing, path-tools | [16](16-tools.md) ✓ |
-| [§5.13 Contributions](ontology.md#513-contributions) | 5 | [written](reference/05-input/13-contributions.md) | 354 | 2 | routing, core, minimap, hud, guides, kernel3d | [17](17-presets-and-contributions.md) ○ |
-| [§5.14 Presets](ontology.md#514-presets) | 8 | [written](reference/05-input/14-presets.md) | 374 | 7 | core, editing, prefs-schema, path-tools, text-tools, guides, diagram | [17](17-presets-and-contributions.md) ○ |
+| [§5.13 Contributions](ontology.md#513-contributions) | 5 | [written](reference/05-input/13-contributions.md) | 354 | 2 | routing, core, minimap, hud, guides, kernel3d | [17](17-presets-and-contributions.md) ✓ |
+| [§5.14 Presets](ontology.md#514-presets) | 8 | [written](reference/05-input/14-presets.md) | 374 | 7 | core, editing, prefs-schema, path-tools, text-tools, guides, diagram | [17](17-presets-and-contributions.md) ✓ |
 | [§5.15 Affordances and chrome](ontology.md#515-affordances-and-chrome) | 8 | [written](reference/05-input/15-affordances-and-chrome.md) | 476 | 11 | core, editing, modes | [18](18-picking-affordances-and-cursors.md) ○ |
 | [§5.16 Picking](ontology.md#516-picking) | 9 | [written](reference/05-input/16-picking.md) | 383 | 8 | core, editing, renderer, kernel3d | [18](18-picking-affordances-and-cursors.md) ○ |
 | [§5.17 Cursors](ontology.md#517-cursors) | 4 | [written](reference/05-input/17-cursors.md) | 233 | 2 | cursor, routing, core | [18](18-picking-affordances-and-cursors.md) ○ · [31](31-themes-icons-and-cursors.md) ○ |

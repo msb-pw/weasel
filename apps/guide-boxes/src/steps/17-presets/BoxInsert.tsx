@@ -1,0 +1,34 @@
+import { asNodeId, createCommitSelectionOps, defaultCommitAdapter, useDepSource, type InsertDep, type PresetComponentProps } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
+import type { BoxData, LabelData } from './drawBox';
+
+/** What a drawn box is painted in. */
+const DRAWN: BoxData = { role: 'box', fill: { paint: { color: '#fcbba1' } }, stroke: { paint: { color: '#de2d26' }, width: 2 } };
+
+/** Boxes' `insert` dep, as a component of Boxes' preset: the canvas renders it with the scene it draws, after the
+ *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
+ *  label on the boxes layer as one undo entry; any other kind goes to the dep it covers. */
+export function BoxInsert({ scene }: PresetComponentProps) {
+  useDepSource('insert', (below): InsertDep => ({
+    layer: () => 'boxes',
+    commit(bounds, extras, ends, select) {
+      if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      const id = scene.mintId();
+      const { x, y, width, height } = bounds;
+      const label: LabelData = { role: 'label', text: 'Drawn' };
+      const applied = scene.applyBatch([
+        ops.insert({ node: { id, kind: 'mark', layer: 'boxes', parent: null, pose: { x, y, width, height }, data: DRAWN } }),
+        ops.insert({
+          node: {
+            id: asNodeId(`${id}-label`), kind: 'mark', layer: 'boxes', parent: id, pickable: false,
+            pose: { x: 0, y: 0, width, height }, data: label,
+          },
+        }),
+        // The press cleared the selection; this puts it in the entry, so an undo brings it back.
+        ...createCommitSelectionOps(select, id, 'Draw box'),
+      ], 'Draw box', defaultCommitAdapter(scene));
+      return applied ? id : null;
+    },
+  }));
+  return null;
+}
