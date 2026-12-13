@@ -26,13 +26,13 @@ function PackageIndex() {
       <header className={s.header}>
         <div className="ckd-eyebrow">Index</div>
         <h2 className={s.title}>Packages</h2>
-        <p className="ckd-desc">Every published package: what it is, how to use it, what it exports, and the demos built on it.</p>
+        <p className="ckd-desc">Every published package: what it is, how to use it, what it exports, and the demos built on it. Each is published under the <code>@weasel-js/</code> scope, so <code>animator</code> installs as <code>@weasel-js/animator</code>.</p>
       </header>
       <ul className={s.index}>
         {PACKAGES.map((pkg) => (
           <li key={pkg.name}>
             <div className={s.indexHead}>
-              <a className={s.indexName} href={`#${packageRoute(pkg.name)}`}>{pkg.specifier}</a>
+              <a className={s.indexName} href={`#${packageRoute(pkg.name)}`}>{pkg.name}</a>
               {pkg.since && <span className={s.since}>since {pkg.since}</span>}
             </div>
             <span className={s.indexAbout}>
