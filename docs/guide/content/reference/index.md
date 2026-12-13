@@ -145,6 +145,7 @@ defines the words.
 | §14.4 | [Testing](14-tooling/04-testing.md) |
 | §15.1 | [Extension units](15-extending/01-extension-units.md) |
 | §15.2 | [Shipping a feature](15-extending/02-shipping-a-feature.md) |
+| §15.3 | [The registry catalog](15-extending/03-the-registry-catalog.md) |
 
 ## How a section is written
 

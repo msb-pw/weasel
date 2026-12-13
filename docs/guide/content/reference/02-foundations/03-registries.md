@@ -10,7 +10,7 @@ equality test, a timer). It has no React, no DOM, and no dependency.
 
 Every other weasel package uses it. A package that depends on no other weasel package inlines the parts it
 uses rather than listing it ([§1.2](../01-orientation/02-packages.md#peers)). The list of every registry in
-the kit, with its key, scope, and lifetime, is [§15.3](../../ontology.md#153-the-registry-catalog).
+the kit, with its scope and rule, is [§15.3](../15-extending/03-the-registry-catalog.md).
 
 ## A reflectable store
 

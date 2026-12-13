@@ -2569,12 +2569,20 @@ Written up: [Shipping a feature](reference/15-extending/02-shipping-a-feature.md
 
 ### 15.3 The registry catalog
 
-- **By scope.** Module-wide (fonts, font outlines, paint kinds, markers, textures, shader sources, node
-  shapes, content handlers, export formats), per scene (ops, function fields, op factories), per provider
-  (actions, deps, icons), per component (tools, canvas layers), per renderer (compiled programs).
-- **By rule.** Reflectable stores, extension registries, priority-ordered predicate lists, and read-only
-  tables.
-- **Isolation.** Hosts that must not see each other's extensions.
+Written up: [The registry catalog](reference/15-extending/03-the-registry-catalog.md).
+
+- **By scope.** Module-wide (fonts, font outlines, paint kinds, draw kinds, markers, textures, shader sources,
+  default node shapes, content handlers, export formats, units, display kinds, diagram outlines, mounted canvases,
+  the shaper and bidi engine slots, modes, clocks, and op factories through `defaultOpRegistry`), per scene (op kinds
+  through `scene.registerOp`, function fields, node shapes through `nodeShapesOf(scene)`, consulted first, and op
+  factories when given their own `createOpRegistry`), per provider (actions, deps, icons), per canvas or component
+  (tools and the tools slot, canvas layers, routing traits, node properties, `ingestion.handlers`, preset name
+  claims, slot layers), per renderer (compiled programs), and in a lab (cameras, panel hosts, mark stores).
+- **By rule.** Reflectable stores that stack (`push`) or replace in place (`set`), extension registries,
+  priority-ordered predicate lists, read-only tables, a canvas's counted layer set (registering again moves a
+  layer to the top), and the tools slot (the newest publisher still mounted).
+- **Isolation.** Hosts that must not see each other's extensions: `WeaselProvider isolate`, `IconRegistryScope`,
+  labkit's `TrialScope`.
 
 ---
 

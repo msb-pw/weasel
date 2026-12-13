@@ -22,7 +22,7 @@ settings schema is written with `@weasel-js/prefs-schema` (`pref`, `PrefValuesOf
 React; the settings type it extends, `KitSettings`, is declared in `@weasel-js/react`.
 
 Neighbors: every unit a feature is made of is indexed in [§15.1](01-extension-units.md); the
-registries they land in, in [§15.3](../../ontology.md#153-the-registry-catalog). A contribution's fields,
+registries they land in, in [§15.3](03-the-registry-catalog.md). A contribution's fields,
 eligibility, and installation order are [§5.13](../05-input/13-contributions.md); a preset's roles and how they
 combine, [§5.14](../05-input/14-presets.md). Frame hooks in the paint loop are
 [§4.4](../04-drawing/04-the-paint-loop.md#on-a-contribution). Tiers, entry points, and the composer and player

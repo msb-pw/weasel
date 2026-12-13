@@ -35,13 +35,13 @@ imported from core's root needs it, although a registering function such as `reg
 
 How several units ship together as one feature (presets, contributions, frame hooks, version requirements, and the
 split between runtime and authoring halves) is [§15.2](02-shipping-a-feature.md). Every registry
-listed by scope and rule is [§15.3](../../ontology.md#153-the-registry-catalog), and registries as a mechanism,
+listed by scope and rule is [§15.3](03-the-registry-catalog.md), and registries as a mechanism,
 including what happens when an id is taken, are [§2.3](../02-foundations/03-registries.md). A preset, the usual
 carrier for a canvas's units, is [§5.14](../05-input/14-presets.md); a contribution, [§5.13](../05-input/13-contributions.md).
 
-**Two answers to a taken id.** A registry built on `ExtensionRegistry` (node shapes, op factories, content
-handlers, shader programs, effects) throws `ExtensionConflictError` when a different value is registered under an
-id it holds, unless `replace` is passed. A registry built on a reflectable store (paint kinds, markers, export
+**Two answers to a taken id.** Op factories, shader programs, and effects are built on `ExtensionRegistry`;
+node shapes and content handlers keep their own stores under the same rule. Each throws `ExtensionConflictError`
+when a different value is registered under an id it holds, unless `replace` is passed. A registry built on a reflectable store (paint kinds, markers, export
 formats, display kinds, units) stacks the new value over the old: it goes live, and its disposer uncovers what it
 displaced. A module-level `register…` function answers for every canvas on the page and returns a disposer, except
 `registerProgram` and `registerEffect`, which return a handle.
