@@ -12,8 +12,8 @@ height: 672
 ```
 
 Select Start and drag from the handle beside it onto Work. Now drag either box, and the link follows while the
-button is still down. "Move group" and "Turn group" move it too. Click the link's line and press an arrow key, and
-both boxes move. Select Start and delete it, and the link goes too; Undo brings both back.
+button is still down. "Move group" and "Turn group", in the "Arrange" menu, move it too. Click the link's line and
+press an arrow key, and both boxes move. Select Start and delete it, and the link goes too; Undo brings both back.
 
 ## Depending on a node
 

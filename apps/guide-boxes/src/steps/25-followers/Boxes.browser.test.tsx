@@ -116,6 +116,14 @@ async function linked() {
   /** Whether that row is selected. */
   const selected = (name: string) => row(name).getAttribute('aria-selected') === 'true';
   const status = view.getByRole('status', { name: 'File status' });
+  // A title of the menu bar is a `menuitem`, and a press opens its menu.
+  const bar = within(view.getByRole('menubar', { name: 'Menu bar' }));
+  /** Picks the row that starts with `label` from the menu bar's menu titled `title`. */
+  const pick = async (title: string, label: string) => {
+    fireEvent.pointerDown(bar.getByRole('menuitem', { name: title }));
+    const menu = within(await view.findByRole('menu'));
+    fireEvent.click(menu.getByRole('menuitem', { name: new RegExp(`^${label}`) }));
+  };
 
   // Select Start from the list, wait for the canvas to paint its handle, a frame after the selection, and drag
   // from the handle onto Work.
@@ -127,16 +135,16 @@ async function linked() {
   await expect.poll(entries).toEqual([...before, 'Connect']);
   // The line runs between the boxes' facing edges, level, so this pixel is all link.
   await expect.poll(() => color(ON_LINK)).toBe(LINK);
-  return { button, color, slanted, pressAndMove, release, click, entries, selected, status };
+  return { button, pick, color, slanted, pressAndMove, release, click, entries, selected, status };
 }
 
 it('redraws a link when an edit moves one of its boxes, and puts it back on undo', async () => {
-  const { button, color, slanted, entries } = await linked();
+  const { button, pick, color, slanted, entries } = await linked();
   expect(slanted()).toBe(false);
 
   // One write to the group's pose moves Work. Nothing wrote to the link, which the scene derived again.
   const before = entries();
-  fireEvent.click(button('Move group'));
+  await pick('Arrange', 'Move group');
   await expect.poll(slanted).toBe(true);
   expect(color(ON_LINK)).toBe(BACKDROP);
   expect(entries()).toHaveLength(before.length + 1);
@@ -195,7 +203,7 @@ it('deletes a link with either of its boxes, in one entry that undo takes back w
 });
 
 it('reopens a saved file with a link that still follows its boxes', async () => {
-  const { button, color, slanted, status } = await linked();
+  const { button, pick, color, slanted, status } = await linked();
   fireEvent.click(button('Save'));
   // Saving writes each of the link's functions as its registry key, and throws on a function with none.
   expect(disk.file).not.toBeNull();
@@ -208,7 +216,7 @@ it('reopens a saved file with a link that still follows its boxes', async () => 
   await expect.poll(() => color(ON_LINK)).toBe(LINK);
 
   // The load read the keys back to the functions, so the reopened link derives from its boxes as the first did.
-  fireEvent.click(button('Move group'));
+  await pick('Arrange', 'Move group');
   await expect.poll(slanted).toBe(true);
   expect(color(ON_LINK)).toBe(BACKDROP);
 });
