@@ -248,7 +248,8 @@ function coalesceRuns(runs: readonly StyledRun[]): StyledRun[] {
 /**
  * Write `patch` over `[start, end)`, splitting runs at the boundaries and
  * coalescing neighbors that end up identical. A patch value of `undefined`
- * or `false` deletes the key instead of storing it.
+ * deletes the key, and so does `false` for an additive flag (`bold`, `underline`,
+ * `strikethrough`, `overline`); `italic: false` is stored.
  *
  * Returns a new array of new runs (though a nested `fill` is shared by
  * reference). Normalization — merging identical neighbors, dropping empty

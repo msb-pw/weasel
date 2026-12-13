@@ -173,7 +173,7 @@ caching strategy is §4.12.
 |---|---|---|---|
 | `kind` | `'text'` | | |
 | `x`, `y` | `number` | | The text's origin, in the group's space. |
-| `runs` | `ResolvedRun[]` | | The styled runs, resolved ([§7.1](../../ontology.md#71-runs-and-styles-text)). |
+| `runs` | `ResolvedRun[]` | | The styled runs, resolved ([§7.1](../07-text/01-runs-and-styles.md)). |
 | `style` | `TextStyle` | | Node-level defaults that do not belong on a run, such as `lineHeight`. |
 | `maxWidth` | `number` | never wraps | Wrap width. |
 | `align` | `TextAlign` | `style.align`, else `'left'` | `'left'`, `'center'`, `'right'`, `'start'`, `'end'`, or `'justify'`. |

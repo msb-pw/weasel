@@ -1629,9 +1629,16 @@ through it.
 
 ### 7.1 Runs and styles (`text`)
 
-- **Styled runs.** `StyledRun`, `toRuns`; what a run can and cannot express.
-- **Styles.** `TextStyle`, `resolveTextStyle`, `resolveRuns`; paint is not part of a style.
-- **Inline grammar.** `runsToMarkdown`, `markdownToRuns`, `RunGrammar`.
+Written up: [Runs and styles](reference/07-text/01-runs-and-styles.md).
+
+- **Styled runs.** `StyledRun`, `toRuns`, `runsToPlainText`, `isTextData`; what a run can and cannot express.
+  `bold`, `underline`, `strikethrough`, and `overline` are additive; `italic: false` sets a run upright.
+- **Styles.** `TextStyle`, `DEFAULT_TEXT_STYLE`, `resolveTextStyle`, `resolveRuns` (`ResolvedRun`,
+  `resolveRunFace`); paint is not part of a style. Script presets (`scriptMetrics`), case transforms
+  (`transformRunTexts`), and small caps.
+- **Styling a range.** `styleAtRange` (`MIXED`), `applyStyleToRange`, `patchRangeStyle`, `effectiveRangeStyle`,
+  `setFlagOverRange`, `unboldOverRange`, `clearScriptOverRange`.
+- **Inline grammar.** `runsToMarkdown`, `markdownToRuns`, `RunGrammar`, `MARKDOWN_RUN_GRAMMAR`.
 
 ### 7.2 Layout and paint (`text`)
 

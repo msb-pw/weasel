@@ -4,9 +4,11 @@
  * or `StyledRun[]` for rich content. `toRuns` is the funnel that normalizes
  * either form into the array shape used by the renderer.
  *
- * Every field except `text` is optional; missing fields fall back to the
- * node-level `TextStyle`. `bold` is a toggle and `italic` sets either style; `fontWeight` is the
- * numeric weight `bold` is a preset over.
+ * Every field except `text` is optional. A missing field falls back to the node-level
+ * `TextStyle`, except `fill` and `stroke` (the node's own) and `baselineShift`, `fontScale`
+ * and `rotate` (nothing on the node).
+ * `bold` is additive (`false` cannot unbold a bold node) and `italic` sets either style;
+ * `fontWeight` is the numeric weight `bold` is a preset over.
  */
 
 import type { ScreenLength, Stroke, Fill } from '@weasel-js/paint';
@@ -120,8 +122,8 @@ export function runsToPlainText(runs: readonly StyledRun[]): string {
   return out;
 }
 
-/** A run flag an inline marker can toggle. The additive style toggles on
- *  `StyledRun`; the valued fields (family, size, paint, `script`) have no
+/** A run flag an inline marker can toggle: the boolean style fields on
+ *  `StyledRun` (all additive but `italic`); the valued fields (family, size, paint, `script`) have no
  *  inline spelling and are not addressable this way. */
 export type RunFlag = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'overline';
 

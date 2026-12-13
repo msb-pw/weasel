@@ -21,7 +21,7 @@ import { isBoldWeight } from './resolveRuns';
 import { applyStyleToRange } from './rangeStyle';
 import type { RunStylePatch } from './rangeStyle';
 
-/** The additive run flags. */
+/** The boolean run flags; all but `italic` are additive. */
 export type FlagKey = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'overline';
 
 /** The result of toggling a style flag over a text range: the rewritten runs

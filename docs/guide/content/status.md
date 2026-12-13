@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 83 | 137 | 61% |
+| Reference pages written | 84 | 137 | 61% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 25,433 lines; 66 of them still list names under
+The written pages run to 25,736 lines; 67 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -25,7 +25,7 @@ The written pages run to 25,433 lines; 66 of them still list names under
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
-| [7. Text](#7-text) | 5 | 0 | 0 |
+| [7. Text](#7-text) | 5 | 1 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 0 | 0 |
@@ -157,7 +157,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§7.1 Runs and styles](ontology.md#71-runs-and-styles-text) | 3 | — |  |  | text | [26](26-text.md) ○ |
+| [§7.1 Runs and styles](ontology.md#71-runs-and-styles-text) | 4 | [written](reference/07-text/01-runs-and-styles.md) | 303 | 5 | text | [26](26-text.md) ○ |
 | [§7.2 Layout and paint](ontology.md#72-layout-and-paint-text) | 4 | — |  |  | text | [26](26-text.md) ○ |
 | [§7.3 Fonts](ontology.md#73-fonts-font) | 9 | — |  |  | font | [26](26-text.md) ○ |
 | [§7.4 Shaping and direction](ontology.md#74-shaping-and-direction-text-shaping-bidi) | 3 | — |  |  | text-shaping, bidi | [26](26-text.md) ○ |
