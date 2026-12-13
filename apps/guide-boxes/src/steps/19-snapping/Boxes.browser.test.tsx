@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -30,12 +31,7 @@ const ON_HANDLE = { x: 180, y: 80 };
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, START_CORNER.x, START_CORNER.y)).toBe(START);
   const rect = canvas.getBoundingClientRect();
@@ -57,11 +53,11 @@ async function atHome() {
     release(to);
   };
   const snapBox = view.getByRole('checkbox', { name: 'Snap' });
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
   /** Selects Start from the list, then waits for the canvas to paint its handle, a frame after the selection. */
   const selectStart = async () => {
-    fireEvent.click(within(view.getByRole('list', { name: 'Boxes' })).getByRole('button', { name: 'Start' }));
+    fireEvent.click(within(view.getByRole('listbox', { name: 'Boxes' })).getByRole('option', { name: 'Start' }));
     await expect.poll(() => colorAt(canvas, ON_HANDLE.x, ON_HANDLE.y)).toBe(HANDLE);
   };
   const color = (x: number, y: number) => colorAt(canvas, x, y);
