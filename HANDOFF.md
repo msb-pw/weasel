@@ -36,10 +36,11 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 and 2, §3.20, and §4.7 (15 of 137 sections; `grep -c '^Written up'
-  docs/guide/content/ontology.md`). Next: Part 3, from §3.1. A background agent was writing §3.1 to
-  `reference/03-the-scene/01-a-scene.md` when this was written: if that file is on disk and unwired, review
-  it against the source, apply the ontology corrections its report lists, wire it, and commit.
+  Done: Parts 1 and 2, §3.1, §3.20, and §4.7 (16 of 137 sections; `grep -c '^Written up'
+  docs/guide/content/ontology.md`). Next: §3.2 Nodes, then on through Part 3. No agent is running.
+  The §3.1 page leaves three things for later pages, under its "Not yet covered": the `OutputGrid` helpers
+  beside `quantize`, the `ContainerBounds` a `LayoutFrame` answers with, and how `Scene`'s members divide
+  among the interfaces it extends.
 - **Code names link to their source (built 2026-12-12, kouhai t-1183 settled; Mike has seen screenshots, no
   word yet).** `docs/guide/hooks/source_links.py` links every inline code span that names a package export, a
   `@weasel-js/...` package, or a repo path: to GitHub at the newest commit `origin/main` also has, and under
