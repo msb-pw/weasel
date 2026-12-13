@@ -7,8 +7,9 @@
  * every painter of a text pose draws, so the boxes cannot drift from what is
  * painted.
  *
- * These are line boxes, not ink boxes: each is `fontSize * lineHeight` tall
- * from the pen's line top. Ink can escape vertically at a `lineHeight` low
+ * These are line boxes, not ink boxes: each is as tall as its laid line
+ * (`fontSize * lineHeight` in one face; a mixed-size line spans its highest
+ * ascent to its lowest descent) from the pen's line top. Ink can escape vertically at a `lineHeight` low
  * enough, which is the right trade for hit-testing, where a box that hugged
  * the ink would make an `x` harder to click than an `X`.
  */

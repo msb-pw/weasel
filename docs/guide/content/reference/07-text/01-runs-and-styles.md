@@ -17,7 +17,7 @@ runs into a markdown subset and back.
 Nothing in the package needs React, a scene, or a renderer.
 
 Laying runs out, wrapping and measuring them, painting them, and the canvas markdown renderer are
-[§7.2](../../ontology.md#72-layout-and-paint-text). Faces and their metrics are
+[§7.2](02-layout-and-paint.md). Faces and their metrics are
 [§7.3](../../ontology.md#73-fonts-font); shaping and bidi, [§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi);
 runs to and from the DOM, [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom). The text node that
 carries a style and runs, its tools, and editing in place are [§6.10](../06-editing/10-text-on-a-canvas.md).
@@ -131,7 +131,7 @@ units, `align` still relative until `direction` resolves it), plus `fill: Painte
 `TextPaint` is `{ fill?: Fill | null; stroke?: Stroke | null }`: absent and `null` are no fill and no outline.
 A stroke's `width` is in world units and does not scale with `fontSize`. Only glyphs drawn from outlines are
 stroked; a glyph in a face without outlines is drawn from a distance field and renders unstroked
-([§7.2](../../ontology.md#72-layout-and-paint-text)).
+([§7.2](02-layout-and-paint.md)).
 
 ## Resolving runs
 
@@ -141,7 +141,7 @@ stroked; a glyph in a face without outlines is drawn from a distance field and r
 `resolveRunsInto(out, runs, style, viewScale = 1)` refills `out` in place and returns it, rewriting a run
 object already at an index when it has the same optional fields as its replacement. It is for a caller that
 owns `out` and hands none of its runs to anyone who keeps them; one whose runs the layout caches have seen calls
-`evictRunsForRefill` first ([§7.2](../../ontology.md#72-layout-and-paint-text)).
+`evictRunsForRefill` first ([§7.2](02-layout-and-paint.md)).
 
 `resolveRunFace(run, style)` is the face alone, `{ fontFamily, fontWeight, fontStyle }`, by the same rules. It
 reads no font registry, so asking loads nothing.
@@ -258,7 +258,7 @@ every run outside the range that has none of its own. `runs` comes back normaliz
 Runs have an inline spelling: a **run grammar** of delimiter markers, each turning flags on between its opening
 and closing occurrence. The default is the markdown subset `**bold**`, `*italic*`, and `***both***`. It is what
 the kit writes to the clipboard beside plain text, and what the canvas markdown renderer reads
-([§7.2](../../ontology.md#72-layout-and-paint-text)).
+([§7.2](02-layout-and-paint.md)).
 
 | Name | Shape |
 |---|---|
@@ -297,7 +297,5 @@ In `packages/text`: `package.json`, `tsup.config.ts`, and `src/` (`index.ts`, `t
 (`DEFAULT_TAB_SIZE`), and `src/layout/textFit.ts` (`scaledLength`). The grammar has no part in
 `markdownText.ts`, `markdownLines.ts`, or `markdownSequence.ts`, which lay runs out for §7.2 (2026-12-13).
 
-Not yet covered here, and still to be read from the source: `DEFAULT_DECORATION_METRICS` and
-`decorationMetrics` (`layout/decorationMetrics.ts`), exported beside `resolveRuns` and belonging with the rules
-layout draws in §7.2; and the body of `transformRunTexts` past its doc comment (how a contextual mapping's
-pieces are cut).
+Not yet covered here, and still to be read from the source: the body of `transformRunTexts` past its doc comment
+(how a contextual mapping's pieces are cut).

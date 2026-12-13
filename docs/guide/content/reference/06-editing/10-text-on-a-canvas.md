@@ -18,7 +18,7 @@ ready-made whiteboard. A **sticky note** is a text node with a `background`; it 
 | `@weasel-js/text-dom` | `useTextEdit`, the hook under `useSceneTextEdit`, with its option and return types and `TEXT_EDIT_FONT_HOLD`; `replaceRunRange` and `runStyleAt`; and the run and DOM conversions. A dependency of text-tools, installed with it. | A required peer (`>=18`). |
 
 The text itself is Part 7: runs and styles ([§7.1](../07-text/01-runs-and-styles.md)), layout and
-paint ([§7.2](../../ontology.md#72-layout-and-paint-text)), fonts ([§7.3](../../ontology.md#73-fonts-font)),
+paint ([§7.2](../07-text/02-layout-and-paint.md)), fonts ([§7.3](../../ontology.md#73-fonts-font)),
 shaping ([§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi)), and the DOM editor in depth
 ([§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom)). Nodes are [§3.2](../03-the-scene/02-nodes.md);
 overrides and holds, [§3.15](../03-the-scene/15-overrides.md); editing sessions,

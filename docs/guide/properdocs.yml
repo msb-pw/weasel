@@ -240,3 +240,4 @@ nav:
           - "6.16 The last operation": reference/06-editing/16-the-last-operation.md
       - "7. Text":
           - "7.1 Runs and styles": reference/07-text/01-runs-and-styles.md
+          - "7.2 Layout and paint": reference/07-text/02-layout-and-paint.md

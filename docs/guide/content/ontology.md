@@ -1642,10 +1642,20 @@ Written up: [Runs and styles](reference/07-text/01-runs-and-styles.md).
 
 ### 7.2 Layout and paint (`text`)
 
-- **Layout.** `layoutRuns`: wrap, alignment, line height, kerning; `cachedLayoutRuns`.
-- **Measurement.** `measureTextBounds`.
-- **Paint.** `paintRuns`: glyph groups by face and paint, and decorations; recoloring reuses layout.
-- **Text as paths.** `textToPath`, and glyph outlines for booleans and Create Outlines.
+Written up: [Layout and paint](reference/07-text/02-layout-and-paint.md).
+
+- **Layout.** `layoutRuns`: a finite `maxWidth` wraps (`TextStyle.wrap` is read by `textPoseLayoutInput`),
+  alignment and `justify`, line height, tab stops; kerning always from the face's pair table or the shaper.
+  Line breaking (`lineBreakOpportunities`).
+- **Caches.** `cachedLayoutRuns`, `cachedPaintRuns`, `evictRuns`; the layout key leaves paint and decorations
+  out, so recoloring reuses layout.
+- **Text poses and fitting.** `layoutTextPose`, `textFitScale`, `bakeTextFit`, `fitBoxToText`.
+- **Measurement and hit-testing.** `measureTextBounds`, `textLineBoxes`, `caretIndexAt`,
+  `textPoseContainsPoint`.
+- **Paint.** `paintRuns`: glyph groups by face and paint, and decorations (`decorationMetrics`); synthetic bold
+  and italic. On a 2D canvas: `renderLabel`, `createMarkdownRenderer`.
+- **Text as paths.** `textToPath`, `textToPathsByPaint`, `loadTextOutlines`, and glyph outlines for booleans
+  and Create Outlines.
 
 ### 7.3 Fonts (`font`)
 

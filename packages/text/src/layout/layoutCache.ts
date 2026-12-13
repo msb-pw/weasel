@@ -29,7 +29,7 @@
  * already asks of its array.
  *
  * Under either, one entry per distinct `(maxWidth, alignWidth, lineHeight,
- * align, direction, bidi engine, shaper, tab size)`. Position is deliberately absent:
+ * align, justify, direction, bidi engine, shaper, tab size)`. Position is deliberately absent:
  * `layoutRuns` emits origin-relative geometry and `drawText` translates at
  * upload, so a text node dragged across the page keeps hitting the same entry.
  * So is everything that only changes what is drawn — a run's fill, stroke and

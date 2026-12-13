@@ -96,6 +96,7 @@ defines the words.
 | §6.15 | [Brushes and tool options](06-editing/15-brushes-and-tool-options.md) |
 | §6.16 | [The last operation](06-editing/16-the-last-operation.md) |
 | §7.1 | [Runs and styles](07-text/01-runs-and-styles.md) |
+| §7.2 | [Layout and paint](07-text/02-layout-and-paint.md) |
 
 ## How a section is written
 

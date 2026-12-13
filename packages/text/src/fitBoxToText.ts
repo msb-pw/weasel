@@ -4,8 +4,8 @@
  *   - `axis: 'height'` (default): keep `pose.width`, recompute `height` as
  *     the block height plus optional vertical padding — wrapped at the width
  *     inside the horizontal padding when the style declares `wrap`.
- *   - `axis: 'both'`: ignore wrapping; recompute both `width` (longest
- *     `\n`-split line) and `height` (the laid lines' height) plus padding. As
+ *   - `axis: 'both'`: ignore wrapping; recompute both `width` (the layout's
+ *     width with wrapping off, trailing spaces left out) and `height` (the laid lines' height) plus padding. As
  *     the painters draw it, no line follows a trailing `\n`.
  *
  * `pose.x` / `pose.y` are preserved; for a different growth direction, adjust

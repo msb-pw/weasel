@@ -198,7 +198,7 @@ is applied here, not at draw time, because a screen-pixel size moves the glyph a
 | `textCommandFromPose(pose, scale = 1)` | A text node's command. Its wrap width, alignment box, and runs come from `textPoseLayoutInput`, so it lays out into exactly the lines `layoutTextPose` reports, and each run's paint is resolved against the pose box. |
 
 `paint` is a node's `data.fill` and `data.stroke`; a caller with no node states its color on the run instead.
-Layout and fonts are [§7.2](../../ontology.md#72-layout-and-paint-text) and
+Layout and fonts are [§7.2](../07-text/02-layout-and-paint.md) and
 [§7.3](../../ontology.md#73-fonts-font).
 
 ### Text layer
