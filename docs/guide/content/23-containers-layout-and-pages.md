@@ -8,7 +8,7 @@ millimeters.
 ```weasel-embed
 chapter: 23
 width: 832
-height: 672
+height: 630
 ```
 
 Press B twice and the lane spaces two boxes. Drag Start into the lane and the others make room while it is still

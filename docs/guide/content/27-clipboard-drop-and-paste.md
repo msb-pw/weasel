@@ -10,7 +10,7 @@ This step gives the clipboard actions the dep they were waiting for, and adds a 
 ```weasel-embed
 chapter: 27
 width: 832
-height: 704
+height: 632
 ```
 
 Select Start and press Copy, then Paste: a second Start lands 12 units right of and below the first, with its

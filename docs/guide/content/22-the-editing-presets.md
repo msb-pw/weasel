@@ -9,7 +9,7 @@ boxes' fill and stroke as whole paints.
 ```weasel-embed
 chapter: 22
 width: 832
-height: 672
+height: 628
 ```
 
 ## What is in the package

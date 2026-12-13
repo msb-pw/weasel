@@ -12,7 +12,7 @@ that a row can name it.
 ```weasel-embed
 chapter: 28
 width: 832
-height: 728
+height: 656
 ```
 
 Right-click Start: it is selected, and a menu offers Paint, the clipboard rows, Duplicate, Delete, and an Arrange

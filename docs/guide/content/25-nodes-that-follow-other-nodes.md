@@ -8,7 +8,7 @@ chapter goes through those too, then the copies a container draws, and the two w
 ```weasel-embed
 chapter: 25
 width: 832
-height: 672
+height: 630
 ```
 
 Select Start and drag from the handle beside it onto Work. Now drag either box, and the link follows while the

@@ -11,7 +11,7 @@ the spacing to 24 pixels, as one "Grid" entry in the history.
 ```weasel-embed
 chapter: 20
 width: 832
-height: 672
+height: 628
 ```
 
 The settings are declared once, as a **schema**, in `prefs.ts`. A **store** holds their values and writes them to
