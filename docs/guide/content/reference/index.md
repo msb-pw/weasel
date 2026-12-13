@@ -113,6 +113,7 @@ defines the words.
 | §8.11 | [Motion from files](08-motion/11-motion-from-files.md) |
 | §9.1 | [Documents in storage](09-data-in-and-out/01-documents-in-storage.md) |
 | §9.2 | [Export](09-data-in-and-out/02-export.md) |
+| §9.3 | [SVG](09-data-in-and-out/03-svg.md) |
 
 ## How a section is written
 

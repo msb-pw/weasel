@@ -16,7 +16,7 @@ Paths and meshes are [§2.1](01-geometry.md). The commands a fill and a stroke r
 [§4.1](../04-drawing/01-draw-commands.md), and the renderer that draws them is
 [§4.2](../04-drawing/02-the-renderer.md). Actions that set a selection's fill and stroke are
 [§6.4](../06-editing/04-style.md), the editors are in [§11.1](../../ontology.md#111-the-ui-kit-ui),
-and SVG output is [§9.3](../../ontology.md#93-svg-svg). The guide teaches paint in
+and SVG output is [§9.3](../09-data-in-and-out/03-svg.md). The guide teaches paint in
 [Chapter 4](../../04-painting.md).
 
 ## Paint as data

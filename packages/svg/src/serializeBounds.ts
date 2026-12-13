@@ -12,7 +12,7 @@ import { transformPath, type Rect } from '@weasel-js/geom';
  * applied here; a box taken from unrotated geometry crops the document, and a
  * group's `clip` cuts what its children add. A `hidden` node draws nothing
  * and is left out. Live text is its box, grown by its stroke, and given
- * `layoutOf` (core's `layoutTextPose`), by the lines it lays out into, which
+ * `layoutOf` (`@weasel-js/text`'s `layoutTextPose`), by the lines it lays out into, which
  * an unwrapped line can run past the box.
  */
 export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {

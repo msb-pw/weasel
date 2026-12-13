@@ -28,7 +28,7 @@ Rendering a scene off screen, `renderSceneToPixels` and the Node host included, 
 [§4.10](../04-drawing/10-rendering-off-screen.md). Pages and `PlacedPage` are [§3.10](../03-the-scene/10-pages.md).
 Views and parallax are [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md); registries in general,
 `createReflectable` and its stacking, are [§2.3](../02-foundations/03-registries.md). The SVG and PDF formats in full
-are [§9.3](../../ontology.md#93-svg-svg) and [§9.4](../../ontology.md#94-pdf-pdf); raster files are
+are [§9.3](03-svg.md) and [§9.4](../../ontology.md#94-pdf-pdf); raster files are
 [§9.5](../../ontology.md#95-raster), and print and one-bit output [§9.6](../../ontology.md#96-print-and-one-bit-output-dither-p-touch).
 Saving a document is [§9.1](01-documents-in-storage.md).
 
@@ -129,7 +129,7 @@ under the same id overrides it without a warning:
 | Format | Registrar | `label` | `mimeType` | `multiRegion` | Its own `options` |
 |---|---|---|---|---|---|
 | `png` | built in (`PNG_EXPORT`, not exported) | PNG Image | `image/png` | `false` | `scale`: output pixels per world unit, default `1` |
-| `svg` | `registerSvgExport()` from `@weasel-js/svg` (`SVG_EXPORT`) | SVG Document | `image/svg+xml` | `false` | `title`, `pretty`, `text`, `painters` ([§9.3](../../ontology.md#93-svg-svg)) |
+| `svg` | `registerSvgExport()` from `@weasel-js/svg` (`SVG_EXPORT`) | SVG Document | `image/svg+xml` | `false` | `title`, `pretty`, `text`, `painters` ([§9.3](03-svg.md)) |
 | `pdf` | `registerPdfExport()` from `@weasel-js/pdf/export` (`PDF_EXPORT`) | PDF Document | `application/pdf` | `true` | `title`, `lang`, `compress` ([§9.4](../../ontology.md#94-pdf-pdf)) |
 
 Each registrar returns the disposer `registerExportFormat` gave it. An SVG's `<title>` is its `title` option, else the

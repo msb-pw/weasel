@@ -175,7 +175,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `scale` | `other` |  |  | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
 | `simulation` | `other` | React under `/react` |  | [§8.8](../08-motion/08-simulation.md) |
 | `storage` | `other` | a browser |  | [§2.6](../02-foundations/06-storage.md) |
-| `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../../ontology.md#93-svg-svg) |
+| `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../09-data-in-and-out/03-svg.md) |
 | `text-dom` | `other` | React, a browser |  | [§7.5](../07-text/05-editing-text-in-the-dom.md) |
 | `text-shaping` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `theme` | `other` | React under `/react`, a browser |  | [§11.3](../../ontology.md#113-themes-theme) |

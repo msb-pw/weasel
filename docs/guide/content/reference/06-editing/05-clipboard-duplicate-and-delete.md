@@ -25,7 +25,7 @@ codec a copy is written with is [§3.19](../03-the-scene/19-saving-and-loading.m
 derived nodes and the sources a path effect hides, [§3.7](../03-the-scene/07-derived-nodes.md); pages and where a
 paste lands on them, [§3.10](../03-the-scene/10-pages.md). "Transform again", which duplicates when nothing else is
 recorded, is [§6.2](02-transforming.md#transform-again). Presets are [§5.14](../05-input/14-presets.md); keymaps,
-[§5.11](../05-input/11-keymaps.md); parsing and writing SVG, [§9.3](../../ontology.md#93-svg-svg); making shapes,
+[§5.11](../05-input/11-keymaps.md); parsing and writing SVG, [§9.3](../09-data-in-and-out/03-svg.md); making shapes,
 [§6.6](06-making-shapes.md).
 
 ## Presets and bindings

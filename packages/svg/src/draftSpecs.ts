@@ -39,7 +39,7 @@ export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | Svg
  * drafts; the paths it was written as are left out. Otherwise it opens as a group of those paths,
  * and as nothing when it holds none.
  * A draft's name stays in its data as `label`. A draft's `locked` and `page` need the scene:
- * {@link addSvgDrafts} applies them, and {@link lockedSpecIds} says which specs to lock.
+ * {@link addSvgDrafts} applies them, and locks the nodes whose drafts were locked.
  */
 export function svgDraftSpecs<TData, TLayer extends string>(
   drafts: readonly SvgSceneDraft<TData>[],

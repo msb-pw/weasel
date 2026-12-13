@@ -1909,9 +1909,18 @@ Written up: [Export](reference/09-data-in-and-out/02-export.md).
 
 ### 9.3 SVG (`svg`)
 
-- **In.** `parseSvg`, `svgNodesToKitDrafts`, `addSvgDrafts`; stylesheets, raster images, markers.
-- **Out.** `svgNodesFromKit`, `warmSvg`, `serializeSvg`, `exportDocumentSvg`; a file weasel reopens as the
-  scene it was.
+Written up: [SVG](reference/09-data-in-and-out/03-svg.md).
+
+- **In.** `parseSvg`, `svgNodesToKitDrafts`, `addSvgDrafts`, `svgDraftSpecs` (`SvgDraftSpecsOptions`,
+  `SvgDraftSpec`), `fillDataFromSvg`, `strokeDataFromSvg`, `svgDocumentPages`, `svgDocumentBackground`;
+  stylesheets (`evaluateMediaQuery`, `DEFAULT_MEDIA_ENVIRONMENT`, `evaluateSupports`, `specificity`,
+  `compareSpecificity`, `splitTopLevel`), raster images, markers.
+- **Out.** `svgNodesFromKit`, `warmSvg`, `serializeSvg`, `exportDocumentSvg`, `documentSvgNodes`, `svgNeeds`,
+  `svgBoundsOf`, `svgTextOutlines`, `svgLeafFromKit`, `svgImageFromKit`, `svgPaintFromKit`, `svgStrokeFromKit`,
+  `escapeAttr`, `escapeText`; a file weasel reopens as the scene it was (`SCENE_META_NAMESPACES`,
+  `SCENE_META_NS`, `SCENE_META_PREFIX`, `sceneMetaOf`, `withSceneMeta`, `generatorAttrs`).
+- **As an export format.** `exportRegionSvg`, `regionSvgNodes`, `registerSvgExport`, `SVG_EXPORT`,
+  `SvgExportOptions` (§9.2).
 - **Fidelity.** What runs can express; paints SVG cannot; a gradient's blend space.
 - **Custom painters.** What is written for a node the kit does not know, and the `leaf` override.
 - **Animation.** Reading animated SVG as a clip (`ParseResult.clip`) and writing it (`svg/animate`); in full in §8.11.

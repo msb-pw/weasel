@@ -56,7 +56,7 @@ export interface SerializeOptions {
    */
   pretty?: boolean;
   /**
-   * The lines a text node lays out into — pass core's `layoutTextPose`, the
+   * The lines a text node lays out into — pass `@weasel-js/text`'s `layoutTextPose`, the
    * layout the renderer draws with. With it, each line is written as a
    * `<tspan>` at the layout's own `x` and baseline `y`, a justified line
    * gives each word its own `x`, and a line holding a larger run is pitched

@@ -26,7 +26,7 @@ ongoing actions, [§5.7](07-ongoing-actions.md); presets, [§5.14](14-presets.md
 [§5.19](19-modes-and-capabilities.md). The ops a handler commits are [§3.12](../03-the-scene/12-changing-a-scene.md);
 the visible world rect placement reads is the view's, [§4.7](../04-drawing/07-the-view.md). Copying nodes and the
 wire format the weasel-JSON handler reads are [§6.5](../06-editing/05-clipboard-duplicate-and-delete.md);
-parsing SVG into nodes is [§9.3](../../ontology.md#93-svg-svg); the plain-text handler belongs to
+parsing SVG into nodes is [§9.3](../09-data-in-and-out/03-svg.md); the plain-text handler belongs to
 [§6.10](../06-editing/10-text-on-a-canvas.md).
 
 ## The paths in

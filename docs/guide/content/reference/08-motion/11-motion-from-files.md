@@ -21,7 +21,7 @@ Nothing on this page needs React. The read side lives in `@weasel-js/svg`'s root
 
 Neighbors: the clip format, `bindClip`, `toClip`, and `sceneClipTargets` are [§8.4](04-timelines-and-clips.md);
 clocks are [§8.1](01-clocks.md) and the animator [§8.2](02-the-animator.md); pose targets on a scene are
-[§8.5](05-animating-a-scene.md). SVG's static import and export are [§9.3](../../ontology.md#93-svg-svg) and Lottie's
+[§8.5](05-animating-a-scene.md). SVG's static import and export are [§9.3](../09-data-in-and-out/03-svg.md) and Lottie's
 [§9.7](../../ontology.md#97-lottie-lottie); saving a scene is [§3.19](../03-the-scene/19-saving-and-loading.md). The
 guide teaches file clips in [Chapter 43](../../43-clips-rigs-and-skins.md).
 
