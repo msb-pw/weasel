@@ -52,7 +52,7 @@ scene, selection, or history changed. Boxes' `ActionButton.tsx` stays, since it 
 label and key, and runs it. The part that asked `enabled` on every render is now the hook:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/ActionButton.tsx:28:35"
+--8<-- "boxes/src/steps/30-kit/ActionButton.tsx:33:40"
 ```
 
 `reasonLabel` gives the kit's words for a reason from the closed set, so a button held for want of a selection
@@ -99,7 +99,7 @@ preferences dialog, and "Reset preferences" puts them back with the rest.
 may sit in, so a person can only put a bar somewhere the app offers:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/toolbars.tsx:31:46"
+--8<-- "boxes/src/steps/30-kit/toolbars.tsx:20:35"
 ```
 
 `<ToolbarDock docks bars layout onLayoutChange movable>` wraps the workspace, which for Boxes is everything
@@ -112,7 +112,7 @@ controls that fit and opens the rest from a button at its end. The dock redraws 
 bar object, so Boxes builds its bars on every render:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/Boxes.tsx:163:178"
+--8<-- "boxes/src/steps/30-kit/Boxes.tsx:170:181"
 ```
 
 The menu bar stays out of the dock. The dock moves a bar by the lead a `Bar` draws, and a `MenuBar` draws none; it
@@ -217,7 +217,7 @@ nothing. This step mounts neither. [The loupe](reference/11-app-chrome/08-the-lo
 | File | Change |
 |---|---|
 | `shell.ts` | New. The docks, the toolbars' and tabs' names, and the hidden preferences, which `prefs.ts` mounts. |
-| `toolbars.tsx` | New. The View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. |
+| `toolbars.tsx` | New. Chapter 28's toolbar split into the View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. |
 | `Panels.tsx` | New. The seam, the sidebar, the overview above the tabs, and the tabs. `HistoryPanel.tsx` adds `FloatingHistory`. |
 | `StencilPalette.tsx` | Rebuilt on `rowKey`, `typeaheadStep`, and `listMode`. The carry and the click are Chapter 27's. |
 | `ActionButton.tsx` | Asks `useActionStates`, and words a reason with `reasonLabel`. |

@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { actionShortcuts, dynamicActionId, useActionsRegistry, type Action, type ActionItem } from '@weasel-js/core';
 import { formatShortcut } from '@weasel-js/gestures';
+import type { IconSpec } from '@weasel-js/icons';
+import { ActionButton as BarButton } from '@weasel-js/ui/components/ActionButton';
 import { reasonLabel, useActionStates, type ActionState } from '@weasel-js/ui/components/ActionBar';
-import { Button } from '@weasel-js/ui/components/Button';
+import { actionIcon } from '@weasel-js/ui/components/Icon';
 
 const NONE: readonly Action[] = [];
 const noSubscribe = () => () => {};
@@ -13,13 +15,16 @@ interface ActionButtonProps {
   id: string;
   /** What a click passes the action, as a key binding's params would. */
   params?: Readonly<Record<string, unknown>>;
-  /** The button's text, in place of the action's own label. */
+  /** The button's name, in place of the action's own label. */
   label?: string;
+  /** The button's glyph, in place of the action's own. */
+  icon?: IconSpec;
 }
 
-/** A button for the action registered under `id`: its label, with its key in its tooltip, disabled while `enabled`
- *  refuses, with the refusal's reason as its tooltip instead, and a click that runs it through the registry. */
-export function ActionButton({ id, params, label }: ActionButtonProps) {
+/** A button for the action registered under `id`: its glyph, named by its label in a tooltip with its key, or the
+ *  label itself for an action with no glyph. It is disabled while `enabled` refuses, with the refusal's reason in
+ *  the tooltip instead, and a click runs the action through the registry. */
+export function ActionButton({ id, params, label, icon }: ActionButtonProps) {
   const registry = useActionsRegistry();
   // Re-render when an action is registered or released, so the button finds the one it names.
   const actions = useSyncExternalStore(registry?.subscribe ?? noSubscribe, registry?.list ?? none);
@@ -37,11 +42,10 @@ export function ActionButton({ id, params, label }: ActionButtonProps) {
   // passes them, so "Nudge right 10" shows Shift+Right.
   const shortcut = action && formatShortcut(actionShortcuts(action, params, 'key')[0]);
   return (
-    <Button
-      disabled={state?.disabled ?? true} disabledReason={reason} shortcut={shortcut}
-      onClick={() => registry?.trigger(dynamicActionId(id), params)}
-    >
-      {text}
-    </Button>
+    <BarButton
+      label={text} icon={actionIcon(icon ?? action?.icon)} shortcut={shortcut}
+      disabled={state?.disabled ?? true} disabledReason={reason}
+      onPress={() => registry?.trigger(dynamicActionId(id), params)}
+    />
   );
 }
