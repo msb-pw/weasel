@@ -22,7 +22,7 @@ A clock runs on blits, the animation kernel: each clock holds a blits `transport
 and the pass arithmetic is blits' `passAt`, `phaseAt`, and `passesOf`. The animator, which can run on a clock, is
 [§8.2](02-the-animator.md); a simulation on a clock,
 [§8.8](../../ontology.md#88-simulation-simulation); presenting a lab,
-[§8.6](../../ontology.md#86-presentation-core) and [§13.2](../../ontology.md#132-labs-labkit). The store a
+[§8.6](06-presentation.md) and [§13.2](../../ontology.md#132-labs-labkit). The store a
 clock registry is built on is [§2.3](../02-foundations/03-registries.md), and `useVisibleRaf`, the frame loop that
 stops while unseen, is [§4.4](../04-drawing/04-the-paint-loop.md#usevisibleraf).
 

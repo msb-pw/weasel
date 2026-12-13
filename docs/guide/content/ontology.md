@@ -1797,7 +1797,12 @@ Written up: [Animating a scene](reference/08-motion/05-animating-a-scene.md).
 
 ### 8.6 Presentation (core)
 
-- **Stepping through pages.** The presentation contribution and its steps (`by`, `end`, `to`).
+Written up: [Presentation](reference/08-motion/06-presentation.md).
+
+- **Stepping through pages.** The presentation contribution (`createPresentationContribution`) and its
+  actions: `present.step` (`by`, `end`) and `present.go` (`to` a page by id or index).
+- **Stepping a camera directly.** `stepPresentation`, `pageShown`, `viewCamera`, `createCanvasCamera`; the glide
+  and the fit.
 
 ### 8.7 Rigs and skins (`animator`, core, `rig`)
 

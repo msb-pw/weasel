@@ -25,7 +25,7 @@ conversions (`lerpOklab`, `oklchDegToHex`, and the rest), and the rig functions 
 Neighbors: the clock is [§8.1](01-clocks.md); the animator, its tweens, springs, and handles are
 [§8.2](02-the-animator.md); targets, holds, axes, and the compositor are [§8.3](03-targets-and-holds.md); clips
 that name scene targets are [§8.4](04-timelines-and-clips.md); presentation is
-[§8.6](../../ontology.md#86-presentation-core). What an override is: [§3.15](../03-the-scene/15-overrides.md). What
+[§8.6](06-presentation.md). What an override is: [§3.15](../03-the-scene/15-overrides.md). What
 a commit records and undo during a move: [§3.13](../03-the-scene/13-history-on-a-scene.md). What reflows:
 [§3.9](../03-the-scene/09-layout.md). The view: [§4.7](../04-drawing/07-the-view.md). How `momentum` attaches to a
 move: [§5.8](../05-input/08-behaviors.md). The adapter: [§3.18](../03-the-scene/18-the-adapter.md). The guide

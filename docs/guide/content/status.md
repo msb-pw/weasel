@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 93 | 137 | 68% |
+| Reference pages written | 94 | 137 | 69% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 28,902 lines; 76 of them still list names under
+The written pages run to 29,091 lines; 76 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -26,7 +26,7 @@ The written pages run to 28,902 lines; 76 of them still list names under
 | [5. Input](#5-input) | 21 | 21 | 0 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
-| [8. Motion](#8-motion) | 11 | 5 | 0 |
+| [8. Motion](#8-motion) | 11 | 6 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 0 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 0 | 0 |
@@ -172,7 +172,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§8.3 Targets and holds](ontology.md#83-targets-and-holds-animator) | 8 | [written](reference/08-motion/03-targets-and-holds.md) | 335 | 8 | animator | [41](41-time-and-the-animator.md) ○ |
 | [§8.4 Timelines and clips](ontology.md#84-timelines-and-clips-animator) | 5 | [written](reference/08-motion/04-timelines-and-clips.md) | 356 | 5 | animator, core | [43](43-clips-rigs-and-skins.md) ○ |
 | [§8.5 Animating a scene (core)](ontology.md#85-animating-a-scene-core) | 13 | [written](reference/08-motion/05-animating-a-scene.md) | 411 | 8 | core, animator | [42](42-animating-a-scene.md) ○ |
-| [§8.6 Presentation (core)](ontology.md#86-presentation-core) | 1 | — |  |  | — | [42](42-animating-a-scene.md) ○ |
+| [§8.6 Presentation (core)](ontology.md#86-presentation-core) | 2 | [written](reference/08-motion/06-presentation.md) | 189 |  | core | [42](42-animating-a-scene.md) ○ |
 | [§8.7 Rigs and skins](ontology.md#87-rigs-and-skins-animator-core-rig) | 6 | — |  |  | animator, rig | [43](43-clips-rigs-and-skins.md) ○ |
 | [§8.8 Simulation](ontology.md#88-simulation-simulation) | 5 | — |  |  | simulation | [46](46-scales-charts-and-simulations.md) ○ |
 | [§8.9 Data joins](ontology.md#89-data-joins-d3) | 2 | — |  |  | d3 | [46](46-scales-charts-and-simulations.md) ○ |
