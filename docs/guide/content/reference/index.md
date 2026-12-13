@@ -81,6 +81,7 @@ defines the words.
 | §5.21 | [Menus on a canvas](05-input/21-menus-on-a-canvas.md) |
 | §6.1 | [Selecting](06-editing/01-selecting.md) |
 | §6.2 | [Transforming](06-editing/02-transforming.md) |
+| §6.3 | [Arranging](06-editing/03-arranging.md) |
 
 ## How a section is written
 

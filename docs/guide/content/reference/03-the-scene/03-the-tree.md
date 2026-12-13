@@ -206,7 +206,7 @@ scene methods. Each plans a batch of the ops above and commits it as one undo en
   says ([§3.10](10-pages.md)).
 
 The actions' bindings, and the reorder and swap commands beside them, are
-[§6.3](../../ontology.md#63-arranging-editing).
+[§6.3](../06-editing/03-arranging.md).
 
 ### Entering a group
 

@@ -94,8 +94,8 @@ function reorderEnabled(direction: 'forward' | 'backward') {
 /**
  * Parametric descriptor for forward reorder (`reorder.forward`).
  *
- * Collapses the old `reorder.forward` (adjacent) and `reorder.front`
- * (extreme) actions into one descriptor with two keybindings. The distance
+ * One action with two variants, adjacent and extreme, and three keybindings
+ * (the extreme one also on Alt, `reorder.forward.extremeAlt`). The distance
  * param (`'adjacent'` | `'extreme'`) is carried in `opts.params.distance`
  * and forwarded to `invoker.run` by the dispatcher.
  */
@@ -152,8 +152,8 @@ export const reorderForwardAction = defineAction({
 /**
  * Parametric descriptor for backward reorder (`reorder.backward`).
  *
- * Collapses the old `reorder.backward` (adjacent) and `reorder.back`
- * (extreme) actions into one descriptor with two keybindings.
+ * One action with two variants, adjacent and extreme, and three keybindings
+ * (the extreme one also on Alt, `reorder.backward.extremeAlt`).
  */
 export const reorderBackwardAction = defineAction({
   id: 'reorder.backward',

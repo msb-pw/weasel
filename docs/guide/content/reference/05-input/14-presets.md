@@ -265,17 +265,17 @@ otherwise. "Kind" is bundle or atom.
 | `selectAll` | bundle | `selection` | Cmd/Ctrl+A. | [§6.1](../06-editing/01-selecting.md) |
 | `duplicate` | bundle | `selection` | Duplicate, and repeating the last transform. | [§6.2](../06-editing/02-transforming.md) |
 | `delete` | bundle | `selection` | Deleting the selection. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |
-| `group` | bundle | `selection` | Group and ungroup. | [§6.3](../../ontology.md#63-arranging-editing) |
+| `group` | bundle | `selection` | Group and ungroup. | [§6.3](../06-editing/03-arranging.md) |
 | `nudge` | bundle | `selection` | The four arrow-key nudges. | [§6.2](../06-editing/02-transforming.md) |
 | `style` | bundle | `selection` | Fill and stroke, their opacities, the stroke's width, and a path's vertex colors. | [§6.4](../../ontology.md#64-style-editing) |
 | `clipboard` | bundle | `insert` | Cut, copy, paste, and pasting copied nodes. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |
 | `edit` | bundle | `escape`, `contextMenu`, `selectAll`, `duplicate`, `delete`, `group`, `nudge`, `style`, `clipboard` | | |
 | `flip` | bundle | `selection` | Flipping the selection. | [§6.2](../06-editing/02-transforming.md) |
-| `reorder` | bundle | `selection` | Bringing forward and sending backward. | [§6.3](../../ontology.md#63-arranging-editing) |
-| `align` | bundle | `selection` | Aligning edges and centers. | [§6.3](../../ontology.md#63-arranging-editing) |
-| `distribute` | bundle | `selection` | Distributing across or down. | [§6.3](../../ontology.md#63-arranging-editing) |
-| `swap` | bundle | `selection` | Trading two selected nodes' places. | [§6.3](../../ontology.md#63-arranging-editing) |
-| `arrange` | bundle | `flip`, `reorder`, `align`, `distribute`, `swap` | | [§6.3](../../ontology.md#63-arranging-editing) |
+| `reorder` | bundle | `selection` | Bringing forward and sending backward. | [§6.3](../06-editing/03-arranging.md) |
+| `align` | bundle | `selection` | Aligning edges and centers. | [§6.3](../06-editing/03-arranging.md) |
+| `distribute` | bundle | `selection` | Distributing across or down. | [§6.3](../06-editing/03-arranging.md) |
+| `swap` | bundle | `selection` | Trading two selected nodes' places. | [§6.3](../06-editing/03-arranging.md) |
+| `arrange` | bundle | `flip`, `reorder`, `align`, `distribute`, `swap` | | [§6.3](../06-editing/03-arranging.md) |
 | `booleans` | atom | | The `booleansAdapter` dep over the canvas's path leaves, which the pathfinder actions and path-tools' shape builder work through. | [§6.7](../../ontology.md#67-booleans-editing-geombooleans) |
 | `pathfinder` | bundle | `selection`, `booleans` | The pathfinder booleans and making a live boolean group. | [§6.7](../../ontology.md#67-booleans-editing-geombooleans) |
 | `insert` | atom | `selection` | The `insert` dep, the kit's insert kinds, and as `toolActions` the actions a tool inserting a node binds. Every tool that makes a node needs it on. | [§6.6](../../ontology.md#66-making-shapes-editing) |

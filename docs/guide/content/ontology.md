@@ -1391,10 +1391,18 @@ Written up: [Transforming](reference/06-editing/02-transforming.md).
 
 ### 6.3 Arranging (`editing`)
 
-- **Group and ungroup.**
-- **Reorder.** Forward, backward, to front, to back.
-- **Align and distribute.** Against drawn boxes, strokes included.
-- **Swap.** Two nodes trading places, by command or by drop.
+Written up: [Arranging](reference/06-editing/03-arranging.md).
+
+- **Group and ungroup.** `groupAction`, `ungroupAction`.
+- **Reorder.** `reorder.forward` and `reorder.backward`, each adjacent or extreme (`distance`); core's
+  `ReorderDirection`, `ops.reorder`, `ops.setChildOrder`, `ops.moveToIndex`, `canBringForward`,
+  `canSendBackward`.
+- **Align and distribute.** Against drawn boxes, strokes included unless `boundsIncludeStroke` is false,
+  and pose boxes without the `drawnBoxes` dep; `AlignReference`, `AlignEdge`, `DistributeMode`
+  (`'centers' | 'gaps'`); the hooks `useAlign` and `useDistribute`; `alignDeltaFor`, `alignTargetBounds`.
+- **Swap.** Two nodes trading places, by command (`swapOps`) or by drop (`swapOnDrop`); the `canSwap` dep.
+- **Presets.** `group`, `reorder`, `align`, `distribute`, `swap`, and `arrange` (with `flip`); the
+  `@weasel-js/editing/groups` subpath.
 
 ### 6.4 Style (`editing`)
 
