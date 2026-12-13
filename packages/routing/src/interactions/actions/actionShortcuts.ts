@@ -1,6 +1,6 @@
 /**
  * Project an action's keyboard bindings into the shape a shortcut chip
- * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/ui`).
+ * renders from (`formatShortcut` / `formatShortcutParts` in `@weasel-js/gestures`).
  */
 import { usKeycapOf, type GestureSpec, type ShortcutInput } from '@weasel-js/gestures';
 import { getOwn, isPlainObject } from '@weasel-js/registry';

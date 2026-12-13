@@ -85,6 +85,9 @@ Every dispatcher listens for keys on `window`. For each keydown:
 2. A key a focused widget already handled (`defaultPrevented`) is its own.
 3. The dispatcher holding the keys acts on it. So does the one under the pointer, for its `over` bindings alone.
 
+A key a binding handles has its browser default prevented, and so does the autorepeat of a key held by a
+gesture in flight; an unhandled key keeps it.
+
 **The keys go to the canvas last pressed or scrolled in**, across every React root on the page, and to none
 before the first. The holders are kept oldest first; one leaves the list when it unmounts, so the keys fall back
 to the canvas used before it rather than to nothing. A canvas in a side panel therefore does not take Space from
