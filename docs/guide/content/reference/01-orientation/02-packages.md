@@ -152,7 +152,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `replay` | `plugin` | a browser | `core` (optional) | [§9.9](../../ontology.md#99-recorded-input-replay) |
 | `rig` | `plugin` | React, a browser | `core`, `geom` | [§6.14](../../ontology.md#614-rigging-rig) |
 | `symmetry` | `plugin` | React, a browser | `core`, `geom` | [§6.13](../../ontology.md#613-symmetry-symmetry) |
-| `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom) |
+| `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../06-editing/10-text-on-a-canvas.md) |
 | `ui-canvas` | `plugin` | React, a browser | `core`, `editing`, `guides` | [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas) |
 | `audio` | `other` | a browser, Web Audio |  | [§8.10](../../ontology.md#810-sound-audio) |
 | `bidi` | `other` |  |  | [§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi) |

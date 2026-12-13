@@ -11,7 +11,7 @@ describe('enterTextEditAction (descriptor)', () => {
     expect(enterTextEditAction.defaultBinding).toBeUndefined();
   });
 
-  it('requires = ["textEdit", "selection"]', () => {
+  it('requires = ["textEdit", "operands"]', () => {
     expect(enterTextEditAction.requires).toEqual(['textEdit', 'operands']);
   });
 

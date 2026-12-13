@@ -27,7 +27,7 @@ ongoing actions, [§5.7](07-ongoing-actions.md); presets, [§5.14](14-presets.md
 the visible world rect placement reads is the view's, [§4.7](../04-drawing/07-the-view.md). Copying nodes and the
 wire format the weasel-JSON handler reads are [§6.5](../06-editing/05-clipboard-duplicate-and-delete.md);
 parsing SVG into nodes is [§9.3](../../ontology.md#93-svg-svg); the plain-text handler belongs to
-[§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom).
+[§6.10](../06-editing/10-text-on-a-canvas.md).
 
 ## The paths in
 

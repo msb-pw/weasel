@@ -298,7 +298,7 @@ Other packages ship presets the same way. Each is a `FeaturePreset` or a functio
 |---|---|---|
 | path-tools | `@weasel-js/path-tools/presets` | `pathTools` (every family but Drape and handle snapping), `paths`, `pathEdit`, `pathCommands`, `anchorKeys`, `outlines`, `anchorSelection`, `addExtremes`, `bridge`, `constraints`, `curvatureComb`, `fairing`, `fillet`, `handleLocks`, `handleSnap`, `knead`, `pathEffects`, `pathStructure`, `poise`, `reach`, `resample`, `sand`, `segmentType`, `snip`, `spiro`, `tug`, `warp` ([§6.8](../06-editing/08-paths.md)) |
 | path-tools | `@weasel-js/path-tools` | `createDrapePreset`, `createHandleSnapPreset`, `createCurvatureCombPreset`, `createPoisePreset`, `createConstraintsPreset`, `createFilletPreset`, `createPathStructurePreset` |
-| text-tools | `@weasel-js/text-tools/presets` | `text`, `textTools`, `whiteboard` ([§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom)) |
+| text-tools | `@weasel-js/text-tools/presets` | `text`, `textTools`, `whiteboard` ([§6.10](../06-editing/10-text-on-a-canvas.md)) |
 | text-tools | `@weasel-js/text-tools` | `createTextPreset`, `createTextToolsPreset` |
 | guides | `@weasel-js/guides` | `createGridPreset`, `createSpacingHintsPreset` ([§6.11](../../ontology.md#611-placement-aids-guides)) |
 | diagram | `@weasel-js/diagram` | `createReorderPreset`, `createClusterReorderPreset` ([§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk)) |

@@ -32,7 +32,7 @@ the history's ([§3.13](../03-the-scene/13-history-on-a-scene.md#journals-over-a
 [§3.17](../03-the-scene/17-editing-sessions.md). Render layers are
 [§4.5](../04-drawing/05-render-layers-and-slots.md) and painters [§4.6](../04-drawing/06-painters.md). Path
 editing is [§6.8](../06-editing/08-paths.md), text editing
-[§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom), and the tool palette is part of the UI kit,
+[§6.10](../06-editing/10-text-on-a-canvas.md), and the tool palette is part of the UI kit,
 [§11.1](../../ontology.md#111-the-ui-kit-ui).
 
 ## Capability tags

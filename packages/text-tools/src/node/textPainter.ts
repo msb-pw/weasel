@@ -218,11 +218,6 @@ function cutRects(rects: readonly Rect[], box: Rect): Rect[] {
   return out;
 }
 
-/**
- * The layout box grown where a stroked line reaches it: each line box, cut to
- * the layout box, then outset by the stroke's reach. A line that overflows the
- * layout box is left to it — the layout box is what a text node claims.
- */
 /** Every stroke `d` draws: its own, and each run's, which overrides it over that run. */
 function strokesOf(d: TextNodeData, inherited: InheritedPaint | undefined): PaintedStroke[] {
   const out: PaintedStroke[] = [];
@@ -236,6 +231,11 @@ function strokesOf(d: TextNodeData, inherited: InheritedPaint | undefined): Pain
   return out;
 }
 
+/**
+ * The layout box grown where a stroked line reaches it: each line box, cut to
+ * the layout box, then outset by the stroke's reach. A line that overflows the
+ * layout box is left to it — the layout box is what a text node claims.
+ */
 function strokedLinesBox(pose: RectPose, lines: readonly Rect[], reach: { x: number; y: number }): Rect | null {
   if (!(reach.x > 0 || reach.y > 0)) return null;
   let x0 = pose.x, y0 = pose.y, x1 = pose.x + pose.width, y1 = pose.y + pose.height;

@@ -6,8 +6,8 @@
  * The GL renderer uses MSDF text. The resolved style's `fontFamily` must
  * be registered via `registerFont(family, variant, metricsUrl, atlasUrl)`
  * from the renderer module *before* the GL backend dispatches this layer.
- * Unregistered families render with a warning and no glyphs (see
- * `TextDrawCommand`'s contract).
+ * An unregistered family is handled by the font package's fallback policy,
+ * which by default substitutes the default family.
  */
 
 import { type DrawCommand } from '@weasel-js/renderer';

@@ -47,6 +47,6 @@ export function createTextHandler(opts: TextHandlerOptions = {}): ContentHandler
   };
 }
 
-/** Turns pasted or dropped plain text into a text node sized to the string. A kit handler, so a
- *  canvas with the `ingest` feature takes text unless its `ingestion.kitHandlers` omits it. */
+/** Turns pasted or dropped plain text into a text node sized to the string. Its id is not `kit:`, so
+ *  `ingestion.kitHandlers` cannot omit it: a canvas takes text whenever a preset brings this handler. */
 export const textContentHandler: ContentHandlerEntry = createTextHandler();

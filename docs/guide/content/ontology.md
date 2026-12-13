@@ -1517,11 +1517,19 @@ Written up: [Path effects and warps](reference/06-editing/09-path-effects-and-wa
 
 ### 6.10 Text on a canvas (`text-tools`, `text-dom`)
 
-- **The text node kind.** Its painter, routing, properties, and inserts.
-- **Editing in place.** The contenteditable overlay, drafts shown through overrides, range styling.
-- **The text and sticky-note tools.**
-- **Plain-text paste.**
-- **`textTools.whiteboard`.** A ready-made open canvas.
+Written up: [Text on a canvas](reference/06-editing/10-text-on-a-canvas.md).
+
+- **The text node kind.** Its painter, routing (`textNodeRouting`), properties (`TEXT_PROPERTIES`), and inserts
+  (`textNodeFactory`); `textBoxOf`, `textPoseOf`, `textLayoutScale`, `textFrameOf`, `textOutlineOf`,
+  `textEffectItems`; `createTextPreset`, `createTextToolsPreset`.
+- **Editing in place.** The contenteditable overlay (`useSceneTextEdit`, the `textEdit` dep, `textEditJoin`),
+  `enterTextEdit` and `enterTextEditAt`, the edited node painted without its text (`drawOneWithoutEditedText`,
+  `withoutText`), drafts shown through overrides, range styling, `DropEmpty`.
+- **The text and sticky-note tools.** `TEXT_TOOLS`, `useTextToolsTools`, `TEXT_TOOL_OPTIONS`,
+  `STICKY_TOOL_OPTIONS`, `stickyNodeFactory`, `STICKY_DEFAULTS`.
+- **Plain-text paste.** `createTextHandler`, `textContentHandler`.
+- **Text outside a scene.** `createTextLayer`.
+- **`textTools.whiteboard`.** A ready-made open canvas; it does not bring editing's `ingest`.
 
 ### 6.11 Placement aids (`guides`)
 

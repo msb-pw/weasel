@@ -1,4 +1,4 @@
-# text
+# text-tools editor
 
 Text as a first-class scene citizen: draw commands, picking, and in-place
 editing. This file is a map, not a tour.
@@ -30,11 +30,10 @@ what a character range shares (`MIXED` where the runs disagree),
 caret addresses a range, not a path, which is why this is a separate surface
 from the schema-driven property panel.
 
-> **Run-level flags are additive over the node's `TextStyle`.** A run turns
-> `bold` / `italic` / `underline` / `strikethrough` on, never off — setting
-> one to `false` deletes the key, and resolution reads `run.flag ||
-> style.flag`. See that file's header for why, and `docs/TODO.md` for the two
-> ways out if it needs to change.
+> **Run flags mostly add to the node's `TextStyle`.** `bold`, `underline`, and
+> `strikethrough` turn on and never off (`run.flag || style.flag`; a run unbolds
+> only through `fontWeight`). `italic` overrides either way: `false` means
+> upright (`resolveRunFace` and `resolveRuns` in `@weasel-js/text`).
 
 `letterSpacing` is **world units**, applied after every grapheme cluster
 including the last (CSS semantics). Note that `letter-spacing` is not part of the CSS `font` shorthand — every

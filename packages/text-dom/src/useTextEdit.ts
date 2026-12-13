@@ -1,8 +1,9 @@
 /**
  * In-place text editing via a contenteditable overlay positioned over the
  * text node's screen-space pose. Enter / blur commit; Shift+Enter inserts a
- * newline. The text layer should hide the node it's currently editing
- * (`isHidden: (n) => n.id === editingId`) so the overlay isn't drawn twice.
+ * newline. The host hides the node it's editing so the overlay isn't drawn
+ * twice: text-tools paints a stand-in without its text (core's
+ * `registerPaintStandIn`); a plain text layer takes `isHidden`.
  */
 
 import { useCallback, useEffect, useRef } from 'react';

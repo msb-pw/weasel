@@ -88,6 +88,7 @@ defines the words.
 | §6.7 | [Booleans](06-editing/07-booleans.md) |
 | §6.8 | [Paths](06-editing/08-paths.md) |
 | §6.9 | [Path effects and warps](06-editing/09-path-effects-and-warps.md) |
+| §6.10 | [Text on a canvas](06-editing/10-text-on-a-canvas.md) |
 
 ## How a section is written
 

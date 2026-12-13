@@ -196,7 +196,7 @@ after `kit:image` and before the two fallbacks.
   draws its own label, when the node is drawn at a level-of-detail rung other than `'full'`, and when the
   pose has no numeric `x` and `y` and is not a path, whose bounds' corner stands in for them.
 - **core has no text painter.** `data.text` only turns the label overlay off here. `@weasel-js/text-tools`
-  registers the painter that draws it ([§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom)).
+  registers the painter that draws it ([§6.10](../06-editing/10-text-on-a-canvas.md)).
 - **`kit:shape`'s four names are not `SHAPE_KINDS`.** That export is the kit's table of built-in shape
   kinds for tools and insert previews, which also holds `line`, `pen`, `pencil`, `lasso`, and `image`.
 

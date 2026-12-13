@@ -289,7 +289,7 @@ The helpers the kit's painters and text-tools' are built from:
 
 ### Text
 
-`TEXT_PAINTER` claims a node with a rect pose and a `data.text` string (`TextNodeData`, [§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom)).
+`TEXT_PAINTER` claims a node with a rect pose and a `data.text` string (`TextNodeData`, [§6.10](../06-editing/10-text-on-a-canvas.md)).
 
 | Field | What it does |
 |---|---|
