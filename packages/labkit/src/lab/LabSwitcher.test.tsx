@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { LabShell } from './LabShell';
-import { currentPage, extensionlessHref, LabSwitcher } from './LabSwitcher';
+import { currentPage, extensionlessHref, LabSwitcher, useCurrentPage } from './LabSwitcher';
 
 const PAGES = [
   { href: '/corpus', label: 'Wall' },
@@ -145,6 +145,33 @@ describe('currentPage', () => {
         'aria-current',
         'page',
       );
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+});
+
+describe('useCurrentPage', () => {
+  const ROUTES = [
+    { href: '#/', label: 'Route' },
+    { href: '#/scene', label: 'Scene' },
+  ];
+
+  it('follows a hash link and Back without a reload', () => {
+    window.history.replaceState(null, '', '/lab/#/');
+    try {
+      const { result } = renderHook(() => useCurrentPage(ROUTES));
+      expect(result.current).toBe(0);
+      act(() => {
+        window.history.replaceState(null, '', '/lab/#/scene');
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+      });
+      expect(result.current).toBe(1);
+      act(() => {
+        window.history.replaceState(null, '', '/lab/#/');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      expect(result.current).toBe(0);
     } finally {
       window.history.replaceState(null, '', '/');
     }

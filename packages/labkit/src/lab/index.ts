@@ -10,7 +10,7 @@ export { LabRoot } from './LabRoot';
 export type { LabShellProps } from './LabShell';
 export { LabShell } from './LabShell';
 export type { LabPage, LabSwitcherProps } from './LabSwitcher';
-export { currentPage, LabSwitcher } from './LabSwitcher';
+export { currentPage, LabSwitcher, useCurrentPage } from './LabSwitcher';
 export { LabZoom } from './LabZoom';
 export { useLabEntries } from './labAmbient';
 export type { LabMenus } from './labMenus';

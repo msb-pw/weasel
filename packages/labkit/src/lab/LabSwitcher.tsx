@@ -110,8 +110,7 @@ export function currentPage(path: string, pages: readonly LabPage[]): number {
  *  Pages accumulate -- a project grows a wall, a dashboard, an ingest page, a
  *  bench -- and a tab strip is the layout that stops working first. */
 export function LabSwitcher({ title, pages, path, className }: LabSwitcherProps) {
-  const location = useSyncExternalStore(onNavigate, locationNow, () => '');
-  const here = currentPage(path ?? location, pages);
+  const here = useCurrentPage(pages, path);
   const titleClass = `lk-switcher-title${className ? ` ${className}` : ''}`;
 
   // One lab is not a set to choose from, and a disclosure arrow promising a
@@ -134,6 +133,14 @@ export function LabSwitcher({ title, pages, path, className }: LabSwitcherProps)
       />
     </h1>
   );
+}
+
+/** Which of `pages` is open, as {@link currentPage} reads it (-1 for none), following Back, Forward, and a hash
+ *  link without a reload: what a document holding several pages by hash route reads to show the one named.
+ *  `path` stands in for the location. */
+export function useCurrentPage(pages: readonly LabPage[], path?: string): number {
+  const location = useSyncExternalStore(onNavigate, locationNow, () => '');
+  return currentPage(path ?? location, pages);
 }
 
 /** The open page's path and hash route, or `''` off the browser. */
