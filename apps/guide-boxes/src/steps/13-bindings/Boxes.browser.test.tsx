@@ -50,7 +50,7 @@ async function atHome() {
   const latest = (input: string) => {
     const item = within(log).queryAllByRole('listitem').find((li) => li.querySelector('p')!.textContent!.startsWith(input));
     if (!item) return null;
-    const cells = within(item).getAllByRole('row').slice(1).map((tr) => [...tr.cells].map((td) => td.textContent));
+    const cells = within(item).getAllByRole<HTMLTableRowElement>('row').slice(1).map((tr) => [...tr.cells].map((td) => td.textContent));
     return {
       line: item.querySelector('p')!.textContent,
       candidates: cells.filter((c) => OURS.includes(c[0]!)).map((c) => [c[0], c[4], c[5]]),

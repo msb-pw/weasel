@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PAGE_A, pagedScene } from 'core/pages/pagedFixture';
 import { createScene } from 'core/scene/scene';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { insertSite, siteIn } from './insertSite';
 
 describe('insertSite', () => {
@@ -23,6 +24,7 @@ describe('insertSite', () => {
   it('puts a top-level node on the first layer a locked or hidden one does not refuse', () => {
     const scene = createScene<object, 'backdrop' | 'hidden' | 'ink', { x: number; y: number }>({
       systemLayers: [{ id: 'backdrop' }, { id: 'hidden' }, { id: 'ink' }],
+      composition: IDENTITY_POSE_COMPOSITION,
     });
     scene.setLayerLocked('backdrop', true);
     scene.setLayerVisible('hidden', false);
