@@ -37,7 +37,7 @@ draws with is [§11.1](../11-app-chrome/01-the-ui-kit.md); the menu bar's model,
 
 | Mounting `EditorShell` gives | The app still supplies |
 |---|---|
-| `WeaselProvider`'s providers (deps, actions, active tool, selection, pointer) where none is in scope | The scene (`useScene`), the `<SceneCanvas>`, its tools, and the workspace layout |
+| `WeaselProvider`'s providers (deps, actions, active tool, selection, pointer) where none is in scope | The scene (`useScene`, or `createScene` for a document with pages), the `<SceneCanvas>`, its tools, and the workspace layout |
 | A dispatcher running registered command keys while no canvas holds the keys | Every command beyond `editor.preferences` and `shortcuts.show`: file, page, clipboard, view |
 | The menu bar, drawn from `menus` | What each menu holds (`menus`) |
 | The preferences store, `editor.preferences` (Mod+,), and the dialog | The preferences schema and its storage (`prefs`) |
@@ -112,7 +112,7 @@ on Shift+/ (`useShortcutSheetCommand` in `@weasel-js/ui`). Commands register thr
 ## Menus
 
 The menu bar is a prefs group drawn as `'bar'`, holding a group drawn as `'menu'` per title; each menu holds
-**runs**, groups of items set off from the next by a separator. An item is an action leaf, `pref.action(id)`.
+**runs**, groups of items set off from the next by a separator. `menuRun` makes a run of action leaves, `pref.action(id)`; a run is a `PrefGroup`, so one built by hand may hold a pref alias or a group of actions too.
 
 | Name | Signature | Meaning |
 |---|---|---|

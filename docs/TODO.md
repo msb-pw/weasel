@@ -544,6 +544,23 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   canvases counts once (by the def's identity, or by a canvas owner), with a test over two canvases; then move
   Boxes' `CONTEXT_MENUS` into `boxesPreset` and reword Chapter 28's paragraph under "Context menus".
 
+- **(P2) [agent] editor: the shell's own menu bar cannot show a value row** (2026-12-13, read from source).
+  `ShellFrame` (`packages/editor/src/EditorShell.tsx`) draws `<MenuBar schema>` from `menus` with no `over`,
+  `values`, or `onChange`, so a contribution that files a pref alias or a value leaf under a title (a View menu's
+  Snap toggle) draws a row bound to nothing. The guide's Boxes step 32-editor builds the schema with
+  `editorMenuBar` and draws the kit's `MenuBar` itself through `topbar` for this reason, and Chapter 32 says so.
+  Closes when the shell's bar is bound to the prefs store the shell opened (`over` the store's schema, its
+  values and writes), with a test checking a toggle row from `menus`; then Boxes passes `menus` and drops
+  `BoxesMenuBar.tsx`, and Chapter 32's "Menus" section is reworded.
+
+- **(P2) [agent] editor: `useEditorKeys` runs a root binding ahead of a keymap open on a canvas** (2026-12-13,
+  read from source, not run). The frame's dispatcher (`packages/editor/src/editorCommands.ts`) listens first and
+  hears nothing only while a canvas on the same registry holds the keys; a canvas in a scope below with a keymap
+  open (Arrange, where B is Align Bottom) still loses B to a root action bound to B. The guide's Boxes step
+  32-editor moves `boxes.addBox` from the root onto each canvas for this reason. Closes when the root dispatcher
+  yields a key the canvas holding the keys has an open keymap entry for, with a test over a root binding and a
+  keymap on one key; then say so in Chapter 32's "Keys before a canvas is pressed".
+
 - **(P2) [agent] editing: a group made by `groupAction` has empty data, and an app cannot give it any**
   (2026-12-13). `packages/editing/src/actions/edit/group.ts` inserts the container with `data: {}`, and no
   painter can claim a group (`painterOf` in `core/canvas/defaultDrawOne.ts`), so only `data.border` and

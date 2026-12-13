@@ -1,6 +1,6 @@
 # The weasel guide: outline
 
-**Status: Chapters 1 to 31 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
+**Status: Chapters 1 to 32 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
 "Not written yet".**
 
 This is the plan for a book-length introduction to weasel. It is for a developer who knows TypeScript and
@@ -104,7 +104,7 @@ is drawn from one.
 | [29. Modes and capabilities](29-modes-and-capabilities.md) | A mode says which tools may run; capability tags say what a tool does. The edits made in a mode land on the history as one step when it is left. | A side example: a "connect" mode that dims everything but ports. | [§5.19](ontology.md#519-modes-and-capabilities-modes) |
 | [30. The UI kit](30-the-ui-kit.md) | weasel's React components, their shared systems, and the headless logic underneath that the canvas-drawn widgets also use. | Boxes, built from the kit's components since Chapter 3, takes the kit's layout pieces: its toolbars go in a dock, its panels in tabs and a floating panel, and one control is rebuilt on the headless logic. | [§11.1](ontology.md#111-the-ui-kit-ui), [§11.2](ontology.md#112-headless-behavior-ui-input-ui-logic), [§11.6](ontology.md#116-widgets-on-the-canvas-hud), [§11.7](ontology.md#117-components-bound-to-a-scene-ui-canvas), [§11.8](ontology.md#118-the-loupe-loupe) |
 | [31. Themes, icons, and cursors](31-themes-icons-and-cursors.md) | Tokens are the one source of appearance, for CSS and for the canvas; icons are named in namespaces; cursors are authored. | Boxes gets a theme of its own with a light and a dark mode that its chrome on the canvas follows, a glyph of its own for its box tool, and a cursor mark of its own. | [§11.3](ontology.md#113-themes-theme), [§11.4](ontology.md#114-icons-icons-icons-plugin), [§5.17](ontology.md#517-cursors) |
-| [32. The editor frame](32-the-editor-frame.md) | `@weasel-js/editor` assembles the parts of an editor that are the same in every editor: shell, keys, menus, prefs, sessions, files, pages. | Boxes moves onto `EditorShell`, and gains autosave, file commands, and a page strip. | [§9.1](ontology.md#91-documents-in-storage), [§13.1](ontology.md#131-the-editor-frame-editor) |
+| [32. The editor frame](32-the-editor-frame.md) | `@weasel-js/editor` assembles the parts of an editor that are the same in every editor: shell, keys, menus, prefs, sessions, files, pages. | Boxes moves onto `EditorShell`, and gains a session kept across reloads, a New command, and a page strip. | [§9.1](ontology.md#91-documents-in-storage), [§13.1](ontology.md#131-the-editor-frame-editor) |
 
 ## Part VI — Labs
 

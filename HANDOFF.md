@@ -69,27 +69,52 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 31 are drafted and their steps verified (2026-12-13);
-  next is Chapter 32, The editor frame, whose step (`32-editor`) copies `31-themes`, then 33 Instruments and
-  trials (the first labkit chapter, a side example). **Chapter 32's prompt and brief are written and no agent has
-  been started:** `/private/tmp/claude-501/s/273317802383/scratchpad/agent-prompt-32.txt` and `chapter-32.md`
-  there (the eighth session's scratchpad, which also has the tools, `agent-prompt-31.txt`, and
-  `ch31-agent-report.md`). Its premise moved as 30's and 31's did: Boxes already mounts by hand most of what
-  `EditorShell` mounts, so the chapter is about what moves into the frame and what the frame adds (command keys
-  before a canvas is pressed, a session kept across reloads, New, a page strip); the prompt lists each piece and
-  the question to settle from the source (above all whether the session hooks work with a scene made by
-  `createScene`, which Boxes has used since step 23).
-  **Owed on Chapter 31 (step dd90ecb338, chapter fa71568487):** its test passed on the fleet (6 tests, clean
-  typecheck, no "no icon" line) and the chapter passed the mechanical checks, the new files and the diffs of
-  `handle.ts`, `connect.ts`, `tools.ts`, and `prefs.ts` were read, and the Box glyph was proofed at 240 pixels
-  beside its palette neighbors (clean joins, neighbor weight; it could be read as a "remove" badge, and Mike has
-  not seen it). Nobody has read the chapter's prose against the theme, icons, and cursor packages, or looked at
-  step 31 in a browser in light mode (overlays, the stencil rows, the picker strip above a light app on the full
-  page). `ch31-agent-report.md` lists the calls to check first: `useResolvedColorMode` is redundant with the
-  provider's own handling of `auto`; the "new glyph" Chapter 18 promised is a mark of Boxes' own set in the
-  shipped crosshair, not a whole `CursorGlyph`; the override hook (`--wzl-dock-gap`) shows only once two bars
-  share a row; the mode defaults to `dark` (the controller's call, so the embed matches earlier chapters). The
-  chapter is 270 lines, 20 over the aim; the report names the cheapest cuts. Settled in Chapter 31: the paper
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 32 are drafted and their steps verified (2026-12-13);
+  next is Chapter 33, Instruments and trials, the first labkit chapter and a side example (`33-routing-lab`,
+  `RoutingLab.tsx`: a lab that tunes a `route()` function for Boxes' links), then 34, which carries that lab on.
+  **Chapter 33's prompt and brief are written and no agent has been started:**
+  `/private/tmp/claude-501/s/378874631511/scratchpad/agent-prompt-33.txt` and `chapter-33.md` there (the ninth
+  session's scratchpad, which also has the tools, `agent-prompt-32.txt`, and `ch32-agent-report.md`). The prompt
+  recommends one `<Lab>` with two instruments sharing `route.ts` and a config schema (a `canvas` one with
+  layers, a clock, and an auto lever; a `<TrialSceneCanvas>` one whose links are derived nodes), and asks the
+  agent to settle from the source how labkit's stylesheet (`@weasel-js/labkit/styles.css` maps to `dist`) and
+  its icons reach a step in apps/guide-boxes: its report may name a line the controller must add to the app's
+  vite config before the step loads. The row will be `{ chapter: 33, title: 'Instruments and trials', load:
+  () => import('./33-routing-lab/RoutingLab').then((m) => m.RoutingLab), side: true }`.
+  **Owed on Chapter 32 (step 9333bb057b; the chapter's commit follows it):** its test passed on the fleet on
+  the first run (9 tests, clean typecheck, no "no icon" line) and the chapter passed the mechanical checks (no
+  hand-typed block, no link outside the content). Nobody has read the step's code against the editor package's
+  doc comments, read the chapter's prose against the source, checked its `--8<--` ranges by eye, or looked at
+  step 32 in a browser (the page strip under the canvas at 832 by 756, the frame's dialog and sheet in light
+  mode, a reload keeping the session). `ch32-agent-report.md` lists the calls to check first: Boxes draws the
+  kit's `MenuBar` itself through the shell's `topbar` (the shell's own bar cannot show a value row; filed);
+  `contextMenus={false}` with Boxes' own `useMenus`; `boxes.addBox` moved from the root onto each canvas,
+  because the frame's root dispatcher would take B ahead of the Arrange keymap (filed); the main canvas's view
+  is now controlled; the page captions, `pages.ts`, and `PrefsButton.tsx` are deleted; the bar's order is now
+  File, Edit, View, Arrange, Page, Help; the step is not smaller than step 31 (2836 lines against 2834 outside
+  the test) and the chapter says so. The chapter is 283 lines, 33 over the aim. Settled in Chapter 32: the
+  session is `localStorage` under `boxes.session.32.scene` and `.history` (`SESSION` in `document.ts`), **so
+  each later copy of the step must change the number in those keys**, and a test clears every key starting
+  `boxes.session.`; New loads a fresh first document and clears the history, as Open does;
+  `createFirstScene()` is the pure first document and `createBoxesScene()` reads the session; the provider
+  order is `IconRegistryProvider`, `ThemeProvider` (`.boxes`), `EditorShell`, `BoxesEditor`. Not done: the
+  agent's suggested clause for Chapter 15 (that Chapter 32 moves "Add box" onto the canvases), since Chapter 15
+  is true of its own step. §13.1's page was corrected in two sentences (the scene an app supplies; what a menu
+  run may hold).
+  **Chapter 31 has been read (07c6b64f21, 2026-12-13; step dd90ecb338, chapter fa71568487):** its prose was
+  checked against the theme, icons, and cursor packages (the applied rule and its adopted sheet, the axes and
+  their defaults, `defineTheme`'s base, the grades and stances, the dock's hook, the registry's one owner per
+  namespace, the cursor glyph's roles and path dialect, the rectangle tool's own cursor) and holds. One change:
+  `ThemedBoxes` no longer calls `useResolvedColorMode`, since `ThemeProvider` follows a mode of `auto` itself, so
+  the leaf goes to `selection` as stored; the step's test passed on the fleet after it. Chapter 18's pointer now
+  reads "Chapter 31 authors a cursor of Boxes' own". Step 31 was looked at in the headless browser in light mode
+  at 832 by 720: the chrome, the stencil rows, a menu, and the connection handle follow the mode, with no console
+  message. On the full page the picker strip above the app stays dark, since it is the page shell's and outside
+  the provider; left as it is, since the embed never shows it. Left as the agent built them, each said in the
+  chapter: the override hook (`--wzl-dock-gap`) shows only once two bars share a row; the cursor is a mark of
+  Boxes' own set in the shipped crosshair; the mode defaults to `dark`. The chapter is 270 lines against an aim
+  of 250 and was not cut. The Box glyph was proofed at 240 pixels beside its palette neighbors (it could be read
+  as a "remove" badge, and Mike has not seen it). Settled in Chapter 31: the paper
   and everything saved in the file never follow the theme; the only chrome Boxes paints itself is the
   connection handle, whose colors `HandleTheme` (a component of the connect preset) reads with `useColorHex`
   and keeps per canvas in a `WeakMap`, asking for a frame with `requestRedraw`; the kit's own canvas chrome

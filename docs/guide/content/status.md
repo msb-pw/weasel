@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 31 | 58 | 53% |
-| Ontology sections covered by a drafted chapter | 90 | 137 | 66% |
+| Guide chapters drafted | 32 | 58 | 55% |
+| Ontology sections covered by a drafted chapter | 92 | 137 | 67% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -27,11 +27,11 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [6. Editing](#6-editing) | 16 | 16 | 15 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 1 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 2 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
-| [13. App frames](#13-app-frames) | 3 | 3 | 0 |
+| [13. App frames](#13-app-frames) | 3 | 3 | 1 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
 | [15. Extending](#15-extending) | 3 | 3 | 0 |
 | [16. Apps](#16-apps) | 3 | 3 | 0 |
@@ -183,7 +183,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§9.1 Documents in storage](ontology.md#91-documents-in-storage) | 4 | [written](reference/09-data-in-and-out/01-documents-in-storage.md) | 226 |  | editor, storage, prefs | [32](32-the-editor-frame.md) ○ |
+| [§9.1 Documents in storage](ontology.md#91-documents-in-storage) | 4 | [written](reference/09-data-in-and-out/01-documents-in-storage.md) | 226 |  | editor, storage, prefs | [32](32-the-editor-frame.md) ✓ |
 | [§9.2 Export](ontology.md#92-export-export) | 5 | [written](reference/09-data-in-and-out/02-export.md) | 310 |  | export | [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.3 SVG](ontology.md#93-svg-svg) | 7 | [written](reference/09-data-in-and-out/03-svg.md) | 464 | 6 | svg | [27](27-clipboard-drop-and-paste.md) ✓ · [40](40-export-and-rendering-off-screen.md) ○ |
 | [§9.4 PDF](ontology.md#94-pdf-pdf) | 3 | [written](reference/09-data-in-and-out/04-pdf.md) | 340 | 5 | pdf | [40](40-export-and-rendering-off-screen.md) ○ |
@@ -228,7 +228,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§13.1 The editor frame](ontology.md#131-the-editor-frame-editor) | 10 | [written](reference/13-app-frames/01-the-editor-frame.md) | 414 |  | editor | [32](32-the-editor-frame.md) ○ |
+| [§13.1 The editor frame](ontology.md#131-the-editor-frame-editor) | 10 | [written](reference/13-app-frames/01-the-editor-frame.md) | 414 |  | editor | [32](32-the-editor-frame.md) ✓ |
 | [§13.2 Labs](ontology.md#132-labs-labkit) | 16 | [written](reference/13-app-frames/02-labs.md) | 453 | 28 | labkit | [33](33-instruments-and-trials.md) ○ · [34](34-labs-pages-annotations-presenting.md) ○ · [54](54-segmento.md) ○ · [55](55-agnew.md) ○ |
 | [§13.3 The component workshop](ontology.md#133-the-component-workshop-forge) | 8 | [written](reference/13-app-frames/03-the-component-workshop.md) | 417 | 11 | forge | [35](35-forge.md) ○ |
 
