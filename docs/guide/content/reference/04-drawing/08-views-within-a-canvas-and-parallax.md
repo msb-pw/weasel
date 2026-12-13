@@ -105,7 +105,7 @@ beside `view`, `defaultView`, `onViewChange`, or `viewBounds`.
 | `id` | required | Unique among the views on one canvas. A view reusing an id is skipped with an error; `mergeContributions` throws when two contributions add the same view id. |
 | `bounds` | required | `ViewRect`, or `(outer, dims) => ViewRect`, recomputed every frame. |
 | `parent` | | A view to nest in. `bounds` is measured from that view's rect, thunks receive its camera and size as `outer` and `dims`, and this view paints after it, cut to what it shows. It takes input there before its parent. While no view has that id, this one neither paints nor takes input. |
-| `follows` | | `() => string \| null`: a view whose layers this one paints, read at every paint and pick, then narrowed by this view's own layer props. Its rect and camera are not taken. |
+| `follows` | | `() => string | null`: a view whose layers this one paints, read at every paint and pick, then narrowed by this view's own layer props. Its rect and camera are not taken. |
 | `layers` | all | `(surface) => layers`: which of the surface's layers this view paints. |
 | `layerVisibility` | | Show or hide layers in this view only, after `layers`. A scene layer is keyed `scene:<layerId>`; one hidden here neither paints nor picks here. |
 | `layerOrder` | | Draw order here, bottom first. A layer left out is neither painted nor picked. |

@@ -110,7 +110,7 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
 | `clip` | `Path` | none | The children paint only inside it. |
 | `effects` | `readonly Effect[]` | none | Full-screen passes over this group's own pixels, in order, before it is composited. |
 | `isolate` | `boolean` | `false` | Draw the children into a buffer of their own and composite it once. |
-| `composite` | `CompositeOp \| BlendFactors` | `'source-over'` | How the group's finished surface joins what is already drawn. |
+| `composite` | `CompositeOp | BlendFactors` | `'source-over'` | How the group's finished surface joins what is already drawn. |
 | `retain` | `string` | none | Keep this group's pixels in a texture under this id and composite it on later frames. |
 | `pickId` | `number` | inherited | The id this group's pixels carry into an id frame. See [Pick ids](#pick-ids). |
 
@@ -177,7 +177,7 @@ caching strategy is §4.12.
 | `style` | `TextStyle` | | Node-level defaults that do not belong on a run, such as `lineHeight`. |
 | `maxWidth` | `number` | never wraps | Wrap width. |
 | `align` | `TextAlign` | `style.align`, else `'left'` | `'left'`, `'center'`, `'right'`, `'start'`, `'end'`, or `'justify'`. |
-| `direction` | `TextDirection \| 'auto'` | `style.direction`, else `'auto'` | What `'start'` and `'end'` resolve against, and the base direction for bidi reordering. |
+| `direction` | `TextDirection | 'auto'` | `style.direction`, else `'auto'` | What `'start'` and `'end'` resolve against, and the base direction for bidi reordering. |
 | `justify` | `boolean` | `false` | Spread each wrapped line across `width`; `align` then sets only the lines it does not spread. |
 | `width` | `number` | `maxWidth` | The box width `align` resolves within, from `x`. With neither, `x` is the line's left edge, midpoint, or right edge. |
 | `height` | `number` | none | Box height for vertical alignment. |
@@ -222,7 +222,7 @@ hold still, such as a code view or a log.
 | `image` | `ImageBitmap` | | Premultiplied or straight; both draw the same. |
 | `x`, `y`, `width`, `height` | `number` | | The destination rect, in the group's space. The image is stretched to fit and never tiles; for tiling use a pattern paint on a path. |
 | `opacity` | `number` | 1 | |
-| `sampling` | `'linear' \| 'nearest'` | `'linear'` | Magnification filter. `'nearest'` shows device pixels as hard squares, which anything magnifying a readback needs. |
+| `sampling` | `'linear' | 'nearest'` | `'linear'` | Magnification filter. `'nearest'` shows device pixels as hard squares, which anything magnifying a readback needs. |
 | `source` | `Rect` | the whole bitmap | Sub-rectangle to sample, in bitmap pixels from the top-left. |
 | `flipX`, `flipY` | `boolean` | `false` | Mirror the sampled region within the destination; the quad covers the same pixels. |
 
@@ -244,7 +244,7 @@ a `columns` that is not a positive whole number or an `index` that is not a whol
 |---|---|---|---|
 | `kind` | `'sprites'` | | |
 | `image` | `ImageBitmap` | | The one bitmap every sprite samples. |
-| `sampling` | `'linear' \| 'nearest'` | `'linear'` | For the whole run. |
+| `sampling` | `'linear' | 'nearest'` | `'linear'` | For the whole run. |
 | `sprites` | `Float32Array` | | `SPRITE_STRIDE` (9) floats per sprite. |
 
 | Offset | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
@@ -314,7 +314,7 @@ commands. A head whose fill and outline both resolve to no paint is dropped.
 | Function | Returns |
 |---|---|
 | `markerDrawCommands(path, stroke, strokeWidth, flattenTolerance, spaces?)` | `PathDrawCommand[]`, each head placed, in the stroke's paint. |
-| `placedMarkerCommands(path, stroke, strokeWidth, flattenTolerance, spaces?, paints = 'all')` | `(PathDrawCommand \| GroupDrawCommand)[]`. A head in its own paint is its unplaced shape in a group that places it, so the paint turns with the head; one in the line's paint is the placed shape. `paints: 'own'` leaves the line-paint draws out. |
+| `placedMarkerCommands(path, stroke, strokeWidth, flattenTolerance, spaces?, paints = 'all')` | `(PathDrawCommand | GroupDrawCommand)[]`. A head in its own paint is its unplaced shape in a group that places it, so the paint turns with the head; one in the line's paint is the placed shape. `paints: 'own'` leaves the line-paint draws out. |
 
 ## Drop shadows
 

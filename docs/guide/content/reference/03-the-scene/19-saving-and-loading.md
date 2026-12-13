@@ -44,7 +44,7 @@ to another format is Part 9 ([§9.1](../../ontology.md#91-documents-in-storage) 
 | `scene.loadState(json, opts?)` | `void` | Replaces this scene's nodes, layers, and document values in place, so holders such as `<SceneCanvas>` keep their reference. |
 | `isSerializedScene(value)` | `boolean` | Whether `value` has `version` 1, 2, or 3 and a `nodes` array: a snapshot, as against a live scene. |
 | `specsFromSerialized(json, registry, opts?)` | `AddNodeSpec[]` | The reader both loads share: checks the shape, runs node upgrades, resolves registry keys, and localizes an older save's world poses. |
-| `savedNodeKind(version, node, classify?)` | `'mark' \| 'group'` | The kind a saved node loads as (see "Versions"). |
+| `savedNodeKind(version, node, classify?)` | `'mark' | 'group'` | The kind a saved node loads as (see "Versions"). |
 
 - **`toJSON` copies.** Poses, `data`, and declared fields are copied, plain values and typed arrays alike, so a
   snapshot is the caller's to edit and stays as it was through later edits. Loading copies in the same way.

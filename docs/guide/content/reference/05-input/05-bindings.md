@@ -27,7 +27,7 @@ The gesture spec a binding holds is [§5.1](01-gestures.md); how one is matched 
 `specificity`, [§5.2](02-recognizing-and-matching.md). An action's `defaultBinding` as a descriptor field is
 [§5.3](03-actions.md). The deps an action reads are [§5.4](04-deps-dependencies.md). The dispatcher, and the full
 ranking of the bindings that match one input, is [§5.6](06-the-dispatcher.md); ongoing actions,
-[§5.7](../../ontology.md#57-ongoing-actions); behaviors, [§5.8](../../ontology.md#58-behaviors); keys,
+[§5.7](07-ongoing-actions.md); behaviors, [§5.8](../../ontology.md#58-behaviors); keys,
 [§5.9](09-keys.md); keymaps, [§5.11](../../ontology.md#511-keymaps); tools,
 [§5.12](../../ontology.md#512-tools); contributions, [§5.13](../../ontology.md#513-contributions). Bindings
 scoped to a view are also described from the view's side in
@@ -40,10 +40,10 @@ bindings in [Chapter 13](../../13-bindings-and-the-dispatcher.md).
 |---|---|---|
 | `BindingOf<Id, P>` | `{ spec: GestureSpec; actionId: Id; opts?: BindingOptions<P> }` | One binding to the action `Id`, its params typed `P`. |
 | `GestureBinding` | A union of `BindingOf` | What a tool's, a contribution's, and a keymap's `bindings` hold, and what the dispatcher matches. |
-| `BoundGesture<P>` | `GestureSpec \| { spec; opts?: BindingOptions<P> }` | One entry of an action's `defaultBinding`. It has no `actionId`: the action is its owner. |
-| `BindingSource` | `{ id; defaultBinding?: GestureSpec \| BoundGesture[] }` | The part of an `Action` that `actionBindings` reads. |
-| `ScopedBinding` | `{ binding: GestureBinding; scope: BindingScope; ownerId: string \| null }` | A live binding tagged with its tier and owner, ready to match. `ownerId` is `null` for an action's own. |
-| `BindingScope` | `'ambient' \| 'active' \| 'hotkey'` | The tier a binding matches at; a held hotkey beats the active tool, which beats ambient bindings. |
+| `BoundGesture<P>` | `GestureSpec | { spec; opts?: BindingOptions<P> }` | One entry of an action's `defaultBinding`. It has no `actionId`: the action is its owner. |
+| `BindingSource` | `{ id; defaultBinding?: GestureSpec | BoundGesture[] }` | The part of an `Action` that `actionBindings` reads. |
+| `ScopedBinding` | `{ binding: GestureBinding; scope: BindingScope; ownerId: string | null }` | A live binding tagged with its tier and owner, ready to match. `ownerId` is `null` for an action's own. |
+| `BindingScope` | `'ambient' | 'active' | 'hotkey'` | The tier a binding matches at; a held hotkey beats the active tool, which beats ambient bindings. |
 
 **`GestureBinding` types params by the action id.** For an id merged into `ActionParamSchema`, `opts.params` is
 that id's entry, whole, required keys included. A `dynamicActionId(id)` takes any record, unchecked. Any other
@@ -62,9 +62,9 @@ id takes no params (`NoParams`). The schema and those helpers are [§5.3](03-act
 | Field | Shape | Default | Meaning |
 |---|---|---|---|
 | `id` | `string` | `<owner>#<n>` or `<action>@<n>` | The id a binding override names it by ("Binding ids", below). |
-| `params` | `P \| (() => P)` | none | Params handed to the action. A thunk is called each time they are needed. |
+| `params` | `P | (() => P)` | none | Params handed to the action. A thunk is called each time they are needed. |
 | `behaviors` | `unknown[]` | none | Gesture behaviors the action's own invoker runs ([§5.8](../../ontology.md#58-behaviors)). Routing carries the array and never reads an element. |
-| `views` | `readonly (string \| null)[]` | every view | The views the binding is live in, by id; `null` is the surface's own camera. |
+| `views` | `readonly (string | null)[]` | every view | The views the binding is live in, by id; `null` is the surface's own camera. |
 | `yields` | `boolean` | `false` | Declared ahead of another binding on the same input on purpose; tells the conflict check the order is the design. |
 | `over` | `boolean` | `false` | A key binding live while the pointer is over this surface, whichever canvas holds the keys, and only then. |
 | `inFields` | `boolean` | `false` | A key binding also live while focus is in a text field. |
@@ -210,7 +210,7 @@ string (`'[*:*] keyDown(=) +mod'`), a spec (`key('Mod+=')`, `held('Space')`), or
 
 | Function | Returns |
 |---|---|
-| `resolveBindingOverrides(maps)` | `ResolvedBindingOverrides` (`ReadonlyMap<string, GestureSpec \| null>`): the maps merged, a later map winning per id. A string that is not a route is skipped with a warning, once per id and input, and the binding stays as it was. |
+| `resolveBindingOverrides(maps)` | `ResolvedBindingOverrides` (`ReadonlyMap<string, GestureSpec | null>`): the maps merged, a later map winning per id. A string that is not a route is skipped with a warning, once per id and input, and the binding stays as it was. |
 | `overriddenBindings(bindings, ownerId, overrides?)` | The bindings `ownerId` declares, each under its override, unbound ones left out: what dispatch routes by. A `null` owner is an action's own. |
 
 - **Overrides apply to the declared binding**, never to another override's result, so they do not chain. The

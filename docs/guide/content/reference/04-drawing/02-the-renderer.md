@@ -50,7 +50,7 @@ renderer.render(commands);
 |---|---|---|---|
 | `gpu` | `WebGPUSurface` | none | Build on WebGPU: `{ device, canvas, context?, antialias? }`. Wins over `gl` and `canvas`. `antialias` (default `true`) draws the canvas 4× multisampled. |
 | `gl` | `WebGL2RenderingContext` | none | A context to draw with. It must have a stencil buffer. |
-| `canvas` | `HTMLCanvasElement \| OffscreenCanvas` | none | Open a WebGL 2 context on it when `gl` is absent, with `RENDERER_CONTEXT_ATTRIBUTES` (`stencil: true`, `preserveDrawingBuffer: true`). With `gl` too, it must be that context's own canvas. |
+| `canvas` | `HTMLCanvasElement | OffscreenCanvas` | none | Open a WebGL 2 context on it when `gl` is absent, with `RENDERER_CONTEXT_ATTRIBUTES` (`stencil: true`, `preserveDrawingBuffer: true`). With `gl` too, it must be that context's own canvas. |
 | `width`, `height` | `number` | required | Drawing size in CSS pixels. |
 | `dpr` | `number` | required | Device pixels per CSS pixel. |
 | `imageMinification` | `ImageMinification` | `'auto'` | `'auto'` builds an image's mipmaps the first time a frame draws the whole of it at half size or smaller; `'mipmap'` at upload; `'linear'` never. A draw with `source`, and a sprites run, never sample mipmaps. |

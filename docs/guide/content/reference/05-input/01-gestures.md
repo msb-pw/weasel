@@ -23,7 +23,7 @@ from its root, and the route grammar and route registry from `@weasel-js/core/ro
 How a gesture is recognized from pointer events (thresholds, the recognizer, long-press, multi-touch), how a spec
 is matched against an event, and how several matches are ranked by `specificity` are
 [§5.2](02-recognizing-and-matching.md). The dispatcher is [§5.6](06-the-dispatcher.md);
-ongoing actions, [§5.7](../../ontology.md#57-ongoing-actions); keymaps, [§5.11](../../ontology.md#511-keymaps);
+ongoing actions, [§5.7](07-ongoing-actions.md); keymaps, [§5.11](../../ontology.md#511-keymaps);
 tools, [§5.12](../../ontology.md#512-tools); affordance claims, [§5.15](../../ontology.md#515-affordances-and-chrome).
 Key handling, key repeat, and shortcut chips are [§5.9](09-keys.md); cursors, [§5.17](17-cursors.md). Drop, paste,
 and carry as subjects are [§5.20](../../ontology.md#520-content-arriving); the context menu,
@@ -240,7 +240,7 @@ Adding a gesture here is what makes it parseable. `getGestureDescriptor(name)` t
 | `pinch` | yes | `direction`: `in`, `out`, `*`; `*` |
 | `keyDown`, `keyUp`, `keyHeld` | no | `key`: any key route; none |
 | `multiTouch`, `multiTouchTap` | no | `fingers`: `2` to `10`; none |
-| `drop`, `paste` | no | `types`: `\|`-separated MIME globs; none |
+| `drop`, `paste` | no | `types`: `|`-separated MIME globs; none |
 | `carry` | yes | `types`: as `drop`; none |
 
 An arg with no default is `'*'` when omitted.

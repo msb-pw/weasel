@@ -71,7 +71,7 @@ From `SceneCanvasSceneProps` and the main props.
 | `composition` | `PoseComposition` | | The composition a serialized `scene` is baked with. Read once; a live scene keeps its own. |
 | `poseDescriptor` | `PoseDescriptor<TPose>` | `AUTO_POSE_DESCRIPTOR` | How actions, chrome, and picking read poses ([§3.6](../03-the-scene/06-pose-descriptors.md)). |
 | `routing` | `readonly NodeRoutingEntry[]` | `inferredNodeRouting` | Classifies each hit's `kind`, which tool routing matches. A list replaces the default; spread it to add. |
-| `describeKind` | `(node) => string \| undefined` | the routing kind | A label per node, published into a surrounding `SelectionContextProvider`. |
+| `describeKind` | `(node) => string | undefined` | the routing kind | A label per node, published into a surrounding `SelectionContextProvider`. |
 | `geometryProjection` | `GeometryProjection` | | Lets move, resize, nudge, and flip rewrite geometry held in `data`. Absent, only the pose op is emitted. |
 
 ### The camera
@@ -83,7 +83,7 @@ the content.
 |---|---|---|---|
 | `view`, `onViewChange` | `View`, `(next) => void` | | A controlled view. |
 | `defaultView` | `View` | `HOME_VIEW` | The uncontrolled starting view. Read once. |
-| `viewBounds` | `Bounds \| 'content' \| { content: ContentViewBounds }` | free | A world rect fixes the bounds. `'content'` bounds the view to every root the scene draws, plus whatever a gesture in flight proposes, grown by `margin` screen pixels (default `DEFAULT_CONTENT_MARGIN`, 200). `include` adds world rects that count as content, such as an empty page. A view never moves outward to obey them. An empty scene is unbounded. |
+| `viewBounds` | `Bounds | 'content' | { content: ContentViewBounds }` | free | A world rect fixes the bounds. `'content'` bounds the view to every root the scene draws, plus whatever a gesture in flight proposes, grown by `margin` screen pixels (default `DEFAULT_CONTENT_MARGIN`, 200). `include` adds world rects that count as content, such as an empty page. A view never moves outward to obey them. An empty scene is unbounded. |
 | `viewport` | `SceneCanvasViewport` | | Configures the navigation `corePresets.view` turns on, and turns nothing on itself. |
 
 ### The surface
@@ -99,7 +99,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 | `flattenTolerance` | `FlattenTolerance` | half a device pixel | Curve flatness, to the renderer. |
 | `imageMinification` | `ImageMinification` | `'auto'` | To the renderer. Changing it re-uploads every image. |
 | `shaders` | `ShaderProgramHandle[]` | | Programs compiled ahead of the frame that first draws them. Read at each paint. |
-| `retain` | `false \| CanvasRetainOptions` | on | Which unchanged layers are kept as pixels: `minCommands`, `minCommandsWithEffects`, `budget` (bytes), and `whole` (default `true`: round the translation to device pixels while the view moves, so a retained layer is moved rather than redrawn). `false` retains nothing. |
+| `retain` | `false | CanvasRetainOptions` | on | Which unchanged layers are kept as pixels: `minCommands`, `minCommandsWithEffects`, `budget` (bytes), and `whole` (default `true`: round the translation to device pixels while the view moves, so a retained layer is moved rather than redrawn). `false` retains nothing. |
 | `syncPaint` | `boolean` | `false` | Paint inside the React commit, not on the next frame. Live. [§4.4](04-the-paint-loop.md). |
 | `redrawOn` | `readonly RedrawSource[]` | | Outside state the paint reads; each notification repaints. |
 | `backgroundFill` | `Paint` | | Fills the canvas beneath every layer, in screen space. |
@@ -107,7 +107,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 | `layerGroups` | `readonly LayerGroup[]` | | Runs of layers composited as one, such as a blurred world under sharp chrome. |
 | `clientToWorld` | `(canvas, cx, cy) => [x, y]` | the element's rect and the view | Pointer-to-world override, for a canvas under a CSS transform. |
 | `paintInto` | `{ canvas, x, y }` | | Paint at a rect of a caller-owned canvas, so several canvases share one context and buffer. Needs `width`, `height`, and `inputElement`; nothing renders without the latter. |
-| `inputElement` | `HTMLElement \| null` | | Where input, focus, and the cursor live under `paintInto`. Read only alongside it. |
+| `inputElement` | `HTMLElement | null` | | Where input, focus, and the cursor live under `paintInto`. Read only alongside it. |
 | `className`, `style`, `tabIndex`, `aria-label` | | `tabIndex` 0 | On the `<canvas>`. Not applied under `paintInto`, where only the tool's cursor is written to the input element. |
 | `onFocus`, `onBlur` | `(event: FocusEvent) => void` | | Focus on the input element. |
 | `autoFocusOnPointerDown` | `boolean` | `true` | Focus the canvas on press, so keys reach it without a click first. |
@@ -134,14 +134,14 @@ Features are [§5.14](../../ontology.md#514-presets), tools [§5.12](../../ontol
 | Prop | Type | Default | Meaning |
 |---|---|---|---|
 | `features` | `readonly FeaturePreset[]` | none | The behavior presets to turn on, in any combination. |
-| `tools` | `ToolsApi \| Record<string, Tool \| true \| false>` | | A patch over the built-in registry (`true` pulls in a built-in, a `Tool` adds or replaces, `false` omits), or a `ToolsApi` that takes the registry over. |
+| `tools` | `ToolsApi | Record<string, Tool | true | false>` | | A patch over the built-in registry (`true` pulls in a built-in, a `Tool` adds or replaces, `false` omits), or a `ToolsApi` that takes the registry over. |
 | `defaultTools` | `readonly ToolEntry[]` | none | Built-in tools to register on top of the presets' (core's is `'hand'`; `VIEW_TOOLS` is its set). |
 | `defaultActiveTool` | `string` | `'select'` when registered | The initial active tool. |
 | `toolOptions` | `SceneCanvasToolOptions` | | Options per offered tool; packages add keys by declaration merging. |
 | `toolOptionValues` | `ToolOptionValues` | an in-memory store | Where tools' option values live, published as the `toolOptionValues` dep. |
 | `onToolsCreated` | `(tools: ToolsApi) => void` | | Called whenever the tools' identity changes. |
 | `ambient` | `readonly SurfaceContribution[]` | | Always-on contributions, installed and removed with the list. |
-| `versionCheck` | `'warn' \| 'strict' \| 'off'` | `'warn'` | What an entry's unmet `requires` does. |
+| `versionCheck` | `'warn' | 'strict' | 'off'` | `'warn'` | What an entry's unmet `requires` does. |
 | `actions` | `ActionsProp` | | Replace, add, or mute whole action descriptors; `null` mutes the kit's defaults. |
 | `tune` | `ActionTunings` | | Per action: starting `params`, and `bindings` added beside its own. |
 | `bindingOverrides` | `BindingOverrides` | | Replace or remove bindings by id; `null` unbinds. |
@@ -155,14 +155,14 @@ Features are [§5.14](../../ontology.md#514-presets), tools [§5.12](../../ontol
 
 | Prop | Type | Default | Meaning |
 |---|---|---|---|
-| `selection` | `SelectionApi \| SelectionOptions` | the canvas's own | An API is drawn and written through; options configure the one the presets build ([§3.16](../03-the-scene/16-selection.md)). |
+| `selection` | `SelectionApi | SelectionOptions` | the canvas's own | An API is drawn and written through; options configure the one the presets build ([§3.16](../03-the-scene/16-selection.md)). |
 | `selectable` | `boolean` | `true` | `false` stops the canvas writing the selection. A consumer's `SelectionApi` still writes, and undo still restores. |
 | `selectTool` | `SceneCanvasSelectTool` | | `move`, `resize`, and `rotate` options (`rotate: false` hides the handle), `handleHitRadius`, and `pickBest`, which chooses among the hits under the pointer. |
 | `geometry` | `SceneCanvasGeometry` | | Hit-test and bounds overrides; [below](#geometry). |
 | `isPointerInteractive` | `(id) => boolean` | | An id it rejects is left out of hit tests. |
 | `enteredGroup` | `EnteredGroupApi` | the scene's own | The group a press resolves inside of. |
-| `onClick`, `onDoubleClick` | `(hit: SceneCanvasHit \| null) => void` | | Notifications after the click's own behavior. `SceneCanvasHit` is `{ id, kind, world }`; `null` on empty canvas. |
-| `onHover` | `(id \| null) => void` | | The topmost pickable node under the pointer changed. |
+| `onClick`, `onDoubleClick` | `(hit: SceneCanvasHit | null) => void` | | Notifications after the click's own behavior. `SceneCanvasHit` is `{ id, kind, world }`; `null` on empty canvas. |
+| `onHover` | `(id | null) => void` | | The topmost pickable node under the pointer changed. |
 | `chromeVisibility` | `VisibilityRules` | | Per chrome id, merged over the defaults; `never` also makes it unhittable ([§5.15](../../ontology.md#515-affordances-and-chrome)). |
 | `getFocused` | `() => boolean` | `true` | The `focused` atom visibility rules read. |
 | `longPress` | `SceneCanvasLongPress` | | `duration` (the `gestures.longPressMs` setting, else 500 ms), `haptics` (default `true`), `feedback` (a filling ring, `false`, or a contribution). |
@@ -188,8 +188,8 @@ Picking in full is [§5.16](../../ontology.md#516-picking).
 | Prop | Type | Meaning |
 |---|---|---|
 | `animator` | `Animator` | Redraws on every active frame and paints its color and trim overrides ([§8.5](../../ontology.md#85-animating-a-scene-core)). |
-| `poseTransition` | `PoseTransitionSeat \| null` | Glides what is shown when the scene writes a pose, and sees removed nodes off. Absent, writes snap. |
-| `reflowTransition` | `ReflowTransition \| null` | Carries siblings a layout reflow displaces to their slots over time ([§3.9](../03-the-scene/09-layout.md)). |
+| `poseTransition` | `PoseTransitionSeat | null` | Glides what is shown when the scene writes a pose, and sees removed nodes off. Absent, writes snap. |
+| `reflowTransition` | `ReflowTransition | null` | Carries siblings a layout reflow displaces to their slots over time ([§3.9](../03-the-scene/09-layout.md)). |
 
 ### Painting from a worker
 
@@ -212,9 +212,9 @@ render worker in full is [§4.12](12-large-scenes.md).
 | Prop | Type | Default | Meaning |
 |---|---|---|---|
 | `device` | `Partial<DeviceProfile>` | detected | Merged over what `matchMedia` reports ([§4.11](11-devices.md)). |
-| `debug` | `DebugFlags & { slops? } \| false` | from `?debug=` | The debug overlay; `slops` adds halos at affordance hit zones ([§4.13](13-the-debug-overlay.md)). |
+| `debug` | `DebugFlags & { slops? } | false` | from `?debug=` | The debug overlay; `slops` adds halos at affordance hit zones ([§4.13](13-the-debug-overlay.md)). |
 | `cursorCoordsHud`, `pickHud` | `boolean` | | Fixed-position HUDs: the cursor in client and world coordinates, and the ids `pickEvery` returns under it. |
-| `modalityHud` | `boolean \| { modeId? }` | | A HUD with the active mode, tool, and hotkey stack. |
+| `modalityHud` | `boolean | { modeId? }` | | A HUD with the active mode, tool, and hotkey stack. |
 | `testHook` | `boolean` | `true` | Whether the canvas may answer `window.__weaselTest` under `?test=1`. |
 
 `DEFAULT_HANDLE_SIZE` (8) is the selection handle's size and hit radius in CSS pixels at a `targetScale` of 1,
@@ -237,7 +237,7 @@ rather than from props: `getView()` is the value the next paint uses.
 | `getPaintedVersion()` | The `contentVersion` the current pixels came from: on `<SceneCanvas>`, the scene version. 0 before the first paint. [§4.4](04-the-paint-loop.md). |
 | `paintedCursor`, `cursorSink` | The painted cursor tier, and where the cursor is written ([§5.17](../05-input/17-cursors.md)). |
 | `getDebug()` | The debug overlay's sink, or `null` while it is off. |
-| `pickAt(x, y, options?)` | `Promise<number \| null>`: the `pickId` last painted at a point, CSS pixels from the surface's top-left. 0 where nothing carrying one painted; `null` with no frame to read. |
+| `pickAt(x, y, options?)` | `Promise<number | null>`: the `pickId` last painted at a point, CSS pixels from the surface's top-left. 0 where nothing carrying one painted; `null` with no frame to read. |
 | `readIds(rect, options?)`, `readIdsSync(rect, options?)` | The same for an area, as an `IdBuffer`. `readIdsSync` is `null` on WebGPU and in worker mode. `CanvasIdReadOptions` is `{ minAlpha?, exclude? }`. |
 | `worker` | The render worker's handle, or `null` when the page paints everything. |
 | `registerLayer(layer)` | Adds an outside `RenderLayer` to the stack; registering again moves it to the top. Returns a release. |
@@ -278,7 +278,7 @@ A read-only render of a scene at a given view. It attaches no event listeners; a
 | `drawOne`, `paintBounds` | | `defaultDrawOne`, `defaultPaintBounds` | What paints a node and where its output can reach. |
 | `animator` | `Animator` | | Repaint on its ticks and paint its overrides. |
 | `backend` | `CanvasBackend` | provider's, else `'webgl2'` | Read once. |
-| `camera` | `View \| null` | `view` | The camera parallax layers are placed from; `null` draws every layer at its world pose. |
+| `camera` | `View | null` | `view` | The camera parallax layers are placed from; `null` draws every layer at its world pose. |
 | `worker`, `workerRef`, `workerTimeout`, `clock` | | | Paint from a render worker instead (`WorkerPaintedView`); then `drawOne`, `paintBounds`, `animator`, `backend`, and `camera` are not allowed. |
 
 The first paint happens inside the mount commit, so the first frame shown is the scene.

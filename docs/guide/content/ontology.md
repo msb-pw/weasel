@@ -1038,15 +1038,24 @@ Written up: [The dispatcher](reference/05-input/06-the-dispatcher.md).
 
 ### 5.7 Ongoing actions
 
-- **The handle.** `start(ctx)` returns an `OngoingHandle`; the dispatcher pumps `onMove` and closes it once
-  with `onEnd(ctx, 'commit' | 'cancel')`.
-- **Previews.** `previewIds`, `previewPose`, `previewData`, `previewHidesSource`: the ghost layer, and
-  `publishPreviews` into overrides so everything that derives from a dragged node follows it.
-- **Overlays.** `overlay()`: chrome that displaces nothing (marquee, lasso, insert preview).
+Written up: [Ongoing actions](reference/05-input/07-ongoing-actions.md).
+
+- **The handle.** `start(ctx)` returns an `OngoingHandle`; the dispatcher pumps `onMove` (and `onWheel`) and
+  closes it once with `onEnd(ctx, 'commit' | 'cancel')`; `autoPan`, `cursor()`, `subscribe`, `replay`,
+  `params()`; the invoker's `dragThresholdPx`.
+- **Previews.** `previewIds`, `previewPose`, `previewData`, `previewHidesSource`, `previewOpaqueIds`: the
+  ghost layer, and `publishPreviews` into overrides so everything that derives from a dragged node follows
+  it (`GesturePreviewSource`, `resolvePreviews`); `holdPreview`.
+- **Overlays.** `overlay()`: chrome that displaces nothing (`OngoingOverlay`: marquee, lasso, polyline,
+  brush, insert preview, reason).
 - **One commit.** A drag shows through overrides and writes the document once, as one undo entry.
-- **Cancel.** Escape (`dispatch.cancelAll`), lost capture, and what a canceled gesture restores.
-- **Hand-off.** A handle returning `'pass'` from `onMove`; the empty-handle pattern at `start`.
-- **`kind` and chrome rules.** How chrome asks what is in flight (`getActiveAction`).
+- **Cancel.** Escape during a pointer drag (the pointer session aborts it), `dispatch.cancelAll` for handles
+  no pointer holds (`cancelAllAction`, `keepUi`), lost capture, and what a canceled gesture restores.
+- **Hand-off.** A handle returning `'pass'` from `onMove` (pointer drags from a press only); the empty-handle
+  pattern at `start`.
+- **UI-driven actions.** `useOngoingAction` and `beginUiOngoing`: a control's own drag as an ongoing action.
+- **`kind` and chrome rules.** How chrome asks what is in flight (`getActiveAction`, the `gesturing` and
+  `actionIs` selectors).
 
 ### 5.8 Behaviors
 

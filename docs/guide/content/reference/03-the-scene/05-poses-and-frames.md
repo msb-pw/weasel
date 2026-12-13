@@ -142,7 +142,7 @@ its own world pose, and a view that scrolls a container answers the scrolled fra
 | `rebaseLocalPose(adapter, worldPose, newParentId, compose, decompose)` | The local pose that shows `worldPose` under `newParentId`. `null` in a singular frame. |
 | `frameAtOrAbove(adapter, id)` | The nearest node at or above `id` whose pose is a frame, or `null` for the root frame. |
 | `frameInverts(adapter, id, composition)` | Whether a pose stored under `id` can keep any world place. `true` for the root frame. |
-| `worldPoseLookup(adapter, compose)` | `(id) => TPose \| null`, for a render layer. `null` when the adapter throws, as for an id removed between a selection change and the next paint. |
+| `worldPoseLookup(adapter, compose)` | `(id) => TPose | null`, for a render layer. `null` when the adapter throws, as for an id removed between a selection change and the next paint. |
 | `scenePoseAdapter(scene)` | A `PoseAdapter` over the scene's document poses. Its `getPose` throws `SceneMembershipError` for an id the scene does not hold. |
 | `sceneViewPoseAdapter(scene)` | The same adapter read as the view shows it, each scrolled container's children moved by its offset. |
 

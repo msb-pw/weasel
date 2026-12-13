@@ -55,7 +55,7 @@ export interface GestureSource {
    *  layer paints from — read off the draw envelope so a layer drawn for one
    *  view cannot report another's gesture. */
   previewSources(): readonly GesturePreviewSource[];
-  /** The overlay shapes the in-flight handles publish — marquee, lasso, insert
-   *  preview, raw commands. */
+  /** The overlay shapes the in-flight handles publish — marquee, lasso, polyline,
+   *  brush, insert preview, and reasons. */
   overlays(): readonly OngoingOverlay[];
 }

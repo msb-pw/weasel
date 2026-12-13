@@ -25,7 +25,7 @@ This page starts from recognized input: the `InputEvent` kinds and the pointer r
 [§5.2](02-recognizing-and-matching.md), as are `matchSpec` and `specificity`. Gesture specs and phases are
 [§5.1](01-gestures.md); actions, `enabled`, `eligible`, and refusals, [§5.3](03-actions.md); deps,
 [§5.4](04-deps-dependencies.md); bindings, their tiers, and `views`, [§5.5](05-bindings.md). An ongoing action's
-handle and the hand-off of a drag between candidates are [§5.7](../../ontology.md#57-ongoing-actions). Keys,
+handle and the hand-off of a drag between candidates are [§5.7](07-ongoing-actions.md). Keys,
 who holds them, and key repeat are [§5.9](09-keys.md); input scopes, [§5.10](../../ontology.md#510-input-scopes);
 keymaps, [§5.11](../../ontology.md#511-keymaps); affordances and chrome claims,
 [§5.15](../../ontology.md#515-affordances-and-chrome); hover cursors, [§5.17](17-cursors.md); drops and pastes,
@@ -106,7 +106,7 @@ Each ranked candidate gets one `WalkStep`:
 | `'fired'` | Its gate passed and it ran. Ends the walk. |
 | `'would-fire'` | Predicted records only: it would run. An ongoing action here may still decline at `start()` for real. |
 | `'declined'` | `enabled()` returned a reason, carried as `reason`. |
-| `'empty-handle'` | An ongoing `start()` returned an empty handle, or an immediate `run()` returned `'pass'`. The walk goes on ([§5.7](../../ontology.md#57-ongoing-actions)). |
+| `'empty-handle'` | An ongoing `start()` returned an empty handle, or an immediate `run()` returned `'pass'`. The walk goes on ([§5.7](07-ongoing-actions.md)). |
 | `'misbound'` | An ongoing action bound to a hover or a press-stage `pointerDown`. Logged once per action; ends the walk unhandled, except on a hover, where the walk goes on. |
 | `'duplicate'` | A variant already judged higher up ("Variants", below). |
 | `'no-such-action'` | The binding names an id no action registers. Warned once per id; the walk goes on. |
@@ -151,7 +151,7 @@ A started ongoing handle sits in flight under a **gesture id**, the slot later i
   covers the binding that opened it. A repeat keydown of a held key is taken and runs nothing.
 - A finger landing mid-gesture names another `multitouch-<n>` slot, so the gesture the hand left is canceled.
 - Starting an ongoing action in an occupied slot ends the occupant with `'commit'` first.
-- A handle's `onMove` returning `'pass'` hands the drag to the press's next candidate (`handOff`, [§5.7](../../ontology.md#57-ongoing-actions)).
+- A handle's `onMove` returning `'pass'` hands the drag to the press's next candidate (`handOff`, [§5.7](07-ongoing-actions.md)).
 - `dragThresholdPx` (the binding's, else the invoker's) holds a `pointerdown` start until the pointer has
   traveled that many client pixels; a release short of it ends a gesture that never started.
 - A gesture an entry opened engages that entry's channel for phase atoms ([§5.1](01-gestures.md#phases)); one no
@@ -165,17 +165,17 @@ call's `DispatcherContext`, so the dispatcher holds no state but its gestures in
 
 | Member | Returns | Meaning |
 |---|---|---|
-| `handleInput(event, ctx)` | `'handled' \| 'unhandled'` | Route one input (above). |
-| `resolveOnly(event, ctx)` | `ResolveOnlyResult \| null` | The candidate a dispatch would run, invoking nothing ("Prediction"). |
+| `handleInput(event, ctx)` | `'handled' | 'unhandled'` | Route one input (above). |
+| `resolveOnly(event, ctx)` | `ResolveOnlyResult | null` | The candidate a dispatch would run, invoking nothing ("Prediction"). |
 | `resolveAll(event, ctx, opts?)` | `ResolvedCandidate[]` | Every unbarred match in precedence order, each with a verdict. |
 | `explain(event, ctx, opts?)` | `DispatchRecord` | The full record of a dispatch, `predicted: true`. |
 | `cancelAll(reason, opts?)` | `void` | End every handle in flight with `reason`; `{ keepUi: true }` keeps those `beginUiOngoing` began. |
 | `inFlight()` | `ReadonlyMap<string, OngoingHandle>` | The handles in flight by gesture id. Live. |
-| `inFlightCursor()` | `CursorSpec \| null` | The newest gesture's cursor: its handle's, else its action's `activeCursor`, else its `cursor` ([§5.17](17-cursors.md)). |
+| `inFlightCursor()` | `CursorSpec | null` | The newest gesture's cursor: its handle's, else its action's `activeCursor`, else its `cursor` ([§5.17](17-cursors.md)). |
 | `subscribe(fn)` | unsubscribe | Fires after a start, every pump, an end, a cancel, and any input handled while a gesture is in flight. Input that finds and leaves nothing in flight does not fire it. |
 | `getVersion()` | `number` | Bumped before `subscribe`'s callbacks run: the snapshot half of `useSyncExternalStore`. A bump does not promise a visible change. |
 | `getActiveAction()` | `{ kind, id }` | The newest gesture's `OngoingHandle.kind` and gesture id; `null`s with none. |
-| `beginUiOngoing(actionId, deps, params?, action?, admit?)` | `UiOngoingControl \| null` | Start an ongoing action from a UI control (a slider) rather than a gesture. |
+| `beginUiOngoing(actionId, deps, params?, action?, admit?)` | `UiOngoingControl | null` | Start an ongoing action from a UI control (a slider) rather than a gesture. |
 
 `beginUiOngoing` returns `null` for an unknown id, an action that is not ongoing, an empty handle, or `admit()`
 answering `false`. A UI handle already in flight for the same action is committed first, and `admit` is asked
@@ -245,7 +245,7 @@ A `DispatchRecord` is plain data, serializable, describing one input.
 | `ranked` | `RankedCandidate[]`: `{ candidate, placedBy: PlacedBy, walk: WalkStep }`, best first |
 | `predicted` | `true` when nothing was invoked |
 | `fired` | The action id that ran (or would), else `null` |
-| `outcome` | `'handled' \| 'unhandled'` |
+| `outcome` | `'handled' | 'unhandled'` |
 
 A `RecordCandidate` is `{ actionId, routes, scope, ownerId, namesView, specificity, eligible? }`, its spec written
 in route grammar, one route per arg alternative ([§5.1](01-gestures.md#routes)). `PlacedBy.step` is `'first'`
@@ -254,7 +254,7 @@ for the top candidate, then one of the steps under "Precedence".
 | Function | Returns |
 |---|---|
 | `createTraceRing<T>(limit = 200, dev = isDev())` | A `TraceRing<T>` keeping the last `limit` entries. Throws `RangeError` for a `limit` that is not a finite number of zero or more. |
-| `createDispatchTrace(limit?, dev?)` | A `DispatchTrace`: a ring of `TraceLogEntry` (`DispatchRecord \| ModeSwitchLogEntry`). |
+| `createDispatchTrace(limit?, dev?)` | A `DispatchTrace`: a ring of `TraceLogEntry` (`DispatchRecord | ModeSwitchLogEntry`). |
 
 | `TraceRing` member | Meaning |
 |---|---|
@@ -287,7 +287,7 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
 | `controls` | `'leave'` | A press on a control inside the element: `'leave'` it to the control; `'take'` dispatches it, capturing the pointer only once it drags. |
 | `presses` | `'all'` | `'all'`: every primary press opens a gesture and captures the pointer. `'resolved'`: only presses a binding resolves for, so the rest keep their native click. |
 | `channels` | all on | `DispatcherChannels`, below. |
-| `affordanceAt` | none | World point to `AffordanceHit \| null`; packed onto the event as `affordance`. |
+| `affordanceAt` | none | World point to `AffordanceHit | null`; packed onto the event as `affordance`. |
 | `classifyTarget` | none | World point to `BodyClassification`. Without it every body target form never matches. |
 | `clientToWorld` | raw client coords | Client point to world. |
 | `clientToLocal` | element rect subtracted | Client point to canvas-local CSS pixels: painted cursor, zoom anchor, long-press position. |

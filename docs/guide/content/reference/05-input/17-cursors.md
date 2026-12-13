@@ -26,7 +26,7 @@ under the pointer is [§5.16](../../ontology.md#516-picking); actions and tools 
 | Declared on | Field | Shown |
 |---|---|---|
 | An affordance hit | `AffordanceRegion.cursor` (a spec, or `(at, view) => CursorSpec` from the world point); `LayerHit.cursor` | While the idle pointer is over the hit. Checked first. |
-| An action | `Action.cursor` (a spec, or `(params) => CursorSpec \| undefined`) | While the idle pointer is where a drag, or failing that a click, would route to the action. |
+| An action | `Action.cursor` (a spec, or `(params) => CursorSpec | undefined`) | While the idle pointer is where a drag, or failing that a click, would route to the action. |
 | An action, in flight | `Action.activeCursor` | While the action's ongoing handle is open. Falls back to `Action.cursor`. |
 | The active tool | `Tool.cursor` (a spec, or `() => CursorSpec`) | Whenever none of the above is shown. |
 

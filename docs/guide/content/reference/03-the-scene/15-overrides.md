@@ -16,7 +16,7 @@ Overrides belong to an editing session, not to the document ([§3.17](17-editing
 node stores, and how a child's pose composes with its container's, are
 [§3.5](05-poses-and-frames.md). Derived poses and paths are
 [§3.7](07-derived-nodes.md). The handles whose previews become overrides are
-[§5.7](../../ontology.md#57-ongoing-actions), and animation targets, which write overrides for a moving
+[§5.7](../05-input/07-ongoing-actions.md), and animation targets, which write overrides for a moving
 node, are [§8.5](../../ontology.md#85-animating-a-scene-core). The guide teaches overrides in
 [Chapter 14](../../14-drags-and-previews.md) and [Chapter 42](../../42-animating-a-scene.md).
 

@@ -39,7 +39,7 @@ paints first, at the back, and the last entry paints in front.
 | Method | Signature | What it does | Records nothing when |
 |---|---|---|---|
 | `add` | `(spec: AddNodeSpec) => NodeId` | Makes a node under `spec.parent`, or as a root when that is absent or `null`, at `spec.index`, or at the end when that is absent. Returns its id. | |
-| `move` | `(id: NodeId, parent: NodeId \| null, index?: number) => void` | Puts `id` under `parent`, or among the roots for `null`, at `index` in that list, or at the end when `index` is absent. | The parent is unchanged and `id` is already at that index. |
+| `move` | `(id: NodeId, parent: NodeId | null, index?: number) => void` | Puts `id` under `parent`, or among the roots for `null`, at `index` in that list, or at the end when `index` is absent. | The parent is unchanged and `id` is already at that index. |
 | `reorder` | `(id: NodeId, index: number) => void` | Puts `id` at `index` among its current siblings. The parent never changes. | `id` is already at that index. |
 | `remove` | `(id: NodeId) => void` | Removes `id`, its whole subtree, and every node that derives from any of them. | |
 | `removeMany` | `(ids: readonly NodeId[]) => void` | `remove` over several nodes as one undo step. | `ids` is empty. |
@@ -216,12 +216,12 @@ editing-session state held beside the selection. It is not scene data, so it is 
 
 | Name | Signature | What it is |
 |---|---|---|
-| `EnteredGroupApi` | `{ get(): NodeId \| null; enter(id: NodeId): void; leave(): void; leaveAll(): void; subscribe(fn: () => void): () => void }` | The store. |
+| `EnteredGroupApi` | `{ get(): NodeId | null; enter(id: NodeId): void; leave(): void; leaveAll(): void; subscribe(fn: () => void): () => void }` | The store. |
 | `useEnteredGroup` | `(scene) => EnteredGroupApi` | The scene's own store: the same one for every caller, and the one a `<SceneCanvas>` over that scene uses when it is given no `enteredGroup` prop. Despite the name it is not a hook, and can be called anywhere. |
 | `createEnteredGroup` | `(scene) => EnteredGroupApi` | A separate store with nothing entered, to pass as `<SceneCanvas enteredGroup>`. |
 | `isEnterable` | `(node) => boolean` | Whether a node can be entered: a group, or a node with `consumesChildren`. |
-| `reachableInGroup` | `(scene, group: NodeId \| null, id: string) => boolean` | Whether `id` can be reached while `group` is entered. Picking, region selects, and select all ask it. |
-| `pressTarget` | `(tree, hitId: string, entered: string \| null) => string` | The node a press on `hitId` selects. `tree` is `{ getParent(id), getNode(id) }`. |
+| `reachableInGroup` | `(scene, group: NodeId | null, id: string) => boolean` | Whether `id` can be reached while `group` is entered. Picking, region selects, and select all ask it. |
+| `pressTarget` | `(tree, hitId: string, entered: string | null) => string` | The node a press on `hitId` selects. `tree` is `{ getParent(id), getNode(id) }`. |
 | `createEnteredGroupScope` | `({ entered, scene, dimAlpha? }) => NodeScope` | The entered group as a scope: a node outside it gets the alpha `dimAlpha` (default 0.3) and takes no hits. |
 
 - **`enter(id)` does nothing for a node that cannot be entered.** `leave()` moves to the nearest enterable node

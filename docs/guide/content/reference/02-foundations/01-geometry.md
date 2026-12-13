@@ -52,8 +52,8 @@ canvas's view is [§4.7](../04-drawing/07-the-view.md). How a canvas feeds the s
 | `Box` | `readonly [minX, minY, maxX, maxY]` | An axis-aligned box as a tuple. |
 | `Rect` | `{ x, y, width, height }` | The same box as an object. |
 | `View` | `{ x, y, scale: { x, y } }` | The world point at the canvas's top-left, and pixels per world unit per axis (§4.7). |
-| `GlMat3` | `Float32Array \| Float64Array`, nine elements | The same affine laid out column-major for `uniformMatrix3fv`. |
-| `Path` | `RectPath \| PolygonPath` | A shape. See [Paths](#paths). |
+| `GlMat3` | `Float32Array | Float64Array`, nine elements | The same affine laid out column-major for `uniformMatrix3fv`. |
+| `Path` | `RectPath | PolygonPath` | A shape. See [Paths](#paths). |
 
 | Function | Answers |
 |---|---|

@@ -210,7 +210,8 @@ export type { OngoingOverlay, OverlayRole } from './overlay';
 /** Handle returned from an `OngoingInvoker.start`. The dispatcher pumps
  *  `onMove` on subsequent input events of the same gesture and calls
  *  `onEnd` exactly once (with `'commit'` on natural completion or `'cancel'`
- *  on pointercancel / blur / escape). */
+ *  on pointercancel, blur, escape, a hand-off, `cancelAll` (a tool switch or
+ *  unmount), or a finger landing mid-multitouch). */
 export interface OngoingHandle<P = Record<string, unknown>> {
   /**
    * Optional logical action kind — a stable, human-readable tag the

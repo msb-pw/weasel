@@ -29,7 +29,7 @@ flags and `unlocked` are [§3.2](02-nodes.md#flags); layer edits are [§3.4](04-
 strategies and the layout pass are [§3.9](09-layout.md); `scene.doc` and the declared-field setters are
 [§3.11](11-document-values.md); page edits are [§3.10](10-pages.md); selection is
 [§3.16](16-selection.md). Actions, which build most ops, are [§5.3](../05-input/03-actions.md), and a
-gesture's previews are [§5.7](../../ontology.md#57-ongoing-actions). The guide teaches ops in
+gesture's previews are [§5.7](../05-input/07-ongoing-actions.md). The guide teaches ops in
 [Chapter 6](../../06-ops.md).
 
 ## Direct mutators

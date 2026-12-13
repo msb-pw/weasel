@@ -92,8 +92,8 @@ The painter's array is copied before the label is added, never grown in place.
 
 | `GroupBoxData` field | Type | Meaning |
 |---|---|---|
-| `background` | `Fill \| null` | Fills the group's pose box, under its children. |
-| `border` | `Stroke \| null` | Strokes it. |
+| `background` | `Fill | null` | Fills the group's pose box, under its children. |
+| `border` | `Stroke | null` | Strokes it. |
 
 `defaultPaintBounds(node, pose, view, ctx?)` is the box `defaultDrawOne`'s output fits in, which the scene
 slot's `cull` reads (`ctx` may carry `inherited`, `shapes`, and `derivedPath`). It is the painter's `bounds`, a
@@ -129,13 +129,13 @@ others, `kit:derived` wins for a derived node whose `data` also carries `path`, 
 | `id` | `string` | Names the painter; unique within a registry. |
 | `matches` | `(node) => boolean` | Whether this painter draws the node. |
 | `paint` | `(node, pose, ctx?) => DrawCommand[]` | The node's commands. |
-| `silhouette` | `(node, pose, ctx?) => Path \| null` | The node's closed outline in the pose's local, unrotated frame. Read by `clip: 'outline'`, by non-rect picking, and by lasso and area select. Absent or `null`: none. |
-| `ink` | `(node, pose, ctx?) => NodeInk \| null` | How the silhouette is inked, for picking. Absent: `DEFAULT_INK`, `{ filled: true, outset: 0, inset: 0 }`. |
-| `bounds` | `(node, pose, ctx?) => Bounds \| null` | A box enclosing every pixel `paint` can put down, stroke, markers, and miter spikes included, in `paint`'s frame before rotation. Conservative. Absent or `null`: always painted. |
-| `drawnBounds` | `(node, pose, ctx?) => Bounds \| null` | The tight box `paint` covers, stroke as drawn, in `bounds`' frame; what selection chrome sits on. Absent or `null`: the pose box. |
+| `silhouette` | `(node, pose, ctx?) => Path | null` | The node's closed outline in the pose's local, unrotated frame. Read by `clip: 'outline'`, by non-rect picking, and by lasso and area select. Absent or `null`: none. |
+| `ink` | `(node, pose, ctx?) => NodeInk | null` | How the silhouette is inked, for picking. Absent: `DEFAULT_INK`, `{ filled: true, outset: 0, inset: 0 }`. |
+| `bounds` | `(node, pose, ctx?) => Bounds | null` | A box enclosing every pixel `paint` can put down, stroke, markers, and miter spikes included, in `paint`'s frame before rotation. Conservative. Absent or `null`: always painted. |
+| `drawnBounds` | `(node, pose, ctx?) => Bounds | null` | The tight box `paint` covers, stroke as drawn, in `bounds`' frame; what selection chrome sits on. Absent or `null`: the pose box. |
 | `snapsToBox` | `boolean` | Snap to the pose box's edges, corners, and center rather than the silhouette. |
 | `drawsLabel` | `boolean` | `paint` draws `data.label` itself, so `defaultDrawOne` lays none over it. |
-| `outline` | `(node, pose, ctx?) => NodeOutline \| null` | The geometry the node is made of where `silhouette` does not carry it, such as glyphs. Booleans, Create Outlines, and Outline Stroke read it; absent or `null`, the node is not converted to paths. |
+| `outline` | `(node, pose, ctx?) => NodeOutline | null` | The geometry the node is made of where `silhouette` does not carry it, such as glyphs. Booleans, Create Outlines, and Outline Stroke read it; absent or `null`, the node is not converted to paths. |
 | `contentKeys` | `readonly string[]` | The `data` fields content is drawn from, which a path made from `outline` does not carry. |
 | `geometryGeneration` | `() => number` | A counter that only grows, moving when this kind's outlines change with no edit to the node. Silhouette memos, the snap index, and derivations check against it. |
 | `silhouetteKey` | `(node, ctx?) => number` | A value `silhouette` depends on beyond the node, its pose, and `geometryGeneration`, such as the view scale. |

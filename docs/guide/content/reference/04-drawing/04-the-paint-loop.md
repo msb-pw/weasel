@@ -239,7 +239,7 @@ inside `frame`; a one-shot loop does not.
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `target` | `VisibleRafTarget` | | An element ref, or a function returning the element, read each time the gate is consulted. The loop also stops while that element is outside the viewport. Without it, only document visibility gates. |
-| `phase` | `'update' \| 'paint'` | `'paint'` | `'update'` for a loop that produces what others paint, such as poses, a camera, or a simulation step. It runs ahead of every paint loop on the same clock in that animation frame, once per animation frame, and a paint loop asked for from inside it runs right after it. |
+| `phase` | `'update' | 'paint'` | `'paint'` | `'update'` for a loop that produces what others paint, such as poses, a camera, or a simulation step. It runs ahead of every paint loop on the same clock in that animation frame, once per animation frame, and a paint loop asked for from inside it runs right after it. |
 | `onResume` | `() => void` | | Runs once as the loop leaves suspension, before the frame that follows. Where a loop measuring elapsed time drops the interval it spent suspended; without it, an hour hidden arrives as one hour-long frame. |
 | `onSuspend` | `() => void` | | Runs once as the loop goes into suspension. |
 | `requestFrame`, `cancelFrame` | frame clock functions | the target's window's `requestAnimationFrame` | An injected clock, read live. Without `cancelFrame`, a canceled frame is left to fire and ignored. |

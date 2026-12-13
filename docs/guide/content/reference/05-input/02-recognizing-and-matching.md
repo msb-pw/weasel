@@ -22,7 +22,7 @@ long-press feedback set, `openPointerSession`, and the control tests from its ro
 The spec kinds, `GestureSpec`, modifiers, targets, phases, and routes are [§5.1](01-gestures.md). Bindings are
 [§5.5](05-bindings.md); the dispatcher, which builds the key, wheel, hover, and drop events itself,
 feeds pointers to a recognizer, and ranks matches by scope before `specificity`, is
-[§5.6](06-the-dispatcher.md); ongoing actions, [§5.7](../../ontology.md#57-ongoing-actions). Key
+[§5.6](06-the-dispatcher.md); ongoing actions, [§5.7](07-ongoing-actions.md). Key
 handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and paste as subjects are
 [§5.20](../../ontology.md#520-content-arriving).
 
@@ -35,7 +35,7 @@ handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and pas
 | Event `kind` | Matched by | Fields beyond the modifiers |
 |---|---|---|
 | `'key'` (`KeyEvent`) | `key` | `key`, `code?`, `repeat?` |
-| `'keyHeld'` (`KeyHeldEvent`) | `keyHeld`, on `'down'` only | `key`, `code?`, `phase: 'down' \| 'up'` |
+| `'keyHeld'` (`KeyHeldEvent`) | `keyHeld`, on `'down'` only | `key`, `code?`, `phase: 'down' | 'up'` |
 | `'wheel'` (`WheelEvent`) | `wheel` | `deltaX`, `deltaY`, `clientX`, `clientY`, `screen?`, `x?`, `y?`, `affordance?`, `bodyTarget?`, `bodyKind?` |
 | `'pinch'` (`PinchEvent`) | `pinch` | `scale`, `rotation`, then as `wheel` from `clientX` on |
 | `'pointerdown'` (`PointerDownEvent`) | `pointerDown` or `drag`, by `stage` | `pointerButton?`, `stage?`, `target?`, `x?`, `y?`, `clientX?`, `clientY?`, `affordance?`, `bodyTarget?`, `bodyKind?`, `doubleClickBody?`, `pointerId?`, stylus fields |
@@ -44,11 +44,11 @@ handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and pas
 | `'contextmenu'` (`ContextMenuEvent`) | `contextMenu` | `target?`, `x?`, `y?`, `clientX?`, `clientY?`, `affordance?`, `bodyTarget?`, `bodyKind?` |
 | `'longpress'` (`LongPressEvent`) | `longPress` | The same, at the press |
 | `'hover'` (`HoverEvent`) | `hover` | `x`, `y`, `clientX?`, `clientY?`, `affordance?`, `bodyTarget?`, `bodyKind?`, `from?` (`HoverWhere`), `off?`, `crossed?`, `held?` |
-| `'multitouch'` (`MultiTouchEvent`) | `multiTouch` | `fingers`, `centroid?`, `spread?`, `angle?`, `end?: 'commit' \| 'cancel'` |
+| `'multitouch'` (`MultiTouchEvent`) | `multiTouch` | `fingers`, `centroid?`, `spread?`, `angle?`, `end?: 'commit' | 'cancel'` |
 | `'multitouchtap'` (`MultiTouchTapEvent`) | `multiTouchTap` | `fingers` |
 | `'drop'` (`DropEvent`) | `drop` | `items` (`IngestItem[]`), `x?`, `y?`, `clientX?`, `clientY?` |
 | `'paste'` (`PasteEvent`) | `paste` | `items`; no point |
-| `'carry'` (`CarryEvent`) | `carry` | `stage: 'enter' \| 'move' \| 'drop' \| 'leave'`, `pointerId?`, `type`, `value`, `x`, `y`, `clientX`, `clientY`, `affordance?`, `bodyTarget?`, `bodyKind?` |
+| `'carry'` (`CarryEvent`) | `carry` | `stage: 'enter' | 'move' | 'drop' | 'leave'`, `pointerId?`, `type`, `value`, `x`, `y`, `clientX`, `clientY`, `affordance?`, `bodyTarget?`, `bodyKind?` |
 | `'pointermove'`, `'pointerup'`, `'pointercancel'` | nothing | Pump-only: they ride in the union so the dispatcher takes one shape, and drive the drag a `pointerdown` opened. |
 
 Coordinates: `x` and `y` are world, after the view transform, and absent when the host gave no client-to-world
@@ -116,7 +116,7 @@ press only when something handled it. The dispatcher's pointer channel builds on
 | `tapPx` | `TAP_THRESHOLD_PX` | Thunk: how far a multitouch tap's fingers may travel. |
 | `dragPx` | `DRAG_THRESHOLD_PX` | Thunk, read at each move. |
 | `clicks` | a fresh `{ last: null }` | `ClickMemory`, the click a double click would follow. Pass one the host keeps when the recognizer may be rebuilt between two clicks. |
-| `observer` | `{}` | `RecognizerObserver`: `click(world)` after a click is dispatched, `doubleClick(world)` before a double click is, `holdChanged(pending: HeldPress \| null)`, and `longPress(pointerType)` when a long-press was handled. |
+| `observer` | `{}` | `RecognizerObserver`: `click(world)` after a click is dispatched, `doubleClick(world)` before a double click is, `holdChanged(pending: HeldPress | null)`, and `longPress(pointerType)` when a long-press was handled. |
 
 A thunk answering `undefined` falls back to the constant. The dispatcher reads them from the kit settings
 `gestures.longPressMs`, `gestures.doubleClickMs`, `gestures.doubleClickPx`, `gestures.tapPx`, and `gestures.dragPx`
@@ -202,12 +202,12 @@ own-channel atom does not. A spec's `phase` is checked first; a spec with none i
 | Part | Signature | Rule |
 |---|---|---|
 | `matchModifiers` | `(e: EventModifiers, mods?: ModSpec, apple?) => boolean` | Strict: a modifier not named must not be held. `mod` folds into `meta` on Apple and `ctrl` elsewhere, the stronger requirement winning ([§5.1](01-gestures.md#modifiers)). |
-| `matchKey` | `(eventKey, specKey: string \| readonly string[]) => boolean` | Case-insensitive, any of a list. A spec key may use a route's names (`Space`, `Esc`, `Asterisk`). |
+| `matchKey` | `(eventKey, specKey: string | readonly string[]) => boolean` | Case-insensitive, any of a list. A spec key may use a route's names (`Space`, `Esc`, `Asterisk`). |
 | `matchKeyEvent` | `(e, specKey) => boolean` | `matchKey` on what was typed, or, for a chord (Alt, Ctrl, or Cmd held) that typed no Latin letter or digit, on the letter or digit its key bears (`chordKey`), so Ctrl+я on a Russian layout is Ctrl+Z. |
 | `chordCodesFor` | `(key) => string[]` | The physical keys whose chord matches a spec naming `key`: `KeyA` for `'a'`, `Digit1` for `'1'`, none for any other key. |
 | `matchTarget` | `(target: unknown, specTarget?, bodyTarget?, bodyKind?) => boolean` | `target` is the affordance hit. An omitted spec target matches anything; every string form fails when the field it reads is absent ([§5.1](01-gestures.md#targets)). |
-| `parseTargetSpec` | `(spec: TargetSpec) => TargetSpecForm \| null` | `{ form: 'body' \| 'kind' \| 'affordance' \| 'predicate', ... }`; `null` for a value this build does not know, which matches nothing. |
-| `matchPhase` | `(spec: PhaseSpec \| undefined, ctx: PhaseContext) => boolean` | Union: true when any atom holds. An omitted spec or an empty list holds. |
+| `parseTargetSpec` | `(spec: TargetSpec) => TargetSpecForm | null` | `{ form: 'body' | 'kind' | 'affordance' | 'predicate', ... }`; `null` for a value this build does not know, which matches nothing. |
+| `matchPhase` | `(spec: PhaseSpec | undefined, ctx: PhaseContext) => boolean` | Union: true when any atom holds. An omitted spec or an empty list holds. |
 
 Per kind, after the phase:
 
@@ -349,9 +349,9 @@ not routing: it sees every key whether or not a binding claims it. Key bindings 
 
 | `KeyState` member | Answers |
 |---|---|
-| `isDown(code \| codes)` | Whether any of these `KeyboardEvent.code`s is down. Codes name positions, so WASD stays in place on any layout. |
-| `isKeyDown(key \| keys)` | Whether a key down produced any of these `KeyboardEvent.key` values when pressed; single characters compare case-insensitively. A key with no `code` (virtual and IME keyboards) is seen only here. |
-| `take(code \| codes)` | Whether any was freshly pressed since last taken, clearing them. Autorepeat is not a press, and a press is taken once across every reader. |
+| `isDown(code | codes)` | Whether any of these `KeyboardEvent.code`s is down. Codes name positions, so WASD stays in place on any layout. |
+| `isKeyDown(key | keys)` | Whether a key down produced any of these `KeyboardEvent.key` values when pressed; single characters compare case-insensitively. A key with no `code` (virtual and IME keyboards) is seen only here. |
+| `take(code | codes)` | Whether any was freshly pressed since last taken, clearing them. Autorepeat is not a press, and a press is taken once across every reader. |
 | `codes()` | Every code down, as a live set: copy it to keep it. |
 | `modifiers()` | `ModifierState` (`shift`, `ctrl`, `alt`, `meta`); the same object until one changes, so it serves as a `useSyncExternalStore` snapshot. |
 | `subscribe(listener)` | Called on every change; returns the unsubscribe. |

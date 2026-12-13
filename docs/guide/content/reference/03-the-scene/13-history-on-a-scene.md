@@ -88,7 +88,7 @@ entry or cancels as none. `scene.history` is the handle a mode machine
 | `scene.history.beginJournal(opts)` | Opens a journal inside the one edits go to now, else on the engine, so an edit session begun during a mode lands in the mode's journal as one entry. |
 | `scene.history.resumeJournal(journal)` | Resumes a suspended journal. |
 | `scene.history.activeJournal()` | The journal edits go to now, or `null`. |
-| `getActiveJournal` (scene option) | `() => Journal \| null`, consulted by every recorded edit. |
+| `getActiveJournal` (scene option) | `() => Journal | null`, consulted by every recorded edit. |
 | `scene.setActiveJournalAccessor(fn)` | Installs the accessor after construction, or clears it with `null`. Overrides the option. For a journal source that needs `scene.history` to be built. |
 
 While the accessor answers a journal:

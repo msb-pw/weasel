@@ -35,7 +35,8 @@ with front matter naming the package directories it documents (`---`, `packages:
 - Reference form, not teaching. The reader knows TypeScript and computer graphics and wants everything about
   the subject in one place. Families of functions and option lists go in tables, with the signature or shape
   where it helps and the default for every option. Prose is for rules that bite: argument order, units, what
-  is mutated and what is returned, what returns null or throws, and invariants.
+  is mutated and what is returned, what returns null or throws, and invariants. Inside backticks in a
+  table cell, write a union's `|` bare, never `\|`: the escape renders as a backslash.
 - Opening: what the subject is, the package and import paths (root and each subpath, and which needs which
   optional peer), and where neighboring subjects are. Link a neighbor to its reference page when
   reference/index.md lists one, otherwise to its ontology anchor, e.g.

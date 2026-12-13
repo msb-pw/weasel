@@ -102,8 +102,8 @@ export type LayersMap<
   /** `<SceneCanvas>`'s anchor-editing overlay, above the selection overlay:
    *  the config it builds the layer from, a pre-built layer, or `null`. */
   pathEditingOverlay?: PathEditingOverlaySlotConfig | CustomLayerEntry | null;
-  /** `<SceneCanvas>`'s gesture overlay, the marquee, lasso and polyline in
-   *  flight: the config it builds the layer from, a pre-built layer, or `null`. */
+  /** `<SceneCanvas>`'s gesture overlay, the marquee, lasso, polyline,
+   *  brush, and insert preview in flight: the config it builds the layer from, a pre-built layer, or `null`. */
   dispatcherOverlay?: DispatcherOverlaySlotConfig | CustomLayerEntry | null;
 } & {
   [customKey: string]: LayerSlotValue<TNode, TPose> | TSceneSlot | undefined;

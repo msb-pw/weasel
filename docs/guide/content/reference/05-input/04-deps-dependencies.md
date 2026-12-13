@@ -66,7 +66,7 @@ what `<DepRegistryProvider>` mounts, and what a dispatcher driven without React 
 | `DepRegistry` member | Shape | Does |
 |---|---|---|
 | `register(name, source, options?)` | `<K extends DepName>(K, DepSource<K>, DepRegisterOptions?) => () => void` | Adds a live source for `name` over any already there of its rank or lower, and under any ranked higher. Returns the release. |
-| `get(name)` | `<K>(K) => DepSchema[K] \| undefined` | Reads the live source now; `undefined` when none answers. |
+| `get(name)` | `<K>(K) => DepSchema[K] | undefined` | Reads the live source now; `undefined` when none answers. |
 | `subscribe?(listener)` | `(() => void) => () => void` | Hears that an answer may have changed: a source registered or released anywhere in the tree, or `changed` called. |
 | `changed?()` | `() => void` | Says a source's value changed. A source is a thunk, so only its owner knows; chrome showing an action's `enabled` or `active` state reads again on this. |
 | `list?()` | `() => readonly DepListing[]` | Every name a `get` here would answer, sorted, for inspection. |
@@ -77,7 +77,7 @@ A hand-built registry may leave out every optional member; one whose answers nev
 
 | Type | Shape |
 |---|---|
-| `DepSource<K>` | `(below: () => DepSchema[K] \| undefined) => DepSchema[K]` |
+| `DepSource<K>` | `(below: () => DepSchema[K] | undefined) => DepSchema[K]` |
 | `DepRegisterOptions` | `{ rank?: number }`, default `0` |
 | `DepListing` | `{ name, depth, stacked }`: `depth` is how many scopes above the asking one the live source sits (`0` for its own); `stacked` is how many sources that scope holds under the name, the live one included. |
 
@@ -158,10 +158,10 @@ Routing's own entries, declared in `packages/routing/src/index.ts`:
 | `toolOptionValues?` | `ToolOptionValues`: the tools' option values (`ToolDef.options`). Absent, every option is its default. | The canvas at rank 1: `<SceneCanvas toolOptionValues>`, else a store published with `useToolOptionValues`, else one held in memory |
 | `menuHost?` | `MenuHost` of the `ActionsProvider` in scope | The canvas |
 | `dispatchTrace?` | `DispatchTrace` | The gesture dispatcher hook |
-| `ruleCtx?` | `() => RuleCtx \| undefined`: what `eligible` is evaluated against outside dispatch | The gesture dispatcher hook, when given `getRuleCtx` |
+| `ruleCtx?` | `() => RuleCtx | undefined`: what `eligible` is evaluated against outside dispatch | The gesture dispatcher hook, when given `getRuleCtx` |
 | `keymaps?` | `KeymapStack`: the keymaps open on the canvas | The gesture dispatcher hook |
 | `selectionSnapshot?` | `SelectionSnapshotDep` (`{ take(): () => void }`) | The canvas |
-| `modeDefaultTool?` | `() => string \| null`: the active mode's `defaultTool` | The canvas |
+| `modeDefaultTool?` | `() => string | null`: the active mode's `defaultTool` | The canvas |
 
 Core's entries any host sources, declared in `packages/core/src/interactions/actions/engineDeps.ts`. Each dep
 whose subject has its own section gets its shape here and the rest there.
@@ -176,7 +176,7 @@ whose subject has its own section gets its shape here and the rest there.
 | `rootView` | `ViewApi`: the surface's own camera, unchanged inside a view | The canvas |
 | `pointer?` | `PointerContextValue`: where the pointer is, in which view | The canvas |
 | `longPress?` | `LongPressState` | The canvas |
-| `worldToClient?` | `(x, y) => { x, y } \| null`: viewport point of a world point, `null` before mount | The canvas |
+| `worldToClient?` | `(x, y) => { x, y } | null`: viewport point of a world point, `null` before mount | The canvas |
 | `enteredGroup?` | `EnteredGroupApi`: the group the user has entered. Absent means inside none. | The canvas |
 | `selectRange?` | `SelectRangeDep`: what a range click covers | The canvas |
 | `nodeAtPoint?` | `NodeAtPointDep`: topmost node at a world point | The canvas |
@@ -201,7 +201,7 @@ whose subject has its own section gets its shape here and the rest there.
 | `transformFollowers?` | `readonly TransformFollower[]`, in order | `useTransformFollower` |
 | `pathSymmetry?` | `PathSymmetryDep` | A host (symmetry's controller) |
 | `geometryProjection?` | `GeometryProjection`: rewrites data-held geometry with a pose transform. Never consulted by rotate. | The canvas, from its prop |
-| `dispatcher?` | `{ cancelAll(reason: 'commit' \| 'cancel'): void }` | The canvas |
+| `dispatcher?` | `{ cancelAll(reason: 'commit' | 'cancel'): void }` | The canvas |
 | `debug?` | `DebugSink`; absent while the debug overlay is off | The canvas |
 
 Core's 2D entries, declared in `depSchema.ts`, `canvas/deps/`, and `kitSettings.ts`:
@@ -214,7 +214,7 @@ Core's 2D entries, declared in `depSchema.ts`, `canvas/deps/`, and `kitSettings.
 | `notices?` | `NoticesDep`; [§5.3](03-actions.md#refusals-and-notices) | `useNotices` |
 | `chromeRules?` | `ChromeRulesDep`: `get(id)`, `set(id, rule)`, a rule over the presets' and `chromeVisibility`'s until the canvas unmounts | The canvas |
 | `hitAt?` | `(world) => HitAt & { doubleClick?: HitAt }` | The canvas, when it has a selection and picker |
-| `kindOfNode?` | `(id) => string \| undefined`: a node's routing kind | The canvas; absent under `routing={[]}` |
+| `kindOfNode?` | `(id) => string | undefined`: a node's routing kind | The canvas; absent under `routing={[]}` |
 | `inspection?` | `CanvasInspection` | The canvas |
 | `kitSettings?` | `KitSettingsStore` of the provider above the canvas | The canvas |
 

@@ -140,7 +140,7 @@ are what it is made of, and an emptied group is still a group.
 | `spec.id` | The id `add` gives the node. Absent, the scene mints one. |
 | `scene.mintId()` | The id `add` would give a spec with none, for code that has to name a node before it exists. |
 | `generateId` | The scene option that replaces the kit's generator. The generator rules are in [§3.1](01-a-scene.md#ids). |
-| `scene.incarnation(id)` | `number \| undefined`: a token for the node `id` names right now. |
+| `scene.incarnation(id)` | `number | undefined`: a token for the node `id` names right now. |
 
 - **Ids are unique in a scene.** An `add` whose id the scene already holds throws.
 - **An id can name different nodes over time.** `remove` followed by `add` with the same id, an undo or a
@@ -177,8 +177,8 @@ after `kit:image` and before the two fallbacks.
 
 | Field of `data` | Type | Meaning |
 |---|---|---|
-| `fill` | `Fill \| 'inherit' \| null` | The fill. Absent, `null`, and a fill with no `paint` are all none ([§2.2](../02-foundations/02-paint-and-stroke.md)). |
-| `stroke` | `Stroke \| 'inherit' \| null` | The stroke. Absent and `null` are none. A stroke with no `paint` draws only the marker heads it carries. |
+| `fill` | `Fill | 'inherit' | null` | The fill. Absent, `null`, and a fill with no `paint` are all none ([§2.2](../02-foundations/02-paint-and-stroke.md)). |
+| `stroke` | `Stroke | 'inherit' | null` | The stroke. Absent and `null` are none. A stroke with no `paint` draws only the marker heads it carries. |
 | `shape` | `string` | The built-in outline to draw. |
 | `sides` | `number` | A polygon's sides. Default 6, rounded and held to 3 through 32. |
 | `points` | `number` | A star's points. Default 5, rounded and held to 3 through 32. |
@@ -187,7 +187,7 @@ after `kit:image` and before the two fallbacks.
 | `vertexColors` | `number[]` | Per-anchor colors, drawn only when the node has a fill. |
 | `label` | `string` | Text laid over the node in a sans-serif at font size 11, starting 6 right of and 14 below the pose's `x` and `y`. |
 | `text` | Anything but `null` or `undefined` | Suppresses the `label` overlay. |
-| `background`, `border` | `Fill \| null`, `Stroke \| null` | A group's box. Read on a group only. |
+| `background`, `border` | `Fill | null`, `Stroke | null` | A group's box. Read on a group only. |
 
 - **`'inherit'`** takes the same field of the nearest ancestor, mark or group, whose own field is not
   `'inherit'`. With no such ancestor the fill or stroke is none. `INHERIT` from `@weasel-js/paint` is the
@@ -267,7 +267,7 @@ a scene, can call directly.
 | `isNodeHidden` | `(scene: GateSource, id: NodeId) => boolean` | `NodeGates.hidden` for one id. |
 | `isNodeLocked` | `(scene: GateSource, id: NodeId) => boolean` | `NodeGates.locked` for one id. |
 | `hidesSubtree` | `(node: { hidden?: boolean }) => boolean` | Whether the node's own flag hides it and its subtree. A walk from the roots down prunes on it. |
-| `hiddenLayerIds` | `(scene: { layers? }) => Set<string> \| null` | The ids of the layers that hide what is on them, or `null` when none does. |
+| `hiddenLayerIds` | `(scene: { layers? }) => Set<string> | null` | The ids of the layers that hide what is on them, or `null` when none does. |
 
 A `GateSource` is `{ layers?: readonly GatedLayer[]; get(id): GatedNode | undefined }`, and a `Scene` is one.
 Only a layer with an explicit `visible: false` hides. `structure` is true for a page or the page run, which
@@ -280,7 +280,7 @@ Each is optional, and each belongs to a later section.
 
 | Field | Type | What it does | Setter | Section |
 |---|---|---|---|---|
-| `dependsOn` | `readonly NodeId[] \| 'children'` | The nodes this node's geometry is computed from, in order. `'children'` means its own children, in child order. Removing a node removes every node that names it here. | `setDependsOn` | [§3.7](07-derived-nodes.md) |
+| `dependsOn` | `readonly NodeId[] | 'children'` | The nodes this node's geometry is computed from, in order. `'children'` means its own children, in child order. Removing a node removes every node that names it here. | `setDependsOn` | [§3.7](07-derived-nodes.md) |
 | `derivePose` | `DerivePoseFn<TPose, TData, TLayer>` | Computes the node's pose from its dependencies. Bounds, hit-testing, snapping, and layout read the result. `null` falls back to the authored `pose`. | None | [§3.7](07-derived-nodes.md) |
 | `derivePath` | `DerivePathFn<TPose, TData, TLayer>` | Computes the node's path from its dependencies. It is resolved at paint time and reaches only the painter. `null` draws nothing. | None | [§3.7](07-derived-nodes.md) |
 | `consumesChildren` | `boolean` | Its children are the operands of its own geometry and are drawn only through it. | None | [§3.7](07-derived-nodes.md) |

@@ -64,6 +64,7 @@ defines the words.
 | §5.4 | [Deps (dependencies)](05-input/04-deps-dependencies.md) |
 | §5.5 | [Bindings](05-input/05-bindings.md) |
 | §5.6 | [The dispatcher](05-input/06-the-dispatcher.md) |
+| §5.7 | [Ongoing actions](05-input/07-ongoing-actions.md) |
 | §5.9 | [Keys](05-input/09-keys.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 
@@ -86,7 +87,8 @@ A page covers one ontology section and takes that section's entries in order.
 - **Opening.** What the subject is, which package and import path it comes from, and where the neighboring
   subjects are.
 - **Body.** Every name the ontology entry lists, with its signature or shape, its defaults, and the rules that
-  bite. Option lists and families of functions go in tables.
+  bite. Option lists and families of functions go in tables. A `|` inside backticks in a table cell is
+  written bare, never `\|`: the table parser skips pipes in code, and an escape shows as a backslash.
 - **From the source.** Each page is written from the code and its doc comments, never from the ontology's
   one-line entries or from memory, and its last section names the files it was read from. A claim that was
   not checked there is cut.

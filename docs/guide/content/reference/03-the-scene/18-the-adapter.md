@@ -126,9 +126,9 @@ through the adapter can be undone.
 |---|---|---|
 | `selection` | The scene's own selection | Where `getSelection` and `setSelection` read and write: the result of `useSelection()`, or its `adapterMethods`. |
 | `poseDescriptor` | `AUTO_POSE_DESCRIPTOR` | How the adapter reads and rewrites poses. |
-| `commitInsert` | None | `(bounds) => { pose, data, id? } \| null`. The adapter has `commitInsert` only when this is given. |
+| `commitInsert` | None | `(bounds) => { pose, data, id? } | null`. The adapter has `commitInsert` only when this is given. |
 | `insertLayer` | `'default'` | The layer an inserted node is put on. |
-| `pasteInto` | None | `() => string \| null`: the container a paste lands in, read at each paste. |
+| `pasteInto` | None | `() => string | null`: the container a paste lands in, read at each paste. |
 | `canDropInto` | None | A function answering the `canDropInto` dep, read at each paste. |
 
 What it answers, where that is not what the document holds:

@@ -21,7 +21,7 @@ paints, and `RenderLayer.subscribe`, are [§4.4](04-the-paint-loop.md). What the
 is [§4.6](06-painters.md); the view a layer draws through is [§4.7](07-the-view.md); tiled layers
 and caching beyond `deps` are [§4.12](12-large-scenes.md); the debug overlay layer is
 [§4.13](13-the-debug-overlay.md). Affordance hits are [§5.15](../../ontology.md#515-affordances-and-chrome), and
-the previews ongoing actions publish are [§5.7](../../ontology.md#57-ongoing-actions).
+the previews ongoing actions publish are [§5.7](../05-input/07-ongoing-actions.md).
 
 ## `RenderLayer`
 
@@ -39,7 +39,7 @@ interface RenderLayer<TData> {
 | `id` | `string` | required | Names the layer in `layerVisibility`, `layerOrder`, `layerGroups`, and the command cache. Under a cache it must name the same logical layer on every frame. |
 | `label` | `string` | required | Human-readable name for UI toggles. |
 | `draw` | `(data, view, dims) => DrawCommand[]` | required | The layer's commands, in the coordinates `space` names. A world-space layer must not apply the view itself. |
-| `space` | `'world' \| 'screen'` | `'world'` | `'world'`: the output is wrapped in a group whose transform is `viewToMat3(view)`. `'screen'`: CSS-pixel commands, passed through. |
+| `space` | `'world' | 'screen'` | `'world'` | `'world'`: the output is wrapped in a group whose transform is `viewToMat3(view)`. `'screen'`: CSS-pixel commands, passed through. |
 | `deps` | `(data, view, dims) => readonly unknown[]` | | Cache key; see [Command caching](#command-caching). Without it the layer draws every frame. |
 | `defaultVisible` | `boolean` | `true` | Shown when `layerVisibility` has no entry for the id. |
 | `alwaysOn` | `boolean` | `false` | Drawn whatever `layerVisibility` says. |
@@ -47,7 +47,7 @@ interface RenderLayer<TData> {
 | `effects` | `readonly Effect[]` | | Full-screen passes over this layer's own pixels before it joins the frame. |
 | `retain` | `boolean` | policy | `true` keeps the layer's pixels whatever its size, `false` never; absent, the canvas's [retain policy](#retained-layers) decides. |
 | `tiles` | `TileOptions` | | Keep this world-space layer as a tile pyramid ([§4.12](12-large-scenes.md)). A screen-space layer draws live, with a warning; one with `effects` draws live. |
-| `hitTest` | `(worldX, worldY, data, view, dims, isVisible?) => LayerHit \| null` | | Claim a point; see [Hit-testing a layer](#hit-testing-a-layer). |
+| `hitTest` | `(worldX, worldY, data, view, dims, isVisible?) => LayerHit | null` | | Claim a point; see [Hit-testing a layer](#hit-testing-a-layer). |
 | `onUncapturedMove` | `(worldX, worldY, evt, view, dims) => void` | | Called on every pointer move while no gesture is captured. World coordinates; the layer throttles itself. |
 | `onUncapturedLeave` | `() => void` | | Called when the pointer leaves the canvas element. |
 
@@ -266,7 +266,7 @@ canvas's own.
 |---|---|---|
 | `initialScratch` | `TScratch` | What the layer already knows about the point, handed to the action. |
 | `cursor` | `CursorSpec` | Cursor while the pointer is over the hit. |
-| `strength` | `'exclusive' \| 'shared'` | `'exclusive'` bars every binding whose target does not consult the affordance. Default `'shared'`. |
+| `strength` | `'exclusive' | 'shared'` | `'exclusive'` bars every binding whose target does not consult the affordance. Default `'shared'`. |
 | `claimedKinds` | `readonly ClaimableGesture[]` | Which gestures an exclusive claim bars. Default all. |
 | `floats` | `boolean` | UI floating over the canvas: a binding targeting `THROUGH_CHROME` does not reach through it. |
 
@@ -284,7 +284,7 @@ result once. It is a render-stack bracket, not a scene `GroupNode`.
 | `effects` | `readonly Effect[]` or `(view, dims) => readonly Effect[]` | Passes over the combined pixels, in order. A thunk is read every frame, so an animated radius costs no React render. |
 | `alpha` | `number` | Opacity of the composited result, not of each member. |
 | `colorMatrix` | `number[]` | A 4×5 row-major matrix applied to the result. |
-| `composite` | `CompositeOp \| BlendFactors` | How the result joins the layers under it. Default `source-over`. |
+| `composite` | `CompositeOp | BlendFactors` | How the result joins the layers under it. Default `source-over`. |
 
 - **Only consecutive members share a buffer.** Members split by another layer in the draw order become one bracket
   per run, with a warning. A member that drew nothing neither joins a run nor breaks one.
@@ -322,7 +322,7 @@ gesture repaints them. What they paint comes from the drawing view's own envelop
 gesture.
 
 **The preview ghost** (`preview-ghost`, world space) paints the poses an ongoing action previews
-([§5.7](../../ontology.md#57-ongoing-actions)) through the scene slot's `drawOne`, honoring scene-layer
+([§5.7](../05-input/07-ongoing-actions.md)) through the scene slot's `drawOne`, honoring scene-layer
 visibility, parallax planes, clips, and inherited paint. The scene layers leave out the committed paint of every
 id being ghosted, so the original does not show through. A preview marked opaque paints at full alpha; the rest
 paint at the slot's `ghostAlpha`. It paints nothing when the scene slot is `null` or a pre-built layer.

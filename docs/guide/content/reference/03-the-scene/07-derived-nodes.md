@@ -38,7 +38,7 @@ connectors, are [§10.3](../../ontology.md#103-diagrams-diagram-diagram-elk).
 
 | Field | Type | Meaning |
 |---|---|---|
-| `dependsOn` | `readonly NodeId[] \| 'children'` | What the node's geometry is computed from, in order. `'children'` is the node's own children, in child order. Absent or empty: the geometry is authored. |
+| `dependsOn` | `readonly NodeId[] | 'children'` | What the node's geometry is computed from, in order. `'children'` is the node's own children, in child order. Absent or empty: the geometry is authored. |
 | `derivePose` | `DerivePoseFn<TPose, TData, TLayer>` | Answers the node's pose. `null` falls back to the stored `pose`. |
 | `derivePath` | `DerivePathFn<TPose, TData, TLayer>` | Answers the node's path, which it paints and picks by. `null` draws nothing. |
 | `consumesChildren` | `boolean` | Its children are the operands of its own geometry: see [Boolean groups](#boolean-groups). |
@@ -97,7 +97,7 @@ One dependency as a derivation is handed it.
 | `derivedDepOf(source, id, reader?)` | `id` as a derivation is handed it, or `undefined` for an id not in `source`. With `reader`, rebased into `reader`'s frame. |
 | `documentDepOf(source, id, reader?)` | The same at the poses, paths, and data the document holds. The reading an edit pass wants. |
 | `resolveDerivedPath(node, depOf, childrenOf, memoSlot?, scope?)` | `node`'s derived path, or `null` when it derives from nothing or its `derivePath` has nothing to draw. |
-| `sceneDepLookup(scene, toPose?)` | `(id) => DerivedDep \| undefined` over a scene, at the pose each node is painted at. |
+| `sceneDepLookup(scene, toPose?)` | `(id) => DerivedDep | undefined` over a scene, at the pose each node is painted at. |
 
 `source` is a `PoseSource<TPose>`: `overrides`, `get`, `childrenOf`, and an optional `composition`, which a `Scene`
 satisfies. A `documentOf` view is read as the document by every function above
@@ -307,7 +307,7 @@ by default, or `'distance'`), `distance`, `rotate` (default `true`), and `orient
 | Name | What it is |
 |---|---|
 | `createPathEffectDerivations(read)` | A `PathEffectDerivations` pair, `{ derivePath, derivePose }`, reading each source through `read`. |
-| `EffectSourceReader` | `(dep) => EffectSource \| null`: a dependency's outline where drawn (`world`), the unturned outline and its turn (`framed`), its resolved `fill` and `stroke`, and the `items` it lays along a path. `null` for no outline. |
+| `EffectSourceReader` | `(dep) => EffectSource | null`: a dependency's outline where drawn (`world`), the unturned outline and its turn (`framed`), its resolved `fill` and `stroke`, and the `items` it lays along a path. `null` for no outline. |
 | `readEffectSource` | The kit's reader, through the painter registry. |
 | `PATH_EFFECT_DERIVATIONS` | The kit's pair, made from `readEffectSource`: one for every scene, so a saved node finds it by key. |
 | `PATH_EFFECT` | `'kit:pathEffect'`, the key both derivations go by. |

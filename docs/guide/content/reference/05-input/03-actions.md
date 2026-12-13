@@ -22,7 +22,7 @@ binding, its options and overrides, is [§5.5](05-bindings.md); the gesture spec
 [§5.1](01-gestures.md), and how an input is matched to one is [§5.2](02-recognizing-and-matching.md). The
 dispatcher that ranks the bindings matching an input and runs the winner is
 [§5.6](06-the-dispatcher.md). An ongoing action's `start` and the handle it returns are
-[§5.7](../../ontology.md#57-ongoing-actions). Keys and held tools are [§5.9](09-keys.md); nested registries,
+[§5.7](07-ongoing-actions.md). Keys and held tools are [§5.9](09-keys.md); nested registries,
 [§5.10](../../ontology.md#510-input-scopes); tools, [§5.12](../../ontology.md#512-tools); presets,
 [§5.14](../../ontology.md#514-presets); capability rules for `eligible`,
 [§5.19](../../ontology.md#519-modes-and-capabilities-modes). The guide teaches actions in
@@ -36,15 +36,15 @@ runs and how; a palette, menu, or toolbar renders the second, and no part of it 
 | `ActionDispatch` field | Shape | Meaning |
 |---|---|---|
 | `id` | `string` | Required. Validated on `register` (see "Defining one"). |
-| `defaultBinding` | `GestureSpec \| BoundGesture[]` | The gestures that reach it. A `BoundGesture` is a bare spec or `{ spec, opts }`; `opts.params` is how two bindings of one action differ (`flip` on `x` and on `y`). [§5.5](05-bindings.md). |
+| `defaultBinding` | `GestureSpec | BoundGesture[]` | The gestures that reach it. A `BoundGesture` is a bare spec or `{ spec, opts }`; `opts.params` is how two bindings of one action differ (`flip` on `x` and on `y`). [§5.5](05-bindings.md). |
 | `requires` | `readonly DepName[]` | The deps the invoker and gates read, resolved per call into `ActionDeps`. |
 | `invoker` | `Invoker` | How it runs. An action with none registers but never runs. |
 | `scope` | `'hotkey'` | Its `defaultBinding` rides the hotkey tier and beats any active-tool binding on the same input. Default: ambient. |
-| `eligible` | `Rule \| Condition` | Declarative rule evaluated against the dispatcher's `RuleCtx`. Omitted: always eligible. |
-| `enabled` | `(deps?, at?, carried?, params?, viewId?) => true \| ActionUnavailable` | Whether it can run now. |
+| `eligible` | `Rule | Condition` | Declarative rule evaluated against the dispatcher's `RuleCtx`. Omitted: always eligible. |
+| `enabled` | `(deps?, at?, carried?, params?, viewId?) => true | ActionUnavailable` | Whether it can run now. |
 | `active` | `(deps?, params?) => boolean` | Whether it reads as pressed (bold on, snapping on). Omitted is "no pressed state", not "off". Never read during dispatch. |
-| `preview` | `(deps, params?) => (() => void) \| void` | Shows what a run would do and changes nothing; returns what takes it down. |
-| `cursor` | `CursorSpec \| (params) => CursorSpec \| undefined` | Hover hint where a drag from here would route to this action. Read through `actionCursor(action, params)`. |
+| `preview` | `(deps, params?) => (() => void) | void` | Shows what a run would do and changes nothing; returns what takes it down. |
+| `cursor` | `CursorSpec | (params) => CursorSpec | undefined` | Hover hint where a drag from here would route to this action. Read through `actionCursor(action, params)`. |
 | `activeCursor` | `CursorSpec` | Cursor while this action's ongoing handle is in flight. |
 | `modifierRoles` | `ModifierRoles` | Modifiers an ongoing action reads while it runs, by role id; resolved into `InvocationCtx.roles`, read with `roleReader`. |
 
@@ -59,7 +59,7 @@ runs and how; a palette, menu, or toolbar renders the second, and no part of it 
 | `shortcut` | `string` | Display text in place of the keys its bindings name. |
 | `variants` | `readonly ActionVariant[]` | One entry per set of params. |
 | `settings` | `ActionSettings` | A form drawn in place of a bare trigger. Not combined with `variants`. |
-| `params` | `PrefGroup \| (params) => PrefGroup \| null` | The params the invoker reads, as a form; makes a run eligible to be the last operation. |
+| `params` | `PrefGroup | (params) => PrefGroup | null` | The params the invoker reads, as a form; makes a run eligible to be the last operation. |
 
 `ActionVariant` is `{ key, label, params, icon?, description?, grade?, shortcut?, tags? }`. `key` is unique within
 the action; every optional field falls back to the action's own, and `shortcut` then falls back to the bindings
@@ -73,14 +73,14 @@ whose `opts.params` match the variant's `params`. A variant carries its action's
 
 | Invoker | Members | Runs |
 |---|---|---|
-| `ImmediateInvoker<P>` | `timing: 'immediate'`, `run(deps, params?): void \| 'pass'` | Once, to completion; an async side effect is not awaited. |
-| `OngoingInvoker<P>` | `timing: 'ongoing'`, `start(ctx, opts?): OngoingHandle<P>`, `dragThresholdPx?` | Opens a phase the dispatcher pumps with `onMove` and ends with `onEnd(ctx, 'commit' \| 'cancel')`. |
+| `ImmediateInvoker<P>` | `timing: 'immediate'`, `run(deps, params?): void | 'pass'` | Once, to completion; an async side effect is not awaited. |
+| `OngoingInvoker<P>` | `timing: 'ongoing'`, `start(ctx, opts?): OngoingHandle<P>`, `dragThresholdPx?` | Opens a phase the dispatcher pumps with `onMove` and ends with `onEnd(ctx, 'commit' | 'cancel')`. |
 
 An immediate run has no `InvocationCtx`: its second argument carries the matched binding's `opts.params` over
 what the event brought (`ImmediateParams`, below), or the caller's params from `trigger`, or nothing from a
 palette, so a descriptor defaults to a sensible variant. An ongoing action gets the `InvocationCtx` on `start`
 and each move; the handle, `dragThresholdPx`, previews, overlays, and `replay` are
-[§5.7](../../ontology.md#57-ongoing-actions).
+[§5.7](07-ongoing-actions.md).
 
 ## `InvocationCtx`
 
@@ -99,7 +99,7 @@ only for their gesture kind.
 | `multiTouch?` | `{ centroid, spread, rotation, pinch? }` | `centroid` is view-local CSS pixels, neither `world` nor `screen`; `rotation` is degrees since the gesture began, clockwise, counting past a half turn. |
 | `key?` | `{ key, repeat }` | |
 | `carry?` | `{ type, value }` | A carry's payload, on every event of a `carry` binding's gesture. |
-| `viewId?` | `string \| null` | The view the input landed in; `null` for the surface's own camera; absent with no surface. |
+| `viewId?` | `string | null` | The view the input landed in; `null` for the surface's own camera; absent with no surface. |
 | `params?` | `Partial<P>` | Set only by `ActionsRegistry.begin`, on `start` even when begun with none. A gesture's params arrive in `start`'s `opts` instead (`BindingOptions.params`). |
 | `roles?` | `Record<string, boolean>` | Which of the action's `modifierRoles` are held; absent for an action declaring none. |
 
@@ -147,7 +147,7 @@ the next matching binding. The palette evaluates `enabled` once when opened, not
 **Passing.** An immediate `run` that returns `'pass'` has looked at the event and found nothing to do (a scroll
 already at the end of its range); the dispatcher walks on to the next matching binding as for a refused
 `enabled`, and `trigger` returns `false`. A drag is handed on by an ongoing action returning `'pass'` from
-`onMove` or an empty handle from `start` ([§5.7](../../ontology.md#57-ongoing-actions)). Hover prediction runs
+`onMove` or an empty handle from `start` ([§5.7](07-ongoing-actions.md)). Hover prediction runs
 `enabled` but never the invoker, so it still names an action that would pass.
 
 ## Defining one
@@ -199,11 +199,11 @@ used. The action is replaced only when `id`, `label`, `icon`, `group`, `keys`, `
 
 | `CommandOptions<P>` | Shape |
 |---|---|
-| `enabled` | `(params?) => true \| ActionUnavailable`, no deps |
+| `enabled` | `(params?) => true | ActionUnavailable`, no deps |
 | `active` | `(params?) => boolean` |
-| `preview` | `(params?) => (() => void) \| void` |
+| `preview` | `(params?) => (() => void) | void` |
 | `settings` | `CommandSettings<P>`: `ActionSettings` whose `read()` takes no deps |
-| `keys` | `BoundGesture<P> \| readonly BoundGesture<P>[]`, becoming `defaultBinding` |
+| `keys` | `BoundGesture<P> | readonly BoundGesture<P>[]`, becoming `defaultBinding` |
 | `shortcut`, `description`, `grade`, `icon`, `group`, `tags`, `variants` | As on the descriptor |
 
 ## The actions registry
@@ -254,7 +254,7 @@ params carry them. A palette entry for a variant is `trigger(action.id, variant.
 | `actionItemTitle(item)` | A palette title: a variant reads "Action: Variant" unless its label already holds the action's as whole words ("Zoom In"). |
 | `actionsTagged(actions, tag)` | Actions carrying `tag` themselves or on any variant, drags included. |
 | `taggedActionItems(actions, tag)` | Entries carrying `tag`; a variant without it is left out. |
-| `matchActionItem(item, query)` | `QueryMatch \| null`, by palette title or by tag. |
+| `matchActionItem(item, query)` | `QueryMatch | null`, by palette title or by tag. |
 | `actionShortcuts(action, params?, kind?)` | `ActionShortcut[]` from the action's key bindings in declaration order, duplicates once. With `params`, only bindings that run with those values; with `kind`, only `'key'` or `'keyHeld'`. |
 | `actionItemShortcuts(item)` | The item's `shortcut` text, else `actionShortcuts(item.action, item.params)`. |
 | `keySpecShortcut(spec)` | The chip for one spec, or `undefined`: none for a non-key spec, nor for one requiring `ctrl` or `meta`. A modifier declared `'optional'` is left off. |

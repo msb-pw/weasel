@@ -31,7 +31,7 @@ How a child's pose is stored in its container's frame, and which containers are 
 than the other way round, are [§3.7](07-derived-nodes.md). Undo entries and `batch` are
 [§3.13](13-history-on-a-scene.md). Saving a scene, and the registry-key codec for function fields, is
 [§3.19](19-saving-and-loading.md). Pages and the page run are
-[§3.10](10-pages.md). A drag's previews are [§5.7](../../ontology.md#57-ongoing-actions);
+[§3.10](10-pages.md). A drag's previews are [§5.7](../05-input/07-ongoing-actions.md);
 guides' other snap sources are [§5.18](../../ontology.md#518-snapping); the move action is
 [§6.2](../../ontology.md#62-transforming-editing).
 
@@ -48,13 +48,13 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `snap` | Yes | `LayoutSnap` | The move action: `snap.pickTarget(targets, lead.probe)` picks one of `getDropTargets`' answers, or `null`. |
 | `reflowPoses` | Yes | `(container, children, drop, target) => Map<string, TPose>` | The move action, each frame, for the preview: every member's landing and each child that moves to make room. |
 | `commitDrop` | Yes | `(container, children, drop, target) => Op[]` | The move action, on release. Pose ops only; `dropOpsFor` builds them from `reflowPoses`. |
-| `arrive` | No | `(container, children, arrivals) => LayoutArrival \| null` | The pass, for children that joined by any edit. `null` refuses the whole edit. |
+| `arrive` | No | `(container, children, arrivals) => LayoutArrival | null` | The pass, for children that joined by any edit. `null` refuses the whole edit. |
 | `depart` | No | `(container, children, departed) => LayoutArrival` | The pass, for children that left by any edit; the move action too, to preview what a drag out leaves behind. |
 | `contains` | No | `(containerPose, point) => boolean` | The move action, to test whether a world point is in a container that is not a rectangle. Absent, the pose's box. |
-| `dropRegion` | No | `(container) => DropRegion \| null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. |
+| `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. |
 | `acceptsDrop` | No | `(container, drop) => boolean` | The move action, before any drop-target work. `false` passes the drag to the next container under it. |
 | `contentExtent` | No | `(container, children) => ContainerBounds` | Core's container scroll (`scrollRange`), for the region a scrolled container's content covers. Absent, the bounds. |
-| `releaseDrop` | No | `(container, children, dragged) => Op[] \| null` | The move action, when one of this container's own children is released outside every layout container. |
+| `releaseDrop` | No | `(container, children, dragged) => Op[] | null` | The move action, when one of this container's own children is released outside every layout container. |
 
 - **Poses and bounds are world, seen upright.** Every member sees a turned container in its own frame,
   placed where its unturned box sits, with its children and anything dragged in or out taken into that frame.
@@ -86,11 +86,11 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `ContainerBounds` | geom's `Rect`: `x`, `y`, `width`, `height`, world units. |
 | `LayoutChild<TPose>` | `id`, `pose`, and optional `node`. |
 | `LayoutArrival<TPose>` | `poses: Map<string, TPose>`, world poses to write (a child left out keeps its pose), and optional `bounds`, the container's new world bounds. |
-| `LayoutDragged<TPose>` | `id`, `originPose` (before the drag), `pose` (what the pointer proposes, before snapping), `sourceContainerId: string \| null`, and optional `node`. |
+| `LayoutDragged<TPose>` | `id`, `originPose` (before the drag), `pose` (what the pointer proposes, before snapping), `sourceContainerId: string | null`, and optional `node`. |
 | `LayoutDropMember<TPose>` | A `LayoutDragged` and `probe: { x, y }`, the point a snap reads this member at, in the space of a target's `origin` and `hitBounds`. |
 | `LayoutDrop<TPose>` | `members`, every dragged child in drag order. The first leads: a target says where it lands and the snap picks at its probe. The rest land where the strategy puts them once the lead has. |
 | `DropTarget<TPose>` | `pose`, where the lead lands; `origin: { x, y }`, the point distance snaps measure; optional `hitBounds: Rect`, a region a pointer inside counts as hitting; optional `meta`, private to the strategy. |
-| `LayoutSnap<TPose>` | `pickTarget(targets, pointer) => DropTarget \| null`. Separate from the strategy so one arrangement can take different snapping rules. |
+| `LayoutSnap<TPose>` | `pickTarget(targets, pointer) => DropTarget | null`. Separate from the strategy so one arrangement can take different snapping rules. |
 | `DropRegion` | A `Path` (filled-region tested) or `(point) => boolean`, in the container's local frame: origin at the top left of its world bounds. |
 
 ### `dropOpsFor`
@@ -167,7 +167,7 @@ container whose frame is singular.
 
 While a drag is over a laid-out container, the move action picks the container, asks it for targets, and
 shows `reflowPoses` as previews: the siblings make room live, and the document is not written until release
-([§5.7](../../ontology.md#57-ongoing-actions)). On release it reparents the members, applies `commitDrop`, and
+([§5.7](../05-input/07-ongoing-actions.md)). On release it reparents the members, applies `commitDrop`, and
 applies the source containers' reflow, as one entry. The `layout` dep (`LayoutDep`) is how it finds each
 strategy: `getLayout(containerId)`, which `<SceneCanvas>` answers from `scene.layoutOf`, and an optional
 `reflow` transition.

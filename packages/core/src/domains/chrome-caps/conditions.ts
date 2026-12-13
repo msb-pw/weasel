@@ -81,7 +81,7 @@ export const never: Condition = cond(NEVER);
 /** Canvas surface currently focused. */
 export const focused: Condition = cond({ focused: true });
 
-/** Any action currently in flight (read: user is gesturing). */
+/** The newest in-flight handle has a `kind` (read: user is gesturing); a handle with no `kind` does not count. */
 export const gesturing: Condition = cond({ gesturing: true });
 
 /** A path is currently in anchor-edit mode. */
