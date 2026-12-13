@@ -1,7 +1,8 @@
 /**
  * GestureBinding — connects a GestureSpec to an Action id (with per-binding
  * options). Tools own arrays of these on their `bindings` field; ambient
- * gesture-bindings are registered globally.
+ * ones come from contributions whose eligibility is `always` or `claimed`,
+ * and from actions' `defaultBinding`s.
  */
 
 import type { GestureSpec } from '@weasel-js/gestures';

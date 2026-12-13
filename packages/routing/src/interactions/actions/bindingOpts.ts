@@ -15,7 +15,7 @@ export interface BindingOptions<P = Record<string, unknown>> {
   id?: string;
   /** Gesture behaviors the action's own invoker runs. Routing carries the
    *  array to the action and never reads an element, so the element type is
-   *  open here; `@weasel-js/core` narrows it. */
+   *  open here; each action types its own (`MoveOptions`, `ResizeOptions`) and casts. */
   behaviors?: unknown[];
   /** Per-binding action parameters, which an immediate invoker reads via the
    *  second arg to `run`.

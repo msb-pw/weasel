@@ -22,7 +22,7 @@ The `View` value, converting points, fitting, and navigation are [§4.7](07-the-
 is built and ordered is [§4.5](05-render-layers-and-slots.md). The canvases themselves, `<SceneViewCanvas>`
 included, are [§4.3](03-canvases.md). `parallax` as a field of a scene layer's record, and
 `setLayerParallax`, are [§3.4](../03-the-scene/04-scene-layers.md#parallax-on-a-layer). Deps in general are
-[§5.4](../05-input/04-deps-dependencies.md), bindings [§5.5](../../ontology.md#55-bindings), the
+[§5.4](../05-input/04-deps-dependencies.md), bindings [§5.5](../05-input/05-bindings.md), the
 dispatcher's ranking [§5.6](../../ontology.md#56-the-dispatcher), and contributions
 [§5.13](../../ontology.md#513-contributions). Tiles for large scenes are
 [§4.12](12-large-scenes.md).

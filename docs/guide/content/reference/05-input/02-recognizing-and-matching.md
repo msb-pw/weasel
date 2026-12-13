@@ -20,7 +20,7 @@ long-press feedback set, `openPointerSession`, and the control tests from its ro
 `createKeyState` needs no React, and `useKeyState` and `useKeyModifiers` are hooks (React is core's peer, `>=18`).
 
 The spec kinds, `GestureSpec`, modifiers, targets, phases, and routes are [§5.1](01-gestures.md). Bindings are
-[§5.5](../../ontology.md#55-bindings); the dispatcher, which builds the key, wheel, hover, and drop events itself,
+[§5.5](05-bindings.md); the dispatcher, which builds the key, wheel, hover, and drop events itself,
 feeds pointers to a recognizer, and ranks matches by scope before `specificity`, is
 [§5.6](../../ontology.md#56-the-dispatcher); ongoing actions, [§5.7](../../ontology.md#57-ongoing-actions). Key
 handling, key repeat, and shortcut legends are [§5.9](09-keys.md). Drop and paste as subjects are

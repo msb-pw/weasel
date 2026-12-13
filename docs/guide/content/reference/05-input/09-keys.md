@@ -14,7 +14,7 @@ The specs come from `@weasel-js/gestures`; the actions, tools, key routing, and 
 canvas needs and adds `useKeybindings`; `@weasel-js/editor` adds `useEditorKeys` for keys with no canvas; and
 `@weasel-js/ui` has the shortcut sheet.
 
-How a binding is declared and overridden is [§5.5](../../ontology.md#55-bindings); the dispatcher that matches it,
+How a binding is declared and overridden is [§5.5](05-bindings.md); the dispatcher that matches it,
 [§5.6](../../ontology.md#56-the-dispatcher); scopes, [§5.10](../../ontology.md#510-input-scopes); multi-key
 keymaps and leader keys, [§5.11](../../ontology.md#511-keymaps); tools,
 [§5.12](../../ontology.md#512-tools). The guide teaches keys in

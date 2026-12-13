@@ -18,7 +18,7 @@ halves from its root and adds the kit's view and history actions, `useActionSet`
 subset a host of any dimension registers. React is a required peer of core and editing.
 
 Deps, what `requires` names, are [§5.4](04-deps-dependencies.md). A `defaultBinding` as a
-binding, its options and overrides, is [§5.5](../../ontology.md#55-bindings); the gesture specs it holds are
+binding, its options and overrides, is [§5.5](05-bindings.md); the gesture specs it holds are
 [§5.1](01-gestures.md), and how an input is matched to one is [§5.2](02-recognizing-and-matching.md). The
 dispatcher that ranks the bindings matching an input and runs the winner is
 [§5.6](../../ontology.md#56-the-dispatcher). An ongoing action's `start` and the handle it returns are
@@ -36,7 +36,7 @@ runs and how; a palette, menu, or toolbar renders the second, and no part of it 
 | `ActionDispatch` field | Shape | Meaning |
 |---|---|---|
 | `id` | `string` | Required. Validated on `register` (see "Defining one"). |
-| `defaultBinding` | `GestureSpec \| BoundGesture[]` | The gestures that reach it. A `BoundGesture` is a bare spec or `{ spec, opts }`; `opts.params` is how two bindings of one action differ (`flip` on `x` and on `y`). [§5.5](../../ontology.md#55-bindings). |
+| `defaultBinding` | `GestureSpec \| BoundGesture[]` | The gestures that reach it. A `BoundGesture` is a bare spec or `{ spec, opts }`; `opts.params` is how two bindings of one action differ (`flip` on `x` and on `y`). [§5.5](05-bindings.md). |
 | `requires` | `readonly DepName[]` | The deps the invoker and gates read, resolved per call into `ActionDeps`. |
 | `invoker` | `Invoker` | How it runs. An action with none registers but never runs. |
 | `scope` | `'hotkey'` | Its `defaultBinding` rides the hotkey tier and beats any active-tool binding on the same input. Default: ambient. |
@@ -225,7 +225,7 @@ releasing uncovers it. An id released and registered again in the same tick keep
 | `mute(id)` | Lists `id` as absent here and below, and `trigger` and `begin` refuse it, while it stays registered elsewhere: "not for me". Counted; returns a release. |
 | `tune(id, tuning)` | Lays an `ActionTuning` on whichever descriptor is live for `id`, here and below. Returns a release. |
 | `paramsOf(id, given?)` | The params an invocation from here starts with: every tuning's, `given` laid over them. |
-| `overrideBindings(overrides)`, `bindingOverrides()` | Binding overrides, [§5.5](../../ontology.md#55-bindings). |
+| `overrideBindings(overrides)`, `bindingOverrides()` | Binding overrides, [§5.5](05-bindings.md). |
 | `list()` | Every live, unmuted, tuned action from the active scope out to the root; a frozen array, cached until the tree changes. |
 | `subscribe(listener)` | Called after any change to the tree; returns the unsubscribe. For `useSyncExternalStore`. |
 | `trigger(id, params?)` | Runs an immediate action. Returns `false` for an unknown id, an ongoing action, a refused `eligible` or `enabled`, a `'pass'`, or a throw (logged). |

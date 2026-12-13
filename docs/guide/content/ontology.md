@@ -994,12 +994,21 @@ Written up: [Deps (dependencies)](reference/05-input/04-deps-dependencies.md).
 
 ### 5.5 Bindings
 
-- **A binding.** `{ spec, actionId, opts }`; a `BoundGesture`.
-- **Options.** An id, `params` (plain or thunked, so mid-gesture changes are read), behaviors, a `target`
-  predicate, `views`, and a context.
-- **Where bindings come from.** An action's `defaultBinding`, a tool, a contribution, a keymap.
-- **Rebinding.** The `actions` prop: add, override, or remove.
-- **Collisions.** Finding two bindings that answer one input.
+Written up: [Bindings](reference/05-input/05-bindings.md).
+
+- **A binding.** A `GestureBinding` (`{ spec, actionId, opts? }`, `BindingOf`, `bindAction`); an action's
+  `defaultBinding` entries are `BoundGesture`s, a spec or `{ spec, opts }` with no action id.
+- **Options.** An id (`<owner>.<role>`, `bindingId`), `params` (plain or thunked, so mid-gesture changes are
+  read; `resolveParams`), behaviors, `views`, `yields`, `over`, `inFields`, `roles`, and
+  `dragThresholdPx`. The target predicate is the spec's (`kindOf`), and "context" in the ranking is the
+  action's `eligible` rule.
+- **Where bindings come from.** An action's `defaultBinding`, a tool, a contribution, a keymap
+  (`BindingSource`, `ScopedBinding`, `scopeBindings`).
+- **Rebinding.** The `actions` prop replaces, adds, or mutes (`null`) whole actions; `bindingOverrides`
+  rebinds one binding by id (`BindingOverrides`, `unbound`); a tuning's `bindings` adds keys beside an
+  action's own; modifier roles (`roleMods`).
+- **Collisions.** Finding two bindings that answer one input (`findConflicts`, `findScopedConflicts`,
+  `reportRouteConflicts`, `Conflict.shadows`).
 
 ### 5.6 The dispatcher
 
