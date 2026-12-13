@@ -1,8 +1,9 @@
-.boxes-toolbar {
+/* The app: its toolbars over the canvas, spaced on the kit's scale. */
+.boxes {
   display: flex;
-  gap: 6px;
-  padding-block: 6px;
-  font: 13px system-ui, sans-serif;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-3);
 }
 
 /* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
@@ -12,19 +13,20 @@
   overflow: hidden;
 }
 
-/* Boxes has no host around its canvas, so the canvas is the workspace: gray where the page is not. */
+/* Boxes has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
 .boxes-workspace {
   display: block;
-  background: #d4d4d4;
+  background: var(--wzl-workspace);
 }
 
+/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's. */
 .boxes-page-caption {
   position: absolute;
   top: 0;
   left: 0;
-  margin: 4px 6px;
+  margin: var(--wzl-space-1) var(--wzl-space-2);
   transform: translate(var(--at-x, 0), var(--at-y, 0));
-  font: 11px system-ui, sans-serif;
+  font-size: var(--wzl-font-size-xs);
   color: #666666;
   pointer-events: none;
 }

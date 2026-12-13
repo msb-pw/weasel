@@ -3,6 +3,7 @@ import '@weasel-js/theme/fonts.css';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerDefaultFont } from '@shared/defaultFont';
+import { Select } from '@weasel-js/ui/components/Select';
 import { STEPS } from './steps';
 import './page.css';
 
@@ -22,12 +23,14 @@ function StepPicker() {
   if (EMBEDDED) return <div className="boxes-app"><div className="boxes-step"><App /></div></div>;
   return (
     <div className="boxes-app">
-      <label className="boxes-steps">
-        Chapter
-        <select value={index} onChange={(e) => setIndex(Number(e.target.value))}>
-          {STEPS.map((s, i) => <option key={s.chapter} value={i}>{s.chapter}. {s.title}</option>)}
-        </select>
-      </label>
+      <div className="boxes-steps">
+        <Select
+          label="Chapter"
+          options={STEPS.map((s, i) => ({ value: i, label: `${s.chapter}. ${s.title}` }))}
+          selectedKey={index}
+          onSelectionChange={setIndex}
+        />
+      </div>
       <div className="boxes-step"><App key={index} /></div>
     </div>
   );

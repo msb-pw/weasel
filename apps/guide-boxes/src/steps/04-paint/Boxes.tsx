@@ -5,6 +5,7 @@ import {
 } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
 import { BOX_PAINTER, type BoxData } from './drawBox';
+import { Bar, Button } from '@weasel-js/ui';
 import { PageCaption } from './PageCaption';
 import './Boxes.css';
 
@@ -48,13 +49,13 @@ export function Boxes() {
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
   return (
-    <div>
-      <div className="boxes-toolbar">
-        <button type="button" onClick={() => zoomBy(1.25)}>Zoom in</button>
-        <button type="button" onClick={() => zoomBy(1 / 1.25)}>Zoom out</button>
-        <button type="button" onClick={fit}>Fit page</button>
-        <button type="button" onClick={() => canvas?.setView(HOME_VIEW)}>100%</button>
-      </div>
+    <div className="boxes">
+      <Bar label="View" wrap>
+        <Button onClick={() => zoomBy(1.25)}>Zoom in</Button>
+        <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
+        <Button onClick={fit}>Fit page</Button>
+        <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
+      </Bar>
       <div className="boxes-stage">
         <SceneCanvas
           ref={setCanvas}

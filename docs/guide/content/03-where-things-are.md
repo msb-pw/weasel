@@ -4,12 +4,12 @@ Chapter 2 put three boxes on a canvas at fixed pixels. This chapter separates wh
 *appears*. A node's position lives in its **pose**, in world units. The canvas shows the world through a
 **view**, which can pan and zoom without touching a single node.
 
-Boxes gains a white page of a fixed size behind the boxes, a gray workspace around it, a caption pinned to the
-page's corner, and buttons that zoom in, zoom out, fit the page, and return to 100%:
+Boxes gains a white page of a fixed size behind the boxes, a striped workspace around it, a caption pinned to
+the page's corner, and buttons that zoom in, zoom out, fit the page, and return to 100%:
 
 ```weasel-embed
 chapter: 3
-height: 370
+height: 384
 ```
 
 ```tsx
@@ -17,6 +17,13 @@ height: 370
 ```
 
 The scene is unchanged from Chapter 2. Everything new is in how the canvas looks at it.
+
+The buttons come from weasel's UI kit, `@weasel-js/ui`. Each is a `Button`, and the `Bar` around them lays
+controls on one line and, given a `label`, is a toolbar of that name. Boxes builds its controls from the kit
+from here on. The kit's components take their colors, spacing, and type from the theme's tokens: CSS custom
+properties named `--wzl-*`, which the page loads once from `@weasel-js/theme/tokens.css`. Boxes' own
+stylesheet reads the same tokens, so the workspace is the theme's (`--wzl-workspace`) and not a gray of
+Boxes' choosing. Chapter 30 covers the kit.
 
 ## A pose is a node's geometry
 
@@ -126,7 +133,7 @@ consistently in code, docs, and conversation:
 
 | Word | What it is | In Boxes |
 |---|---|---|
-| **Workspace** | The area around the page, usually gray or striped. | The gray around the page. Boxes has no host element around its canvas, so the canvas plays this part. |
+| **Workspace** | The area around the page, usually gray or striped. | The stripes around the page. Boxes has no host element around its canvas, so the canvas plays this part. |
 | **Canvas** | The HTML `<canvas>` element that `<SceneCanvas>` renders. | The element itself, 560 by 320 CSS pixels. |
 | **Page**, or **document** | The paper drawn on the canvas, at the world origin and the paper's size. | The white rectangle, 600 by 300 world units. |
 | **Scene** | The tree of nodes the engine owns. Logical, not visual. | The three boxes, wherever the view puts them. |

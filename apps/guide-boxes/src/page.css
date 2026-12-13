@@ -4,17 +4,20 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* The page under every step, in the kit's surface, ink, and face. */
 .boxes-app {
   display: flex;
   flex-direction: column;
   height: 100%;
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-family: var(--wzl-font-ui);
+  font-size: var(--wzl-font-size-sm);
 }
 
 .boxes-steps {
-  display: flex;
-  gap: 8px;
-  padding: 6px 10px;
-  font: 13px system-ui, sans-serif;
+  width: 280px;
+  padding: var(--wzl-space-2) var(--wzl-space-3);
 }
 
 .boxes-step {
