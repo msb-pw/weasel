@@ -175,16 +175,21 @@ The packages under core. Each is usable alone.
 
 ### 2.3 Registries (`registry`)
 
+Written up: [Registries](reference/02-foundations/03-registries.md).
+
 - **A reflectable store.** `createReflectable`: keyed entries with a read-only `Reflection` (`get`, `has`,
   `entries`, `subscribe`, `getVersion`).
 - **Extension registries.** `createExtensionRegistry`: same value is a no-op, a different value throws
   `ExtensionConflictError`, `replace` overrides, a `parent` is inherited.
 - **Stacking and release.** Each registration returns its own release; overrides stack, newest live.
-- **Shared pieces.** The emitter, the plain-object test, the `MIXED` sentinel, and `after` (a timer that
-  survives long and infinite delays).
+- **Shared pieces.** The emitter and value store, `deepEqual` and `sameList`, own-key reads, the `MIXED`
+  sentinel, `after` (a timer that survives long and infinite delays), `createPart`, `createLatest`, and the
+  shared text search (`matchQuery`).
 - **The registry catalog.** Every registry in the kit with its key, scope, lifetime, and reflection (§15.3).
 
 ### 2.4 History (`history`)
+
+Written up: [History](reference/02-foundations/04-history.md).
 
 - **An op.** `apply(adapter)`, `invert()`, a `label`, and a `coalesceKey`.
 - **A history.** `createHistory(adapter)`: `apply`, `undo`, `redo`, entries, a limit, and `observe`.
@@ -192,6 +197,7 @@ The packages under core. Each is usable alone.
 - **Journals.** A scoped sub-history that keeps its own steps and lands as one entry (`beginJournal`,
   `commit`).
 - **`createSwapOp`.** The op for replacing one whole value with another.
+- **Branches.** With `branching`, a redo future kept when a push would drop it (`branches`, `switchBranch`).
 - **Persisting history.** Serializing entries and rebuilding ops through op factories (§3.13).
 
 ### 2.5 Numbers with units (`quantity`)
@@ -643,7 +649,7 @@ to act on in core.
 - **Standard actions.** `useStandardActions`, the kit's table of ids and default bindings.
 - **Undo and redo are actions.** As are tool activation and held tools (§5.9).
 
-### 5.4 Deps
+### 5.4 Deps (dependencies)
 
 - **A dep is live state an action asks for by name.** `requires: ['scene', 'selection', 'applyOps']`.
 - **`DepSchema`.** The typed table of names, extended by declaration merging on `@weasel-js/routing`.
