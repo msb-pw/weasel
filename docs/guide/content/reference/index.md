@@ -79,6 +79,7 @@ defines the words.
 | §5.19 | [Modes and capabilities](05-input/19-modes-and-capabilities.md) |
 | §5.20 | [Content arriving](05-input/20-content-arriving.md) |
 | §5.21 | [Menus on a canvas](05-input/21-menus-on-a-canvas.md) |
+| §6.1 | [Selecting](06-editing/01-selecting.md) |
 
 ## How a section is written
 

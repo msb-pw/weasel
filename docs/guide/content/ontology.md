@@ -1353,11 +1353,22 @@ What the plugin packages add to a canvas. Each family is a preset an app opts in
 
 ### 6.1 Selecting (`editing`)
 
-- **The select tool.** Picks on press, marquees on an empty drag, clears on an empty click.
-- **Marquee and lasso.** `areaSelect`, `lassoSelect`, and the lasso tool.
-- **Entering groups.** Double-click into a group or a node that consumes its children.
+Written up: [Selecting](reference/06-editing/01-selecting.md).
+
+- **The select tool.** Picks on press (`select.pick`), marquees on an empty drag, clears on an empty click
+  (`clearSelectionAction`); `select.deep` on Mod+Alt-press selects past every group; a press on a member of
+  a multi-selection waits for release (`select.collapseDeferred`); range clicks (`between`, `rangeAmong`,
+  `centersBetween`); `extendClickLocked`; the target predicates `isBodyOffChrome` and `isEmptyOffChrome`.
+  `selectTools`, `SELECT_TOOLS`, `selectToolsOffered`.
+- **Marquee and lasso.** The `areaSelect` and `lassoSelect` actions (`areaSelectAction`,
+  `lassoSelectAction`, `selectFromLasso`), the marquee under every tool (`createAreaSelectContribution`),
+  and the lasso tool (`LASSO_TOOL_OPTIONS`).
+- **Entering groups.** Double-click into a group or a node that consumes its children
+  (`createGroupEntryContribution`, `createEnterGroupAction`); leaving on Escape or a press outside
+  (`createLeaveGroupAction`, `GROUP_LEAVE_PRESS_BINDING`).
 - **Select all, deselect.**
-- **Hosts of another dimension.** `usePickerSelectTool` and the `editing/engine` entry.
+- **Hosts of another dimension.** `usePickerSelectTool` and the `editing/engine` entry
+  (`ENGINE_STANDARD_ACTIONS`).
 
 ### 6.2 Transforming (`editing`)
 

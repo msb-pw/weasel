@@ -251,18 +251,18 @@ otherwise. "Kind" is bundle or atom.
 
 | Export | Kind | Includes | Brings | Part 6 |
 |---|---|---|---|---|
-| `selection` | atom | | The `selection` factory, `createSelection`. Every editing preset that writes the selection includes it. | [§6.1](../../ontology.md#61-selecting-editing) |
+| `selection` | atom | | The `selection` factory, `createSelection`. Every editing preset that writes the selection includes it. | [§6.1](../06-editing/01-selecting.md) |
 | `selectionChrome` | atom | `selection` | The `selectionChrome` drawing the `selectionOverlay` slot. | [§5.15](15-affordances-and-chrome.md) |
-| `select` | atom | `selection`, `selectTools` | Area select, lasso select, and clearing on an empty click; through `build`, a contribution entering a group on a double-click (picking with the select tool's own picker) and leaving it on Escape. | [§6.1](../../ontology.md#61-selecting-editing) |
+| `select` | atom | `selection`, `selectTools` | Area select, lasso select, and clearing on an empty click; through `build`, a contribution entering a group on a double-click (picking with the select tool's own picker) and leaving it on Escape. | [§6.1](../06-editing/01-selecting.md) |
 | `outline` | atom | `selectionChrome` | `PRESET_CHROME.outline`. | [§5.15](15-affordances-and-chrome.md) |
-| `pick` | bundle | `select`, `outline` | | [§6.1](../../ontology.md#61-selecting-editing) |
+| `pick` | bundle | `select`, `outline` | | [§6.1](../06-editing/01-selecting.md) |
 | `move` | atom | `selection` | Move and clone, and an ambient entry binding a drag on a body to them under any tool that does not claim the drag. | [§6.2](../../ontology.md#62-transforming-editing) |
 | `resize` | atom | `selectionChrome` | The resize action, its handles (`PRESET_CHROME.resize`) and their ambient bindings, and the resize-policy dep. Refines `move`. | [§6.2](../../ontology.md#62-transforming-editing) |
 | `rotate` | atom | `selectionChrome` | The rotate action, its handle (`PRESET_CHROME.rotate`) and its ambient binding, configured by `selectTool.rotate`. Refines `move`. | [§6.2](../../ontology.md#62-transforming-editing) |
 | `transform` | bundle | `resize`, `rotate` | | [§6.2](../../ontology.md#62-transforming-editing) |
-| `escape` | bundle | `selection` | Deselect, and canceling the gesture in flight. | [§6.1](../../ontology.md#61-selecting-editing) |
+| `escape` | bundle | `selection` | Deselect, and canceling the gesture in flight. | [§6.1](../06-editing/01-selecting.md) |
 | `contextMenu` | bundle | `selection` | The context-menu action. | [§5.21](21-menus-on-a-canvas.md) |
-| `selectAll` | bundle | `selection` | Cmd/Ctrl+A. | [§6.1](../../ontology.md#61-selecting-editing) |
+| `selectAll` | bundle | `selection` | Cmd/Ctrl+A. | [§6.1](../06-editing/01-selecting.md) |
 | `duplicate` | bundle | `selection` | Duplicate, and repeating the last transform. | [§6.2](../../ontology.md#62-transforming-editing) |
 | `delete` | bundle | `selection` | Deleting the selection. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |
 | `group` | bundle | `selection` | Group and ungroup. | [§6.3](../../ontology.md#63-arranging-editing) |
@@ -280,9 +280,9 @@ otherwise. "Kind" is bundle or atom.
 | `pathfinder` | bundle | `selection`, `booleans` | The pathfinder booleans and making a live boolean group. | [§6.7](../../ontology.md#67-booleans-editing-geombooleans) |
 | `insert` | atom | `selection` | The `insert` dep, the kit's insert kinds, and as `toolActions` the actions a tool inserting a node binds. Every tool that makes a node needs it on. | [§6.6](../../ontology.md#66-making-shapes-editing) |
 | `ingest` | atom | `insert` | The ingest action and the kit's content handlers: images, SVG, copied nodes, and whatever `ingestion.handlers` accept, on Cmd/Ctrl+V or an OS drop. | [§5.20](20-content-arriving.md) |
-| `selectToolsOffered` (`toolkit:select`) | atom | `selection` | Offers `select` and `lasso` by id through `build`, with their actions as `toolActions`. | [§6.1](../../ontology.md#61-selecting-editing) |
+| `selectToolsOffered` (`toolkit:select`) | atom | `selection` | Offers `select` and `lasso` by id through `build`, with their actions as `toolActions`. | [§6.1](../06-editing/01-selecting.md) |
 | `shapeToolsOffered` (`toolkit:shape`) | atom | `insert` | Offers `rect`, `ellipse`, `line`, `polygon`, and `star` by id through `build`, each given `toolOptions.insert`. | [§6.6](../../ontology.md#66-making-shapes-editing) |
-| `selectTools` (`tools:select`) | bundle | `selectToolsOffered` | Mounts `SELECT_TOOLS`. | [§6.1](../../ontology.md#61-selecting-editing) |
+| `selectTools` (`tools:select`) | bundle | `selectToolsOffered` | Mounts `SELECT_TOOLS`. | [§6.1](../06-editing/01-selecting.md) |
 | `shapeTools` (`tools:shape`) | bundle | `shapeToolsOffered` | Mounts `SHAPE_TOOLS`. | [§6.6](../../ontology.md#66-making-shapes-editing) |
 | `draw` | bundle | core's `view`, `select`, `outline`, `resize`, `rotate`, `move`, `edit`, `arrange`, `pathfinder`, `ingest`, `selectToolsOffered`, `shapeToolsOffered` | Every kit behavior. The shape tools are offered, not mounted: mount them with `shapeTools` or `defaultTools`. | |
 

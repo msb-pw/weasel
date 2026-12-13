@@ -18,7 +18,7 @@ export interface SelectDeepOptions {
 /**
  * `select.deep` — selects the node under the point itself, not the outermost
  * group above it; with Shift it applies the click the way the selection's keys read Shift, a range
- * covering what `rangeAt` gives. Bound to Cmd+Alt-press by `useSelectTool`, ahead of `select.pick`.
+ * covering what `rangeAt` gives. Bound to Mod+Alt-press (Cmd or Ctrl) by `createPickerSelectTool`, ahead of `select.pick`.
  */
 export function createSelectDeepAction(opts: SelectDeepOptions): Action {
   return defineAction({

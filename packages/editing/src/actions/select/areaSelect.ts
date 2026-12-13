@@ -38,7 +38,7 @@ export const areaSelectAction: Action & { requires: string[] } = {
       if (!dep || !finiteThroughout(ctx.world)) return {};
 
       // Decline on anchor / control-handle affordances: the select tool's
-      // `{ kind: 'drag', target: 'empty' }` binding also matches an anchor hit
+      // empty-drag binding (`isEmptyOffChrome`) also matches an anchor hit
       // on top of empty body, and would beat editAnchors via scope priority.
       const affordanceKind = ctx.drag?.affordance?.kind;
       if (

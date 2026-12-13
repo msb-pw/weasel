@@ -5,7 +5,7 @@
  *     node's drawn outline and honors clips, planes, and copies.
  *   - `getSelection` / `setSelection` — passthrough to the kit selection api.
  *
- * Built once per render and stabilised by `useDepSource` (which reads via a
+ * Built once per render and stabilized by `useDepSource` (which reads via a
  * ref internally), so callers can pass fresh selection/scene refs without
  * triggering re-registration.
  */

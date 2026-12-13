@@ -241,7 +241,7 @@ editing-session state held beside the selection. It is not scene data, so it is 
 - **The actions.** Editing's `group.enter` (`createEnterGroupAction`) enters the group that a press at a
   double-click would select, and declines when that node cannot be entered. `group.leave`
   (`createLeaveGroupAction`) leaves one level on Escape, and on a press under the select tool leaves every
-  entered group whose box does not hold the point ([§6.1](../../ontology.md#61-selecting-editing)).
+  entered group whose box does not hold the point ([§6.1](../06-editing/01-selecting.md)).
 
 ## Marks with children
 

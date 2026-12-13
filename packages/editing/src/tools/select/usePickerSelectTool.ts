@@ -13,15 +13,15 @@ import { isBodyOffChrome, isEmptyOffChrome } from './selectionContributions';
 import { icon } from '../../icons.gen';
 import type {} from '@weasel-js/core';
 
-/** Options for `useSelectTool`: how a point resolves to nodes, how a click
- *  chooses among them, and the appearance of the marquee. */
+/** Options for `useSelectTool`: how a point resolves to nodes, and how a
+ *  click chooses among them. */
 export interface UseSelectToolOptions<TPose> {
   /** Return ids of all objects whose painted body covers `world`, bottom
    *  first. The tool collapses parent/child overlap via `topmostOf`, which
    *  ranks the rest by the adapter's `compareZ` or `getZIndex`; an adapter
-   *  with neither takes the last id as topmost. When omitted, defaults to an AABB-vs-point walk of
-   *  the adapter's tree using the pose descriptor. Override for tighter
-   *  shapes (path / polygon hit-tests). `viewId` is the view the press
+   *  with neither takes the last id as topmost. `usePickerSelectTool` needs
+   *  it; `useSelectTool`, when omitted, walks the adapter's tree testing each
+   *  leaf's pose box, or its painted silhouette under `leafPicking: 'silhouette'`. `viewId` is the view the press
    *  landed in, where the host routes views. */
   pickEvery?: (world: WorldPoint, viewId?: string | null) => string[];
   /** Optional alt-aware selection-update hit returning the single id the

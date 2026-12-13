@@ -38,8 +38,7 @@ export interface UseLassoToolOptions extends UseLassoSelectOptions {
  *  dashed close-line while the gesture is in flight. Esc cancels through
  *  the dispatcher's standard cancel pipeline.
  *
- *  The legacy `useLassoSelect` hook is removed — all gesture
- *  state, overlay rendering, and selection commit live in
+ *  All gesture state, overlay rendering, and selection commit live in
  *  `lassoSelectAction` (see `packages/editing/src/actions/lassoSelect/action.ts`). */
 export function createLassoTool(
   options: UseLassoToolOptions = {},

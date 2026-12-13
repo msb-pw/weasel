@@ -32,7 +32,7 @@ The handle a behavior runs inside, its previews, and the one-commit rule are [§
 drops ([§3.9](../03-the-scene/09-layout.md)), page drops ([§3.10](../03-the-scene/10-pages.md)), and
 reparenting and swap ([§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md)). The actions
 themselves are Part 6: move, clone, resize, and rotate in [§6.2](../../ontology.md#62-transforming-editing),
-lasso selection in [§6.1](../../ontology.md#61-selecting-editing), insert in
+lasso selection in [§6.1](../06-editing/01-selecting.md), insert in
 [§6.6](../../ontology.md#66-making-shapes-editing). Undo entries are [§3.13](../03-the-scene/13-history-on-a-scene.md).
 
 ## `ActionBehavior`

@@ -37,7 +37,7 @@ export function leaveGroupsOutside(
 
 /**
  * `group.enter` — enters the group a press at the double-click's press would select. Bound to a double-click
- * on a body by `useSelectTool`. It declines where that is not a group, so the double-click
+ * on a body by `createGroupEntryContribution`, which the `select` preset installs. It declines where that is not a group, so the double-click
  * falls through to text editing, path editing and the mode triggers.
  */
 export function createEnterGroupAction(opts: EnterGroupOptions): Action {

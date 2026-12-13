@@ -221,3 +221,5 @@ nav:
           - "5.19 Modes and capabilities": reference/05-input/19-modes-and-capabilities.md
           - "5.20 Content arriving": reference/05-input/20-content-arriving.md
           - "5.21 Menus on a canvas": reference/05-input/21-menus-on-a-canvas.md
+      - "6. Editing":
+          - "6.1 Selecting": reference/06-editing/01-selecting.md
