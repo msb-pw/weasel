@@ -77,6 +77,8 @@ reference page that is wrong), say so in your report instead.
   a replaced `drawOne`, and the same goes for every seam that names its intended use.
 - **Small.** Only what the chapter needs. Plain React for any buttons and panels until Chapter 30 brings in
   the UI kit; no inline styles: put CSS in a `Boxes.css` beside the step and import it.
+- **It must typecheck**, though you cannot run the checker: read the type of every call you make. A node id is a
+  branded `NodeId`, made from an app's own name with `asNodeId`; a plain string literal does not typecheck.
 - **Public API only**: import from package roots and documented subpaths; nothing marked `@internal`.
 - **The test** (`Boxes.browser.test.tsx`, run by vitest's browser project in headless Chromium) pins what
   the chapter claims the step does: pixels read back with `pixelAt` from

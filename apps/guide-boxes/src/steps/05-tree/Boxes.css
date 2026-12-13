@@ -1,0 +1,75 @@
+.boxes-toolbar {
+  display: flex;
+  gap: 6px;
+  padding-block: 6px;
+  font: 13px system-ui, sans-serif;
+}
+
+/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+.boxes-stage {
+  position: relative;
+  width: fit-content;
+  overflow: hidden;
+}
+
+/* Boxes has no host around its canvas, so the canvas is the workspace: gray where the page is not. */
+.boxes-workspace {
+  display: block;
+  background: #d4d4d4;
+}
+
+.boxes-page-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 4px 6px;
+  transform: translate(var(--at-x, 0), var(--at-y, 0));
+  font: 11px system-ui, sans-serif;
+  color: #666666;
+  pointer-events: none;
+}
+
+/* The canvas, with the tree panel beside it. */
+.boxes-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.boxes-tree,
+.boxes-tree ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.boxes-tree {
+  min-width: 150px;
+  font: 12px system-ui, sans-serif;
+}
+
+.boxes-tree-layer {
+  display: flex;
+  gap: 6px;
+  padding-block: 4px 2px;
+  font-weight: 600;
+}
+
+.boxes-tree-layer label {
+  font-weight: 400;
+}
+
+/* A node is indented by how many ancestors it has. */
+.boxes-tree-node {
+  padding-block: 1px;
+  padding-inline-start: 8px;
+}
+
+.boxes-tree-node[data-depth='1'] {
+  padding-inline-start: 22px;
+}
+
+.boxes-tree-node[data-depth='2'] {
+  padding-inline-start: 36px;
+}

@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 4 | 58 | 7% |
-| Sections taught by a drafted chapter | 14 | 137 | 10% |
+| Guide chapters drafted | 5 | 58 | 9% |
+| Sections taught by a drafted chapter | 17 | 137 | 12% |
 
 The written pages run to 44,561 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -21,7 +21,7 @@ The written pages run to 44,561 lines; 109 of them still list names under
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 2 |
-| [3. The scene](#3-the-scene) | 20 | 20 | 3 |
+| [3. The scene](#3-the-scene) | 20 | 20 | 6 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 6 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
@@ -68,13 +68,13 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§3.1 A scene](ontology.md#31-a-scene) | 5 | [written](reference/03-the-scene/01-a-scene.md) | 275 | 11 | core | [2](02-a-scene-and-a-canvas.md) ✓ |
-| [§3.2 Nodes](ontology.md#32-nodes) | 6 | [written](reference/03-the-scene/02-nodes.md) | 319 | 4 | core | [2](02-a-scene-and-a-canvas.md) ✓ · [5](05-the-scene-tree.md) ○ |
-| [§3.3 The tree](ontology.md#33-the-tree) | 5 | [written](reference/03-the-scene/03-the-tree.md) | 342 | 10 | core, editing | [5](05-the-scene-tree.md) ○ |
-| [§3.4 Scene layers](ontology.md#34-scene-layers) | 6 | [written](reference/03-the-scene/04-scene-layers.md) | 205 |  | core | [5](05-the-scene-tree.md) ○ |
-| [§3.5 Poses and frames](ontology.md#35-poses-and-frames) | 5 | [written](reference/03-the-scene/05-poses-and-frames.md) | 372 | 16 | core, kernel3d, text | [3](03-where-things-are.md) ✓ · [5](05-the-scene-tree.md) ○ |
+| [§3.2 Nodes](ontology.md#32-nodes) | 6 | [written](reference/03-the-scene/02-nodes.md) | 319 | 4 | core | [2](02-a-scene-and-a-canvas.md) ✓ · [5](05-the-scene-tree.md) ✓ |
+| [§3.3 The tree](ontology.md#33-the-tree) | 5 | [written](reference/03-the-scene/03-the-tree.md) | 342 | 10 | core, editing | [5](05-the-scene-tree.md) ✓ |
+| [§3.4 Scene layers](ontology.md#34-scene-layers) | 6 | [written](reference/03-the-scene/04-scene-layers.md) | 205 |  | core | [5](05-the-scene-tree.md) ✓ |
+| [§3.5 Poses and frames](ontology.md#35-poses-and-frames) | 5 | [written](reference/03-the-scene/05-poses-and-frames.md) | 372 | 16 | core, kernel3d, text | [3](03-where-things-are.md) ✓ · [5](05-the-scene-tree.md) ✓ |
 | [§3.6 Pose descriptors](ontology.md#36-pose-descriptors) | 4 | [written](reference/03-the-scene/06-pose-descriptors.md) | 144 | 1 | core, kernel3d | [24](24-paths.md) ○ |
 | [§3.7 Derived nodes](ontology.md#37-derived-nodes) | 8 | [written](reference/03-the-scene/07-derived-nodes.md) | 374 | 6 | core | [25](25-nodes-that-follow-other-nodes.md) ○ |
-| [§3.8 What a container does for its children](ontology.md#38-what-a-container-does-for-its-children) | 5 | [written](reference/03-the-scene/08-what-a-container-does-for-its-children.md) | 270 | 4 | core, quantity | [5](05-the-scene-tree.md) ○ · [23](23-containers-layout-and-pages.md) ○ |
+| [§3.8 What a container does for its children](ontology.md#38-what-a-container-does-for-its-children) | 5 | [written](reference/03-the-scene/08-what-a-container-does-for-its-children.md) | 270 | 4 | core, quantity | [5](05-the-scene-tree.md) ✓ · [23](23-containers-layout-and-pages.md) ○ |
 | [§3.9 Layout](ontology.md#39-layout) | 5 | [written](reference/03-the-scene/09-layout.md) | 345 | 13 | core, guides | [23](23-containers-layout-and-pages.md) ○ |
 | [§3.10 Pages](ontology.md#310-pages) | 7 | [written](reference/03-the-scene/10-pages.md) | 295 | 3 | core | [23](23-containers-layout-and-pages.md) ○ |
 | [§3.11 Document values](ontology.md#311-document-values) | 2 | [written](reference/03-the-scene/11-document-values.md) | 127 |  | core | [11](11-saving-and-loading.md) ○ |

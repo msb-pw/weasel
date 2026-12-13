@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react';
+import {
+  HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
+  type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
+} from '@weasel-js/core';
+import { createGridLayer } from '@weasel-js/guides';
+import { BOX_PAINTER, LABEL_PAINTER, type BoxesData } from './drawBox';
+import { PageCaption } from './PageCaption';
+import { TreePanel } from './TreePanel';
+import './Boxes.css';
+
+/** The canvas's size in CSS pixels. */
+export const CANVAS = { width: 560, height: 320 };
+/** The page: a sheet 600 by 300 world units, its top-left corner at the world origin. */
+export const PAGE: PlacedPage = { id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300 };
+/** How far the view may pan: the page with 200 world units around it. */
+const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
+/** How far the buttons may zoom: 25% to 400%. */
+const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** The screen point the zoom buttons zoom about: the canvas's center. */
+const CENTER = { x: CANVAS.width / 2, y: CANVAS.height / 2 };
+/** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
+const DONE_FILL: Paint = {
+  kind: 'linear-gradient',
+  from: { x: 0, y: 0.5 },
+  to: { x: 1, y: 0.5 },
+  stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
+  units: 'bounds',
+};
+/** The view that shows the whole page. */
+const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
+
+const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
+/** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
+const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
+
+/** The scene's layers, bottom first. */
+export type BoxesLayer = 'backdrop' | 'boxes';
+/** The backdrop's color. */
+export const BACKDROP = '#eef2f7';
+/** How far one press of "Turn group" turns it: 15 degrees. */
+const TURN = Math.PI / 12;
+
+/** A box's label: a child that fills its box, so its pose is the box's own corner and size, in the box's frame. */
+const label = (parent: NodeId, text: string): AddNodeSpec<BoxesData, BoxesLayer> => ({
+  id: asNodeId(`${parent}-label`), parent, kind: 'mark', layer: 'boxes', pickable: false,
+  pose: { x: 0, y: 0, width: 120, height: 80 }, data: { role: 'label', text },
+});
+
+/** Node ids are branded strings: `asNodeId` makes one from a name the app chooses. */
+const ID = {
+  backdrop: asNodeId('backdrop'), start: asNodeId('start'), group: asNodeId('group'),
+  work: asNodeId('work'), done: asNodeId('done'),
+};
+
+export function Boxes() {
+  const scene = useScene<BoxesData, BoxesLayer>({
+    systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
+    initial: [
+      { id: ID.backdrop, kind: 'mark', layer: 'backdrop', pose: { x: 20, y: 20, width: 560, height: 140 }, data: { role: 'backdrop', fill: { paint: { color: BACKDROP } } } },
+      { id: ID.start, kind: 'mark', layer: 'boxes', pose: { x: 40, y: 40, width: 120, height: 80 }, data: { role: 'box', fill: { paint: { color: '#9ecae1' } }, stroke: { paint: { color: '#3182bd' }, width: 2 } } },
+      label(ID.start, 'Start'),
+      // The group's pose is a frame: its members' poses below are relative to its corner, at (210, 30).
+      { id: ID.group, kind: 'group', layer: 'boxes', pose: { x: 210, y: 30, width: 320, height: 100 }, data: { role: 'group', border: { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] } } },
+      { id: ID.work, parent: ID.group, kind: 'mark', layer: 'boxes', pose: { x: 10, y: 10, width: 120, height: 80 }, data: { role: 'box', fill: { paint: { color: '#a1d99b' } }, stroke: { paint: { color: '#31a354' }, width: 2 } } },
+      label(ID.work, 'Work'),
+      { id: ID.done, parent: ID.group, kind: 'mark', layer: 'boxes', pose: { x: 190, y: 10, width: 120, height: 80 }, data: { role: 'box', fill: { paint: DONE_FILL }, stroke: { paint: { color: '#e6550d' }, width: 2, dash: [6, 4] } } },
+      label(ID.done, 'Done'),
+    ],
+  });
+  useEffect(() => {
+    const shapes = nodeShapesOf(scene);
+    const disposers = [shapes.register(BOX_PAINTER), shapes.register(LABEL_PAINTER)];
+    return () => disposers.forEach((dispose) => dispose());
+  }, [scene]);
+  const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
+  const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
+  // One write to the group's pose moves or turns everything in it.
+  const moveGroup = () => {
+    const pose = scene.get(ID.group)!.pose;
+    scene.setPose(ID.group, { ...pose, y: pose.y + 40 });
+  };
+  const turnGroup = () => {
+    const pose = scene.get(ID.group)!.pose;
+    scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN });
+  };
+  return (
+    <div>
+      <div className="boxes-toolbar">
+        <button type="button" onClick={() => zoomBy(1.25)}>Zoom in</button>
+        <button type="button" onClick={() => zoomBy(1 / 1.25)}>Zoom out</button>
+        <button type="button" onClick={fit}>Fit page</button>
+        <button type="button" onClick={() => canvas?.setView(HOME_VIEW)}>100%</button>
+        <button type="button" onClick={moveGroup}>Move group</button>
+        <button type="button" onClick={turnGroup}>Turn group</button>
+      </div>
+      <div className="boxes-body">
+        <div className="boxes-stage">
+          <SceneCanvas
+            ref={setCanvas}
+            className="boxes-workspace"
+            width={CANVAS.width}
+            height={CANVAS.height}
+            scene={scene}
+            defaultView={FIT}
+            viewBounds={PAN_LIMIT}
+            layers={{
+              grid: { layer: gridLayer },
+              page: { layer: pageLayer, before: 'grid' },
+            }}
+          />
+          <PageCaption canvas={canvas} page={PAGE} />
+        </div>
+        <TreePanel scene={scene} />
+      </div>
+    </div>
+  );
+}

@@ -44,7 +44,11 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 onward are drafted in order, one agent at a time, from
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 5 are drafted and their steps verified (2026-12-13);
+  next is Chapter 6, Ops (step `06-ops`, copied from `05-tree`), its brief already filled at
+  /private/tmp/claude-501/s/513820841728/scratchpad/chapter-6.md (made by `mkch.py` beside it:
+  `mkch.py N title slug stepdir prevstep "drafted, files"`). Every chapter so far needed one fix after its
+  agent: read the step's code against the kit's doc comments, and expect type errors the agent could not see. Chapters 3 onward are drafted in order, one agent at a time, from
   `docs/guide/CHAPTER-BRIEF.md` (fill its slots; a chapter brief goes in the session's scratchpad). An agent
   writes the chapter and its step of Boxes (`apps/guide-boxes/src/steps/<NN-step>/`, a copy of the previous
   step changed only where the chapter teaches, with a `Boxes.browser.test.tsx`, and an entry in
