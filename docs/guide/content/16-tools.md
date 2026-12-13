@@ -8,7 +8,7 @@ holding Space picks it up for as long as the key is down. The overview shares th
 
 ```weasel-embed
 chapter: 16
-height: 820
+height: 640
 ```
 
 The tools are `tools.ts`, new in this step:
@@ -17,8 +17,8 @@ The tools are `tools.ts`, new in this step:
 --8<-- "boxes/src/steps/16-tools/tools.ts"
 ```
 
-`BoxInsert.tsx` builds what the box tool draws, `ToolPalette.tsx` lists the tools, and `Boxes.tsx` mounts them on
-both canvases. `bindings.ts` keeps Chapter 13's two actions but drops their bindings, which the select tool holds now.
+`BoxInsert.tsx` builds what the box tool draws, and `Boxes.tsx` mounts the tools on both canvases and lists them
+in the UI kit's `<ToolPalette>`. `bindings.ts` keeps Chapter 13's two actions but drops their bindings, which the select tool holds now.
 
 ## What a tool is
 
@@ -39,7 +39,7 @@ active tool outranks everything ambient on the same input, and a held tool outra
 | `id` | The tool's id. | `select`, `box` |
 | `bindings` | Its whole input surface. | Two clicks; one drag |
 | `keybinding` | The key that makes it the active tool. | V, R |
-| `presentation` | What a palette shows: a label, a group, an icon, a description. | Labels and groups |
+| `presentation` | What a palette shows: a label, a group, an icon, a description. | A label, an icon, and a group |
 | `capabilities` | What it does, for a mode to allow or bar (Chapter 29). | The box tool `creates-shapes` |
 | `cursor` | The cursor while input goes to it. | The box tool's crosshair |
 
@@ -47,6 +47,13 @@ The select tool is Chapter 13's two click bindings, moved off the actions and on
 about them, but where they live decides when they apply: a click selects only while Select is the active tool.
 Under Box, a click on Start does nothing, because no live binding answers it. [`ToolDef` and
 `defineTool`](reference/05-input/12-tools.md#tooldef-and-definetool) lists every field.
+
+A presentation's `icon` is an `IconRef`: a glyph's name qualified by the package that draws it, as
+`editing:select` is editing's arrow. `icon()` makes one, and the typecheck refuses a name no installed package
+draws. Each package and app has an `icon()` of its own, built once by `scopedIcon` from `@weasel-js/icons`; Boxes'
+is the `icons.gen.ts` that `tools.ts` imports, and [Namespaced
+names](reference/11-app-chrome/04-icons.md#namespaced-names) says why the file is named that. The glyphs come from
+the tables the `<WeaselProvider>` has carried as `icons` since Chapter 9.
 
 ## The hand tool
 
@@ -122,7 +129,7 @@ Each canvas keeps its tools with `useTools`, which `<SceneCanvas>` calls itself.
 tools, a default, and a child that sources the dep:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:248:256"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:273:282"
 ```
 
 `tools` is a patch over the tools the canvas mounts by itself: a `Tool` adds or replaces one, `true` mounts one the
@@ -148,7 +155,7 @@ Each canvas has an active tool of its own, so the palette would switch only one 
 a yoke. Both canvases join one, and the active tool is the yoke's, shared by both:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:153:154"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:172:173"
 ```
 
 So R pressed in the main canvas puts the overview on the box tool too, and a box can be drawn in either.
@@ -177,20 +184,25 @@ none, and its dep paints every box the same. Chapter 21 draws options in a panel
 A palette needs the tools in an order. A **tool set** gives one: `toolSet(id, members)` names tools by id, never
 holding the tools themselves, since a tool is often built by a hook that keeps its state, and whatever mounts the
 set supplies each one. A member may be another set, and `toolIdsOf(entries)` opens them all into one list of ids.
-The kit ships its own: `VIEW_TOOLS` (the hand), and editing's `SELECT_TOOLS` and `SHAPE_TOOLS`.
+The kit ships its own: `VIEW_TOOLS` (the hand), and editing's `SELECT_TOOLS` and `SHAPE_TOOLS`. Each is named for
+the presentation group its tools sit in, and Boxes' set follows them: a `select` set, a `shape` set, and
+`VIEW_TOOLS`.
 
 `<SceneCanvas>` publishes its `ToolsApi`, and `useScopedTools()`, from `@weasel-js/routing/react`, reads it from
-anywhere under the same `<WeaselProvider>`. Both canvases share the yoke's active tool, so whichever one answers,
-the palette shows and sets the same thing:
+anywhere under the same `<WeaselProvider>`. The UI kit's `<ToolPalette>` reads its tools that way, so Boxes hands
+it only the set to show:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/ToolPalette.tsx"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:252:253"
 ```
 
-Each button shows its tool's key from `tools.shortcuts`, the keys `tool.activate` binds, read back the way Chapter
-15's buttons read theirs. The UI kit's `<ToolPalette>`, from `@weasel-js/ui`, draws the same thing with icons,
-groups, and stacks of tools that share a button; Chapter 30 brings in the kit, and until then Boxes' palette is
-plain React. [Tool sets](reference/05-input/12-tools.md#tool-sets) lists every set the kit ships.
+`include` picks the tools and their order: one group of buttons for each set inside the set, with a rule between
+groups, and each group's tools in the order its set names them. A button draws its tool's presentation, the glyph
+over the label, and under them the tool's key from `tools.shortcuts`: the keys `tool.activate` binds, read back the
+way Chapter 15's buttons read theirs. A click calls `setActive`, and the active tool's button carries
+`aria-current`. Both canvases share the yoke's active tool, so whichever one answers the hook, the palette shows
+and sets the same thing. The palette can also put several tools behind one button, as a stack that opens a menu
+of them. [Tool sets](reference/05-input/12-tools.md#tool-sets) lists every set the kit ships.
 
 ## The example
 
@@ -201,7 +213,7 @@ so a selected box drags under Select and the box tool's drag outranks them under
 with the same tools:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:264:279"
+--8<-- "boxes/src/steps/16-tools/Boxes.tsx:293:308"
 ```
 
 ## Testing the step

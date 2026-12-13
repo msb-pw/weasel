@@ -1,31 +1,27 @@
 import { useEffect, useState } from 'react';
 import type { HistoryStep, Scene } from '@weasel-js/core';
+import { HistoryList } from '@weasel-js/ui/components/HistoryList';
 import type { BoxesData } from './drawBox';
 import type { BoxesLayer } from './Boxes';
 
 /** What a history step did, as "undo: Recolor". */
 const describe = (step: HistoryStep) => `${step.kind}: ${step.entries.map((e) => e.label).join(', ')}`;
 
-/** The scene's undo history as a list: applied entries, then redoable ones. Clicking an entry steps to just after it. */
+/** The scene's undo history, as the kit's history list: applied entries, then redoable ones. Picking an entry steps
+ *  to just after it. */
 export function HistoryPanel({ scene }: { scene: Scene<BoxesData, BoxesLayer> }) {
   const [last, setLast] = useState('none');
   // `subscribe` says that something changed; `observe` says what.
   useEffect(() => scene.history.observe((step) => setLast(describe(step))), [scene]);
-  const entries = scene.historyEntries();
-  const index = scene.historyIndex();
-  const rows = [{ id: 'start', label: 'Start of history' }, ...entries];
+  // The state before the first entry has no entry of its own, so the list gets a row for it.
+  const entries = [
+    { id: 'start', label: 'Start of history' },
+    ...scene.historyEntries().map((entry) => ({ id: String(entry.id), label: entry.label })),
+  ];
   return (
-    <div className="boxes-history">
-      <ol aria-label="History">
-        {rows.map((entry, i) => (
-          <li key={entry.id} data-redo={i > index || undefined}>
-            <button type="button" aria-current={i === index ? 'step' : undefined} onClick={() => scene.jumpToHistoryIndex(i)}>
-              {entry.label}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <output aria-label="Last step">Last step: {last}</output>
-    </div>
+    <>
+      <HistoryList entries={entries} current={scene.historyIndex()} onJump={(index) => scene.jumpToHistoryIndex(index)} />
+      <output className="boxes-last-step" aria-label="Last step">Last step: {last}</output>
+    </>
   );
 }
