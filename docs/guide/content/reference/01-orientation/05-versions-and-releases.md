@@ -109,7 +109,7 @@ admit `2.0.0-rc.1`.
 | `checkRequirements(requires, running?)` | Every requirement the running kit does not meet, as `RequirementMismatch[]`. Each says its `package`, `range`, the `running` version, and a `reason`: `'unsatisfied'`, `'invalid-range'`, or `'unknown-package'`. A package whose build does not know its own version is skipped. |
 
 The last two are the check a canvas runs, exported for a host that installs entries itself. Contributions are
-[§5.13](../../ontology.md#513-contributions).
+[§5.13](../05-input/13-contributions.md).
 
 ## Saved-data versions
 

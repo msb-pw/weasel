@@ -26,7 +26,7 @@ Bindings, their tiers, and binding overrides are [§5.5](05-bindings.md); the di
 [§5.9](09-keys.md); the scope a `keymaps` dep is read through, [§5.10](10-input-scopes.md); held-key previews,
 which a keymap often binds, [§5.7](07-ongoing-actions.md); tools,
 [§5.12](12-tools.md); contributions in general, and how a surface takes one,
-[§5.13](../../ontology.md#513-contributions); the UI kit, [§11.1](../../ontology.md#111-the-ui-kit-ui). The
+[§5.13](13-contributions.md); the UI kit, [§11.1](../../ontology.md#111-the-ui-kit-ui). The
 guide teaches keymaps in [Chapter 15](../../15-keys-scopes-and-keymaps.md).
 
 ## Building one

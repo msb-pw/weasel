@@ -90,7 +90,7 @@ The words fall into two families, by who uses them.
 
 | Word | What it is | Written up in |
 |---|---|---|
-| **Contribution** | A registry entry: what it contributes (bindings, actions, deps, an overlay) and when it is eligible. `SurfaceContribution` is the canvas's form, and the unit a feature ships as. | [§5.13](../../ontology.md#513-contributions) |
+| **Contribution** | A registry entry: what it contributes (bindings, actions, deps, an overlay) and when it is eligible. `SurfaceContribution` is the canvas's form, and the unit a feature ships as. | [§5.13](../05-input/13-contributions.md) |
 | **Tool** | A declarative shell: bindings from gestures to actions, live while it is the active tool. | [§5.12](../05-input/12-tools.md) |
 | **Layer** | Two things. A *scene layer* is the tag a node carries. A *render layer* is what paints at a place in the canvas's stack. | [§3.4](../03-the-scene/04-scene-layers.md), [§4.5](../04-drawing/05-render-layers-and-slots.md) |
 | **Op** | An invertible mutation of the scene. | [§3.12](../03-the-scene/12-changing-a-scene.md) |

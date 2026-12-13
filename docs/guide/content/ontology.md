@@ -1158,14 +1158,26 @@ Written up: [Tools](reference/05-input/12-tools.md).
 
 ### 5.13 Contributions
 
-- **A contribution.** A registry entry: what it contributes and when it is eligible. Every role is optional.
-    - Roles: `bindings`, `actions`, `deps`, an `overlay`, `presentation`.
-- **`SurfaceContribution`.** The canvas's form, and the unit a feature ships as: adds `views`, `layers`,
-  `attach`, `beforePaint` and `afterPaint`, and `requires`.
+Written up: [Contributions](reference/05-input/13-contributions.md).
+
+- **A contribution.** A registry entry: an `id`, its `eligibility`, and what it contributes. Every role is
+  optional.
+    - Roles: `bindings`, `actions`, `deps`, `menus`, `watch`, an `overlay` (`overlayPosition`), `presentation`,
+      and `def`. `ContributionRouting`, `ContributionChrome`, `ContributionDeps`.
+- **`SurfaceContribution`.** The canvas's form, and the unit a feature ships as: adds `views`, `markers`,
+  `layers`, `attach`, `beforePaint` and `afterPaint` (`ContributionFrameCtx`), and `requires`
+  (`KIT_VERSIONS`, `checkRequirements`, `satisfiesRange`, `KitRequirements`, `RequirementMismatch`, the
+  `versionCheck` prop).
 - **Eligibility.** A set of conditions: `focus`, `offhand`, `always`, `claimed`, `capabilities`, `keymap`;
-  the scope tier is derived from whichever is live.
-- **Installing.** `<SceneCanvas ambient>`; `mergeContributions`.
-- **Worked examples.** The minimap (every role), the HUD, rulers, the camera rig.
+  the scope tier is derived from whichever is live (`liveScope`, `EligibilityState`; `always` outranks
+  `claimed`).
+    - The rule algebra underneath: `Rule`, `Selector`, `evaluate`, `describeRule`, `rulesExclusive`,
+      `ruleCanHoldIn`, `buildRuleCtx`, `DEFAULT_ALLOWED_CAPABILITIES`.
+- **Installing.** `<SceneCanvas ambient>` (`AmbientContributionsProvider`, `AmbientContributionsBoundary`,
+  `useProvidedAmbient`); `alwaysOn`; `useContributions` and `ContributionsApi`, `assembleEntries`,
+  `scopeBindings`; `mergeContributions`, routing's and core's (which also refuses a duplicate view or marker).
+- **Worked examples.** The minimap (`views`, `actions`, `bindings`, `overlay`, `attach`), the HUD, rulers, the
+  camera rig.
 
 ### 5.14 Presets
 

@@ -26,7 +26,7 @@ How an action reads its deps (`requires`, `ActionDeps` on `run` and in `Invocati
 [§5.3](03-actions.md). The `view` and `rootView` deps inside a view are
 [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md). The nested registries a canvas, an
 `<InputScope>`, and a `<Yoke>` mount are [§5.10](10-input-scopes.md); a contribution's `deps`
-are [§5.13](../../ontology.md#513-contributions); the dispatcher that builds the bag for a gesture is
+are [§5.13](13-contributions.md); the dispatcher that builds the bag for a gesture is
 [§5.6](06-the-dispatcher.md); presets, which mount some of the kit's sources, are
 [§5.14](../../ontology.md#514-presets).
 
@@ -258,7 +258,7 @@ action acts on those instead of the selection.
 A contribution's `deps` is `ContributionDeps`, `{ [K in DepName]?: DepSource<K> }`. A host installs them for as
 long as the entry is registered, whatever its eligibility, and its `watch(changed)` while it is installed, so
 chrome reads again when a source may answer differently. `mergeContributions` throws when two entries provide
-the same dep. The rest is [§5.13](../../ontology.md#513-contributions).
+the same dep. The rest is [§5.13](13-contributions.md).
 
 ## Read from
 

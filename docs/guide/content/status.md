@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 59 | 137 | 43% |
+| Reference pages written | 60 | 137 | 44% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 16,705 lines; 47 of them still list names under
+The written pages run to 17,059 lines; 48 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -23,7 +23,7 @@ The written pages run to 16,705 lines; 47 of them still list names under
 | [2. Foundations](#2-foundations) | 8 | 8 | 0 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
-| [5. Input](#5-input) | 21 | 13 | 0 |
+| [5. Input](#5-input) | 21 | 14 | 0 |
 | [6. Editing](#6-editing) | 16 | 0 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
@@ -122,7 +122,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.10 Input scopes](ontology.md#510-input-scopes) | 4 | [written](reference/05-input/10-input-scopes.md) | 247 | 4 | routing, core | [15](15-keys-scopes-and-keymaps.md) ○ · [37](37-more-than-one-view.md) ○ |
 | [§5.11 Keymaps](ontology.md#511-keymaps) | 7 | [written](reference/05-input/11-keymaps.md) | 307 | 3 | routing, ui, core | [15](15-keys-scopes-and-keymaps.md) ○ |
 | [§5.12 Tools](ontology.md#512-tools) | 8 | [written](reference/05-input/12-tools.md) | 440 | 3 | routing, core, editing, path-tools | [16](16-tools.md) ○ |
-| [§5.13 Contributions](ontology.md#513-contributions) | 5 | — |  |  | — | [17](17-presets-and-contributions.md) ○ |
+| [§5.13 Contributions](ontology.md#513-contributions) | 5 | [written](reference/05-input/13-contributions.md) | 354 | 2 | routing, core, minimap, hud, guides, kernel3d | [17](17-presets-and-contributions.md) ○ |
 | [§5.14 Presets](ontology.md#514-presets) | 8 | — |  |  | — | [17](17-presets-and-contributions.md) ○ |
 | [§5.15 Affordances and chrome](ontology.md#515-affordances-and-chrome) | 8 | — |  |  | — | [18](18-picking-affordances-and-cursors.md) ○ |
 | [§5.16 Picking](ontology.md#516-picking) | 7 | — |  |  | — | [18](18-picking-affordances-and-cursors.md) ○ |

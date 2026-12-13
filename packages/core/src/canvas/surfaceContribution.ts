@@ -38,7 +38,8 @@ export interface ContributionFrameCtx {
 
 /**
  * A feature a surface installs in one step. Every role is optional: `bindings`,
- * `actions`, `deps`, `overlay` and `presentation` from `Contribution`, plus
+ * `actions`, `deps`, `menus`, `watch`, `overlay` and `presentation` from
+ * `Contribution`, plus
  * the ones below. Installing it installs every role it declares, and removing
  * it removes them.
  */

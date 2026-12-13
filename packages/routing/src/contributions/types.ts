@@ -19,7 +19,7 @@ export type HotkeyTrigger = 'space' | 'alt' | 'ctrl' | 'meta' | 'shift' | (strin
  *  tool — consumers that render a palette (`<ToolPalette>`) read these
  *  fields to display the tool; consumers that don't can ignore them.
  *
- *  Note: cursor is NOT here. `Tool.cursor` (inherited from `Contribution`)
+ *  Note: cursor is NOT here. `Tool.cursor` (declared on `Tool`)
  *  is already plumbed through `<Canvas>` to `style.cursor` on the host. */
 export interface ToolPresentation {
   /** Human-readable label, distinct from the `id`. Falls back to `id`. */
@@ -52,7 +52,8 @@ export interface Eligibility {
   /** Live only for input that hit one of this entry's own affordances: one
    *  whose `owner` is the entry's id, or, given a list, one of its ids (the
    *  layers and affordances the entry hit-tests under ids of their own).
-   *  Input that hit no affordance, a keystroke among it, never reaches it. */
+   *  Input that hit no affordance, a keystroke among it, never reaches it.
+   *  `always` outranks it when both are set. */
   claimed?: true | readonly string[];
   /** Modality filter, applied wherever it would otherwise be live. */
   capabilities?: CapabilityTag[];

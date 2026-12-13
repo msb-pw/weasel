@@ -21,7 +21,7 @@ The components and the ref handle as a whole are [§4.3](03-canvases.md). What a
 state and `subscribeView` are [§4.7](07-the-view.md#a-canvass-view). Rendering with no canvas is
 [§4.10](10-rendering-off-screen.md), and frame timings are [§4.13](13-the-debug-overlay.md). Subscribing to
 scene changes is [§3.14](../03-the-scene/14-the-change-feed.md). Contributions are
-[§5.13](../../ontology.md#513-contributions).
+[§5.13](../05-input/13-contributions.md).
 
 ## What asks for a paint
 
