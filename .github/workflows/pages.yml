@@ -11,6 +11,7 @@ on:
       # changeset deletions, so without this entry a release never redeploys.
       - '.changeset/**'
       - 'apps/**'
+      - 'docs/guide/**'
       - 'packages/**'
       - 'scripts/**'
       - 'typedoc/**'
@@ -60,6 +61,14 @@ jobs:
       # reading every story in the repo.
       - run: npm run build:forge
       - run: mkdir -p dist-demo/docs/ui/forge && cp -R dist-forge/. dist-demo/docs/ui/forge/
+      # The guide (docs/guide): ProperDocs under uv, its figures drawn in headless Chromium, and Boxes beside it.
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: docs/guide/uv.lock
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run build:guide
+      - run: mkdir -p dist-demo/guide && cp -R docs/guide/site/. dist-demo/guide/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

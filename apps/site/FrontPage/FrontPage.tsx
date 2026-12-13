@@ -13,6 +13,7 @@ const DARK = { mode: 'dark' } as const;
 const LINKS = [
   { href: `#${GET_STARTED_ID}`, title: 'Get started', note: 'Install, first scene' },
   { href: `#${PACKAGES_ID}`, title: 'Packages', note: 'Guides and API reference' },
+  { href: './guide/', title: 'The guide', note: 'Building an app, chapter by chapter' },
   { href: `#${DEMOS_ID}`, title: 'Demos', note: 'Live, with source' },
   { href: FORGE_LAB.href, title: 'Components', note: 'The UI workshop' },
   { href: './draw/', title: 'WeaselDraw', note: 'The app built on it' },

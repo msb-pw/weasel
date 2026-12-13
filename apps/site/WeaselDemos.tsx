@@ -102,6 +102,7 @@ export function WeaselDemos() {
             <VersionPill className="ckd-sidebar-version" />
           </h1>
           <p>{TAGLINE}</p>
+          <p><a href="./guide/">The guide →</a></p>
           <p><a href={FORGE_LAB.href}>UI catalog →</a></p>
           <p><a href="./draw/">WeaselDraw →</a></p>
           <p><a href="./draw/#/dev/toolkits">Toolkit builder →</a></p>
