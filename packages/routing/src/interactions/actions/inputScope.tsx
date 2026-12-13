@@ -10,7 +10,8 @@ import { MenuHostContext } from '../../menus/MenuHostContext';
 
 /**
  * Canvases that share input on purpose: the active tool, the gesture in
- * flight, history, and yoke-wide actions. Made once with `useYoke()`, and
+ * flight, and yoke-wide actions. History is shared only by canvases that
+ * show one scene, since each canvas sources it from its own. Made once with `useYoke()`, and
  * passed to each canvas that joins it (`yoke={yoke}`) and to
  * `<Yoke value={yoke}>` around anything else that should reach it — a
  * toolbar, say. The members can sit anywhere in the tree.

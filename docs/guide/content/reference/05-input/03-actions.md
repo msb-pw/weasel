@@ -23,7 +23,7 @@ binding, its options and overrides, is [§5.5](05-bindings.md); the gesture spec
 dispatcher that ranks the bindings matching an input and runs the winner is
 [§5.6](06-the-dispatcher.md). An ongoing action's `start` and the handle it returns are
 [§5.7](07-ongoing-actions.md). Keys and held tools are [§5.9](09-keys.md); nested registries,
-[§5.10](../../ontology.md#510-input-scopes); tools, [§5.12](../../ontology.md#512-tools); presets,
+[§5.10](10-input-scopes.md); tools, [§5.12](../../ontology.md#512-tools); presets,
 [§5.14](../../ontology.md#514-presets); capability rules for `eligible`,
 [§5.19](../../ontology.md#519-modes-and-capabilities-modes). The guide teaches actions in
 [Chapter 9](../../09-actions.md).
@@ -212,7 +212,7 @@ used. The action is replaced only when `id`, `label`, `icon`, `group`, `keys`, `
 listener: the dispatcher owns input. `useActionsRegistry()` returns the registry in scope or `null`.
 `useAction(action)` registers for the component's lifetime and re-registers when the object's identity changes,
 so memoize it; with no provider it does nothing and warns in dev. `<InputScope>` and `<Yoke>` mount nested
-registries ([§5.10](../../ontology.md#510-input-scopes)). Every read starts at the active scope's node and walks
+registries ([§5.10](10-input-scopes.md)). Every read starts at the active scope's node and walks
 out toward the root.
 
 **Registrants stack per id and scope.** Registering an id already held covers the earlier registrant, newest live;

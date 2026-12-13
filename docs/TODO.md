@@ -30,6 +30,11 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P3) [agent] core: a canvas nested in another's children may rank its own deps above its presets** (2026-12-13,
+  from writing the reference's §5.10, read from the code, not run). `<SceneCanvas>` mounts `children` under
+  `<DepRank rank={CHILD_DEP_RANK}>` (2), and `rankedLike` (`routing/.../depNode.ts`) gives a scope mounted there the
+  same rank, so a nested canvas's own sources (normally rank 0) would sit above its presets (rank 1). Closes when a
+  test shows a nested canvas's presets still override its sources, or the nested scope resets to its own ranks.
 - **(P3) [agent] text-tools: glyphs that overflow a text node's box can't be picked** (2026-12-10, from guided fix 759's
   text-tools D7, read from the code, not run). `scenePointQuery` admits a point only inside the pose box (plus slop and
   stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on

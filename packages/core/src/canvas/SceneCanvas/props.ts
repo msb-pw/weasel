@@ -302,8 +302,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      */
     children?: ReactNode;
 
-    /** A yoke to join, from `useYoke()`: canvases on one yoke share the active tool, the gesture
-     *  in flight and history. Omitted, this canvas keeps its own. */
+    /** A yoke to join, from `useYoke()`: canvases on one yoke share the active tool and the gesture
+     *  in flight; history only when they show one scene. Omitted, this canvas keeps its own. */
     yoke?: Yoke;
 
     /**

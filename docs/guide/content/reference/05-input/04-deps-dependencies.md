@@ -25,7 +25,7 @@ and the rest) are also on `@weasel-js/core/engine`. React is a required peer of 
 How an action reads its deps (`requires`, `ActionDeps` on `run` and in `InvocationCtx`) is
 [§5.3](03-actions.md). The `view` and `rootView` deps inside a view are
 [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md). The nested registries a canvas, an
-`<InputScope>`, and a `<Yoke>` mount are [§5.10](../../ontology.md#510-input-scopes); a contribution's `deps`
+`<InputScope>`, and a `<Yoke>` mount are [§5.10](10-input-scopes.md); a contribution's `deps`
 are [§5.13](../../ontology.md#513-contributions); the dispatcher that builds the bag for a gesture is
 [§5.6](06-the-dispatcher.md); presets, which mount some of the kit's sources, are
 [§5.14](../../ontology.md#514-presets).
@@ -93,7 +93,7 @@ on, or extend what is beneath (`useTransformFollower` appends its follower to `b
 **Nesting.** `DepNode` is one node of the dep tree: the sources registered at it, over its parent's. A `get`
 walks from the node a read starts at out to the root and answers from the first scope holding a source. Which
 node a read starts at, and why a canvas's scope answers for itself while a root or a yoke reads through its
-active child, is [§5.10](../../ontology.md#510-input-scopes).
+active child, is [§5.10](10-input-scopes.md).
 
 **Ranks.** `rankedDepRegistry(registry, rank)` returns `registry` with every registration made through it
 joining at `rank` unless it names its own; it reads, lists, and nests as `registry` does, and a scope mounted

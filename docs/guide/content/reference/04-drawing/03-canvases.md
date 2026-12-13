@@ -148,7 +148,7 @@ Features are [§5.14](../../ontology.md#514-presets), tools [§5.12](../../ontol
 | `enableKeybindings` | `boolean` | `true` | `false` routes no keyboard input; pointer, wheel, and context menu are unaffected. |
 | `claimKeys` | `boolean` | `false` | Take the keyboard on mount. Otherwise keys go to the canvas last pressed or scrolled in, and to none before that ([§5.9](../05-input/09-keys.md)). |
 | `enableGestureDispatcher` | `boolean` | `true` | `false` mounts no dispatcher, for code that drives actions another way. |
-| `yoke` | `Yoke` | its own | Canvases on one yoke share the active tool, the gesture in flight, and history. |
+| `yoke` | `Yoke` | its own | Canvases on one yoke share the active tool and the gesture in flight, and history when they show one scene ([§5.10](../05-input/10-input-scopes.md)). |
 | `modes` | `ModeRegistry` | the normal mode | Gates chrome, tool activation, and dispatch on the active mode ([§5.19](../../ontology.md#519-modes-and-capabilities-modes)). |
 
 ### Selection, picking, and pointer

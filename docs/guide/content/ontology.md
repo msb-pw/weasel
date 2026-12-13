@@ -1097,11 +1097,20 @@ Written up: [Keys](reference/05-input/09-keys.md).
 
 ### 5.10 Input scopes
 
-- **Scope.** Every canvas's own actions registry, dep registry, and active tool (`<InputScope>`).
-- **Yoke.** What canvases share on purpose: the tool, the gesture in flight, history (`useYoke`, `<Yoke>`).
-- **Root.** App-wide actions and deps.
+Written up: [Input scopes](reference/05-input/10-input-scopes.md).
+
+- **Scope.** Every canvas's own actions registry and dep registry (`<InputScope>`, `InputScopeProps`), and its
+  own active tool unless it joins a yoke.
+    - The tree underneath: `ScopeNode`, `ScopeTree`, `ActionsNode`, `DepNode`, `ToolNode`; `actionScopeOf`
+      and `ActionScope`; the registry's `activate`, `isActive`, `holdsKeys`, `dropKeys`, `outer`, and
+      `reflection`; the `descends` flag.
+- **Yoke.** What canvases share on purpose: the tool, the gesture in flight, and yoke-wide actions (`useYoke`,
+  `<Yoke>`, `YokeProps`). History is shared only by canvases showing one scene. An empty yoke is skipped.
+- **Root.** App-wide actions and deps: `ActionsProvider`, `DepRegistryProvider`, `ActiveToolContextProvider`,
+  and their `…IfRoot` forms; `WeaselProvider` and its `isolate`. The last-operation keeper is one per tree, at
+  its root.
 - **Lookups.** A scope answers from itself, then its yoke, then the root; the root answers from the active
-  scope.
+  scope. A canvas nested in another's children registers at rank 2.
 
 ### 5.11 Keymaps
 

@@ -26,7 +26,7 @@ This page starts from recognized input: the `InputEvent` kinds and the pointer r
 [§5.1](01-gestures.md); actions, `enabled`, `eligible`, and refusals, [§5.3](03-actions.md); deps,
 [§5.4](04-deps-dependencies.md); bindings, their tiers, and `views`, [§5.5](05-bindings.md). An ongoing action's
 handle and the hand-off of a drag between candidates are [§5.7](07-ongoing-actions.md). Keys,
-who holds them, and key repeat are [§5.9](09-keys.md); input scopes, [§5.10](../../ontology.md#510-input-scopes);
+who holds them, and key repeat are [§5.9](09-keys.md); input scopes, [§5.10](10-input-scopes.md);
 keymaps, [§5.11](../../ontology.md#511-keymaps); affordances and chrome claims,
 [§5.15](../../ontology.md#515-affordances-and-chrome); hover cursors, [§5.17](17-cursors.md); drops and pastes,
 [§5.20](../../ontology.md#520-content-arriving); views, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md);
@@ -311,7 +311,7 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
   resolved to; a wheel with no drag of its own goes to the view where a drag is in flight. Each view's
   context carries its own deps over the canvas's and its own `getRuleCtx`.
 - **Nested surfaces.** A press, wheel, or context menu activates the input scope of the innermost surface that
-  runs its channel ([§5.10](../../ontology.md#510-input-scopes)); a wheel that landed in a nested surface reaches
+  runs its channel ([§5.10](10-input-scopes.md)); a wheel that landed in a nested surface reaches
   this one only after that one leaves it, unless `wheelFirst`.
 
 ### Channels

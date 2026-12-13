@@ -22,10 +22,10 @@ export interface WeaselProviderProps {
    * Mount every provider unconditionally rather than deferring to one already
    * in scope.
    *
-   * An actions registry holds one dispatcher, so a second `<SceneCanvas>`
-   * joining a scope displaces the first and takes its input away. Wrap each of
-   * two canvases on one page in an isolated provider. They then share
-   * nothing — a toolbar outside both can drive neither.
+   * Each `<SceneCanvas>` mounts an input scope of its own under the root this
+   * provides, so two canvases need no isolation to keep their input apart.
+   * Isolated providers share nothing at all — no root actions, deps, active
+   * tool, or selection — and a toolbar outside both can drive neither.
    */
   isolate?: boolean;
   /** Icon tables to register, e.g. `virtual:weasel-icons`'s default export. Mounts a registry of its own rather than joining one in scope. */

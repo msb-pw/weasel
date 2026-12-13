@@ -209,4 +209,5 @@ nav:
           - "5.7 Ongoing actions": reference/05-input/07-ongoing-actions.md
           - "5.8 Behaviors": reference/05-input/08-behaviors.md
           - "5.9 Keys": reference/05-input/09-keys.md
+          - "5.10 Input scopes": reference/05-input/10-input-scopes.md
           - "5.17 Cursors": reference/05-input/17-cursors.md

@@ -22,7 +22,7 @@
 - Input scopes
     - Scope, yoke, and root: what each holds and how a lookup walks them.
     - The scopes figure.
-    - Sharing a tool and history across canvases with a yoke.
+    - Sharing a tool and the gesture in flight across canvases with a yoke (and history, when they show one scene).
 - Keymaps
     - A leader opens a set of bindings; tap and hold; the stack.
     - Unbound keys: modal or cascade.

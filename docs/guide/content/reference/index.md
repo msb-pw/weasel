@@ -67,6 +67,7 @@ defines the words.
 | §5.7 | [Ongoing actions](05-input/07-ongoing-actions.md) |
 | §5.8 | [Behaviors](05-input/08-behaviors.md) |
 | §5.9 | [Keys](05-input/09-keys.md) |
+| §5.10 | [Input scopes](05-input/10-input-scopes.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 
 ## How a section is written

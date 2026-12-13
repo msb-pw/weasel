@@ -49,7 +49,8 @@ export interface ActionsRegistry {
   unregister(id: string): void;
   /** Declare `id` not for this scope: it stays registered wherever it was,
    *  but here — and in scopes below — it lists as absent and neither
-   *  `trigger` nor `begin` will fire it. Returns a release. This is the
+   *  `trigger` nor `begin` will fire it, unless a scope below registers
+   *  `id` itself. Returns a release. This is the
    *  "not for me" door — `unregister` is the "should not exist" one. */
   mute(id: string): () => void;
   /** Tune `id` here and in scopes below: its params and added bindings
