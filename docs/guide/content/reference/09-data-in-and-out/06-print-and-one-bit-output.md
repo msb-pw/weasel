@@ -28,7 +28,7 @@ Rendering a region to RGBA is [§4.10](../04-drawing/10-rendering-off-screen.md#
 [§4.11](../04-drawing/11-devices.md#pixel-ratio). Keeping marks on whole dots in the document itself, through the
 output grid and a `QuantizeRule`, is [§3.12](../03-the-scene/12-changing-a-scene.md#quantizing). Export formats are
 [§9.2](02-export.md), and PDF, which shares the `rasterize` hook `.lbx` writing uses, is [§9.4](04-pdf.md). The
-lbx-editor app is [§16.2](../../ontology.md#162-outside-it).
+lbx-editor app is [§16.2](../16-apps/02-outside-it.md).
 
 ## Dithering pixels
 

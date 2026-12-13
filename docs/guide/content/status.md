@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 135 | 137 | 99% |
+| Reference pages written | 136 | 137 | 99% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 44,025 lines; 107 of them still list names under
+The written pages run to 44,327 lines; 108 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -34,7 +34,7 @@ The written pages run to 44,025 lines; 107 of them still list names under
 | [13. App frames](#13-app-frames) | 3 | 3 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
 | [15. Extending](#15-extending) | 3 | 3 | 0 |
-| [16. Apps](#16-apps) | 3 | 1 | 0 |
+| [16. Apps](#16-apps) | 3 | 2 | 0 |
 
 In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the
 reference page's length, **Open** is how many names its "Not yet covered" paragraph still lists, and
@@ -254,5 +254,5 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§16.1 In this repository](ontology.md#161-in-this-repository) | 8 | [written](reference/16-apps/01-in-this-repository.md) | 297 | 4 | editor, labkit, forge, devtools | [52](52-weaseldraw.md) ○ · [53](53-weaselchart.md) ○ |
-| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | — |  |  | — | [54](54-segmento.md) ○ · [55](55-agnew.md) ○ · [56](56-lbx-editor.md) ○ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
+| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 302 | 7 | labkit, ui | [54](54-segmento.md) ○ · [55](55-agnew.md) ○ · [56](56-lbx-editor.md) ○ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
 | [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 2 | — |  |  | — | [51](51-composer-and-player.md) ○ · [57](57-tracey.md) ○ |

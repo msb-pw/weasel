@@ -17,7 +17,7 @@ figure renderer. The frames the apps are built on are this part's neighbors: the
 [§13.2](../13-app-frames/02-labs.md), the component workshop (`@weasel-js/forge`)
 [§13.3](../13-app-frames/03-the-component-workshop.md), and devtools (`@weasel-js/devtools`)
 [§14.1](../14-tooling/01-devtools.md); their pages say which of their entries need React. Apps outside the repository are
-[§16.2](../../ontology.md#162-outside-it), and the shapes an app can take [§16.3](../../ontology.md#163-shapes-of-app).
+[§16.2](02-outside-it.md), and the shapes an app can take [§16.3](../../ontology.md#163-shapes-of-app).
 
 ## The apps
 

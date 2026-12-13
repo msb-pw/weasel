@@ -300,3 +300,4 @@ nav:
           - "15.3 The registry catalog": reference/15-extending/03-the-registry-catalog.md
       - "16. Apps":
           - "16.1 In this repository": reference/16-apps/01-in-this-repository.md
+          - "16.2 Outside it": reference/16-apps/02-outside-it.md

@@ -2606,11 +2606,14 @@ Written up: [In this repository](reference/16-apps/01-in-this-repository.md).
 
 ### 16.2 Outside it
 
+Written up: [Outside it](reference/16-apps/02-outside-it.md).
+
 - **segmento's lab.** A lab tuning an algorithm, over several pages.
 - **agnew's lab.** A lab whose output is the product.
 - **lbx-editor.** An editor for another program's file format, in physical units.
 - **tracey.** A player that ships none of weasel at runtime.
-- **skulkr's dashboard.** Live data in the UI kit, with no document.
+- **skulkr's dashboard.** Live data in the UI kit, with no document: a scene it builds with `createScene` and syncs
+  from live data inside `scene.untracked`, painted by a registered painter.
 
 ### 16.3 Shapes of app
 
