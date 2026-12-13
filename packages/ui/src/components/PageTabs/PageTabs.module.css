@@ -36,6 +36,12 @@
   bottom: auto;
 }
 
+/* The panel is above the strip, so that is the side a tab's raised edge leaves open. */
+.strip .tab::before {
+  inset: calc(-1 * var(--_open)) 0 0 0;
+  clip-path: inset(var(--_open) 0 0 0);
+}
+
 /* Composed with the fade a tab laid along a run takes as it slides off an end. */
 .dragging {
   opacity: calc(0.5 * var(--along-shown, 1));

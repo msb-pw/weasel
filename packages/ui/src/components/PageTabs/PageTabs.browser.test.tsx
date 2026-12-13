@@ -96,4 +96,7 @@ test('the strip is one bar-high row, its tabs filling it, with the + beside them
   // The strip's top border is the only part of it a tab does not cover.
   expect(tabs[0]!.height).toBeCloseTo(strip.height - 1, 0);
   expect(add.left).toBeGreaterThanOrEqual(tabs[2]!.right - 1);
+  // Nothing of a tab hangs below the list, which would make the list scroll up and down.
+  const list = screen.getByRole('tablist');
+  expect(list.scrollHeight).toBe(list.clientHeight);
 });
