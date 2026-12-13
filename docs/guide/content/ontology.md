@@ -1761,12 +1761,17 @@ Written up: [Targets and holds](reference/08-motion/03-targets-and-holds.md).
 
 ### 8.4 Timelines and clips (`animator`)
 
-- **Tracks.** Keyframe tracks (`sampleTrack`, the `Track` types), events, nested timelines, and windows.
-- **`animator.timeline`.** Tracks over targets, with weights.
-- **A clip is a timeline as data.** `{ version, tracks, duration }`, with names where a live timeline holds
-  functions.
-- **Binding.** `bindClip(clip, binder)`, `ClipBinder`, `toClip`, and `sceneClipTargets` (`pose:<id>`,
-  `rig:<name>`).
+Written up: [Timelines and clips](reference/08-motion/04-timelines-and-clips.md).
+
+- **Packages.** `sceneClipTargets` is core's.
+- **Tracks.** Keyframe tracks (`sampleTrack`, the `Track` types; `Keyframe.handles`, `KeyEasing`), events,
+  nested timelines (`rate`, `loop`, `remap`, `shown`), and windows (`rangeTimeline`, `timelineEnd`).
+- **`animator.timeline`.** Tracks over targets, with weights; events booked ahead on a clock (`book`,
+  `lookahead`, `maxLate`).
+- **A clip is a timeline as data.** `{ version: 1, tracks, duration, loop, ranges }`, with names where a live
+  timeline holds functions; the live track carries those names too, and `toClip` refuses one without them.
+- **Binding.** `bindClip(clip, binder)`, `ClipBinder`, `BoundClip`, `toClip`, and `sceneClipTargets`
+  (`pose:<id>`, `rig:<name>`, `data:<id>.<field>` through `lenses`).
 
 ### 8.5 Animating a scene (core)
 

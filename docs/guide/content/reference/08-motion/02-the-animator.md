@@ -26,7 +26,7 @@ animator supplies, so loops, staggers, and timelines are reached through `animat
 Neighbors: a clock to run the animator on is [§8.1](01-clocks.md). The target forms of the primitives,
 `createTarget`, `animator.hold` and `holdRows`, target tables, element targets, and the compositor are
 [§8.3](03-targets-and-holds.md); `animator.timeline` and clips,
-[§8.4](../../ontology.md#84-timelines-and-clips-animator); moving a scene node's pose (`tweenPose` and the camera),
+[§8.4](04-timelines-and-clips.md); moving a scene node's pose (`tweenPose` and the camera),
 [§8.5](../../ontology.md#85-animating-a-scene-core); rigs, [§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig).
 How a shown value stands in for a committed one is [§3.15](../03-the-scene/15-overrides.md), and the paint loop and
 `useVisibleRaf` are [§4.4](../04-drawing/04-the-paint-loop.md). The guide teaches the animator in
@@ -278,7 +278,7 @@ any animation, composites and timelines included. With no listener attached, no 
 | `cancel` | Stopped by its handle, `cancel`, `cancelKey`, or `cancelAll`. |
 | `interrupt` | Stopped because `by` claimed its `cancelKey`; before `by`'s `start`. |
 | `error` | Its tick threw, and it was taken off; in place of `cancel`, or after `end` when `onDone` threw. Also logged. |
-| `lap`, `fire` | A looping timeline wrapped; an event track's event was crossed ([§8.4](../../ontology.md#84-timelines-and-clips-animator)). |
+| `lap`, `fire` | A looping timeline wrapped; an event track's event was crossed ([§8.4](04-timelines-and-clips.md)). |
 
 Every event carries `animation`, an `AnimationInfo` of `{ id, kind, key?, label? }`, one object per registration.
 `AnimationKind` is `'tween'`, `'spring'`, `'decay'`, `'physics'`, `'timeline'`, `'loop'`, `'tweenLoop'`,
@@ -350,7 +350,7 @@ the values run in blits and the scheduling is still the animator's own.
 | Easing: geom's named easings are blits `curve`s, and `KeyEasing`'s data forms go to `curve` directly. Slew is `slewStep`. | Holding a rewound voice at its start, and re-cueing a spring run forward past where it was cued. |
 
 Holds fold through blits' layered roles, and timelines read blits' pass arithmetic and key patches; those are
-[§8.3](03-targets-and-holds.md) and [§8.4](../../ontology.md#84-timelines-and-clips-animator).
+[§8.3](03-targets-and-holds.md) and [§8.4](04-timelines-and-clips.md).
 
 ## Read from
 

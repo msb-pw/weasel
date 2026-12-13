@@ -22,7 +22,7 @@ declared structurally, so the root entry typechecks without lib.dom.
 
 Neighbors: the clock an animator runs on is [§8.1](01-clocks.md); the animator's loop, its control calls, and the
 `onTick` forms of the primitives are [§8.2](02-the-animator.md); timelines and clips, whose tracks hold targets
-too, are [§8.4](../../ontology.md#84-timelines-and-clips-animator); pose targets on a scene, built on these, are
+too, are [§8.4](04-timelines-and-clips.md); pose targets on a scene, built on these, are
 [§8.5](../../ontology.md#85-animating-a-scene-core); `rig.target` is
 [§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig). What a scene's shown state is, which a pose target
 publishes into, is [§3.15](../03-the-scene/15-overrides.md), and what a recorded write is,
@@ -332,4 +332,4 @@ Not yet covered here, and still to be read from the source: how a hold folds and
 (`holdStore.ts` past its head, `tableMoves.ts` past its head, and `targetTable.ts`'s `pass`), the tween and spring
 voices (`tweenVoices.ts`, `springVoices.ts`) that split an offset into its move and the rest, and the timeline
 track holds that `animatorApi.ts` opens through `openHold`, which belong to
-[§8.4](../../ontology.md#84-timelines-and-clips-animator).
+[§8.4](04-timelines-and-clips.md).
