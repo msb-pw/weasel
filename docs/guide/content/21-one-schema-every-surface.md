@@ -99,7 +99,7 @@ The canvas reads the routing entry too, but nothing in Boxes routes by kind yet,
 presets, from which it reads the routing and property entries:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:305:315"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:299:309"
 ```
 
 Its `emptyState` is what it draws while nothing is selected. Select Start and the panel draws its kind's schema,
@@ -134,7 +134,7 @@ The values are kept outside the tool, in a `ToolOptionValues`, one record per to
 `createToolOptionValues()`, passes the one store to both canvases as `toolOptionValues`, and hands it to the bar:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:280:281"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:274:275"
 ```
 
 `ActiveToolOptionsBar` follows the active tool of the canvas beside it, labeled with the tool's name, and draws
@@ -166,7 +166,7 @@ The **last operation** is the latest run of an action that has a params form and
 entry. `LastOperationPanel` draws it, titled with the form's name, at the values the run used:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:277:278"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:271:272"
 ```
 
 The panel sets no position of its own. Boxes mounts it in the canvas's stage, and its class docks it over the
@@ -228,7 +228,7 @@ the rest. Boxes reads it with `usePref(prefs, 'rulers.visible')` and puts the ru
 on:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:159:162"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:155:158"
 ```
 
 So Boxes now opens without rulers. The feature owns what its settings mean, and the app owns where they are kept.
