@@ -26,8 +26,9 @@ export type ColorAtDep = (point: { x: number; y: number }) => string | null | Pr
 /** What an area-selecting action needs: a way to ask what a region covers,
  *  and a way to read and replace the selection. */
 export interface AreaSelectDep {
-  /** Return ids of all scene nodes whose AABB overlaps `bounds`, skipping any
-   *  on a layer `view` — the view the gesture ran in — does not paint. */
+  /** Return ids of the scene nodes `bounds` touches, skipping any on a layer
+   *  `view` (the view the gesture ran in) does not paint. How a node's extent
+   *  is tested is the implementation's: the canvas's tests its drawn outline. */
   hitTestArea(
     bounds: Rect,
     view?: PickingView,
@@ -57,7 +58,7 @@ export interface LassoSelectDep {
     mode: 'centers' | 'intersect' | 'enclosed',
     view?: PickingView,
   ): string[];
-  /** Return ids of nodes whose AABB overlaps the given rect (fallback). */
+  /** Return ids of the nodes the given rect touches (fallback). */
   hitTestArea(
     bounds: Rect,
     view?: PickingView,

@@ -23,7 +23,7 @@ The scene that holds nodes, and the reads that find them (`get`, `nodes`, `roots
 [§3.3](03-the-tree.md). Layers are [§3.4](04-scene-layers.md), and poses are
 [§3.5](05-poses-and-frames.md). Every edit, and what a lock refuses, is
 [§3.12](12-changing-a-scene.md). Painters are [§4.6](../04-drawing/06-painters.md), and
-hit-testing is [§5.16](../../ontology.md#516-picking). The guide teaches nodes in
+hit-testing is [§5.16](../05-input/16-picking.md). The guide teaches nodes in
 [Chapter 2](../../02-a-scene-and-a-canvas.md).
 
 ## A node

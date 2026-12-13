@@ -1,8 +1,8 @@
 /**
  * `useAreaSelectDepSource` — wires the `areaSelect` dep consumed by
  * `areaSelectAction`. The dep exposes:
- *   - `hitTestArea(bounds)` — silhouette-aware scan over `scene.renderOrderNodes()`
- *     (rect poses by AABB; polygon poses by the kernel polygon-overlap test).
+ *   - `hitTestArea(bounds)` — `hitTestRect`, an indexed pick walk that tests each
+ *     node's drawn outline and honors clips, planes, and copies.
  *   - `getSelection` / `setSelection` — passthrough to the kit selection api.
  *
  * Built once per render and stabilised by `useDepSource` (which reads via a

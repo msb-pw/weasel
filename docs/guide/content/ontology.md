@@ -1232,13 +1232,25 @@ Written up: [Affordances and chrome](reference/05-input/15-affordances-and-chrom
 
 ### 5.16 Picking
 
-- **Ink, not boxes.** `geometry.picking: 'shape'` (the default) and `'pose'`.
-- **What counts.** A painter's `ink`, the stroke's reach by side, and `pickTolerancePx`.
-- **The pick index.** Broad boxes in the reach tree; the GPU id pass.
-- **Custom picking.** `geometry.pickEvery` and `boundsOf`; kernel3d's ray picker.
-- **Region selects.** Marquee and lasso containment and intersection.
-- **Routing traits.** `createNodeRouting` and `NodeRoutingEntry`: what kind of target a node is.
-- **Level of detail and picking.** A collapsed group is one item.
+Written up: [Picking](reference/05-input/16-picking.md).
+
+- **Ink, not boxes.** `geometry.picking`: `'shape'` (the default, a painter's ink), `'pose'` (the pose box), or
+  `'pixels'` (the canvas's id frames, `pixelPickEvery`).
+- **What counts.** A painter's `ink` (`NodeInk`, `DEFAULT_INK`, `shapeCoversPoint`, `findShapeInk`), the
+  stroke's reach by side, and `pickTolerancePx`; editing's `pickTolerance` is in world units.
+- **The walk.** `pickWalk` over a `PickSource` (`scenePickSource`, `adapterPickSource`), `passesPickGates`,
+  `topmostOf`.
+- **The pick index.** Broad boxes in the reach tree (`indexedCandidates`). The GPU id pass is separate: the
+  `'pixels'` mode, `scenePickIds`, `MAX_PICK_ID`.
+- **Custom picking.** `geometry.pickEvery`; `boundsOf` feeds chrome bounds only. kernel3d's ray pickers:
+  `createPickNearest`, `createNodeAtPoint3dDep`, `createAreaSelect3dDep`, `screenBoxOf`.
+- **Region selects.** The marquee always intersects; the lasso's `LassoHitMode` (`'centers'` among them) comes
+  from the binding's `params.mode`. `hitTestRect`, `hitTestLassoPolygon`, `regionPickOptions`.
+- **Routing traits.** `createNodeRouting` and `NodeRoutingEntry`, `routeKind`, and the shipped entries: what
+  kind of target a node is.
+- **Level of detail and picking.** A collapsed group is one item, for a point pick on the canvas's own view
+  only.
+- **Seeing it.** `PickHud`.
 
 ### 5.17 Cursors
 

@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 62 | 137 | 45% |
+| Reference pages written | 63 | 137 | 46% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 17,909 lines; 50 of them still list names under
+The written pages run to 18,292 lines; 51 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -23,7 +23,7 @@ The written pages run to 17,909 lines; 50 of them still list names under
 | [2. Foundations](#2-foundations) | 8 | 8 | 0 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
-| [5. Input](#5-input) | 21 | 16 | 0 |
+| [5. Input](#5-input) | 21 | 17 | 0 |
 | [6. Editing](#6-editing) | 16 | 0 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
@@ -125,7 +125,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.13 Contributions](ontology.md#513-contributions) | 5 | [written](reference/05-input/13-contributions.md) | 354 | 2 | routing, core, minimap, hud, guides, kernel3d | [17](17-presets-and-contributions.md) ○ |
 | [§5.14 Presets](ontology.md#514-presets) | 8 | [written](reference/05-input/14-presets.md) | 374 | 7 | core, editing, prefs-schema, path-tools, text-tools, guides, diagram | [17](17-presets-and-contributions.md) ○ |
 | [§5.15 Affordances and chrome](ontology.md#515-affordances-and-chrome) | 8 | [written](reference/05-input/15-affordances-and-chrome.md) | 476 | 11 | core, editing, modes | [18](18-picking-affordances-and-cursors.md) ○ |
-| [§5.16 Picking](ontology.md#516-picking) | 7 | — |  |  | — | [18](18-picking-affordances-and-cursors.md) ○ |
+| [§5.16 Picking](ontology.md#516-picking) | 9 | [written](reference/05-input/16-picking.md) | 383 | 8 | core, editing, renderer, kernel3d | [18](18-picking-affordances-and-cursors.md) ○ |
 | [§5.17 Cursors](ontology.md#517-cursors) | 4 | [written](reference/05-input/17-cursors.md) | 233 | 2 | cursor, routing, core | [18](18-picking-affordances-and-cursors.md) ○ · [31](31-themes-icons-and-cursors.md) ○ |
 | [§5.18 Snapping](ontology.md#518-snapping) | 8 | — |  |  | — | [19](19-snapping-guides-and-measuring.md) ○ |
 | [§5.19 Modes and capabilities](ontology.md#519-modes-and-capabilities-modes) | 7 | — |  |  | modes | [29](29-modes-and-capabilities.md) ○ |

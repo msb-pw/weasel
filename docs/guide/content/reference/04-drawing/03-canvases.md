@@ -181,7 +181,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `pickTolerancePx` | the `targets.pickTolerancePx` setting, else 4 | Slop around an outline, in screen pixels. |
 | `boundsIncludeStroke` | `true` | Whether a shape's box includes its drawn stroke. The chrome, resize, rotate, flip, align, and distribute measure it. |
 
-Picking in full is [§5.16](../../ontology.md#516-picking).
+Picking in full is [§5.16](../05-input/16-picking.md).
 
 ### Motion
 

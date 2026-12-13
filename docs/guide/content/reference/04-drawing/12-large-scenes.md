@@ -21,7 +21,7 @@ Painters and a ladder as a painter's entry field are [§4.6](06-painters.md#leve
 [§4.5](05-render-layers-and-slots.md). The renderer is [§4.2](02-the-renderer.md) and the paint loop
 [§4.4](04-the-paint-loop.md). Rendering off screen is [§4.10](10-rendering-off-screen.md). Streaming cells into a
 scene is [§3.20](../03-the-scene/20-streaming.md), and the change feed every index here updates from is
-[§3.14](../03-the-scene/14-the-change-feed.md). Picking is [§5.16](../../ontology.md#516-picking), and 3D is
+[§3.14](../03-the-scene/14-the-change-feed.md). Picking is [§5.16](../05-input/16-picking.md), and 3D is
 [§10.1](../../ontology.md#101-3d-kernel3d-geom3d).
 
 ## The visibility index

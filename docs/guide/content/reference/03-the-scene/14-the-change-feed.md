@@ -176,7 +176,7 @@ moved; `read` says what, relative to the previous read.
 | Reader | Keeps | Section |
 |---|---|---|
 | The visibility index | Which nodes can be on screen. | [§4.12](../04-drawing/12-large-scenes.md) |
-| The pick index | A spatial index for hit tests. | [§5.16](../../ontology.md#516-picking) |
+| The pick index | A spatial index for hit tests. | [§5.16](../05-input/16-picking.md) |
 | Cached scene layers | A stamp per scene layer, so an edit to one layer leaves the others' caches alone. | [§4.5](../04-drawing/05-render-layers-and-slots.md) |
 | The render worker | A copy of the scene in a worker, sent as diffs. | [§4.12](../04-drawing/12-large-scenes.md) |
 | kernel3d's pick index | The same for a 3D host. | [§10.1](../../ontology.md#101-3d-kernel3d-geom3d) |

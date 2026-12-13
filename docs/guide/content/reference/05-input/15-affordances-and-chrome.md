@@ -27,7 +27,7 @@ The binding predicates that match a hit's kind (`isResizeHandle`, `isRotateHandl
 `isControlHandle`, `isAnchorOrControl`, `isSegment`) come from `@weasel-js/routing`. How a claim bars bindings,
 and how a winner is chosen, is [§5.6](06-the-dispatcher.md#claims); contributions and `claimed` eligibility,
 [§5.13](13-contributions.md); presets and their `chrome` and `chromeRules` roles, [§5.14](14-presets.md); cursors
-over handles, [§5.17](17-cursors.md); what is under the pointer, [§5.16](../../ontology.md#516-picking); modes
+over handles, [§5.17](17-cursors.md); what is under the pointer, [§5.16](16-picking.md); modes
 and capabilities, [§5.19](../../ontology.md#519-modes-and-capabilities-modes); render layers, the
 `selectionOverlay` slot, and a registered layer's hit-test, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 selection as state, [§3.16](../03-the-scene/16-selection.md). The resize and rotate actions the handles start are

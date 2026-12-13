@@ -163,7 +163,7 @@ omitting it, and `'optional'` accepts either.
 
 The body forms read what a `classifyTarget` hook on the dispatcher found under the point (`BodyClassification`:
 `bodyTarget`, `bodyKind`, `id`, and a `doubleClick` body when a double click names something else, such as the group
-of a hit member); picking is [§5.16](../../ontology.md#516-picking). **An absent field is no match, never a
+of a hit member); picking is [§5.16](16-picking.md). **An absent field is no match, never a
 wildcard:** with no `classifyTarget`, every body and `kind:` form fails. `parseTargetSpec(spec)` resolves a target
 to its form (`TargetSpecForm`), or `null` for a value the build does not know, which every caller treats as no match.
 

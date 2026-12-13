@@ -25,7 +25,7 @@ Paint values, `'inherit'`, `resolveFill`, and `resolveStroke` are
 [§3.8](../03-the-scene/08-what-a-container-does-for-its-children.md). Image nodes and effects are
 [§4.9](09-images-shaders-and-effects-on-nodes.md). The level-of-detail walk, `LodState`, and
 `collapseBelowPx` are [§4.12](12-large-scenes.md). Picking by ink is
-[§5.16](../../ontology.md#516-picking). Renders with no canvas are [§4.10](10-rendering-off-screen.md).
+[§5.16](../05-input/16-picking.md). Renders with no canvas are [§4.10](10-rendering-off-screen.md).
 
 ## `drawOne`
 

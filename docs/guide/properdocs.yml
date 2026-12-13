@@ -215,4 +215,5 @@ nav:
           - "5.13 Contributions": reference/05-input/13-contributions.md
           - "5.14 Presets": reference/05-input/14-presets.md
           - "5.15 Affordances and chrome": reference/05-input/15-affordances-and-chrome.md
+          - "5.16 Picking": reference/05-input/16-picking.md
           - "5.17 Cursors": reference/05-input/17-cursors.md

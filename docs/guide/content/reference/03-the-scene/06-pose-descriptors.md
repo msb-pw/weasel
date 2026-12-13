@@ -129,7 +129,7 @@ axis, and the parallelogram that a non-uniform scale makes of a turned box goes 
   `undefined`.
 - **The `geometry` prop overrides it per question.** `geometry.pickEvery(world, view?)` replaces the canvas's
   hit test, answering the topmost id, the whole stack back to front, or `null`. `geometry.boundsOf(id)`
-  replaces a node's box. Picking is [§5.16](../../ontology.md#516-picking).
+  replaces a node's box. Picking is [§5.16](../05-input/16-picking.md).
 
 ## Read from
 

@@ -15,7 +15,7 @@ The resolver, the base sizes, and the stylus functions need no React; `useDevice
 `DeviceProfileProvider`, and `usePointerStylus` do.
 
 The handles and regions these sizes apply to are [§5.15](../05-input/15-affordances-and-chrome.md), and
-picking is [§5.16](../../ontology.md#516-picking). Kit settings as a store are
+picking is [§5.16](../05-input/16-picking.md). Kit settings as a store are
 [§12.3](../../ontology.md#123-kit-settings-react). Lengths in screen pixels on a draw command are
 [§2.2](../02-foundations/02-paint-and-stroke.md). The guide teaches devices in
 [Chapter 18](../../18-picking-affordances-and-cursors.md).
