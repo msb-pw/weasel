@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { BACKDROP, Boxes } from './Boxes';
@@ -43,19 +43,24 @@ it('turns the group about its center, members and all', async () => {
 });
 
 it('hides the backdrop layer, and lists the tree in paint order', async () => {
-  const { canvas, container, getByRole } = await atHome();
-  const nodes = () => [...container.querySelectorAll('.boxes-tree-node')]
-    .map((li) => `${li.getAttribute('data-depth')} ${li.textContent}`);
-  expect(nodes()).toEqual([
-    '0 backdrop (locked)',
-    '0 start', '1 start-label', '0 group', '1 work', '2 work-label', '1 done', '2 done-label',
+  const { canvas, getByRole } = await atHome();
+  // Each row of the list: how deep it is nested, and its name. A layer's row is at level 1.
+  const rows = () => within(getByRole('treegrid', { name: 'Paint order' })).getAllByRole('row')
+    .map((row) => `${row.getAttribute('aria-level')} ${row.textContent}`);
+  expect(rows()).toEqual([
+    '1 backdrop layer', '2 backdrop',
+    '1 boxes layer', '2 start', '3 start-label', '2 group', '3 work', '4 work-label', '3 done', '4 done-label',
   ]);
 
-  fireEvent.click(getByRole('checkbox', { name: 'Lock backdrop' }));
-  expect(nodes()[0]).toBe('0 backdrop');
+  // The backdrop is locked through its layer, not by a flag of its own.
+  const pressed = (name: string) => getByRole('button', { name }).getAttribute('aria-pressed');
+  expect(pressed('Lock backdrop layer')).toBe('true');
+  expect(pressed('Lock backdrop')).toBe('false');
+  fireEvent.click(getByRole('button', { name: 'Lock backdrop layer' }));
+  expect(pressed('Lock backdrop layer')).toBe('false');
 
   // Between the Start box and the group, the backdrop covers the page; hidden, the page shows.
   expect(colorAt(canvas, 185, 85)).toBe(BACKDROP);
-  fireEvent.click(getByRole('checkbox', { name: 'Show backdrop' }));
+  fireEvent.click(getByRole('checkbox', { name: 'Show backdrop layer' }));
   await expect.poll(() => colorAt(canvas, 185, 85)).toBe('#ffffff');
 });

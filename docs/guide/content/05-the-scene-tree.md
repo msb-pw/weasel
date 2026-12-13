@@ -9,7 +9,7 @@ the order it paints:
 
 ```weasel-embed
 chapter: 5
-height: 370
+height: 384
 ```
 
 ```tsx
@@ -48,7 +48,7 @@ node instead of letting the scene make ids. A `NodeId` is a branded string, so a
 becomes one through `asNodeId`; Boxes keeps its names in one `ID` table. Each label comes from one small helper:
 
 ```tsx
---8<-- "boxes/src/steps/05-tree/Boxes.tsx:44:48"
+--8<-- "boxes/src/steps/05-tree/Boxes.tsx:54:58"
 ```
 
 The label is a mark with `pickable: false`. A click on it lands on whatever is behind it, normally its own box,
@@ -105,7 +105,7 @@ So a parent's pose is a **frame** for its children, and moving the frame moves t
 pose, the group's, and both of its boxes and their labels come down with it:
 
 ```tsx
---8<-- "boxes/src/steps/05-tree/Boxes.tsx:79:87"
+--8<-- "boxes/src/steps/05-tree/Boxes.tsx:96:104"
 ```
 
 A rect pose carries two optional fields beyond its box, and a frame passes both to what it holds:
@@ -152,8 +152,8 @@ can drag or delete yet. `scene.unlocked(fn)` lifts the guard for code that has t
 scene's `initial` nodes are added with it lifted, which is how the backdrop gets onto its locked layer.
 
 The layer edits are `setLayerVisible` and `setLayerLocked`, and `setHidden` and `setLocked` for one node, each an
-undo step. Boxes' panel calls the layer edits from its checkboxes. `pickable`, the third flag, has no setter: a
-node states it when it is added.
+undo step. Boxes' panel calls the layer edits from a layer's row and the node edits from a node's. `pickable`,
+the third flag, has no setter: a node states it when it is added.
 
 A layer can also be an **annotation layer**, declared with `annotation: true`, for measurements and notes rather
 than content. Its nodes draw, save, and undo like any others, but SVG export leaves them out and picking passes
@@ -193,17 +193,31 @@ Chapter 23 covers the rest of what a container does for its children.
 ## Reading the tree
 
 Two reads give the tree in paint order: `scene.renderOrder()` answers every node id, and `scene.nodesOnLayer(layer)`
-answers one layer's nodes. The panel beside Boxes' canvas is built from them. It lists each layer with
-checkboxes for its visibility and lock, then the layer's nodes, indented by how many ancestors each has, and
-marked when `isLocked` says so:
+answers one layer's nodes. The panel beside Boxes' canvas is the UI kit's `LayerList`: a tree of rows, each with
+a visibility checkbox and a lock. `TreePanel` builds its rows from those reads. Each scene layer gets a row, bottom
+first, and under it the layer's nodes are nested as `childrenOf` holds them, so the rows read from top to bottom in
+the order they paint:
 
 ```tsx
 --8<-- "boxes/src/steps/05-tree/TreePanel.tsx"
 ```
 
+A row's toggles show the flags of what the row stands for, and write them through the edits above: the layer
+edits for a layer's row, `setHidden` and `setLocked` for a node's. The backdrop's own lock is open while its
+layer's is closed, because the node carries no flag of its own. `isLocked` is true for it all the same, since the
+lock above it is closed, and the list holds every row under a closed lock in place.
+
+The list draws its lock from an icon registry, where the kit's components look their glyphs up by name. Boxes
+mounts one above itself with `IconRegistryProvider`, holding `kitIcons`, the kit's icon tables.
+
+The panel sits in a `Sidebar`, inside a `SidebarPanel` that titles it, and the seam between the canvas and the
+sidebar is a `ResizeHandle`. The handle owns no size. Boxes holds the width in state and hands it to the sidebar
+as a CSS custom property, which `Boxes.css` reads. A reload forgets the width until Chapter 20 gives Boxes
+preferences to keep it in.
+
 `useScene` renders Boxes again on every change to the scene, so the panel follows a layer edit or an undo
 without subscribing to anything itself. A layers panel is the tree's other view: the canvas shows where the
-nodes are, and the panel shows how they are held. Chapter 30 replaces this one with the UI kit's layer list.
+nodes are, and the panel shows how they are held.
 
 ## The example
 
@@ -220,6 +234,6 @@ group, and "Move group" and "Turn group" each write the group's pose and nothing
 The tests set the view to 100%, so world units are CSS pixels, and read the canvas back. Moving the group brings
 the Work box down over a point that showed the backdrop, while the Start box outside the group stays where it was.
 Turning the group swings the Done box over a point below its right end. Hiding the backdrop's layer uncovers the
-page, and the panel lists the nodes in paint order with their depths, the backdrop marked locked until its layer
-is unlocked. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that
+page, and the panel's rows come in paint order, each at its depth, with the backdrop's layer locked and the
+backdrop carrying no lock of its own. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that
 paints after each click.

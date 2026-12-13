@@ -1,8 +1,9 @@
-.boxes-toolbar {
+/* The app: its toolbars over the canvas, spaced on the kit's scale. */
+.boxes {
   display: flex;
-  gap: 6px;
-  padding-block: 6px;
-  font: 13px system-ui, sans-serif;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-3);
 }
 
 /* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
@@ -12,64 +13,33 @@
   overflow: hidden;
 }
 
-/* Boxes has no host around its canvas, so the canvas is the workspace: gray where the page is not. */
+/* Boxes has no host around its canvas, so the canvas is the workspace: the theme's stripes where the page is not. */
 .boxes-workspace {
   display: block;
-  background: #d4d4d4;
+  background: var(--wzl-workspace);
 }
 
+/* The caption lies on the paper, which is white under every theme, so its gray is the paper's and not the theme's. */
 .boxes-page-caption {
   position: absolute;
   top: 0;
   left: 0;
-  margin: 4px 6px;
+  margin: var(--wzl-space-1) var(--wzl-space-2);
   transform: translate(var(--at-x, 0), var(--at-y, 0));
-  font: 11px system-ui, sans-serif;
+  font-size: var(--wzl-font-size-xs);
   color: #666666;
   pointer-events: none;
 }
 
-/* The canvas, with the tree panel beside it. */
+/* The canvas, the seam, and the sidebar, side by side. */
 .boxes-body {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
-.boxes-tree,
-.boxes-tree ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.boxes-tree {
-  min-width: 150px;
-  font: 12px system-ui, sans-serif;
-}
-
-.boxes-tree-layer {
-  display: flex;
-  gap: 6px;
-  padding-block: 4px 2px;
-  font-weight: 600;
-}
-
-.boxes-tree-layer label {
-  font-weight: 400;
-}
-
-/* A node is indented by how many ancestors it has. */
-.boxes-tree-node {
-  padding-block: 1px;
-  padding-inline-start: 8px;
-}
-
-.boxes-tree-node[data-depth='1'] {
-  padding-inline-start: 22px;
-}
-
-.boxes-tree-node[data-depth='2'] {
-  padding-inline-start: 36px;
+/* The sidebar is as wide as its seam was last dragged; the panels in it scroll when they outgrow the canvas. */
+.boxes-side {
+  width: var(--boxes-side);
+  flex-shrink: 0;
+  overflow-y: auto;
 }
