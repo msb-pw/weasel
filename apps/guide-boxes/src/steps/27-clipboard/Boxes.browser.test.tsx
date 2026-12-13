@@ -243,6 +243,29 @@ it('pastes a copy of a box with its label, as one entry that undo takes back', a
   await expect.poll(() => rows('Start')).toHaveLength(1);
 });
 
+it('pastes into the group the canvas has entered', async () => {
+  const { button, click, entries, rows, selected } = await atHome();
+  fireEvent.click(rows('Start')[0]);
+  await expect.poll(() => button('Copy').disabled).toBe(false);
+  fireEvent.click(button('Copy'));
+  await expect.poll(() => button('Paste').disabled).toBe(false);
+
+  // A double-click on Work enters its group: two clicks in one place.
+  click(inside(WORK_POSE));
+  click(inside(WORK_POSE));
+  await expect.poll(() => selected(GROUP)).toEqual([true]);
+  await frame();
+  await frame();
+
+  // The clipboard's adapter asks the `insertInto` dep where a paste lands, as the canvas's own does for Cmd+V.
+  const before = entries();
+  fireEvent.click(button('Paste'));
+  await expect.poll(entries).toEqual([...before, 'Paste']);
+  fireEvent.click(button('Save'));
+  const { boxes } = await saved();
+  expect(boxes('Start').find((box) => box.id !== 'start')?.parent).toBe('group');
+});
+
 it('pastes into a second document what the first copied, from the text the copy wrote for the clipboard', async () => {
   const first = await atHome();
   fireEvent.click(first.rows('Start')[0]);

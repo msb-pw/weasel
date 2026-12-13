@@ -26,14 +26,16 @@ So from Chapter 17 until now all of them answered `NotApplicable`, and Mod+C did
 here:
 
 ```ts
---8<-- "boxes/src/steps/27-clipboard/clipboard.ts:21:46"
+--8<-- "boxes/src/steps/27-clipboard/clipboard.ts:23:52"
 ```
 
 `useSceneAdapter` is Chapter 10's adapter over the scene, and it carries what a clipboard needs:
 `snapshotSelection(ids)` captures nodes as plain data, and `commitPaste` builds new nodes from a snapshot.
 `useClipboardOps` holds the last copy, and pastes it as one batch labeled "Paste": an insert for each new node,
-and a selection of them all. Boxes calls the hook above both canvases, so the canvas and the overview share one
-copy. The wrapper around `copy` renders Boxes again, since nothing else tells the Paste button that `isEmpty()`
+and a selection of them all. `pasteInto` names the container a paste lands in, read at each paste. Boxes answers
+with the `insertInto` dep, which holds the group a canvas has entered (Chapter 22), as a canvas's own adapter does,
+so the Paste button lands a copy where Cmd+V does. Boxes calls the hook above both canvases, so the canvas and the
+overview share one copy. The wrapper around `copy` renders Boxes again, since nothing else tells the Paste button that `isEmpty()`
 changed.
 
 **What a copy takes.** The outermost selected nodes with everything under them, so a box brings its label and a
@@ -48,7 +50,7 @@ its boxes when they are. Cut is a copy and then Chapter 22's delete, as one "Cut
 | Ids | Each node gets a fresh one from `scene.mintId()`. A pasted label's id is not its box's id plus `-label`, so code finds a label as its box's child, as Boxes' list does. |
 | `children` and `dependsOn` | Rewritten to the new ids, so a copied link follows the copies of the boxes copied with it. |
 | Derive functions | Found again in the scene's registry by the key Chapter 25 saved, so a link pasted into another document computes its line there. |
-| Parents | A node under a copied node stays under its copy. Each root of the copy goes on the page under its middle: a box copied out of the lane or the group is pasted onto the page, not back into its container. |
+| Parents | A node under a copied node stays under its copy. Each root of the copy goes into the group the canvas has entered. With none entered it goes on the page under its middle, so a box copied out of the lane is pasted onto the page, not back into the lane. |
 | Position | Roots move 12 world units right and down, `DUPLICATE_OFFSET`. Pasting again pastes the last paste's copies, so a run of pastes steps on. A paste given a point puts the copy's top-left corner there. |
 
 **What a paste leaves out.** A link copied without both its boxes has no copies to follow, and one that still
@@ -150,7 +152,8 @@ Copied nodes are placed by the paste, not by `arrivalBounds`. A drop of copied n
 corner at the drop. A paste event has no point, so it lands by the offset and steps on with each Cmd+V.
 `clipboard.paste` lands at its `world` param when run with one, else at the pointer while that is over a canvas,
 else by the offset. The Paste button always gets the last, since the pointer is on the button. Each pasted root
-then goes on the page under its middle ([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
+then goes into the entered group, or with none entered onto the page under its middle
+([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
 
 **The lane.** A stencil let go over the lane lands on the page, on top of the lane, as a box drawn there has since
 Chapter 23, and a drag from there drops it into a slot. `insertSite` takes a container to insert `into`, and Boxes
@@ -240,11 +243,12 @@ outline. `file.ts` did not change: a picture's `data:` URI, a pasted node, and a
 
 The first test pins the route through memory: Copy and Paste refuse until there is something to act on, a copy
 adds no history entry, a paste adds one, and the saved file holds a second Start 12 units from the first with a
-label of its own. The second pins the route through the system clipboard without touching the real one, which
-every test on the machine shares: it keeps what the copy would have written, mounts a second Boxes, and
-dispatches a `paste` event holding that text. The third copies a link alone and checks that the paste makes
-nothing and says why, then copies it with its boxes and checks that the pasted link names the copies. The fourth
-drops a PNG it drew itself, and checks the node's page, its pose, and that Open brings it back from the file. The
-fifth clicks one stencil and carries another, and checks where each box landed and in which fill. The last
+label of its own. The second enters the group and checks that the Paste button lands its copy there. The third
+pins the route through the system clipboard without touching the real one, which every test on the machine
+shares: it keeps what the copy would have written, mounts a second Boxes, and dispatches a `paste` event holding
+that text. The fourth copies a link alone and checks that the paste makes nothing and says why, then copies it
+with its boxes and checks that the pasted link names the copies. The fifth drops a PNG it drew itself, and checks
+the node's page, its pose, and that Open brings it back from the file. The sixth clicks one stencil and carries
+another, and checks where each box landed and in which fill. The last
 carries a stencil over the canvas and lets go outside it. They run in a real browser because a drop needs a real
 `DataTransfer` and a decoded image, and a carry finds the canvas with the page's own hit test.

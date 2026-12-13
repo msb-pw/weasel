@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { useDepSource, useSceneAdapter, type ClipboardDep, type PasteOmission, type Scene } from '@weasel-js/core';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  useDepRegistry, useDepSource, useSceneAdapter, type ClipboardDep, type PasteOmission, type Scene,
+} from '@weasel-js/core';
 import { useClipboardOps } from '@weasel-js/editing';
 import type { BoxesData } from './drawBox';
 import type { BoxesLayer } from './Boxes';
@@ -24,8 +26,12 @@ export function useBoxesClipboard(
   scene: Scene<BoxesData, BoxesLayer>,
   onOmitted: (omitted: PasteOmission[]) => void,
 ): void {
+  // The group a canvas has entered, read at each paste from the `insertInto` dep, as a canvas's own adapter reads it:
+  // the Paste button then lands a copy where Cmd+V does.
+  const deps = useDepRegistry();
+  const pasteInto = useCallback(() => deps.get('insertInto')?.get() ?? null, [deps]);
   // The scene as the kit's edits reach it. A copy is the adapter's `snapshotSelection`, and a paste its `commitPaste`.
-  const adapter = useSceneAdapter(scene);
+  const adapter = useSceneAdapter(scene, { pasteInto });
   // The copy held in memory, written to the system clipboard too, and pasted as one undo entry.
   const clipboard = useClipboardOps(adapter, {
     getSelection: () => [...scene.getSelection()],

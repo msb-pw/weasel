@@ -43,7 +43,7 @@ def _embed(body: str, page: str) -> str:
     caption = f"<figcaption>{html.escape(opts['caption'])}</figcaption>" if "caption" in opts else ""
     return (
         f'<figure class="guide-embed">'
-        f'<iframe data-embed="{query}" height="{height}" loading="lazy" title="Boxes, chapter {opts["chapter"]}"></iframe>'
+        f'<iframe data-embed="{query}" height="{height}" loading="lazy" allow="clipboard-write" title="Boxes, chapter {opts["chapter"]}"></iframe>'
         f"{caption}</figure>"
     )
 
