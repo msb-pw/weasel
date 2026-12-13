@@ -29,32 +29,36 @@ Where things are, all on `main`:
   pages ("Not written yet", a nested list of planned sections, each citing its ontology sections), grouped by part in
   the `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its
   Boxes step, or writing the ontology out as the reference, whichever he picks.
-- `docs/guide/content/glossary.md`: 138 terms, each linked to its ontology section and chapter. Hand-maintained.
+- `docs/guide/content/glossary.md`: each term linked to its ontology section and chapter. Hand-maintained.
 - **The reference is being written, section by section, until every one is done.** Mike (2026-12-12): "then start
   writing the ontology out", and later "pass the baton when convenient. keep doing this until we've gone through
   the whole guide" (kouhai t-1182). So each session writes sections in ontology order and, as its context runs
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 and 2, §3.1, §3.2, §3.4, §3.6, §3.11, §3.14, §3.17, §3.20, and §4.7 (22 of 137 sections;
-  `grep -c '^Written up' docs/guide/content/ontology.md`). Next: §3.3 The tree, then the rest of Part 3 in
-  order: §3.5, §3.7, §3.8, §3.9, §3.10, §3.12, §3.13, §3.15, §3.16, §3.18, §3.19. No agent is running.
-  Of those, §3.13 and §3.18 look small enough for the main thread; the others are an agent's.
+  Done: Parts 1 and 2, §3.1 to §3.4, §3.6, §3.11, §3.13 to §3.18, §3.20, and §4.7 (27 of 137 sections;
+  `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order: §3.5, §3.7, §3.8, §3.9, §3.10,
+  §3.12, §3.19, then Part 4. No agent is running. All seven left in Part 3 are medium or large, so each is an
+  agent's; the small ones in Part 4 for the main thread meanwhile are §4.10, §4.11, and §4.13.
   Left for later pages, under each page's "Not yet covered": §3.1's `OutputGrid` helpers beside `quantize`,
   the `ContainerBounds` a `LayoutFrame` answers with, and how `Scene`'s members divide among the interfaces
   it extends; §3.2's properties trait (`createNodeProperties`, `NodePropertiesEntry`), which no ontology
   section lists yet and needs an entry, and the flag ops (`createSetHiddenOp`, `createSetLockedOp`), which
-  belong in §3.12; §3.4's layer list panel (`SceneLayerList`, ui-canvas); §3.6's `TargetAxes` members.
-- **After wiring a page, point older pages at it.** Pages written earlier link the section by its ontology
-  anchor (`../../ontology.md#33-the-tree`); once the section has a page, replace those links under
-  `content/reference/` with the page's path (`03-the-tree.md` from the same part, `../03-the-scene/…` from
-  another). `guide-wire-page.mjs` does not do this yet; folding it in would remove the step.
-- **One agent wrote §3.2 in about 7 minutes; four small sections went in from the main thread meanwhile.**
+  belong in §3.12; §3.3's carried descendants and the adapter members tree ops write through; §3.4's layer
+  list panel (`SceneLayerList`, ui-canvas); §3.6's `TargetAxes` members; §3.13's `staleReplay.ts` and the
+  snapshot codec (§3.19's); §3.15's `plyStacks.ts` and `scenePoseTarget`; §3.16's `ChromeState` (§5.15's);
+  §3.18's pose-only adapters (`PoseAdapter`, `ViewPoseAdapter`) and the default actions' commit adapter.
+- **Wiring repoints older pages (2026-12-12).** `guide-wire-page.mjs` now also replaces the links other
+  reference pages made to the section's ontology anchor with the page's path.
+- **Timing and cost, measured 2026-12-12.** An agent took 8.5 minutes and 315k of its own tokens for §3.3,
+  and about 10k of the main thread's to brief, review, and wire. A page written in the main thread takes
+  about 2 minutes and 25k to 30k of its context, which is what ends a session. Four went in from the main
+  thread while the §3.3 agent ran (§3.13, §3.15, §3.16, §3.18), and the session reached 266k.
   The filled-in brief that worked: the template in `AGENT-BRIEF.md` plus "core is very large, so do not
   survey it", the files to start from, a "Scope" paragraph saying which neighboring sections own what, and
   "names the source has that the ontology entry lacks" added to the final report. The agent's report of
-  ontology contradictions was accurate each time it was checked; it also found two stale doc comments in
-  `core/scene/types.ts`, fixed in 8aaecdf679.
+  ontology contradictions was accurate each time it was checked; it has also found stale doc comments
+  (`core/scene/types.ts`, fixed in 8aaecdf679; `CanDropIntoDep`, fixed in bd1440f3f7).
 - **Looking at a page:** the playwright MCP browser was held by another session ("Browser is already in use").
   The chrome-devtools MCP works: `new_page` with `isolatedContext` and `background: true`, a screenshot saved
   under `.playwright-mcp/` (gitignored, and inside the tools' allowed roots), `transom post`, then read it,
@@ -81,9 +85,11 @@ Where things are, all on `main`:
   chapters and the nav fits a window 800px tall; sidebars no longer chain their scroll into the page. The
   ontology's table of contents (153 entries) is still taller than the window and scrolls alone. He has not
   said whether this is the fix he meant.
-- **Owed, not started (kouhai t-1187):** Mike, 2026-12-12: "paint kinds in 2.2 should probably eventually link
-  to a definition somewhere in the guide". The term on the §2.2 page wants a link to a glossary entry or to
-  the page's own "Paint kinds" section.
+- **Paint kinds link to a definition (kouhai t-1187, settled 2026-12-12; Mike has not seen it).** His words:
+  "paint kinds in 2.2 should probably eventually link to a definition somewhere in the guide". The glossary
+  has a "Paint kind" entry, and the §2.2 page links to it and to its own sections for solid, gradients, and
+  patterns (e4064be18a). It is the first reference page to link the glossary. If he meant something else,
+  that commit is where to start.
 - **Wiring a page is `node scripts/guide-wire-page.mjs <page>`**: the ontology's "Written up" link, the index
   row, and the nav entry, in section order.
 - **§1.1 was corrected by Mike (2026-12-12):** "it's an engine but it IS also a widget kit. at least, it ships
