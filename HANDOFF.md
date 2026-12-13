@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The guide: ontology, glossary, 58 chapter outlines, and the reference's Part 1 (2026-12-12)
+## The guide: ontology, glossary, 58 chapter outlines, and the reference's Parts 1 and 2 (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
 the engine and how it works that introduces concepts one at a time. can we sketch out what an outline for that would
@@ -36,15 +36,43 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Part 1, §2.3, §2.4, §4.7. Next: §2.1 (see below), §2.2, §2.5–§2.8, then Part 3 on.
-- **§2.1 Geometry was handed to a background agent by the session that ended 2026-12-12 ~21:15.** If
-  `reference/02-foundations/01-geometry.md` exists, it is that agent's page and nobody has reviewed it: check a
-  sample of its identifiers against `packages/geom/src`, then wire it. If it does not exist, write §2.1 afresh.
+  Done: Parts 1 and 2 and §4.7 (14 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`).
+  Next: Part 3, from §3.1, after the source links below.
+- **Next before more pages: code names in the guide link to their source (kouhai t-1183, not built).** Mike
+  (2026-12-12): "can we also make all of the references to code entities in this guide link to the source? maybe
+  have a setting at the top that switches between opening on GH and in an IDE?" My design, not yet seen by him:
+    - `scripts/guide-symbols.mjs` writes an index of every exported name under `packages/*/src` to its file and
+      line (one `rg -n '^export '` pass), into `docs/guide/content/assets/symbols.json`, gitignored and drawn by
+      `dev:guide` and `build:guide` as figures are.
+    - A hook beside `hooks/embeds.py` wraps each inline `<code>` whose name is in the index in a link carrying
+      `data-file` and `data-line`, with `href` to GitHub at the commit the build ran at, so line numbers hold. A
+      name several packages export resolves by the page's packages (a reference page names them in its opening;
+      give the page a `packages:` front-matter list), and is left plain when still ambiguous. Code inside a link or
+      a fence is left alone.
+    - `assets/source-links.js` adds a "Source: GitHub / Editor" switch to the header, kept in `localStorage`. In
+      editor mode a click opens `vscode://file/<root>/<file>:<line>` (scheme selectable: vscode, cursor, zed,
+      idea). The root is only known on the machine serving `dev:guide`, so the hook emits it there alone and a
+      built site offers GitHub only.
+- **Stale text in `packages/geom` the §2.1 agent reported, unverified and unfixed.** Verify each against the tree,
+  then fix them in one commit (comments and a README, no behavior): the README describes `geom/nd` as only the
+  port-curve rule, though the entry also exports points math, flats, `resolveSnap`, `stepLine`, `createBvh`, and
+  `createSettledCache`; the README and the doc comment in `src/index.ts` call the root dependency-free, while
+  `package.json` lists `@msb235/blits`; the header of `src/paths/transform.ts` says the polygon variant "mutates
+  the float buffer directly", while `translatePath` returns a new path; the header of `src/spline/catmullRom.ts`
+  mentions `sampleCurve`, which the root does not export.
+- **§1.1 was corrected by Mike (2026-12-12):** "it's an engine but it IS also a widget kit. at least, it ships
+  with one". The reference page, Chapter 1, and the ontology now say "an engine that ships with a widget kit";
+  do not write "not a widget kit" anywhere.
 - **How a section gets written.** Small packages (registry, history) I wrote in the main thread from the source.
   A large one goes to one background agent at a time (Mike's cap: never more than one without asking) with the
   prompt in `docs/guide/AGENT-BRIEF.md`; the controller reviews the page, applies the ontology corrections the
   agent reports, wires it, and commits. Wiring a page: the "Written up" link under the ontology heading, a row in
   `reference/index.md`, a nav entry in `properdocs.yml`, and a commit by path.
+  Before wiring, `scripts/guide-page-ids.sh <page> <source dirs>` names every backticked identifier on the page
+  that the source does not hold. A page I write myself reads each file's exported signatures and doc comments,
+  which is enough for table depth; its "Read from" says so. The ontology entries for Part 2 each lacked whole
+  areas of their package (color in `paint`, units and bands in `quantity`): expect the same in Part 3 and add
+  the missing entries in the page's commit.
 - **Mike edits guide files in this checkout while a session runs.** His rename of the heading to
   "5.4 Deps (dependencies)" rode into 263ea1b8d4 on a by-path commit of `ontology.md`. Before committing a file
   another hand may have touched, read its `git diff`; and a renamed heading means fixing every link to its anchor.
