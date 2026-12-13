@@ -16,6 +16,7 @@ import { Boxes as Keys } from './15-keys/Boxes';
 import { Boxes as Tools } from './16-tools/Boxes';
 import { Boxes as Presets } from './17-presets/Boxes';
 import { Boxes as Picking } from './18-picking/Boxes';
+import { Boxes as Snapping } from './19-snapping/Boxes';
 
 /** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it. */
 export const STEPS: readonly { chapter: number; title: string; App: ComponentType }[] = [
@@ -36,4 +37,5 @@ export const STEPS: readonly { chapter: number; title: string; App: ComponentTyp
   { chapter: 16, title: 'Tools', App: Tools },
   { chapter: 17, title: 'Presets and contributions', App: Presets },
   { chapter: 18, title: 'Picking, affordances, and cursors', App: Picking },
+  { chapter: 19, title: 'Snapping, guides, and measuring', App: Snapping },
 ];

@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 18 | 58 | 31% |
-| Sections taught by a drafted chapter | 46 | 137 | 34% |
+| Guide chapters drafted | 19 | 58 | 33% |
+| Sections taught by a drafted chapter | 49 | 137 | 36% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -23,8 +23,8 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [2. Foundations](#2-foundations) | 8 | 8 | 5 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 13 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 7 |
-| [5. Input](#5-input) | 21 | 21 | 17 |
-| [6. Editing](#6-editing) | 16 | 16 | 1 |
+| [5. Input](#5-input) | 21 | 21 | 18 |
+| [6. Editing](#6-editing) | 16 | 16 | 3 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
@@ -127,7 +127,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.15 Affordances and chrome](ontology.md#515-affordances-and-chrome) | 8 | [written](reference/05-input/15-affordances-and-chrome.md) | 476 | 11 | core, editing, modes | [18](18-picking-affordances-and-cursors.md) ✓ |
 | [§5.16 Picking](ontology.md#516-picking) | 9 | [written](reference/05-input/16-picking.md) | 383 | 8 | core, editing, renderer, kernel3d | [18](18-picking-affordances-and-cursors.md) ✓ |
 | [§5.17 Cursors](ontology.md#517-cursors) | 4 | [written](reference/05-input/17-cursors.md) | 233 | 2 | cursor, routing, core | [18](18-picking-affordances-and-cursors.md) ✓ · [31](31-themes-icons-and-cursors.md) ○ |
-| [§5.18 Snapping](ontology.md#518-snapping) | 8 | [written](reference/05-input/18-snapping.md) | 440 | 6 | core, geom, guides, path-tools, measure, kernel3d | [19](19-snapping-guides-and-measuring.md) ○ |
+| [§5.18 Snapping](ontology.md#518-snapping) | 8 | [written](reference/05-input/18-snapping.md) | 440 | 6 | core, geom, guides, path-tools, measure, kernel3d | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§5.19 Modes and capabilities](ontology.md#519-modes-and-capabilities-modes) | 7 | [written](reference/05-input/19-modes-and-capabilities.md) | 442 | 3 | modes, core, path-tools | [29](29-modes-and-capabilities.md) ○ |
 | [§5.20 Content arriving](ontology.md#520-content-arriving) | 6 | [written](reference/05-input/20-content-arriving.md) | 349 | 5 | core, routing, gestures, editing | [27](27-clipboard-drop-and-paste.md) ○ |
 | [§5.21 Menus on a canvas](ontology.md#521-menus-on-a-canvas) | 4 | [written](reference/05-input/21-menus-on-a-canvas.md) | 351 | 7 | routing, core, ui, hud, gestures, editing, editor | [28](28-menus-and-commands.md) ○ |
@@ -146,8 +146,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.8 Paths](ontology.md#68-paths-path-tools) | 15 | [written](reference/06-editing/08-paths.md) | 547 | 12 | path-tools, core, geom | [24](24-paths.md) ○ |
 | [§6.9 Path effects and warps](ontology.md#69-path-effects-and-warps-path-tools) | 6 | [written](reference/06-editing/09-path-effects-and-warps.md) | 350 | 8 | path-tools, core, geom, editing | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.10 Text on a canvas](ontology.md#610-text-on-a-canvas-text-tools-text-dom) | 6 | [written](reference/06-editing/10-text-on-a-canvas.md) | 364 | 6 | text-tools, text-dom, core, editing | [26](26-text.md) ○ |
-| [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | [written](reference/06-editing/11-placement-aids.md) | 428 | 4 | guides, ui-canvas, core | [19](19-snapping-guides-and-measuring.md) ○ |
-| [§6.12 Measuring](ontology.md#612-measuring-measure) | 6 | [written](reference/06-editing/12-measuring.md) | 288 |  | measure, core, editing | [19](19-snapping-guides-and-measuring.md) ○ |
+| [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | [written](reference/06-editing/11-placement-aids.md) | 428 | 4 | guides, ui-canvas, core | [19](19-snapping-guides-and-measuring.md) ✓ |
+| [§6.12 Measuring](ontology.md#612-measuring-measure) | 6 | [written](reference/06-editing/12-measuring.md) | 288 |  | measure, core, editing | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§6.13 Symmetry](ontology.md#613-symmetry-symmetry) | 6 | [written](reference/06-editing/13-symmetry.md) | 357 |  | symmetry, core | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.14 Rigging](ontology.md#614-rigging-rig) | 4 | [written](reference/06-editing/14-rigging.md) | 280 |  | rig, core | [43](43-clips-rigs-and-skins.md) ○ |
 | [§6.15 Brushes and tool options](ontology.md#615-brushes-and-tool-options-brush) | 5 | [written](reference/06-editing/15-brushes-and-tool-options.md) | 159 |  | brush, cursor, routing, path-tools, rig | [21](21-one-schema-every-surface.md) ○ |
