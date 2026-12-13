@@ -44,12 +44,38 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 24 are drafted and their steps verified (2026-12-13);
-  next is Chapter 25, Nodes that follow other nodes (step `25-followers`, copied from `23-containers`, not from
-  24), its brief already filled at /private/tmp/claude-501/s/247570755486/scratchpad/chapter-25.md (made by `mkch.py` beside it:
-  `mkch.py N title slug stepdir prevstep "drafted, files"`; `ranges.py <chapter.md>` beside it prints each
-  `--8<--` range's first, last, and next line; `commit.sh` beside it commits by path). The session of
-  2026-12-13 (fourth) took the count from 20 to 24. What it settled, for later chapters:
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 26 are drafted and their steps verified (2026-12-13);
+  Chapter 27 (step `27-clipboard`, copied from `26-text`) was with its agent when this was written: see the
+  baton prompt for whether it landed. Then 28 Menus and commands, 29 Modes (a side example), 30 The UI kit.
+  The tools are in the last session's scratchpad (the baton prompt names it): `mkch.py N title slug stepdir
+  prevstep "drafted, files"` fills a brief, `ranges.py <chapter.md>` prints each `--8<--` range's first, last,
+  and next line, and `commit.sh` commits by path. The session of 2026-12-13 (fifth) took the count from 24 to
+  26 and settled: Chapter 25's link is a derived node placed at `followerHome` and drawn by the kit's
+  `kit:derived` painter (Boxes' own link painter is gone; links paint over boxes and run edge to edge);
+  Chapter 26's labels are the kit's text nodes in a family the step registers with the canvas tier (`fonts.ts`,
+  Arial), so labels change face at step 26 and a step's run no longer warns "no metrics for sans-serif"; the
+  overview canvas gets a text editor too (a double-click there opens a small overlay); pasted plain text makes
+  a loose text node since `presets.draw` includes `ingest`.
+  **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
+  before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
+  proper kit styles and components?" (t-1191: `main.tsx` now imports `@weasel-js/theme/fonts.css`; still owed is
+  the retrofit, since every app control in every step is raw HTML with hard-coded light colors under the kit's
+  dark tokens, the pressed tool button is white on yellow, and CHAPTER-BRIEF.md's "plain React until Chapter
+  30" was a session's call, never his; the kit has `Button`, `ActionButton`, `ToolPalette`, `HistoryList`,
+  `LayerList`, `Slider`, `ColorField`, `NumberField`, `Checkbox`, `ZoomControl`; each step is a full copy, so a
+  retrofit touches every step, its test, and its chapter's prose and line ranges, and every chapter drafted
+  before it lands adds one more); "can we add an option to the link dropdown to link to the published api
+  reference?" (t-1192, `assets/source-links.js`); "can we switch the guide's theme colors to match weasel's"
+  (t-1193, `properdocs.yml` has only the stock `default`/`slate` schemes); "basically every piece of backticked
+  text should have at least one link inside of it. anything with a name that's defined in code should be
+  clickable" (t-1194, `hooks/source_links.py`; it links a span's leading name when that is an exported
+  top-level declaration, and since 4ba772cf12 the camel-cased members of core's scene types). Done for him the
+  same morning: the React mark sits before the name inside its `code` (ca7705bbef), and `childrenOf` /
+  `ancestorsOf` link to the scene's interface. The dev server loads hooks once: after editing a hook,
+  `emilia down dev:guide` then `emilia up dev:guide`. To look at a page, the shared headless Chrome
+  (chrome-devtools MCP) can save a screenshot only under the repo: use `node_modules/.cache/guide-check/`
+  (ignored; delete what you write) and `transom post` it before reading.
+  The session of 2026-12-13 (fourth) took the count from 20 to 24. What it settled, for later chapters:
   **side examples** (Chapter 24 is the first; 29, 37, 38, 39, 41 to 44, and 46 to 51 follow, per the outline) are
   a small app of their own in `steps/<NN-slug>/`, named for the subject (`Paths.tsx`, `Paths.browser.test.tsx`,
   class prefix `paths-`), entered in `steps/index.ts` with `side: true`; the picker's default skips them, the
