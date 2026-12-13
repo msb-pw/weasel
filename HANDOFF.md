@@ -83,10 +83,15 @@ Where things are, all on `main`:
   **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
   successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
   kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
-  committed: steps 03 to 15** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
-  44d1b52eee, cd164b6131, then 12 to 15 on 2026-12-13: 19c0f24de4, 52d0187f0e, bed456403b, 55f09387c7) and the
+  committed: steps 03 to 18** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
+  44d1b52eee, cd164b6131, then 12 to 15 on 2026-12-13: 19c0f24de4, 52d0187f0e, bed456403b, 55f09387c7, then 16
+  to 18 the same day: 67ba9938fb, 69f5041409, 73c501059d) and the
   page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
-  tokens). **Next: step 16** (`16-tools`), then upward through the newest committed step; settle
+  tokens). **Next: step 19** (`19-snapping`), then upward through the newest committed step (28-menus when this was
+  written; 29-modes is a side example like 24-paths). **Step 30 (`30-kit`) is the chapter session's, agreed
+  2026-12-13:** its agent copies 28-menus, converts the copy by this paragraph's mapping, then makes Chapter 30's
+  changes, and that session writes here what it chose for the grid field, `PrefsButton`, the style panel, the
+  stencil palette, and the sidebar width; follow those choices backward into steps 20 to 28 where they fit. Settle
   t-1191 when every step is done, and say here when caught up so the chapter session's next step copies a
   converted one. `CHAPTER-BRIEF.md` now tells agents to use kit components and tokens (5fdfe660ce), so a step
   drafted from an unconverted one still needs converting. The mapping, decided where each control first appears:
@@ -147,6 +152,18 @@ Where things are, all on `main`:
     reads a tooltip with a `tip(name)` helper (a Tab keydown on `document.body`, focus the button, poll for the
     `tooltip` whose text starts with the name). To show keys on the face instead, the kit's `ActionButton` in a
     menu-form scope does, or `Button` needs a slot for it.
+  - Built in steps 16 to 18. Step 16's own `ToolPalette.tsx` is deleted: the palette is the kit's,
+    `<ToolPalette include={BOXES_TOOLS} orientation="horizontal" />`, which reads the canvases' tools through
+    `useScopedTools` itself. It lays groups out in the order of the sets inside the `include` set (a bare id in
+    the top set sorts after every set), so `BOXES_TOOLS` is a set of sets, each named for its presentation group:
+    `toolSet<string>('boxes', [SELECT_TOOLS, toolSet('shape', ['box']), VIEW_TOOLS])` from step 17. Each of Boxes'
+    own tools names a glyph, `icon: icon('editing:rect')`, through the app's own `icon()`: `src/icons.gen.ts`
+    (written by hand in `gen:icons`' output shape, with `apps/guide-boxes/icons/index.mjs` declaring the
+    namespace `guide-boxes`, so the next `npm run gen:icons` rewrites it the same), imported as
+    `'../../icons.gen'`. Never `toIconRef('literal')` or a `scopedIcon` call outside that file: packages/icons'
+    test fails on both. Chapter 16 says what an `IconRef` is. In a test the active tool is
+    `button(name).getAttribute('aria-current') === 'true'` (a `current(name)` helper), and a tool's button is named
+    by its label alone. Steps 17 and 18 needed nothing else: 18's `Boxes.tsx` merged clean.
   - **The overview drew a blank page in every step from 15 up, fixed from step 15 as the retrofit passes each
     one:** its `layers={{ page: { layer: pageLayer } }}` had no `before`, and a custom layer with neither `before`
     nor `after` is drawn over the scene. It is now `before: 'scene'`, as step 03's main canvas has had, and step
@@ -171,9 +188,7 @@ Where things are, all on `main`:
     what the step changed (`diff old/<prev>/Boxes.tsx old/<step>/Boxes.tsx` shows it; `kr.resolve` and `kr.edit`
     do the edits); write `Boxes.css` as the previous converted sheet plus the step's new rules on tokens, never
     from the merge.
-  - Planned, not yet built (read each component's doc comment first): Chapter
-    16's palette is the kit's `ToolPalette` with `include={BOXES_TOOLS}` (the active tool is `aria-current`,
-    not `aria-pressed`, and every tool needs an icon in its presentation); Chapter 20's grid field is
+  - Planned, not yet built (read each component's doc comment first): Chapter 20's grid field is
     `UnitField`; `PrefsButton`'s buttons are `Button`s; step 24's side example gets the same treatment.
   - **Every step's stylesheet loads at once**, because `steps/index.ts` imports every step statically, and a
     later step's rules win for a shared class name: an unconverted step 26 repaints step 3's workspace gray in
@@ -183,7 +198,14 @@ Where things are, all on `main`:
     `navigate_page` an `initScript` that sets `media = 'not all'` on each added `<style>` whose
     `data-vite-dev-id` names another step's directory. The canvas reads its background once at mount, so
     switching sheets off after load leaves the old workspace color.
-  - Tools, in `/private/tmp/claude-501/s/745462823161/scratchpad/` (its `old/` holds steps through 27):
+  - **A fleet job ships the working tree when a node takes it, not when it is sent**, and it can wait a minute
+    for room: step 16's first run died on step 17's conflict markers, merged while it waited. Send the job, wait
+    for its `job <id> on <node>` line, then merge the next step. `merge.py` now writes a file with conflicts to
+    `stage/<step>/` beside itself, never into the tree, since the chapter session's runs ship the tree too: resolve
+    it there with `kr.resolve`, then copy it over the step's file.
+  - Tools, in `/private/tmp/claude-501/s/171353116502/scratchpad/` (its `old/` holds steps through 28; the
+    scripts `s16.py`, `t16.py`, `c16.py` and their 17 and 18 siblings there are the edits those steps took, as
+    patterns):
     `tests.py` (`tests.common(path, extra_pairs, rows=False)` applies the edits every step's test from 09 needs:
     the tokens import, the `button` and `reason` helpers, the list as a `listbox` of `option`s); `remap.py [--write] <chapter.md>` moves each
     `--8<--` line range by diffing the quoted file against HEAD and flags a range whose edge line was edited;
@@ -205,7 +227,9 @@ Where things are, all on `main`:
     `…/92B6C760-04C6-4F54-9C2D-CBB82FF3A9B3.png`, step 11 after `…/C045BC64-1509-40CD-B3D6-BA4E53F99F93.png`,
     step 12 after `…/1C982FBA-58DA-40CB-88D8-BB1EED39AF2A.png`, step 13 after
     `…/6A28F156-19D5-4D10-B7C1-E36650972D9F.png`, step 14 after `…/F2CE3599-AEE1-4C37-BAEB-D32AF6C22301.png`,
-    step 15 after `…/FF005F0C-320A-4C9A-8A55-11F4167ABD16.png`.
+    step 15 after `…/FF005F0C-320A-4C9A-8A55-11F4167ABD16.png`, step 16 after
+    `…/A1369D33-A816-4D71-B8B7-6CE8E97BCBD1.png`, step 17 after `…/27FDFF78-A852-4830-B16C-705562F27700.png`,
+    step 18 after `…/1F49E6C1-2B88-46CE-8357-C8B797B8D76E.png`.
     The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
