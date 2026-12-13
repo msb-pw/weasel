@@ -593,6 +593,14 @@ frame, which the canvas does on its own loop, apart from React rendering.
 
 [§2.2](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds), [§4.4](ontology.md#44-the-paint-loop) · Chapter [4](04-painting.md)
 
+### Paint kind
+
+One of the forms a [paint](#paint) can take, named by its `kind`: a solid color, a gradient, a tile pattern, an
+image, a texture, or a mesh gradient. Each is an entry in a registry that holds how the kind draws, how an editor
+seeds and edits it, and how it is written to SVG, so an app can register a kind of its own.
+
+[§2.2](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds), [§15.1](ontology.md#151-extension-units) · Chapter [4](04-painting.md)
+
 ### Painter
 
 The function that turns one node at its pose into [draw commands](#draw-command).

@@ -10,7 +10,7 @@ Three packages say what a shape is painted with, and none of them draws.
 |---|---|---|
 | `@weasel-js/paint` | `Paint`, `Fill`, and `Stroke` as plain data, and the color math every package shares. One entry point. | Nothing at run time. |
 | `@weasel-js/stroke` | A stroke as geometry: the ribbon mesh, marker heads and their registry, trims, and the region the ink covers as a path. | `geom`, `paint`, `registry` |
-| `@weasel-js/paint-kinds` | The registry of the kinds a `Paint` can be. `/react` holds its hooks (React is an optional peer, and only this subpath loads it); `/mesh` registers the mesh gradient on import. | `paint`, `renderer`, `icons`, `registry` |
+| `@weasel-js/paint-kinds` | The registry of the [kinds](../../glossary.md#paint-kind) a `Paint` can be. `/react` holds its hooks (React is an optional peer, and only this subpath loads it); `/mesh` registers the mesh gradient on import. | `paint`, `renderer`, `icons`, `registry` |
 
 Paths and meshes are [§2.1](01-geometry.md). The commands a fill and a stroke ride on are
 [§4.1](../../ontology.md#41-draw-commands), and the renderer that draws them is
@@ -487,9 +487,10 @@ anchor when the hit lies on a cut corner. Joins and markers are not considered.
 
 ## Paint kinds
 
-`@weasel-js/paint-kinds` is the registry that makes `Paint` open. Solid, the three gradients, the tile
-patterns, `image`, and `texture` are registered at module load. `mesh-gradient` loads on first use, or at
-once when `@weasel-js/paint-kinds/mesh` is imported.
+`@weasel-js/paint-kinds` is the registry that makes `Paint` open: a [paint kind](../../glossary.md#paint-kind)
+is one entry in it. [Solid](#paint-as-data), the three [gradients](#gradients), the tile
+[patterns](#patterns), `image`, and `texture` are registered at module load. `mesh-gradient` loads on first
+use, or at once when `@weasel-js/paint-kinds/mesh` is imported.
 
 ### An entry
 
