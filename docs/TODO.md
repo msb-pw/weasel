@@ -30,6 +30,13 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P3) [agent] gestures: no public way to write an input event as the route it matches** (2026-12-13). The
+  guide's Boxes step 12-gestures writes its own `routeOf(event)` (`apps/guide-boxes/src/steps/12-gestures/routes.ts`:
+  event kind to gesture and arg, held modifiers as required with `mod` for the platform's command key), and
+  routing's `captureSpec.ts` has a narrower internal `specOf` doing part of the same for key capture. Closes when
+  `@weasel-js/gestures` exports one such function, `captureSpec` and the step use it, and the step's `routes.ts`
+  is gone.
+
 - **(P2) [agent] routing: an entry declaring `claimed`, installed through `ambient`, is live for all input**
   (2026-12-13, from writing the reference's §5.13, read from the code, not run). `useTools` passes every `ambient`
   entry through `alwaysOn`, which sets `always: true` beside the entry's `claimed`, and `liveScope`
