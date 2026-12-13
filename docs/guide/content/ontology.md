@@ -1741,19 +1741,23 @@ Written up: [The animator](reference/08-motion/02-the-animator.md).
 
 ### 8.3 Targets and holds (`animator`)
 
+Written up: [Targets and holds](reference/08-motion/03-targets-and-holds.md).
+
 - **A target.** One value the animator moves: how to read and set the committed value, and what to show
-  (`createTarget`).
+  (`createTarget`; `commit`, `stop`, `readInto`, `publish`); its axes (`TargetAxes`, `AxisName`).
 - **Offsets add.** A tween or spring commits its destination at the start and contributes what it has left
   to travel; a second animation bends the first.
 - **Holds stand in.** `animator.hold`: a value shown in place of the committed one; weights, `composite`,
   angle axes, and `axes` to hold part of a target.
 - **A hold over a move.** What a hold covers of a destination behind it.
 - **Leaving never moves the value.** Cancel and release commit where things stand.
-- **Interrupting.** `cancelKey`, and a spring starting at the velocity of what it interrupts.
+- **Interrupting.** `cancelKey` and `interrupt` (`true`, `'target'`, `false`), and a spring starting at the
+  velocity of what it interrupts; `checkTargetTween` and `checkTargetSpring` refuse bad options up front.
 - **Target tables.** `createTargetTable`: thousands of like values as rows of flat arrays; `holdRows`,
   `readInto`.
 - **Element targets and the compositor.** `createElementTarget`; `compositor: 'off' | 'auto' | 'require'`,
-  the rules for a hand-off, taking a run back, and what it buys and costs.
+  the rules for a hand-off (`COMPOSITOR_PROPERTIES`, sampling limits), taking a run back, and what it buys and
+  costs.
 
 ### 8.4 Timelines and clips (`animator`)
 

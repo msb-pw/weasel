@@ -20,7 +20,8 @@ export interface OnTarget<T> {
   /** Told this animation's own value each frame: its destination plus what it has left to travel. */
   onTick?: (value: T) => void;
   onDone?: () => void;
-  /** Any new animation passed the same cancelKey cancels the prior one in flight. Leave it off
+  /** Any new animation passed the same cancelKey cancels the prior one in flight, unless its `interrupt`
+   *  says otherwise. Leave it off
    *  to let animations on one target add. */
   cancelKey?: string;
   /** False to take `cancelKey` without canceling the animations holding it, so it adds to them
@@ -105,7 +106,7 @@ export interface HoldOptions<T> {
   /** How it lays over the target's holds before it. Default: mixed with them by weight. With
    *  `'add'`, `value` is the amount added, in the target's axes. */
   composite?: HoldComposite;
-  /** Any new animation passed the same cancelKey cancels this one. */
+  /** Any new animation passed the same cancelKey cancels this one, unless its `interrupt` says otherwise. */
   cancelKey?: string;
   /** Names this hold in {@link AnimatorEvent}s and `animator.live()`. */
   label?: string;
@@ -137,7 +138,7 @@ export interface HoldRowsOptions {
   weight?: number;
   /** The axes of each row it holds, by index. Default: all of them. */
   axes?: readonly number[];
-  /** Any new animation passed the same cancelKey cancels this one. */
+  /** Any new animation passed the same cancelKey cancels this one, unless its `interrupt` says otherwise. */
   cancelKey?: string;
   /** Names it in {@link AnimatorEvent}s and `animator.live()`. */
   label?: string;

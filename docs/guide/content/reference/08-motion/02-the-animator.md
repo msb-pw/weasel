@@ -25,7 +25,7 @@ animator supplies, so loops, staggers, and timelines are reached through `animat
 
 Neighbors: a clock to run the animator on is [§8.1](01-clocks.md). The target forms of the primitives,
 `createTarget`, `animator.hold` and `holdRows`, target tables, element targets, and the compositor are
-[§8.3](../../ontology.md#83-targets-and-holds-animator); `animator.timeline` and clips,
+[§8.3](03-targets-and-holds.md); `animator.timeline` and clips,
 [§8.4](../../ontology.md#84-timelines-and-clips-animator); moving a scene node's pose (`tweenPose` and the camera),
 [§8.5](../../ontology.md#85-animating-a-scene-core); rigs, [§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig).
 How a shown value stands in for a committed one is [§3.15](../03-the-scene/15-overrides.md), and the paint loop and
@@ -132,7 +132,7 @@ Every primitive returns one. Pausing and rescaling act on the animation's own cl
 
 Each primitive has two forms. The one here hands each frame's value to `onTick` and commits nothing; the form
 with a `target` moves a target, adds to what else moves it, and commits its destination as it starts
-([§8.3](../../ontology.md#83-targets-and-holds-animator)).
+([§8.3](03-targets-and-holds.md)).
 
 **Values.** A spring, physics, or decay moves a number, an array of numbers, or a plain object of numeric fields,
 with at least one axis (`axesOf` answers how a value maps to the flat numbers blits moves, or `null`). `to` and
@@ -350,7 +350,7 @@ the values run in blits and the scheduling is still the animator's own.
 | Easing: geom's named easings are blits `curve`s, and `KeyEasing`'s data forms go to `curve` directly. Slew is `slewStep`. | Holding a rewound voice at its start, and re-cueing a spring run forward past where it was cued. |
 
 Holds fold through blits' layered roles, and timelines read blits' pass arithmetic and key patches; those are
-[§8.3](../../ontology.md#83-targets-and-holds-animator) and [§8.4](../../ontology.md#84-timelines-and-clips-animator).
+[§8.3](03-targets-and-holds.md) and [§8.4](../../ontology.md#84-timelines-and-clips-animator).
 
 ## Read from
 
@@ -369,4 +369,4 @@ Not yet covered here, and still to be read from the source: the vertex color hel
 `springVertexColors`, `staggerVertexColors`, `cycleVertexColors`, `rainbowVertexColors`, `solidVertexColors`) and
 the color and trim override registries (`colorRegistry.ts`, `trimRegistry.ts`), which the ontology places nowhere
 yet; and the compositor handoff under `src/engine/handoff/`, which belongs to
-[§8.3](../../ontology.md#83-targets-and-holds-animator).
+[§8.3](03-targets-and-holds.md).

@@ -247,3 +247,4 @@ nav:
       - "8. Motion":
           - "8.1 Clocks": reference/08-motion/01-clocks.md
           - "8.2 The animator": reference/08-motion/02-the-animator.md
+          - "8.3 Targets and holds": reference/08-motion/03-targets-and-holds.md
