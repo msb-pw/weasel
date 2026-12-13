@@ -170,7 +170,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `loupe` | `other` | React, a browser |  | [§11.8](../11-app-chrome/08-the-loupe.md) |
 | `p-touch` | `other` | React, a browser | `core` | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
 | `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../09-data-in-and-out/04-pdf.md) |
-| `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../../ontology.md#122-stores-prefs) |
+| `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../12-settings/02-stores.md) |
 | `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor) |
 | `scale` | `other` |  |  | [§10.2](../10-other-spaces/02-scales-and-charts.md) |
 | `simulation` | `other` | React under `/react` |  | [§8.8](../08-motion/08-simulation.md) |

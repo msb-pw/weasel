@@ -150,7 +150,7 @@ from its own stamp, whatever the store's version record says.
 When the stored data is newer than the build knows, or its version record is unreadable, or a migration
 throws, the store stops writing and writes nothing: it is open read-only.
 
-Stores are [§12.2](../../ontology.md#122-stores-prefs).
+Stores are [§12.2](../12-settings/02-stores.md).
 
 ## Checking a publish
 

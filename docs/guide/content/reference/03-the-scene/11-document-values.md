@@ -17,7 +17,7 @@ from `@weasel-js/core/engine`. None of it needs React.
 
 State that belongs to one editing session and is not saved, such as a selection or a preview, is
 [§3.17](17-editing-sessions.md). Preferences that belong to the app or the user and not to
-a file are [§12.2](../../ontology.md#122-stores-prefs). The saved shape is
+a file are [§12.2](../12-settings/02-stores.md). The saved shape is
 [§3.19](19-saving-and-loading.md); the guide teaches it in
 [Chapter 11](../../11-saving-and-loading.md).
 

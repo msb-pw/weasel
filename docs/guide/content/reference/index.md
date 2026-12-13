@@ -132,6 +132,7 @@ defines the words.
 | §11.7 | [Components bound to a scene](11-app-chrome/07-components-bound-to-a-scene.md) |
 | §11.8 | [The loupe](11-app-chrome/08-the-loupe.md) |
 | §12.1 | [Schemas](12-settings/01-schemas.md) |
+| §12.2 | [Stores](12-settings/02-stores.md) |
 
 ## How a section is written
 

@@ -2277,14 +2277,28 @@ Written up: [Schemas](reference/12-settings/01-schemas.md).
 
 ### 12.2 Stores (`prefs`)
 
-- **Opening a store.** `openPrefs`, `openPrefsSync`; one record per leaf, over a storage adapter.
-- **Reading and writing.** `get`, `set`, `values`, `unset`; reads repair and never write the repair back.
+Written up: [Stores](reference/12-settings/02-stores.md).
+
+- **Opening a store.** `openPrefs`, `openPrefsSync`; one record per leaf, over a storage adapter; its members
+  beyond reading and writing (`scope`, `scopes`, `writable`, `closed`, `read`, `whenRead`, `flush`, `close`).
+- **Reading and writing.** `get`, `set`, `values`, `unset`, `isSet`, `stored`; reads repair and never write the
+  repair back.
 - **Migrations.** Records stamped with a version and migrated one by one.
-- **Auto and reset.** `AUTO`, `resetPlan`; one meaning on every surface.
-- **Sources.** `PrefsSource`: where a params surface reads and writes (a store, a record, a selection).
-- **Scopes and weights.** Blending between options.
-- **React.** `usePref`, `usePrefGroup`, `usePrefsState`, `usePrefToggle`.
-- **As CSS.** `prefsCss` and `virtual:weasel-prefs.css`.
+- **Auto and reset.** `AUTO`, `resetPlan`; one meaning on every surface. On a store: `auto`, `isAuto`, `setAuto`,
+  `reset`, `isAtReset`. Over a schema: `prefCanAuto`, `prefStartsAuto`, `prefAutoValue`, `prefResetOf`,
+  `prefStoredReset`, `prefIsAtReset`, `prefResets`, `prefNodeAt`, `resetPlans`, `readingIsAtReset`.
+- **Sources.** `PrefsSource`: where a params surface reads and writes, made by `createValuesSource` (a values map,
+  which a store connects to through its options), `createRecordSource`, and `createSelectionSource`; the reset
+  policy (`resetReader`, `sourceResetPlan`, `sourceIsAtReset`, `sourceLeafIsAtReset`, `writeResetPlan`),
+  `sharedReading`, `FREE_LEAF_STATUS`.
+- **Scopes and weights.** Blending between options (`createWeightAxes`, `PREF_BLENDS`, `PrefBlend`,
+  `checkPrefScopes`); unit scopes (`unitScopedPrefUnit`, `prefLeafInUnitScopes`).
+- **Schema helpers.** `mergePrefGroups`, `orderPrefGroup`, `resolveOrder`, `prefTabRuns`, `pairRuns`,
+  `PREF_KIND_TRAITS`, `namedPrefType`, `createAliasTargets`, `checkPrefCondition`, `checkPrefConditions`.
+- **React.** `usePref`, `usePrefGroup`, `usePrefsState`, `usePrefToggle`, `usePrefChoice`, `usePrefsStore`;
+  `KitSettingsFromPrefs`.
+- **As CSS.** `prefsCss` and `virtual:weasel-prefs.css` (`weaselPrefsCss`); `prefsCssAttributes`,
+  `createDefaultsSource`, `kitSettingsCssOptions`.
 - **Tags.**
 
 ### 12.3 Kit settings (`react`) { .react }

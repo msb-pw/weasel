@@ -5,9 +5,9 @@ import { type PrefConditionValue, type PrefTest, type PrefGroup, type PrefSectio
 import { formOf, ORDERINGS, partsOf, prefLeavesHolding, prefLeavesHoldingIn, UNSEEN } from '@weasel-js/prefs-schema/internal';
 
 /** One thing wrong with a condition: it is not one, it reads a path no leaf
- *  holds a value at, it compares a leaf against a value it never holds — an
- *  enum against a string none of its options is being `option`, which a
- *  surface may take as a test that never matches — it
+ *  holds a value at, it compares a leaf against a value it never holds (an
+ *  enum against a string that is none of its options is reported as `option`,
+ *  which a surface may take as a test that never matches), it
  *  never holds whatever the leaf does, as an `in` of no values, it is the
  *  `showIf` of a list's or a map's item, which is drawn with each entry, or
  *  it reads from the entry on a node that no list or map draws. */

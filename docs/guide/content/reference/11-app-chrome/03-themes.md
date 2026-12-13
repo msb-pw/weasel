@@ -29,7 +29,7 @@ React hooks the kit shares, `useSystemColorScheme` among them, are
 [§2.7](../02-foundations/07-shared-react-pieces.md); the UI kit, whose `stance`, `grade`, `emphasis`, and `tint`
 props read this vocabulary, is [§11.1](01-the-ui-kit.md); icons are
 [§11.4](04-icons.md); prefs schemas and stores are
-[§12.1](../12-settings/01-schemas.md) and [§12.2](../../ontology.md#122-stores-prefs), and one
+[§12.1](../12-settings/01-schemas.md) and [§12.2](../12-settings/02-stores.md), and one
 schema driving every surface is [§12.4](../../ontology.md#124-one-schema-every-surface).
 
 ## Tokens

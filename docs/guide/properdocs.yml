@@ -281,3 +281,4 @@ nav:
           - "11.8 The loupe": reference/11-app-chrome/08-the-loupe.md
       - "12. Settings":
           - "12.1 Schemas": reference/12-settings/01-schemas.md
+          - "12.2 Stores": reference/12-settings/02-stores.md
