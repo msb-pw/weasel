@@ -208,6 +208,8 @@
   margin-bottom: 7px;
 }
 /* A tag is a Button like the package chips beside it; only its text color tells it apart. */
+.ckd-release-pkg { --wzl-button-icon-size: 16px; }
+
 .ckd-release-meta .ckd-release-tag {
   color: var(--wzl-fg-subtle);
 }

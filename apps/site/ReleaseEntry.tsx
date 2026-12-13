@@ -26,6 +26,7 @@ export function ReleaseEntry({
           <Button
             key={name}
             size="sm"
+            className="ckd-release-pkg"
             pressed={filter.packages.includes(name)}
             onClick={() => onTogglePackage(name)}
             leadingIcon={chipIcon(packageIcon(name))}
