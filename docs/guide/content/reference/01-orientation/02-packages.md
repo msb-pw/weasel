@@ -154,7 +154,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `symmetry` | `plugin` | React, a browser | `core`, `geom` | [§6.13](../06-editing/13-symmetry.md) |
 | `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../06-editing/10-text-on-a-canvas.md) |
 | `ui-canvas` | `plugin` | React, a browser | `core`, `editing`, `guides` | [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas) |
-| `audio` | `other` | a browser, Web Audio |  | [§8.10](../../ontology.md#810-sound-audio) |
+| `audio` | `other` | a browser, Web Audio |  | [§8.10](../08-motion/10-sound.md) |
 | `bidi` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `brush` | `other` | React, a browser |  | [§6.15](../06-editing/15-brushes-and-tool-options.md) |
 | `d3` | `other` | React, a browser | `animator`, `core` | [§8.9](../08-motion/09-data-joins.md) |

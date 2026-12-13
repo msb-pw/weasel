@@ -109,6 +109,7 @@ defines the words.
 | §8.7 | [Rigs and skins](08-motion/07-rigs-and-skins.md) |
 | §8.8 | [Simulation](08-motion/08-simulation.md) |
 | §8.9 | [Data joins](08-motion/09-data-joins.md) |
+| §8.10 | [Sound](08-motion/10-sound.md) |
 
 ## How a section is written
 

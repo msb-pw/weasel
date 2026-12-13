@@ -1850,13 +1850,18 @@ Written up: [Data joins](reference/08-motion/09-data-joins.md).
 
 ### 8.10 Sound (`audio`)
 
-- **An engine with no weasel dependencies.** `createAudioEngine`: voices, buses, loading, and playing.
+Written up: [Sound](reference/08-motion/10-sound.md).
+
+- **An engine with no weasel dependencies at run time.** `createAudioEngine`: voices, buses, loading, and playing
+  (`createSoundCache`, `createBusGraph`, `createVoicePool` and its steal policies); `registry` is inlined.
 - **Lookahead scheduling.** Why sound is booked ahead on the audio clock, never triggered on a frame; the
-  worker timer; late passes.
-- **Synth voices.** Notes and noise, on nodes or in a worklet.
+  worker timer; late passes (`createScheduler`, `createTickTimer`, `onLate`, the `'stale'` drop on resume).
+- **Synth voices.** Notes and noise, on nodes or in a worklet; the kernels (`createNoteKernel`,
+  `createNoiseKernel`, `renderNote`, `renderNoise`), `PARTIAL_PRESETS`, `biquadCoefficients`, `biquadResponseDb`,
+  and the patch checks (`checkWave`, `checkFilterType`, `checkNoiseColor`, `checkOscillatorWave`).
 - **Space.** Positional audio in 2D and 3D.
-- **Notes and patterns; generative scoring.**
-- **Insert effects, a patchable graph, analysis, and streaming.**
+- **Notes and patterns; generative scoring.** `patternVoicePeaks`, `SCORE_CUES`, `readScoreCue`.
+- **Insert effects, a patchable graph, analysis, and streaming.** `impulseResponse`; a stream voice's limits.
 
 ### 8.11 Motion from files
 

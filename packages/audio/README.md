@@ -37,7 +37,7 @@ engine.play(jump, { bus: 'sfx', position: { x: 40, y: 0 } });
 
 Browsers start an `AudioContext` suspended until a user gesture. The engine
 resumes on the first gesture automatically; `play()` before that drops the voice
-with a dev warning rather than queueing it.
+with a console warning, once per engine in every build, rather than queueing it.
 
 `onDone` is called when a voice's source ends: it played out, or was stopped,
 faded or stolen. A voice that never played calls `onDrop(reason)` instead, with
