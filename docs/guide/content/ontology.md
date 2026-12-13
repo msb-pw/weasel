@@ -496,11 +496,17 @@ Written up: [Editing sessions](reference/03-the-scene/17-editing-sessions.md).
 
 ### 3.18 The adapter
 
+Written up: [The adapter](reference/03-the-scene/18-the-adapter.md).
+
 - **What it is.** The object the interaction layer reads a scene through and writes it back through.
-- **Slices.** `MoveAdapter`, `InsertAdapter`, `AreaSelectAdapter`, and the others; each reader asks for the
-  narrow part it uses.
-- **Where one comes from.** `<SceneCanvas>` builds one; `useSceneAdapter(scene)` for code outside a canvas.
-- **Writing one by hand.** For a store the kit does not own; `createWrittenPoseTarget` for animating it.
+- **Slices.** `MoveAdapter`, `InsertAdapter`, `AreaSelectAdapter`, `LassoSelectAdapter`, `OrderedAdapter`,
+  and `LayerEnumerableAdapter`; each reader asks for the narrow part it uses. Poses are local and array order
+  is z-order, bottom first.
+    - The clipboard an `InsertAdapter` makes and reads: `ClipboardSnapshot`, `PasteCtx`, `PasteOmission`.
+- **Where one comes from.** `<SceneCanvas>` builds one (`SceneCanvasAdapter`); `sceneToAdapter(scene)` and
+  `useSceneAdapter(scene)` for code outside a canvas.
+- **Writing one by hand.** For a store the kit does not own; `applyOpsTo` and `dispatchApplyBatch`;
+  `createWrittenPoseTarget` for animating it.
 - **Deps, not adapters.** What an action needs beyond the scene comes through deps (§5.4).
 
 ### 3.19 Saving and loading
