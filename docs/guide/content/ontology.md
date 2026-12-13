@@ -457,14 +457,20 @@ Written up: [The change feed](reference/03-the-scene/14-the-change-feed.md).
 
 ### 3.15 Overrides
 
+Written up: [Overrides](reference/03-the-scene/15-overrides.md).
+
 - **Document state and shown state.** A pose is undoable and saved; an override is the same value for a
   frame, read by rendering and hit-testing and never by history or `toJSON`.
-- **`scene.overrides`.** Per-node `{ pose?, alpha?, path?, data? }`; `set`, in-place mutation, `commit`.
-- **Plies.** Several writers over one node, most recent first per field; `has(id, entry)`, `clear(id, entry)`.
-- **Holds.** A writer publishing whole frames (`hold()`, `set`, `show`); `publishPreviews`.
-- **Shown data.** `nodeAsShown`, and a text edit's drafts.
+- **`scene.overrides`.** Per-node `{ pose?, alpha?, path?, data? }` (`PoseOverride`, `PoseOverrides`); `set`,
+  in-place mutation, `commit`; `read` for the folded result; `createPoseOverrides` for a table outside a scene.
+- **Plies.** Several writers over one node: the topmost pose and path, alpha multiplied through, and each
+  data function run on what lies under it; `has(id, entry)`, `clear(id, entry)`.
+- **Holds.** A writer publishing whole frames (`hold()`, `set`, `show`, `others`, `drop`; `PoseHold`,
+  `ShownOverride`); `publishPreviews`.
+- **Shown data.** `nodeAsShown`, `nodesAsShown`, `shownLookup`, and a text edit's drafts.
 - **Promoting to the document.** One `setPose` and a clear; the one step that belongs in undo.
-- **Reading the document under overrides.** `documentOf(scene)`, `documentPose`, `effectivePose`.
+- **Reading the document under overrides.** `documentOf(scene)`, `documentPose`, `documentDepOf`,
+  `effectivePose`.
 
 ### 3.16 Selection
 

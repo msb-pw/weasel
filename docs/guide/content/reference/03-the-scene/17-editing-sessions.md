@@ -14,7 +14,7 @@ over the same document, so two canvases can show one document and select, previe
 component.
 
 Selection is [§3.16](../../ontology.md#316-selection), previews are overrides
-([§3.15](../../ontology.md#315-overrides)), scroll is
+([§3.15](15-overrides.md)), scroll is
 [§3.8](../../ontology.md#38-what-a-container-does-for-its-children), and history is
 [§3.13](13-history-on-a-scene.md). More than one canvas on a scene is
 [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax). The guide teaches sessions in
@@ -55,7 +55,7 @@ interface EditingSession<TData, TLayer extends string, TPose> extends Scene<TDat
   that session's scene, never a session over a session.
 - **Nothing closes a session.** The scene holds it weakly: once no reference to it remains, it is gone.
 - **It throws** for an object that `createScene`, `loadScene`, or `useScene` did not build, and for a
-  `documentOf` reading ([§3.15](../../ontology.md#315-overrides)), which holds no session state.
+  `documentOf` reading ([§3.15](15-overrides.md)), which holds no session state.
 - **`isEditingSession(scene)`** tells a session from the scene it edits.
 
 ### The hook { .react }

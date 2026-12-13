@@ -197,7 +197,7 @@ The result is a `Scene<TItem, DefaultLayer, TItem>`:
   ([§3.14](14-the-change-feed.md)).
 - **What counts as a change:** an edit to nodes, layers, or document values; an undo or a redo; `loadState`,
   which notifies exactly once; and a change of the scene's selection. A write to `scene.overrides` does not
-  bump `getVersion` ([§3.15](../../ontology.md#315-overrides)).
+  bump `getVersion` ([§3.15](15-overrides.md)).
 - **`batch` and `untracked` notify once**, after the outermost one ends. The version still counts each write
   inside, so it can advance by more than one per notice. Compare versions for equality, not by difference.
 - **Key a cache of content on `getContentVersion`.** It stays put while the user only selects.
@@ -254,7 +254,7 @@ Every other member belongs to a later section.
 | `update`, `setPose`, `setLayer`, `applyBatch`, `registerOp`, `registeredOps`, `recordOp`, `batch`, `untracked`, `addEditPass`, `setArrivalHandler`, `quantize` | [§3.12 Changing a scene](../../ontology.md#312-changing-a-scene) |
 | `history`, `undo`, `redo`, `canUndo`, `canRedo`, `historyEntries`, `historyIndex`, `jumpToHistoryIndex`, `setActiveJournalAccessor`, `serializeHistory`, `restoreHistory`, `replay`, `opRegistry` | [§3.13 History on a scene](13-history-on-a-scene.md) |
 | `changesSince`, `onPoseWrite` | [§3.14 The change feed](14-the-change-feed.md) |
-| `overrides` | [§3.15 Overrides](../../ontology.md#315-overrides) |
+| `overrides` | [§3.15 Overrides](15-overrides.md) |
 | `getSelection`, `setSelection`, `selectable` | [§3.16 Selection](../../ontology.md#316-selection) |
 | `toJSON`, `loadState`, `registry` | [§3.19 Saving and loading](../../ontology.md#319-saving-and-loading) |
 

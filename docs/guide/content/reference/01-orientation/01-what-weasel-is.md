@@ -82,7 +82,7 @@ Input and changes meet in one pipeline:
 A gesture says how input arrived and an action says what to do, and neither knows the other: the same
 action runs from a drag, a key, a button, or a menu. A drag that previews before it commits is an ongoing
 action ([§5.7](../../ontology.md#57-ongoing-actions)): while the drag runs it shows its preview through
-overrides ([§3.15](../../ontology.md#315-overrides)), which are never recorded or saved, and it writes ops
+overrides ([§3.15](../03-the-scene/15-overrides.md)), which are never recorded or saved, and it writes ops
 when the drag ends.
 
 The dispatcher is not tied to a canvas. `useGestureDispatcher` mounts on any element: labkit's overlays,

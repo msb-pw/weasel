@@ -135,7 +135,7 @@ What it answers, where that is not what the document holds:
 
 - **`getNodes()` is what is shown:** the nodes in render order, less the hidden ones.
 - **`getPose(id)` is the effective pose,** which reads through overrides
-  ([§3.15](../../ontology.md#315-overrides)). It throws for an id the scene does not hold.
+  ([§3.15](15-overrides.md)). It throws for an id the scene does not hold.
 - **`getWorldPose(id)`** folds in every ancestor's frame, and equals `getPose` when the scene's composition
   does not compose. `worldOfStored(id, stored)` is where the node would be drawn if it stored `stored`.
 - **`applyOps(ops, label)` with a label is `scene.applyBatch`,** one undo entry. Without a label the ops are
