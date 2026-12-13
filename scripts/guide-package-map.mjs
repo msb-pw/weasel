@@ -77,8 +77,23 @@ function needs(readme) {
   return out;
 }
 
+/** Each section's reference page, from the "Written up" line under its heading, as a path from §1.2's page. */
+function writtenUp(ontology) {
+  const out = new Map();
+  let section = null;
+  for (const line of ontology.split('\n')) {
+    const h = line.match(/^(?:## (\d+)\.|### (\d+\.\d+)) /);
+    if (h) section = h[1] ?? h[2];
+    const w = line.match(/^Written up: \[[^\]]*\]\(reference\/([^)]+)\)/);
+    if (w && section) out.set(section, `../${w[1]}`);
+  }
+  return out;
+}
+
 const problems = [];
-const anchorOf = anchors(readFileSync(join(repoRoot, ONTOLOGY), 'utf8'));
+const ontologyText = readFileSync(join(repoRoot, ONTOLOGY), 'utf8');
+const anchorOf = anchors(ontologyText);
+const pageOf = writtenUp(ontologyText);
 const needsOf = needs(readFileSync(join(repoRoot, 'README.md'), 'utf8'));
 
 function link(ref, name) {
@@ -87,7 +102,8 @@ function link(ref, name) {
     if (!anchorOf.has(id)) problems.push(`${name}: SECTIONS names ${id}, which ${ONTOLOGY} has no heading for.`);
   }
   const label = from.includes('.') ? `§${from}${to ? `–§${to}` : ''}` : `Part ${from}`;
-  return `[${label}](../../ontology.md#${anchorOf.get(from)})`;
+  // A range, or a section not yet written, links the ontology; a written section links its page.
+  return `[${label}](${!to && pageOf.has(from) ? pageOf.get(from) : `../../ontology.md#${anchorOf.get(from)}`})`;
 }
 
 const rows = [];

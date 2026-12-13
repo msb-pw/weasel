@@ -183,3 +183,5 @@ nav:
           - "4.10 Rendering off screen": reference/04-drawing/10-rendering-off-screen.md
           - "4.11 Devices": reference/04-drawing/11-devices.md
           - "4.13 The debug overlay": reference/04-drawing/13-the-debug-overlay.md
+      - "5. Input":
+          - "5.17 Cursors": reference/05-input/17-cursors.md

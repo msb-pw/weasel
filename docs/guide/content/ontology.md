@@ -951,11 +951,15 @@ to act on in core.
 
 ### 5.17 Cursors
 
-- **Three sources.** An affordance's cursor, the predicted action's `cursor`, then the tool's.
+Written up: [Cursors](reference/05-input/17-cursors.md).
+
+- **Three sources.** An affordance's cursor, the predicted action's `cursor`, then the tool's; mid-gesture,
+  the in-flight action's `activeCursor`.
 - **The hover pump.** Predicting the drag route at the pointer, re-run on modifier changes.
 - **The cursor sink.** The one writer of the element's cursor style.
 - **Authored cursors** (`cursor`). Glyphs and marks baked to a CSS `url()` (`cursorFor`, `bakeCursor`), the
-  size limit, rotation steps, and painted cursors too big to be one (`brushRing`).
+  size limit, rotation steps, marks (`markedGlyph`), and painted cursors too big to be one (`brushRing`,
+  `createPaintedCursorState`, the painted-cursor layer).
 
 ### 5.18 Snapping
 

@@ -116,24 +116,24 @@ repository README's package table, and the script's own list of sections. Don't 
 | `core` | `core` | React, a browser, WebGL2 | `font` | [Part 3](../../ontology.md#3-the-scene), [Part 4](../../ontology.md#4-drawing), [Part 5](../../ontology.md#5-input) |
 | `animator` | `base` | React under `/react` |  | [§8.2–§8.4](../../ontology.md#82-the-animator-animator) |
 | `clock` | `base` | React under `/react` |  | [§8.1](../../ontology.md#81-clocks-clock) |
-| `cursor` | `base` |  |  | [§5.17](../../ontology.md#517-cursors) |
+| `cursor` | `base` |  |  | [§5.17](../05-input/17-cursors.md) |
 | `font` | `base` | a browser |  | [§7.3](../../ontology.md#73-fonts-font) |
-| `geom` | `base` |  |  | [§2.1](../../ontology.md#21-geometry-geom) |
+| `geom` | `base` |  |  | [§2.1](../02-foundations/01-geometry.md) |
 | `gestures` | `base` | a browser |  | [§5.1–§5.2](../../ontology.md#51-gestures) |
-| `history` | `base` |  |  | [§2.4](../../ontology.md#24-history-history) |
+| `history` | `base` |  |  | [§2.4](../02-foundations/04-history.md) |
 | `icons` | `base` | React under `/react` |  | [§11.4](../../ontology.md#114-icons-icons-icons-plugin) |
 | `menu` | `base` | a browser |  | [§11.5](../../ontology.md#115-menus-menu) |
 | `modes` | `base` | React under `/react` |  | [§5.19](../../ontology.md#519-modes-and-capabilities-modes) |
-| `paint` | `base` |  |  | [§2.2](../../ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) |
-| `paint-kinds` | `base` | React, a browser |  | [§2.2](../../ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) |
+| `paint` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
+| `paint-kinds` | `base` | React, a browser |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `prefs-schema` | `base` |  |  | [§12.1](../../ontology.md#121-schemas-prefs-schema) |
-| `quantity` | `base` |  |  | [§2.5](../../ontology.md#25-numbers-with-units-quantity) |
-| `react` | `base` | React, a browser |  | [§2.7](../../ontology.md#27-shared-react-pieces-react), [§12.3](../../ontology.md#123-kit-settings-react) |
-| `registry` | `base` |  |  | [§2.3](../../ontology.md#23-registries-registry) |
+| `quantity` | `base` |  |  | [§2.5](../02-foundations/05-numbers-with-units.md) |
+| `react` | `base` | React, a browser |  | [§2.7](../02-foundations/07-shared-react-pieces.md), [§12.3](../../ontology.md#123-kit-settings-react) |
+| `registry` | `base` |  |  | [§2.3](../02-foundations/03-registries.md) |
 | `renderer` | `base` | a browser, WebGL2 | `font` | [§4.2](../../ontology.md#42-the-renderer-renderer) |
 | `routing` | `base` | React, a browser |  | [§5.3–§5.13](../../ontology.md#53-actions) |
-| `select` | `base` |  |  | [§2.8](../../ontology.md#28-selection-as-a-value-select) |
-| `stroke` | `base` |  |  | [§2.2](../../ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) |
+| `select` | `base` |  |  | [§2.8](../02-foundations/08-selection-as-a-value.md) |
+| `stroke` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `text` | `base` | a browser | `font` | [§7.1–§7.2](../../ontology.md#71-runs-and-styles-text) |
 | `tiles` | `base` |  |  | [§4.12](../../ontology.md#412-large-scenes) |
 | `ui-input` | `base` | a browser |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |
@@ -174,7 +174,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor) |
 | `scale` | `other` |  |  | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
 | `simulation` | `other` | React under `/react` |  | [§8.8](../../ontology.md#88-simulation-simulation) |
-| `storage` | `other` | a browser |  | [§2.6](../../ontology.md#26-storage-storage) |
+| `storage` | `other` | a browser |  | [§2.6](../02-foundations/06-storage.md) |
 | `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../../ontology.md#93-svg-svg) |
 | `text-dom` | `other` | React, a browser |  | [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom) |
 | `text-shaping` | `other` |  |  | [§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi) |
