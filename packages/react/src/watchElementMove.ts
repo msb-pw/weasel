@@ -112,13 +112,19 @@ function awaitArea(element: Element, onArea: () => void): () => void {
     if (box.width === 0 || box.height === 0) timer = setTimeout(check, 1000);
     else onArea();
   };
-  const unwatchResize = watchResize(element, check);
+  // From the next task: a watch can start in a commit inside another ResizeObserver's delivery, where observing an
+  // element no deeper than the one delivered skips it and Chrome reports a loop. Its first report checks the box.
+  let unwatchResize: (() => void) | undefined;
+  const startResize = setTimeout(() => {
+    unwatchResize = watchResize(element, check);
+  }, 0);
   element.addEventListener('transitionend', check);
   element.addEventListener('animationend', check);
   timer = setTimeout(check, 1000);
   return () => {
     clearTimeout(timer);
-    unwatchResize();
+    clearTimeout(startResize);
+    unwatchResize?.();
     element.removeEventListener('transitionend', check);
     element.removeEventListener('animationend', check);
   };
