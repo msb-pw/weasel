@@ -84,7 +84,7 @@ interface InputScopeProps { yoke?: Yoke; children: ReactNode }
   new set and a new registry in context.
 - **Menus.** The scope provides its view of its tree's menu host: the tree's menus, with rows that resolve and
   run against this scope, as its registry's `trigger` does. When a menu host of another tree is already in
-  scope, that one is kept ([§5.21](../../ontology.md#521-menus-on-a-canvas)).
+  scope, that one is kept ([§5.21](21-menus-on-a-canvas.md)).
 
 ## Yokes { .react }
 

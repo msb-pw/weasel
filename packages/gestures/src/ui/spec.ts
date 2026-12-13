@@ -158,7 +158,8 @@ export interface DoubleClickSpec {
   phase?: PhaseSpec;
 }
 
-/** Right-click (contextmenu) gesture. The dispatcher calls
+/** The context-menu gesture: a right-click, Ctrl-click on Apple platforms, a
+ *  long-press nothing else handled, or the ContextMenu key. The dispatcher calls
  *  `preventDefault()` on the underlying DOM event so the native menu
  *  doesn't appear — tools/actions fully own the right-click UX. */
 export interface ContextMenuSpec {

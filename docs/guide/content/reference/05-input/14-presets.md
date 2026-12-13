@@ -261,7 +261,7 @@ otherwise. "Kind" is bundle or atom.
 | `rotate` | atom | `selectionChrome` | The rotate action, its handle (`PRESET_CHROME.rotate`) and its ambient binding, configured by `selectTool.rotate`. Refines `move`. | [§6.2](../../ontology.md#62-transforming-editing) |
 | `transform` | bundle | `resize`, `rotate` | | [§6.2](../../ontology.md#62-transforming-editing) |
 | `escape` | bundle | `selection` | Deselect, and canceling the gesture in flight. | [§6.1](../../ontology.md#61-selecting-editing) |
-| `contextMenu` | bundle | `selection` | The context-menu action. | [§5.21](../../ontology.md#521-menus-on-a-canvas) |
+| `contextMenu` | bundle | `selection` | The context-menu action. | [§5.21](21-menus-on-a-canvas.md) |
 | `selectAll` | bundle | `selection` | Cmd/Ctrl+A. | [§6.1](../../ontology.md#61-selecting-editing) |
 | `duplicate` | bundle | `selection` | Duplicate, and repeating the last transform. | [§6.2](../../ontology.md#62-transforming-editing) |
 | `delete` | bundle | `selection` | Deleting the selection. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |

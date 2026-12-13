@@ -227,7 +227,8 @@ export interface DoubleClickEvent extends EventModifiers {
   bodyKind?: BodyKind;
 }
 
-/** A context-menu (right-click) request. */
+/** A context-menu request: a right-click, Ctrl-click on Apple platforms, an
+ *  unhandled long-press, or the ContextMenu key. */
 export interface ContextMenuEvent extends EventModifiers {
   kind: 'contextmenu';
   target?: unknown;

@@ -73,7 +73,8 @@ function groupFor(deps: ActionDeps, id: string): string {
 }
 
 /**
- * Open the menu for a right-click, or for Shift+F10 when `params` carry no client point. Reads
+ * Open the menu for a right-click when `params` carry a numeric `clientX` and a `world` point, or
+ * else for the keyboard (Shift+F10 or the ContextMenu key). Reads
  * only `menuHost`, `view` and `worldToClient` on a surface without a scene; `selection`, `scene`,
  * `hitAt` and `kindOfNode` refine the hit and the keyboard anchor where they are supplied.
  */

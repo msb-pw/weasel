@@ -1332,9 +1332,18 @@ Written up: [Content arriving](reference/05-input/20-content-arriving.md).
 
 ### 5.21 Menus on a canvas
 
-- **`menu.context`.** The context-menu gesture and Shift+F10.
-- **Menu definitions.** `MenuDef` as data naming registered actions; the `menuHost` dep.
-- **Drawing them.** In the DOM (`ContextMenuHost`) or on the canvas (the HUD's menu host) (§11.5).
+Written up: [Menus on a canvas](reference/05-input/21-menus-on-a-canvas.md).
+
+- **`menu.context`.** The context-menu gesture (a right-click, Ctrl-click on Apple platforms, or a
+  long-press nothing handled), Shift+F10, and the ContextMenu key; `contextMenuAction`, `openContextMenu`.
+- **Menu definitions.** `MenuDef`, whose `menu` is a prefs group: rows naming registered actions, labels,
+  separators, aliases, and value, compound, and app-defined leaves. `MenuWhen`, `MenuHit`, `OwnedMenuDef`,
+  `mergeMenuDefs`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`; the `menus` field on a contribution's
+  routing and a `ToolDef`.
+- **The host.** The `menuHost` dep (`createMenuHost`, `MenuHost`, `MenuOpenRequest`, `OpenMenu`,
+  `useMenuHost`, `useMenus`); editing's `contextMenu` preset; the editor's `EDITOR_CONTEXT_MENUS`.
+- **Drawing them.** In the DOM (`ContextMenuHost`, `useContextMenu`; §11.1) or on the canvas (the HUD's
+  `attachMenuHost`; §11.6); the headless model is §11.5.
 
 ---
 

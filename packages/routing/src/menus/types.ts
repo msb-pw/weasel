@@ -15,7 +15,7 @@ export interface MenuDef {
   menu: PrefGroup;
 }
 
-/** What a right-click landed on. */
+/** What a context menu opens on: what a right-click landed on, or, from the keyboard, the selection. */
 export interface MenuHit {
   bodyTarget?: BodyTarget;
   bodyKind?: string;
