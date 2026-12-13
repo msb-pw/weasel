@@ -33,7 +33,7 @@ storage backends are [§2.6](../02-foundations/06-storage.md). Document values a
 [§3.11](11-document-values.md); local and world poses and compositions are [§3.5](05-poses-and-frames.md);
 what the registered functions compute is [§3.7](07-derived-nodes.md), [§3.8](08-what-a-container-does-for-its-children.md),
 and [§3.9](09-layout.md); the registry package is [§2.3](../02-foundations/03-registries.md). Writing a scene
-to another format is Part 9 ([§9.1](../../ontology.md#91-documents-in-storage) and after).
+to another format is Part 9 ([§9.1](../09-data-in-and-out/01-documents-in-storage.md) and after).
 
 ## Snapshots
 

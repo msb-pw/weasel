@@ -1881,9 +1881,16 @@ Written up: [Motion from files](reference/08-motion/11-motion-from-files.md).
 
 ### 9.1 Documents in storage
 
-- **A scene snapshot and its history.** (§3.19)
-- **Session persistence and autosave.** (§13.1)
-- **Preferences.** (§12.2)
+Written up: [Documents in storage](reference/09-data-in-and-out/01-documents-in-storage.md).
+
+- **Packages.** `editor`, `storage`, `prefs`.
+- **A scene snapshot and its history.** (§3.19) Reviving one: `nodeSpecsFromSnapshot`, `docFromSnapshot`,
+  `adoptSnapshotPages`, `snapshotRebuildsTree`, `SnapshotLoadOptions`.
+- **Session persistence and autosave.** (§13.1) `useSessionPersistence`, `useAutosave` (`SessionPersistenceOptions`,
+  `AutosaveOptions`, `SessionWrite`); the order a save writes in; `readStored`, `writeSession`, `isUnreadableKey`,
+  `SessionEntry`, `savedAtOf`; `openSessionRecords` (`OpenSessionOptions`) moving a session from `localStorage` to
+  IndexedDB; `sessionSaveReporter`, `SessionSaveNotice`.
+- **Preferences.** (§12.2) Beside a document: `EditorShell`'s `prefs` (`EditorPrefs`).
 
 ### 9.2 Export (`export`)
 

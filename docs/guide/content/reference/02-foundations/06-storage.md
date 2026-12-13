@@ -9,7 +9,7 @@ packages: [storage]
 writes behind. It has one entry point and no React.
 
 A prefs store keeps its values through a record cache ([§12.2](../../ontology.md#122-stores-prefs)), and a
-document is kept the same way ([§9.1](../../ontology.md#91-documents-in-storage)). What a saved scene
+document is kept the same way ([§9.1](../09-data-in-and-out/01-documents-in-storage.md)). What a saved scene
 holds is [§3.19](../03-the-scene/19-saving-and-loading.md). The guide meets storage in
 [Chapter 11](../../11-saving-and-loading.md).
 

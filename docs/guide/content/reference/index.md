@@ -111,6 +111,7 @@ defines the words.
 | §8.9 | [Data joins](08-motion/09-data-joins.md) |
 | §8.10 | [Sound](08-motion/10-sound.md) |
 | §8.11 | [Motion from files](08-motion/11-motion-from-files.md) |
+| §9.1 | [Documents in storage](09-data-in-and-out/01-documents-in-storage.md) |
 
 ## How a section is written
 

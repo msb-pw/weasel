@@ -17,7 +17,7 @@ export interface SessionPersistenceOptions {
   /** Where the scene and its undo stack are kept, the keys their records' names: a cache opened before the scene is
    *  made, so its reads are ready. Defaults to `localStorage`, under the keys themselves. */
   records?: RecordCache;
-  /** Read the saved undo stack, as `pairHistory` wrote it; defaults to the `historyKey` entry. Return null for none.
+  /** Read the saved undo stack, a `PairedHistory`, as the hook saves it; defaults to the `historyKey` entry. Return null for none.
    *  A throw starts the stack empty and is reported through `onHistoryRestore`, or `console.error` without one. */
   loadHistory?: () => unknown;
   /** How long after a change the save runs, as `useAutosave` takes it. Defaults to 300 ms. */
