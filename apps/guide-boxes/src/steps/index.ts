@@ -66,4 +66,8 @@ export const STEPS: readonly Step[] = [
   { chapter: 30, title: 'The UI kit', load: () => import('./30-kit/Boxes').then((m) => m.Boxes) },
   { chapter: 31, title: 'Themes, icons, and cursors', load: () => import('./31-themes/Boxes').then((m) => m.Boxes) },
   { chapter: 32, title: 'The editor frame', load: () => import('./32-editor/Boxes').then((m) => m.Boxes) },
+  {
+    chapter: 33, title: 'Instruments and trials', side: true,
+    load: () => import('./33-routing-lab/RoutingLab').then((m) => m.RoutingLab),
+  },
 ];
