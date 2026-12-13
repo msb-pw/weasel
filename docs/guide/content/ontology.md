@@ -2180,9 +2180,14 @@ Written up: [Icons](reference/11-app-chrome/04-icons.md).
 
 ### 11.5 Menus (`menu`)
 
-- **A headless model.** Entries (items, separators, submenus, and value rows edited in place), a controller,
-  placement, typeahead, access letters, and the submenu grace triangle.
-- **A menu holds no code.** Rows name registered actions; a menu is a prefs group drawn as a menu (§12.4).
+Written up: [Menus](reference/11-app-chrome/05-menus.md).
+
+- **A headless model.** Entries (items, separators, submenus, and value rows edited in place; `isRow`,
+  `isChoosable`, `entriesAt`), a controller (`createMenuController`, held values, `setEntries`), placement
+  (`placeMenu`, `placeMenuUnder`, `placeSubmenu`, right to left), keys (`keyStep`), typeahead, access letters,
+  links (`withLinks`), dismissal (`attachMenuDismiss`), and the submenu grace triangle.
+- **A menu holds no code, one layer up.** An entry's `run` and `set` are closures; the menus an app declares are
+  data: rows name registered actions, and a menu is a prefs group drawn as a menu (§12.4).
 - **Two renderers.** The DOM's and the HUD's.
 
 ### 11.6 Widgets on the canvas (`hud`)

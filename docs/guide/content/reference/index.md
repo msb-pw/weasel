@@ -127,6 +127,7 @@ defines the words.
 | §11.2 | [Headless behavior](11-app-chrome/02-headless-behavior.md) |
 | §11.3 | [Themes](11-app-chrome/03-themes.md) |
 | §11.4 | [Icons](11-app-chrome/04-icons.md) |
+| §11.5 | [Menus](11-app-chrome/05-menus.md) |
 
 ## How a section is written
 

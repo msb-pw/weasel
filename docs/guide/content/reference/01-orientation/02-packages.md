@@ -122,7 +122,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `gestures` | `base` | a browser |  | [§5.1–§5.2](../../ontology.md#51-gestures) |
 | `history` | `base` |  |  | [§2.4](../02-foundations/04-history.md) |
 | `icons` | `base` | React under `/react` |  | [§11.4](../11-app-chrome/04-icons.md) |
-| `menu` | `base` | a browser |  | [§11.5](../../ontology.md#115-menus-menu) |
+| `menu` | `base` | a browser |  | [§11.5](../11-app-chrome/05-menus.md) |
 | `modes` | `base` | React under `/react` |  | [§5.19](../05-input/19-modes-and-capabilities.md) |
 | `paint` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `paint-kinds` | `base` | React, a browser |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |

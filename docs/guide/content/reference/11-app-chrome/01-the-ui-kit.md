@@ -34,7 +34,7 @@ Components that draw glyphs look them up by name in the icon registry, so an app
 `IconRegistryProvider` at its root; icons are [§11.4](04-icons.md). The
 headless state and key handling under these components is [§11.2](02-headless-behavior.md),
 themes and tokens [§11.3](03-themes.md), the headless menu model
-[§11.5](../../ontology.md#115-menus-menu), widgets drawn on the canvas [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud),
+[§11.5](05-menus.md), widgets drawn on the canvas [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud),
 and the settings surfaces' shared schema [§12.4](../../ontology.md#124-one-schema-every-surface). The generic React
 pieces the kit builds on are [§2.7](../02-foundations/07-shared-react-pieces.md), a context menu opened from a
 canvas is [§5.21](../05-input/21-menus-on-a-canvas.md), and keymaps and shortcut text are
@@ -420,7 +420,7 @@ The surfaces that draw one prefs schema each in their own form; how a schema rea
 
 ### Menus
 
-The headless menu model is [§11.5](../../ontology.md#115-menus-menu), and opening one from a canvas
+The headless menu model is [§11.5](05-menus.md), and opening one from a canvas
 [§5.21](../05-input/21-menus-on-a-canvas.md).
 
 | Component | Purpose |

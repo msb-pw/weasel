@@ -53,8 +53,8 @@ These are not visible in the code; each was a choice between alternatives.
 - labkit's trials stay separate action roots. The lab's own dispatcher still hears only its own
   node (`hears: 'own'`), as a guard in case trials ever nest. Lab-wide globals are values, drawn
   as enum rows, not commands.
-- The WebGL host neither underlines access letters nor marks the current row, though letters work
-  there through the shared controller.
+- The WebGL host does not underline access letters, though they work there through the shared
+  controller; it draws the current row bold.
 
 ## Usage
 
