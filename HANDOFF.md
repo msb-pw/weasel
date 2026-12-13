@@ -44,9 +44,22 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 27 are drafted and their steps verified (2026-12-13);
-  next is Chapter 28, Menus and commands (step `28-menus`, copied from `27-clipboard`), then 29 Modes (a side
-  example), then 30 The UI kit. Chapter 27's step has been read against the kit (b2a53a0c87): its clipboard
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 28 are drafted and their steps verified (2026-12-13);
+  next is Chapter 29, Modes and capabilities (a side example in `steps/29-modes/`, `Modes.tsx`, entered with
+  `side: true`), then 30 The UI kit (read its outline row as the retrofit left it; its step copies `28-menus`).
+  Chapter 29's brief and agent prompt are written and unused, in
+  `/private/tmp/claude-501/s/302065897400/scratchpad/` (`chapter-29.md`, `agent-prompt-29.txt`; the tools and
+  `agent-prompt-28.txt`, the newest full prompt for a Boxes step, are beside them). The sixth session of
+  2026-12-13 took the count from 27 to 28 and settled, in Chapter 28: Boxes' context menus are three `MenuDef`s
+  declared by `useMenus` in the app, not in `boxesPreset`, because a preset's `menus` on two canvases under one
+  provider would declare every key twice and `mergeMenuDefs` throws on that (read from source, not run; filed
+  in docs/TODO.md under "Selection, actions & UI panels", with the move back into the preset as its close);
+  Save and Open are commands (`boxes.save`, `boxes.open`, `useCommand`) that the File menu and the two buttons
+  name; Chapter 22's Arrange `PrefsBar` is gone, its rows (`ARRANGE_ROWS`) now a title on the `MenuBar` and a
+  submenu of the selection menus; the palette opens on Mod+K (`boxes.commands`) and the kit's sheet on Shift+/;
+  the View menu's value rows are `PrefAlias` literals into `BOXES_PREFS` (the kit has no `pref.alias` builder).
+  Nobody has looked at step 28 in a browser. A `contextmenu` event's client point is whole pixels, so a test
+  compares a pose made from one to within a unit. Chapter 27's step has been read against the kit (b2a53a0c87): its clipboard
   adapter now reads the `insertInto` dep, as a canvas's own and apps/draw's do, so the Paste button lands in an
   entered group as Cmd+V does (a test pins it); the embed's iframe carries `allow="clipboard-write"`
   (`hooks/embeds.py`; takes effect when `dev:guide` next restarts, and no browser was used to check that a copy

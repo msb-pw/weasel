@@ -184,8 +184,8 @@ not Right. Hover a button, or reach it with Tab, to read its key. While the acti
 Chapter 9's reason in place of the key.
 
 For a whole sheet of shortcuts, `describeShortcuts(actions, options)` groups every key in a registry by tool and by
-action group, and `toolShortcutsOf` answers for tools alone; Chapter 28 builds menus and a command palette on the
-same chips. [Showing shortcuts](reference/05-input/09-keys.md#showing-shortcuts) lists every reader.
+action group, and `toolShortcutsOf` answers for tools alone; Chapter 28 draws it as a shortcut sheet, beside menus
+and a command palette that show the same keys. [Showing shortcuts](reference/05-input/09-keys.md#showing-shortcuts) lists every reader.
 
 ## The example
 
