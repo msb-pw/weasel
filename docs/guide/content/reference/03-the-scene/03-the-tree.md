@@ -138,7 +138,7 @@ short name. The root exports their argument types and not the factories.
 - **Over a scene, each op lands in the method above,** so it refuses what the method refuses: a reparent is a
   `move`, an order write is a batch of `reorder` calls, a delete is a `remove`, and an insert is an `add`. An
   order write that names a node that is not a child of that parent, or names one twice, throws
-  ([§3.18](../../ontology.md#318-the-adapter)).
+  ([§3.18](18-the-adapter.md)).
 - **`locateChild(reader, id)`** answers `{ parentId, index }` for where `id` sits, or `null` when its parent's
   children do not list it. The reader is any object with `getParent` and `getChildren`.
 

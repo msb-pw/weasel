@@ -29,7 +29,7 @@ this repository), and so does ui's peer `@weasel-js/animator`; `vite` is labkit'
 `@weasel-js/labkit/vite`. Why weasel packages are peers is [§1.2](../01-orientation/02-packages.md#peers).
 
 Neighbors: the apps in this repository are [§16.1](01-in-this-repository.md), and the shapes an app can take
-[§16.3](../../ontology.md#163-shapes-of-app). Labs in full are [§13.2](../13-app-frames/02-labs.md), the UI kit is
+[§16.3](03-shapes-of-app.md). Labs in full are [§13.2](../13-app-frames/02-labs.md), the UI kit is
 Part 11 from [§11.1](../11-app-chrome/01-the-ui-kit.md), and numbers with units are
 [§2.5](../02-foundations/05-numbers-with-units.md).
 

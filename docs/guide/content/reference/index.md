@@ -1,6 +1,6 @@
 # The weasel reference
 
-**Status: begun (2026-12-12). The table below lists the sections that are written; the
+**Status: every section written (2026-12-13). The table below lists the pages; the
 [ontology](../ontology.md) lists them all, and the [status page](../status.md) shows where each stands.**
 
 The reference is the [ontology](../ontology.md) written out: one page per numbered section, organized by
@@ -148,6 +148,7 @@ defines the words.
 | §15.3 | [The registry catalog](15-extending/03-the-registry-catalog.md) |
 | §16.1 | [In this repository](16-apps/01-in-this-repository.md) |
 | §16.2 | [Outside it](16-apps/02-outside-it.md) |
+| §16.3 | [Shapes of app](16-apps/03-shapes-of-app.md) |
 
 ## How a section is written
 

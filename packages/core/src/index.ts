@@ -1,5 +1,5 @@
 /**
- * @weasel-js/core — domain-agnostic 2D scene-graph primitives for React +
+ * @weasel-js/core — domain-agnostic scene-graph primitives for React +
  * canvas apps. A scene is a tree of `SceneNode`s; the kit makes no assumption
  * about a node's payload beyond `{ id }`. Pose shape is generic, units are
  * pluggable, and every interaction is wired through a narrow adapter the

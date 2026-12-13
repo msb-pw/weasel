@@ -14,8 +14,8 @@
  * <SceneCanvas features={[presets.view, presets.pick, presets.delete]} />
  * ```
  *
- * The view presets are the same objects as `@weasel-js/core/presets` exports. Importing this entry loads every
- * preset's actions.
+ * The view presets are the same objects as `@weasel-js/core/presets` exports. Loaded unbundled, this entry
+ * brings every preset's actions; a bundle keeps only the presets the app names (`check:treeshake` holds this).
  *
  * @packageDocumentation
  */

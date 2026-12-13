@@ -2617,5 +2617,10 @@ Written up: [Outside it](reference/16-apps/02-outside-it.md).
 
 ### 16.3 Shapes of app
 
+Written up: [Shapes of app](reference/16-apps/03-shapes-of-app.md).
+
 - **Editor, viewer, lab, dashboard, player.** What each takes from the engine and what it leaves out.
-- **Composer and player in practice.** Measuring what a viewer's bundle holds.
+- **Viewers.** `SceneViewCanvas`, `CanvasView`, `DrawCanvas`; `viewerSelection` and `readOnlySelection`; the render
+  worker (`@weasel-js/core/render-worker`) and `renderSceneToPixels`.
+- **Composer and player in practice.** Where a player stops, and what the repository checks of a bundle
+  (`check:treeshake`, `check:react-free`, `check:needs`); no script measures a viewer's whole bundle yet.
