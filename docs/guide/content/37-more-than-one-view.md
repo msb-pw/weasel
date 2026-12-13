@@ -1,30 +1,223 @@
 # 37. More than one view
 
-!!! warning "Not written yet"
-    This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
-    [guide's outline](outline.md) places the chapter in the book.
+Boxes has drawn one document in two canvases since Chapter 15: the main canvas, and the overview in the sidebar. This
+chapter says what two canvases on one scene keep apart and what they share, whether they share a selection, how one
+canvas holds several views of its own, what a minimap is made of, and how parallax and DOM work across views. Its
+example leaves Boxes for a small app of its own: two full, editable views of Boxes' first document side by side,
+and a minimap under them. Chapter 38 picks Boxes up again where Chapter 36 left it.
 
-    Several canvases over one scene, views inside a canvas, a minimap, and parallax.
+```weasel-embed
+chapter: 37
+width: 832
+height: 540
+```
 
-    The example: A side example: two views of one Boxes document, and a minimap.
+Drag a box in the left view: the right view and the minimap follow it while it moves. Scroll in either view to pan
+it, or hold Cmd (Ctrl off a Mac) and scroll to zoom it, and the other stays where it was. Drag the seam between them
+to share the width another way. In the minimap each view is an outline in the color of its header; drag one and its
+view goes with it. Press R in either view and both have the box tool.
 
-    Reference: the [ontology](ontology.md), [§4.3](ontology.md#43-canvases),
-    [§4.8](ontology.md#48-views-within-a-canvas-and-parallax), and [§5.10](ontology.md#510-input-scopes). Also
-    draws on: `CanvasViewDemo`, `MinimapDemo`, `ParallaxDemo`.
+## Two canvases, one scene
 
-- Two canvases, one scene
-    - What each canvas owns (view, level-of-detail state, input scope) and what they share (the document).
-    - A read-only second view: `<SceneViewCanvas>`.
-    - Sharing a tool and a gesture across canvases with a yoke (Chapter 15).
-- Selection across views
-    - One selection or one each; Chapter 38 makes the choice explicit.
-- Views inside a canvas
-    - `<CanvasView>` and viewport layers; `view` and `rootView`.
-    - Bindings scoped to a view.
-- The minimap
-    - A contribution in the canvas, or a canvas beside it; dragging the marker.
-- Parallax
-    - Planes with their own derived views; scene layers that stay clickable.
-- DOM pinned across views
-- The example
-    - A split view and a minimap, as a side example off the Boxes line.
+Step 36's overview is a second `<SceneCanvas>` on the same scene, handed the same selection, presets, and yoke as the
+main canvas. The example does the same with two canvases of equal standing:
+
+```tsx
+--8<-- "boxes/src/steps/37-views/Views.tsx:35:63"
+```
+
+Each pane is a canvas with every kit behavior and Boxes' own preset. It has a height and no width, so it fills its
+pane and measures it again when the seam moves. Its view is uncontrolled: `defaultView` is where it opens, and the
+canvas holds the camera from then on (Chapter 3).
+
+```tsx
+--8<-- "boxes/src/steps/37-views/Pane.tsx:30:54"
+```
+
+What a canvas keeps for itself, and what it shares because it is the scene's:
+
+| Kept by each canvas | So |
+|---|---|
+| Its view and its size | A pan or a zoom in one view leaves the other where it was. |
+| Its input scope: actions, deps, keys, and pointer (Chapter 15) | Keys go to the canvas last pressed, and a keymap mounted on one is not on the other. |
+| Its active tool, unless it joins a yoke | The example's views join one, so R picks the box tool in both. |
+| Its level-of-detail record (Chapter 36) | A group can be collapsed in a view zoomed out and open in one zoomed in. |
+| The ghost of a drag it runs (Chapter 14) | Only the canvas running a drag paints its ghost. The other follows through the overrides below. |
+
+| Shared through the scene | So |
+|---|---|
+| The nodes and their history | An edit in either view shows in both, and Undo in either undoes it. |
+| The overrides a drag publishes | Chapter 14's `publishPreviews` copies each drag's proposals into `scene.overrides`, so every other view follows a drag while it runs, not only once it lands. |
+| The painters a preset installs | A preset's `shapes` go in the scene's own registry while any canvas runs it, so the minimap, which runs no preset, still draws Boxes' boxes and labels. |
+| The selection, when each canvas is handed the scene's | The next section. |
+
+A yoke shares input on purpose: one active tool for every member, and a change of tool cancels any gesture a member
+has in flight (Chapter 15). The palette is inside `<Yoke value={yoke}>`, so it shows and sets the yoke's tool
+whichever view was used last. The minimap does not join: it has no tools to share. [Input
+scopes](reference/05-input/10-input-scopes.md) has the rest of what a yoke carries.
+
+A second view that nobody edits can be lighter than a `<SceneCanvas>`. **`<SceneViewCanvas>`** is a read-only render
+of a scene at a view, with a GL context of its own: it takes `scene` and `view`, repaints when the scene or its
+overrides change, and attaches no listeners, so it has no dispatcher, scope, tools, or presets. It also takes
+`cull`, `layerVisibility`, and a `drawOne` of its own. The minimap package's own canvas is built on one. The
+example's minimap is not, for a reason the minimap section gives. [Canvases](reference/04-drawing/03-canvases.md)
+lists its props.
+
+## Selection across views
+
+Two canvases can be handed one `SelectionApi` or one each. `useSelection({ scene })` keeps the selection on the
+scene, where every reader of that scene sees it and undo restores it; without `scene`, the hook keeps one that no
+one else sees, and undo does not bring it back. The example hands both views the scene's, so a box selected in one
+shows its handles in both. That is the choice an app with one document in several panes usually wants: the selection
+is part of what the person is editing, not of where they are looking.
+
+Views inside one canvas, the next section's, have no choice: they act on their canvas's selection. Chapter 38's
+editing sessions make the choice explicit.
+
+## Views inside a canvas
+
+A canvas can hold more than one camera. A **`<CanvasView>`** is a camera over a rect of its canvas, drawn through
+the same GL context and clipped to the rect, and input inside the rect goes through its camera. It renders nothing;
+it can be a child of `<SceneCanvas>`, an entry in its `views` prop, a contribution's `views`, or a call to the
+handle's `addView`. The site's `CanvasViewDemo` puts a picture-in-picture in one corner of its canvas, a closer view
+nested inside that, and an overview in another corner.
+
+| Prop | Says |
+|---|---|
+| `id`, `bounds` | Its name, unique on the canvas, and its rect in the canvas's CSS pixels, or a function of the canvas's camera and size, read every frame. |
+| `view`, `defaultView`, `onViewChange` | A camera of its own, controlled or not. A `view` function derives one from the canvas's camera. |
+| `aim` | Instead of a camera: the world rect it shows, fitted into its rect. |
+| `parent` | A view to nest in, which its `bounds` are measured from. |
+| `interactive` | `false` paints only, and input passes to what is beneath. |
+| `layers`, `layerVisibility`, `background` | Which of the canvas's layers it paints, and what it paints first. |
+| `cameraRef` | A handle with `getView`, `setView`, and `subscribeView`. |
+
+A press that lands in a view stays with it: a drag that leaves the rect keeps measuring in the view it began in.
+Inside a view, the **`view` dep** answers that view's camera, so every action runs there unchanged: a marquee
+measures in the view's world, and a drag pan pans the view the drag landed in. The **`rootView`** dep is still the
+canvas's own camera, for an action that must steer it from inside a view.
+
+**Bindings scoped to a view.** Chapter 13 left one binding option for this chapter. `views` on a binding's options
+lists the view ids it is live in, `null` naming the canvas's own camera, and a binding that names the view an input
+landed in outranks every binding that does not, whatever their tiers. Without that rule, a drag inside a minimap view
+would lose to the active tool's marquee. The routed view reaches the action as `InvocationCtx.viewId`.
+
+The example leaves views inside a canvas out. Its views are canvases of their own, so each sits in a pane the seam
+in the DOM can size, and each keeps its own keys. [Views within a canvas, and
+parallax](reference/04-drawing/08-views-within-a-canvas-and-parallax.md) covers the rest: viewport layers, the view
+resolver, and aims.
+
+## The minimap
+
+A **minimap** is a view whose camera frames the document and whose input moves another view. The minimap package
+ships it in two forms that share one set of actions:
+
+| Form | Where it paints | How it goes in |
+|---|---|---|
+| `createMinimapContribution({ rect })` | A view on the main canvas's own surface. | One `ambient` entry, built once. It uses every role a `SurfaceContribution` has: a view, its actions, bindings scoped to that view, an overlay with the indicator, and an `attach`. |
+| `<MinimapCanvas>` | A canvas of its own beside the main one, on `<SceneViewCanvas>`. | A component, given `scene`, `mainView`, `mainViewDims`, and `onMainViewChange`. |
+
+In either, a press centers the main camera on the point pressed, a drag keeps it centered on the pointer, and, with
+`zoom` on, the wheel or a pinch zooms it. Every one of those actions moves `rootView`. That is the limit that
+matters here: each form marks and steers one camera, the canvas's own, and the example has two views, each the
+camera of a canvas of its own. So it builds its minimap from what the contribution is made of: a canvas framed on
+the document, and an outline for each view.
+
+That outline is a **view marker**: one view's **aim**, what it shows as a world rect, drawn inside another view's
+frame. Declare one as a `<ViewMarker>` child of a canvas or in a contribution's `markers`, the role Chapter 17 named
+and left for here.
+
+| Prop | Says |
+|---|---|
+| `id` | Unique among the markers on one canvas. |
+| `source` | Whose aim: a view id on this canvas, `null` for the canvas's own camera, or an **aim source** handed in by value. |
+| `target` | The view whose frame it is drawn in, or `null` for the canvas's own. |
+| `style` | `stroke`, `width`, and `dash`, in screen pixels: a white dashed line unless it says otherwise. |
+| `interactive` | Whether dragging it moves its source. On unless `false`. |
+
+A drag on a marker runs `view-marker.drag`, which every `<SceneCanvas>` installs, and it moves the source's aim with
+the pointer. A press grabs a marker inside its outline or within 4 pixels of it, or only near its rim when it covers
+more than three quarters of its frame, so the frame keeps its presses.
+
+The example's views live on other canvases, so each marker's source is an aim source. The canvas handle answers
+`aimOf(null)` with what its own camera shows, and `setAim(null, aim)` moves the camera to show it, through the
+canvas's own camera writer. A subscription repaints the marker after each frame the view paints:
+
+```tsx
+--8<-- "boxes/src/steps/37-views/Minimap.tsx:19:28"
+```
+
+A marker is drawn and grabbed by the view registry a `<SceneCanvas>` keeps, which `<SceneViewCanvas>` has none of.
+So the minimap is a third `<SceneCanvas>`. It has no presets, and nothing on it reacts to a press but the outlines.
+Its camera fits the pages, and each outline takes its color from the theme, read as a value by `useColorHex`
+(Chapter 31) since a canvas paints plain colors:
+
+```tsx
+--8<-- "boxes/src/steps/37-views/Minimap.tsx:45:70"
+```
+
+The site's `MinimapDemo` shows both of the package's forms: the contribution in a corner of its canvas, and a
+`<MinimapCanvas>` beside it. [The
+minimap](reference/04-drawing/08-views-within-a-canvas-and-parallax.md#the-minimap) lists their options and actions.
+
+## Parallax
+
+**Parallax** draws some layers through a view derived from the camera, so a background moves less than the scene
+and a foreground more. `deriveParallaxView(outer, { pan, zoom, anchor })` is that view: `pan` is the share of the
+camera's movement the plane follows (1 moves with the scene, 0 holds still), `zoom` is an exponent on the camera's
+zoom, and `anchor` is the camera position at which every plane lines up. A plane at `pan: 1, zoom: 1` draws exactly
+as no parallax at all.
+
+| | Paint plane | Scene-layer plane |
+|---|---|---|
+| Declared by | `createParallaxLayer({ source, parallax })`, from `@weasel-js/parallax` | `parallax` on a scene layer's record |
+| Draws | Any render layers | The layer's nodes, through the scene walk |
+| Clickable | No: input goes through the camera's view | Yes: picking, marquee, and selection chrome go through the plane |
+| Changed live by | A writable plane, `createParallaxPlane` | `scene.setLayerParallax` |
+
+A scene-layer plane stays editable because the kit's move, resize, rotate, clone, and insert are wrapped in
+`inPlane`, which carries a pointer into the plane of the layer being edited and the chrome back out. The site's
+`ParallaxDemo` has both kinds: sky and ground as tiled paint planes, and hills and trees as scene layers a click
+still selects. The example leaves parallax out: Boxes' document is one plane.
+[Parallax](reference/04-drawing/08-views-within-a-canvas-and-parallax.md#parallax) has the plane maps and tiled
+layers.
+
+## DOM pinned across views
+
+DOM that follows the world follows one camera. Chapter 3's caption subscribed to its canvas's `subscribeView`, which
+calls it after each view change. In several views, the same world point needs an element for each view, each
+subscribed to its own camera: a canvas's handle for a view that is a canvas, and a `<CanvasView>`'s `cameraRef` for
+a view inside one. `useNodeOverlayFrame`, which maps a node's box into an element's pixels, takes the view to project
+through as its `view` option; hand it each canvas's `getView`. The example pins no DOM.
+
+## The example
+
+The example is Boxes' first document in a small app of its own, with no session: a reload starts it afresh.
+
+| File | Holds |
+|---|---|
+| `Views.tsx` | The theme and the kit's providers, the scene, its selection, the yoke, the palette, the seam, the two views, and the minimap. |
+| `Pane.tsx` | One view: a header naming it, and a canvas that fills its pane. |
+| `Minimap.tsx` | The minimap's camera, the aim source for a view on another canvas, and the minimap with a marker for each view. |
+| `Views.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
+
+From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Boxes' preset with its painters, box
+tool, and labels from `preset.ts`, the palette's tool set from `tools.ts`, the glyphs from `icons.ts`, and the theme
+from `theme.ts`. Each view opens at a fixed camera, so the test knows where every box is drawn:
+
+```tsx
+--8<-- "boxes/src/steps/37-views/Views.tsx:18:33"
+```
+
+## Testing the step
+
+```tsx
+--8<-- "boxes/src/steps/37-views/Views.browser.test.tsx"
+```
+
+Each test waits for both views to paint, then reads pixels with `pixelAt` at points worked out from each view's
+opening camera. The first drags Work in the left view and waits for the right view to paint it where it landed. The
+second pans the left view with the wheel and finds four points of the right view unchanged. The third grabs the right
+view's outline in the minimap and drags it 31 pixels left, which moves the right view by that distance over the
+minimap's scale, and waits for Start to appear where Work was. They run in a real browser because the canvases need
+WebGL and the dispatcher measures real pointer events against each canvas's rect.

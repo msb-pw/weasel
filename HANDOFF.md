@@ -69,15 +69,21 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 36 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 37** (more than one view; a side example, `37-views`, importing Boxes' modules from
-  `36-large`; Chapter 38 carries on from step 36). Its prompt and brief are in
-  `/private/tmp/claude-501/s/643414317343/scratchpad/` (`agent-prompt-37.txt`, `chapter-37.md`, and the tools
-  `mkch.py`, `ranges.py`, `commit.sh`); if its agent has not reported, check `git status` for `37-views`.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 37 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 38** (documents and editing sessions; a side example, two tabs each a document with its own
+  history, and two sessions on one). Side examples carry on from step 36. Write its prompt from
+  `agent-prompt-37.txt` (another side example) in `/private/tmp/claude-501/s/643414317343/scratchpad/`, with
+  `mkch.py`, `ranges.py`, and `commit.sh` beside it.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 37 (step f9b587764d, 2026-12-13):** a side example, `37-views/Views.tsx`: two editable
+  `SceneCanvas` panes on Boxes' first document (modules imported unchanged from `36-large`), one shared selection,
+  one yoke, a `ResizeHandle` seam, and a minimap that is a third preset-less canvas carrying a `ViewMarker` per pane
+  (read and written through each pane's `aimOf(null)`/`setAim`), because the minimap package marks and moves only
+  `rootView` (filed in docs/TODO.md, P3). `<SceneViewCanvas>`, `<CanvasView>`, `views` on bindings, parallax,
+  and pinned DOM are taught from the reference only. Fleet: 3 of 3, typecheck, eslint, both checks clean.
   **Chapter 36 (step 8f412d1afa, chapter 3b337b361f, 2026-12-13):** File > Open large document builds 50,000
   boxes (ten pages of 50 groups of 100) from a seed (`large.ts`); both canvases cull (`layers.scene.cull`, with
   the box painter's new `bounds`, without which `defaultPaintBounds` gave boxes none and culling skipped nothing),
@@ -87,7 +93,8 @@ Where things are, all on `main`:
   list tabs show a line of text past 2,000. Every figure in the chapter cites tests/perf/README.md or a constant
   in source. Fleet: 2 of 2, typecheck, eslint, both checks clean. Filed: `useSessionPersistence` saves after every
   render (docs/PERF.md, P2), `usePageFit` passes no `minScale` (TODO P3), the debug overlay's text font is
-  registered by nothing, which logs "no metrics" in step 36's test (TODO P2). Not looked at in a browser.
+  registered by nothing, which logs "no metrics" in step 36's test (TODO P2). Loads in the headless browser
+  with no console message (the large document not opened there).
   **Chapter 35 (step 77fcb0e4bd, chapter 3a63a06121, 2026-12-13):** step 35 is a copy of step 32 **as branch
   `guide-toolbars` has it** (10bb08397e, plus e8dc29cd8e's `e.timeStamp` in `StencilPalette.tsx`); it landed on main
   at 933f7fdeff. The inspector is `Inspector.tsx` (the kit's

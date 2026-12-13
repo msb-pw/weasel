@@ -534,6 +534,14 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) The minimap marks and moves one view only** (2026-12-13, read from source; the guide's Chapter 37).
+  `createMinimapContribution` draws its outline from `rootView` and every action in `packages/minimap/src/actions.ts`
+  moves `rootView`; `<MinimapCanvas>` takes one `mainView`. A `<ViewMarker>` added inside the contribution's view
+  cannot be dragged, since its view-scoped bindings outrank `view-marker.drag`. So Chapter 37's split view builds its
+  minimap from a third `SceneCanvas` and a `ViewMarker` per pane. Closes when both forms take more marker sources
+  (`AimSource[]`) and a grab on a marker outranks `minimap.center` and `minimap.pan`, and the chapter's example
+  uses the package.
+
 - **(P3) `usePageFit` cannot fit below 10%** (2026-12-13, read from source; the guide's step 36).
   `fitViewToBounds` takes `minScale` (default 0.1, `packages/core/src/core/viewport/fitViewToBounds.ts`), but
   `usePageFit` (`packages/editor/src/usePageFit.ts`) passes none through, so a page wider than ten views is
