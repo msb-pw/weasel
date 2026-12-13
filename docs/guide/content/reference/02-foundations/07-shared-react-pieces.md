@@ -10,7 +10,7 @@ domain in it: no scene, no canvas, no renderer. It has one entry point, plus `/t
 other packages. React is an optional peer, and `@msb235/blits` is a peer that the elapsed-time loops count
 with.
 
-The paint loop that runs on `useVisibleRaf` is [§4.4](../../ontology.md#44-the-paint-loop). Kit settings,
+The paint loop that runs on `useVisibleRaf` is [§4.4](../04-drawing/04-the-paint-loop.md). Kit settings,
 which this package also carries, are written up with the other settings in
 [§12.3](../../ontology.md#123-kit-settings-react). The guide meets these pieces in
 [Chapter 4](../../04-painting.md).

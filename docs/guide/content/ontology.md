@@ -694,16 +694,24 @@ Written up: [Canvases](reference/04-drawing/03-canvases.md).
 
 ### 4.4 The paint loop
 
+Written up: [The paint loop](reference/04-drawing/04-the-paint-loop.md).
+
 - **Paint and render are separate.** The canvas paints from its own animation frame; `requestRedraw` marks it
-  dirty, and many requests in a tick cost one paint.
-- **Pixels lead the DOM.** A view change and a scene change both paint without a React render.
+  dirty, and many requests in a tick cost one paint. A committed render of `<SceneCanvas>` also marks it dirty.
+- **Pixels lead the DOM.** A change to an uncontrolled view and a scene change both paint without a React
+  render; a paint never reads an abandoned render's inputs.
     - Pinning DOM to the world: position from `subscribeView`.
     - Lockstep: `getPaintedVersion()` against the version about to render; `syncPaint`.
     - Never render scene-derived DOM inside `startTransition`.
 - **Controlled and uncontrolled views.** A `view` prop makes every camera move a React render.
-- **Hidden tabs.** Nothing paints while the document is hidden; the dirty flag holds.
-- **Redraw sources.** `redrawOn`, and what else asks for a frame (late images, glyphs, paint kinds).
-- **Frame hooks.** `beforePaint` and `afterPaint` on a contribution; `subscribeFrame` for reading the buffer.
+- **Hidden tabs and off-screen canvases.** Nothing paints while the document is hidden or the `<canvas>` is
+  wholly outside the viewport; the dirty flag holds.
+- **Redraw sources.** `redrawOn` (`RedrawSource`), `RenderLayer.subscribe`, and what else asks for a frame:
+  late images and glyphs, paint kinds, shader sources, a restored context, DPR, and `<SceneCanvas>`'s own list
+  (scene, overrides, scroll, held modifiers, the animator).
+- **Frame hooks.** `beforePaint` and `afterPaint` on a contribution (`ContributionFrameCtx`);
+  `subscribeBeforePaint`, `subscribeFrame` for reading the buffer, `subscribeResume`.
+- **Frame loops of one's own.** `useVisibleRaf` (`@weasel-js/react`): phases, `onResume` and `onSuspend`.
 
 ### 4.5 Render layers and slots
 

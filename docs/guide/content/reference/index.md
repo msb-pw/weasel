@@ -48,6 +48,7 @@ defines the words.
 | §4.1 | [Draw commands](04-drawing/01-draw-commands.md) |
 | §4.2 | [The renderer](04-drawing/02-the-renderer.md) |
 | §4.3 | [Canvases](04-drawing/03-canvases.md) |
+| §4.4 | [The paint loop](04-drawing/04-the-paint-loop.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 | §4.10 | [Rendering off screen](04-drawing/10-rendering-off-screen.md) |
 | §4.11 | [Devices](04-drawing/11-devices.md) |

@@ -16,7 +16,7 @@ export interface FrameLoop {
   /** Mark the surface dirty and schedule a frame. Identity is stable for the
    *  lifetime of the component — consumers capture it. */
   requestRedraw(): void;
-  /** `requestRedraw`, painting in the caller's stack as `syncPaint` does whatever that is set to. Returns
+  /** `requestRedraw`, but painting in the caller's stack, as `syncPaint` does, whether or not it is set. Returns
    *  whether pixels landed there; when they did not, a frame is scheduled to retry. */
   paintNow(): boolean;
   /** Run `fn` after every landed paint, with the frame's time. Returns an

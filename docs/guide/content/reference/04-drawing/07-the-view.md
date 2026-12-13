@@ -75,7 +75,7 @@ A canvas holds its view itself unless you take it over.
 | `viewBounds` | A world rect the visible area must stay inside. Every write to the view passes through `clampView` first, as do `defaultView` and a resize of the canvas. It never changes `scale`. |
 
 An uncontrolled canvas is the normal case, because the canvas paints on its own frame and a camera move then
-costs no React render ([§4.4](../../ontology.md#44-the-paint-loop)). Read and write its view through the
+costs no React render ([§4.4](04-the-paint-loop.md)). Read and write its view through the
 canvas ref: `getView()`, `setView(view)`, and `subscribeView(listener)`, which returns its unsubscribe.
 
 ## Changing a view

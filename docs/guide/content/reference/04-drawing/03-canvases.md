@@ -22,7 +22,7 @@ Core's feature presets come from `@weasel-js/core/presets` (`corePresets.view`, 
 the editing presets from `@weasel-js/editing/presets`.
 
 Backends and `CanvasBackendProvider` are [§4.2](02-the-renderer.md#a-canvass-backend). When a frame paints,
-and the redraw members of the ref, are [§4.4](../../ontology.md#44-the-paint-loop). Slots and `RenderLayer`
+and the redraw members of the ref, are [§4.4](04-the-paint-loop.md). Slots and `RenderLayer`
 are [§4.5](../../ontology.md#45-render-layers-and-slots). The view, its props, and the `viewport` prop are
 [§4.7](07-the-view.md). `<CanvasView>` in full is [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax).
 Rendering without a canvas is [§4.10](10-rendering-off-screen.md); DPR and the device profile are
@@ -100,7 +100,7 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 | `imageMinification` | `ImageMinification` | `'auto'` | To the renderer. Changing it re-uploads every image. |
 | `shaders` | `ShaderProgramHandle[]` | | Programs compiled ahead of the frame that first draws them. Read at each paint. |
 | `retain` | `false \| CanvasRetainOptions` | on | Which unchanged layers are kept as pixels: `minCommands`, `minCommandsWithEffects`, `budget` (bytes), and `whole` (default `true`: round the translation to device pixels while the view moves, so a retained layer is moved rather than redrawn). `false` retains nothing. |
-| `syncPaint` | `boolean` | `false` | Paint inside the React commit, not on the next frame. Live. [§4.4](../../ontology.md#44-the-paint-loop). |
+| `syncPaint` | `boolean` | `false` | Paint inside the React commit, not on the next frame. Live. [§4.4](04-the-paint-loop.md). |
 | `redrawOn` | `readonly RedrawSource[]` | | Outside state the paint reads; each notification repaints. |
 | `backgroundFill` | `Paint` | | Fills the canvas beneath every layer, in screen space. |
 | `decorationLayer` | `RenderLayer` | | A mode's decoration, above every slot and custom layer, beneath a tool's `'top'` overlays. |
@@ -232,9 +232,9 @@ rather than from props: `getView()` is the value the next paint uses.
 | `getSurfaceRect()` | The rect of `surface` this canvas paints into, in its CSS pixels. Read live. |
 | `clientToWorld(clientX, clientY)` | A client point in world coordinates, as the canvas converts for hover and hit tests. Unchanged before mount. |
 | `getView()`, `setView(next)`, `subscribeView(fn)` | The view; [§4.7](07-the-view.md#a-canvass-view). `setView` on a controlled canvas goes out through `onViewChange` only, and warns once per mount. |
-| `requestRedraw()` | Marks the canvas dirty ([§4.4](../../ontology.md#44-the-paint-loop)). |
-| `subscribeFrame(fn)`, `subscribeBeforePaint(fn)`, `subscribeResume(fn)` | After every paint, before every paint, and when the frame loop resumes. Each returns an unsubscribe; a subscriber that throws is logged and skipped. [§4.4](../../ontology.md#44-the-paint-loop). |
-| `getPaintedVersion()` | The `contentVersion` the current pixels came from: on `<SceneCanvas>`, the scene version. 0 before the first paint. [§4.4](../../ontology.md#44-the-paint-loop). |
+| `requestRedraw()` | Marks the canvas dirty ([§4.4](04-the-paint-loop.md)). |
+| `subscribeFrame(fn)`, `subscribeBeforePaint(fn)`, `subscribeResume(fn)` | After every paint, before every paint, and when the frame loop resumes. Each returns an unsubscribe; a subscriber that throws is logged and skipped. [§4.4](04-the-paint-loop.md). |
+| `getPaintedVersion()` | The `contentVersion` the current pixels came from: on `<SceneCanvas>`, the scene version. 0 before the first paint. [§4.4](04-the-paint-loop.md). |
 | `paintedCursor`, `cursorSink` | The painted cursor tier, and where the cursor is written ([§5.17](../05-input/17-cursors.md)). |
 | `getDebug()` | The debug overlay's sink, or `null` while it is off. |
 | `pickAt(x, y, options?)` | `Promise<number \| null>`: the `pickId` last painted at a point, CSS pixels from the surface's top-left. 0 where nothing carrying one painted; `null` with no frame to read. |
@@ -329,7 +329,7 @@ Every canvas surface takes `SurfaceSizeProps`:
 - **Density.** With no `dpr` prop, a surface reads `devicePixelRatio` at each paint and repaints when it
   changes. With one, that value is used.
 - **Off screen and hidden.** The frame loop stops while the tab is hidden or the canvas is outside the viewport,
-  and a requested redraw waits for it to resume ([§4.4](../../ontology.md#44-the-paint-loop)).
+  and a requested redraw waits for it to resume ([§4.4](04-the-paint-loop.md)).
 - **Touch.** A canvas that takes input sets `touch-action: none`, so the browser does not pan or zoom the page
   under a drag or pinch.
 

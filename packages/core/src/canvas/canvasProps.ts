@@ -82,7 +82,7 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    *  For consumers with DOM chrome pinned to canvas content that cannot
    *  tolerate a frame of skew. Live: toggling it switches modes from the next
    *  redraw on. A redraw requested from inside a layer's `draw`, or from a
-   *  `subscribeFrame` callback, still waits for a frame — painting it in place
+   *  `subscribeBeforePaint` or `subscribeFrame` callback, still waits for a frame — painting it in place
    *  would recurse. */
   syncPaint?: boolean;
 
