@@ -361,4 +361,5 @@ carry a Lab badge, so a reader knows opening one opens a screen.
 test: each story renders in the test page through the same host the workshop
 uses, with its defaults, plays, and fails on any fault. Pass it the same `frameConfig`. It needs vitest 4 or 5 in browser mode with a provider, such as
 `@vitest/browser-playwright`. This repo runs it with
-`npm run test:stories:forge`, not in CI.
+the `forge-stories` vitest project: `npm run test:stories:forge` alone, and as
+part of `npm test` and CI.

@@ -2420,12 +2420,23 @@ Written up: [Labs](reference/13-app-frames/02-labs.md).
 
 ### 13.3 The component workshop (`forge`)
 
-- **Stories as trials.** Storybook's story files, each rendered as a labkit trial.
-- **The index.** Read from source without running it.
-- **Where a story renders.** A host element with its own theme and portals.
-- **Config modules, knobs in the URL, timelines, the loupe.**
+Written up: [The component workshop](reference/13-app-frames/03-the-component-workshop.md).
+
+- **Stories as trials.** Forge's own story format (`meta`, `story`, `MetaSpec`, `StorySpec`), or Component
+  Story Format files read through stand-ins (`/preview-api`'s `useArgs`, `/play`'s `expect`, the
+  `storybookShims` aliasing), each rendered as a labkit trial.
+- **The index.** Read from source without running it; prop controls from types (`api`, `typedoc` plugin
+  options); the `watchProbe` and `watchRecovery` Vite plugins.
+- **Where a story renders.** A host element with its own theme and portals, or, for a story that declares
+  `isolate`, an iframe of `/frame.html`. Routes: `storyHref`, `parseRoute`, `knobsToParams`.
+- **Config modules, knobs in the URL, timelines, the loupe.** Shell config globals (`GlobalDeclaration`,
+  `FOLLOW_APP`, pins under `$globals`); `FrameSetup.icons`; `ShellConfig`'s `labTheme`, `pages`, `path`,
+  `loupe.modeGlobal`.
 - **Index pages, galleries, and labs.**
-- **Story tests.** Every story as a browser test.
+- **Capture.** The Pixels endpoint (`<base>__forge/capture`) and its limits.
+- **Story tests.** Every story as a browser test (`forgeTest`; `runStory`, `loadStories`, `runAxe`), run in
+  `npm test` and CI as the `forge-stories` project.
+- **The CLI.** `weaselforge dev`, `weaselforge build`.
 
 ---
 

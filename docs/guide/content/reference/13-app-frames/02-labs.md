@@ -45,7 +45,7 @@ other surfaces one schema draws is [§12.4](../12-settings/04-one-schema-every-s
 camera behind an orbit, [§10.1](../10-other-spaces/01-3d.md); clocks, [§8.1](../08-motion/01-clocks.md); storage
 adapters and record caches, [§2.6](../02-foundations/06-storage.md); `History`,
 [§2.4](../02-foundations/04-history.md). Core's page-stepping presentation is [§8.6](../08-motion/06-presentation.md),
-a different thing from a lab's. The forge workshop is [§13.3](../../ontology.md#133-the-component-workshop-forge),
+a different thing from a lab's. The forge workshop is [§13.3](03-the-component-workshop.md),
 devtools [§14.1](../../ontology.md#141-devtools-devtools), and an editor's frame [§13.1](01-the-editor-frame.md).
 
 ## A lab, an instrument, a trial { .react }

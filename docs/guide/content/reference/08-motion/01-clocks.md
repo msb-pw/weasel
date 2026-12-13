@@ -260,7 +260,7 @@ Each takes a `ClockHandle` and leaves the syncing to a host's `useClockLoop`.
 | The animator | `UseAnimatorOptions.clock`: advances when the clock moves, and a move back plays running animations backward. [§8.2](02-the-animator.md). |
 | A simulation | `UseSimulationOptions.clock`: steps once per `step` ms of the clock's time. Declare it `seekable: false`. [§8.8](08-simulation.md). |
 | A lab | An instrument's `clock` capability is a `ClockSpec`; `useLabClocks` (`packages/labkit/src/clock/useLabClocks.ts`) makes the lab's registry with the lab's clock as the shared one, reopened from its record, and runs `useClockLoop`. Presenting a lab takes a `ClockRegistry` as well. [§13.2](../13-app-frames/02-labs.md). |
-| A workshop story | A story declaring a timeline gets a clock of its own, in a registry of its own, where nothing above supplies one (`packages/forge/src/timeline/StoryClock.tsx`). [§13.3](../../ontology.md#133-the-component-workshop-forge). |
+| A workshop story | A story declaring a timeline gets a clock of its own, in a registry of its own, where nothing above supplies one (`packages/forge/src/timeline/StoryClock.tsx`). [§13.3](../13-app-frames/03-the-component-workshop.md). |
 
 ## Read from
 
