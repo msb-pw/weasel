@@ -69,19 +69,25 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 34 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 35** (forge, stories for Boxes' inspector panel; step `35-forge`). Its agent prompt is written
-  and not yet sent: `/private/tmp/claude-501/s/592454829555/scratchpad/agent-prompt-35.txt`, with the brief
-  `chapter-35.md` beside it (and the tools: `mkch.py`, `ranges.py`, `commit.sh`). **Before starting the agent,
-  copy step 32 from branch `guide-toolbars`, not main:** the session "Chapter 9 changes propagation" rewrote
-  32-editor there (639610ded5: glyph toolbars through the kit's `ActionButton`, Boxes' commands as actions in
-  `commands.ts`, `Commands.tsx` renamed `CommandDialogs.tsx`), landing on main after its batch run; it said it
-  will message the chapter session if 32 changes again. So either tell the agent to copy with `git archive
-  guide-toolbars apps/guide-boxes/src/steps/32-editor | tar -x -C <tmp>` and start from that, or wait until
-  it lands. The prompt says copy 32-editor from disk: change that line before sending. The prompt leaves the
-  agent to find which component is "the inspector", how forge's index and `forge-stories` project would list a
-  story under apps/guide-boxes (likely one glob line in `apps/forge/viteShared.ts`, which the controller adds),
-  and whether a story can be embedded in the book (the fence takes `query`).
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 35 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 36** (large scenes; step `36-large`, a copy of `35-forge`). Its prompt and brief are in
+  `/private/tmp/claude-501/s/643414317343/scratchpad/` (`agent-prompt-36.txt`, `chapter-36.md`, and the tools
+  `mkch.py`, `ranges.py`, `commit.sh`); if its agent has not reported, check `git status` for `36-large`.
+  **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
+  check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
+  tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
+  `Object.prototype`, a `tabular-nums` rule of a step's own). Steps 6, 24, 33, 34 and `figure/renderFigure.ts` fail
+  them on main today; branch `guide-toolbars` fixes them, so leave them be.
+  **Chapter 35 (step 77fcb0e4bd, chapter 3a63a06121, 2026-12-13):** step 35 is a copy of step 32 **as branch
+  `guide-toolbars` has it** (10bb08397e, plus e8dc29cd8e's `e.timeStamp` in `StencilPalette.tsx`), so main's
+  steps 32 and 35 differ in their toolbars until that branch lands. The inspector is `Inspector.tsx` (the kit's
+  `SelectionPanel` and the Style panel), taking `scene`, `selection` as `Pick<SelectionApi, 'current'>`, and
+  `features` as props, with its CSS beside it; `Inspector.stories.tsx` holds three stories (nothing selected, one
+  box, a mixed selection) with `startFill` as a color knob and a registry decorator for the glyphs, since
+  `runStory` mounts none (filed in docs/TODO.md under forge). `apps/forge/viteShared.ts` lists the step's stories,
+  so they show in the workshop and run under `forge-stories`. The book shows them as quoted code: forge cannot be
+  embedded. Fleet: 4 of 4 step tests, 3 of 3 stories, the app's typecheck, eslint, and both checks clean for the
+  step. Not looked at in a browser.
   **Chapter 34 (step acce269b70, chapter 357281373b, 2026-12-13):** a two-page routing lab (`#/` the route
   instrument, `#/scene` the scene instrument, one `<Lab>` per page under `boxes.lab.34.route` and `.scene`),
   marks on the route's picture with statuses and `positionDependsOn`, a lite loupe, a route-length readout in
