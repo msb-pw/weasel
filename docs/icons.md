@@ -50,8 +50,9 @@ glyph is explicit, through the registry's `override(ref, glyph)`.
 | `draw` | `apps/draw` | `apps/draw/icons/` | WeaselDraw's own actions |
 | `chart` | `apps/chart` | `apps/chart/icons/` | WeaselChart's own actions |
 | `site` | `apps/site` | `apps/site/icons/` | The site's package marks and changelog change kinds |
+| `guide-boxes` | `apps/guide-boxes` | `apps/guide-boxes/icons/` | The guide's Boxes example's own tool glyph |
 
-`labkit`, `forge`, `devtools`, `measure`, `prefs-editor`, `theme-editor`, `forge-app`, `ui-lab`, and `guide-boxes` draw nothing. Their `icons/index.mjs`
+`labkit`, `forge`, `devtools`, `measure`, `prefs-editor`, `theme-editor`, `forge-app`, and `ui-lab` draw nothing. Their `icons/index.mjs`
 declares a namespace and owner and no groups, so their `icon()` takes qualified names only.
 
 ## Adding a glyph

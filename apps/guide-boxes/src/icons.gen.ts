@@ -2,5 +2,25 @@
 
 import { scopedIcon } from '@weasel-js/icons';
 
-/** This package draws no glyphs of its own, so every name it writes is qualified: `icon('ui:close')`. */
-export const icon = scopedIcon<never>('guide-boxes');
+/** A glyph this package draws, by its bare name. */
+export type GuideBoxesIconName =
+  | 'box';
+
+/** This package's `icon()`: a bare name means `guide-boxes:<name>`. */
+export const icon = scopedIcon<GuideBoxesIconName>('guide-boxes');
+
+/** This package's glyphs, in the families they were drawn in. */
+export const ICON_GROUPS: readonly { label: string; names: readonly GuideBoxesIconName[] }[] = [
+  {
+    "label": "Tools",
+    "names": [
+      "box"
+    ]
+  }
+];
+
+declare module '@weasel-js/icons' {
+  interface IconName {
+    'guide-boxes:box': true;
+  }
+}
