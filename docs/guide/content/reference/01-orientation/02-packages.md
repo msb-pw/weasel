@@ -176,7 +176,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `simulation` | `other` | React under `/react` |  | [§8.8](../../ontology.md#88-simulation-simulation) |
 | `storage` | `other` | a browser |  | [§2.6](../02-foundations/06-storage.md) |
 | `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../../ontology.md#93-svg-svg) |
-| `text-dom` | `other` | React, a browser |  | [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom) |
+| `text-dom` | `other` | React, a browser |  | [§7.5](../07-text/05-editing-text-in-the-dom.md) |
 | `text-shaping` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `theme` | `other` | React under `/react`, a browser |  | [§11.3](../../ontology.md#113-themes-theme) |
 | `ui` | `other` | React, a browser | `animator` | [§11.1](../../ontology.md#111-the-ui-kit-ui) |

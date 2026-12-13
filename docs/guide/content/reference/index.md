@@ -99,6 +99,7 @@ defines the words.
 | §7.2 | [Layout and paint](07-text/02-layout-and-paint.md) |
 | §7.3 | [Fonts](07-text/03-fonts.md) |
 | §7.4 | [Shaping and direction](07-text/04-shaping-and-direction.md) |
+| §7.5 | [Editing text in the DOM](07-text/05-editing-text-in-the-dom.md) |
 
 ## How a section is written
 

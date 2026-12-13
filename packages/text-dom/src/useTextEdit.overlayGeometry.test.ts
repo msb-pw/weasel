@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { overlayTop, useTextEdit } from './useTextEdit';
+import { overlayTop } from './overlayFrame';
+import { useTextEdit } from './useTextEdit';
 import type { UseTextEditOptions } from './textEditTypes';
 import type { StyledRun } from '@weasel-js/text';
 import { resolveScreenLength } from '@weasel-js/paint';

@@ -20,7 +20,7 @@ ready-made whiteboard. A **sticky note** is a text node with a `background`; it 
 The text itself is Part 7: runs and styles ([§7.1](../07-text/01-runs-and-styles.md)), layout and
 paint ([§7.2](../07-text/02-layout-and-paint.md)), fonts ([§7.3](../07-text/03-fonts.md)),
 shaping ([§7.4](../07-text/04-shaping-and-direction.md)), and the DOM editor in depth
-([§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom)). Nodes are [§3.2](../03-the-scene/02-nodes.md);
+([§7.5](../07-text/05-editing-text-in-the-dom.md)). Nodes are [§3.2](../03-the-scene/02-nodes.md);
 overrides and holds, [§3.15](../03-the-scene/15-overrides.md); editing sessions,
 [§3.17](../03-the-scene/17-editing-sessions.md); painters, ladders, and the `TEXT_PAINTER` field table,
 [§4.6](../04-drawing/06-painters.md#text); routing traits, [§5.16](../05-input/16-picking.md#routing-traits);
@@ -190,7 +190,7 @@ edit's state. `container` holds the overlay and must be positioned. A `<SceneCan
 | `onStart(id)`, `onEnd(id)` | none | Called as an edit opens, and as it closes, after its commit is written and an empty node dropped. |
 | `dropEmpty` | `false` | Remove a node whose edit ends with only whitespace in its text and runs: `true` any, or a test of the node. The removal joins the edit's undo run. |
 
-It answers `useTextEdit`'s return ([§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom)) with
+It answers `useTextEdit`'s return ([§7.5](../07-text/05-editing-text-in-the-dom.md)) with
 `startEdit` refusing a locked node, plus:
 
 | Member | Meaning |
@@ -252,7 +252,7 @@ Styling controls act on the overlay's selection through the hook's return:
 | `toggleStyle(toggle)` | Set a `StyleToggle` (a flag, `'super'`, or `'sub'`) where the range does not uniformly carry it, else clear it. |
 
 The run algebra under these is [§7.1](../07-text/01-runs-and-styles.md); how the overlay holds runs, and
-paste and drop as runs, [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom).
+paste and drop as runs, [§7.5](../07-text/05-editing-text-in-the-dom.md).
 
 ## The text and sticky-note tools
 
@@ -360,5 +360,5 @@ In text-tools: `index.ts`, `presets.ts`, `featurePresets.ts`, `toolSets.ts`, `ac
 
 Not yet covered here, and still to be read from the source: how the overlay opens, places, follows, and scrolls
 (text-dom's `overlay*.ts`, `editOverlay.ts`, `editEnd.ts`), which belongs to
-[§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom); the carry that keeps an edit across a remount
+[§7.5](../07-text/05-editing-text-in-the-dom.md); the carry that keeps an edit across a remount
 (`overlayCarry.ts`); and core's `registerPaintStandIn` (`canvas/paintStandIns.ts`) past its signature.

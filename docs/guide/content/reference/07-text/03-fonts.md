@@ -28,7 +28,7 @@ Runs name a face through their `fontFamily`, `fontWeight`, and `fontStyle` ([§7
 How a resolved face lays out and which tier each glyph paints from is [§7.2](02-layout-and-paint.md), and that
 page owns `outlineMinSize`. Shaping engines that read a face's file are
 [§7.4](04-shaping-and-direction.md); DOM text set in the canvas's face,
-[§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom). The renderer's text pass and texture cache are
+[§7.5](05-editing-text-in-the-dom.md). The renderer's text pass and texture cache are
 [§4.2](../04-drawing/02-the-renderer.md), texture limits [§4.11](../04-drawing/11-devices.md), and the text node
 [§6.10](../06-editing/10-text-on-a-canvas.md). The reflectable store behind `fontRegistry` and
 `fontOutlineRegistry` is [§2.3](../02-foundations/03-registries.md).
@@ -291,7 +291,7 @@ skipped, and where several land on one slot the one with the fewest words beside
 `font-family` value that sets DOM text in the face the canvas draws: the name itself for a canvas family, and
 otherwise a private face built from the registered font file, with the name as fallback. An atlas with no file
 registered gets the name and a warning. `cssFontFamilyLoading` is the load still in flight, or `null`. Both are
-for [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom).
+for [§7.5](05-editing-text-in-the-dom.md).
 
 | CSS helper | Answers |
 |---|---|

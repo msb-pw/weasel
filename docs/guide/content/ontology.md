@@ -1693,8 +1693,14 @@ Written up: [Shaping and direction](reference/07-text/04-shaping-and-direction.m
 
 ### 7.5 Editing text in the DOM (`text-dom`)
 
-- **`useTextEdit`.** An overlay set in the same face, size, and alignment as the canvas.
-- **Runs and the DOM.** `runsToDom`, `domToRuns`, caret mapping.
+Written up: [Editing text in the DOM](reference/07-text/05-editing-text-in-the-dom.md).
+
+- **`useTextEdit`.** An overlay set in the same face, size, and alignment as the canvas, placed every frame
+  (`TextEditScreenPose`); it waits on fonts (`TEXT_EDIT_FONT_HOLD`) and keeps its own undo until the edit
+  commits.
+- **Runs and the DOM.** `runsToDom`, `domToRuns`, `replaceRunRange`, `runStyleAt`; caret mapping
+  (`charOffsetToDomPosition`, `domPositionToCharOffset`).
+- **Styling a range.** Style toggles and their shortcuts (`StyleToggle`).
 - **Paste and drop as runs.**
 
 ---

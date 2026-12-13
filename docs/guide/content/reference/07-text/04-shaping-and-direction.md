@@ -23,7 +23,7 @@ Nothing here needs React.
 A run's `lang` and the style's `direction` are fields of [§7.1](01-runs-and-styles.md), which also owns small caps.
 Line breaking, cell order, and painting a shaped cluster are [§7.2](02-layout-and-paint.md). The font file a
 shaper reads is registered with `registerFontOutlines` ([§7.3](03-fonts.md#faces-from-files)). Carets and
-selection across mixed direction are [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom), the text node
+selection across mixed direction are [§7.5](05-editing-text-in-the-dom.md), the text node
 [§6.10](../06-editing/10-text-on-a-canvas.md), and the general register-a-host pattern
 [§2.3](../02-foundations/03-registries.md).
 

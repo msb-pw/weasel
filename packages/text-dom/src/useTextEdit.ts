@@ -20,7 +20,6 @@ import type { EditDraft } from './overlayDraft';
 import { useEditEnd } from './editEnd';
 import { createOverlayEdits } from './overlayEdits';
 import { useEditCarry } from './overlayCarry';
-import { overlayTop } from './overlayFrame';
 import { useOverlayFollow } from './overlayFollow';
 import type { OverlayHistory } from './overlayHistory';
 import { listenToOverlay } from './overlayListeners';
@@ -28,8 +27,6 @@ import { usePublishedRange } from './publishedRange';
 import { useSelectionStyling } from './selectionStyling';
 import { TEXT_EDIT_FONT_HOLD } from './textEditTypes';
 import type { StartEditOptions, UseTextEditOptions, UseTextEditReturn } from './textEditTypes';
-
-export { overlayTop };
 
 /** In-place text editing via a contenteditable overlay positioned over the text node's screen-space pose. */
 export function useTextEdit(

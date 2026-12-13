@@ -19,7 +19,7 @@ Nothing in the package needs React, a scene, or a renderer.
 Laying runs out, wrapping and measuring them, painting them, and the canvas markdown renderer are
 [§7.2](02-layout-and-paint.md). Faces and their metrics are
 [§7.3](03-fonts.md); shaping and bidi, [§7.4](04-shaping-and-direction.md);
-runs to and from the DOM, [§7.5](../../ontology.md#75-editing-text-in-the-dom-text-dom). The text node that
+runs to and from the DOM, [§7.5](05-editing-text-in-the-dom.md). The text node that
 carries a style and runs, its tools, and editing in place are [§6.10](../06-editing/10-text-on-a-canvas.md).
 `Fill`, `Stroke`, and `ScreenLength` are [§2.2](../02-foundations/02-paint-and-stroke.md).
 

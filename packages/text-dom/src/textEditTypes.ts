@@ -168,7 +168,7 @@ export interface UseTextEditOptions {
    * Optional: read the current rich-text runs for `id`. When provided AND
    * returns a non-empty array, the overlay renders the runs as styled
    * `<span data-run>` elements; otherwise the overlay is seeded with plain
-   * text via `getText`.
+   * text via `getText` (a small-caps node's, as a single run span).
    */
   getRuns?: (id: string) => readonly StyledRun[] | undefined;
   /**
