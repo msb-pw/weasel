@@ -139,6 +139,7 @@ defines the words.
 | §13.1 | [The editor frame](13-app-frames/01-the-editor-frame.md) |
 | §13.2 | [Labs](13-app-frames/02-labs.md) |
 | §13.3 | [The component workshop](13-app-frames/03-the-component-workshop.md) |
+| §14.1 | [Devtools](14-tooling/01-devtools.md) |
 
 ## How a section is written
 

@@ -23,8 +23,8 @@ export interface DevtoolsPanelProps {
 
 /**
  * Reads and steers the canvases of the page `transport` reaches: pick a canvas,
- * then walk its scene, read its state, follow its dispatch trace, or watch its
- * frame stats. It fills its container; give that a size.
+ * then walk its scene, read its state, browse its registries, step its history,
+ * follow its dispatch trace, or watch its frame stats. It fills its container; give that a size.
  */
 export function DevtoolsPanel({ transport, tabs, defaultTab, className }: DevtoolsPanelProps): ReactElement {
   const { client, state } = useDevtoolsClient(transport);

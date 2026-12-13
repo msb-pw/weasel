@@ -1,7 +1,7 @@
 {
   "name": "@weasel-js/devtools",
   "version": "2.1.0",
-  "description": "A devtools panel for weasel canvases, and the hook a page installs for it: each canvas's scene tree, state, dispatch trace and frame stats, read and steered over the hook's protocol.",
+  "description": "A devtools panel for weasel canvases, and the hook a page installs for it: each canvas's scene tree, state, registries, history, dispatch trace and frame stats, read and steered over the hook's protocol.",
   "weasel": {
     "tier": "plugin"
   },

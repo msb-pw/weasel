@@ -16,7 +16,7 @@ no React; a canvas turns them on through its `debug` prop. `DebugSink`, `HitShap
 Render layers are [§4.5](05-render-layers-and-slots.md), and the view the overlay projects
 through is [§4.7](07-the-view.md). Rasterizing a canvas with no canvas element is
 [§4.10](10-rendering-off-screen.md). The devtools panels, which switch these flags from
-outside a canvas, are [§14.1](../../ontology.md#141-devtools-devtools). The guide teaches the overlay in
+outside a canvas, are [§14.1](../14-tooling/01-devtools.md). The guide teaches the overlay in
 [Chapter 50](../../50-devtools-debugging-and-tests.md).
 
 ## Turning it on

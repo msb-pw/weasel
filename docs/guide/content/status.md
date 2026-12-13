@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 127 | 137 | 93% |
+| Reference pages written | 128 | 137 | 93% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 41,735 lines; 100 of them still list names under
+The written pages run to 42,088 lines; 101 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -32,7 +32,7 @@ The written pages run to 41,735 lines; 100 of them still list names under
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
 | [12. Settings](#12-settings) | 5 | 5 | 0 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 0 |
-| [14. Tooling](#14-tooling) | 4 | 0 | 0 |
+| [14. Tooling](#14-tooling) | 4 | 1 | 0 |
 | [15. Extending](#15-extending) | 3 | 0 | 0 |
 | [16. Apps](#16-apps) | 3 | 0 | 0 |
 
@@ -236,7 +236,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§14.1 Devtools](ontology.md#141-devtools-devtools) | 4 | — |  |  | devtools | [50](50-devtools-debugging-and-tests.md) ○ |
+| [§14.1 Devtools](ontology.md#141-devtools-devtools) | 4 | [written](reference/14-tooling/01-devtools.md) | 353 | 12 | devtools | [50](50-devtools-debugging-and-tests.md) ○ |
 | [§14.2 Traces](ontology.md#142-traces) | 3 | — |  |  | — | [50](50-devtools-debugging-and-tests.md) ○ |
 | [§14.3 Debugging aids](ontology.md#143-debugging-aids) | 3 | — |  |  | — | [50](50-devtools-debugging-and-tests.md) ○ |
 | [§14.4 Testing](ontology.md#144-testing) | 5 | — |  |  | — | [50](50-devtools-debugging-and-tests.md) ○ |

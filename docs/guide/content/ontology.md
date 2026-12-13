@@ -2444,10 +2444,21 @@ Written up: [The component workshop](reference/13-app-frames/03-the-component-wo
 
 ### 14.1 Devtools (`devtools`)
 
-- **The hook.** What a page publishes once a canvas takes the `devtools` contribution.
-- **Transports and the protocol.** In-page, across windows, and the browser extension.
-- **The panel.** Scene tree, state, registry, history, dispatch trace, and frame stats.
-- **In production.** What records only while a panel is connected.
+Written up: [Devtools](reference/14-tooling/01-devtools.md).
+
+- **The hook.** What a page publishes once a canvas takes the `devtools` contribution; `DevtoolsLabel` and the
+  `inspection` dep (core). The `/mount` entry: `lazyDevtools`, `DEV_DEVTOOLS`, `devtoolsOff`, `ShellDevtools`,
+  `shellDevtools`.
+- **Transports and the protocol.** In-page, the window transport (a page and the extension's content script in
+  the same window), and the browser extension; `DEVTOOLS_PROTOCOL`, `DEVTOOLS_ENVELOPE`, the `highlight` request,
+  overrides from several panels merged per flag; the serializer (`serialize`, `escapeKey`, `unescapeKey`,
+  `serializedNumber`). The client: `connectDevtools`, `createDevtoolsClient`, `followTrace`, `followHistory`.
+- **The panel.** Scene tree, state, registry, history, dispatch trace, and frame stats; the toolkit views
+  (`useToolReflection`, `ToolTable`, `ActionTable`, `RouteTable`, `ConflictTable`, `ResolutionView`,
+  `RegistryBrowser`, `GestureRoute`).
+- **In production.** What records only while a panel is connected: in a production build the trace and history
+  rings; in development they always record. The coordinate trace starts when a panel first follows a canvas, in
+  any build.
 
 ### 14.2 Traces
 
