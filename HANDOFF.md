@@ -36,13 +36,24 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 5, and §6.1 to §6.15 (`grep -c '^Written up' docs/guide/content/ontology.md`
-  over `grep -c '^### '`). Next, in order, no agent running: §6.16 The last operation, then §7.1 Runs and
-  styles and §7.2 Layout and paint (Part 7 starts a new folder, `reference/07-text/`). Their briefs are written:
-  /private/tmp/claude-501/s/311976538467/scratchpad/brief-6.16.md, brief-7.1.md, brief-7.2.md (check they still
-  exist, else rebuild from brief-6.12.md beside them, or AGENT-BRIEF.md). Later briefs: copy one and replace the
-  parts; `mk615.py` there has a `make(...)` helper that does it. The session of 2026-12-13 (02:00) wrote §6.6 to
-  §6.15, from 72 to 82; before it, §5.16, §5.18 to §5.21, and §6.1 to §6.5, from 62 to 72.
+  Done: Parts 1 to 7, and §8.1 to §8.6 (`grep -c '^Written up' docs/guide/content/ontology.md`
+  over `grep -c '^### '`: 94 of 137). Next, in order, no agent running: §8.7 Rigs and skins, §8.8 Simulation,
+  §8.9 Data joins, §8.10 Sound, §8.11 Motion from files, then Part 9 (folder `reference/09-data-in-and-out/`)
+  from §9.1 Documents in storage and §9.2 Export. Their briefs are written, in
+  /private/tmp/claude-501/s/311976538467/scratchpad/: brief-8.7.md to brief-8.11.md, brief-9.1.md, brief-9.2.md
+  (each made by an mkNN.py beside it; copy mk92.py for the next: `make(...)` from mk615.py, slug "PLACEHOLDER",
+  then sed `06-editing/PLACEHOLDER.md` to the real path). The session of 2026-12-13 (03:00) wrote §6.16 to §8.6,
+  from 82 to 94, fixing the stale doc comments each agent reported in that page's commit (none needed a changeset
+  or a TODO). Also from it: useTextEdit no longer re-exports the @internal `overlayTop` (its test imports it from
+  overlayFrame; linted, not tested). Mike, going to bed at ~03:00 (2026-12-13): "if you finish the reference pages,
+  start on drafting the chapters" (kouhai t-1190): when the last section has a page, settle t-1182 and start
+  drafting chapters from Chapter 3 in order, passing the baton the same way.
+  Not yet covered on this session's pages: §7.2 placeLine's reorder and mirroring, shapedRuns, layout column
+  pooling; §7.3 shelf packer, distance transform, font-file checks, GPOS lookups, SDF shader math; §7.4 the UAX #9
+  rule bodies, explicit level stack; §7.5 small-caps normalization; §8.1 blits' transport; §8.2 vertex color
+  helpers' cycle/rainbow/solid, color and trim override registries (no ontology section yet); §8.3 table pass
+  folding, tween/spring voice offsets; §8.4 blits' Remap and KeyHandles; §8.5 the camera's own interpolator,
+  coastByWrite at an edge. `TextClusterRule.stroke` is a deprecated never-set field in text (dead API).
   Findings of the 72-to-82 session, all fixed in each page's commit unless named here: two changesets
   (`path-tools-repeat-along-spacing.md`, a Spacing field in Repeat Along's form; `path-tools-sand-crosshair.md`),
   neither typechecked nor tested here. Guides are not document values (a `GuideStore` outside the scene), now so in
