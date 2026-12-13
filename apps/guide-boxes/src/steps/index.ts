@@ -8,6 +8,7 @@ import { Boxes as History } from './07-history/Boxes';
 import { Boxes as Selection } from './08-selection/Boxes';
 import { Boxes as Actions } from './09-actions/Boxes';
 import { Boxes as Deps } from './10-deps/Boxes';
+import { Boxes as Save } from './11-save/Boxes';
 
 /** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it. */
 export const STEPS: readonly { chapter: number; title: string; App: ComponentType }[] = [
@@ -20,4 +21,5 @@ export const STEPS: readonly { chapter: number; title: string; App: ComponentTyp
   { chapter: 8, title: 'Selection and groups', App: Selection },
   { chapter: 9, title: 'Actions', App: Actions },
   { chapter: 10, title: 'Deps and the adapter', App: Deps },
+  { chapter: 11, title: 'Saving and loading', App: Save },
 ];

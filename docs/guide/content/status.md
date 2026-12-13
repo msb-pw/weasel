@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 10 | 58 | 17% |
-| Sections taught by a drafted chapter | 25 | 137 | 18% |
+| Guide chapters drafted | 11 | 58 | 19% |
+| Sections taught by a drafted chapter | 28 | 137 | 20% |
 
 The written pages run to 44,563 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -20,8 +20,8 @@ The written pages run to 44,563 lines; 109 of them still list names under
 | Part | Sections | Written | Taught by a drafted chapter |
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
-| [2. Foundations](#2-foundations) | 8 | 8 | 4 |
-| [3. The scene](#3-the-scene) | 20 | 20 | 10 |
+| [2. Foundations](#2-foundations) | 8 | 8 | 5 |
+| [3. The scene](#3-the-scene) | 20 | 20 | 12 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 6 |
 | [5. Input](#5-input) | 21 | 21 | 2 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
@@ -59,7 +59,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§2.3 Registries](ontology.md#23-registries-registry) | 5 | [written](reference/02-foundations/03-registries.md) | 207 |  | registry | [49](49-registries.md) ○ |
 | [§2.4 History](ontology.md#24-history-history) | 7 | [written](reference/02-foundations/04-history.md) | 201 |  | history | [6](06-ops.md) ✓ · [7](07-history-and-undo.md) ✓ |
 | [§2.5 Numbers with units](ontology.md#25-numbers-with-units-quantity) | 6 | [written](reference/02-foundations/05-numbers-with-units.md) | 321 | 3 | quantity | [20](20-schemas-and-stores.md) ○ · [23](23-containers-layout-and-pages.md) ○ |
-| [§2.6 Storage](ontology.md#26-storage-storage) | 5 | [written](reference/02-foundations/06-storage.md) | 151 |  | storage | [11](11-saving-and-loading.md) ○ · [20](20-schemas-and-stores.md) ○ |
+| [§2.6 Storage](ontology.md#26-storage-storage) | 5 | [written](reference/02-foundations/06-storage.md) | 151 |  | storage | [11](11-saving-and-loading.md) ✓ · [20](20-schemas-and-stores.md) ○ |
 | [§2.7 Shared React pieces](ontology.md#27-shared-react-pieces-react) (React) | 5 | [written](reference/02-foundations/07-shared-react-pieces.md) | 151 | 3 | react | [4](04-painting.md) ✓ |
 | [§2.8 Selection as a value](ontology.md#28-selection-as-a-value-select) | 4 | [written](reference/02-foundations/08-selection-as-a-value.md) | 90 |  | select | [8](08-selection-and-groups.md) ✓ |
 
@@ -77,7 +77,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§3.8 What a container does for its children](ontology.md#38-what-a-container-does-for-its-children) | 5 | [written](reference/03-the-scene/08-what-a-container-does-for-its-children.md) | 270 | 4 | core, quantity | [5](05-the-scene-tree.md) ✓ · [23](23-containers-layout-and-pages.md) ○ |
 | [§3.9 Layout](ontology.md#39-layout) | 5 | [written](reference/03-the-scene/09-layout.md) | 345 | 13 | core, guides | [23](23-containers-layout-and-pages.md) ○ |
 | [§3.10 Pages](ontology.md#310-pages) | 7 | [written](reference/03-the-scene/10-pages.md) | 295 | 3 | core | [23](23-containers-layout-and-pages.md) ○ |
-| [§3.11 Document values](ontology.md#311-document-values) | 2 | [written](reference/03-the-scene/11-document-values.md) | 127 |  | core | [11](11-saving-and-loading.md) ○ |
+| [§3.11 Document values](ontology.md#311-document-values) | 2 | [written](reference/03-the-scene/11-document-values.md) | 127 |  | core | [11](11-saving-and-loading.md) ✓ |
 | [§3.12 Changing a scene](ontology.md#312-changing-a-scene) | 8 | [written](reference/03-the-scene/12-changing-a-scene.md) | 381 | 3 | core | [6](06-ops.md) ✓ |
 | [§3.13 History on a scene](ontology.md#313-history-on-a-scene) | 6 | [written](reference/03-the-scene/13-history-on-a-scene.md) | 231 | 3 | core, history | [7](07-history-and-undo.md) ✓ |
 | [§3.14 The change feed](ontology.md#314-the-change-feed) | 5 | [written](reference/03-the-scene/14-the-change-feed.md) | 194 | 1 | core | [25](25-nodes-that-follow-other-nodes.md) ○ · [36](36-large-scenes.md) ○ |
@@ -85,7 +85,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§3.16 Selection](ontology.md#316-selection) | 7 | [written](reference/03-the-scene/16-selection.md) | 183 | 6 | core, editing, routing, select | [8](08-selection-and-groups.md) ✓ · [38](38-documents-and-editing-sessions.md) ○ |
 | [§3.17 Editing sessions](ontology.md#317-editing-sessions) | 7 | [written](reference/03-the-scene/17-editing-sessions.md) | 117 |  | core | [38](38-documents-and-editing-sessions.md) ○ |
 | [§3.18 The adapter](ontology.md#318-the-adapter) | 5 | [written](reference/03-the-scene/18-the-adapter.md) | 227 | 10 | core | [10](10-deps-and-the-adapter.md) ✓ |
-| [§3.19 Saving and loading](ontology.md#319-saving-and-loading) | 8 | [written](reference/03-the-scene/19-saving-and-loading.md) | 324 | 4 | core | [11](11-saving-and-loading.md) ○ |
+| [§3.19 Saving and loading](ontology.md#319-saving-and-loading) | 8 | [written](reference/03-the-scene/19-saving-and-loading.md) | 324 | 4 | core | [11](11-saving-and-loading.md) ✓ |
 | [§3.20 Streaming](ontology.md#320-streaming) | 3 | [written](reference/03-the-scene/20-streaming.md) | 119 |  | core | [36](36-large-scenes.md) ○ |
 
 ## 4. Drawing
