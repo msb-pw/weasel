@@ -167,7 +167,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `kernel3d` | `other` | React, a browser | `core`, `editing` | [§10.1](../10-other-spaces/01-3d.md) |
 | `labkit` | `other` | React, a browser, WebGL2 | `core`, `text-tools`, `theme` | [§13.2](../../ontology.md#132-labs-labkit) |
 | `lottie` | `other` | React, a browser | `animator`, `svg` | [§9.7](../09-data-in-and-out/07-lottie.md) |
-| `loupe` | `other` | React, a browser |  | [§11.8](../../ontology.md#118-the-loupe-loupe) |
+| `loupe` | `other` | React, a browser |  | [§11.8](../11-app-chrome/08-the-loupe.md) |
 | `p-touch` | `other` | React, a browser | `core` | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
 | `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../09-data-in-and-out/04-pdf.md) |
 | `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../../ontology.md#122-stores-prefs) |

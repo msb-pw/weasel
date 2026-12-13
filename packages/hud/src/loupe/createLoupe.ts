@@ -164,8 +164,9 @@ export interface LoupeHandle {
   /** Where the lens is aimed, in screen-space CSS px relative to the canvas: the last aim, or where its pin stands
    *  now. */
   readonly aim: { x: number; y: number };
-  /** Hex color under the aim point, read off the framebuffer on the first
-   *  frame to land after the aim. `null` until then, or when the GL context
+  /** Hex color under the aim point, on the first frame to land after the aim:
+   *  drawn again from the source layers in vector mode with a `source`, otherwise
+   *  read off the framebuffer. `null` until then, or when the GL context
    *  is unavailable. */
   readonly color: string | null;
   setMode(mode: LoupeMode): void;

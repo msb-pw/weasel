@@ -22,7 +22,7 @@ Neighbors: contributions in general, and the `claimed` eligibility a HUD's entry
 [§5.6](../05-input/06-the-dispatcher.md#claims); render layers, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 the renderer, [§4.2](../04-drawing/02-the-renderer.md). Declaring and opening menus is
 [§5.21](../05-input/21-menus-on-a-canvas.md) and the menu model [§11.5](05-menus.md); the loupe's model and sampling
-are [§11.8](../../ontology.md#118-the-loupe-loupe). Text layout is [§7.2](../07-text/02-layout-and-paint.md) and
+are [§11.8](08-the-loupe.md). Text layout is [§7.2](../07-text/02-layout-and-paint.md) and
 fonts and atlases [§7.3](../07-text/03-fonts.md). The resolved theme widgets draw with is
 [§11.3](03-themes.md#reaching-the-canvas). The headless measure-and-draw contract, presses, and focus scopes the
 widgets are built on are [§11.2](02-headless-behavior.md).
@@ -402,7 +402,7 @@ default; `interior: 'pass'` for an `interactive` lens) whose `content` paints th
 enlarged, and, unless `controls` is `false`, widgets for its zoom, mode switch, and pin, added above it. The lens
 registers with the HUD so the HUD entry's `loupe.aim` drives it. `dispose` removes the window and controls.
 `loupeInnerView` is re-exported from `@weasel-js/loupe`. The loupe's options, modes, sampling, and handle are
-[§11.8](../../ontology.md#118-the-loupe-loupe).
+[§11.8](08-the-loupe.md).
 
 ## HUD or DOM text
 

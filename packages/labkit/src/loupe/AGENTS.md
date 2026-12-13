@@ -12,7 +12,7 @@ loaded lazily, so a lab under `loupe={false}` or `LOUPE_LITE` never loads the
 lens overlay.
 
 The magnifier itself is not here. `@weasel-js/loupe` holds the model — aim,
-factor, mode, color, picking — over a `LoupeSurface` it asks five questions,
+factor, mode, color, picking — over the `LoupeSurface` it reads,
 and the `loupe.*` actions (`createLoupeActions`) that hud's loupe aims through too.
 This directory binds that model to a labkit trial and draws it.
 

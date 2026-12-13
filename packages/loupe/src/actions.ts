@@ -25,7 +25,8 @@ export const LOUPE_TOGGLE_ID = 'loupe.toggle';
 export const LOUPE_COPY_ID = 'loupe.copy';
 
 /** How fast the wheel walks the magnification. Gentler than the pan-zoom
- *  wheel: the lens' whole range is one order of magnitude. */
+ *  wheel: the lens' whole range (`LOUPE_FACTOR_MIN` to
+ *  `LOUPE_FACTOR_MAX`) is under two orders of magnitude. */
 export const LOUPE_WHEEL_RATE = 0.002;
 
 /** What the aim actions do to a live loupe. Every member is read through the

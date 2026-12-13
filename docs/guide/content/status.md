@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 118 | 137 | 86% |
+| Reference pages written | 119 | 137 | 87% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 38,267 lines; 92 of them still list names under
+The written pages run to 38,645 lines; 93 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -29,7 +29,7 @@ The written pages run to 38,267 lines; 92 of them still list names under
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
-| [11. App chrome](#11-app-chrome) | 8 | 7 | 0 |
+| [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
 | [12. Settings](#12-settings) | 5 | 0 | 0 |
 | [13. App frames](#13-app-frames) | 3 | 0 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 0 | 0 |
@@ -212,7 +212,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§11.5 Menus](ontology.md#115-menus-menu) | 3 | [written](reference/11-app-chrome/05-menus.md) | 330 | 10 | menu | [28](28-menus-and-commands.md) ○ |
 | [§11.6 Widgets on the canvas](ontology.md#116-widgets-on-the-canvas-hud) | 7 | [written](reference/11-app-chrome/06-widgets-on-the-canvas.md) | 465 | 8 | hud | [30](30-the-ui-kit.md) ○ |
 | [§11.7 Components bound to a scene](ontology.md#117-components-bound-to-a-scene-ui-canvas) | 7 | [written](reference/11-app-chrome/07-components-bound-to-a-scene.md) | 386 | 6 | ui-canvas | [30](30-the-ui-kit.md) ○ |
-| [§11.8 The loupe](ontology.md#118-the-loupe-loupe) | 3 | — |  |  | loupe | [30](30-the-ui-kit.md) ○ |
+| [§11.8 The loupe](ontology.md#118-the-loupe-loupe) | 5 | [written](reference/11-app-chrome/08-the-loupe.md) | 378 | 8 | loupe | [30](30-the-ui-kit.md) ○ |
 
 ## 12. Settings
 

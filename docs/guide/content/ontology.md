@@ -2227,9 +2227,21 @@ Written up: [Components bound to a scene](reference/11-app-chrome/07-components-
 
 ### 11.8 The loupe (`loupe`)
 
-- **A magnifier's model with no surface.** Aim, factor, re-rendered content or actual pixels.
-- **Painters live with surfaces.** The HUD's and labkit's.
-- **Sampling.** `createSampler` over pixel sources; the eyedropper model.
+Written up: [The loupe](reference/11-app-chrome/08-the-loupe.md).
+
+- **A magnifier's model with no surface.** Aim, factor, re-rendered content or actual pixels, over a
+  `LoupeSurface`. Aim modes (`LoupeAimMode`: `follow`, `pinned`, `glass`), pins (`pinAt`, `holdPin`), `sourceAt`.
+  Its own code imports no React and no core; §1.2 marks it React through `routing`'s root.
+- **Zoom and geometry.** `LOUPE_FACTOR_MIN`, `LOUPE_FACTOR_MAX`, `LOUPE_FACTOR_STOPS`, `nearestStopIndex`,
+  `LOUPE_WHEEL_RATE`; `loupeExtent`, `loupeInnerView`, `loupeSourcePoint`, `placeBand`, `sourceRegion`; the reticle
+  (`centerOf`, `boxAround`, `patchAt`, `rimReach`, `outlinesOverlap`, `leaderBetween`).
+- **Actions.** `loupe.aim`, `.leave`, `.peek`, `.magnify`, `.pick`, `.toggle`, `.copy` (`createLoupeActions` and
+  its siblings).
+- **Painters live with surfaces.** The HUD's (`createLoupe`, `LoupeOptions`, `LoupeHandle`, §11.6) and labkit's
+  lite lens on the model; labkit's full lens overlay takes only the reticle geometry and zoom stops.
+- **Sampling.** `createSampler` over pixel sources (`createCanvasSource` and its `capture()`/`retain()` rule,
+  `canvasPixelSource`, `compositeOver`); the eyedropper model. Draw's eyedropper is editing's tool over core's
+  `colorAt` dep, not this sampler.
 
 ---
 
