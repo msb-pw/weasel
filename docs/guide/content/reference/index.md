@@ -86,6 +86,7 @@ defines the words.
 | §6.5 | [Clipboard, duplicate, and delete](06-editing/05-clipboard-duplicate-and-delete.md) |
 | §6.6 | [Making shapes](06-editing/06-making-shapes.md) |
 | §6.7 | [Booleans](06-editing/07-booleans.md) |
+| §6.8 | [Paths](06-editing/08-paths.md) |
 
 ## How a section is written
 

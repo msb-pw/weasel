@@ -169,7 +169,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `snap` | `SceneCanvasSnap` | | What gestures snap to ([§5.18](../05-input/18-snapping.md)). |
 | `insertNodeFactories` | `InsertNodeFactories` | | Node factories for the `insert` action, by tool kind; `null` rejects an insert. |
 | `ingestion` | `SceneCanvasIngestion` | | Drop, paste, and the file picker: `handlers`, `kitHandlers`, `resolveSrc`, `svg`, `clipboard` ([§5.20](../05-input/20-content-arriving.md)). |
-| `pathEdit`, `defaultPathEdit` | `PathEditHost`, `PathEditOpening` | | Which path is anchor-edited, reported to the host, and one to open on mount (read once) ([§6.8](../../ontology.md#68-paths-path-tools)). |
+| `pathEdit`, `defaultPathEdit` | `PathEditHost`, `PathEditOpening` | | Which path is anchor-edited, reported to the host, and one to open on mount (read once) ([§6.8](../06-editing/08-paths.md)). |
 
 #### `geometry`
 

@@ -1468,18 +1468,32 @@ Written up: [Booleans](reference/06-editing/07-booleans.md).
 
 ### 6.8 Paths (`path-tools`)
 
-- **Path nodes.** Path poses, compound paths, fill rules.
-- **Path edit.** Opening a path, anchors and handles, bending a segment, the anchors tool, anchor selection.
-- **Drawing tools.** The pen, the pencil, the spiro pen.
-- **Cutting tools.** The knife; Snip; cut at an anchor or at crossings.
-- **Path commands.** Join, average, simplify, offset, resample, add extremes, reverse, make start point.
-- **Outlines.** Create Outlines and Outline Stroke.
-- **Shaping tools.** Sand, Tug, Reach, Knead, Bridge, Drape, fairing, Poise and Equalize.
-- **Aids.** The curvature comb, direction arrows, handle locks, handle snapping.
-- **Constraints.** Relations that hold through edits.
-- **Fillets.** Corner widgets and commands.
+Written up: [Paths](reference/06-editing/08-paths.md).
+
+- **Packages.** Also core (the extension seam's `PathEditExtension`, `PathRepresentation`, `EditAnchorsDep`; where
+  a path is stored, `classifyPathStorage`) and geom (the constraint solver).
+- **Path nodes.** A path in a polygon pose or in `data.path` under a rect pose; compound paths and
+  `releaseCompound`; fill rules.
+- **Path edit.** Opening a path (`enterPathEditAction`, the path under the pointer first), anchors and handles,
+  `bendSegment`, `insertPathAnchor`, `convertSegments`, `setAnchorField`, `retractHandles`,
+  `makeHandlesSymmetric`, anchor nudges, the anchors tool, and the anchor-selection commands.
+- **Drawing tools.** The pen, the pencil, the spiro pen (`setSpiroKind`, `releaseSpiro`).
+- **Cutting tools.** Slice (`useSliceTool`, cuts every path the cut crosses); Snip; `cutPathAtAnchor` and
+  `snipAtCrossings` ("Cut at Crossings").
+- **Path commands.** On whole paths: `joinPaths` (`createJoinPathsAction`), `simplifyPath`, `offsetPath`,
+  `resamplePath`, `reversePath`. On the open path's selected anchors: `averageAnchors`, `addExtremeAnchors`,
+  `setPathStart`. `createLivePathEditAction`.
+- **Outlines.** Create Outlines and Outline Stroke; `CreateOutlinesAdapter`, `createSceneOutlinesAdapter`.
+- **Shaping tools.** Sand, Tug, Reach, Knead, Bridge, Drape, Fairing (`fairAnchors`), Poise and Equalize
+  (`equalizeHandles`).
+- **Aids.** The curvature comb, direction arrows, handle locks, handle snapping; the `pathEdit.show.*` toggles,
+  `pathEditAidsSchema`, `pathEditAidsVisibility`.
+- **Constraints.** Relations that hold through edits; `linkAnchor` and constraint links across nodes.
+- **Fillets.** Corner widgets and commands; `useFilletControls`.
 - **Stroke width.** The Girth tool and per-vertex widths.
-- **The extension seam.** `PathEditExtension`, `createPathEditHost`, and path edit as a mode.
+- **The extension seam.** `PathEditExtension`, `createPathEditHost`, and path edit as a mode. path-tools'
+  `PathEditStore` (the host) is not core's `PathEditStore` (a commit function).
+- **Settings and tool sets.** `pathToolsKitSettingsSchema`, the tool sets, `usePathToolsTools`.
 - **Which gesture does what.** Drags on a path's parts, clicks, brush strokes, box handles, and commands.
 
 ### 6.9 Path effects and warps (`path-tools`)

@@ -24,7 +24,7 @@ Tools in general (`ToolDef`, bindings, tool options and how they tune an action)
 presets, [§5.14](../05-input/14-presets.md); images arriving by drop or paste,
 [§5.20](../05-input/20-content-arriving.md). The paints a shape is made with and the active paints are
 [§6.4](04-style.md); rotating a shape after it is made, [§6.2](02-transforming.md); the pen and pencil,
-[§6.8](../../ontology.md#68-paths-path-tools); text and stickies, [§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom);
+[§6.8](08-paths.md); text and stickies, [§6.10](../../ontology.md#610-text-on-a-canvas-text-tools-text-dom);
 shared tool options and brushes, [§6.15](../../ontology.md#615-brushes-and-tool-options-brush); the last
 operation panel, [§6.16](../../ontology.md#616-the-last-operation). Nodes are [§3.2](../03-the-scene/02-nodes.md),
 ops and batches [§3.12](../03-the-scene/12-changing-a-scene.md), and an image on a node

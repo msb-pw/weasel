@@ -11,8 +11,9 @@ const REACH_KEY: ToolKeybinding = { key: 'U', shift: true };
 
 /**
  * Reach tool. A click near an open end of a stroke carries
- * that end along its tangent to the next stroke it meets — a declarative
- * shell over the `reachToMeet` action.
+ * that end on to the next stroke it meets, eased out of its bend by default
+ * or straight along its tangent — a declarative shell over the
+ * `reachToMeet` action.
  */
 export function useReachTool(options: UseReachToolOptions = {}): Tool {
   return useStrokeClickTool(

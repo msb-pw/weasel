@@ -1,13 +1,14 @@
 /**
  * `enterPathEditAction` — immediate Action that enters path-anchor edit
- * mode on a double-click against a selected polygon. Sets
- * `editAnchors.editingId` to the first selected polygon's id; the
+ * mode on a double-click. Sets `editAnchors.editingId` to the editable path
+ * under the pointer, selected or not, else (when what is under it is selected,
+ * or nothing is) to the first selected node with an editable path; the
  * gesture-side hit-test (via `buildAffordanceAt`) and the
  * `pathEditingOverlayLayer` chrome both gate on that id.
  *
  * A selected path effect hiding its sources edits its path source.
  *
- * No-op when the selection contains no polygon. The companion
+ * No-op when there is no such path. The companion
  * `leavePathEditAction` (Escape) clears edit mode.
  */
 

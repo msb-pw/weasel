@@ -28,7 +28,7 @@ Actions are [§5.3](../05-input/03-actions.md), deps [§5.4](../05-input/04-deps
 [§5.11](../05-input/11-keymaps.md), tools [§5.12](../05-input/12-tools.md), and presets
 [§5.14](../05-input/14-presets.md). Group and ungroup are [§6.3](03-arranging.md#group-and-ungroup), and the fill
 and stroke a result wears are [§6.4](04-style.md). The pen, anchors, and path structure are
-[§6.8](../../ontology.md#68-paths-path-tools); path effects, [§6.9](../../ontology.md#69-path-effects-and-warps-path-tools).
+[§6.8](08-paths.md); path effects, [§6.9](../../ontology.md#69-path-effects-and-warps-path-tools).
 
 ## Presets and keys
 

@@ -32,7 +32,7 @@ and capabilities, [§5.19](19-modes-and-capabilities.md); render layers, the
 `selectionOverlay` slot, and a registered layer's hit-test, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 selection as state, [§3.16](../03-the-scene/16-selection.md). The resize and rotate actions the handles start are
 [§6.2](../06-editing/02-transforming.md); anchor editing is
-[§6.8](../../ontology.md#68-paths-path-tools). The guide teaches this in
+[§6.8](../06-editing/08-paths.md). The guide teaches this in
 [Chapter 18](../../18-picking-affordances-and-cursors.md).
 
 ## `Affordance`
