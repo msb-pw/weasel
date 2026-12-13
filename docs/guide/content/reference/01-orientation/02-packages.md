@@ -123,7 +123,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `history` | `base` |  |  | [§2.4](../02-foundations/04-history.md) |
 | `icons` | `base` | React under `/react` |  | [§11.4](../../ontology.md#114-icons-icons-icons-plugin) |
 | `menu` | `base` | a browser |  | [§11.5](../../ontology.md#115-menus-menu) |
-| `modes` | `base` | React under `/react` |  | [§5.19](../../ontology.md#519-modes-and-capabilities-modes) |
+| `modes` | `base` | React under `/react` |  | [§5.19](../05-input/19-modes-and-capabilities.md) |
 | `paint` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `paint-kinds` | `base` | React, a browser |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `prefs-schema` | `base` |  |  | [§12.1](../../ontology.md#121-schemas-prefs-schema) |

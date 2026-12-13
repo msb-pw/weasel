@@ -22,8 +22,7 @@ export interface ToolPaletteProps extends DisableableProps {
   /**
    * Optional mode registry. When provided, tools whose
    * `eligibility.capabilities` do not match the current mode are shown as
-   * `ineligible` says. When omitted, all tools are treated as eligible
-   * (preserves existing behavior in consumers that haven't wired a registry).
+   * `ineligible` says. When omitted, all tools are treated as eligible.
    */
   modeRegistry?: ModeRegistry;
   /** What a tool the current mode does not allow looks like: `'dim'`, the

@@ -10,7 +10,10 @@ export interface ToolLike {
   capabilities?: readonly CapabilityTag[];
 }
 
-/** True iff `tool` is usable in the registry's currently active mode. */
+/** True iff `tool` is usable in the registry's currently active mode. Takes a
+ *  `ToolDef`, whose tags are `capabilities`; an assembled `Tool` keeps them under
+ *  `eligibility.capabilities` and answers true here in every mode, so gate one
+ *  with {@link isContributionEligible}. */
 export function isToolEligible(reg: ModeRegistry, tool: ToolLike): boolean {
   return eligibleForMode(reg.current(), tool.capabilities ?? []);
 }

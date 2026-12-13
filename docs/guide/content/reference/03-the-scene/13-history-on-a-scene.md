@@ -81,7 +81,7 @@ scene's own does.
 
 A [journal](../02-foundations/04-history.md#journals) is a sub-history that commits to its parent as one
 entry or cancels as none. `scene.history` is the handle a mode machine
-([§5.19](../../ontology.md#519-modes-and-capabilities-modes)) opens its journals against.
+([§5.19](../05-input/19-modes-and-capabilities.md)) opens its journals against.
 
 | Where | Meaning |
 |---|---|

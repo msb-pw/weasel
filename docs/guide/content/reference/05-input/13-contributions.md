@@ -29,7 +29,7 @@ Bindings and their tiers are [§5.5](05-bindings.md); actions, [§5.3](03-action
 [§5.10](10-input-scopes.md); keymaps, [§5.11](11-keymaps.md); tools, [§5.12](12-tools.md); presets and
 `features`, [§5.14](14-presets.md); chrome visibility rules,
 [§5.15](15-affordances-and-chrome.md); modes and capability tags,
-[§5.19](../../ontology.md#519-modes-and-capabilities-modes); render layers, [§4.5](../04-drawing/05-render-layers-and-slots.md);
+[§5.19](19-modes-and-capabilities.md); render layers, [§4.5](../04-drawing/05-render-layers-and-slots.md);
 views and view markers, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md); frame hooks in the paint
 loop, [§4.4](../04-drawing/04-the-paint-loop.md#on-a-contribution); shipping a feature,
 [§15.2](../../ontology.md#152-shipping-a-feature). The guide teaches contributions in
@@ -318,7 +318,7 @@ Empty `all` is true (`ALWAYS`); empty `any` is false (`NEVER`). The keys of one 
 
 | Builder | Returns |
 |---|---|
-| `createModeShortcutsContribution(registry, handlers)` | `'modes.shortcuts'`, `always`, with one action per mode shortcut this platform has a chord for, gated on the mode it acts on. Install it with `<SceneCanvas ambient>` ([§5.19](../../ontology.md#519-modes-and-capabilities-modes)). |
+| `createModeShortcutsContribution(registry, handlers)` | `'modes.shortcuts'`, `always`, with one action per mode shortcut this platform has a chord for, gated on the mode it acts on. Install it with `<SceneCanvas ambient>` ([§5.19](19-modes-and-capabilities.md)). |
 | `createModeMachineShortcuts(machine, opts?)` | The same for a `ModeMachine`; entry keys only with `opts.target`. |
 | `createKeymapContribution(def)` | A keymap and its leader entry ([§5.11](11-keymaps.md)). |
 | `defineTool(def)` | A tool: `focus`, plus `offhand` and `capabilities` from its def ([§5.12](12-tools.md)). |

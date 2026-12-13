@@ -25,7 +25,7 @@ dispatcher that ranks the bindings matching an input and runs the winner is
 [§5.7](07-ongoing-actions.md). Keys and held tools are [§5.9](09-keys.md); nested registries,
 [§5.10](10-input-scopes.md); tools, [§5.12](12-tools.md); presets,
 [§5.14](14-presets.md); capability rules for `eligible`,
-[§5.19](../../ontology.md#519-modes-and-capabilities-modes). The guide teaches actions in
+[§5.19](19-modes-and-capabilities.md). The guide teaches actions in
 [Chapter 9](../../09-actions.md).
 
 ## The descriptor

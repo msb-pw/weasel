@@ -1,6 +1,6 @@
 /** The full vocabulary of capability tags shipped in the default preset.
  *  Apps and other consumers can add their own tags; this list is what
- *  `weasel-modes` itself uses. */
+ *  `@weasel-js/modes` itself uses. */
 export const SHIPPED_TAGS = Object.freeze([
   'navigation',
   'creates-selection',

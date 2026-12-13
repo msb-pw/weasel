@@ -1290,15 +1290,25 @@ Written up: [Snapping](reference/05-input/18-snapping.md).
 
 ### 5.19 Modes and capabilities (`modes`)
 
-- **Capability tags.** What a tool or contribution does (`edits-page`, `edits-anchors`, `navigation`).
-- **A mode.** `ModeDefinition`: what it allows, soft or strict, its scoping, its entry and exit, its default
-  tool.
-- **Shipped modes.** Normal, path edit, free transform, text edit, crop.
-- **The registry and eligibility.** `createModeRegistry`, `isToolEligible`, `eligibleForMode`.
-- **The mode machine.** Enter, exit, commit, cancel, discard; a strict mode is one undo step; a soft mode can
-  keep a journal.
-- **Decorations and scoping.** Painters that belong to a mode; dimming what is out of scope.
-- **On a canvas.** `<SceneCanvas modes>`, mode shortcuts, and the tool palette.
+Written up: [Modes and capabilities](reference/05-input/19-modes-and-capabilities.md).
+
+- **Capability tags.** What a tool or contribution does (`edits-page`, `edits-anchors`, `navigation`):
+  `SHIPPED_TAGS`, `IMPLICIT_TAGS`, `capabilitiesAllowed`, `isShippedTag`.
+- **A mode.** `ModeDefinition`: what it allows, soft or strict, its scoping, its entry and exit
+  (`ModeShortcut`, `shortcutOn`), its default tool (`defaultToolOf`), its label (`modeLabel`), and its
+  workspace visual (`WorkspaceVisual`).
+- **Shipped modes.** Normal, path edit, free transform, text edit, crop (`DEFAULT_MODES`, `defaultModeById`).
+- **The registry and eligibility.** `createModeRegistry`, `activeModeOf`, `createActiveModeReader`,
+  `eligibleForMode`; `isContributionEligible` gates an assembled tool or contribution, and `isToolEligible`
+  a `ToolDef`.
+- **The mode machine.** `createModeMachine`: enter, exit, leave, commit, cancel, discard, attach, detach; a
+  strict mode is one undo step, and so is a soft mode that keeps a journal. `enterModeOn`, `canEnterModeOn`.
+- **Decorations and scoping.** Painters that belong to a mode (`createModeDecorations`); dimming what is out
+  of scope (`createScopingDim`, `OUT_OF_SCOPE_ALPHA`).
+- **On a canvas.** `<SceneCanvas modes>`, core's double-click triggers (`createModeTriggersContribution`)
+  and layers (`createWorkspaceTintLayer`, `createModeDecorationLayer`), routing's mode shortcuts
+  (`createModeShortcutsContribution`), the tool palette's mode filter, and path edit as a mode
+  (`usePathEditMode`). React: `useModeMachine`, `useModeId`.
 
 ### 5.20 Content arriving
 

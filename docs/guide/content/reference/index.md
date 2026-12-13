@@ -76,6 +76,7 @@ defines the words.
 | §5.16 | [Picking](05-input/16-picking.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 | §5.18 | [Snapping](05-input/18-snapping.md) |
+| §5.19 | [Modes and capabilities](05-input/19-modes-and-capabilities.md) |
 
 ## How a section is written
 

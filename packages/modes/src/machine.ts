@@ -22,14 +22,14 @@ export interface CreateModeMachineOptions {
 
 /** What {@link ModeMachine.enterMode} takes besides the mode's id. */
 export interface EnterModeArgs {
-  /** The scene id this mode is scoped to. Required for modes whose
-   *  `scoping` is true; allowed for strict modes (free-transform takes
+  /** The scene id this mode is scoped to. A mode whose `scoping` is true
+   *  needs one to scope anything (nothing checks that it is given); allowed for strict modes (free-transform takes
    *  the current selection's id). For non-scoping non-targeted modes,
    *  pass `null`. */
   targetId?: string | null;
 }
 
-/** Enters, leaves, commits, and cancels an app's modes, recording each mode's edits on the history as one undo step. */
+/** Enters, leaves, commits, and cancels an app's modes. A strict mode's edits, and a journaled soft mode's, land on the history as one undo step; a soft mode left unjournaled (`journalSoftModes()` false) records each edit as its own. */
 export interface ModeMachine {
   readonly registry: ModeRegistry;
   /** The open mode's journal, or null — also null in a soft mode that records to `history`. */
