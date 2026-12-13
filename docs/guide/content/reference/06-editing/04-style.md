@@ -33,7 +33,7 @@ presets, [§5.14](../05-input/14-presets.md); `useOngoingAction`, which drives a
 options are [§6.6](06-making-shapes.md), brushes and tool options shared between tools
 [§6.15](15-brushes-and-tool-options.md), and the last operation panel
 [§6.16](16-the-last-operation.md). The UI kit in full is
-[§11.1](../../ontology.md#111-the-ui-kit-ui), and components bound to a scene
+[§11.1](../11-app-chrome/01-the-ui-kit.md), and components bound to a scene
 [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas). Arranging is [§6.3](03-arranging.md).
 
 ## The `style` preset

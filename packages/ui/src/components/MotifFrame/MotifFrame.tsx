@@ -56,10 +56,11 @@ function over<T extends Readonly<Record<string, Motif | undefined>>>(outer: T, i
 
 /**
  * A titled frame around anything, drawn in a motif: `rule` (a title between
- * two rules, the default), `stereo` (a label bar along one edge), `notch` (the
+ * two rules, a group's default), `stereo` (a label bar along one edge), `notch` (the
  * title cut into the border), `tab`, `plaque` (the tint fills the frame) or
  * `titlebar` (a strip across the top), `sheet` (a raised sheet titled along the
- * top, a panel's look) or `divider` (a title and a rule, a subpanel's look). A `<DefaultMotif>` above changes the default for each `kind`.
+ * top, a panel's default), `divider` (a title and a rule, a subpanel's default) or
+ * `well` (a sunken well, a settings form's groups). A `<DefaultMotif>` above changes the default for each `kind`.
  *
  * Every motif colors itself from the same appearance props, so a theme that
  * recolors one recolors all of them. The root is a `group` named by its title.

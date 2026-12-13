@@ -2089,18 +2089,24 @@ The UI an app puts around its canvases. Behavior is written once, headless, and 
 
 ### 11.1 The UI kit (`ui`)
 
+Written up: [The UI kit](reference/11-app-chrome/01-the-ui-kit.md).
+
 - **Shared systems.**
     - Appearance props: `stance`, `grade`, `emphasis`, `tint` (`useAppearance`); `variant` is drawing only.
     - Motifs: the geometry of a titled frame (`MotifFrame`, `motifs.*`).
     - Sizing: control size, theme density, and panel spacing as separate axes.
-    - Holds: disabled and read-only, with reasons (`Disabled`, `ReadOnly`, `useControlAccess`).
+    - Holds: disabled and read-only, with reasons (`Disabled`, `ReadOnly`, `useControlAccess`, `holdScope`).
+    - Control size: `ControlSizeScope`.
     - Fields: a name, description, and error wired to a control (`Field`, `useFieldControl`).
-    - The edit protocol: `onInput`, `onChange`, `onCancel`, so one edit is one undo step.
-    - Focus: roving tab index, focus scopes, row navigation.
+    - The edit protocol: `onInput`, `onChange`, `onCancel`, so one edit is one undo step (`EditCallbacks`,
+      `useActionEdit`).
+    - Focus: roving tab index (`selectionRoving`, `tilingRoving`), focus scopes (`createDomFocusScope`), row
+      navigation (`FocusRow`, `heirOf`).
     - Portals: overlays contained to a host (`OverlayPortalProvider`).
     - Locale: `I18nProvider`, numbers in the user's locale.
     - Labels that shorten to fit (`FitLabel`).
-    - Drag and drop: reorder lists, tree drop targets, drag ghosts.
+    - Drag and drop: reorder lists, tree drop targets (`TreeDropTarget`), `DragGhost`, `DragGrip`.
+    - Kit settings: `uiKitSettingsSchema` (§12.3).
 - **Component families.**
     - Buttons and toggles.
     - Text and number inputs, sliders, and jogs.
@@ -2113,10 +2119,12 @@ The UI an app puts around its canvases. Behavior is written once, headless, and 
     - Menus: context menus, the menu bar, menu buttons, shortcut sheets, keycaps.
     - Color and paint editors: color fields, gradient and mesh editors, swatches, pattern pickers.
     - Curves, data, and time: curve and band editors, timelines, plots, rulers, transports.
-    - Text display: code, inline markdown, badges, icons.
+    - Text display: code, inline markdown, badges, icons, text along a curve (`Along`, `CurvedLabel`).
+    - Readouts: `StatRow`, `FpsMeter`, `QuantityText`, `LiveQuantity`, `Powerline`.
 - **Rules.** Compose with slots before adding a control; prop names follow the DOM; drags are actions on a
-  dispatcher.
-- **Panels are resizable.** `ResizeHandle`, clamped sizes kept across reloads.
+  dispatcher (the kit's own reorder lists and `ResizeHandle` still run their own pointer sessions).
+- **Panels are resizable.** `ResizeHandle` clamps; the caller keeps the size across reloads, as `PrefsForm`'s
+  `railWidth` does.
 
 ### 11.2 Headless behavior (`ui-input`, `ui-logic`)
 

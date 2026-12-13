@@ -270,3 +270,5 @@ nav:
           - "10.1 3D": reference/10-other-spaces/01-3d.md
           - "10.2 Scales and charts": reference/10-other-spaces/02-scales-and-charts.md
           - "10.3 Diagrams": reference/10-other-spaces/03-diagrams.md
+      - "11. App chrome":
+          - "11.1 The UI kit": reference/11-app-chrome/01-the-ui-kit.md

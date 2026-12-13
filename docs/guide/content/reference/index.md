@@ -123,6 +123,7 @@ defines the words.
 | §10.1 | [3D](10-other-spaces/01-3d.md) |
 | §10.2 | [Scales and charts](10-other-spaces/02-scales-and-charts.md) |
 | §10.3 | [Diagrams](10-other-spaces/03-diagrams.md) |
+| §11.1 | [The UI kit](11-app-chrome/01-the-ui-kit.md) |
 
 ## How a section is written
 

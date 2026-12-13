@@ -15,7 +15,7 @@ Three packages say what a shape is painted with, and none of them draws.
 Paths and meshes are [§2.1](01-geometry.md). The commands a fill and a stroke ride on are
 [§4.1](../04-drawing/01-draw-commands.md), and the renderer that draws them is
 [§4.2](../04-drawing/02-the-renderer.md). Actions that set a selection's fill and stroke are
-[§6.4](../06-editing/04-style.md), the editors are in [§11.1](../../ontology.md#111-the-ui-kit-ui),
+[§6.4](../06-editing/04-style.md), the editors are in [§11.1](../11-app-chrome/01-the-ui-kit.md),
 and SVG output is [§9.3](../09-data-in-and-out/03-svg.md). The guide teaches paint in
 [Chapter 4](../../04-painting.md).
 

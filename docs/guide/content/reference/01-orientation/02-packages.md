@@ -179,7 +179,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `text-dom` | `other` | React, a browser |  | [§7.5](../07-text/05-editing-text-in-the-dom.md) |
 | `text-shaping` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
 | `theme` | `other` | React under `/react`, a browser |  | [§11.3](../../ontology.md#113-themes-theme) |
-| `ui` | `other` | React, a browser | `animator` | [§11.1](../../ontology.md#111-the-ui-kit-ui) |
+| `ui` | `other` | React, a browser | `animator` | [§11.1](../11-app-chrome/01-the-ui-kit.md) |
 | `ui-logic` | `other` |  |  | [§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic) |
 
 <!-- package-map:end -->

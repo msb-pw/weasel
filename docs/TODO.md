@@ -518,6 +518,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   through `storage`), so a player can run jobs without the panel; the queue panel lives apart in ui. Closes
   when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
 
+- **(P3) [agent] ui: the kit's own drags run outside a dispatcher** (2026-12-13). `packages/ui/docs/concepts.md` says a drag is
+  an action bound on a dispatcher, but `useReorderDragList` and `ResizeHandle` open their own pointer sessions
+  (`startThresholdDrag`, `openPointerSession`). Closes when both run as actions on `useGestureDispatcher`, or the
+  rule names them as exceptions with a reason (found writing the reference's §11.1).
+
 - **(P3) [agent] labkit: more `useSyncExternalStore` calls with no server snapshot** (2026-12-09). Guided fix 500
   gave `labkit/chrome`'s theirs; still without one: `lab/LabZoom.tsx` (three calls), `lab/presentationMessages.ts`,
   `surface/useSurfaceTile.ts`.
