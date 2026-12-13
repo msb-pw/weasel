@@ -25,7 +25,7 @@ export type LottieScalar = LottieStatic<number> | { a: 1; k: LottieKeyframe[] };
 /** One subpath: its vertices, with each one's in and out tangents relative to it. */
 export interface LottieBezier { c: boolean; v: LottiePoint[]; i: LottiePoint[]; o: LottiePoint[] }
 
-/** A transform; the writer bakes geometry in, so only a layer's position moves. */
+/** A transform; the writer bakes geometry in and holds the rest still, so only a layer's opacity is keyed. */
 export interface LottieTransform {
   a: LottieStatic<LottiePoint>;
   p: LottieStatic<LottiePoint>;

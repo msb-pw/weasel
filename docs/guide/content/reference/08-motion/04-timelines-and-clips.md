@@ -25,7 +25,7 @@ Neighbors: the clock an animator runs on is [§8.1](01-clocks.md); the animator'
 blends through, are [§8.3](03-targets-and-holds.md). Pose targets on a scene are
 [§8.5](05-animating-a-scene.md), the `rig:<name>` target is
 [§8.7](07-rigs-and-skins.md), and Lottie and animated SVG files that become clips
-or timelines are [§8.11](../../ontology.md#811-motion-from-files). Saving and loading a scene is
+or timelines are [§8.11](11-motion-from-files.md). Saving and loading a scene is
 [§3.19](../03-the-scene/19-saving-and-loading.md). The guide teaches clips in
 [Chapter 43](../../43-clips-rigs-and-skins.md).
 

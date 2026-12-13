@@ -1865,8 +1865,15 @@ Written up: [Sound](reference/08-motion/10-sound.md).
 
 ### 8.11 Motion from files
 
-- **Animated SVG.** Reading and writing (`svg/animate`, §9.3).
-- **Lottie.** (§9.7)
+Written up: [Motion from files](reference/08-motion/11-motion-from-files.md).
+
+- **Animated SVG, read.** In the root entry: `parseSvg`'s `ParseResult.clip` (SMIL and CSS in one clip),
+  `animatedShapes`, `animatedTransforms` (`AnimatedShape`, `AnimatedTransform`, `SvgAnimatedFrom`,
+  `SvgAnimatedPaint`); played through `svgClipBinder` (`SvgClipBinderOptions`, `SvgClipScene`, `SvgTrimTargets`).
+- **Animated SVG, written.** `svg/animate`: `serializeCssAnimatedSvg` (`CssAnimatedOptions`, `reducedMotion`),
+  `serializeSmilAnimatedSvg`, `dashTracksOf`, `TrimEdges` (§9.3).
+- **Lottie.** `readLottie` (`ReadLottieOptions`, `LottieImport`), `writeLottie` (`WriteLottieOptions`), which keys
+  only opacity and trim edges; `lottieShapesOf` (§9.7).
 
 ---
 
@@ -1893,7 +1900,7 @@ Written up: [Sound](reference/08-motion/10-sound.md).
   scene it was.
 - **Fidelity.** What runs can express; paints SVG cannot; a gradient's blend space.
 - **Custom painters.** What is written for a node the kit does not know, and the `leaf` override.
-- **Animation.** Reading and writing animated SVG as clips (`svg/animate`).
+- **Animation.** Reading animated SVG as a clip (`ParseResult.clip`) and writing it (`svg/animate`); in full in §8.11.
 - **Dropped and pasted SVG.** `unpackSvgFiles`.
 
 ### 9.4 PDF (`pdf`)

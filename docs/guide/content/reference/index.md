@@ -110,6 +110,7 @@ defines the words.
 | §8.8 | [Simulation](08-motion/08-simulation.md) |
 | §8.9 | [Data joins](08-motion/09-data-joins.md) |
 | §8.10 | [Sound](08-motion/10-sound.md) |
+| §8.11 | [Motion from files](08-motion/11-motion-from-files.md) |
 
 ## How a section is written
 

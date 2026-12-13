@@ -255,3 +255,4 @@ nav:
           - "8.8 Simulation": reference/08-motion/08-simulation.md
           - "8.9 Data joins": reference/08-motion/09-data-joins.md
           - "8.10 Sound": reference/08-motion/10-sound.md
+          - "8.11 Motion from files": reference/08-motion/11-motion-from-files.md

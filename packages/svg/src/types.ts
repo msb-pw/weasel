@@ -352,7 +352,9 @@ export interface ParseResult {
    */
   markers?: MarkerEntry[];
   /**
-   * The document's SMIL (`<animate>`, `<set>`, `<animateTransform>`) as a clip. Each track names
+   * The document's animation as a clip: its SMIL (`<animate>`, `<set>`, `<animateTransform>`,
+   * `<animateMotion>` as `<node id>.transform.motion`, `<animateColor>`) and its CSS animations
+   * (under `css-N` ids). Each track names
    * what it moves as `<node id>.<attribute>`, or `<node id>.transform.<type>` with the type's
    * numbers (`rotate` is `[angle, cx, cy]`); an element's second and later `<animateTransform>` of
    * one type is `<node id>.transform.<type>.<n>`, `n` counting from the first, which keeps the plain
