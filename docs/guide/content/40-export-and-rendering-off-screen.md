@@ -1,34 +1,250 @@
 # 40. Export, print, and rendering off screen
 
-!!! warning "Not written yet"
-    This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
-    [guide's outline](outline.md) places the chapter in the book.
+Until now a Boxes document left the app one way: as Chapter 11's JSON file, which only Boxes reads. This chapter
+writes it out for every other program: a page as an SVG drawing or a PNG image, and every page as one PDF. All
+three go through one registry of formats in `@weasel-js/export`, and all three draw the document the way the
+canvas does, with no canvas involved. The chapter then covers what the exports are built on, which Boxes does not
+call itself: rendering a scene to pixels, doing it from Node, and reducing pixels to a printer's dots.
 
-    A document leaves as SVG, PDF, or pixels through one registry of formats; the same renderer runs with no canvas
-    and from Node.
+```weasel-embed
+chapter: 40
+width: 832
+height: 756
+```
 
-    The example: Boxes exports its pages as SVG, PNG, and PDF.
+Choose File, then Export, then Page as PNG. The browser downloads `boxes - Page 1.png`: the page in view at twice
+its size on screen at 100%, on white paper, with no grid, rulers, or selection. Page as SVG writes the same page as
+a drawing, and a toast lists what the file was written without, the lane's title among it. Pages as PDF writes
+both pages into one file; its toast lists glyphs of the labels, which a PDF cannot draw in the family Boxes sets
+them in. Go to Page 2 and export again: the file is named for that page.
 
-    Reference: the [ontology](ontology.md), [§4.10](ontology.md#410-rendering-off-screen),
-    [§9.2](ontology.md#92-export-export), [§9.3](ontology.md#93-svg-svg), [§9.4](ontology.md#94-pdf-pdf),
-    [§9.5](ontology.md#95-raster), and [§9.6](ontology.md#96-print-and-one-bit-output-dither-p-touch). Also draws
-    on: `ExportDemo`, `SvgDemo`, `PdfDemo`, `RenderToPixelsDemo`, `DitherDemo`.
+## Regions
 
-- Regions
-    - What is exported: a page, a selection, a rect. A region is of the document, never of a camera.
-- The format registry
-    - `exportPages` and `exportRegions`; PNG built in; SVG and PDF registered by their packages.
-    - Diagnostics: what was skipped.
-- SVG
-    - Out and back in; what round-trips; custom painters.
-- PDF
-    - Vector paths, embedded fonts, selectable text; known approximations.
-- Pixels
-    - `renderSceneToPixels`: a region or a camera, with no canvas on the page.
-    - Painters must be registered by the caller.
-- From Node
-    - `headless`: the same renderer in a headless browser.
-- One-bit output
-    - Dithering for a printer's dot grid, and previewing it live.
-- The example
-    - An Export menu with three formats.
+What an export writes is a **region**: a rectangle of the document in world units, `{ x, y, width, height }`, with
+an optional `name` that a format uses as a title or a page label.
+
+| Region | Made by |
+|---|---|
+| A page | `pageRegion(page)`, the `PlacedPage`'s rect, named for the page: its own name, else "Page" and its place |
+| A selection | `selectionRegion(scene, ids)`, the box the nodes draw in, strokes included, or `null` when they draw nothing |
+| What a view shows | `viewportWorldRect(view, size)`, the world rect a camera shows in a host `size` pixels across |
+| Anything else | An object literal |
+
+A region may also be a function of the document. `pageRegionsSource(pages)` keeps only the pages' ids and places
+them again each time the export reads the document, so the bounds belong to the revision being drawn, and a page
+deleted meanwhile fails the export. `selectionRegionsSource(ids)` does the same for a selection.
+
+**A region is of the document, never of a camera.** Every layer is drawn at its document pose, so a parallax plane
+(Chapter 37) lands where the document puts it, not where a view shows it; capturing a view is a render with that
+view as its camera, under Pixels below. An export also draws the document rather than what an open gesture shows
+(Chapter 14), writes nothing to the scene, and leaves annotation layers out (Chapters 5 and 19). Boxes exports
+pages, as WeaselChart does; a selection is one more region source.
+[Regions](reference/09-data-in-and-out/02-export.md#regions) has how its box is measured.
+
+## The format registry
+
+A **format** is one way of writing regions to a file, registered under an id. `exportRegions(scene, regions,
+formatId, opts)` writes `regions` in that format and resolves a `Blob` typed with its MIME type, and
+`exportPages(scene, pages, formatId, opts)` is the same over `pageRegionsSource(pages)`. A format that cannot hold
+several regions in one file takes exactly one.
+
+`@weasel-js/export` builds in PNG and depends on no other writer, so an app that writes only PNG installs no SVG or
+PDF code. The packages that write the others register them:
+
+| Format | Registered by | Several regions | Its own options |
+|---|---|---|---|
+| `png` | Built in, on the registry's first use | No | `scale`: output pixels per world unit, default 1 |
+| `svg` | `registerSvgExport()` from `@weasel-js/svg` | No | `title`, `pretty`, `text`, `painters` |
+| `pdf` | `registerPdfExport()` from `@weasel-js/pdf/export` | Yes | `title`, `lang`, `compress` |
+
+Each registrar registers a fallback, which an app's own format under the same id replaces without a warning, and
+returns a disposer. `exportFormats()` lists what is registered, PNG first, for a menu that offers whatever is there;
+Boxes names its three, and registers SVG and PDF while it is mounted:
+
+```ts
+--8<-- "boxes/src/steps/40-export/exporting.ts:13:40"
+```
+
+```tsx
+--8<-- "boxes/src/steps/40-export/Boxes.tsx:241:242"
+```
+
+Every format reads three shared options: `background`, the color painted under each region, `onDiagnostic`, and
+`strict`. The rest go to the format, and in development a format warns of any it does not read, which is why
+`OWN_OPTIONS` hands each format only its own. Every failure rejects the promise, and nothing throws out of the call.
+
+What a file is written without is a **diagnostic**, `{ kind, subject, message }`, whose `kind` is `image`, `font`,
+`paint-kind`, `shader`, `marker`, or, for anything else the format cannot hold, `unsupported`. Export is best effort
+by default: the file is written without what was reported, each diagnostic reaches `onDiagnostic` once, and nothing
+goes to the console, so a caller that passes no `onDiagnostic` never hears of a loss. With `strict: true` nothing is
+written when anything is reported, and the promise rejects with an `ExportIncompleteError` listing them. Every
+export reads one revision of the document: if the content changes while it loads fonts and pictures, it reads again,
+three attempts in all, then rejects. Boxes passes each `message` on to a toast, below.
+[Diagnostics](reference/09-data-in-and-out/02-export.md#diagnostics) has the rest.
+
+## SVG
+
+The `svg` format writes one region as an SVG document whose `viewBox` is the region, holding the nodes on visible
+content layers whose drawn box meets it. Each is written the way the canvas draws it:
+
+- **A node the kit draws from its data**, a text node, a picture, a derived path, or a group's background and border,
+  is written from that data: a label as live `<text>` in the lines the canvas lays it out in, a link as a path with
+  its arrowhead as a `<marker>`.
+- **A node an app's painter draws**, one whose painter's id does not start `kit:`, is written as the draw commands
+  that painter returns: a `path` command as a path with its fill and stroke, a `group` command as a `<g>`. A `text`,
+  `image`, or `shader` command is left out, with a diagnostic.
+
+So a Boxes box is its rounded rect and stroke, with a gradient fill as a `<linearGradient>`. The lane's title is a
+text command from Boxes' own painter, so the file leaves it out.
+
+The `text` option writes text live, the default, naming the family for the reader's copy to draw; as each glyph's
+outline; or live with the font file embedded. The last two need the face's outlines, which Boxes' Arial, drawn by
+Chapter 26's canvas tier, does not have, so a reader without Arial draws the labels in a family of its own.
+
+**Out and back in.** Chapter 27 showed SVG read in with `parseSvg`, `svgNodesToKitDrafts`, and `addSvgDrafts`.
+`exportDocumentSvg(scene, opts)` is the other half: it writes the whole document, pages included, keeping what SVG
+has no word for in `wzs:` attributes, so those three functions reopen it as the scene it was. That holds for the
+kit's own kinds. A box is written as its painter's paths and none of its data, so no SVG reopens as Boxes, and Save
+stays Chapter 11's JSON. [Fidelity](reference/09-data-in-and-out/03-svg.md#fidelity) lists how each paint, stroke,
+and text feature is written.
+
+## PDF
+
+The `pdf` format writes each region as a page of one file, `region × 0.75` points in size (72 points to the inch
+over 96 world units), labeled with the region's name: a Boxes page of 600 by 300 units is 450 by 225 points. Each
+page's commands are planned as the PNG's are, and `writePdf` writes them natively: vector paths, solid strokes and
+dashes as PDF strokes, gradients as shadings, pictures as image objects, and text as glyphs in an embedded TrueType
+face, subset to what is drawn, which a reader can select and search. What PDF has no operator for, a group's effects,
+a shader, a paint kind of the renderer's own, or a composite other than source-over, is drawn through a raster
+session and placed as an image. A path with per-vertex colors is drawn in its single paint, which is reported; a
+`{ px }` stroke under a view that scales x and y differently takes the mean scale, which is not.
+
+Text is where Boxes loses most. A face embeds only when its font file is registered, and a glyph whose face cannot
+embed is drawn from its outline. Boxes' labels and lane title are set in a canvas-tier family, which has neither, so
+each glyph is left out and reported as a `font` diagnostic. A family registered from a TrueType file with
+`registerFontOutlines` (Chapter 26) would embed. Boxes keeps Chapter 26's browser faces, so its PDF has no words.
+[Text](reference/09-data-in-and-out/04-pdf.md#text) has when a face embeds and when it falls back to outlines.
+
+## Pixels
+
+Every route to pixels ends in core's `renderSceneToPixels(args)`, which needs no `<SceneCanvas>` and no element on
+the page, only a WebGL 2 context it opens on an `OffscreenCanvas`. It walks the scene as the canvas does, draws
+through the same renderer, and answers a `RasterImage`: `width`, `height`, and straight RGBA bytes, top row first.
+
+| Argument | Meaning |
+|---|---|
+| `scene`, `sourceRect` | What to draw, and the rect of it in world units. |
+| `scale` | Output pixels per world unit, on each axis. The output is `sourceRect × scale`, so a higher scale is more resolution, not a stretched image. |
+| `background` | A color under the scene; transparent without one. |
+| `camera` | The view a parallax layer is placed from. Without one, the render is a region of the document. |
+| `pixelRatio` | Output pixels per CSS pixel, which sizes a `{ px }` stroke. Default 1. |
+
+The call is synchronous, so a font or paint kind still loading draws nothing: `await warmRender({ render: args })`
+loads what that render needs first. `rasterToPng(image)` encodes the result, and `createRasterSession()` keeps one
+renderer and its GPU caches across many renders, for thumbnails or pages in bulk. A capture of what a view shows,
+planes and all, passes it as the camera: `renderSceneToPixels({ scene, sourceRect: viewportWorldRect(view, size),
+scale, camera: view })`. The same context and inputs give the same bytes, though two machines may not. The `png`
+format is built on it: `regionRenderArgs(scene, region, { scale })` turns a region into `scene`, `sourceRect`,
+`scale`, and `background`, a raster session draws that, and `rasterToPng` encodes it. Boxes reaches pixels only
+through the format.
+
+**Painters must be registered by the caller.** A render draws each node with the painters `nodeShapesOf(scene)`
+resolves: the scene's own registry first, then the defaults, the kit's built-ins and whatever `registerNodeShape`
+added for every scene. A canvas installs its presets' painters in the scene's registry only while it runs them
+(Chapter 17), so an export with no canvas mounted, in a test or a worker, would draw a box with whichever built-in
+claims it. Boxes' export registers its painters there for the length of each export, the text preset's included:
+
+```ts
+--8<-- "boxes/src/steps/40-export/exporting.ts:49:71"
+```
+
+With the canvas mounted they are registered twice, which costs nothing: a painter registered twice stays until both
+registrations are released. `BOXES_PAINTERS` is the list Boxes' preset installs, now named in `drawBox.ts`.
+[Rendering off screen](reference/04-drawing/10-rendering-off-screen.md) has every argument and raster sessions.
+
+## From Node
+
+`@weasel-js/headless` renders from Node. `createNodeRasterHost()` starts a headless Chromium through Playwright on
+its first render and keeps the page and its WebGL 2 context for every render after: `host.render(args)` answers
+RGBA, `host.renderPng(args)` PNG bytes, and `host.dispose()` closes it. A request crosses to the page as JSON, so
+`args` is the part of `renderSceneToPixels`'s arguments that survives that, with the scene or its `toJSON()`
+snapshot. `regionRenderArgs` answers that shape, so a page renders from Node as it exports in the browser.
+Everything that is code has to be in the page: you bundle a page script that registers the painters, fonts, and
+paint kinds your scenes use, then calls `serveHeadlessPage` from `@weasel-js/headless/page`. Boxes leaves Node off;
+it has no server or build step that renders its documents.
+[From Node](reference/04-drawing/10-rendering-off-screen.md#from-node-headless) has the host's options and limits.
+
+## One-bit output
+
+A label printer puts down ink or none at each dot of a fixed grid. `@weasel-js/dither` makes that decision:
+`ditherPixels(image, { method, threshold })` takes a `RasterImage` and answers a byte per pixel, 1 for ink, by plain
+threshold, a 4 by 4 Bayer pattern, or Floyd–Steinberg or Atkinson error diffusion, and `maskToRgba` turns the mask
+back into pixels. To preview it live, `dither(options)` does the same quantizing as an effect on a layer group, on
+the GPU, the kind of effect Chapter 39 ran. `deviceGrid(grid, view, dpr)` places the printer's grid, an `OutputGrid`
+of a dot pitch and an origin in world units, on the screen's device pixels, so a dot wider than a device pixel shows
+as one block. Only the threshold and Bayer methods run live, since error diffusion needs every pixel before it. The
+`protect` option keeps chosen items, a barcode, out of the dither, and `@weasel-js/p-touch` writes and prints
+Brother P-touch labels. The site's `DitherDemo` shows a page at 180 and 300 dpi. Boxes leaves this off: it prints to
+no device with a dot grid, and on paper its PDF is what prints. See [Print and one-bit
+output](reference/09-data-in-and-out/06-print-and-one-bit-output.md).
+
+## The example
+
+File gains an Export submenu, a run of its own between Save and Preferences:
+
+```ts
+--8<-- "boxes/src/steps/40-export/menus.ts:56:66"
+```
+
+Each command is a `useCommand` (Chapter 28). SVG and PNG write the page in view, `pages.shown` from Chapter 32, and
+refuse while there is none; PDF writes every page:
+
+```ts
+--8<-- "boxes/src/steps/40-export/commands.ts:54:68"
+```
+
+Writing a file and saving it are separate. `exportBoxes` answers the file and its name and saves nothing, so a test
+can read what it wrote. `downloadExport(write, options)` from `@weasel-js/editor` is the frame's half: it hands
+`write` a `warn` to collect diagnostics with, offers the file through Chapter 11's `downloadBlob`, and passes what
+was collected to Chapter 32's `reportFileWarnings`, which raises one toast in Chapter 30's region, titled "Exported
+with" and the count, quoting the first three messages. A `write` that rejects downloads nothing and raises a
+toast titled with `failure`. Every export reports under one toast id, so the next replaces it.
+
+The white under each page on the canvas is no part of the scene: it is the frame's paper layer (Chapter 32). An
+export draws only the scene, so Boxes' paper color moves to `document.ts`, where the canvas's paper and every
+export's `background` read it.
+
+| Format | A box | A label | The lane's title | A link | A group's border |
+|---|---|---|---|---|---|
+| SVG | Paths from Boxes' painter | Live text in Arial | Left out, reported | A path with a marker | A dashed outline |
+| PNG | As on screen, at 2 pixels a unit | As on screen | As on screen | As on screen | As on screen |
+| PDF | Vector paths, the gradient a shading | Left out, reported | Left out, reported | Vector path and head | Vector, dashed |
+
+**The large document.** A page of Chapter 36's large document is 4,816 by 1,816 world units (`LARGE_PAGE_SIZE`), so
+its PNG at 2 pixels a unit is 9,632 by 3,632 pixels, about 35 million, or 140 MB of RGBA before encoding. The PNG and
+PDF exports do not cull as a canvas does: `planPixelRender` builds a region's commands with no view to cull to, so
+the PNG of one page, and each page of the PDF, holds commands for all 50,500 boxes and groups in the document, and
+`writePdf` writes each page's list as given, on all ten pages. The SVG writer measures every node and writes those
+that meet the page: its 5,000 boxes and 50 groups. No recorded benchmark times an export.
+
+| File | Change |
+|---|---|
+| `exporting.ts` | New: the formats Boxes registers, the painters an export registers, and `exportBoxes`. |
+| `commands.ts`, `menus.ts` | The three export commands, under File, then Export. |
+| `Boxes.tsx` | Registers SVG and PDF while mounted; the paper's color comes from `document.ts`. |
+| `document.ts` | `PAPER`; the session's keys carry this chapter's number. |
+| `drawBox.ts`, `preset.ts` | `BOXES_PAINTERS`, the list the preset installs and an export registers. |
+
+## Testing the step
+
+```tsx
+--8<-- "boxes/src/steps/40-export/Boxes.browser.test.tsx"
+```
+
+Each test builds Boxes' first document with `createFirstScene`, mounts no app, and calls `exportBoxes` as the
+command does, collecting its warnings. The SVG test parses the file and finds the page's rect as its view box, an
+element in each box's fill, and the lane's title reported. The PNG test decodes the image, checks it is twice the
+page's size, and reads a box's fill inside the box and the paper's color between the page's corner and the nearest
+thing on it, every point worked out from the poses. The PDF test reads the header, counts a page dictionary for each
+page of the document, and finds the labels' family among the warnings. They run in a browser because PNG and PDF
+draw through WebGL 2, which jsdom does not have.

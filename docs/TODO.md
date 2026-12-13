@@ -1335,6 +1335,18 @@ only story runner in the repo.
   `text: 'embed'`); the SVG still came out right. Closes when that export runs with no warning, with a test beside
   `regionSvgText.test.ts`.
 
+- **(P3) [agent] An SVG export drops the text, image, and shader commands an app's painter draws.** `lowerCommands`
+  (`packages/svg/src/painterLeaf.ts`) lowers only `path` and `group` commands and warns `command:<kind>` for the
+  rest, so the guide's Boxes step 40 loses its lane title, which its painter draws as a text command (2026-12-13).
+  Closes when a painter's text command is written as SVG text (and an image command as `<image>`), with a test
+  beside the painter-leaf tests.
+
+- **(P3) [agent] A PDF export skips the glyphs of a face with no font file instead of rasterizing them.** A
+  canvas-tier face (Arial, set by name) has no file to embed and no outlines, so `packages/pdf/src/textOps.ts`
+  reports each glyph skipped, though the writer already holds `opts.rasterize`, which it uses for paints and groups
+  it cannot write as vectors (`groupOps.ts`). The guide's Boxes step 40 exports PDFs with no labels for this reason
+  (2026-12-13). Closes when such a run is drawn through the raster hook, reported as rasterized rather than skipped.
+
 - **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
   2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
   so `ẞ` under `lowercase` shows as one capital where the canvas draws small-cap `SS`, and `ß` or `ﬁ` under

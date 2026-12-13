@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 39 | 58 | 67% |
-| Ontology sections covered by a drafted chapter | 100 | 137 | 73% |
+| Guide chapters drafted | 40 | 58 | 69% |
+| Ontology sections covered by a drafted chapter | 105 | 137 | 77% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -22,12 +22,12 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 7 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 20 |
-| [4. Drawing](#4-drawing) | 13 | 13 | 11 |
+| [4. Drawing](#4-drawing) | 13 | 13 | 12 |
 | [5. Input](#5-input) | 21 | 21 | 21 |
 | [6. Editing](#6-editing) | 16 | 16 | 15 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 2 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 6 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
@@ -101,7 +101,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§4.7 The view](ontology.md#47-the-view) | 12 | [written](reference/04-drawing/07-the-view.md) | 143 | 3 | core | [3](03-where-things-are.md) ✓ · [17](17-presets-and-contributions.md) ✓ |
 | [§4.8 Views within a canvas, and parallax](ontology.md#48-views-within-a-canvas-and-parallax) | 8 | [written](reference/04-drawing/08-views-within-a-canvas-and-parallax.md) | 409 | 6 | core, parallax, minimap | [37](37-more-than-one-view.md) ✓ |
 | [§4.9 Images, shaders, and effects on nodes](ontology.md#49-images-shaders-and-effects-on-nodes) | 6 | [written](reference/04-drawing/09-images-shaders-and-effects-on-nodes.md) | 376 | 5 | renderer, core, dither | [39](39-the-renderer.md) ✓ |
-| [§4.10 Rendering off screen](ontology.md#410-rendering-off-screen) | 5 | [written](reference/04-drawing/10-rendering-off-screen.md) | 271 | 9 | core, headless | [40](40-export-and-rendering-off-screen.md) ○ |
+| [§4.10 Rendering off screen](ontology.md#410-rendering-off-screen) | 5 | [written](reference/04-drawing/10-rendering-off-screen.md) | 271 | 9 | core, headless | [40](40-export-and-rendering-off-screen.md) ✓ |
 | [§4.11 Devices](ontology.md#411-devices) | 4 | [written](reference/04-drawing/11-devices.md) | 205 | 2 | core, routing, react | [18](18-picking-affordances-and-cursors.md) ✓ |
 | [§4.12 Large scenes](ontology.md#412-large-scenes) | 6 | [written](reference/04-drawing/12-large-scenes.md) | 504 | 10 | core, tiles, renderer | [36](36-large-scenes.md) ✓ |
 | [§4.13 The debug overlay](ontology.md#413-the-debug-overlay) | 6 | [written](reference/04-drawing/13-the-debug-overlay.md) | 235 | 8 | core, routing | [50](50-devtools-debugging-and-tests.md) ○ |
@@ -184,11 +184,11 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§9.1 Documents in storage](ontology.md#91-documents-in-storage) | 4 | [written](reference/09-data-in-and-out/01-documents-in-storage.md) | 226 |  | editor, storage, prefs | [32](32-the-editor-frame.md) ✓ |
-| [§9.2 Export](ontology.md#92-export-export) | 5 | [written](reference/09-data-in-and-out/02-export.md) | 310 |  | export | [40](40-export-and-rendering-off-screen.md) ○ |
-| [§9.3 SVG](ontology.md#93-svg-svg) | 7 | [written](reference/09-data-in-and-out/03-svg.md) | 464 | 6 | svg | [27](27-clipboard-drop-and-paste.md) ✓ · [40](40-export-and-rendering-off-screen.md) ○ |
-| [§9.4 PDF](ontology.md#94-pdf-pdf) | 3 | [written](reference/09-data-in-and-out/04-pdf.md) | 340 | 5 | pdf | [40](40-export-and-rendering-off-screen.md) ○ |
-| [§9.5 Raster](ontology.md#95-raster) | 5 | [written](reference/09-data-in-and-out/05-raster.md) | 287 | 5 | export, headless | [40](40-export-and-rendering-off-screen.md) ○ |
-| [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ○ · [56](56-lbx-editor.md) ○ |
+| [§9.2 Export](ontology.md#92-export-export) | 5 | [written](reference/09-data-in-and-out/02-export.md) | 310 |  | export | [40](40-export-and-rendering-off-screen.md) ✓ |
+| [§9.3 SVG](ontology.md#93-svg-svg) | 7 | [written](reference/09-data-in-and-out/03-svg.md) | 464 | 6 | svg | [27](27-clipboard-drop-and-paste.md) ✓ · [40](40-export-and-rendering-off-screen.md) ✓ |
+| [§9.4 PDF](ontology.md#94-pdf-pdf) | 3 | [written](reference/09-data-in-and-out/04-pdf.md) | 340 | 5 | pdf | [40](40-export-and-rendering-off-screen.md) ✓ |
+| [§9.5 Raster](ontology.md#95-raster) | 5 | [written](reference/09-data-in-and-out/05-raster.md) | 287 | 5 | export, headless | [40](40-export-and-rendering-off-screen.md) ✓ |
+| [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ✓ · [56](56-lbx-editor.md) ○ |
 | [§9.7 Lottie](ontology.md#97-lottie-lottie) | 3 | [written](reference/09-data-in-and-out/07-lottie.md) | 352 | 4 | lottie | [43](43-clips-rigs-and-skins.md) ○ |
 | [§9.8 Diagram files](ontology.md#98-diagram-files-diagram-formats) | 4 | [written](reference/09-data-in-and-out/08-diagram-files.md) | 415 | 10 | diagram-formats | [47](47-diagrams.md) ○ |
 | [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 5 | [written](reference/09-data-in-and-out/09-recorded-input.md) | 332 |  | replay | [50](50-devtools-debugging-and-tests.md) ○ |
