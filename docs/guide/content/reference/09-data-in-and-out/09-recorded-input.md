@@ -24,7 +24,7 @@ Neighbors: gestures are [§5.1](../05-input/01-gestures.md), the dispatcher that
 [§5.3](../05-input/03-actions.md), deps [§5.4](../05-input/04-deps-dependencies.md), and contributions
 [§5.13](../05-input/13-contributions.md). Saving and loading a scene, which a baseline is made with, is
 [§3.19](../03-the-scene/19-saving-and-loading.md). Canvas extension units are
-[§15.1](../../ontology.md#151-extension-units); devtools [§14.1](../14-tooling/01-devtools.md), traces
+[§15.1](../15-extending/01-extension-units.md); devtools [§14.1](../14-tooling/01-devtools.md), traces
 [§14.2](../14-tooling/02-traces.md), and testing [§14.4](../14-tooling/04-testing.md).
 
 ## A recording

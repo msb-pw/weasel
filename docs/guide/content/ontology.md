@@ -2513,27 +2513,44 @@ Every seam named above, gathered by what an app or package wants to add.
 
 ### 15.1 Extension units
 
-- **A node kind.** A painter in the node-shape registry, routing traits, properties, and inserts.
-- **A pose shape.** A `PoseDescriptor`, a composition, and what the rect-driven actions need from it.
+Written up: [Extension units](reference/15-extending/01-extension-units.md).
+
+- **Packages.** core (with routing's action, tool, and dep seams re-exported), renderer, paint-kinds, stroke,
+  export, quantity, prefs-schema, icons, cursor, modes, path-tools, hud, labkit, ui-canvas.
+- **A node kind.** A painter in the node-shape registry (`registerNodeShape`), routing traits, properties (through
+  `FeaturePreset.properties` or `SelectionPanel`'s `properties`), and inserts; `createNodeKindPreset` bundles them.
+  Node upgrades (`SceneRegistry.upgrades`).
+- **A pose shape.** A `PoseDescriptor`, a `PoseComposition` (the scene's `composition` option, a seam of its own),
+  and what the rect-driven actions need from it.
 - **Derived geometry.** `derivePose`, `derivePath`, and a registry key for each.
 - **A render layer.** Custom slots, hit-testing, caching.
-- **An affordance.** Regions, hit kinds, and naming a target.
+- **An affordance.** Regions and naming a target. An app's affordances, registered as a layer, report
+  `layer:<layerId>` (a region's `hitKind` is dropped there); bindings name targets with `'affordance:<kind>'` or
+  `{ kindOf: hitPredicate(...) }`.
 - **An action.** A descriptor, its deps, its params, its default binding.
 - **A behavior.** Shaping a move, resize, rotate, or insert.
 - **A tool.** Bindings, owned actions, options.
 - **A dep.** A schema entry and a source.
+- **A keymap.** `createKeymapContribution`.
 - **A snap source.**
 - **A layout strategy.**
-- **An op.** A registered op kind and its factory for restored history.
+- **An op.** Two seams: the scene's own kinds (`scene.registerOp` or the `ops` option), and a factory for rebuilding
+  external ops in restored history (`registerOpFactory`, `createOpRegistry`).
 - **An edit pass.**
-- **A paint kind, a marker, a shader program, an effect.**
+- **An arrival handler.** `scene.setArrivalHandler`.
+- **A paint kind, a marker, a shader program, an effect, a texture.** A paint kind's draw half registers on its own
+  (`registerPaintDrawKind`); `registerTexture`.
 - **A content handler.**
 - **An export format.**
-- **A pref kind, a quantity display kind, a unit.**
-- **An icon table, a cursor glyph.**
+- **A pref kind, a quantity display kind, a unit.** A pref kind has no registry: a custom kind is a `PrefCustom`
+  leaf, rendered by a `LeafRenderer` each surface takes under `renderers`, and repaired by a `PrefValidator` given
+  to `repairPrefValue`.
+- **An icon table, a cursor glyph.** Cursor glyphs have no registry: `cursorFor` takes only the built-in
+  `CursorGlyphName`s; an app authors a `CursorGlyph` and calls `bakeCursor` on it.
 - **A mode.**
 - **A path-edit extension.**
-- **A HUD widget, a headless component.**
+- **A HUD widget, a headless component.** Neither registers: a widget goes on a `Hud` with `hud.add`; a
+  `HeadlessComponent` is a contract each target calls.
 - **A lab capability or chrome contribution.**
 
 ### 15.2 Shipping a feature
