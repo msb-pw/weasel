@@ -1233,6 +1233,11 @@ these entries are what is left of them.
   only the point pick today: a region query takes no view state); `<SceneViewCanvas>` and the worker view
   holding a `LodState` of their own (both pick statelessly now), the worker posting the ids whose rung
   enters or leaves a skipping one. Closes when each of those has shipped with a test.
+- **(P3) [agent] A canvas cannot set its tile budget** (2026-12-12). `TileBudgetOptions`
+  (`packages/core/src/core/layers/tiles.ts`) describes what a canvas's tiled layers share, but `frameTileHost`
+  (`packages/core/src/canvas/tileHosts.ts`) calls `createTileHost(renderer.tiles)` with no budget and no prop
+  reaches it, so every canvas runs on `DEFAULT_TILE_BUDGET`. Found writing the reference's §4.12. Closes when
+  `<SceneCanvas>` takes a budget that reaches `createTileHost`, with a test.
 - **(P3) [agent] Tiled layers in detached and worker views.** Tile pyramids landed on 2026-11-21
   (`docs/concepts.md`, "Tiled layers"): `<SceneCanvas tiles>`, `RenderLayer.tiles` and the page-painted
   layers of a worker canvas. Left: `<SceneViewCanvas tiles>` (it paints through `sceneViewFrame`, not
