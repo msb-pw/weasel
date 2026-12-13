@@ -1,10 +1,10 @@
 # 22. The editing presets
 
-Since Chapter 17, Boxes has run on `presets.draw`, which turns on everything `@weasel-js/editing` ships. Most of
-that has had no button: a box can be turned by its handle, but nothing on the page sends one behind another, lines
-three up, or gives one a gradient, though the action for each is registered. This chapter goes through the package
-a family at a time, and gives Boxes an "Arrange" menu listing the arranging actions and a "Style" panel editing
-the selected boxes' fill and stroke as whole paints.
+Since Chapter 17, Boxes has run on `presets.draw`, which turns on everything `@weasel-js/editing` ships. The menu
+bar's "Arrange" menu has listed most of the arranging actions since Chapter 9, but nothing on the page swaps two
+boxes or gives one a gradient, though the action for each is registered. This chapter goes through the package a
+family at a time, adds the swap actions to the "Arrange" menu, and gives Boxes a "Style" panel editing the selected
+boxes' fill and stroke as whole paints.
 
 ```weasel-embed
 chapter: 22
@@ -113,18 +113,14 @@ read the document, not a preview, and they leave out a member that another selec
 the carrier moves it already. Align's `to` param names what to line up against in place of the union: a point, a
 rect, `{ node }`, or `'pointer'`, and then one node is enough. Aligning what is aligned records nothing.
 
-Align, distribute, and swap have no keys. Boxes bound some of the aligns in Chapter 15's keymap, and now reaches
-all of them from a menu, in the smallest form a menu takes: Chapter 21's `as: 'menu'` group on a `PrefsBar`.
-Chapter 28 covers menus. Every kit action names an **action group** in its `group` field, and
-`@weasel-js/editing/groups` exports those names. A `pref.actions(group)` leaf is a row for every registered
-action in the group, one for each variant:
+Align, distribute, and swap have no keys. Boxes bound some of the aligns in Chapter 15's keymap, and reaches all of
+them from the menu bar's "Arrange" menu, a schema in `menus.ts`. Chapter 28 covers menus. Every kit action names
+an **action group** in its `group` field, and `@weasel-js/editing/groups` exports those names. A
+`pref.actions(group)` leaf is a row for every registered action in the group, one for each variant, and this step
+adds the swap group's beside flip's:
 
 ```ts
---8<-- "boxes/src/steps/22-editing/arrange.ts:19:34"
-```
-
-```tsx
---8<-- "boxes/src/steps/22-editing/Boxes.tsx:224:225"
+--8<-- "boxes/src/steps/22-editing/menus.ts:22:30"
 ```
 
 The menu is resolved each time it opens, against the canvas last pressed. Each row asks its action's `enabled`,
@@ -231,10 +227,10 @@ lists what is registered.
 
 ## The example
 
-This step is Chapter 21's app with a menu and a panel added, and no new preset. `arrange.ts` gains `ARRANGE_MENU`
-beside the keymap, and the "Edit" bar draws it with `PrefsBar`, last in its row. `StylePanel.tsx` is new, in a
-"Style" panel of the sidebar under the inspector, and says "No box selected" while none is. The "Group" and
-"Ungroup" buttons stay; the menu lists the same actions with the rest.
+This step is Chapter 21's app with a menu row and a panel added, and no new preset. The "Arrange" menu in
+`menus.ts` gains a row for the swap group. `StylePanel.tsx` is new, in a "Style" panel of the sidebar under the
+inspector, and says "No box selected" while none is. The "Group" and "Ungroup" buttons stay on the toolbar; the menu
+lists the same actions with the rest.
 
 ## Testing the step
 

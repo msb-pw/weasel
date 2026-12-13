@@ -69,7 +69,7 @@ async function atHome() {
 }
 
 it('aligns the selection from the Arrange menu, as one entry', async () => {
-  const { view, button, color, click, tap, entries, selected } = await atHome();
+  const { view, color, click, tap, entries, selected } = await atHome();
   const opening = entries();
   tap('b');
   tap('b');
@@ -82,7 +82,9 @@ it('aligns the selection from the Arrange menu, as one entry', async () => {
 
   // The menu is resolved as it opens: a row for each registered action in the groups its schema names.
   const before = entries();
-  fireEvent.click(button('Arrange'));
+  // A title of the menu bar is a `menuitem`, and a press opens its menu.
+  const bar = within(view.getByRole('menubar', { name: 'Menu bar' }));
+  fireEvent.pointerDown(bar.getByRole('menuitem', { name: 'Arrange' }));
   const menu = within(await view.findByRole('menu'));
   expect(menu.queryByRole('menuitem', { name: /Bring to Front/ })).not.toBeNull();
   expect(menu.queryByRole('menuitem', { name: /Flip Horizontal/ })).not.toBeNull();
