@@ -74,4 +74,5 @@ export const STEPS: readonly Step[] = [
     chapter: 34, title: 'Lab pages, annotations, and presenting', side: true,
     load: () => import('./34-lab-pages/RoutingLab').then((m) => m.RoutingLab),
   },
+  { chapter: 35, title: 'Forge: a workshop for components', load: () => import('./35-forge/Boxes').then((m) => m.Boxes) },
 ];

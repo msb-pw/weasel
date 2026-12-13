@@ -1,0 +1,4 @@
+/* A story's inspector is about as wide as Boxes' sidebar opens, so its rows wrap as they do there. */
+.boxes-story {
+  inline-size: calc(var(--wzl-space-8) * 16);
+}

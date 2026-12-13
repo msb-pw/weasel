@@ -1,0 +1,7 @@
+import type { IconTable } from '@weasel-js/icons';
+import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
+import { icons as boxesIcons } from '../../icons.table';
+
+/** Every glyph a control here may name: the kit's tables, then Boxes' own. One list, which the app and its stories
+ *  both mount, and a constant, since the registry is rebuilt when it is handed a new list. */
+export const ICONS: readonly IconTable[] = [...kitIcons, boxesIcons];
