@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -62,12 +63,7 @@ function colorAt(canvas: HTMLCanvasElement, at: At): string {
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, inside(START_POSE))).toBe(START);
   const pointer = (type: string, at: At) => {
@@ -89,13 +85,16 @@ async function atHome() {
   };
   /** The edit overlay: the one editable element on the page, there while a label is open. */
   const editor = () => document.querySelector<HTMLElement>('[contenteditable="true"]');
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
-  const list = within(view.getByRole('list', { name: 'Boxes' }));
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
+  const list = within(view.getByRole('listbox', { name: 'Boxes' }));
+  /** The row of the "Boxes" list for the node with this name. A row's label is its node's name, then its page's. */
+  const row = (name: string) =>
+    list.queryAllByRole('option').find((option) => option.querySelector('.boxes-list-row')?.firstElementChild?.textContent === name);
   /** Whether the "Boxes" list has a row of this name. A box's row is named by its label's text in the document. */
-  const named = (name: string) => list.queryByRole('button', { name }) !== null;
+  const named = (name: string) => row(name) !== undefined;
   /** Whether the row of the "Boxes" list with this name is selected. */
-  const selected = (name: string) => list.getByRole('button', { name }).getAttribute('aria-pressed') === 'true';
+  const selected = (name: string) => row(name)?.getAttribute('aria-selected') === 'true';
   const status = view.getByRole('status', { name: 'File status' });
   return { button, doubleClick, editor, entries, named, selected, status };
 }

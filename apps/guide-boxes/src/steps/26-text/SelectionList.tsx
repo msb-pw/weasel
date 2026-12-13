@@ -1,6 +1,8 @@
 import {
-  isPageStructure, pageIdOf, pageName, type NodeId, type PlacedPage, type Scene, type SceneNode, type SelectionApi,
+  asNodeId, isPageStructure, pageIdOf, pageName, type NodeId, type PlacedPage, type Scene, type SceneNode,
+  type SelectionApi,
 } from '@weasel-js/core';
+import { ItemList } from '@weasel-js/ui/components/ItemList';
 import type { BoxesData } from './drawBox';
 import type { BoxesLayer } from './Boxes';
 
@@ -42,23 +44,26 @@ interface SelectionListProps {
   pages: readonly PlacedPage[];
 }
 
-/** Every box, lane, and group, with the page it is on, selected by clicking its row under the selection's click
- *  policy. */
+/** Every box, lane, and group, as the kit's item list, each row naming the page its node is on. A click on a row, or
+ *  Enter or Space on it, goes to the selection's click policy with the modifiers that were held. */
 export function SelectionList({ scene, selection, pages }: SelectionListProps) {
   return (
-    <ol className="boxes-list" aria-label="Boxes">
-      {listedOf(scene).map((node) => (
-        <li key={node.id} data-depth={depthOf(scene, node.id)}>
-          <button
-            type="button"
-            aria-pressed={selection.contains(node.id)}
-            onClick={(e) => selection.applyClick(node.id, { shift: e.shiftKey, meta: e.metaKey, ctrl: e.ctrlKey })}
-          >
-            {nameOf(scene, node)}
-          </button>
-          <span className="boxes-list-page">{pageOf(scene, pages, node.id)}</span>
-        </li>
-      ))}
-    </ol>
+    <ItemList
+      className="boxes-list"
+      containerProps={{ 'aria-label': 'Boxes' }}
+      selectionMode="multiple"
+      rows={listedOf(scene).map((node) => ({
+        id: node.id,
+        label: (
+          <span className="boxes-list-row">
+            <span>{nameOf(scene, node)}</span>
+            <span className="boxes-list-page">{pageOf(scene, pages, node.id)}</span>
+          </span>
+        ),
+        selected: selection.contains(node.id),
+        rowProps: { 'data-depth': depthOf(scene, node.id) },
+      }))}
+      onAction={(id, _index, mods) => selection.applyClick(asNodeId(id), { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey })}
+    />
   );
 }

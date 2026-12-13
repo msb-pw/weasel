@@ -7,7 +7,7 @@ editor are `@weasel-js/text-tools`.
 
 ```weasel-embed
 chapter: 26
-height: 1200
+height: 672
 ```
 
 Double-click Start and its label opens with a caret where you clicked. Type, select a word and press Cmd+B on a

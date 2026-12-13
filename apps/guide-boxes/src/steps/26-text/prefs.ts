@@ -1,7 +1,12 @@
+import { useCallback, useState } from 'react';
 import { rulersSchema } from '@weasel-js/guides';
 import { pref, type PrefsStore } from '@weasel-js/prefs';
-import { usePrefsStore } from '@weasel-js/prefs/react';
+import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { localStorageAdapter } from '@weasel-js/storage';
+
+/** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range, and the
+ *  range of the seam that drags it. */
+const SIDE = { min: 200, max: 480 };
 
 /** Boxes' preferences: how this person likes to work, kept across reloads. What the document holds, such as the
  *  grid's spacing, stays in the document. The root's name titles the dialog that draws them. */
@@ -15,6 +20,9 @@ export const BOXES_PREFS = pref.group('Preferences', {
   newBox: pref.group('New boxes', {
     fill: pref.color('Fill', '#fcbba1', { description: 'What the box tool fills a box with.' }),
     stroke: pref.color('Stroke', '#de2d26', { description: 'What the box tool outlines a box with.' }),
+  }),
+  panels: pref.group('Panels', {
+    width: pref.number('Width', 260, { description: 'How wide the panels beside the canvas are, in pixels.', ...SIDE }),
   }),
   // Every leaf here is disabled while `snap.on` is off, except `snap.on` itself: the leaf a group's condition reads
   // is the group's switch.
@@ -35,4 +43,16 @@ const STORE = { storage: localStorageAdapter, prefix: 'boxes.prefs.' };
 /** The preferences, open while the calling component is mounted. Every component calling it shares one store. */
 export function useBoxesPrefs(): BoxesPrefs {
   return usePrefsStore(BOXES_PREFS, STORE);
+}
+
+/** The panels' width as the seam beside them drives it: what the kit's `ResizeHandle` takes. A drag shadows the
+ *  stored width until it ends, so a stream of pointer moves is one write to the store. */
+export function useSideWidth(prefs: BoxesPrefs) {
+  const [stored, setStored] = usePref(prefs, 'panels.width');
+  const [dragged, setDragged] = useState<number | null>(null);
+  const commit = useCallback((next: number) => {
+    setStored(next);
+    setDragged(null);
+  }, [setStored]);
+  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit };
 }
