@@ -36,12 +36,18 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 4, and §5.1 to §5.7, §5.9, and §5.17 (55 of 137 sections;
-  `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order, no agent running: §5.8 Behaviors
-  (its brief is written: /private/tmp/claude-501/s/689774483626/scratchpad/brief-5.8.md; check it still
-  exists, else rebuild it from AGENT-BRIEF.md), then §5.10, §5.11, and on through Part 5. The session of
-  2026-12-12 night wrote 44 to 55, one agent at a time, writing the next brief while the agent ran and
-  starting it the moment the previous one reported, then reviewing and wiring; it reached ~230k.
+  Done: Parts 1 to 4, and §5.1 to §5.15, and §5.17 (`grep -c '^Written up' docs/guide/content/ontology.md`
+  over `grep -c '^### '`). Next, in order, no agent running: §5.16 Picking (its brief is written:
+  /private/tmp/claude-501/s/256480301692/scratchpad/brief-5.16.md; check it still exists, else rebuild it from
+  AGENT-BRIEF.md and the pattern below), then §5.18 to §5.21, then Part 6. The session of 2026-12-13 early
+  morning built the status page and wrote §5.8, §5.10 to §5.15, from 55 to 62, one agent at a time, pipelined.
+  **The status page (kouhai t-1189, settled; Mike has not seen it):** `docs/guide/content/status.md`, in the nav as
+  "Status", drawn by `scripts/guide-status.mjs` (`scripts/lib/guide-status.mjs`); `guide-wire-page.mjs` redraws it
+  after wiring, and `npm run guide:status` fails when it is stale (`-- --write` redraws). Commit it with each page.
+  Filed this session from agents' readings, not run: two TODO entries under "Tools & gestures" (a P2, `claimed`
+  entries installed through `ambient` are live for all input; a P3, a nested canvas's dep ranks).
+  Left from §5.15: `mergeVisibilityRules` is exported from `domains/chrome-caps/index.ts` but not from core's
+  barrel, so consumers cannot reach it; adding it needs a changeset.
   Every agent this session found two to seven stale doc comments; each was checked and fixed in the
   page's commit. A brief now forbids `\|` in code spans (Mike, 2026-12-13: "our tables carry escape
   slashes through"): the parser skips pipes in backticks, and 130 escapes were removed (492de0cfa9).
