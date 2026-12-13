@@ -534,6 +534,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) `usePageFit` cannot fit below 10%** (2026-12-13, read from source; the guide's step 36).
+  `fitViewToBounds` takes `minScale` (default 0.1, `packages/core/src/core/viewport/fitViewToBounds.ts`), but
+  `usePageFit` (`packages/editor/src/usePageFit.ts`) passes none through, so a page wider than ten views is
+  never fitted whole; step 36 splits its 50,000 boxes over ten pages for it. Closes when `usePageFit` takes
+  `minScale` and passes it on.
+
 - **(P2) [agent] routing: a contribution's `menus` on two canvases under one provider declare every key twice**
   (2026-12-13, read from source, not run). `useContributionRoles` (core) calls `menuHost.define(def, null)` once
   per canvas for each ambient or surface contribution's menu, the canvases under one `WeaselProvider` share one
@@ -1299,6 +1305,12 @@ only story runner in the repo.
 ---
 
 ## Text & fonts
+
+- **(P2) The debug overlay's text is set in a font nothing registers** (2026-12-13, seen in the guide's step 36
+  test log on the fleet). `createDebugOverlayLayer.ts` (id labels) and `overlayPanels.ts` (`MONO`) in core's `debug/`
+  ask for `ui-monospace, Menlo, monospace`, and an app that has not registered that family gets "weasel: no metrics
+  for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
+  registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
 - **(P3) [agent] An SVG export in `'embed'` text mode warns that a face registered as `sans-serif` is not
   registered.** `namedFamily` (`packages/svg/src/textModes.ts`) writes a generic-named face's text as the list

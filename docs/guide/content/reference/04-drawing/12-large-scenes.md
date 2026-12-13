@@ -155,7 +155,7 @@ walk key, which gives hysteresis; with no record, the highest rung the size reac
 
 | `LodOptions` | Default | Meaning |
 |---|---|---|
-| `collapseBelowPx` | off | Every group with no `lod` of its own draws `'none'` below 2 device pixels (or below this value, if smaller), `'box'` up to this many, and `'full'`, its children walked, from here up. The default hysteresis applies. |
+| `collapseBelowPx` | off | Every group with neither a `lod` of its own nor a ladder from its painter draws `'none'` below 2 device pixels (or below this value, if smaller), `'box'` up to this many, and `'full'`, its children walked, from here up. The default hysteresis applies. |
 
 `collapseBelowPx` is set on the scene slot's `lod` (`<SceneCanvas layers={{ scene: { lod: … } }}>`), crosses to a
 render worker as its `lod` input, and is `buildSceneViewCommands`' `lod.options`. A node's `lod` is set with
