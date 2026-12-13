@@ -229,7 +229,7 @@ that drags it. A drag reports a width for every pointer move, and a store write 
 the drag is held in state and the leaf is written once, when the drag ends:
 
 ```ts
---8<-- "boxes/src/steps/20-schemas/prefs.ts:45:56"
+--8<-- "boxes/src/steps/20-schemas/prefs.ts:45:55"
 ```
 
 `Boxes` spreads the result onto the kit's `ResizeHandle` and reads `value` for the sidebar's width.
