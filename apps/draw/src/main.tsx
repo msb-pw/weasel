@@ -56,7 +56,7 @@ registerDefaultFont('WeaselDraw');
 // canvas-SDF tier, which rasterizes glyphs on demand.
 const machineFonts = registerAvailableFonts();
 
-// File › Export lists core's PNG and these.
+// File › Export lists @weasel-js/export's PNG and these.
 const releaseExports = registerDrawExports();
 
 import.meta.hot?.dispose(() => {

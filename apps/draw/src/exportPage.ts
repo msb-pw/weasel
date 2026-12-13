@@ -12,7 +12,7 @@ import type { SavedDoc } from './saveSvg';
 /** Output pixels per world unit in an exported PNG: 192 to the inch. */
 export const PNG_SCALE = 2;
 
-/** Register the export formats draw offers beside core's PNG: SVG and PDF. Returns the disposer. */
+/** Register the export formats draw offers beside `@weasel-js/export`'s PNG: SVG and PDF. Returns the disposer. */
 export function registerDrawExports(): () => void {
   const svg = registerSvgExport();
   const pdf = registerPdfExport();

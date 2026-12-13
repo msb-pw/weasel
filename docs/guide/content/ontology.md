@@ -1939,8 +1939,16 @@ Written up: [PDF](reference/09-data-in-and-out/04-pdf.md).
 
 ### 9.5 Raster
 
-- **Pixels from a scene.** `renderSceneToPixels` and the PNG export.
-- **From Node.** `headless` (§4.10).
+Written up: [Raster](reference/09-data-in-and-out/05-raster.md).
+
+- **Packages.** `export`, `headless`, core.
+- **Pixels from a scene.** `renderSceneToPixels` (§4.10) and the PNG export (`exportRegionPng`,
+  `regionRenderArgs`, `PNG_EXPORT`); `rasterToPng`, `createRasterSession`, `planPixelRender`, `warmRender`; limits
+  (`checkPixelRenderRect`, `pixelRenderSize`).
+- **Frames of a timeline.** `renderTimelineFrames`, `timelineFrameTimes` (`TimelineFramesOptions`,
+  `SteppedTimeline`).
+- **From Node.** `headless` (§4.10): `renderPng`, `MAX_RESULT_BYTES`.
+- **Other raster output.** `exportPagePng` (diagram-formats), `captureTarget` (labkit), `renderDebugSnapshot`.
 
 ### 9.6 Print and one-bit output (`dither`, `p-touch`)
 

@@ -115,6 +115,7 @@ defines the words.
 | §9.2 | [Export](09-data-in-and-out/02-export.md) |
 | §9.3 | [SVG](09-data-in-and-out/03-svg.md) |
 | §9.4 | [PDF](09-data-in-and-out/04-pdf.md) |
+| §9.5 | [Raster](09-data-in-and-out/05-raster.md) |
 
 ## How a section is written
 
