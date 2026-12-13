@@ -69,16 +69,24 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 37 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 38** (documents and editing sessions; a side example, `38-sessions`, importing Boxes' modules
-  from `36-large`). Its prompt (`agent-prompt-38.txt`, built by `mk38.py` from 37's) and brief are in
-  `/private/tmp/claude-501/s/643414317343/scratchpad/` with `mkch.py`, `ranges.py`, and `commit.sh`; if its agent
-  has not reported, check `git status` for `38-sessions`. Chapters 39 and 41 to 44 are side examples too; Chapter
-  40 (export) is the next Boxes step, from step 36.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 38 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 39** (the renderer; a side example: a shadow effect under the page and a shader-drawn
+  background). Build its prompt as `mk38.py` built 38's from 37's (`/private/tmp/claude-501/s/643414317343/scratchpad/`,
+  with `mkch.py`, `ranges.py`, and `commit.sh`). Chapters 41 to 44 are side examples too; Chapter 40 (export) is
+  the next Boxes step, from step 36.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 38 (step ccfde1201a, 2026-12-13):** a side example, `38-sessions/Sessions.tsx`: tabs "First" and
+  "Second", each a scene from `createFirstScene()` with its own history; on First, a split whose left pane is
+  handed the scene (its own default session) and right pane an `EditingSession` from `createEditingSession`,
+  opened in a `useState` initializer so it outlives a tab switch. A session holds selection, overrides, and scroll
+  only (the skeleton said view and tool; the source gives those to the canvas, and the chapter says so). Each
+  pane's view and selection are kept under `boxes.sessions.38.panes` with `useAutosave` at `debounceMs: Infinity`,
+  since nothing in the engine saves session state. Viewers are taught only: every canvas binds undo and redo
+  whatever its presets, so only `<SceneViewCanvas>` never writes (filed, P3; `SceneCanvas`'s presets doc now
+  says so, 2ea1fa7849). Chapter 51's planned viewer would undo. Fleet: 3 of 3, typecheck, eslint, checks clean.
   **Chapter 37 (step f9b587764d, 2026-12-13):** a side example, `37-views/Views.tsx`: two editable
   `SceneCanvas` panes on Boxes' first document (modules imported unchanged from `36-large`), one shared selection,
   one yoke, a `ResizeHandle` seam, and a minimap that is a third preset-less canvas carrying a `ViewMarker` per pane

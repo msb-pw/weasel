@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 37 | 58 | 64% |
-| Ontology sections covered by a drafted chapter | 97 | 137 | 71% |
+| Guide chapters drafted | 38 | 58 | 66% |
+| Ontology sections covered by a drafted chapter | 98 | 137 | 72% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -21,7 +21,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 7 |
-| [3. The scene](#3-the-scene) | 20 | 20 | 19 |
+| [3. The scene](#3-the-scene) | 20 | 20 | 20 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 9 |
 | [5. Input](#5-input) | 21 | 21 | 21 |
 | [6. Editing](#6-editing) | 16 | 16 | 15 |
@@ -82,8 +82,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§3.13 History on a scene](ontology.md#313-history-on-a-scene) | 6 | [written](reference/03-the-scene/13-history-on-a-scene.md) | 231 | 3 | core, history | [7](07-history-and-undo.md) ✓ |
 | [§3.14 The change feed](ontology.md#314-the-change-feed) | 5 | [written](reference/03-the-scene/14-the-change-feed.md) | 194 | 1 | core | [25](25-nodes-that-follow-other-nodes.md) ✓ · [36](36-large-scenes.md) ✓ |
 | [§3.15 Overrides](ontology.md#315-overrides) | 7 | [written](reference/03-the-scene/15-overrides.md) | 209 | 5 | core | [14](14-drags-and-previews.md) ✓ · [42](42-animating-a-scene.md) ○ |
-| [§3.16 Selection](ontology.md#316-selection) | 7 | [written](reference/03-the-scene/16-selection.md) | 183 | 6 | core, editing, routing, select | [8](08-selection-and-groups.md) ✓ · [38](38-documents-and-editing-sessions.md) ○ |
-| [§3.17 Editing sessions](ontology.md#317-editing-sessions) | 7 | [written](reference/03-the-scene/17-editing-sessions.md) | 117 |  | core | [38](38-documents-and-editing-sessions.md) ○ |
+| [§3.16 Selection](ontology.md#316-selection) | 7 | [written](reference/03-the-scene/16-selection.md) | 183 | 6 | core, editing, routing, select | [8](08-selection-and-groups.md) ✓ · [38](38-documents-and-editing-sessions.md) ✓ |
+| [§3.17 Editing sessions](ontology.md#317-editing-sessions) | 7 | [written](reference/03-the-scene/17-editing-sessions.md) | 117 |  | core | [38](38-documents-and-editing-sessions.md) ✓ |
 | [§3.18 The adapter](ontology.md#318-the-adapter) | 5 | [written](reference/03-the-scene/18-the-adapter.md) | 227 | 10 | core | [10](10-deps-and-the-adapter.md) ✓ |
 | [§3.19 Saving and loading](ontology.md#319-saving-and-loading) | 8 | [written](reference/03-the-scene/19-saving-and-loading.md) | 324 | 4 | core | [11](11-saving-and-loading.md) ✓ |
 | [§3.20 Streaming](ontology.md#320-streaming) | 3 | [written](reference/03-the-scene/20-streaming.md) | 119 |  | core | [36](36-large-scenes.md) ✓ |
