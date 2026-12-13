@@ -70,9 +70,10 @@ Where things are, all on `main`:
   **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
   successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
   kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
-  committed: steps 03 to 11** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
-  44d1b52eee, cd164b6131) and the page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
-  tokens). **Next: step 12** (`12-gestures`), then upward through the newest committed step; settle
+  committed: steps 03 to 15** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
+  44d1b52eee, cd164b6131, then 12 to 15 on 2026-12-13: 19c0f24de4, 52d0187f0e, bed456403b, 55f09387c7) and the
+  page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
+  tokens). **Next: step 16** (`16-tools`), then upward through the newest committed step; settle
   t-1191 when every step is done, and say here when caught up so the chapter session's next step copies a
   converted one. `CHAPTER-BRIEF.md` now tells agents to use kit components and tokens (5fdfe660ce), so a step
   drafted from an unconverted one still needs converting. The mapping, decided where each control first appears:
@@ -116,6 +117,30 @@ Where things are, all on `main`:
     `Select width="fit"`, and a `Bar.Readout muted` around the status `<output>`, with no rule in `Boxes.css`;
     in a test the select's trigger is the button named "<value> Grid" and its options are in `document.body`.
     Chapter 11's embed came down from 640 to 600.
+  - Built in steps 12 to 15. Step 12's `GestureLog` field is the kit's `Input` (`label`, `orientation="row"`,
+    `onChange` with the text, `invalid` while the route does not parse); its rows stay an `<ol>` on tokens and
+    Chapter 12 says why. `.boxes-main` is a column with `min-height: 0` and the log under the canvas takes
+    `flex: 1`. Step 13's `DispatchLog` (the same file in every later step, so it copies forward) draws each
+    record's candidates in the kit's `DataGrid`, every column `sortable: false` because the row order is the
+    ranking, dropped rows through `rowClassName`; a test still reads `tr.cells`. Step 14's "Drag with" is a
+    second `Field` and `Select` on the File bar, before the status readout (`MOVERS` holds its options; a test
+    clicks the button named `/Drag with$/`, then the option in `document.body`). Step 15: `KeymapPanel.tsx` is
+    deleted and the canvas's child is the kit's `KeymapHint className="boxes-keymap"` (a live region with no name
+    while closed, so a test finds it by class); the overview canvas sits in a first `SidebarPanel title="Overview"`,
+    still inside its `role="group"`. **`ActionButton.tsx` passes the action's key as `Button`'s `shortcut`, so the
+    key is in the button's tooltip ("Add box (B)") and no longer beside its label (decided 2026-12-13 by the
+    retrofit's fourth session, not by Mike):** `Button` renders its children as text, and its icon slots are a fixed
+    square, so there is no place in it for keycaps. A refused button's tooltip reads its reason instead. A test
+    reads a tooltip with a `tip(name)` helper (a Tab keydown on `document.body`, focus the button, poll for the
+    `tooltip` whose text starts with the name). To show keys on the face instead, the kit's `ActionButton` in a
+    menu-form scope does, or `Button` needs a slot for it.
+  - **The overview drew a blank page in every step from 15 up, fixed from step 15 as the retrofit passes each
+    one:** its `layers={{ page: { layer: pageLayer } }}` had no `before`, and a custom layer with neither `before`
+    nor `after` is drawn over the scene. It is now `before: 'scene'`, as step 03's main canvas has had, and step
+    15's test pins it. A test that reads the overview's pixels calls `overview.scrollIntoView({ inline: 'end' })`
+    first and `window.scrollTo(0, 0)` after: the test window is 414 pixels wide, the overview lies past its right
+    edge, and a canvas that is not on screen never paints. The merge carries the fix forward where a step did not touch the line; a step drafted from
+    an unconverted one (28-menus, in flight when this was written) still has the bug until it is converted.
   - **The app fills its frame** (from step 05): `.boxes` is `height: 100%` with `box-sizing: border-box`,
     `.boxes-body` is `flex: 1; min-height: 0`, `.boxes-stage` keeps its size, and `.boxes-side` scrolls. So a
     chapter's embed `height` no longer has to hold every panel: the old heights (up to 1250) can come down to
@@ -133,10 +158,7 @@ Where things are, all on `main`:
     what the step changed (`diff old/<prev>/Boxes.tsx old/<step>/Boxes.tsx` shows it; `kr.resolve` and `kr.edit`
     do the edits); write `Boxes.css` as the previous converted sheet plus the step's new rules on tokens, never
     from the merge.
-  - Planned, not yet built (read each component's doc comment first): from step 15 `ActionButton.tsx` shows the
-    action's key in a `<kbd>`: pass it as `Button`'s `shortcut` (a tooltip reading "Name (key)") or its
-    `trailingIcon`, and fix the test that reads the `<kbd>`; Chapter 13's dispatch log is the chapter's subject and may stay a table, restyled on tokens,
-    with the chapter saying so (or `DataGrid` if it fits); Chapter 15's keymap panel is `KeymapHint`; Chapter
+  - Planned, not yet built (read each component's doc comment first): Chapter
     16's palette is the kit's `ToolPalette` with `include={BOXES_TOOLS}` (the active tool is `aria-current`,
     not `aria-pressed`, and every tool needs an icon in its presentation); Chapter 20's grid field is
     `UnitField`; `PrefsButton`'s buttons are `Button`s; step 24's side example gets the same treatment.
@@ -148,7 +170,7 @@ Where things are, all on `main`:
     `navigate_page` an `initScript` that sets `media = 'not all'` on each added `<style>` whose
     `data-vite-dev-id` names another step's directory. The canvas reads its background once at mount, so
     switching sheets off after load leaves the old workspace color.
-  - Tools, in `/private/tmp/claude-501/s/456899263588/scratchpad/` (its `old/` holds steps through 27):
+  - Tools, in `/private/tmp/claude-501/s/745462823161/scratchpad/` (its `old/` holds steps through 27):
     `tests.py` (`tests.common(path, extra_pairs, rows=False)` applies the edits every step's test from 09 needs:
     the tokens import, the `button` and `reason` helpers, the list as a `listbox` of `option`s); `remap.py [--write] <chapter.md>` moves each
     `--8<--` line range by diffing the quoted file against HEAD and flags a range whose edge line was edited;
@@ -167,7 +189,10 @@ Where things are, all on `main`:
     step 05 after `…/BB6B2325-934B-4F95-BCD2-AEBF792C13D2.png`, step 06 after
     `…/1FC548E6-BD63-4670-98F1-487FFEEA476E.png`, step 07 after `…/A387A77C-7C58-4B6B-899D-F46C86A28507.png`,
     step 08 after `…/B61300B6-F2DF-451B-A38E-F966E51331B4.png`, step 09 after
-    `…/92B6C760-04C6-4F54-9C2D-CBB82FF3A9B3.png`, step 11 after `…/C045BC64-1509-40CD-B3D6-BA4E53F99F93.png`.
+    `…/92B6C760-04C6-4F54-9C2D-CBB82FF3A9B3.png`, step 11 after `…/C045BC64-1509-40CD-B3D6-BA4E53F99F93.png`,
+    step 12 after `…/1C982FBA-58DA-40CB-88D8-BB1EED39AF2A.png`, step 13 after
+    `…/6A28F156-19D5-4D10-B7C1-E36650972D9F.png`, step 14 after `…/F2CE3599-AEE1-4C37-BAEB-D32AF6C22301.png`,
+    step 15 after `…/FF005F0C-320A-4C9A-8A55-11F4167ABD16.png`.
     The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
