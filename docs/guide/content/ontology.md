@@ -305,12 +305,24 @@ Written up: [Nodes](reference/03-the-scene/02-nodes.md).
 
 ### 3.3 The tree
 
+Written up: [The tree](reference/03-the-scene/03-the-tree.md).
+
 - **Parent and children.** `add` with a `parent` and `index`, `move`, `reorder`, `remove`, `removeMany`,
-  `removalClosure`.
+  `removalClosure`; `SceneMembershipError`.
+    - The ops that edit the tree: `ops.insert`, `ops.delete`, `ops.reparent`, `ops.reorder`,
+      `ops.moveToIndex`, `ops.setChildOrder`.
+    - Order helpers: `locateChild`, `SiblingSlot`, `canBringForward`, `canSendBackward`, `inPaintOrder`,
+      `slotAbove`.
 - **Render order.** Layers bottom to top, then the tree depth-first; no child sits below its parent.
-- **Groups.** `group` and `ungroup` as ops that reparent; entering a group to reach its members.
-- **Marks with children.** Parts of a mark (`pickable: false`), and nodes that consume their children.
-- **Drop rules.** `canDropInto`, `canSwap`, and the defaults by kind.
+- **Groups.** `group` and `ungroup` are editing actions (`groupAction`, `ungroupAction`) that commit a batch
+  of insert, reparent, pose, and delete ops.
+    - Entering a group, or a node that consumes its children, to reach its members: `isEnterable`,
+      `createEnteredGroup`, `<SceneCanvas enteredGroup>`, and editing's `group.enter` and `group.leave`.
+- **Marks with children.** Parts of a mark (`pickable: false`), and nodes that consume their children
+  (`booleanGroupFields`).
+- **Drop rules.** The `canDropInto` and `canSwap` deps (`CanDropIntoDep`, `CanSwapDep`, `DropVerdict`,
+  `DropRefusal`), the functions that apply them (`childVerdict`, `swappable`), and the defaults by kind: a
+  group takes children and a mark does not.
 
 ### 3.4 Scene layers
 

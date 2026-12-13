@@ -16,7 +16,7 @@ The store and its rules are core's, on every `Scene`, with no React. The `Select
 
 Selection as a pure value (`select`, `intentOf`, policies, ranges, and selection over a tree) is
 [§2.8](../02-foundations/08-selection-as-a-value.md); this page uses its terms. A group is a node, not a
-selection ([§3.3](../../ontology.md#33-the-tree)). Which session a selection belongs to is
+selection ([§3.3](03-the-tree.md)). Which session a selection belongs to is
 [§3.17](17-editing-sessions.md), and how history restores one is [§3.13](13-history-on-a-scene.md). Marquee
 and lasso are [§6.1](../../ontology.md#61-selecting-editing). The guide teaches selection in
 [Chapter 8](../../08-selection-and-groups.md).

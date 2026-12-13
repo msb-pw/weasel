@@ -20,6 +20,6 @@ export interface LayoutDep {
  * that admits them, and the layout drop treats a layout container as if it
  * were not there. Where it answers a `DropRefusal`, a drag over the container
  * draws it refused with the reason beside the pointer, and a release there
- * moves nothing. Absent, every container takes any drop.
+ * moves nothing. Absent, a group takes any drop and a mark takes none.
  */
 export type CanDropIntoDep = (parent: string, ids: readonly string[]) => DropVerdict;

@@ -12,7 +12,7 @@ Everything here is exported from the root of `@weasel-js/core`, and the types an
 `@weasel-js/core/engine` as well. None of it needs React.
 
 A node's own `hidden` and `locked` flags are [§3.2](02-nodes.md#flags); the tree a layer cuts across
-is [§3.3](../../ontology.md#33-the-tree). Declaring a scene's layers is `systemLayers` in
+is [§3.3](03-the-tree.md). Declaring a scene's layers is `systemLayers` in
 [§3.1](01-a-scene.md#making-one). A scene layer is not a **render layer**, which is a draw function in a
 slot of a canvas ([§4.5](../../ontology.md#45-render-layers-and-slots)); [the last section](#not-render-layers)
 says how one is read in terms of the other. The guide teaches layers in
@@ -57,7 +57,7 @@ A scene made from a flat list (`createScene({ items })`) has one system layer, `
 
 The stack's order is paint order: `layers[0]` paints first, under everything else. Render order is
 layer-major, so every node on a lower layer paints before any node on a higher one, and within a layer nodes
-paint in tree preorder ([§3.3](../../ontology.md#33-the-tree)). `scene.nodesOnLayer(layer)` answers one
+paint in tree preorder ([§3.3](03-the-tree.md)). `scene.nodesOnLayer(layer)` answers one
 layer's nodes in that order.
 
 - **The layer floor.** A child may sit on its parent's layer or any layer above it, never below. `add`,
@@ -82,7 +82,7 @@ Each is one undoable step, and each throws on a layer id the scene does not hold
 - **An index is held to the stack.** `addLayer` and `moveLayer` truncate `index` to an integer and hold it to
   either end, `±Infinity` included.
 - **`removeLayer` cascades.** Removing a node removes what derives from it
-  ([§3.3](../../ontology.md#33-the-tree)), so nodes on other layers that depend on a node of this one go with
+  ([§3.3](03-the-tree.md)), so nodes on other layers that depend on a node of this one go with
   it. The whole removal is one undo step, and a lock on the layer does not stop it.
 - **Layer edits ignore the lock.** Locking, unlocking, hiding, moving, and removing a locked layer all work.
 - **An animated parallax writes inside `scene.untracked`,** so no frame becomes an undo step

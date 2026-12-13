@@ -20,7 +20,7 @@ Everything here is `@weasel-js/core`'s, and nothing on this page needs React.
 
 The scene that holds nodes, and the reads that find them (`get`, `nodes`, `roots`, `childrenOf`), are
 [§3.1](01-a-scene.md). Placing a node under a parent, moving it, and removing it are
-[§3.3](../../ontology.md#33-the-tree). Layers are [§3.4](04-scene-layers.md), and poses are
+[§3.3](03-the-tree.md). Layers are [§3.4](04-scene-layers.md), and poses are
 [§3.5](../../ontology.md#35-poses-and-frames). Every edit, and what a lock refuses, is
 [§3.12](../../ontology.md#312-changing-a-scene). Painters are [§4.6](../../ontology.md#46-painters), and
 hit-testing is [§5.16](../../ontology.md#516-picking). The guide teaches nodes in
@@ -100,7 +100,7 @@ interface AddNodeSpec<TData, TLayer extends string, TPose = RectPose> extends St
 
 - `kind`, `layer`, `pose`, and `data` are required. Every other field mirrors the node's field of the same
   name, apart from `parent` and `index`, which say where the node goes in the tree
-  ([§3.3](../../ontology.md#33-the-tree)).
+  ([§3.3](03-the-tree.md)).
 - `add` throws when the id is already in the scene or the parent is not (`SceneMembershipError`), when the
   layer is unknown or locked, when the parent is locked, and when the layer is below the parent's. A page or
   the page run is not refused by a locked layer.
@@ -125,7 +125,7 @@ are what it is made of, and an emptied group is still a group.
   through its empty middle. The two fallback painters report a fill whatever the data says, so their whole
   box or outline stays grabbable. A painter that declares no silhouette is hit anywhere in its box.
 - **A press on a node inside a group selects the outermost group above it**, unless a group is entered
-  ([§3.3](../../ontology.md#33-the-tree)). A group, and a node that declares `consumesChildren`, can be
+  ([§3.3](03-the-tree.md)). A group, and a node that declares `consumesChildren`, can be
   entered.
 - **A group's box needs a rect pose.** `GroupBoxData` is `{ background?: Fill | null; border?: Stroke | null }`.
   The box is filled with `background` and stroked with `border`. A group whose pose has no numeric `x`, `y`,

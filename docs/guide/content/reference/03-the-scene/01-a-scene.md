@@ -22,7 +22,7 @@ scene must outlive a component. `useScene` is the one React piece on this page. 
 later as a peer dependency.
 
 This page covers the type, making a scene, hearing that it changed, and reading it. What a node is belongs to
-[§3.2](02-nodes.md), the tree to [§3.3](../../ontology.md#33-the-tree), layers to
+[§3.2](02-nodes.md), the tree to [§3.3](03-the-tree.md), layers to
 [§3.4](04-scene-layers.md), poses to [§3.5](../../ontology.md#35-poses-and-frames), edits to
 [§3.12](../../ontology.md#312-changing-a-scene), and saving to
 [§3.19](../../ontology.md#319-saving-and-loading). [The rest of a `Scene`](#the-rest-of-a-scene) maps every
@@ -243,7 +243,7 @@ Every other member belongs to a later section.
 | Members | Section |
 |---|---|
 | `incarnation`, `mintId`, `isHidden`, `isLocked`, `setHidden`, `setLocked`, `unlocked` | [§3.2 Nodes](02-nodes.md) |
-| `add`, `remove`, `removeMany`, `removalClosure`, `move`, `reorder` | [§3.3 The tree](../../ontology.md#33-the-tree) |
+| `add`, `remove`, `removeMany`, `removalClosure`, `move`, `reorder` | [§3.3 The tree](03-the-tree.md) |
 | `layers`, `addLayer`, `removeLayer`, `renameLayer`, `moveLayer`, `setLayerVisible`, `setLayerLocked`, `setLayerParallax` | [§3.4 Scene layers](04-scene-layers.md) |
 | `composition` | [§3.5 Poses and frames](../../ontology.md#35-poses-and-frames) |
 | `setDependsOn` | [§3.7 Derived nodes](../../ontology.md#37-derived-nodes) |

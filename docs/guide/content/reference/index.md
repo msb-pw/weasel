@@ -27,6 +27,7 @@ defines the words.
 | §2.8 | [Selection as a value](02-foundations/08-selection-as-a-value.md) |
 | §3.1 | [A scene](03-the-scene/01-a-scene.md) |
 | §3.2 | [Nodes](03-the-scene/02-nodes.md) |
+| §3.3 | [The tree](03-the-scene/03-the-tree.md) |
 | §3.4 | [Scene layers](03-the-scene/04-scene-layers.md) |
 | §3.6 | [Pose descriptors](03-the-scene/06-pose-descriptors.md) |
 | §3.11 | [Document values](03-the-scene/11-document-values.md) |
