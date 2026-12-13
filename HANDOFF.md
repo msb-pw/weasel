@@ -36,12 +36,15 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 and 2, §3.1 to §3.4, §3.6, §3.11, §3.13 to §3.18, §3.20, §4.7, §4.10, §4.11, and §4.13
-  (30 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order: §3.5 (an
-  agent was writing it at 2026-12-12 ~23:00; if `03-the-scene/05-poses-and-frames.md` exists untracked and
-  unwired, review and wire it), §3.7, §3.8, §3.9, §3.10, §3.12, §3.19, then Part 4. All left in Part 3 are
-  medium or large, so each is an agent's. Nothing small is left in Part 4 for the main thread: §4.10 turned
-  out medium (40k of context), so the next main-thread candidates are in Part 5 (§5.9 Keys, §5.17 Cursors).
+  Done: Parts 1 and 2, §3.1 to §3.6, §3.11, §3.13 to §3.18, §3.20, §4.7, §4.10, §4.11, and §4.13
+  (31 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order: §3.7, §3.8,
+  §3.9, §3.10, §3.12, §3.19, then Part 4. No agent is running. All left in Part 3 are medium or large, so
+  each is an agent's. Nothing small is left in Part 4 for the main thread: §4.10 turned out medium (40k of
+  context), so the next main-thread candidates are in Part 5 (§5.9 Keys, §5.17 Cursors).
+  Stale comments the §3.5 agent found and nobody fixed yet: `packages/core/src/canvas/sceneAdapter.ts:4`
+  (says world composition is the renderer's job, but the adapter has `getWorldPose`),
+  `core/scene/effectivePose.ts:376` ("stored in its own frame" means the frame the envelope is stored in),
+  and the title of `core/scene/composeRigid.test.ts:79` ("the case that is wrong today"; it passes).
   Left for later pages, under each page's "Not yet covered": §3.1's `OutputGrid` helpers beside `quantize`,
   the `ContainerBounds` a `LayoutFrame` answers with, and how `Scene`'s members divide among the interfaces
   it extends; §3.2's properties trait (`createNodeProperties`, `NodePropertiesEntry`), which no ontology
@@ -50,6 +53,7 @@ Where things are, all on `main`:
   list panel (`SceneLayerList`, ui-canvas); §3.6's `TargetAxes` members; §3.13's `staleReplay.ts` and the
   snapshot codec (§3.19's); §3.15's `plyStacks.ts` and `scenePoseTarget`; §3.16's `ChromeState` (§5.15's);
   §3.18's pose-only adapters (`PoseAdapter`, `ViewPoseAdapter`) and the default actions' commit adapter;
+  §3.5's `targetTransformOf` family, `ComposingAdapter`, `scrolledFrames`, and `unionOfChildrenVia`;
   §4.10's layer sampler, `commandRasterizer`, `renderNeeds`, and `renderTimelineFrames`; §4.11's buffer
   sizing (§4.3's); §4.13's dev HUDs and the `inspection` dep's `setDebugOverride` (§14.1's).
 - **Wait about five seconds between wiring a page and `git add`.** Twice the add hit `.git/index.lock`
