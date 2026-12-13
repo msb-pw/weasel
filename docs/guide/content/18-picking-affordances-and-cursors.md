@@ -10,7 +10,7 @@ works under any tool: press R for Box and drag from it, and you get a link, not 
 ```weasel-embed
 chapter: 18
 width: 832
-height: 640
+height: 600
 ```
 
 `Boxes.tsx` is Chapter 17's, its canvases still taking `[presets.draw, boxesPreset]`. What is new is a preset,
