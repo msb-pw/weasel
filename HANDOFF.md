@@ -36,11 +36,25 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 4, and §5.1 to §5.15, and §5.17 (`grep -c '^Written up' docs/guide/content/ontology.md`
-  over `grep -c '^### '`). Next, in order, no agent running: §5.16 Picking (its brief is written:
-  /private/tmp/claude-501/s/256480301692/scratchpad/brief-5.16.md; check it still exists, else rebuild it from
-  AGENT-BRIEF.md and the pattern below), then §5.18 to §5.21, then Part 6. The session of 2026-12-13 early
-  morning built the status page and wrote §5.8, §5.10 to §5.15, from 55 to 62, one agent at a time, pipelined.
+  Done: Parts 1 to 5, and §6.1 to §6.5 (`grep -c '^Written up' docs/guide/content/ontology.md`
+  over `grep -c '^### '`). Next, in order, no agent running: §6.6 Making shapes (its brief is written:
+  /private/tmp/claude-501/s/389545037758/scratchpad/brief-6.6.md; check it still exists, else rebuild it from
+  brief-6.5.md beside it or AGENT-BRIEF.md), then §6.7 onward. The session of 2026-12-13 morning wrote §5.16,
+  §5.18 to §5.21, and §6.1 to §6.5, from 62 to 72, one agent at a time, pipelined.
+  Left from that session, each page's "Not yet covered" and findings, for later pages:
+  - §5.16 not yet covered: `reaches` (pickReach.ts), `ownClipOf` for picks, `selectRange` dep and `centersBetween`, select tool press classification (§6.1's), `classifyTarget`.
+  - §5.18 not yet covered: path-snap index internals (createPathSnapIndex, segmentFeatures.ts, quadrants.ts, sceneIndex.ts), kernel3d boxIndex.ts, grid unit scopes and container grids, each snapping action's press request beyond move.
+  - §5.19 not yet covered: route-conflict check's use of modes (useRouteConflictReport, tools/routing/reflection/), ToolRail's disabled tools. Open: is tagging slice/girth/shape builder/rig tools edits-page (usable in crop) intended?
+  - §5.20 not yet covered: materializePaste and an adapter's commitPaste, unpackSvgFiles (packages/svg/src/unpackFiles.ts), labkit's palette drop.
+  - §5.21 not yet covered: DOM menu panels/rows (MenuPanel.tsx, MenuRow.tsx, MenuValue.tsx), HUD menu text edit/color picker/chips, compoundRows.ts bounds. Behavior: ActionsProvider's menu host has no values/onChange, so top-level value leaves are dropped and showIf/enableIf/activeIf unchecked there.
+  - §6.1 not yet covered: pressSelects and pressTarget on pages, SelectRangeDep, how SceneCanvas sources ctx.pick.between/everyIn/bestIn/targetOf, createSelection's options (UseSelectionOptions).
+  - §6.2 not yet covered: layout drop pass member by member (layout/dropPass.ts, exits.ts, glide.ts), page drop landing (commit/pageDrop.ts), swappable/canSwap, createTransformPreview.
+  - §6.3 not yet covered: finishTransformOps and transformFollowers in an arrange batch, drawnBoundsOf/inkExtentsOf, followerOpsFor, how a layout container answers a child order reorder/swap writes.
+  - §6.4 not yet covered: GradientStops/StopEditor/stop track, PaintInput seeding a new kind (colorOf, withPaintKind), shape tools' style options (shapeToolOptions, styleOptionLeaves, DEFAULT_SHAPE_PAINT), HoldProps. Note: createPaintAction and useColorAtDepSource are not exported; color actions, eyedropper, opacity scrub in no preset, eyedropper in no ToolSet.
+  - §6.5 not yet covered: pasteOnPages in full and the pasteboard, useDocClipboard's command options (DocClipboardOptions, DOC_CLIPBOARD_ACTIONS, DOC_CLIPBOARD_KEYS), draw's clipboardSvgOf, clone's ghost capture through snapshotSelection. Not exported: materializePaste, buildDeleteOps, DUPLICATE_PARAMS, writeOsClipboard, defaultFlavors.
+  Also from it: `CarryOptions` now exported from core (changeset `core-carry-options.md`, not typechecked
+  here); docs/snapping.md was brought in line with the code (§5.18). A heading rename in the ontology
+  breaks every link to its anchor: keep headings as they are and put extra packages in the bullets.
   **The status page (kouhai t-1189, settled; Mike has not seen it):** `docs/guide/content/status.md`, in the nav as
   "Status", drawn by `scripts/guide-status.mjs` (`scripts/lib/guide-status.mjs`); `guide-wire-page.mjs` redraws it
   after wiring, and `npm run guide:status` fails when it is stale (`-- --write` redraws). Commit it with each page.
