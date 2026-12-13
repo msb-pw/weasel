@@ -290,7 +290,7 @@ an instrument's `canvas.gestures`, `stage.gestures`, or `orbit.gestures` key by 
 | `drag` | `true` | Pans a 2D camera; turns an orbit, and pans its target with Shift. |
 | `wheel` | `'plain'` | Zooms or dollies about the pointer: `'mod'` only with Cmd or Ctrl, `false` never. |
 | `pinch` | `true` | `'trackpad'` or `'touch'` only, `false` neither. |
-| `tap` | `true` | A press released without dragging reports where it landed. 2D only. |
+| `tap` | `true` | A press released without dragging reports where it landed, to a canvas instrument's `onTap(world, ctx)`. 2D only. |
 | `home` | `true` for an orbit, else `false` | A double click returns the camera to where it opened. |
 
 The camera's element sets `touch-action` from these: none while a finger drags the camera, scroll while one finger
