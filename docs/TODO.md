@@ -1494,6 +1494,13 @@ these entries are what is left of them.
   the config's (the frame path can resend its answers for the same config key). Closes when a control gated by `if`
   shows and hides by a frame-local value, in page and isolated.
 
+- **(P3) A story test mounts no icon registry, though the workshop does** (2026-12-13, the guide's step 35). The
+  workshop's root wraps every story in `kitIcons` plus the frame config's tables (`kitIcons.tsx`), but `runStory`
+  renders into a plain React root (`test/runStory.tsx`), so a story drawing a glyph logs "no icon … is registered"
+  under `forge-stories` unless its meta brings a registry decorator, as `Inspector.stories.tsx` in step 35 does. Read
+  from source, not run without the decorator. Closes when `runStory` mounts the same registry the workshop does and
+  that decorator goes.
+
 - **(P3) forge's axe sweep skips `ClockFrames.stories.tsx`, and knows `Field`'s unnamed slider thumbs** (2026-11-20,
   `apps/forge/a11y.known.ts`). Both failed every full run from 2026-11-19 on. ClockFrames throws "usePlayhead: this
   story declares no timeline" in the browser sweep though it declares one, and renders under `runStory` in jsdom, so

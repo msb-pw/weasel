@@ -69,7 +69,7 @@ export const Primary = story({
 | `render(ctx)` | Required. Handed a `StoryContext`. |
 | `decorators`, `layout`, `isolate`, `tags`, `timeline` | As on the meta; the story's win, and its `tags` add to the meta's, `'!tag'` dropping one. |
 | `viewport` | `{ width, height }` in CSS px: the story renders as a box of that size, which the trial pans and zooms. |
-| `play(ctx)` | Runs after the story renders, handed a `PlayContext`: `canvasElement` (the element the story rendered into), `config`, `globals`. |
+| `play(ctx)` | Runs after the story renders, handed a `PlayContext`: `canvasElement` (the element the story rendered into), `config`, `globals`. Only a story test calls it (`runStory`); the workshop renders a story without playing it. |
 
 `StoryContext<C, S>` holds `config`, `setConfig(path, value)`, `state`, `setState(next | prev => next)`, `globals`,
 `title`, and `name`. A `Decorator` is `(story: () => ReactNode, ctx: StoryContext) => ReactNode`. Decorators nest
