@@ -257,7 +257,7 @@ and `skin` the painted weights for it, else its `data.skin`, else `{}`. `env` ne
 ### Settings
 
 `rigKitSettingsSchema` is a prefs group titled `'Rig'` whose `targets` group holds the overlays' dot sizes, at the
-kit settings paths the tools read ([§12.3](../../ontology.md#123-kit-settings-react)). The package augments
+kit settings paths the tools read ([§12.3](../12-settings/03-kit-settings.md)). The package augments
 `KitTargetSettings` with `RigKitTargetSettings`, its values.
 
 | Path | Label | Default | Bounds |

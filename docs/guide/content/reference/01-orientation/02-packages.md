@@ -128,7 +128,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `paint-kinds` | `base` | React, a browser |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
 | `prefs-schema` | `base` |  |  | [§12.1](../12-settings/01-schemas.md) |
 | `quantity` | `base` |  |  | [§2.5](../02-foundations/05-numbers-with-units.md) |
-| `react` | `base` | React, a browser |  | [§2.7](../02-foundations/07-shared-react-pieces.md), [§12.3](../../ontology.md#123-kit-settings-react) |
+| `react` | `base` | React, a browser |  | [§2.7](../02-foundations/07-shared-react-pieces.md), [§12.3](../12-settings/03-kit-settings.md) |
 | `registry` | `base` |  |  | [§2.3](../02-foundations/03-registries.md) |
 | `renderer` | `base` | a browser, WebGL2 | `font` | [§4.2](../04-drawing/02-the-renderer.md) |
 | `routing` | `base` | React, a browser |  | [§5.3–§5.13](../../ontology.md#53-actions) |

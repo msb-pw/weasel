@@ -36,8 +36,9 @@ const surface = (name: string, of: ParamsSurface) =>
 
 /**
  * The settings `@weasel-js/ui`'s components read, as a schema whose paths are
- * their `KitSettings` paths. Compose it with other packages' groups by
- * spreading `children`.
+ * their `KitSettings` paths. Compose it with other packages' groups with
+ * `mergePrefGroups` (`@weasel-js/prefs`): spreading `children` lets one
+ * package's `targets` group replace another's.
  */
 export const uiKitSettingsSchema = pref.group('Components', {
   numberField: pref.group('Number fields', {

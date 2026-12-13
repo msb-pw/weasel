@@ -1,6 +1,6 @@
 # @weasel-js/react
 
-Generic React pieces the weasel packages share. No weasel domain in it.
+React pieces the weasel packages share, and the kit settings store each package adds its own area to.
 
 | Export | What it does |
 |---|---|

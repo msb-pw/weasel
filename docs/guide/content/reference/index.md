@@ -133,6 +133,7 @@ defines the words.
 | §11.8 | [The loupe](11-app-chrome/08-the-loupe.md) |
 | §12.1 | [Schemas](12-settings/01-schemas.md) |
 | §12.2 | [Stores](12-settings/02-stores.md) |
+| §12.3 | [Kit settings](12-settings/03-kit-settings.md) |
 
 ## How a section is written
 

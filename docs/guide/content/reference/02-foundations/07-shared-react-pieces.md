@@ -12,7 +12,7 @@ with.
 
 The paint loop that runs on `useVisibleRaf` is [§4.4](../04-drawing/04-the-paint-loop.md). Kit settings,
 which this package also carries, are written up with the other settings in
-[§12.3](../../ontology.md#123-kit-settings-react). The guide meets these pieces in
+[§12.3](../12-settings/03-kit-settings.md). The guide meets these pieces in
 [Chapter 4](../../04-painting.md).
 
 ## Frame loops
@@ -135,7 +135,7 @@ The package also holds the kit's settings: behavior a user sets once for every c
 is an interface each package augments with its own area, `KitSettingsProvider` sets values for everything
 inside it, and `useKitSetting(path)` reads one leaf by dotted path, answering `undefined` where no provider
 sets it. Nothing here holds a default: a reader falls back to its own constant. The stores and the rest are
-[§12.3](../../ontology.md#123-kit-settings-react).
+[§12.3](../12-settings/03-kit-settings.md).
 
 ## Read from
 

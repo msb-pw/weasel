@@ -84,7 +84,7 @@ is public API.
   ([§6.16](../06-editing/16-the-last-operation.md)).
 - **A value a user would set once for every component is a kit setting.** The module constant stays as the
   only definition of the default, and a component reads `useKitSetting('<area>.<leaf>') ?? CONSTANT`
-  ([§12.3](../../ontology.md#123-kit-settings-react)).
+  ([§12.3](../12-settings/03-kit-settings.md)).
 
 ## Styling
 

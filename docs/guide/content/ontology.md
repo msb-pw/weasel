@@ -2303,9 +2303,20 @@ Written up: [Stores](reference/12-settings/02-stores.md).
 
 ### 12.3 Kit settings (`react`) { .react }
 
-- **Values every component reads.** Timings, radii, and target sizes (`KitSettings`, `useKitSetting`).
-- **Each package adds its own area.** `uiKitSettingsSchema`, `pathToolsKitSettingsSchema`,
-  `rigKitSettingsSchema`.
+Written up: [Kit settings](reference/12-settings/03-kit-settings.md).
+
+- **Packages.** `react` (the store, provider, and hooks), `routing` (the `gestures` area), `core` (the `targets`
+  and `view` areas, the `kitSettings` dep), and `prefs` (`kitSettingsCssOptions`, `KitSettingsFromPrefs`).
+- **Values every component reads.** Timings, radii, and target sizes (`KitSettings`, `useKitSetting`,
+  `useKitSettings`); `KitSettingsProvider`, `createKitSettingsStore`, `NO_KIT_SETTINGS`, `KitTargetSettings`;
+  the store and path types (`KitSettingsStore`, `WritableKitSettingsStore`, `KitSettingsOverrides`,
+  `KitSettingPath`, `KitSettingAt`, `KitSettingLeaf`).
+- **Each package adds its own area.** `coreKitSettingsSchema`, `gestureKitSettingsSchema`, `uiKitSettingsSchema`
+  (`@weasel-js/ui/kit-settings`), `pathToolsKitSettingsSchema`, `rigKitSettingsSchema`,
+  `kernel3dKitSettingsSchema`, `labkitKitSettingsSchema`; each area's types (`CoreKitTargetSettings`,
+  `ViewKitSettings`, `GestureKitSettings`, `PathToolsKitTargetSettings`, `RigKitTargetSettings`,
+  `Orbit3dKitSettings`, `LoupeKitSettings`) and constants (`DEFAULT_KEYMAP_UNBOUND`, `HISTORY_COALESCE_MS`).
+  Composed with `mergePrefGroups`.
 - **From prefs.** `KitSettingsFromPrefs`.
 
 ### 12.4 One schema, every surface

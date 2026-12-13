@@ -22,7 +22,7 @@ The package is tier `base`. Its dependencies are `@weasel-js/icons`, `@weasel-js
 [§1.2](../01-orientation/02-packages.md)'s map marks it as needing neither.
 
 Neighbors: stores, reading and writing, migrations, `AUTO`, and the React hooks are
-[§12.2](02-stores.md); kit settings are [§12.3](../../ontology.md#123-kit-settings-react);
+[§12.2](02-stores.md); kit settings are [§12.3](03-kit-settings.md);
 the surfaces one schema draws on are [§12.4](../../ontology.md#124-one-schema-every-surface); editing a schema is
 [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor). An action's params form is
 [§5.3](../05-input/03-actions.md) and the last operation [§6.16](../06-editing/16-the-last-operation.md); displays
