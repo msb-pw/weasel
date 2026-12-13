@@ -10,7 +10,7 @@ and every drag lands where it is released again.
 ```weasel-embed
 chapter: 19
 width: 832
-height: 640
+height: 600
 ```
 
 Most of it is presets from `@weasel-js/guides`, turned on through `features` the way Chapter 17 turned on
@@ -92,15 +92,15 @@ These are **modifier roles**: names for what a held key means, which a binding c
 [Keys](reference/05-input/09-keys.md) covers them. An action that snaps declares `SNAP_ROLES` as its
 `modifierRoles`, and reads which are held with `snapMods(ctx)`.
 
-The "Snap" checkbox on the File bar, the kit's `Checkbox`, turns snapping off for both canvases.
+The "Snap" checkbox on the toolbar, the kit's `Checkbox`, turns snapping off for both canvases.
 `<SceneCanvas snap>`'s `enabled: false` makes every frame behave as though Ctrl were held:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:76:78"
+--8<-- "boxes/src/steps/19-snapping/Boxes.tsx:74:76"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:254:254"
+--8<-- "boxes/src/steps/19-snapping/Boxes.tsx:248:248"
 ```
 
 ## Grids
@@ -109,7 +109,7 @@ Boxes has drawn a grid since Chapter 4, its spacing a document value since Chapt
 the same grid and adds a grid source on the same lines, so what is drawn is what snaps:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:139:146"
+--8<-- "boxes/src/steps/19-snapping/Boxes.tsx:135:142"
 ```
 
 The preset fills the canvas's `grid` slot, so the canvas no longer lists a grid layer of its own. It is rebuilt
@@ -141,7 +141,7 @@ Boxes wraps the rulers in a hook that returns them with a preset:
 ```
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:147:148"
+--8<-- "boxes/src/steps/19-snapping/Boxes.tsx:143:144"
 ```
 
 The preset carries the rulers' contribution, which follows the view, claims presses on the two strips, and runs
@@ -152,7 +152,7 @@ features the two canvases share. The strips themselves are chrome over the canva
 `@weasel-js/ui-canvas`:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:267:267"
+--8<-- "boxes/src/steps/19-snapping/Boxes.tsx:261:261"
 ```
 
 Chapter 30 returns to it with the rest of the UI kit. `DOCUMENT_UNITS` is the document's **unit scope**, the
@@ -164,7 +164,7 @@ While a box moves, its siblings offer lines through their edges and centers, and
 `createSpacingHintsPreset` turns on both sources:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:70:75"
+--8<-- "boxes/src/steps/19-snapping/Boxes.tsx:68:73"
 ```
 
 `align: true` adds `alignmentSnapSource`: each sibling's two edges and center on each axis, as targets. Siblings
