@@ -117,7 +117,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `animator` | `base` | React under `/react` |  | [§8.2–§8.4](../../ontology.md#82-the-animator-animator) |
 | `clock` | `base` | React under `/react` |  | [§8.1](../../ontology.md#81-clocks-clock) |
 | `cursor` | `base` |  |  | [§5.17](../05-input/17-cursors.md) |
-| `font` | `base` | a browser |  | [§7.3](../../ontology.md#73-fonts-font) |
+| `font` | `base` | a browser |  | [§7.3](../07-text/03-fonts.md) |
 | `geom` | `base` |  |  | [§2.1](../02-foundations/01-geometry.md) |
 | `gestures` | `base` | a browser |  | [§5.1–§5.2](../../ontology.md#51-gestures) |
 | `history` | `base` |  |  | [§2.4](../02-foundations/04-history.md) |

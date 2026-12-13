@@ -52,7 +52,7 @@ export function getDefaultFontFamily(): string | null {
 
 /**
  * Warn-once gate for the cross-family fallback warnings. The messages are
- * built in `registerFont.ts` (they read the registry to name the actual gap),
+ * built in `registerFontWarnings.ts` (they read the registry to name the actual gap),
  * but the dedup state lives here so `_resetFallbackForTests` clears it —
  * warnings about a fallback are fallback state. While it sat in
  * `registerFont.ts`, only a registry reset cleared it, and a test that reset

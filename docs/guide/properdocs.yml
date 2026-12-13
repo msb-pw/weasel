@@ -241,3 +241,4 @@ nav:
       - "7. Text":
           - "7.1 Runs and styles": reference/07-text/01-runs-and-styles.md
           - "7.2 Layout and paint": reference/07-text/02-layout-and-paint.md
+          - "7.3 Fonts": reference/07-text/03-fonts.md

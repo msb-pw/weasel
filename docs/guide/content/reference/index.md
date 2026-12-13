@@ -97,6 +97,7 @@ defines the words.
 | §6.16 | [The last operation](06-editing/16-the-last-operation.md) |
 | §7.1 | [Runs and styles](07-text/01-runs-and-styles.md) |
 | §7.2 | [Layout and paint](07-text/02-layout-and-paint.md) |
+| §7.3 | [Fonts](07-text/03-fonts.md) |
 
 ## How a section is written
 

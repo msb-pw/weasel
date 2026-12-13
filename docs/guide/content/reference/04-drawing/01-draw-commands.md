@@ -199,7 +199,7 @@ is applied here, not at draw time, because a screen-pixel size moves the glyph a
 
 `paint` is a node's `data.fill` and `data.stroke`; a caller with no node states its color on the run instead.
 Layout and fonts are [§7.2](../07-text/02-layout-and-paint.md) and
-[§7.3](../../ontology.md#73-fonts-font).
+[§7.3](../07-text/03-fonts.md).
 
 ### Text layer
 

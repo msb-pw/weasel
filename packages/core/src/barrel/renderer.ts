@@ -86,7 +86,8 @@ export { cssFamilyName, cssFontFamily, cssFontFamilyLoading } from '@weasel-js/f
 // for text above `OUTLINE_MIN_SCREEN_PX` on screen. Exact at any zoom where a
 // distance field is a sampling of one, and a glyph becomes an ordinary path
 // so it takes gradient and pattern fills. Purely a rendering upgrade:
-// advances and line breaking still come from the SDF tier, so text cannot
+// advances and line breaking come from the face's metrics either way (the SDF
+// tier's, or the outline face's for a family with no atlas), so text cannot
 // reflow when zoom crosses the threshold. `enableLocalFontOutlines` needs a
 // user gesture (and Chromium); everything degrades to SDF without it.
 export {

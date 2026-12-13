@@ -4,8 +4,10 @@
  * Euclidean distance transform → shelf-packed R8 pages (1024², max 4). When
  * the pages fill they are emptied whole and the text on screen bakes again.
  *
- * Baked MSDF atlases always win: this tier only serves families registered
- * via `registerCanvasFont` that have no baked entry (see resolveFontVariant).
+ * Baked MSDF atlases always win: this tier serves families with no baked entry
+ * that are registered via `registerCanvasFont` or enrolled by the `'canvas'`
+ * fallback policy, single code points other tiers lack, and emoji clusters
+ * (see resolveFontVariant).
  *
  * Faces expose a BmFont-shaped `font` whose charMap grows as glyphs are
  * requested, so `layoutRuns` consumes them through the same code path as
@@ -21,8 +23,8 @@
 
 import type { FontStyle } from '../fontStyle';
 import type { BmFont, BmFontChar } from '../FontAtlas';
-// `fallback.ts` imports nothing, so this edge cannot close a cycle; keep it
-// that way. (registerFont.ts imports both this module and fallback.ts.)
+// `fallback.ts` imports only `glyphReady`, so this edge cannot close a cycle;
+// keep it that way. (resolveFontVariant.ts imports both this module and fallback.ts.)
 import { getFontFallbackPolicy } from '../fallback';
 import { notifyGlyphReady, notifyGlyphReadySoon, _clearGlyphReadySubscribers } from '../glyphReady';
 import { PAGE_SIZE, MAX_PAGES, _resetPagesForTests } from './dynamicPages';

@@ -19,7 +19,7 @@ Nothing here needs React, a scene, or a renderer. `measureText`, `measuredWidth`
 `renderLabel` take a `CanvasRenderingContext2D`; nothing else touches the DOM.
 
 Runs, styles, and resolution are [§7.1](01-runs-and-styles.md). Faces, the glyph tiers, and fallback are
-[§7.3](../../ontology.md#73-fonts-font); the bidi and shaping engines a layout can be given are
+[§7.3](03-fonts.md); the bidi and shaping engines a layout can be given are
 [§7.4](../../ontology.md#74-shaping-and-direction-text-shaping-bidi). The text draw command a layout becomes is
 [§4.1](../04-drawing/01-draw-commands.md#text), and the text node, its painter, and its outline are
 [§6.10](../06-editing/10-text-on-a-canvas.md). `Fill`, `Stroke`, and `paintKey` are

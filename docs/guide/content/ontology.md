@@ -1659,16 +1659,24 @@ Written up: [Layout and paint](reference/07-text/02-layout-and-paint.md).
 
 ### 7.3 Fonts (`font`)
 
-- **The font registry.** Families, variants, and fallback within a family.
-- **Three glyph tiers.** Baked MSDF atlases, runtime canvas SDF, and outlines above a size threshold; each
-  answers only "can I paint this glyph now?".
-- **Faces from files.** `registerFontOutlines`; formats that load.
-- **Machine fonts.** Installed families and switching them to outlines.
+Written up: [Fonts](reference/07-text/03-fonts.md).
+
+- **The font registry.** Families, variants, and fallback within a family; `warmFonts`, `isFontPending`,
+  `listFontWeights`.
+- **Glyph tiers.** Baked MSDF atlases, runtime canvas SDF, and outlines, resolved per glyph through an ordered
+  chain (`resolveGlyph`); a pending miss lays out as nothing. Outlines take over above the renderer's
+  `OUTLINE_MIN_SCREEN_PX` (`textOutlineMinScreenSize`), for a family with no atlas at every size, and for a
+  stroked run.
+- **Faces from files.** `registerFontOutlines`; formats that load; collections and embedding
+  (`@weasel-js/font/sfnt`, `fontEmbedding`).
+- **Machine fonts.** Installed families and switching them to outlines (`enableLocalFontOutlines`).
 - **Fallback policy.** `substitute`, `canvas`, `none`.
-- **Emoji and color glyphs.**
-- **Late glyphs.** `subscribeGlyphReady`.
+- **Emoji and color glyphs.** A fourth paint source, `'color'`, on the canvas tier's RGBA pages
+  (`resolveColorCluster`).
+- **Late glyphs.** `subscribeGlyphReady`, `faceGeneration`, `glyphGeneration`.
 - **Without a browser.** `font/metrics`.
-- **Generating an atlas.**
+- **In the DOM.** `cssFontFamily`, `cssFontFamilyLoading`.
+- **Generating an atlas.** `npm run gen:font`.
 
 ### 7.4 Shaping and direction (`text-shaping`, `bidi`)
 
