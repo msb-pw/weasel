@@ -244,3 +244,5 @@ nav:
           - "7.3 Fonts": reference/07-text/03-fonts.md
           - "7.4 Shaping and direction": reference/07-text/04-shaping-and-direction.md
           - "7.5 Editing text in the DOM": reference/07-text/05-editing-text-in-the-dom.md
+      - "8. Motion":
+          - "8.1 Clocks": reference/08-motion/01-clocks.md

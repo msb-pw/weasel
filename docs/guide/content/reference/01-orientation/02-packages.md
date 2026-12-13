@@ -115,7 +115,7 @@ repository README's package table, and the script's own list of sections. Don't 
 |---|---|---|---|---|
 | `core` | `core` | React, a browser, WebGL2 | `font` | [Part 3](../../ontology.md#3-the-scene), [Part 4](../../ontology.md#4-drawing), [Part 5](../../ontology.md#5-input) |
 | `animator` | `base` | React under `/react` |  | [§8.2–§8.4](../../ontology.md#82-the-animator-animator) |
-| `clock` | `base` | React under `/react` |  | [§8.1](../../ontology.md#81-clocks-clock) |
+| `clock` | `base` | React under `/react` |  | [§8.1](../08-motion/01-clocks.md) |
 | `cursor` | `base` |  |  | [§5.17](../05-input/17-cursors.md) |
 | `font` | `base` | a browser |  | [§7.3](../07-text/03-fonts.md) |
 | `geom` | `base` |  |  | [§2.1](../02-foundations/01-geometry.md) |

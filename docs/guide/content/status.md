@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 88 | 137 | 64% |
+| Reference pages written | 89 | 137 | 65% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 27,152 lines; 71 of them still list names under
+The written pages run to 27,428 lines; 72 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -26,7 +26,7 @@ The written pages run to 27,152 lines; 71 of them still list names under
 | [5. Input](#5-input) | 21 | 21 | 0 |
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
-| [8. Motion](#8-motion) | 11 | 0 | 0 |
+| [8. Motion](#8-motion) | 11 | 1 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 0 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 0 | 0 |
@@ -167,7 +167,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§8.1 Clocks](ontology.md#81-clocks-clock) | 5 | — |  |  | clock | [41](41-time-and-the-animator.md) ○ |
+| [§8.1 Clocks](ontology.md#81-clocks-clock) | 6 | [written](reference/08-motion/01-clocks.md) | 276 | 2 | clock | [41](41-time-and-the-animator.md) ○ |
 | [§8.2 The animator](ontology.md#82-the-animator-animator) | 5 | — |  |  | animator | [41](41-time-and-the-animator.md) ○ |
 | [§8.3 Targets and holds](ontology.md#83-targets-and-holds-animator) | 8 | — |  |  | animator | [41](41-time-and-the-animator.md) ○ |
 | [§8.4 Timelines and clips](ontology.md#84-timelines-and-clips-animator) | 4 | — |  |  | animator | [43](43-clips-rigs-and-skins.md) ○ |

@@ -106,7 +106,8 @@ export interface Clock {
   readonly inert: boolean;
   /** Called when a change needs frames again, once until the next sync. */
   onWake(fn: () => void): () => void;
-  /** Called on a rate, seek or loop change, and when the run ends; never per frame. */
+  /** Called on a rate, seek or loop change, a ramp starting or settling, a `duration` write, `declare`,
+   *  `override` and `reset`, and when the run ends; never per frame. */
   subscribe(fn: () => void): () => void;
 }
 
@@ -142,8 +143,9 @@ export interface ClockHandle {
   /** Takes up `spec`'s `duration`, `origin` and `speed`, its `rate` as the one `reset` opens at, and its `loop` when
    *  that differs from the last declaration's. Keeps the pass and the time
    *  shown within it (`origin` plus ms into the pass), clamped to the new pass
-   *  and run; a run that was or becomes endless keeps `elapsed`, clamped, as
-   *  assigning `duration` does. Play state and rate are left alone. Notifies
+   *  and run; a run that was or becomes endless keeps its time, clamped, as
+   *  assigning `duration` does (on a seekable clock, `elapsed` moves by any
+   *  change of `origin`). Play state and rate are left alone. Notifies
    *  like a seek. Unlike assigning `duration`, this does not keep `phase`. Throws a `RangeError`
    *  on a run that never ends for a clock that opens at its `'end'`. */
   declare(spec: ClockSpec): void;

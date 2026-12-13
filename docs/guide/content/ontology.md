@@ -1712,12 +1712,17 @@ the document only where a motion ends.
 
 ### 8.1 Clocks (`clock`)
 
-- **A clock.** A position (`elapsed`) moved by a signed `rate`, across one pass or many.
-- **Ramps, seeking, and loops.** `ClockSpec`: `duration`, `origin`, `speed`, `loop`.
+Written up: [Clocks](reference/08-motion/01-clocks.md).
+
+- **A clock.** A position (`elapsed`) moved by a signed `rate`, across one pass or many (`createClock`,
+  `Clock`, `ClockHandle`, `clockPosition`).
+- **Ramps, seeking, and loops.** `ClockSpec`: `duration`, `origin`, `rate`, `speed`, `loop`, `seekable`,
+  `step`; the `Clock` methods `ramp` and `seek`.
 - **Shown time.** Per pass; `declare`, `override`, `holdAt`, `holdPosition`.
-- **A registry of clocks.** One frame loop for all (`createClockRegistry`, `useClockLoop`); a clock is not
-  advanced while nothing showing it is in view.
-- **What takes a clock.** The animator, a simulation, a lab's trial, a presented lab's transport.
+- **Readings.** `readingAt`, `nextReading`.
+- **A registry of clocks.** One frame loop for all (`createClockRegistry`, `useClockLoop`); a clock whose every
+  registration watches an element, none in view, is not advanced (the registry's shared clock always is).
+- **What takes a clock.** The animator, a simulation, a lab's trial, a presented lab, a forge story's timeline.
 
 ### 8.2 The animator (`animator`)
 

@@ -41,7 +41,6 @@ export const passAt = (run: Run): number =>
   placeOf(run.elapsed, run.duration, passesOf(run.loop), run.edge).pass;
 export const phaseAt = (run: Run): number =>
   placeOf(run.elapsed, run.duration, passesOf(run.loop), run.edge).phase;
-/** The speed a transport plays a paused clock at, when none is declared. */
 /** The speed `spec` declares: its `speed`, else its `rate` unsigned, else 1. */
 export const declaredSpeed = (spec: ClockSpec): number => spec.speed ?? (Math.abs(spec.rate ?? 0) || 1);
 
