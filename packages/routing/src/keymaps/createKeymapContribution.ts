@@ -25,7 +25,7 @@ export interface KeymapDef<TOverlay = never> {
   actions?: readonly Action[];
   /** Overrides the `gestures.keymapUnbound` kit setting for this keymap. */
   unbound?: KeymapUnbound;
-  /** Drawn while the keymap is open. */
+  /** Drawn while the keymap is the innermost one open. */
   overlay?: TOverlay | TOverlay[];
   overlayPosition?: OverlayPosition;
 }

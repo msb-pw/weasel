@@ -94,7 +94,7 @@ export type DepName = keyof DepSchema;
  * index signature, so it is not a `Record<string, unknown>`.
  */
 export interface ActionParamSchema {
-  /** A keymap's leader: `hold` keeps the keymap open until the key comes up. */
+  /** A keymap's leader: `hold` keeps the keymap open until Escape. */
   [id: `keymap.${string}`]: { hold?: boolean };
 }
 

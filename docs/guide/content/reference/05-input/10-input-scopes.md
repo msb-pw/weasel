@@ -22,7 +22,7 @@ core.
 
 What an actions registry holds and runs is [§5.3](03-actions.md); a dep registry's stacking, ranks, and `below`
 are [§5.4](04-deps-dependencies.md); the dispatcher that activates a scope is [§5.6](06-the-dispatcher.md); which
-canvas gets a key is [§5.9](09-keys.md); keymaps are [§5.11](../../ontology.md#511-keymaps); tools and the active
+canvas gets a key is [§5.9](09-keys.md); keymaps are [§5.11](11-keymaps.md); tools and the active
 tool are [§5.12](../../ontology.md#512-tools); history is the scene's
 ([§3.13](../03-the-scene/13-history-on-a-scene.md)); several views inside one canvas, which share its scope, are
 [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md).

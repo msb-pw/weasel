@@ -27,7 +27,7 @@ This page starts from recognized input: the `InputEvent` kinds and the pointer r
 [§5.4](04-deps-dependencies.md); bindings, their tiers, and `views`, [§5.5](05-bindings.md). An ongoing action's
 handle and the hand-off of a drag between candidates are [§5.7](07-ongoing-actions.md). Keys,
 who holds them, and key repeat are [§5.9](09-keys.md); input scopes, [§5.10](10-input-scopes.md);
-keymaps, [§5.11](../../ontology.md#511-keymaps); affordances and chrome claims,
+keymaps, [§5.11](11-keymaps.md); affordances and chrome claims,
 [§5.15](../../ontology.md#515-affordances-and-chrome); hover cursors, [§5.17](17-cursors.md); drops and pastes,
 [§5.20](../../ontology.md#520-content-arriving); views, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md);
 the trace as a devtool, [§14.2](../../ontology.md#142-traces).
@@ -131,7 +131,7 @@ Rules that bite:
   refusal goes to `ctx.refused` ([§5.3](03-actions.md#refusals-and-notices)).
 - **Keymap passes.** While a keymap is open an input may be walked in two passes, the keymap's bindings alone
   (`keymapPass: 'only'`) and then the rest (`'none'`), sharing one memo of variants asked
-  ([§5.11](../../ontology.md#511-keymaps)).
+  ([§5.11](11-keymaps.md)).
 
 ## In-flight gestures
 

@@ -16,7 +16,7 @@ canvas needs and adds `useKeybindings`; `@weasel-js/editor` adds `useEditorKeys`
 
 How a binding is declared and overridden is [§5.5](05-bindings.md); the dispatcher that matches it,
 [§5.6](06-the-dispatcher.md); scopes, [§5.10](10-input-scopes.md); multi-key
-keymaps and leader keys, [§5.11](../../ontology.md#511-keymaps); tools,
+keymaps and leader keys, [§5.11](11-keymaps.md); tools,
 [§5.12](../../ontology.md#512-tools). The guide teaches keys in
 [Chapter 15](../../15-keys-scopes-and-keymaps.md).
 
@@ -121,7 +121,7 @@ Shortcuts are read from the bindings, never written down twice. The display form
 `<ShortcutSheet>` (`@weasel-js/ui`) draws a `describeShortcuts` result. `useShortcutSheetCommand(open, options)`
 registers `shortcuts.show` (`SHORTCUT_SHEET_ID`), bound by default to `SHORTCUT_SHEET_KEY`: Shift+/ with `code`
 `'Slash'`, so it is the key US layouts put / on whatever another layout types there. `keys: null` binds none.
-Keymaps answer the same question for their own sequences (`keymapShortcuts`, [§5.11](../../ontology.md#511-keymaps)).
+Keymaps answer the same question for their own sequences (`keymapShortcuts`, [§5.11](11-keymaps.md)).
 
 ## Read from
 

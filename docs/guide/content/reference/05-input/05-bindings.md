@@ -28,7 +28,7 @@ The gesture spec a binding holds is [§5.1](01-gestures.md); how one is matched 
 [§5.3](03-actions.md). The deps an action reads are [§5.4](04-deps-dependencies.md). The dispatcher, and the full
 ranking of the bindings that match one input, is [§5.6](06-the-dispatcher.md); ongoing actions,
 [§5.7](07-ongoing-actions.md); behaviors, [§5.8](08-behaviors.md); keys,
-[§5.9](09-keys.md); keymaps, [§5.11](../../ontology.md#511-keymaps); tools,
+[§5.9](09-keys.md); keymaps, [§5.11](11-keymaps.md); tools,
 [§5.12](../../ontology.md#512-tools); contributions, [§5.13](../../ontology.md#513-contributions). Bindings
 scoped to a view are also described from the view's side in
 [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md#bindings-scoped-to-a-view). The guide teaches

@@ -1114,11 +1114,20 @@ Written up: [Input scopes](reference/05-input/10-input-scopes.md).
 
 ### 5.11 Keymaps
 
-- **A keymap.** An entry whose bindings are live only while it is open; reached through a leader key.
-- **Tap and hold.** A tapped leader opens it for the next input; a held one keeps it open.
-- **The stack.** `KeymapStack`, one per surface; only the innermost is live.
-- **Unbound input.** `'modal'` swallows a key, `'cascade'` closes and routes on.
-- **Building one.** `createKeymapContribution`; `KeymapHint` in the UI kit.
+Written up: [Keymaps](reference/05-input/11-keymaps.md).
+
+- **A keymap.** An entry whose bindings are live only while it is open; reached through a leader key
+  (`keymapLeaderId`, `keymapLeaderBindingId`).
+- **Tap and hold.** A tapped leader opens it for the next input; a held one keeps it open. Triggered with
+  `{ hold: true }`, the leader holds it open (`KEYMAP_HOLD`) until Escape.
+- **The stack.** `KeymapStack`, one per surface; only the innermost is live. `OpenKeymap`, `KeymapVerdict`, and
+  the stack's `batch`, `verdict`, `holdOpened`, and `release`; `useOpenKeymap` reads it from React.
+- **Unbound input.** `'modal'` swallows a key; `'cascade'` closes the tapped levels above the innermost held one
+  and routes on. The `gestures.keymapUnbound` kit setting (`DEFAULT_KEYMAP_UNBOUND`) is the default.
+- **Building one.** `createKeymapContribution` and `KeymapDef`; `KeymapHint` in the UI kit (`@weasel-js/ui`).
+- **Describing one.** `describeKeymap`, `describeGesture`, `keymapShortcuts`, `keymapActionShortcuts`,
+  `KeymapDescription`, `KeymapRow`.
+- **Capturing a binding.** `captureKey`, `captureGesture`, `CapturedSpec`, `CaptureKind`, `CaptureThresholds`.
 
 ### 5.12 Tools
 
