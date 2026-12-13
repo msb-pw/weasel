@@ -2,7 +2,7 @@
  * A shape layer's items as SVG nodes. As lottie-web reads a group, from its last item to its first,
  * a paint item paints every shape listed above it in its group and in the groups above it there,
  * and a trim cuts them. Each paint becomes one leaf per group holding shapes it paints, its outline
- * the union of those shapes, drawn beneath that group's own paints.
+ * those shapes' path data joined into one path, drawn beneath that group's own paints.
  */
 import type { ClipTrack } from '@weasel-js/animator';
 import { sampleTrack, type SampledTrack } from '@weasel-js/animator';

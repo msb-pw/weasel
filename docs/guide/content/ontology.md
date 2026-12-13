@@ -1967,8 +1967,13 @@ Written up: [Print and one-bit output](reference/09-data-in-and-out/06-print-and
 
 ### 9.7 Lottie (`lottie`)
 
-- **Reading.** `readLottie` to SVG nodes and a clip.
-- **Writing.** A clip with the shapes it moves.
+Written up: [Lottie](reference/09-data-in-and-out/07-lottie.md).
+
+- **Reading.** `readLottie` to SVG nodes and a clip (`LottieImport`, `ReadLottieOptions`): in and out points,
+  stretch, time remap as a `ClipRemap`, parenting, shape items, paints, and trims.
+- **Writing.** `writeLottie`: SVG nodes and a clip that moves them, to a Lottie object (`WriteLottieOptions`).
+- **The subset.** `lottieShapesOf`, and the Lottie types the writer writes (`LottieAnimation`, `LottieShapeLayer`,
+  `LottieGroup`, `LottieKeyframe`, and the rest).
 
 ### 9.8 Diagram files (`diagram-formats`)
 

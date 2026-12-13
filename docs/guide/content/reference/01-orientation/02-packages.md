@@ -166,7 +166,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `icons-plugin` | `other` |  |  | [§11.4](../../ontology.md#114-icons-icons-icons-plugin) |
 | `kernel3d` | `other` | React, a browser | `core`, `editing` | [§10.1](../../ontology.md#101-3d-kernel3d-geom3d) |
 | `labkit` | `other` | React, a browser, WebGL2 | `core`, `text-tools`, `theme` | [§13.2](../../ontology.md#132-labs-labkit) |
-| `lottie` | `other` | React, a browser | `animator`, `svg` | [§9.7](../../ontology.md#97-lottie-lottie) |
+| `lottie` | `other` | React, a browser | `animator`, `svg` | [§9.7](../09-data-in-and-out/07-lottie.md) |
 | `loupe` | `other` | React, a browser |  | [§11.8](../../ontology.md#118-the-loupe-loupe) |
 | `p-touch` | `other` | React, a browser | `core` | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
 | `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../09-data-in-and-out/04-pdf.md) |
