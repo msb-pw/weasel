@@ -624,6 +624,14 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `ToolbarDock.tsx:105`, and `noComponentHookFactories` in `ToolbarDock.float.test.tsx`, `ToolbarDock.test.tsx`, and
   `useDockDrag.test.tsx` (its `Nothing` helper). Closes when biome lints the folder clean.
 
+- **(P3) ui MenuBar: a handle, so a `ToolbarDock` can move it** (2026-12-13, found drafting the guide's Chapter 30).
+  A movable dock moves a bar by the lead its `Bar` draws, which spreads `useDockHandle()`'s props
+  (`Bar/barLeadHandle.tsx`). `MenuBar` draws no lead and never calls the hook, so a menu bar passed as a `DockBar`
+  sits in its row and cannot be dragged, moved by Alt+arrows, or floated; an app has to wrap it in a bar of its own
+  with a hand-made handle. Boxes' step 30 keeps its menu bar outside the dock for this reason. Closes when a
+  `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
+  `useDockDrag.keys.test.tsx`.
+
 - **(P3) [agent] Move and rotate end a run the way resize did before scour 277** (2026-12-06, found fixing scour 277
   `editing.actions.resize` D13, D31, and D35). Their release calls `snap.end()` unguarded before `closeRun` (D13: a
   throwing teardown leaves the preview installed); their release resample compares only coordinates, not modifiers
