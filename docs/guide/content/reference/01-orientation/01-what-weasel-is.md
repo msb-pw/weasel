@@ -52,7 +52,10 @@ every default.
 
 ### The kit that ships with it
 
-An app takes these whole or builds its own from the engine beneath them.
+Most apps are a hybrid: one or more rendered viewports, each a `<canvas>` the engine paints, inside chrome
+built from React components in the DOM. The scene, its overlays, and anything from `hud` are drawn in the
+viewport; the panels, toolbars, menus, and dialogs around it are DOM. An app takes the pieces below whole or
+builds its own from the engine beneath them.
 
 | The kit | Package | Written up in |
 |---|---|---|

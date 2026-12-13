@@ -61,8 +61,9 @@ Where things are, all on `main`:
   the float buffer directly", while `translatePath` returns a new path; the header of `src/spline/catmullRom.ts`
   mentions `sampleCurve`, which the root does not export.
 - **§1.1 was corrected by Mike (2026-12-12):** "it's an engine but it IS also a widget kit. at least, it ships
-  with one". The reference page, Chapter 1, and the ontology now say "an engine that ships with a widget kit";
-  do not write "not a widget kit" anywhere.
+  with one", and "1.1 should probably also mention that most apps use a hybrid of rendered viewports and
+  DOM/react-based chrome". The reference page, Chapter 1, and the ontology now say both; do not write "not a
+  widget kit" anywhere.
 - **How a section gets written.** Small packages (registry, history) I wrote in the main thread from the source.
   A large one goes to one background agent at a time (Mike's cap: never more than one without asking) with the
   prompt in `docs/guide/AGENT-BRIEF.md`; the controller reviews the page, applies the ontology corrections the

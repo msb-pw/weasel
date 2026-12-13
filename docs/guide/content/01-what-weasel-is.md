@@ -15,6 +15,10 @@ what your objects are. It is also a widget kit, because it ships one: panels, fi
 widgets drawn on the canvas, and the frame around an editor, all built on that machinery. You can take those
 pieces whole, and Chapters 28 to 32 do; this book starts beneath them, with the engine.
 
+Most apps built on weasel are a hybrid of the two: one or more rendered viewports, each a canvas the engine
+paints, set inside chrome made of React components in the DOM. The boxes you drag are drawn; the panel that
+edits them is DOM.
+
 What weasel owns:
 
 - **The scene**: a tree of nodes, each with a kind, a layer, a pose (its geometry), and data of a type you choose.
