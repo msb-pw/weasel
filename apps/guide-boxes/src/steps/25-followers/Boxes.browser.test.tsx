@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { pixelAt, readCanvas } from '@weasel-js/core/testing/canvasPixels';
@@ -82,12 +83,7 @@ const ON_SLANT: At = {
 async function linked() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   const color = (at: At) => colorAt(canvas, at.x, at.y);
   const slanted = () => linkNear(canvas, ON_SLANT);
   fireEvent.click(button('100%'));
@@ -112,16 +108,18 @@ async function linked() {
     pointer('pointerdown', at);
     release(at);
   };
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
-  const list = within(view.getByRole('list', { name: 'Boxes' }));
-  /** Whether the row of the "Boxes" list with this name is selected. */
-  const selected = (name: string) => list.getByRole('button', { name }).getAttribute('aria-pressed') === 'true';
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
+  const list = within(view.getByRole('listbox', { name: 'Boxes' }));
+  /** The row of the "Boxes" list for the node with this name: a row reads its node's name, then its page's. */
+  const row = (name: string) => list.getByRole('option', { name: new RegExp(`^${name}`) });
+  /** Whether that row is selected. */
+  const selected = (name: string) => row(name).getAttribute('aria-selected') === 'true';
   const status = view.getByRole('status', { name: 'File status' });
 
   // Select Start from the list, wait for the canvas to paint its handle, a frame after the selection, and drag
   // from the handle onto Work.
-  fireEvent.click(list.getByRole('button', { name: 'Start' }));
+  fireEvent.click(row('Start'));
   await expect.poll(() => color(ON_HANDLE)).toBe(HANDLE);
   const before = entries();
   pressAndMove(ON_HANDLE, centerOf(WORK_POSE));
