@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -38,12 +39,7 @@ const BOX_2_ALIGNED = { x: 50, y: 190 };
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   const color = (at: At) => colorAt(canvas, at.x, at.y);
   fireEvent.click(button('100%'));
   await expect.poll(() => color(IN_START)).toBe(START);
@@ -64,11 +60,11 @@ async function atHome() {
       window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
     }
   };
-  const history = within(view.getByRole('list', { name: 'History' }));
+  const history = within(view.getByRole('listbox', { name: 'History' }));
   // An open popover hides the rest of the page from role queries, so the rows are read hidden or not.
-  const entries = () => history.getAllByRole('button', { hidden: true }).map((b) => b.textContent);
+  const entries = () => history.getAllByRole('option', { hidden: true }).map((option) => option.textContent);
   // Selected rows are counted in the "Boxes" list only.
-  const selected = () => within(view.getByRole('list', { name: 'Boxes' })).queryAllByRole('button', { pressed: true }).length;
+  const selected = () => within(view.getByRole('listbox', { name: 'Boxes' })).queryAllByRole('option', { selected: true }).length;
   return { view, button, color, click, tap, entries, selected };
 }
 

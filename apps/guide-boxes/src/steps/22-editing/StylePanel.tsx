@@ -1,6 +1,8 @@
 import type { NodeId, Paint, Scene, SelectionApi } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
-import { PaintField, useActionEdit } from '@weasel-js/ui';
+import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
+import { Field } from '@weasel-js/ui/components/Field';
+import { PaintField } from '@weasel-js/ui/components/PaintField';
 import type { BoxesData } from './drawBox';
 import type { BoxesLayer } from './Boxes';
 
@@ -24,19 +26,19 @@ function PaintRow({ label, action, ids, paints }: PaintRowProps) {
     (paint: Paint | null | undefined) => ({ paint: paint ?? null, ids }),
     mixed ? undefined : paints[0],
   );
+  // A paint field names itself, so the field around it is a group that shows the label.
   return (
-    <>
-      <span>{label}</span>
+    <Field orientation="row" label={label} group>
       <PaintField
         aria-label={label} value={edit.shown} mixed={edit.shown === undefined}
         onInput={edit.onInput} onChange={edit.onChange} onCancel={edit.onCancel}
       />
-    </>
+    </Field>
   );
 }
 
 /** The fill and stroke of the selected boxes. A group has a border and no fill, so the panel names the boxes among
- *  the selection as the action's `ids`, and draws nothing while there are none. */
+ *  the selection as the action's `ids`, and says so while there are none. */
 export function StylePanel({ scene, selection }: { scene: Scene<BoxesData, BoxesLayer>; selection: SelectionApi }) {
   const boxes = selection.current.flatMap((id) => {
     const data = scene.get(id)?.data;
@@ -45,7 +47,7 @@ export function StylePanel({ scene, selection }: { scene: Scene<BoxesData, Boxes
   const ids = boxes.map((box) => box.id);
   return (
     <div className="boxes-style" role="group" aria-label="Style">
-      {boxes.length > 0 && (
+      {boxes.length === 0 ? <p className="boxes-empty">No box selected</p> : (
         <>
           <PaintRow label="Fill" action="setFill" ids={ids} paints={boxes.map((box) => box.data.fill.paint ?? null)} />
           <PaintRow label="Stroke" action="setStroke" ids={ids} paints={boxes.map((box) => box.data.stroke.paint ?? null)} />

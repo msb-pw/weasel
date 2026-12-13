@@ -1,6 +1,7 @@
 import { VIEW_TOOLS, defineTool, toolSet } from '@weasel-js/core';
 import { INSERT_DRAG_MODS, SELECT_TOOLS } from '@weasel-js/editing';
 import { pref } from '@weasel-js/prefs';
+import { icon } from '../../icons.gen';
 
 /** The box tool's options: params of the `insert` action, which the canvas lays under the binding's own while the
  *  box tool is the live one. The group's name titles the last-operation panel after a box is drawn. */
@@ -18,12 +19,13 @@ export const BOX_TOOL = defineTool({
   keybinding: { key: 'R' },
   capabilities: ['creates-shapes'],
   cursor: 'crosshair',
-  presentation: { label: 'Box', group: 'shape' },
+  presentation: { label: 'Box', icon: icon('editing:rect'), group: 'shape' },
   options: { actionId: 'insert', prefs: BOX_OPTIONS },
   bindings: [
     { spec: { kind: 'drag', mods: INSERT_DRAG_MODS }, actionId: 'insert', opts: { id: 'box.drag', params: { kind: 'box' } } },
   ],
 });
 
-/** The palette's tools, in order: the kit's select and lasso, Boxes' box, and core's hand. */
-export const BOXES_TOOLS = toolSet<string>('boxes', [SELECT_TOOLS, 'box', VIEW_TOOLS]);
+/** The palette's tools, in order: the kit's select and lasso, Boxes' box, and core's hand. Each member is a set
+ *  named for the presentation group its tools sit in, so the palette lays its groups out in this order. */
+export const BOXES_TOOLS = toolSet<string>('boxes', [SELECT_TOOLS, toolSet('shape', ['box']), VIEW_TOOLS]);

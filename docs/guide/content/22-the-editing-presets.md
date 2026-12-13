@@ -8,7 +8,7 @@ the selected boxes' fill and stroke as whole paints.
 
 ```weasel-embed
 chapter: 22
-height: 1040
+height: 672
 ```
 
 ## What is in the package
@@ -123,7 +123,7 @@ action in the group, one for each variant:
 ```
 
 ```tsx
---8<-- "boxes/src/steps/22-editing/Boxes.tsx:210:211"
+--8<-- "boxes/src/steps/22-editing/Boxes.tsx:224:225"
 ```
 
 The menu is resolved each time it opens, against the canvas last pressed. Each row asks its action's `enabled`,
@@ -162,12 +162,12 @@ The kit's **paint editors** keep that protocol, and all but the last write nothi
 | `FillStrokeSwatch` | `@weasel-js/ui` | A fill and a stroke as one overlapping pair. |
 | `SceneGradientHandles` | `@weasel-js/ui-canvas` | One node's gradient on the canvas: where it starts and ends, dragged on the artwork. It writes through `setFill` or `setStroke` itself. |
 
-Each row of Boxes' style panel is a `PaintField` over `setFill` or `setStroke`. The panel passes `ids`: without
-them the actions paint whatever is selected, and a selected group would be handed a fill its data has no place
-for.
+Each row of Boxes' style panel is a `PaintField` over `setFill` or `setStroke`, inside a `Field` that shows its
+name. The panel passes `ids`: without them the actions paint whatever is selected, and a selected group would be
+handed a fill its data has no place for.
 
 ```tsx
---8<-- "boxes/src/steps/22-editing/StylePanel.tsx:17:56"
+--8<-- "boxes/src/steps/22-editing/StylePanel.tsx:19:58"
 ```
 
 Boxes now has two editors over one fill, and they are different things. The inspector's "Fill" row, from Chapter
@@ -231,9 +231,9 @@ lists what is registered.
 ## The example
 
 This step is Chapter 21's app with a menu and a panel added, and no new preset. `arrange.ts` gains `ARRANGE_MENU`
-beside the keymap, and the second toolbar row draws it with `PrefsBar`. `StylePanel.tsx` is new, mounted in the
-side column under the inspector, and draws nothing while no box is selected. The "Group" and "Ungroup" buttons
-stay; the menu lists the same actions with the rest.
+beside the keymap, and the "Edit" bar draws it with `PrefsBar`, last in its row. `StylePanel.tsx` is new, in a
+"Style" panel of the sidebar under the inspector, and says "No box selected" while none is. The "Group" and
+"Ungroup" buttons stay; the menu lists the same actions with the rest.
 
 ## Testing the step
 
