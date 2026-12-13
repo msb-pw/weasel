@@ -13,8 +13,7 @@
  * imports an action, so a canvas reaches only the presets it is handed.
  *
  * A preset is not one of the `packages/core/src/domains/<name>/` source
- * directories that `docs/taxonomy.md` calls a feature; the two share a word
- * and nothing else.
+ * directories that `docs/taxonomy.md` calls a domain.
  */
 import { toolIdsOf, type Action, type ToolEntry } from '@weasel-js/routing';
 import { never } from 'domains/chrome-caps/conditions';
