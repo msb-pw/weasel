@@ -720,8 +720,16 @@ Written up: [The view](reference/04-drawing/07-the-view.md).
 
 ### 4.13 The debug overlay
 
-- **`createDebugOverlayLayer`.** Frame stats, layer and pick panels, drawn on the canvas.
-- **Debug flags.** `parseDebugFlags`, a debug sink, and theming the overlay.
+Written up: [The debug overlay](reference/04-drawing/13-the-debug-overlay.md).
+
+- **`createDebugOverlayLayer`.** A screen-space layer drawing what a sink recorded: hit regions, handles,
+  bounds, origins, snap candidates, ids, the last viewport change, and the frame and layers panels
+  (`buildDebugOverlayCommands`).
+- **Debug flags.** `DebugFlags` on `<Canvas debug>`, `parseDebugFlags` for `?debug=`, and `DEBUG_FEATURES`.
+- **The sink.** `createDebugSink`, `DebugSink` and `CanvasDebugSink`, the `debug` dep, and `getDebug`.
+- **A still.** `renderDebugSnapshot`: the canvas and its overlay in one raster.
+- **Theming.** `DebugTheme` and `DebugStrokes`, with their defaults.
+- **Console tracing.** `dlog`, `dwarn`, and `isDebugEnabled`, switched by `localStorage`.
 
 ---
 
