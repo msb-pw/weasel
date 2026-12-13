@@ -393,8 +393,13 @@ Written up: [Pose descriptors](reference/03-the-scene/06-pose-descriptors.md).
 
 ### 3.11 Document values
 
-- **`doc`.** Keyed values that belong to the document and are not nodes (guides, settings saved with a file).
-- **Declared fields.** Fields a package declares on nodes, with setters the scene generates.
+Written up: [Document values](reference/03-the-scene/11-document-values.md).
+
+- **`doc`.** Keyed JSON values that belong to the document and are not nodes (a theme, the output grid,
+  settings saved with a file): `SceneDoc`'s `get`, `set`, and `keys`, each `set` an undoable edit;
+  `replaceDoc`; keys namespaced by owner (`OUTPUT_GRID_KEY`, `diagram:theme`).
+- **Declared-field setters.** The plain fields a node declares, each written by a scene method as one undo
+  step: `setUnits`, `setClip`, `setLod`, `setPage`, `setPageRun`; `statedFields` for copying them.
 
 ### 3.12 Changing a scene
 
