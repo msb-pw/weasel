@@ -76,17 +76,15 @@ Where things are, all on `main`:
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
-  `Object.prototype`, a `tabular-nums` rule of a step's own). Steps 6, 24, 33, 34 and `figure/renderFigure.ts` fail
-  them on main today; branch `guide-toolbars` fixes them, so leave them be.
+  `Object.prototype`, a `tabular-nums` rule of a step's own).
   **Chapter 35 (step 77fcb0e4bd, chapter 3a63a06121, 2026-12-13):** step 35 is a copy of step 32 **as branch
-  `guide-toolbars` has it** (10bb08397e, plus e8dc29cd8e's `e.timeStamp` in `StencilPalette.tsx`), so main's
-  steps 32 and 35 differ in their toolbars until that branch lands. The inspector is `Inspector.tsx` (the kit's
+  `guide-toolbars` has it** (10bb08397e, plus e8dc29cd8e's `e.timeStamp` in `StencilPalette.tsx`); it landed on main
+  at 933f7fdeff. The inspector is `Inspector.tsx` (the kit's
   `SelectionPanel` and the Style panel), taking `scene`, `selection` as `Pick<SelectionApi, 'current'>`, and
   `features` as props, with its CSS beside it; `Inspector.stories.tsx` holds three stories (nothing selected, one
   box, a mixed selection) with `startFill` as a color knob and a registry decorator for the glyphs, since
   `runStory` mounts none (filed in docs/TODO.md under forge). `apps/forge/viteShared.ts` lists the step's stories,
-  so they show in the workshop and run under `forge-stories`. That made `apps/forge/libraries.test.ts` fail on main until `guide-toolbars` lands: it adds
-  `{ path: '/apps/guide-boxes/', label: 'guide-boxes' }` to `apps/forge/libraries.ts` (861e8c6569); don't add it on main. The book shows them as quoted code: forge cannot be
+  so they show in the workshop and run under `forge-stories`. The book shows them as quoted code: forge cannot be
   embedded. Fleet: 4 of 4 step tests, 3 of 3 stories, the app's typecheck, eslint, and both checks clean for the
   step. Looked at in the headless browser (`?chapter=35&embed`): the Inspector tab shows "Nothing selected", no scroll, no console message.
   **Chapter 34 (step acce269b70, chapter 357281373b, 2026-12-13):** a two-page routing lab (`#/` the route
