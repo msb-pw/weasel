@@ -625,13 +625,22 @@ How a scene becomes pixels. The renderer is its own package; everything that kno
 
 ### 4.1 Draw commands
 
-- **`DrawCommand`.** What every painter and layer returns: a path, a group, text, an image, a run of sprites,
-  a shader quad, or a tile.
-    - A path carries a fill and a stroke; a group carries a transform, a clip, a color matrix, and effects.
-    - `pickId` on a command, for reading back what a pixel belongs to.
-- **Commands are data.** Returned trees are immutable; a cached tree is handed to the renderer again.
-- **Resolving paint against a box.** `commandPaint` and `commandStroke`.
-- **Culling.** `cullDrawCommands` drops what cannot reach a screen rectangle.
+Written up: [Draw commands](reference/04-drawing/01-draw-commands.md).
+
+- **`DrawCommand`.** What every painter and layer returns: a path, a group, text, a text layer, an image, a
+  run of sprites (`SPRITE_STRIDE`, `frameRect`), a shader quad, or a baked tile.
+    - A path carries a fill and a stroke; a group carries a transform, alpha, a clip, a color matrix
+      (`composeColorMatrix`), compositing (`CompositeOp`, `isolate`), effects, and `retain`.
+    - `pickId` on a group, for reading back what a pixel belongs to (`MAX_PICK_ID`); anything else takes an id
+      by being wrapped in one.
+- **Commands are data.** Caches key on object identity (a path's `Path`, a retained group's `children`, a text
+  layer's `texts`), so a command is not changed once drawn; a cached tree is handed to the renderer again.
+- **Building commands.** The text builders (`textCommand`, `textCommandFromRuns`, `textCommandFromPose`);
+  markers (`markerDrawCommands`); drop shadows (`dropShadowCommand`).
+- **Resolving paint against a box.** `commandPaint`, `commandStroke`, `commandFill`; `paintToLocalUnits`,
+  `paintToBoundsUnits`.
+- **Culling and bounds.** `cullDrawCommands` drops what cannot reach a screen rectangle; `commandsBounds`,
+  `boundsMissRect`.
 
 ### 4.2 The renderer (`renderer`)
 

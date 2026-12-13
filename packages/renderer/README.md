@@ -23,9 +23,10 @@ const renderer = new WeaselRenderer({ canvas, width: 800, height: 600, dpr: devi
 renderer.render(commands);
 ```
 
-A `DrawCommand` is a path, a group, text, an image, a run of sprites, or a
-shader quad. Paths carry a fill and a stroke from `@weasel-js/paint`; a group
-carries a transform, a clip, a color matrix, and effects. Neighboring commands
+A `DrawCommand` is a path, a group, text, a text layer, an image, a run of
+sprites, a baked tile, or a shader quad. Paths carry a fill and a stroke from
+`@weasel-js/paint`; a group carries a transform, alpha, a clip, a color
+matrix, compositing, and effects. Neighboring commands
 that can share a draw call are merged into one.
 
 `cullDrawCommands` drops the commands that cannot reach a screen rectangle.

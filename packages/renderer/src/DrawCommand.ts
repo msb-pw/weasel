@@ -8,7 +8,7 @@ import type { Effect } from './effects/types';
 import type { TileTexture } from './retain/TileTextures';
 import type { BlendFactors, CompositeOp } from './effects/compositeOp';
 
-/** DrawCommand variants implemented through step 6. */
+/** Every kind of command the renderer draws. */
 export type DrawCommand =
   | PathDrawCommand
   | GroupDrawCommand
@@ -158,8 +158,8 @@ export interface GroupDrawCommand {
 }
 
 /**
- * Text draw command. Renders one or more runs at (`x`, `y`) in screen
- * space, optionally word-wrapping at `maxWidth`. `style` carries node-level
+ * Text draw command. Renders one or more runs at (`x`, `y`) in the
+ * enclosing group's space (screen space at the top level), optionally word-wrapping at `maxWidth`. `style` carries node-level
  * defaults (`lineHeight`, anti-alias width) that don't belong on individual
  * runs.
  */
@@ -213,7 +213,8 @@ export interface TextLayerDrawCommand {
 }
 
 /**
- * Image draw command — renders `image` at screen-space rect (x, y, width, height).
+ * Image draw command — renders `image` at the rect (x, y, width, height), in
+ * the enclosing group's space (screen space at the top level).
  * The image is stretched to fit; no tiling. Use a pattern Paint on a path
  * for tiling.
  */

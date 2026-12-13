@@ -19,7 +19,8 @@ export const CULL_SLACK_PX = 1;
  * control hull plus the farthest a stroke can reach (miter spikes and square
  * caps included), images and sprites by their quads, and every bound is taken
  * through the accumulated transform as the AABB of its corners, so rotation
- * only enlarges it. Text and shader commands are always kept, and so is a
+ * only enlarges it. Text commands (not text layers, which are culled by
+ * their glyph box) and shader commands are always kept, and so is a
  * group with its own `composite`, which changes the destination even where
  * the group drew nothing. A group with `effects` is kept or dropped whole, by
  * its children's bound grown by how far the effects reach (`effectsReach`, in

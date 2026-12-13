@@ -45,6 +45,7 @@ defines the words.
 | §3.18 | [The adapter](03-the-scene/18-the-adapter.md) |
 | §3.19 | [Saving and loading](03-the-scene/19-saving-and-loading.md) |
 | §3.20 | [Streaming](03-the-scene/20-streaming.md) |
+| §4.1 | [Draw commands](04-drawing/01-draw-commands.md) |
 | §4.7 | [The view](04-drawing/07-the-view.md) |
 | §4.10 | [Rendering off screen](04-drawing/10-rendering-off-screen.md) |
 | §4.11 | [Devices](04-drawing/11-devices.md) |
