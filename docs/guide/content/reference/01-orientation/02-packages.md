@@ -162,7 +162,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `diagram-formats` | `other` | React, a browser | `core`, `diagram`, `export`, `plot`, `svg` | [§9.8](../../ontology.md#98-diagram-files-diagram-formats) |
 | `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`, `text-tools`, `ui` | [§13.1](../../ontology.md#131-the-editor-frame-editor) |
 | `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../../ontology.md#133-the-component-workshop-forge) |
-| `headless` | `other` | WebGL2 |  | [§4.10](../../ontology.md#410-rendering-off-screen) |
+| `headless` | `other` | WebGL2 |  | [§4.10](../04-drawing/10-rendering-off-screen.md) |
 | `icons-plugin` | `other` |  |  | [§11.4](../../ontology.md#114-icons-icons-icons-plugin) |
 | `kernel3d` | `other` | React, a browser | `core`, `editing` | [§10.1](../../ontology.md#101-3d-kernel3d-geom3d) |
 | `labkit` | `other` | React, a browser, WebGL2 | `core`, `text-tools`, `theme` | [§13.2](../../ontology.md#132-labs-labkit) |
