@@ -1,3 +1,7 @@
+---
+packages: [core]
+---
+
 # 4.7 The view
 
 The **viewport** is the part of the world a canvas shows. Its state is a **view**: a plain value that says

@@ -1,3 +1,7 @@
+---
+packages: [geom]
+---
+
 # 2.1 Geometry
 
 `@weasel-js/geom` is the geometry kernel under every other weasel package: plain functions over numbers and

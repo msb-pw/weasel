@@ -58,3 +58,43 @@
   max-width: 100%;
   height: auto;
 }
+
+/* A code name that links to its source (hooks/source_links.py) keeps code's color, so a page dense with names
+   does not turn the accent color; the dotted underline is what says it is a link. */
+.md-typeset a.guide-src {
+  text-decoration: underline dotted var(--md-default-fg-color--lighter);
+  text-underline-offset: 0.25em;
+}
+
+.md-typeset a.guide-src code {
+  color: var(--md-code-fg-color);
+}
+
+.md-typeset a.guide-src:hover,
+.md-typeset a.guide-src:focus-visible {
+  text-decoration-color: var(--md-accent-fg-color);
+}
+
+.md-typeset a.guide-src:hover code,
+.md-typeset a.guide-src:focus-visible code {
+  color: var(--md-accent-fg-color);
+}
+
+/* The header's "Source" switch (assets/source-links.js), present only under dev:guide. */
+.md-header .guide-source {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline: 0.4rem;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.md-header .guide-source select {
+  padding: 0.1rem 0.2rem;
+  border: 1px solid color-mix(in srgb, currentcolor 40%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

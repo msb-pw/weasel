@@ -1,3 +1,7 @@
+---
+packages: [react]
+---
+
 # 2.7 Shared React pieces
 
 `@weasel-js/react` holds the generic React and browser pieces the weasel packages share. It has no weasel

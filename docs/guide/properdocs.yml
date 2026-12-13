@@ -31,9 +31,11 @@ extra_css:
 
 extra_javascript:
   - assets/embeds.js
+  - assets/source-links.js
 
 hooks:
   - hooks/embeds.py
+  - hooks/source_links.py
 
 markdown_extensions:
   - admonition

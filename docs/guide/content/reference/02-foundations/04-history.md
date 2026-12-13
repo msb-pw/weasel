@@ -1,3 +1,7 @@
+---
+packages: [history]
+---
+
 # 2.4 History
 
 `@weasel-js/history` is the undo engine: ops with inverses, a history that applies and records them,

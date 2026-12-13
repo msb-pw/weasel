@@ -1,3 +1,7 @@
+---
+packages: [registry]
+---
+
 # 2.3 Registries
 
 `@weasel-js/registry` is the smallest package under everything else: the keyed store every kit registry is

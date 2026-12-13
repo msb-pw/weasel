@@ -1,3 +1,7 @@
+---
+packages: [quantity]
+---
+
 # 2.5 Numbers with units
 
 `@weasel-js/quantity` is numbers with a unit and a display: how they show, how a screen reader says them,

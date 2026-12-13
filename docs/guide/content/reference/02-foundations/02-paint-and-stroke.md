@@ -1,3 +1,7 @@
+---
+packages: [paint, stroke, paint-kinds]
+---
+
 # 2.2 Paint and stroke
 
 Three packages say what a shape is painted with, and none of them draws.

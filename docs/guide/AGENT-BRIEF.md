@@ -10,8 +10,9 @@ scene-graph engine in the monorepo at /Users/mike/src/weasel (branch main). Use 
 
 ## The deliverable
 
-Exactly one new file: /Users/mike/src/weasel/docs/guide/content/reference/<part-dir>/<NN-slug>.md, titled
-`# <N.M> <Title>`. Write no other file, edit no other file, and do not commit.
+Exactly one new file: /Users/mike/src/weasel/docs/guide/content/reference/<part-dir>/<NN-slug>.md. It starts
+with front matter naming the package directories it documents (`---`, `packages: [<dirs under packages/>]`,
+`---`), then the title `# <N.M> <Title>`. Write no other file, edit no other file, and do not commit.
 
 ## Read these first, in this order
 

@@ -1,3 +1,7 @@
+---
+packages: [select]
+---
+
 # 2.8 Selection as a value
 
 `@weasel-js/select` answers one question: which ids a press selects, under the toggle, range, and anchor

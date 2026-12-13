@@ -1,3 +1,7 @@
+---
+packages: [storage]
+---
+
 # 2.6 Storage
 
 `@weasel-js/storage` is keyed storage behind one asynchronous interface, with adapters for IndexedDB,

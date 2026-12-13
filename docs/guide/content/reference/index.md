@@ -33,6 +33,10 @@ A page covers one ontology section and takes that section's entries in order.
 
 - **Path and title.** `reference/<part number>-<part>/<section number>-<slug>.md`, titled with the ontology's
   number and name. The ontology section gains a "Written up" link to it, and the table above gains a row.
+- **Source links.** A page that documents packages starts with front matter naming their directories under
+  `packages/`: `packages: [paint, stroke]`. The build links every backticked name a package exports, every
+  `@weasel-js/...` package, and every repo path to its source (`hooks/source_links.py`); the front matter is
+  what lets an all-lowercase name (`clamp`) or a name several packages export link to the right one.
 - **Opening.** What the subject is, which package and import path it comes from, and where the neighboring
   subjects are.
 - **Body.** Every name the ontology entry lists, with its signature or shape, its defaults, and the rules that
