@@ -46,12 +46,13 @@ Where things are, all on `main`:
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
   **Now: the chapters (kouhai t-1190).** Chapters 3 to 27 are drafted and their steps verified (2026-12-13);
   next is Chapter 28, Menus and commands (step `28-menus`, copied from `27-clipboard`), then 29 Modes (a side
-  example), then 30 The UI kit. Chapter 27 was committed on a green fleet run and the mechanical checks alone
-  (includes, links): nobody has read its step against the kit's doc comments or its prose against earlier
-  chapters, so that read is owed. Its agent's report: the clipboard actions were inert in steps 17 to 26 (the
-  kit sources no `clipboard` dep; Chapter 22's row now says so); the Paste button pastes onto the page even
-  with a group entered, while Cmd+V lands in the entered group; a stencil let go over the lane lands on the
-  page on top of it; the embed may need `allow="clipboard-write"` for copies to cross tabs (unchecked).
+  example), then 30 The UI kit. Chapter 27's step has been read against the kit (b2a53a0c87): its clipboard
+  adapter now reads the `insertInto` dep, as a canvas's own and apps/draw's do, so the Paste button lands in an
+  entered group as Cmd+V does (a test pins it); the embed's iframe carries `allow="clipboard-write"`
+  (`hooks/embeds.py`; takes effect when `dev:guide` next restarts, and no browser was used to check that a copy
+  then crosses tabs). Left as its agent built it, and said in the chapter: a stencil let go over the lane lands
+  on the page on top of it, as a box drawn there has since Chapter 23. The clipboard actions were inert in
+  steps 17 to 26 (the kit sources no `clipboard` dep; Chapter 22's row says so).
   Two other sessions were started beside this line of work on 2026-12-13: "Boxes kit retrofit" (t-1191:
   converts every committed step to kit components from step 02 upward, rewrites CHAPTER-BRIEF.md's "plain
   React" rule, and says in this section when it has caught up) and "Guide site: code links, API reference,
@@ -69,9 +70,9 @@ Where things are, all on `main`:
   **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
   successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
   kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
-  committed: steps 03 to 08** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396) and the page shell
-  (`main.tsx`'s picker is the kit's `Select`, `page.css` reads tokens). **Next: step 09** (`ActionButton`, and
-  `WeaselProvider` takes the icons), then upward through the newest committed step; settle
+  committed: steps 03 to 11** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
+  44d1b52eee, cd164b6131) and the page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
+  tokens). **Next: step 12** (`12-gestures`), then upward through the newest committed step; settle
   t-1191 when every step is done, and say here when caught up so the chapter session's next step copies a
   converted one. `CHAPTER-BRIEF.md` now tells agents to use kit components and tokens (5fdfe660ce), so a step
   drafted from an unconverted one still needs converting. The mapping, decided where each control first appears:
@@ -101,6 +102,20 @@ Where things are, all on `main`:
     step" `<output>`. Step 08's `SelectionList` is `ItemList` (`selectionMode="multiple"`, a `listbox` named
     Boxes, `aria-selected` rows, `rowProps` carrying `data-depth` for the indent, `onAction` to
     `selection.applyClick`). Sidebar panels, top first: Boxes, Paint order, History.
+  - Built in steps 09 to 11. **Step 09's `ActionButton.tsx` draws the kit's `Button`, not the kit's
+    `ActionButton` (decided 2026-12-13 by the retrofit's third session, not by Mike):** in a `Bar` the kit's
+    `ActionButton` is a borderless cell, so a row mixing it with `Button`s (Recolor, the View row) looked like two
+    kinds of control. `Button` takes the same `disabled` and `disabledReason`, so a refused button is
+    `aria-disabled`, described by its reason, and still focusable; with no reason it is natively disabled. To
+    reverse, swap the one component in `ActionButton.tsx` (and every plain `Button` in a `Bar` would want to
+    become a cell too). `WeaselProvider` takes `icons={kitIcons}` from step 09. A test reads a reason with a
+    `reason(name)` helper (`''` natively disabled, `null` live). Step 10's paint color is `ColorField` with
+    `aria-label="Paint color"` and `onChange` alone, after the Paint button on the Edit bar (a `Field` does not
+    name a `ColorField`); its test picks with `fireEvent.input` then a native `change` event, which is the
+    picker closing. Step 11's File bar holds `Button`s, a `Field orientation="row" label="Grid"` around a
+    `Select width="fit"`, and a `Bar.Readout muted` around the status `<output>`, with no rule in `Boxes.css`;
+    in a test the select's trigger is the button named "<value> Grid" and its options are in `document.body`.
+    Chapter 11's embed came down from 640 to 600.
   - **The app fills its frame** (from step 05): `.boxes` is `height: 100%` with `box-sizing: border-box`,
     `.boxes-body` is `flex: 1; min-height: 0`, `.boxes-stage` keeps its size, and `.boxes-side` scrolls. So a
     chapter's embed `height` no longer has to hold every panel: the old heights (up to 1250) can come down to
@@ -118,11 +133,9 @@ Where things are, all on `main`:
     what the step changed (`diff old/<prev>/Boxes.tsx old/<step>/Boxes.tsx` shows it; `kr.resolve` and `kr.edit`
     do the edits); write `Boxes.css` as the previous converted sheet plus the step's new rules on tokens, never
     from the merge.
-  - Planned, not yet built (read each component's doc comment first): Chapter
-    9's `ActionButton.tsx` keeps its registry lookup, which is that chapter's subject, and draws the kit's
-    `ActionButton` (`label`, `shortcut`, `disabled`, `disabledReason`, `onPress`; a reason makes it
-    `aria-disabled`, not natively disabled, so `toBeDisabled` assertions change); Chapter 10's paint color is
-    `ColorField`; Chapter 13's dispatch log is the chapter's subject and may stay a table, restyled on tokens,
+  - Planned, not yet built (read each component's doc comment first): from step 15 `ActionButton.tsx` shows the
+    action's key in a `<kbd>`: pass it as `Button`'s `shortcut` (a tooltip reading "Name (key)") or its
+    `trailingIcon`, and fix the test that reads the `<kbd>`; Chapter 13's dispatch log is the chapter's subject and may stay a table, restyled on tokens,
     with the chapter saying so (or `DataGrid` if it fits); Chapter 15's keymap panel is `KeymapHint`; Chapter
     16's palette is the kit's `ToolPalette` with `include={BOXES_TOOLS}` (the active tool is `aria-current`,
     not `aria-pressed`, and every tool needs an icon in its presentation); Chapter 20's grid field is
@@ -135,20 +148,27 @@ Where things are, all on `main`:
     `navigate_page` an `initScript` that sets `media = 'not all'` on each added `<style>` whose
     `data-vite-dev-id` names another step's directory. The canvas reads its background once at mount, so
     switching sheets off after load leaves the old workspace color.
-  - Tools, in `/private/tmp/claude-501/s/622862340172/scratchpad/`: `remap.py [--write] <chapter.md>` moves each
+  - Tools, in `/private/tmp/claude-501/s/456899263588/scratchpad/` (its `old/` holds steps through 27):
+    `tests.py` (`tests.common(path, extra_pairs, rows=False)` applies the edits every step's test from 09 needs:
+    the tokens import, the `button` and `reason` helpers, the list as a `listbox` of `option`s); `remap.py [--write] <chapter.md>` moves each
     `--8<--` line range by diffing the quoted file against HEAD and flags a range whose edge line was edited;
     `ranges.py <chapter.md>` prints each range's edge lines; `commit.sh`; `kr.py`; `merge.py`; `fleet.sh <log>
     "<about>" <step-dir>...` runs those steps' browser tests and the app's typecheck as one fleet job and prints
     the verdict lines. Embed heights rose from 370 to 384 for the padded root (measure `.boxes` when a step
     grows a toolbar row). The fleet job is the one in the retrofit's first baton prompt
     (`/private/tmp/claude-501/s/553121169945/scratchpad/side-boxes-kit-retrofit.md`, step 6); `onto do` ships the
-    working tree, so the typecheck also covers whatever step the chapter session has in flight.
+    working tree, so the typecheck also covers whatever step the chapter session has in flight: an `error TS` line
+    naming a step you did not touch (28-menus on 2026-12-13) is theirs. A step's first kit import that vite has
+    not bundled yet makes the dev page reload itself once, which drops the `initScript`: navigate again before
+    taking the screenshot.
   - Screenshots for Mike so far, on the wall: step 03 before
     `http://localhost:8787/to/weasel/82EC4F92-B855-4F44-BD0C-82075366518D.png`, step 26 before
     `…/10034808-1C80-45B4-8B56-6EEFAAA7EF99.png`, step 03 after `…/C91306E9-DC94-4B4F-95ED-2996110F1DB5.png`,
     step 05 after `…/BB6B2325-934B-4F95-BCD2-AEBF792C13D2.png`, step 06 after
     `…/1FC548E6-BD63-4670-98F1-487FFEEA476E.png`, step 07 after `…/A387A77C-7C58-4B6B-899D-F46C86A28507.png`,
-    step 08 after `…/B61300B6-F2DF-451B-A38E-F966E51331B4.png`. The wall is ephemeral: retake before reporting.
+    step 08 after `…/B61300B6-F2DF-451B-A38E-F966E51331B4.png`, step 09 after
+    `…/92B6C760-04C6-4F54-9C2D-CBB82FF3A9B3.png`, step 11 after `…/C045BC64-1509-40CD-B3D6-BA4E53F99F93.png`.
+    The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
   proper kit styles and components?" (t-1191: `main.tsx` now imports `@weasel-js/theme/fonts.css`; still owed is
