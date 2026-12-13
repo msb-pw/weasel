@@ -98,3 +98,36 @@
   color: inherit;
   font: inherit;
 }
+
+/* The header's Ontology / Reference / Guide strip (hooks/views.py): one section in its three forms. */
+.md-header .guide-views {
+  display: flex;
+  align-items: center;
+  margin-inline: 0.4rem;
+  border: 1px solid color-mix(in srgb, currentcolor 40%, transparent);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.md-header .guide-views a {
+  padding: 0.15rem 0.5rem;
+}
+
+.md-header .guide-views a + a {
+  border-inline-start: 1px solid color-mix(in srgb, currentcolor 40%, transparent);
+}
+
+.md-header .guide-views a[aria-current="page"] {
+  background: color-mix(in srgb, currentcolor 22%, transparent);
+  font-weight: 700;
+}
+
+.md-header .guide-views a[href]:not([aria-current]):hover {
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+
+.md-header .guide-views a[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
