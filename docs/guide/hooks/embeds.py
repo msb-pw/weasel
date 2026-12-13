@@ -7,7 +7,7 @@ A ```weasel-embed fence becomes a live embed of the Boxes app (apps/guide-boxes)
     height: 200
     ```
 
-`width` is the width the step is laid out at, in CSS pixels, when it needs more than the text column's 688. The page
+`query` adds parameters to the step's URL (`query: present` shows a lab presented). `width` is the width the step is laid out at, in CSS pixels, when it needs more than the text column's 688. The page
 draws an embed wider than its column scaled down to fit, with a button that opens it at its own size over the page;
 assets/embeds.js does both, and sets the iframe's src: the built app beside the site, or the dev server under
 dev:guide.
@@ -28,7 +28,7 @@ import os
 import re
 
 FENCE = re.compile(r"^```weasel-embed[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
-KEYS = {"chapter", "height", "width", "caption"}
+KEYS = {"chapter", "height", "width", "caption", "query"}
 # The text column's width in a desktop window: an embed laid out this wide is drawn there at its own size.
 COLUMN = 688
 
@@ -45,7 +45,9 @@ def _embed(body: str, page: str) -> str:
         raise ValueError(f"{page}: weasel-embed needs a chapter")
     height = int(opts.get("height", "240"))
     width = int(opts.get("width", COLUMN))
-    query = html.escape(f"chapter={int(opts['chapter'])}&embed")
+    # `query` adds to the step's URL, as `query: present` shows a lab presented.
+    extra = f"&{opts['query']}" if opts.get("query") else ""
+    query = html.escape(f"chapter={int(opts['chapter'])}&embed{extra}")
     caption = f"<figcaption>{html.escape(opts['caption'])}</figcaption>" if "caption" in opts else ""
     return (
         f'<figure class="guide-embed" data-width="{width}" data-height="{height}">'
