@@ -158,7 +158,7 @@ A write can also cause more writes, and those join the same undo entry. Moving a
 out its children runs the **layout pass**, which writes the siblings' new poses into the same step. An app can
 add an **edit pass** with `scene.addEditPass(pass)`: a function that hears what an edit did, once it has
 landed, and answers ops that join the edit's entry. Undo takes the edit and everything its passes wrote back in
-one step. Chapter 23 uses the layout pass and Chapter 25 uses edit passes.
+one step. Chapter 23 uses the layout pass and Chapter 25 covers edit passes.
 
 ## Writes that are not edits
 

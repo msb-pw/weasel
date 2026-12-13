@@ -1,6 +1,6 @@
 # The weasel guide: outline
 
-**Status: Chapters 1 to 24 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
+**Status: Chapters 1 to 25 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
 "Not written yet".**
 
 This is the plan for a book-length introduction to weasel. It is for a developer who knows TypeScript and

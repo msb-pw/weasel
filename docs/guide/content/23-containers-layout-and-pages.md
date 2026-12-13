@@ -201,8 +201,8 @@ A new node needs a page too. `insertSite(scene, { at })` answers where an insert
 Boxes passes `pasteboard: true`, which lets a node sit on no page, at the top of the tree in world coordinates.
 The backdrop is one: its layer is under the pages' layer, and a child may not paint below its parent. The links
 are too, since a link can join boxes on two pages and a page clips what is on it. Chapter 25 makes a link a
-**follower**, a node that follows others, which the scene keeps on the page its sources share, or in the run
-when they span pages. [Pages](reference/03-the-scene/10-pages.md) has the rules for each.
+**follower**, a node that follows others, which the kit's edits keep on the page its sources share, or in the
+run when they span pages. [Pages](reference/03-the-scene/10-pages.md) has the rules for each.
 
 ## A paper layer
 
