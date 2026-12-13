@@ -85,9 +85,10 @@ Where things are, all on `main`:
   `features` as props, with its CSS beside it; `Inspector.stories.tsx` holds three stories (nothing selected, one
   box, a mixed selection) with `startFill` as a color knob and a registry decorator for the glyphs, since
   `runStory` mounts none (filed in docs/TODO.md under forge). `apps/forge/viteShared.ts` lists the step's stories,
-  so they show in the workshop and run under `forge-stories`. The book shows them as quoted code: forge cannot be
+  so they show in the workshop and run under `forge-stories`. That made `apps/forge/libraries.test.ts` fail on main until `guide-toolbars` lands: it adds
+  `{ path: '/apps/guide-boxes/', label: 'guide-boxes' }` to `apps/forge/libraries.ts` (861e8c6569); don't add it on main. The book shows them as quoted code: forge cannot be
   embedded. Fleet: 4 of 4 step tests, 3 of 3 stories, the app's typecheck, eslint, and both checks clean for the
-  step. Not looked at in a browser.
+  step. Looked at in the headless browser (`?chapter=35&embed`): the Inspector tab shows "Nothing selected", no scroll, no console message.
   **Chapter 34 (step acce269b70, chapter 357281373b, 2026-12-13):** a two-page routing lab (`#/` the route
   instrument, `#/scene` the scene instrument, one `<Lab>` per page under `boxes.lab.34.route` and `.scene`),
   marks on the route's picture with statuses and `positionDependsOn`, a lite loupe, a route-length readout in
