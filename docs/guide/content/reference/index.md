@@ -43,6 +43,7 @@ defines the words.
 | §4.10 | [Rendering off screen](04-drawing/10-rendering-off-screen.md) |
 | §4.11 | [Devices](04-drawing/11-devices.md) |
 | §4.13 | [The debug overlay](04-drawing/13-the-debug-overlay.md) |
+| §5.9 | [Keys](05-input/09-keys.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 
 ## How a section is written

@@ -861,12 +861,16 @@ to act on in core.
 
 ### 5.9 Keys
 
-- **Keys are bindings.** A `key` spec on an action's `defaultBinding`.
+Written up: [Keys](reference/05-input/09-keys.md).
+
+- **Keys are bindings.** A `key` or `keyHeld` spec on an action's `defaultBinding` (`heldKeySpec`); the key-only
+  binding options `over` and `inFields`.
 - **Tool keys.** `tool.activate` (one parametric action, an entry per tool) and `tool.offhand` (held keys);
   a tool's `keybinding` and `hotkey`.
 - **Who gets a key.** The canvas last pressed or scrolled in; `claimKeys`; modal dialogs.
 - **Command keys with no canvas.** An app-wide dispatcher (`useEditorKeys`, §13.1).
-- **Showing shortcuts.** Reading bindings from the registry for palettes, menus, and shortcut sheets.
+- **Showing shortcuts.** Reading bindings from the registry for palettes, menus, and shortcut sheets
+  (`actionShortcuts`, `toolShortcutsOf`, `describeShortcuts`, `<ShortcutSheet>`).
 
 ### 5.10 Input scopes
 
