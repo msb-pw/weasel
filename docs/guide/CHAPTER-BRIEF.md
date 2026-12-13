@@ -72,6 +72,9 @@ reference page that is wrong), say so in your report instead.
   graph, ops, actions, presets, the canvas's API), never a hand-rolled substitute, and only what this
   chapter or an earlier one teaches. If the natural way needs a later chapter's idea, take the smallest
   form and say in the chapter that it returns later.
+- **Extend the engine the way its doc comments say.** Before writing an override or a hook, read the doc
+  comment of what you would override: a kind of node gets a registered painter (`nodeShapesOf(scene)`), never
+  a replaced `drawOne`, and the same goes for every seam that names its intended use.
 - **Small.** Only what the chapter needs. Plain React for any buttons and panels until Chapter 30 brings in
   the UI kit; no inline styles: put CSS in a `Boxes.css` beside the step and import it.
 - **Public API only**: import from package roots and documented subpaths; nothing marked `@internal`.

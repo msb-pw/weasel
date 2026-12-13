@@ -31,7 +31,7 @@ Paint values, `'inherit'`, `resolveFill`, and `resolveStroke` are
 
 ```ts
 type SceneViewDrawOne<TData, TLayer extends string, TPose> = (
-  node: Node<TData, TLayer, TPose>,
+  node: SceneNode<TData, TLayer, TPose>,
   pose: TPose,
   view: View,
   ctx?: NodePaintCtx,
@@ -73,7 +73,7 @@ canvas, `overrides` for `renderSceneToCanvas`.
 
 ```ts
 function defaultDrawOne<TData, TLayer extends string, TPose>(
-  node: Node<TData, TLayer, TPose>, pose: TPose, view?: View, ctx?: NodePaintCtx,
+  node: SceneNode<TData, TLayer, TPose>, pose: TPose, view?: View, ctx?: NodePaintCtx,
 ): DrawCommand[];
 ```
 
