@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 107 | 137 | 78% |
+| Reference pages written | 108 | 137 | 79% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 33,514 lines; 84 of them still list names under
+The written pages run to 33,846 lines; 84 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -27,7 +27,7 @@ The written pages run to 33,514 lines; 84 of them still list names under
 | [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 8 | 0 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 0 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 0 | 0 |
 | [12. Settings](#12-settings) | 5 | 0 | 0 |
@@ -191,7 +191,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ○ · [56](56-lbx-editor.md) ○ |
 | [§9.7 Lottie](ontology.md#97-lottie-lottie) | 3 | [written](reference/09-data-in-and-out/07-lottie.md) | 352 | 4 | lottie | [43](43-clips-rigs-and-skins.md) ○ |
 | [§9.8 Diagram files](ontology.md#98-diagram-files-diagram-formats) | 4 | [written](reference/09-data-in-and-out/08-diagram-files.md) | 415 | 10 | diagram-formats | [47](47-diagrams.md) ○ |
-| [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 4 | — |  |  | replay | [50](50-devtools-debugging-and-tests.md) ○ |
+| [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 5 | [written](reference/09-data-in-and-out/09-recorded-input.md) | 332 |  | replay | [50](50-devtools-debugging-and-tests.md) ○ |
 
 ## 10. Other spaces
 

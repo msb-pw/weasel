@@ -149,7 +149,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `parallax` | `plugin` | React, a browser | `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `path-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.8–§6.9](../../ontology.md#68-paths-path-tools) |
 | `plot` | `plugin` | React, a browser | `core`, `text-tools` | [§10.2](../../ontology.md#102-scales-and-charts-scale-plot) |
-| `replay` | `plugin` | a browser | `core` (optional) | [§9.9](../../ontology.md#99-recorded-input-replay) |
+| `replay` | `plugin` | a browser | `core` (optional) | [§9.9](../09-data-in-and-out/09-recorded-input.md) |
 | `rig` | `plugin` | React, a browser | `core`, `geom` | [§6.14](../06-editing/14-rigging.md) |
 | `symmetry` | `plugin` | React, a browser | `core`, `geom` | [§6.13](../06-editing/13-symmetry.md) |
 | `text-tools` | `plugin` | React, a browser | `core`, `geom` | [§6.10](../06-editing/10-text-on-a-canvas.md) |

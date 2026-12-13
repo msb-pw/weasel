@@ -119,6 +119,7 @@ defines the words.
 | §9.6 | [Print and one-bit output](09-data-in-and-out/06-print-and-one-bit-output.md) |
 | §9.7 | [Lottie](09-data-in-and-out/07-lottie.md) |
 | §9.8 | [Diagram files](09-data-in-and-out/08-diagram-files.md) |
+| §9.9 | [Recorded input](09-data-in-and-out/09-recorded-input.md) |
 
 ## How a section is written
 

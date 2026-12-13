@@ -2,8 +2,7 @@
  *
  *  `serializeRecording` produces a gzipped Blob suitable for download;
  *  `deserializeRecording` parses either a gzipped or plain-JSON file back
- *  into a `Recording`. Gzip ratio on real recordings is ~5-10× thanks to
- *  the highly-repetitive structure (same event keys, mostly small ints).
+ *  into a `Recording`.
  *
  *  Magic-byte sniffing on load keeps pre-gzip recordings playable.
  */
@@ -90,7 +89,7 @@ async function pumpThrough(
 ): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
   const writeAndClose = (async () => {
-    // TS 5.7's lib.dom types parameterize Uint8Array on its underlying
+    // lib.dom's types (since TS 5.7) parameterize Uint8Array on its underlying
     // ArrayBuffer kind, so TextEncoder-produced bytes (Uint8Array<ArrayBuffer>)
     // and arbitrary Uint8Array (Uint8Array<ArrayBufferLike>) don't match
     // structurally even though both work at runtime. Casting at the
@@ -148,16 +147,16 @@ function asRecording(text: string): Recording {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Error('This file is not a input recording: it is not JSON.');
+    throw new Error('This file is not an input recording: it is not JSON.');
   }
-  const missing = (what: string) => new Error(`This file is not a input recording: it has no ${what}.`);
+  const missing = (what: string) => new Error(`This file is not an input recording: it has no ${what}.`);
   if (json === null || typeof json !== 'object' || Array.isArray(json)) throw missing('recording object');
   const rec = json as Partial<Record<keyof Recording, unknown>>;
   if (rec.version !== 1) throw missing('version 1 marker');
   if (!Array.isArray(rec.events)) throw missing('events list');
   for (const [i, e] of rec.events.entries()) {
     const fault = eventFault(e);
-    if (fault !== null) throw new Error(`This file is not a input recording: its event ${i + 1} ${fault}.`);
+    if (fault !== null) throw new Error(`This file is not an input recording: its event ${i + 1} ${fault}.`);
   }
   if (rec.scene === undefined || !isSceneSnapshot(rec.scene)) throw missing('scene a replay can restore');
   if (rec.origin !== undefined && !isOrigin(rec.origin)) throw missing('canvas origin a replay can read');

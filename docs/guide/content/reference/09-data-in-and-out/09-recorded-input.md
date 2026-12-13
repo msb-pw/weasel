@@ -1,0 +1,332 @@
+---
+packages: [replay]
+---
+
+# 9.9 Recorded input
+
+`@weasel-js/replay` records the DOM input a surface receives, as pointer, wheel, and key events, into a file, with a
+**baseline** of the scene, the camera, and the active tool to restore first. It replays the file by building the same
+DOM events again and dispatching them at the canvas, where the gesture dispatcher hears them as it hears live input.
+It records input, not edits: what an edit changed is history's record ([§2.4](../02-foundations/04-history.md),
+[§3.13](../03-the-scene/13-history-on-a-scene.md)).
+
+| Import | Carries | Needs |
+|---|---|---|
+| `@weasel-js/replay` | The recorder, the recording format, saving and loading, replay, and the recording session. | Dependencies `@weasel-js/gestures`, `@weasel-js/icons`, `@weasel-js/registry`, and `@weasel-js/routing`. No React, no core. |
+| `@weasel-js/replay/canvas` | `createRecordingContribution`, the Record and Play actions, and the `recording` dep. | `@weasel-js/core`, the package's one peer, optional, for its `SurfaceContribution` type. |
+| `@weasel-js/replay/icons` | `icons`, the `IconTable` of the package's glyphs, `replay:record` and `replay:play`. | `@weasel-js/icons`. |
+
+The root and `./canvas` use no React. The contribution `./canvas` builds goes on a `<SceneCanvas ambient>` list, and
+`<SceneCanvas>` is React, as is core's root ([§1.2](../01-orientation/02-packages.md)).
+
+Neighbors: gestures are [§5.1](../05-input/01-gestures.md), the dispatcher that replayed events reach
+[§5.6](../05-input/06-the-dispatcher.md), keys [§5.9](../05-input/09-keys.md), actions
+[§5.3](../05-input/03-actions.md), deps [§5.4](../05-input/04-deps-dependencies.md), and contributions
+[§5.13](../05-input/13-contributions.md). Saving and loading a scene, which a baseline is made with, is
+[§3.19](../03-the-scene/19-saving-and-loading.md). Canvas extension units are
+[§15.1](../../ontology.md#151-extension-units); devtools [§14.1](../../ontology.md#141-devtools-devtools), traces
+[§14.2](../../ontology.md#142-traces), and testing [§14.4](../../ontology.md#144-testing).
+
+## A recording
+
+```ts
+interface Recording<TView = unknown> {
+  version: 1;
+  startedAt: string;
+  profile?: RecordingProfile;
+  viewport: { width: number; height: number };
+  origin?: { left: number; top: number };
+  scene: RecordingBaseline<TView> | null;
+  events: RecordedEvent[];
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `version` | Always `1`. |
+| `startedAt` | ISO timestamp of `start()`. Replay does not read it; the session names the saved file with it. |
+| `profile` | The profile it was recorded with ([Profiles](#profiles)). Metadata only: replay treats every profile alike. |
+| `viewport` | `window.innerWidth` and `innerHeight` at `start()`, `0` where there is no window. Replay does not read it. |
+| `origin` | The canvas's top-left corner in the window at `start()`, in client pixels. Absent when the recorder had no canvas, and in files saved before 2026-12-06. |
+| `scene` | The baseline, or `null` when `start` was given no `snapshotScene` or it answered `null`. |
+| `events` | The events in the order they fired. |
+
+### The baseline
+
+```ts
+interface RecordingBaseline<TView = unknown> {
+  version: 2;
+  scene: unknown;
+  view: TView;
+  tool?: string;
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `version` | Always `2`. |
+| `scene` | The scene in a form that survives `JSON.stringify`, such as `scene.toJSON()` through the replacer persistence uses. |
+| `view` | The host's camera, of any shape. The recorder never reads it. |
+| `tool` | The active tool's id at `start()`, for a host whose input means something else under each tool. Absent, a replay runs under whatever tool is active. |
+
+The package never restores a baseline itself. It hands it to the host: `ReplayOptions.beforeFirstEvent` when calling
+`replayRecording`, `RecordingHost.restore` in a session. Loading checks only the shape above, and the host's restore
+is what checks the scene and view.
+
+### Events
+
+`RecordedEvent` holds one event: its `type`, its time `t`, its `target`, and the fields replay needs to fire it
+again. A field the event did not have, or that holds its default, is omitted, so a file stays small.
+
+| Field | On | Meaning |
+|---|---|---|
+| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'wheel'`, `'keydown'`, or `'keyup'`. |
+| `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
+| `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
+| `clientX`, `clientY` | pointer, wheel | Client pixels. |
+| `button`, `buttons` | presses; moves that change buttons | A move carries them only when its buttons differ from its press's or changed on this move. |
+| `pointerType`, `pointerId` | presses; some moves | [How moves are recorded](#how-moves-are-recorded). |
+| `isPrimary` | presses | `false` for a pointer that was not its type's primary one, such as a second finger; omitted when it was. |
+| `pressure`, `tiltX`, `tiltY`, `twist` | a pen's presses and moves | Omitted for other pointers. |
+| `deltaX`, `deltaY` | wheel | |
+| `deltaMode` | wheel | `1` lines, `2` pages; omitted for pixels. |
+| `key` | keys | `KeyboardEvent.key`. |
+| `code` | keys | `KeyboardEvent.code`, the physical key, which a binding may match where `key` differs (Option+0 on macOS). |
+| `repeat` | keys | `true` on an auto-repeated keydown. |
+| `m` | all | The modifier bitmask; omitted when none was held. |
+| `altKey`, `ctrlKey`, `metaKey`, `shiftKey` | | Deprecated. Read only from recordings made before `m`. |
+
+| Modifier bit | Value | Held when |
+|---|---|---|
+| `MOD_ALT` | 1 | `altKey` |
+| `MOD_CTRL` | 2 | `ctrlKey` |
+| `MOD_META` | 4 | `metaKey` (Cmd) |
+| `MOD_SHIFT` | 8 | `shiftKey` |
+| `MOD_ALTGRAPH` | 16 | `getModifierState('AltGraph')`. Recordings made before it was kept never set it. |
+
+`decodeModifiers(rec)` answers `{ altKey, ctrlKey, metaKey, shiftKey, modifierAltGraph }`, the flags the DOM event
+constructors take. It reads `m` when it is a number, and otherwise the deprecated booleans, with `modifierAltGraph`
+false.
+
+## Recording
+
+```ts
+function createInputRecorder<TView = unknown>(opts: {
+  canvas: () => Element | null;
+  surface?: () => EventTarget | null;
+  skipKey?: (e: KeyboardEvent) => boolean;
+  clock?: () => number;
+}): InputRecorder<TView>
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `canvas` | required | The element an event is classified against as `target: 'canvas'`, and whose corner is `origin`. |
+| `surface` | The canvas's document, else `document` | Where pointer and wheel input is heard. Given the canvas itself, a press on the app's own chrome is left out. |
+| `skipKey` | none | A key the host handles itself, such as the one that stops the recording. It is never recorded. |
+| `clock` | `performance.now` | A monotonic millisecond clock. Injecting one lets a test drive the move throttle. |
+
+| `InputRecorder` | Rule |
+|---|---|
+| `start(opts?)` | Attaches the listeners and takes the baseline. Does nothing while a recording is in flight. |
+| `stop()` | Removes the listeners and returns the `Recording`. Called when not recording, it returns an empty one (`scene: null`, no events). |
+| `isRecording()` | Whether listeners are attached. |
+
+| `start` option | Default | Meaning |
+|---|---|---|
+| `snapshotScene` | none | `() => RecordingBaseline | null`, called once at `start()`. A throw propagates out of `start`. |
+| `profile` | `'gesture-only'` | Which pointer moves are kept ([Profiles](#profiles)). |
+| `throttleMs` | `16` | Least spacing, in ms, between kept moves of one pointer. `0` keeps every move the profile allows. |
+
+**Where it listens.** Every listener is in the capture phase and not passive, so it sees an event before an app
+handler can stop it, a drag's Escape among them. Pointer and wheel events are heard on the surface. Keys and the
+window's `blur` are heard on the surface's document's window, which may be a frame's. When the surface is not the
+document, `pointerup` and `pointercancel` are also heard on the document, so a release landing off a surface that did
+not capture the pointer still ends its gesture; a pointer the surface never pressed stays unrecorded, and a release
+heard on both is recorded once.
+
+**Focus.** When the window loses focus, every press still held is recorded as a `pointercancel` with `buttons: 0`, as
+a live drag cancels.
+
+**Which keys are kept.** The recorder leaves out the keys the gesture dispatcher would ignore, by the same rules
+(`@weasel-js/gestures`' `focusedControlOwnsKey`, `isEditableTarget`, and `fieldChord`):
+
+| A key | Recorded |
+|---|---|
+| Matched by `skipKey` | Never. |
+| On a control the key activates, or inside a `[role="menu"]` | No. |
+| Typed in an editable field | No, unless it is a chord a binding may take there (Ctrl or Cmd with a key, or a function key). Such a keydown is recorded, then dropped once its dispatch ends unless something prevented its default, as a binding taking it does. A kept chord's keyup is recorded as the release below; any other keyup there is not. |
+| Anywhere else | Yes. |
+| The release of a key whose press was recorded | Always, wherever it lands. Keys are matched by `code`, else by `key` lowercased, since Shift pressed mid-hold changes the `key` a release reports. |
+
+### Profiles
+
+```ts
+type RecordingProfile = 'gesture-only' | 'full' | 'events-only';
+```
+
+A profile says which pointer moves are kept. Presses, releases, cancels, wheels, and keys are kept by every profile,
+and so is a move that presses or releases a second button mid-drag, which the browser reports as a move in place of a
+press. Such a move also passes the throttle.
+
+| Profile | Pointer moves kept |
+|---|---|
+| `'gesture-only'` (default) | A pointer's own moves between its `pointerdown` and its `pointerup` or `pointercancel`. |
+| `'full'` | Every move, hover and idle drift included. For replaying hover behaviors. |
+| `'events-only'` | No others. A gesture's trajectory is lost. |
+
+### How moves are recorded
+
+The throttle is kept per pointer: a move is dropped when it comes less than `throttleMs` after that pointer's last
+kept move. The first move after each press always passes the throttle, since it carries the crossing of the drag threshold.
+
+A held pointer's move leaves out what its press carries. `pointerType` is omitted, and `button` and `buttons` too
+unless they changed. `pointerId` is omitted when the move belongs to the latest pointer held, which replay assumes.
+A move no press speaks for, such as a hovering pen's, names its `pointerId` unless it is pointer 1 with nothing
+held, and its `pointerType` unless it is a mouse.
+
+## Saving and loading
+
+| Name | Shape | Rule |
+|---|---|---|
+| `serializeRecording(rec)` | `Promise<Blob>` | `JSON.stringify(rec)`, gzipped where `CompressionStream` exists, as a Blob of type `'application/gzip'`; elsewhere plain JSON, type `'application/json'`. |
+| `deserializeRecording(blob)` | `Promise<Recording>` | Reads a gzipped or plain JSON file, told apart by the gzip magic bytes, so files saved before gzip still load. Rejects a file that is not a recording, saying what it lacks. |
+| `RECORDING_EXTENSION` | `'json.gz'` | The suffix of a gzipped recording, without its dot. |
+
+`deserializeRecording` rejects when the file is gzipped and `DecompressionStream` is missing, or the file is not JSON,
+not an object, lacks `version: 1`, or lacks an `events` list. It rejects on the first event, naming its position from
+1, whose `type` or `target` is unknown, whose `t` is not finite, that lacks a finite position (pointer and wheel) or a
+string `key` (keys), or that holds a number, string, or boolean field of the wrong type. It rejects a `scene` that is
+missing, or is neither `null` nor a version 2 baseline holding `scene` and `view` and, if it has one, a string
+`tool`. It rejects an `origin` without a finite `left` and `top`. A file whose viewport names its size `w` and `h`, as
+files saved before 2026-11-17 do, is read as `width` and `height`; a missing size reads as 0.
+
+## Replaying
+
+```ts
+function replayRecording(rec: Recording, opts: ReplayOptions): Promise<void>
+```
+
+| `ReplayOptions` | Default | Meaning |
+|---|---|---|
+| `canvas` | required | Where events recorded at `'canvas'` or `'other'` are dispatched. |
+| `mode` | `'realtime'` | `'realtime'` dispatches each event at its recorded `t` after the start. `'flush'` dispatches one event a frame: it waits one animation frame between events, so React effects and the canvas's frame-scheduled paints run before the next input lands. |
+| `beforeFirstEvent` | none | Runs once before the first event, and is awaited if it returns a promise, until `signal` aborts. Where the host restores the baseline. |
+| `onEvent` | none | `(e, i) => void`, called just before each event is dispatched. |
+| `signal` | none | An `AbortSignal`. Once it aborts no further event is dispatched and a wait in progress ends. |
+
+The promise resolves after the last event, or as soon as `signal` aborts. It resolves at once when `signal` is
+already aborted, before `beforeFirstEvent` runs. A throw from `beforeFirstEvent` rejects it. In `realtime` each wait
+runs to the event's time measured from the start, so time spent in handlers does not pile up. A `flush` wait falls
+back to a zero-delay timer where there is no `requestAnimationFrame`, and ends when `signal` aborts, since a hidden
+tab runs no frames.
+
+**How events reach the canvas.** Each recorded event becomes a native `PointerEvent`, `WheelEvent`, or
+`KeyboardEvent`, with `bubbles`, `cancelable`, and `composed` set, dispatched at the canvas, or at its document for
+`target: 'document'`. An event recorded at `'other'`, whose target was neither the canvas nor its document, goes to the
+canvas and bubbles from there. The gesture dispatcher's listeners hear these events as they hear live input, so they are
+recognized, matched, and routed as [§5.6](../05-input/06-the-dispatcher.md) describes.
+
+| Built field | From |
+|---|---|
+| `clientX`, `clientY` | The recorded position, moved by how far the canvas's corner has moved since `origin`. A recording without `origin` replays at its recorded positions. |
+| A move's `button` | Its own, else `-1`, as a live move that changes no button reports. |
+| A move's `buttons`, `pointerType`, `pointerId` | Its own, else its press's: the press of the pointer it names, or the latest held when it names none. With no press, `buttons` 0, `'mouse'`, and pointer 1. |
+| `isPrimary` | As the pointer's press recorded it, through its release. A press that does not say is primary when no other pointer of its type is held. |
+| Modifiers | `decodeModifiers`. |
+| A wheel's `deltaMode` | Its own, else 0. A key's `code` and `repeat`, theirs, else `''` and `false`. |
+
+**Ending mid-gesture.** However the replay ends (the last event, an abort, or a throw), it then dispatches a
+`pointercancel` for each press still held, in the order they went down, and a `keyup` for each key still down, so the
+next real press does not land inside a replayed gesture.
+
+**When the scene differs from the baseline.** Replay fires positions in client pixels, not world points: it does not
+compare the scene, the camera, or the viewport with the recording's. An event lands on whatever is under that pixel
+now, so a recording replays as it was made only over its own baseline. A recording with `scene: null`, or replayed
+without a `beforeFirstEvent` that restores it, plays over the current scene, camera, and tool.
+
+## A recording session
+
+```ts
+function createRecordingSession<TView = unknown>(host: RecordingHost<TView>, opts?: RecordingSessionOptions): RecordingSession
+```
+
+A session ties a recorder and replay to one attached element and to the app around it, the **host**. It records with
+the element as both `canvas` and `surface`, so input on the app's chrome is left out.
+
+| `RecordingHost` | Called |
+|---|---|
+| `snapshot()` | At `start()`, for the baseline. `null` records none. |
+| `restore(snapshot)` | Before the first replayed event, when the file has a baseline. May return a function that puts the app back as it was before Play; the session runs it once the replay ends, finished, stopped, or failed. |
+| `profile()` | At `start()`, for the `RecordingProfile`. |
+| `save(blob, filename)` | When a recording stops and is serialized. |
+| `pick()` | `Promise<Blob | null>`: the file to play, or `null` when the user picks none. |
+| `changed()` | When `recording` or `playing` changes. |
+| `failed(message, during)` | `during` is `'record'` when a recording could not start (a throw from `snapshot` among them), `'play'` when a file could not be picked, read, restored, or replayed, or its put-back failed, and `'save'` when it could not be serialized or saved. |
+
+| `RecordingSessionOptions` | Default | Meaning |
+|---|---|---|
+| `recordKey` | none | The key that starts and stops a recording, in the form `matchKeyEvent` reads. The recorder leaves it out, or replaying a recording would end by starting another. |
+| `filePrefix` | `'recording'` | How a saved file's name starts. |
+
+| `RecordingSession` | Rule |
+|---|---|
+| `attach(surface)` | Binds the session to `() => Element | null`. Returns the teardown, which drops a recording in flight (calling `changed`) and stops a replay. A teardown does nothing once a later `attach` has replaced it. |
+| `recordKey` | The option, when given. |
+| `recording`, `playing` | Whether a recording, or a replay, is in flight. |
+| `toggle()` | Starts a recording, or stops the one in flight, serializes it, and saves it as `<filePrefix>-<startedAt>.json.gz` (`.json` when not gzipped), the timestamp's `:` and `.` turned into `-`. Does nothing while a replay plays or with no element attached. |
+| `play(mode = 'realtime')` | While a replay plays, stops it. Otherwise asks `pick` for a file, reads it, and replays it over the attached element, restoring its baseline first. Does nothing while recording, while a picker is open, or with no element attached; and plays nothing if, by the time the file arrives, a replay or recording has started or the attachment or element has changed. |
+
+## On a canvas
+
+```ts
+function createRecordingContribution(session: RecordingSession, opts?: RecordingContributionOptions): SurfaceContribution
+```
+
+From `@weasel-js/replay/canvas`. It turns a session into one `<SceneCanvas ambient>` entry
+([§5.13](../05-input/13-contributions.md)): its `attach` binds the session to the mounted canvas's `surface` element,
+it sources the `recording` dep as the session, its eligibility is `{ always: true }`, and it registers two actions.
+
+| `RecordingContributionOptions` | Default | Meaning |
+|---|---|---|
+| `id` | `'replay.recording'` | The contribution's id. |
+| `group` | `'record'` | The action group both actions join, for a bar that draws a group. |
+
+| Action | Id | Label | Icon | Active | Enabled | Runs |
+|---|---|---|---|---|---|---|
+| Record | `REPLAY_RECORD_ID`, `'replay.record'` | `'Record input'` | `replay:record` | While recording. | Unless a replay plays. | `toggle()`, ignoring a key's auto-repeat. |
+| Play | `REPLAY_PLAY_ID`, `'replay.play'` | `'Play recording'` | `replay:play` | While a replay plays. | When the session is there and not recording. | `play()`, at recorded pace. |
+
+Both are immediate actions that require the `recording` dep, and a disabled one gives
+`ActionDisabledReason.NotApplicable`. When the session has a `recordKey`, Record carries it as its default binding, a
+key spec with binding id `'replay.record.key'`. Play has none, and its description reads "Pick a recording and replay
+it; pressed while one plays, stop it."
+
+**The `recording` dep.** Importing `./canvas` adds `recording?: RecordingSession` to routing's `DepSchema`
+([§5.4](../05-input/04-deps-dependencies.md)), so `deps.recording` is typed wherever that entry is imported. The root
+does not add it.
+
+```tsx
+import { createRecordingSession } from '@weasel-js/replay';
+import { createRecordingContribution } from '@weasel-js/replay/canvas';
+
+const recording = createRecordingContribution(createRecordingSession(host, { recordKey: 'F9' }));
+<SceneCanvas ambient={[recording]} ... />
+```
+
+## Who calls it
+
+`apps/draw/src/recording/useRecording.ts` builds draw's session in a `useMemo` with `recordKey: 'F9'` and
+`filePrefix: 'weaseldraw-recording'`, saves with `downloadBlob`, picks with `pickFile`, reads the profile from a
+preference, and returns `createRecordingContribution` of it. `apps/draw/src/recording/baseline.ts` makes the host's
+`snapshot` and `restore`: the scene encoded with core's `encodeSnapshot`, the view, and the tool, and a restore that
+checks the view, loads the scene, and returns the put-back unless the "When a replay ends" preference says to keep the
+replay's drawing.
+
+## Read from
+
+`packages/replay/package.json` and `README.md`; in `packages/replay/src/`: `index.ts`, `recording.ts`, `recorder.ts`,
+`eventRecords.ts`, `pointerLog.ts`, `moveSampler.ts`, `recordingIO.ts`, `replay.ts`, `session.ts`, `canvas.ts`,
+`depSchemaAugmentation.ts`, `icons.table.ts`, and `icons.gen.ts`; `packages/core/src/canvas/surfaceContribution.ts`
+(`attach`); and in `apps/draw/src/`: `recording/useRecording.ts`, `recording/baseline.ts`, and `prefs.ts`
+(2026-12-13).

@@ -116,8 +116,7 @@ export interface Recording<TView = unknown> {
   /** Profile this recording was captured with. Metadata only: replay treats them all
    *  identically. */
   profile?: RecordingProfile;
-  /** Viewport size at record time. Replay can sanity-check that coordinates
-   *  are within plausible range against the current viewport. */
+  /** Viewport size at record time. Kept for a reader of the file; replay does not read it. */
   viewport: { width: number; height: number };
   /** Where the canvas's top-left corner was in the window at record time, in client pixels. Replay moves each
    *  event's position by how far the canvas has moved since. Absent from files saved before 2026-12-06, which

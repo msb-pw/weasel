@@ -1990,10 +1990,16 @@ Written up: [Diagram files](reference/09-data-in-and-out/08-diagram-files.md).
 
 ### 9.9 Recorded input (`replay`)
 
-- **Recording input, not edits.** Pointer, wheel, and key events with a baseline of the scene and camera.
+Written up: [Recorded input](reference/09-data-in-and-out/09-recorded-input.md).
+
+- **Recording input, not edits.** Pointer, wheel, and key events with a baseline of the scene, camera, and active
+  tool: `createInputRecorder`, `Recording`, `RecordingBaseline`, `RecordedEvent`, and the `MOD_*` modifier bits.
 - **Profiles.** `gesture-only`, `full`, `events-only`.
-- **Replaying.** At recorded pace or a frame per event.
-- **A session on a canvas.** `createRecordingSession`, `createRecordingContribution`.
+- **Saving.** `serializeRecording` and `deserializeRecording`, gzipped or plain JSON (`RECORDING_EXTENSION`).
+- **Replaying.** `replayRecording`, at recorded pace or a frame per event; on a stop it releases every press and
+  key it still holds.
+- **A session on a canvas.** `createRecordingSession`, `createRecordingContribution` (`./canvas`, the
+  `recording` dep, `REPLAY_RECORD_ID` and `REPLAY_PLAY_ID`).
 
 ---
 
