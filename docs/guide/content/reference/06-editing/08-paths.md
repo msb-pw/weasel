@@ -32,7 +32,7 @@ Actions are [§5.3](../05-input/03-actions.md), bindings [§5.5](../05-input/05-
 [§6.6](06-making-shapes.md); booleans and the Shape Builder, [§6.7](07-booleans.md); path effects and warps
 (`pathEffects/` and `warp/` in this package), [§6.9](09-path-effects-and-warps.md); brushes
 and shared tool options, [§6.15](15-brushes-and-tool-options.md); the last-operation panel that
-replays a command with new params, [§6.16](../../ontology.md#616-the-last-operation).
+replays a command with new params, [§6.16](16-the-last-operation.md).
 
 ## Presets
 

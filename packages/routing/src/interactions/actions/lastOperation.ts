@@ -37,7 +37,7 @@ export interface LastOperationStore {
    * history, or the journal open on it, still holds one entry for it. Each tuning that keeps the action's params
    * is handed the leaves `patch` sets, nested (`ActionTuning.keep`), so a value the panel did not touch is not
    * written over a newer one; for an action none keeps, the merged values become its params for the rest of the
-   * session, under any tuning. Returns whether it ran.
+   * session, over the tunings marked `under` and under every other. Returns whether it ran.
    */
   adjust(patch: Readonly<Record<string, unknown>>): boolean;
   /** Forget the operation; the scene and the history stay as they are. */

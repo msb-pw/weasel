@@ -81,7 +81,7 @@ is public API.
   without a warning: `tool="none"` is legal where `"none"` is the default.
 - **A tunable number in an action is one of its params.** A tolerance, a strength, a count, or a radius is a
   leaf of the action's `params` form, and the leaf's default is the only place the default is written
-  ([§6.16](../../ontology.md#616-the-last-operation)).
+  ([§6.16](../06-editing/16-the-last-operation.md)).
 - **A value a user would set once for every component is a kit setting.** The module constant stays as the
   only definition of the default, and a component reads `useKitSetting('<area>.<leaf>') ?? CONSTANT`
   ([§12.3](../../ontology.md#123-kit-settings-react)).

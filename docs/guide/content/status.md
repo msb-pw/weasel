@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 82 | 137 | 60% |
+| Reference pages written | 83 | 137 | 61% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 25,191 lines; 66 of them still list names under
+The written pages run to 25,433 lines; 66 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -24,7 +24,7 @@ The written pages run to 25,191 lines; 66 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
-| [6. Editing](#6-editing) | 16 | 15 | 0 |
+| [6. Editing](#6-editing) | 16 | 16 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
@@ -151,7 +151,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.13 Symmetry](ontology.md#613-symmetry-symmetry) | 6 | [written](reference/06-editing/13-symmetry.md) | 357 |  | symmetry, core | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.14 Rigging](ontology.md#614-rigging-rig) | 4 | [written](reference/06-editing/14-rigging.md) | 280 |  | rig, core | [43](43-clips-rigs-and-skins.md) ○ |
 | [§6.15 Brushes and tool options](ontology.md#615-brushes-and-tool-options-brush) | 5 | [written](reference/06-editing/15-brushes-and-tool-options.md) | 159 |  | brush, cursor, routing, path-tools, rig | [21](21-one-schema-every-surface.md) ○ |
-| [§6.16 The last operation](ontology.md#616-the-last-operation) | 1 | — |  |  | — | [21](21-one-schema-every-surface.md) ○ |
+| [§6.16 The last operation](ontology.md#616-the-last-operation) | 8 | [written](reference/06-editing/16-the-last-operation.md) | 242 |  | routing, ui-canvas, editing, path-tools | [21](21-one-schema-every-surface.md) ○ |
 
 ## 7. Text
 

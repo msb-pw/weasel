@@ -29,7 +29,7 @@ Actions are [§5.3](../05-input/03-actions.md), tools [§5.12](../05-input/12-to
 [§5.14](../05-input/14-presets.md). Live boolean groups, the sibling kind of derived shape, are
 [§6.7](07-booleans.md); path edit, `GEOMETRY_BOUND_DATA`, and the rest of path-tools, [§6.8](08-paths.md); text
 nodes, [§6.10](10-text-on-a-canvas.md); the last-operation panel that replays
-a command with new params, [§6.16](../../ontology.md#616-the-last-operation).
+a command with new params, [§6.16](16-the-last-operation.md).
 
 ## Presets
 

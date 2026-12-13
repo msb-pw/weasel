@@ -1605,8 +1605,20 @@ Written up: [Brushes and tool options](reference/06-editing/15-brushes-and-tool-
 
 ### 6.16 The last operation
 
-- **Params after the fact.** The last command's params, edited in a panel; changing one reruns the command in
-  place as one undo entry (`LastOperationPanel`).
+Written up: [The last operation](reference/06-editing/16-the-last-operation.md).
+
+- **Packages.** `routing` (the model), `ui-canvas` (the panel).
+- **Params after the fact.** The last operation's params, edited in a panel (`LastOperationPanel`). An
+  operation is a command, a drag whose handle has `replay`, or a control's edit through
+  `ActionsRegistry.begin`.
+- **Adjusting.** `LastOperation.adjust` undoes and reruns with the merged params; when the rerun pushes one
+  entry it takes the old one's place, and when it pushes more or none the operation is dismissed or held.
+- **Where a change is kept.** `ActionTuning.keep` and `bindKeep`; otherwise session params for that action.
+- **When it ends, and scopes.** Any other change to the history, `dismiss()`, a failed adjust, a tool change
+  (for a gesture's), or its scope unmounting; one `LastOperationStore` at the root of the actions tree.
+- **The selection snapshot.** The `selectionSnapshot` dep (`SelectionSnapshotDep`) the rerun restores.
+- **Writing an action that replays.** `params` and `OngoingHandle.replay`/`OngoingHandle.params`.
+- **Reading it.** `useLastOperation`, `useLastOperationStore`, `lastOperationOf`.
 
 ---
 

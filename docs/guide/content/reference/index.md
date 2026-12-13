@@ -94,6 +94,7 @@ defines the words.
 | §6.13 | [Symmetry](06-editing/13-symmetry.md) |
 | §6.14 | [Rigging](06-editing/14-rigging.md) |
 | §6.15 | [Brushes and tool options](06-editing/15-brushes-and-tool-options.md) |
+| §6.16 | [The last operation](06-editing/16-the-last-operation.md) |
 
 ## How a section is written
 

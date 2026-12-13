@@ -27,7 +27,7 @@ saving, [§3.19](../03-the-scene/19-saving-and-loading.md); painters and node sh
 `claimed` eligibility, [§5.13](../05-input/13-contributions.md); presets, [§5.14](../05-input/14-presets.md);
 snapping, its modifier roles, and `SNAP_ANGLE_STEP`, [§5.18](../05-input/18-snapping.md). Moving and rotating in
 general are [§6.2](02-transforming.md), with Transform Again; the distances shown while a box is dragged are
-[§6.11](11-placement-aids.md); the last operation panel is [§6.16](../../ontology.md#616-the-last-operation).
+[§6.11](11-placement-aids.md); the last operation panel is [§6.16](16-the-last-operation.md).
 
 ## Wiring
 

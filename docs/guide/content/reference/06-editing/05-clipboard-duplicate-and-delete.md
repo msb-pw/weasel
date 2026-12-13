@@ -276,7 +276,7 @@ offsets the copies, commits them as one undo entry, and selects them. It require
 | `dy` | `DUPLICATE_OFFSET` (12) | the same | How far down. |
 
 A value that is not a finite number reads as the default. The params are declared as a form, so the last
-operation panel offers them after a run ([§6.16](../../ontology.md#616-the-last-operation)). After a duplicate
+operation panel offers them after a run ([§6.16](16-the-last-operation.md)). After a duplicate
 that made copies, the action records `{ kind: 'duplicate', dx, dy }` for the copies, which "transform again"
 repeats and into which a following move of exactly those copies folds ([§6.2](02-transforming.md#transform-again)).
 

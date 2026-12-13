@@ -26,7 +26,7 @@ presets, [§5.14](../05-input/14-presets.md); images arriving by drop or paste,
 [§6.4](04-style.md); rotating a shape after it is made, [§6.2](02-transforming.md); the pen and pencil,
 [§6.8](08-paths.md); text and stickies, [§6.10](10-text-on-a-canvas.md);
 shared tool options and brushes, [§6.15](15-brushes-and-tool-options.md); the last
-operation panel, [§6.16](../../ontology.md#616-the-last-operation). Nodes are [§3.2](../03-the-scene/02-nodes.md),
+operation panel, [§6.16](16-the-last-operation.md). Nodes are [§3.2](../03-the-scene/02-nodes.md),
 ops and batches [§3.12](../03-the-scene/12-changing-a-scene.md), and an image on a node
 [§4.9](../04-drawing/09-images-shaders-and-effects-on-nodes.md).
 

@@ -29,7 +29,7 @@ undo entry per batch, [§3.13](../03-the-scene/13-history-on-a-scene.md). The gh
 [§4.5](../04-drawing/05-render-layers-and-slots.md#preview-and-overlay-layers). Chrome rules are
 [§5.15](15-affordances-and-chrome.md); snapping during a drag,
 [§5.18](18-snapping.md); the last-operation panel `replay` serves,
-[§6.16](../../ontology.md#616-the-last-operation).
+[§6.16](../06-editing/16-the-last-operation.md).
 
 ## The handle
 
