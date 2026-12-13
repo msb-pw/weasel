@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -27,19 +28,29 @@ function colorAt(canvas: HTMLCanvasElement, x: number, y: number): string {
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them ("Paint", "Undo"); skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
+  const button = (name: string) => view.getByRole('button', { name });
+  /** Why a button is disabled, or `null` for one that is not. The kit leaves a button that has a reason focusable,
+   *  marked `aria-disabled` and described by the reason, so its tooltip can say why. */
+  const reason = (name: string) => {
+    const b = button(name) as HTMLButtonElement;
+    if (b.disabled) return '';
+    return b.getAttribute('aria-disabled') === 'true' ? b.getAttribute('aria-description') : null;
   };
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
-  await expect.poll(() => button('Delete').title).toBe('selection-required');
-  const list = view.getByRole('list', { name: 'Boxes' });
-  const row = (name: string) => within(list).getByRole('button', { name });
+  await expect.poll(() => reason('Delete')).toBe('selection-required');
+  const list = view.getByRole('listbox', { name: 'Boxes' });
+  const row = (name: string) => within(list).getByRole('option', { name });
   const status = view.getByRole('status', { name: 'File status' });
-  const grid = view.getByLabelText<HTMLSelectElement>('Grid');
+  // The kit's select is a button named for its value and its label ("20 Grid"); its list opens in a layer over
+  // the page, outside the app's own element.
+  const grid = {
+    shows: (spacing: string) => view.queryByRole('button', { name: `${spacing} Grid` }) !== null,
+    choose: (spacing: string) => {
+      fireEvent.click(view.getByRole('button', { name: /Grid$/ }));
+      fireEvent.click(within(document.body).getByRole('option', { name: spacing }));
+    },
+  };
   return { canvas, button, row, status, grid };
 }
 
@@ -65,14 +76,14 @@ it('reopens a saved file with the history it was saved with', async () => {
 
 it('carries the grid spacing in the document', async () => {
   const { button, status, grid } = await atHome();
-  expect(grid.value).toBe('20');
-  fireEvent.change(grid, { target: { value: '50' } });
-  expect(grid.value).toBe('50');
+  expect(grid.shows('20')).toBe(true);
+  grid.choose('50');
+  expect(grid.shows('50')).toBe(true);
   fireEvent.click(button('Save'));
 
-  fireEvent.change(grid, { target: { value: '10' } });
-  expect(grid.value).toBe('10');
+  grid.choose('10');
+  expect(grid.shows('10')).toBe(true);
   fireEvent.click(button('Open'));
   await expect.poll(() => status.textContent).toBe('Opened boxes.json, history restored');
-  expect(grid.value).toBe('50');
+  expect(grid.shows('50')).toBe(true);
 });

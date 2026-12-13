@@ -7,14 +7,17 @@ undone, and with the grid spacing it was saved with:
 
 ```weasel-embed
 chapter: 11
-height: 640
+height: 600
 ```
 
 The new row, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:180:190"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:193:208"
 ```
+
+The menu is the kit's `Select`, named by the `Field` around it, and `width="fit"` keeps it as wide as its widest
+option. The status is a `Bar.Readout`, which never wraps.
 
 Saving and opening live in a module of their own, `file.ts`:
 
@@ -78,20 +81,20 @@ scene's subscribers. Setting `undefined` removes the key, and a value equal to t
 Keys carry their owner's prefix, as dep names and action ids do, so Boxes' is `boxes:grid`:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:42:46"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:52:56"
 ```
 
 A scene starts with the values `useScene`'s `doc` option gives it, outside history:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:83:83"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:97:97"
 ```
 
 The grid layer reads the value on each render and is rebuilt when it changes. The menu writes it inside a
 batch, so the history list names the entry "Grid":
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:107:110"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:121:124"
 ```
 
 Values are JSON, written into the snapshot as they are, so a function or a class instance does not survive a
@@ -176,7 +179,7 @@ adds an app's. A rebuilt op of this kind has no call site to hand it an adapter,
 `setHistoryAdapter(fn)`, which Boxes sets once:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:101:106"
+--8<-- "boxes/src/steps/11-save/Boxes.tsx:115:120"
 ```
 
 A restore is strict by default. An op nothing can rebuild throws a `HistoryRestoreError` and leaves the history
@@ -246,5 +249,6 @@ A test cannot click through a browser's download or file picker, so it replaces 
 with stand-ins that keep the saved file and hand it back. The first test paints Start, saves, and undoes the
 paint; opening the file brings the paint back, and one "Undo" takes it away again, which only a restored history
 can do, since loading empties the history. The second saves at one grid spacing, changes it, and opens the file
-to find the saved spacing. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for
+to find the saved spacing. The kit's select is a button named for its value and its label, and its list opens in a
+layer over the page, so the test looks for the options in the document's body. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for
 the frame that paints after each change, and for the open, which finishes after the click.
