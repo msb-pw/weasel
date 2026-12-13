@@ -28,7 +28,7 @@ Neighbors: how a `ColorSource` names a color in paint is [§2.2](../02-foundatio
 React hooks the kit shares, `useSystemColorScheme` among them, are
 [§2.7](../02-foundations/07-shared-react-pieces.md); the UI kit, whose `stance`, `grade`, `emphasis`, and `tint`
 props read this vocabulary, is [§11.1](01-the-ui-kit.md); icons are
-[§11.4](../../ontology.md#114-icons-icons-icons-plugin); prefs schemas and stores are
+[§11.4](04-icons.md); prefs schemas and stores are
 [§12.1](../../ontology.md#121-schemas-prefs-schema) and [§12.2](../../ontology.md#122-stores-prefs), and one
 schema driving every surface is [§12.4](../../ontology.md#124-one-schema-every-surface).
 

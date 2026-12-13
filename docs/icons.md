@@ -244,8 +244,8 @@ that a glyph drew, so a check of the drawing is a `*.browser.test.tsx`.
 
 `createIconRegistry()` from `@weasel-js/icons` holds tables and overrides. Each `add` and
 `override` returns its own release, and releasing a table removes only that table's glyphs. It is
-not a Reflectable: it keeps its own layer per table and per override for each name, so it does not
-appear on the `Reflection` surface other kit registries share.
+built on `createReflectable`, so its glyphs appear on the `Reflection` surface other kit registries
+share (`registry.reflection`).
 
 `@weasel-js/icons/react` supplies the React side:
 

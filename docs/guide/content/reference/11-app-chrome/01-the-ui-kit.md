@@ -31,7 +31,7 @@ and `@weasel-js/ui/style.css` for the components' own styles.
 | `@weasel-js/ui/style.css` | The bundled component styles. |
 
 Components that draw glyphs look them up by name in the icon registry, so an app mounts an
-`IconRegistryProvider` at its root; icons are [§11.4](../../ontology.md#114-icons-icons-icons-plugin). The
+`IconRegistryProvider` at its root; icons are [§11.4](04-icons.md). The
 headless state and key handling under these components is [§11.2](02-headless-behavior.md),
 themes and tokens [§11.3](03-themes.md), the headless menu model
 [§11.5](../../ontology.md#115-menus-menu), widgets drawn on the canvas [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud),

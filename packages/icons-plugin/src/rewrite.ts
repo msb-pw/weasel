@@ -1,4 +1,5 @@
 import MagicString, { type SourceMap } from 'magic-string';
+// Relative, and so bundled in, as in catalog.ts: `refFor` is not exported from @weasel-js/icons.
 import { refFor } from '../../icons/src/names.ts';
 import { annotationAt } from './collect.ts';
 import { parseModule } from './parse.ts';

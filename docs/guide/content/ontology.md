@@ -2165,10 +2165,17 @@ Written up: [Themes](reference/11-app-chrome/03-themes.md).
 
 ### 11.4 Icons (`icons`, `icons-plugin`)
 
-- **Namespaced names.** `IconRef`, one owner per namespace.
-- **Specs with marks.** A subject glyph and a corner mark.
-- **The registry.** Tables, overrides, lazy variants; `IconRegistryProvider`.
-- **Shipping only what a build names.** The build plugin and `virtual:weasel-icons`.
+Written up: [Icons](reference/11-app-chrome/04-icons.md).
+
+- **Namespaced names.** `IconRef`, one owner per namespace (`IconNamespaceClaimedError`); `qualify`,
+  `splitIconRef`, `toIconRef`, `scopedIcon`.
+- **Specs with marks.** A subject glyph and a corner mark (`toIconSpec`, `iconParts`, `markLayers`,
+  `ICON_SLOTS`).
+- **The registry.** Tables, overrides, lazy variants, on the `Reflection` surface; `IconRegistryProvider`,
+  `IconRegistryScope`, `useIconRegistry`, `useIconGlyph`, `useIconVariant`; `WeaselProvider`'s `icons` and
+  `iconVariants`.
+- **Shipping only what a build names.** The build plugin (`WeaselIconsOptions`, `collectIconRefs`) and
+  `virtual:weasel-icons`.
 - **Drawing a glyph.** The drawing rules.
 
 ### 11.5 Menus (`menu`)

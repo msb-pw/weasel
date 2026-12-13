@@ -121,7 +121,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `geom` | `base` |  |  | [§2.1](../02-foundations/01-geometry.md) |
 | `gestures` | `base` | a browser |  | [§5.1–§5.2](../../ontology.md#51-gestures) |
 | `history` | `base` |  |  | [§2.4](../02-foundations/04-history.md) |
-| `icons` | `base` | React under `/react` |  | [§11.4](../../ontology.md#114-icons-icons-icons-plugin) |
+| `icons` | `base` | React under `/react` |  | [§11.4](../11-app-chrome/04-icons.md) |
 | `menu` | `base` | a browser |  | [§11.5](../../ontology.md#115-menus-menu) |
 | `modes` | `base` | React under `/react` |  | [§5.19](../05-input/19-modes-and-capabilities.md) |
 | `paint` | `base` |  |  | [§2.2](../02-foundations/02-paint-and-stroke.md) |
@@ -163,7 +163,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `editor` | `other` | React, a browser | `core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`, `text-tools`, `ui` | [§13.1](../../ontology.md#131-the-editor-frame-editor) |
 | `forge` | `other` | React, a browser | `core`, `labkit` | [§13.3](../../ontology.md#133-the-component-workshop-forge) |
 | `headless` | `other` | WebGL2 |  | [§4.10](../04-drawing/10-rendering-off-screen.md) |
-| `icons-plugin` | `other` |  |  | [§11.4](../../ontology.md#114-icons-icons-icons-plugin) |
+| `icons-plugin` | `other` |  |  | [§11.4](../11-app-chrome/04-icons.md) |
 | `kernel3d` | `other` | React, a browser | `core`, `editing` | [§10.1](../10-other-spaces/01-3d.md) |
 | `labkit` | `other` | React, a browser, WebGL2 | `core`, `text-tools`, `theme` | [§13.2](../../ontology.md#132-labs-labkit) |
 | `lottie` | `other` | React, a browser | `animator`, `svg` | [§9.7](../09-data-in-and-out/07-lottie.md) |

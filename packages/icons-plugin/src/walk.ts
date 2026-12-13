@@ -12,7 +12,7 @@ export const child = (node: object, key: string): unknown =>
 /**
  * Calls each of `visitor`'s handlers on every node of its type, parents before children.
  * oxc-parser's own `Visitor` loads its walker through `require()` of an ES module, which
- * vitest's vm pools cannot do on Node 22.
+ * vitest's vm pools could not do on Node 22, the floor when this was written.
  */
 export function walk(program: Program, visitor: VisitorObject): void {
   const handlers = visitor as Record<string, Enter | undefined>;
