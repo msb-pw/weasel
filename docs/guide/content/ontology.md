@@ -428,11 +428,17 @@ Written up: [Document values](reference/03-the-scene/11-document-values.md).
 
 ### 3.14 The change feed
 
-- **`changesSince(token)`.** The ids touched, the containers whose children changed, and whether render order
-  moved; `'unknown'` when the feed cannot name the change.
-- **The touch journal.** A bounded record of what each kit op named, widened to descendants and dependents.
-- **Pose reports.** What moved and why, for readers that animate or mirror the scene (`createPoseFeed`).
-- **Its readers.** The visibility index, the pick index, tiles, and the render worker (§4.12).
+Written up: [The change feed](reference/03-the-scene/14-the-change-feed.md).
+
+- **`changesSince(token)`.** `SceneTouches`: the ids touched, the containers whose children changed, and
+  whether render order moved; `'unknown'` when the feed cannot name the change.
+- **The touch journal.** A bounded record of what each kit op named, widened to descendants and dependents
+  when a reader asks.
+- **Pose reports.** `onPoseWrite`: what each change wrote and removed, and why (`PoseWrite`, `PoseRemoval`,
+  `PoseWriteOrigin`); `onReflow` for a layout pass's writes.
+- **The pose feed.** `createPoseFeed`: nodes added, removed, and changed as shown, for a host that mirrors the
+  scene (`PoseFeed`, `FeedDelta`).
+- **Its readers.** The visibility index, the pick index, cached scene layers, and the render worker (§4.12).
 
 ### 3.15 Overrides
 

@@ -168,6 +168,7 @@ nav:
           - "3.4 Scene layers": reference/03-the-scene/04-scene-layers.md
           - "3.6 Pose descriptors": reference/03-the-scene/06-pose-descriptors.md
           - "3.11 Document values": reference/03-the-scene/11-document-values.md
+          - "3.14 The change feed": reference/03-the-scene/14-the-change-feed.md
           - "3.20 Streaming": reference/03-the-scene/20-streaming.md
       - "4. Drawing":
           - "4.7 The view": reference/04-drawing/07-the-view.md
