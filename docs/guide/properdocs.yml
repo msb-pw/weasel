@@ -200,5 +200,6 @@ nav:
           - "4.13 The debug overlay": reference/04-drawing/13-the-debug-overlay.md
       - "5. Input":
           - "5.1 Gestures": reference/05-input/01-gestures.md
+          - "5.2 Recognizing and matching": reference/05-input/02-recognizing-and-matching.md
           - "5.9 Keys": reference/05-input/09-keys.md
           - "5.17 Cursors": reference/05-input/17-cursors.md

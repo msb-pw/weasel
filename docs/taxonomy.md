@@ -298,10 +298,11 @@ so scrubs of a property slider land as one undo step. See `packages/core/src/cor
 ### Gesture
 
 The *form* of user input. A primitive that consumes pointer / keyboard events and
-emits world-space data. Examples: `dragRect` (rectangular drag → bounds),
-`dragRadial` (radial drag → center + radius), `lasso` (free-form polygon).
-Normalization of raw DOM events into the kit's `InputEvent` union is
-`useGestureDispatcher`'s job. Plain clicks and keystrokes are gestures too, just
+emits world-space data. Examples: `useDragRect` (rectangular drag → bounds) and
+`useDragRadial` (radial drag → center + radius); lasso selection is an action on a
+plain drag, not a gesture of its own. Normalizing raw pointer events into the kit's
+`InputEvent` union is `createPointerRecognizer`'s job; the dispatcher builds the
+rest (keys, wheel, pinch, hover, carry, drop). Plain clicks and keystrokes are gestures too, just
 trivial ones.
 
 A pinch reported as a scale is its own gesture, `pinch` (`PinchSpec`): WebKit's

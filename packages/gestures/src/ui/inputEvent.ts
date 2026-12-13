@@ -119,8 +119,8 @@ export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, P
    *
    * - `'press'` — emitted immediately, at down time. Matches `pointerDown`
    *   specs only.
-   * - omitted — the copy the dispatcher buffers and flushes once movement
-   *   crosses the drag threshold. Matches `drag` specs only, and is what
+   * - omitted — the copy the pointer recognizer holds back and releases once
+   *   movement crosses the drag threshold. Matches `drag` specs only, and is what
    *   opens a drag handle.
    *
    * The split is what keeps one press from firing both a `pointerDown` and a

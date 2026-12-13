@@ -22,7 +22,7 @@ from its root, and the route grammar and route registry from `@weasel-js/core/ro
 
 How a gesture is recognized from pointer events (thresholds, the recognizer, long-press, multi-touch), how a spec
 is matched against an event, and how several matches are ranked by `specificity` are
-[§5.2](../../ontology.md#52-recognizing-and-matching). The dispatcher is [§5.6](../../ontology.md#56-the-dispatcher);
+[§5.2](02-recognizing-and-matching.md). The dispatcher is [§5.6](../../ontology.md#56-the-dispatcher);
 ongoing actions, [§5.7](../../ontology.md#57-ongoing-actions); keymaps, [§5.11](../../ontology.md#511-keymaps);
 tools, [§5.12](../../ontology.md#512-tools); affordance claims, [§5.15](../../ontology.md#515-affordances-and-chrome).
 Key handling, key repeat, and shortcut chips are [§5.9](09-keys.md); cursors, [§5.17](17-cursors.md). Drop, paste,

@@ -927,14 +927,22 @@ Written up: [Gestures](reference/05-input/01-gestures.md).
 
 ### 5.2 Recognizing and matching
 
-- **`InputEvent`.** One normalized input, keyed by kind.
-- **The pointer recognizer.** `createPointerRecognizer`: samples in, events out; drag and tap thresholds,
-  double-click timing, long-press, multi-touch; no DOM.
-- **Matching.** `matchSpec` and its parts; `specificity` to rank several matches.
-- **Long-press feedback.** `createLongPressStore`, `pressRingAt`.
-- **Pointer sessions.** `openPointerSession`: capture, ownership, lost releases, and teardown under a drag.
+Written up: [Recognizing and matching](reference/05-input/02-recognizing-and-matching.md).
+
+- **`InputEvent`.** One normalized input, keyed by kind; a press dispatched twice, as `'press'` and as the
+  drag copy past the threshold.
+- **The pointer recognizer.** `createPointerRecognizer`: samples in, events out (`RecognizerSink`,
+  `RecognizerClock`); drag and tap thresholds (`gestureKitSettingsSchema`), double-click timing, long-press,
+  multi-touch; no DOM.
+- **Matching.** `matchSpec` and its parts (`matchKeyEvent`, `parseTargetSpec`, `PhaseContext`); `specificity`
+  to rank several matches.
+- **Long-press feedback.** `createLongPressStore`, `pressRingAt`, `pressRingWaitAt`.
+- **Pointer sessions.** `openPointerSession`: capture, which events belong to the pointer, yielding to a session
+  inside a surface, lost releases, and teardown under a drag; `swallowNextClick`.
 - **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`.
-- **Leaving controls alone.** `isEditableTarget`, `focusedControlOwnsKey`, `isInControlWithin`.
+- **Leaving controls alone.** `isEditableTarget`, `focusedControlOwnsKey`, `isInControlWithin`,
+  `activatesFocusedControl`, `textOwnsChord`.
+- **Reading drops and pastes.** `itemsFromDataTransfer`, `itemsFromClipboardData`, `itemsFromFiles`.
 
 ### 5.3 Actions
 

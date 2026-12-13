@@ -189,8 +189,8 @@ function matchPress(
   const wants = spec.kind === 'drag' ? spec.button ?? 'primary' : 'primary';
   if (wants !== '*' && wants !== button) return false;
   if (spec.kind === 'drag') {
-    // Drag begins at pointerdown; the dispatcher promotes to drag after
-    // threshold is crossed. Without this gate the eager dispatch would open
+    // Drag begins at pointerdown; the pointer recognizer promotes to drag
+    // after the threshold is crossed. Without this gate the eager dispatch would open
     // the press's drag handle a second time.
     if (e.stage === 'press') return false;
   } else if (e.stage !== 'press') {
