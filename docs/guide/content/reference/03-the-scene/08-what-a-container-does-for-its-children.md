@@ -27,7 +27,7 @@ envelopes, in [§3.7](07-derived-nodes.md). Arranging children is layout,
 [§3.9](09-layout.md), and a page's clip to its sheet is [§3.10](10-pages.md).
 What a unit system, a scope, and a band are is [§2.5](../02-foundations/05-numbers-with-units.md). The
 painter's ladders of rungs, hysteresis, and `collapseBelowPx` are [§4.12](../04-drawing/12-large-scenes.md).
-Symmetry groups are built on copies, in [§6.13](../../ontology.md#613-symmetry-symmetry). The guide covers
+Symmetry groups are built on copies, in [§6.13](../06-editing/13-symmetry.md). The guide covers
 containers in [Chapter 23](../../23-containers-layout-and-pages.md).
 
 ## The fields

@@ -91,6 +91,7 @@ defines the words.
 | §6.10 | [Text on a canvas](06-editing/10-text-on-a-canvas.md) |
 | §6.11 | [Placement aids](06-editing/11-placement-aids.md) |
 | §6.12 | [Measuring](06-editing/12-measuring.md) |
+| §6.13 | [Symmetry](06-editing/13-symmetry.md) |
 
 ## How a section is written
 

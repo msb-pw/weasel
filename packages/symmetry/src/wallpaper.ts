@@ -2,7 +2,9 @@ import type { SymmetrySpec, WallpaperCell } from './kinds';
 import { maxOf, minOf } from '@weasel-js/geom';
 
 /** The most copies a wallpaper draws. Past it, the lattice points nearest the
- *  center are kept, so a lattice finer than its extent warrants still draws. */
+ *  center are kept, so a lattice finer than its extent warrants still draws.
+ *  It also caps a repeat's copies and sets the wedge limit (half of it) for
+ *  radial and kaleidoscope. */
 export const MAX_WALLPAPER_COPIES = 4096;
 
 /** One point of a wallpaper's lattice: `i` steps along `angle` and `j` rows

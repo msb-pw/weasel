@@ -1565,9 +1565,18 @@ Written up: [Measuring](reference/06-editing/12-measuring.md).
 
 ### 6.13 Symmetry (`symmetry`)
 
-- **A symmetry group.** A container whose copies are drawn from its real children.
-- **Kinds.** Mirror, both, point, radial, kaleidoscope, repeat, wallpaper (all seventeen groups).
-- **Editing through copies.** A click on a copy selects the child it copies; path edits stay symmetric.
+Written up: [Symmetry](reference/06-editing/13-symmetry.md).
+
+- **A symmetry group.** A container whose copies are drawn from its real children; `createSymmetry` and its
+  `SymmetryController` (`update`, `preview`, `bake`, `contribution`); the `insertInto` and `pathSymmetry` deps.
+- **Kinds.** Mirror, both, point, radial, kaleidoscope, repeat, wallpaper (all seventeen groups: `WALLPAPER_GROUPS`,
+  `wallpaperSpec`, `latticePoints`, `MAX_WALLPAPER_COPIES`); `symmetrySchema`, `symmetrySpecFor`.
+- **The guide and its handles.** `createSymmetryGuideLayer`, `guideHandles`, `createSymmetryHandleAction`.
+- **Editing through copies.** A click on a copy selects the child it copies (core's pick, §3.8); path edits stay
+  symmetric under the kind's point group (`editSymmetries`, `symmetryOf`), so never inside a `repeat`.
+- **Baking and saving.** `bakeSymmetry`, `carryPose`; `symmetryRegistry` (`SYMMETRY_COPIES_KEY`,
+  `SYMMETRY_CLIP_KEY`), which a scene needs to save one.
+- **The session hook.** `useSymmetrySession` (`@weasel-js/symmetry/react`).
 
 ### 6.14 Rigging (`rig`)
 

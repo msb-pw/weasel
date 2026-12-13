@@ -27,7 +27,7 @@ export interface SymmetrySpec {
   angle: number;
   /** How many there are, the original included: wedges round the center for
    *  `radial` and `kaleidoscope` and a wallpaper cell of either, places along
-   *  the line for `repeat`. Held to what {@link MAX_WALLPAPER_COPIES} allows. */
+   *  the line for `repeat`. Held to what {@link MAX_WALLPAPER_COPIES} allows (half of it in wedges, for radial and kaleidoscope). */
   count: number;
   /** World distance from one repeat to the next, and from one wallpaper
    *  lattice point to the next along its rows. */

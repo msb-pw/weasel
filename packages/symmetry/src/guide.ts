@@ -181,8 +181,9 @@ function mirrorAngles(spec: SymmetrySpec): number[] {
 
 /**
  * The active group's guide: its mirror lines across the canvas, a spoke per
- * wedge of a radial kind, a repeat's line and steps, and the handles that
- * move the center, turn the axis and stretch a repeat. Only a handle is hit;
+ * wedge of a radial kind, a repeat's line and steps, a wallpaper's dashed
+ * extent and lattice dots, and the handles that move the center, turn the
+ * axis, stretch a repeat, and set a wallpaper's step and row. Only a handle is hit;
  * a stroke can start anywhere else, on a line included.
  */
 export function createSymmetryGuideLayer(source: SymmetryGuideSource, style: SymmetryGuideStyle = {}): RenderLayer<unknown> {
