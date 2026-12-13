@@ -1,0 +1,291 @@
+.boxes-toolbar {
+  display: flex;
+  gap: 6px;
+  padding-block: 6px;
+  font: 13px system-ui, sans-serif;
+}
+
+/* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
+.boxes-stage {
+  position: relative;
+  width: fit-content;
+  overflow: hidden;
+}
+
+/* Boxes has no host around its canvas, so the canvas is the workspace: gray where the page is not. */
+.boxes-workspace {
+  display: block;
+  background: #d4d4d4;
+}
+
+.boxes-page-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 4px 6px;
+  transform: translate(var(--at-x, 0), var(--at-y, 0));
+  font: 11px system-ui, sans-serif;
+  color: #666666;
+  pointer-events: none;
+}
+
+/* The canvas, with the panels beside it. */
+.boxes-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.boxes-tree,
+.boxes-tree ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.boxes-tree {
+  min-width: 150px;
+  font: 12px system-ui, sans-serif;
+}
+
+.boxes-tree-layer {
+  display: flex;
+  gap: 6px;
+  padding-block: 4px 2px;
+  font-weight: 600;
+}
+
+.boxes-tree-layer label {
+  font-weight: 400;
+}
+
+/* A node is indented by how many ancestors it has. */
+.boxes-tree-node {
+  padding-block: 1px;
+  padding-inline-start: 8px;
+}
+
+.boxes-tree-node[data-depth='1'] {
+  padding-inline-start: 22px;
+}
+
+.boxes-tree-node[data-depth='2'] {
+  padding-inline-start: 36px;
+}
+
+/* Under the page run and a page, a box in a group or a lane is three deep, and its label four. */
+.boxes-tree-node[data-depth='3'] {
+  padding-inline-start: 50px;
+}
+
+.boxes-tree-node[data-depth='4'] {
+  padding-inline-start: 64px;
+}
+
+.boxes-color {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* What the last Open did, after the file buttons. */
+.boxes-file-status {
+  align-self: center;
+  color: #666666;
+}
+
+/* The overview, the inspector, the last operation, the list, the tree, and the history, stacked beside the canvas. */
+.boxes-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The inspector is as wide as the last-operation panel, 260 pixels; it draws nothing while nothing is selected. */
+.boxes-inspector {
+  width: 260px;
+}
+
+/* The style panel lines up under the inspector: a name and a paint field to a row. */
+.boxes-style {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  align-items: center;
+  width: 260px;
+  font: 12px system-ui, sans-serif;
+}
+
+.boxes-history {
+  font: 12px system-ui, sans-serif;
+}
+
+/* The list scrolls in its own box, so a long history never pushes the page. */
+.boxes-history ol {
+  max-height: 120px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.boxes-history button {
+  border: 0;
+  padding: 1px 8px;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.boxes-history button[aria-current='step'] {
+  font-weight: 600;
+}
+
+/* Entries a redo would apply. */
+.boxes-history li[data-redo] button {
+  color: #999999;
+}
+
+.boxes-history output {
+  display: block;
+  padding-block-start: 4px;
+  color: #555555;
+}
+
+/* The list of boxes and groups: a row per node, indented by how many ancestors it has. */
+.boxes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 12px system-ui, sans-serif;
+}
+
+/* A row: the node's name, then the page it is on. */
+.boxes-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.boxes-list-page {
+  color: #666666;
+}
+
+.boxes-list button {
+  border: 0;
+  padding: 1px 8px;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.boxes-list li[data-depth='1'] button {
+  padding-inline-start: 22px;
+}
+
+.boxes-list li[data-depth='2'] button {
+  padding-inline-start: 36px;
+}
+
+.boxes-list li[data-depth='3'] button {
+  padding-inline-start: 50px;
+}
+
+/* A selected row, in the outline's color. */
+.boxes-list button[aria-pressed='true'] {
+  background: #f0e0a8;
+}
+
+/* The canvas, with the dispatch log under it, no wider than the canvas. */
+.boxes-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min-content;
+}
+
+/* The log scrolls in its own box, newest record first. Contained, its tables never widen the column past the canvas. */
+.boxes-dispatches {
+  contain: inline-size;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font: 12px system-ui, sans-serif;
+}
+
+.boxes-dispatches li {
+  padding-block: 4px;
+  border-block-end: 1px solid #e0e0e0;
+}
+
+.boxes-dispatches p {
+  margin: 0 0 2px;
+}
+
+.boxes-dispatches table {
+  border-collapse: collapse;
+}
+
+.boxes-dispatches th,
+.boxes-dispatches td {
+  padding: 1px 6px;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.boxes-dispatches th {
+  font-weight: 600;
+  color: #555555;
+}
+
+.boxes-dispatches .boxes-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A binding a filter removed before ranking. */
+.boxes-dispatches tr[data-dropped] {
+  color: #999999;
+}
+
+/* A key beside a button's label, read back from the action's bindings. */
+.boxes-toolbar kbd {
+  margin-inline-start: 6px;
+  color: #666666;
+  font: inherit;
+}
+
+/* The open keymap, docked at the canvas's bottom edge. Empty, it takes no room and catches no pointer. */
+.boxes-keymap {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 6px;
+  font: 12px system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.boxes-keymap:not(:empty) {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+.boxes-keymap kbd {
+  font: 600 12px ui-monospace, monospace;
+}
+
+/* The active tool's button, in the selection's color. */
+.boxes-tools button[aria-pressed='true'] {
+  background: #f0e0a8;
+}

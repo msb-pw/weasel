@@ -5,11 +5,11 @@ import { registerDefaultFont } from '@shared/defaultFont';
 import { STEPS } from './steps';
 import './page.css';
 
-/** The step a `?chapter=N` query names, or the latest. */
+/** The step a `?chapter=N` query names, or the latest step of Boxes itself. */
 function initialIndex(): number {
   const n = Number(new URLSearchParams(location.search).get('chapter'));
   const i = STEPS.findIndex((s) => s.chapter === n);
-  return i >= 0 ? i : STEPS.length - 1;
+  return i >= 0 ? i : STEPS.map((s) => !s.side).lastIndexOf(true);
 }
 
 /** `?embed` drops the picker: the guide's chapters show one step in a frame. */

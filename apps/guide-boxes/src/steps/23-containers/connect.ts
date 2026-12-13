@@ -1,0 +1,123 @@
+import {
+  ActionDisabledReason, SNAP_ROLES, SNAP_ROLE_MODS, defineAction, gesturing, not, snapMods, worldPoseOf,
+  type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
+} from '@weasel-js/core';
+import { BOX_CENTERS } from './centers';
+import { LINK_PAINTER, type BoxesData } from './drawBox';
+import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
+
+/** The `scene` dep erases the scene's types; Boxes' poses are rects, so the action casts it back. */
+type LinkedScene = Scene<BoxesData, string, RectPose>;
+type At = { x: number; y: number };
+
+/** The center of a node as it is drawn, in world coordinates, inside a group or not. */
+function centerOf(scene: LinkedScene, id: NodeId): At | null {
+  const pose = worldPoseOf(scene, id);
+  return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
+}
+
+/** Adds a link from one center to the other as one undo entry. The centers are world points, and the link goes at the
+ *  top of the tree, on no page, so its pose is in world coordinates. Index 0 puts it first there, under every page. */
+function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): void {
+  scene.batch('Connect', () => scene.add({
+    kind: 'mark', layer: 'boxes', index: 0,
+    pose: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) },
+    data: { role: 'link', from, to, rising: (b.x - a.x) * (b.y - a.y) < 0 },
+  }));
+}
+
+/** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
+ *  shows the line as an overlay, its end snapped onto a box's center when one is near; nothing is written until the
+ *  end. */
+export const connectAction = defineAction({
+  id: 'boxes.connect',
+  label: 'Connect',
+  requires: ['scene', 'nodeAtPoint', 'snap'],
+  // Ctrl suspends snapping and Shift constrains, as on every snapping drag; a binding can remap them.
+  modifierRoles: SNAP_ROLES,
+  // Shown for the whole drag. Over the handle itself, the handle's own cursor is shown first.
+  cursor: CONNECT_CURSOR,
+  // `start` declines without these, so the action says it is unavailable rather than predict a drag it would refuse.
+  enabled: (deps) => (deps?.scene && deps.nodeAtPoint ? true : ActionDisabledReason.NotApplicable),
+  invoker: {
+    timing: 'ongoing',
+    start(ctx) {
+      const scene = ctx.deps.scene as LinkedScene | undefined;
+      const nodeAtPoint = ctx.deps.nodeAtPoint;
+      const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
+      const start = scene && from ? centerOf(scene, from) : null;
+      if (!scene || !nodeAtPoint || !from || !start) return {};
+      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there.
+      const boxAt = (at: At): NodeId | null => {
+        const id = nodeAtPoint(at, [from]);
+        return id && scene.get(id)?.data?.role === 'box' ? id : null;
+      };
+      // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
+      // and the box centers, but not the grid.
+      const snap = ctx.deps.snap?.begin({
+        gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
+        sources: [BOX_CENTERS], omit: ['grid'],
+      }) ?? null;
+      let at = ctx.world;
+      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      const follow = (move: InvocationCtx) => {
+        const p = move.drag?.current ?? move.world;
+        at = snap ? snap.at(p, snapMods(move)).point : p;
+      };
+      return {
+        kind: 'connect',
+        onMove: follow,
+        overlay: () => ({ kind: 'polyline', points: [start, at], role: 'connector' }),
+        onEnd(end, reason) {
+          try {
+            if (reason === 'cancel') return;
+            follow(end);
+            const to = boxAt(at);
+            const toCenter = to ? centerOf(scene, to) : null;
+            if (to && toCenter) addLink(scene, from, to, start, toCenter);
+          } finally {
+            // Ending the session clears its marks from the readout.
+            snap?.end();
+          }
+        },
+      };
+    },
+  },
+});
+
+/** Absorbs a click on a handle. The handle claims the whole press, so a click no binding takes would be dropped
+ *  with a warning in development. */
+const grabHandleAction = defineAction({
+  id: 'boxes.connect.grab',
+  label: 'Grab connection handle',
+  invoker: { timing: 'immediate', run: () => {} },
+});
+
+/** The handles' layer, the actions, and the bindings that reach them from a press on a handle, as one entry. */
+function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): SurfaceContribution {
+  const target = `affordance:layer:${CONNECT_HANDLE}` as const;
+  return {
+    id: CONNECT_HANDLE,
+    // Live at the ambient tier, and only for input that hit this entry's own layer.
+    eligibility: { claimed: true },
+    // In `layers`, which are hit-tested. A layer passed as an `overlay`, or to `<SceneCanvas layers>`, is only drawn.
+    layers: [createConnectLayer(sceneOf)],
+    actions: [connectAction, grabHandleAction],
+    bindings: [
+      // The snap modifiers may be held from the press. A spec naming no mods matches only an unmodified press.
+      { spec: { kind: 'drag', target, mods: SNAP_ROLE_MODS }, actionId: 'boxes.connect', opts: { id: 'boxes.connect.drag' } },
+      { spec: { kind: 'click', target }, actionId: 'boxes.connect.grab', opts: { id: 'boxes.connect.click' } },
+    ],
+  };
+}
+
+/** Connecting boxes, as a preset: the link painter, the handles' visibility rule, and the entry that carries the
+ *  rest. The entry is made in `build`, because the handles ask the canvas's scene which selected nodes are boxes. */
+export const connectPreset: FeaturePreset = {
+  id: 'boxes.connect',
+  label: 'Connect boxes',
+  shapes: [LINK_PAINTER],
+  // Hidden, and so out of reach, while any gesture runs: a move, a resize, or a connect.
+  chromeRules: { [CONNECT_HANDLE]: not(gesturing) },
+  build: (ctx) => ({ contributions: [connectContribution(() => ctx.scene())] }),
+};
