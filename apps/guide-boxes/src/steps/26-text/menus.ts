@@ -1,5 +1,6 @@
 import * as groups from '@weasel-js/editing/groups';
 import { pref } from '@weasel-js/prefs';
+import { PREFS_ID } from './Preferences';
 
 /** A run of rows in a menu, set off from its neighbors by separators. */
 const rows = (children: Parameters<typeof pref.group>[1]) => pref.group('', children);
@@ -10,6 +11,7 @@ const rows = (children: Parameters<typeof pref.group>[1]) => pref.group('', chil
 export const MENU_BAR = pref.group('Menu bar', {
   file: pref.group('File', {
     file: rows({ save: pref.action('boxes.save'), open: pref.action('boxes.open') }),
+    prefs: rows({ preferences: pref.action(PREFS_ID) }),
   }, { as: 'menu', access: 'f' }),
   edit: pref.group('Edit', {
     history: rows({ all: pref.actions(groups.history) }),
