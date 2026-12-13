@@ -7,6 +7,7 @@ editor are `@weasel-js/text-tools`.
 
 ```weasel-embed
 chapter: 26
+width: 832
 height: 672
 ```
 

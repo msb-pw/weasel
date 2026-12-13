@@ -7,6 +7,7 @@ millimeters.
 
 ```weasel-embed
 chapter: 23
+width: 832
 height: 672
 ```
 

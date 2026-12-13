@@ -9,6 +9,7 @@ palette, is rebuilt by hand on the headless functions.
 
 ```weasel-embed
 chapter: 30
+width: 832
 height: 720
 ```
 

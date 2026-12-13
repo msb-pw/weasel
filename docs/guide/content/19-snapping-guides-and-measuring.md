@@ -9,6 +9,7 @@ and every drag lands where it is released again.
 
 ```weasel-embed
 chapter: 19
+width: 832
 height: 640
 ```
 

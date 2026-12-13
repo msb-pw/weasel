@@ -9,6 +9,7 @@ each one fresh every time it runs.
 
 ```weasel-embed
 chapter: 10
+width: 832
 height: 600
 ```
 

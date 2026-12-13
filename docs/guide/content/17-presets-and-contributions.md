@@ -9,6 +9,7 @@ rotation handle, and the palette lists the kit's lasso.
 
 ```weasel-embed
 chapter: 17
+width: 832
 height: 640
 ```
 

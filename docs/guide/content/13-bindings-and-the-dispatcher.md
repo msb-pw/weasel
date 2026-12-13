@@ -9,6 +9,7 @@ what happened when the dispatcher reached it.
 
 ```weasel-embed
 chapter: 13
+width: 832
 height: 760
 ```
 

@@ -10,6 +10,7 @@ the spacing to 24 pixels, as one "Grid" entry in the history.
 
 ```weasel-embed
 chapter: 20
+width: 832
 height: 672
 ```
 

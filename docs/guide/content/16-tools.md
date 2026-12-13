@@ -8,6 +8,7 @@ holding Space picks it up for as long as the key is down. The overview shares th
 
 ```weasel-embed
 chapter: 16
+width: 832
 height: 640
 ```
 

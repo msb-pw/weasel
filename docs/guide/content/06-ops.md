@@ -13,6 +13,7 @@ latest:
 
 ```weasel-embed
 chapter: 6
+width: 832
 height: 416
 ```
 

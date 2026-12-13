@@ -10,6 +10,7 @@ text, still one entry in the history.
 
 ```weasel-embed
 chapter: 21
+width: 832
 height: 672
 ```
 

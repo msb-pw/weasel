@@ -8,6 +8,7 @@ as a **route**, a one-line string that names it, newest first. Hovering a row sh
 
 ```weasel-embed
 chapter: 12
+width: 832
 height: 660
 ```
 

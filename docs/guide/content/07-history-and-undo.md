@@ -8,6 +8,7 @@ several colors and the list gains one entry, not one per color, and one undo tak
 
 ```weasel-embed
 chapter: 7
+width: 832
 height: 480
 ```
 

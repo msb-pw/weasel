@@ -8,6 +8,7 @@ the selected nodes in a new group and dissolve a selected one:
 
 ```weasel-embed
 chapter: 8
+width: 832
 height: 600
 ```
 

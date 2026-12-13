@@ -11,6 +11,7 @@ row can name them.
 
 ```weasel-embed
 chapter: 28
+width: 832
 height: 728
 ```
 

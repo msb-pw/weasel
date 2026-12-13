@@ -7,6 +7,7 @@ chapter goes through those too, then the copies a container draws, and the two w
 
 ```weasel-embed
 chapter: 25
+width: 832
 height: 672
 ```
 

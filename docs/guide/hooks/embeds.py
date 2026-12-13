@@ -7,7 +7,10 @@ A ```weasel-embed fence becomes a live embed of the Boxes app (apps/guide-boxes)
     height: 200
     ```
 
-The iframe's src is set by assets/embeds.js: the built app beside the site, or the dev server under dev:guide.
+`width` is the width the step is laid out at, in CSS pixels, when it needs more than the text column's 688. The page
+draws an embed wider than its column scaled down to fit, with a button that opens it at its own size over the page;
+assets/embeds.js does both, and sets the iframe's src: the built app beside the site, or the dev server under
+dev:guide.
 
 A ```weasel-figure fence holds a Mermaid diagram, with an optional caption after the fence's name:
 
@@ -25,7 +28,9 @@ import os
 import re
 
 FENCE = re.compile(r"^```weasel-embed[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
-KEYS = {"chapter", "height", "caption"}
+KEYS = {"chapter", "height", "width", "caption"}
+# The text column's width in a desktop window: an embed laid out this wide is drawn there at its own size.
+COLUMN = 688
 
 
 def _embed(body: str, page: str) -> str:
@@ -39,11 +44,17 @@ def _embed(body: str, page: str) -> str:
     if "chapter" not in opts:
         raise ValueError(f"{page}: weasel-embed needs a chapter")
     height = int(opts.get("height", "240"))
+    width = int(opts.get("width", COLUMN))
     query = html.escape(f"chapter={int(opts['chapter'])}&embed")
     caption = f"<figcaption>{html.escape(opts['caption'])}</figcaption>" if "caption" in opts else ""
     return (
-        f'<figure class="guide-embed">'
-        f'<iframe data-embed="{query}" height="{height}" loading="lazy" allow="clipboard-write" title="Boxes, chapter {opts["chapter"]}"></iframe>'
+        f'<figure class="guide-embed" data-width="{width}" data-height="{height}">'
+        f'<div class="guide-embed__slot"><div class="guide-embed__stage"><div class="guide-embed__box">'
+        f'<div class="guide-embed__frame">'
+        f'<iframe data-embed="{query}" width="{width}" height="{height}" loading="lazy" allow="clipboard-write" title="Boxes, chapter {opts["chapter"]}"></iframe>'
+        f"</div>"
+        f'<button class="guide-embed__toggle" type="button" aria-expanded="false" hidden>Full size</button>'
+        f"</div></div></div>"
         f"{caption}</figure>"
     )
 

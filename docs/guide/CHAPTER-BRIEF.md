@@ -48,8 +48,11 @@ reference page that is wrong), say so in your report instead.
 - **The step carries the chapter.** Open with what this chapter adds to Boxes, then the running step:
   ```weasel-embed
   chapter: <N>
+  width: 832
   height: <canvas height + room for any controls>
   ```
+  (`width` is what a step with the sidebar is laid out at: the page scales the embed down to its column and
+  offers it full size. Leave it out for a step that fits 688.)
   then the step's code with `--8<-- "boxes/src/steps/<NN-step>/Boxes.tsx"` (a snippet include; quote a
   part with `--8<-- "boxes/src/steps/<NN-step>/Boxes.tsx:<start>:<end>"` by line numbers only when the
   whole file is long). Every code block in the chapter comes from a step file, never typed into the

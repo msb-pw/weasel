@@ -8,6 +8,7 @@ the selected boxes' fill and stroke as whole paints.
 
 ```weasel-embed
 chapter: 22
+width: 832
 height: 672
 ```
 

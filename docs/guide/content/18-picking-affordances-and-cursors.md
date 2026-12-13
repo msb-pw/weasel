@@ -9,6 +9,7 @@ works under any tool: press R for Box and drag from it, and you get a link, not 
 
 ```weasel-embed
 chapter: 18
+width: 832
 height: 640
 ```
 

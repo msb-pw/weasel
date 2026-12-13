@@ -9,6 +9,7 @@ edges, with a hint in the corner of the canvas listing them while it is open.
 
 ```weasel-embed
 chapter: 15
+width: 832
 height: 780
 ```
 

@@ -9,6 +9,7 @@ the order it paints:
 
 ```weasel-embed
 chapter: 5
+width: 832
 height: 384
 ```
 

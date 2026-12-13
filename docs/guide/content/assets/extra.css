@@ -34,18 +34,77 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A live embed of Boxes: the frame runs the real engine, so it gets the column's width and a border. */
+/* A live embed of Boxes. The frame runs the real engine at the width its fence gives, and assets/embeds.js sets
+   --embed-scale so the drawing fits the column: the iframe keeps its own size and is scaled, and the frame around it
+   takes the scaled size. */
 .md-typeset figure.guide-embed {
   display: block;
   width: 100%;
   margin: 1em 0;
 }
 
-.md-typeset .guide-embed iframe {
-  display: block;
-  width: 100%;
+.guide-embed__stage {
+  display: flex;
+}
+
+.guide-embed__box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+
+.guide-embed__frame {
+  box-sizing: content-box;
+  width: calc(var(--embed-w) * var(--embed-scale, 1) * 1px);
+  height: calc(var(--embed-h) * var(--embed-scale, 1) * 1px);
+  overflow: hidden;
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 4px;
+  background: var(--md-default-bg-color);
+}
+
+.md-typeset .guide-embed iframe {
+  display: block;
+  max-width: none;
+  border: 0;
+  transform: scale(var(--embed-scale, 1));
+  transform-origin: 0 0;
+}
+
+.md-typeset .guide-embed__toggle {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 4px;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.md-typeset .guide-embed__toggle:hover,
+.md-typeset .guide-embed__toggle:focus-visible {
+  border-color: var(--md-accent-fg-color);
+  color: var(--md-accent-fg-color);
+}
+
+/* Opened, the embed is drawn at its own size in the middle of the window, over the dimmed page and its header. */
+.guide-embed--open .guide-embed__stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--md-default-bg-color) 80%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.guide-embed--open .guide-embed__frame {
+  box-shadow: var(--md-shadow-z3);
+}
+
+/* The page behind an opened embed stays where it was. */
+.guide-embed-opened {
+  overflow: hidden;
 }
 
 .md-typeset .guide-embed figcaption {

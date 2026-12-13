@@ -9,6 +9,7 @@ This step gives the clipboard actions the dep they were waiting for, and adds a 
 
 ```weasel-embed
 chapter: 27
+width: 832
 height: 704
 ```
 

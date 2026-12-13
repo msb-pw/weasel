@@ -7,6 +7,7 @@ undone, and with the grid spacing it was saved with:
 
 ```weasel-embed
 chapter: 11
+width: 832
 height: 600
 ```
 

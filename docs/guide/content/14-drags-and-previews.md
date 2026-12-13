@@ -9,6 +9,7 @@ canvas between the kit's move and resize and a move action Boxes writes itself, 
 
 ```weasel-embed
 chapter: 14
+width: 832
 height: 760
 ```
 

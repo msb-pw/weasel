@@ -8,6 +8,7 @@ the action it names, and hovering a disabled one shows why it is disabled:
 
 ```weasel-embed
 chapter: 9
+width: 832
 height: 600
 ```
 
