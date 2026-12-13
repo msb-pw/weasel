@@ -9,6 +9,15 @@
   padding: var(--wzl-space-3);
 }
 
+/* The menu bar, a strip across the top of the app. The kit draws the titles and their menus; this is only where the
+   strip sits and what it reads against. */
+.boxes-menubar {
+  padding: var(--wzl-space-1) var(--wzl-space-2);
+  border-block-end: var(--wzl-border-w) solid var(--wzl-border);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+}
+
 /* The caption is positioned against this box, and clipped with the canvas when the page's corner leaves it. */
 .boxes-stage {
   position: relative;
