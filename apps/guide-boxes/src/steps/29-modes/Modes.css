@@ -1,0 +1,26 @@
+/* The app: its toolbar, the palette, the canvas, the status strip, and the history, in one column spaced on the kit's
+   scale. It fills the frame it is given. */
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+}
+
+/* The example has no host around its canvas, so the canvas is the workspace: the theme's stripes where nothing is
+   drawn. It keeps its size when the frame is short. */
+.modes-workspace {
+  display: block;
+  flex-shrink: 0;
+  align-self: flex-start;
+  background: var(--wzl-workspace);
+}
+
+/* The history takes the height the rest leaves, and scrolls in it. */
+.modes-history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

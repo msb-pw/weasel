@@ -26,6 +26,7 @@ import { Boxes as Followers } from './25-followers/Boxes';
 import { Boxes as RichText } from './26-text/Boxes';
 import { Boxes as Clipboard } from './27-clipboard/Boxes';
 import { Boxes as Menus } from './28-menus/Boxes';
+import { Modes } from './29-modes/Modes';
 
 /** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it, except a
  *  `side` one: a small app of its own for a chapter whose example is off the Boxes line. The step after a side
@@ -58,4 +59,5 @@ export const STEPS: readonly { chapter: number; title: string; App: ComponentTyp
   { chapter: 26, title: 'Text', App: RichText },
   { chapter: 27, title: 'Clipboard, drop, and paste', App: Clipboard },
   { chapter: 28, title: 'Menus and commands', App: Menus },
+  { chapter: 29, title: 'Modes and capabilities', App: Modes, side: true },
 ];

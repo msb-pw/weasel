@@ -1,0 +1,37 @@
+import { NORMAL, PATH_EDIT, type ModeDefinition } from '@weasel-js/modes';
+
+/** What the connector tool and its action do, as a tag of the app's own. A mode allows it by listing it. */
+export const CONNECTS_PORTS = 'connects-ports';
+
+/** The connector tool's id, which the mode names as the tool it starts on. */
+export const CONNECTOR_TOOL_ID = 'connector';
+
+/** Connect mode: a transaction that joins ports. It allows the app's tag and none of the kit's, so every tool and
+ *  action that selects, transforms, draws, or edits anchors is barred while it is on. */
+export const CONNECT: ModeDefinition = {
+  id: 'connect',
+  label: 'Connect',
+  description: 'Join the ports of two shapes.',
+  // Strict: left only by a commit or a cancel, and its whole session is one undo entry.
+  kind: 'strict',
+  allows: [CONNECTS_PORTS],
+  // What the app says is out of scope is dimmed and out of the pointer's reach.
+  scoping: true,
+  workspace: { tint: '#f59e0b', gradient: 'bottom-up', intensity: 0.12 },
+  entry: { shortcut: 'C' },
+  commit: { shortcut: 'Enter' },
+  cancel: { shortcut: 'Escape' },
+  defaultTool: CONNECTOR_TOOL_ID,
+};
+
+/** The modes the example runs: the kit's normal and path edit, and its own. A machine needs `normal`. */
+export const MODES: readonly ModeDefinition[] = [NORMAL, PATH_EDIT, CONNECT];
+
+/** What mode `id`, entered by its key or its button, acts on, given the selected ids: a node id, `null` for a mode
+ *  that takes no target, or `undefined` when it cannot be entered now. */
+export function entryTargetFor(id: string, selected: readonly string[]): string | null | undefined {
+  if (id === CONNECT.id) return null;
+  // Path edit opens one path. Every node in this scene holds one, so one selected node is enough.
+  if (id === PATH_EDIT.id) return selected.length === 1 ? selected[0] : undefined;
+  return undefined;
+}
