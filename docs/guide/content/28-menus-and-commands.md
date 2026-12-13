@@ -27,7 +27,7 @@ A menu is a prefs schema: Chapter 20's `pref.group`, holding the two leaves Chap
 `pref.action(id)` and `pref.actions(group)`. Boxes' menus share three runs of rows:
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:8:17"
+--8<-- "boxes/src/steps/28-menus/menus.ts:9:18"
 ```
 
 Nothing here is a label, a key, or a callback. Each time a menu opens, its schema is **resolved** against the
@@ -65,7 +65,7 @@ dispatcher suppresses the browser's own menu on a canvas either way.
 What the host holds is a list of `MenuDef`s: an id, a schema, and a `when` that says what the menu is for.
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:19:41"
+--8<-- "boxes/src/steps/28-menus/menus.ts:20:42"
 ```
 
 **What was under the pointer.** The action classifies the point as Chapter 12's targets do, and the host opens
@@ -123,7 +123,7 @@ opens a def by id from a DOM element.
 gains a Help title, and ends View with rows that hold values:
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:43:78"
+--8<-- "boxes/src/steps/28-menus/menus.ts:44:80"
 ```
 
 Edit reuses the runs the context menus use, so Undo in the page's menu and Undo under Edit are one leaf. Arrange's

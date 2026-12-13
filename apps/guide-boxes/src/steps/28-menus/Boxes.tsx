@@ -41,7 +41,7 @@ import { PageCaption } from './PageCaption';
 import { usePlacedPages, viewForPage } from './pages';
 import { paintAction } from './paint';
 import { useBoxesPrefs, useSideWidth } from './prefs';
-import { PrefsButton } from './PrefsButton';
+import { PREFS_ID, Preferences } from './Preferences';
 import { boxesPreset } from './preset';
 import { DOCUMENT_UNITS, useRulers } from './rulers';
 import { SelectionList, listedOf } from './SelectionList';
@@ -186,11 +186,14 @@ function BoxesEditor() {
       <BoxesMenuBar prefs={prefs} />
       {/* Draws whichever menu the host has open, wherever on the page it was asked for. */}
       <ContextMenuHost />
+      {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
+      <Preferences prefs={prefs} />
       {/* The commands reached for most, as the same actions' glyphs. A group's buttons sit tight together. */}
       <Bar label="Toolbar" wrap>
         <Bar.Group>
           <ActionButton id="boxes.save" />
           <ActionButton id="boxes.open" />
+          <ActionButton id={PREFS_ID} />
         </Bar.Group>
         <Bar.Group>
           <ActionButton id="boxes.zoomIn" />
@@ -239,7 +242,6 @@ function BoxesEditor() {
           />
         </Field>
         <GridField spacing={spacing} onSpacing={setSpacing} />
-        <PrefsButton prefs={prefs} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
         <Bar.Readout muted>
           <output aria-label="File status">{fileStatus}</output>

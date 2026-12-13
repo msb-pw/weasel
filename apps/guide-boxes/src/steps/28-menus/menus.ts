@@ -4,6 +4,7 @@ import { pref, type PrefAlias } from '@weasel-js/prefs';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 import { ARRANGE_ROWS } from './arrange';
 import { PALETTE_ID } from './CommandDialogs';
+import { PREFS_ID } from './Preferences';
 
 /** A run of rows in a menu, set off from its neighbors by separators. */
 const rows = (children: Parameters<typeof pref.group>[1]) => pref.group('', children);
@@ -50,6 +51,7 @@ const alias = (of: string, name = ''): PrefAlias => ({ kind: 'alias', name, desc
 export const MENU_BAR = pref.group('Menu bar', {
   file: pref.group('File', {
     file: rows({ save: pref.action('boxes.save'), open: pref.action('boxes.open') }),
+    prefs: rows({ preferences: pref.action(PREFS_ID) }),
   }, { as: 'menu', access: 'f' }),
   edit: pref.group('Edit', {
     history: HISTORY,
