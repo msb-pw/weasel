@@ -68,9 +68,9 @@ hundred glyphs the choice costs nothing either way. Past that, static labels on
 a fixed camera are cheaper in a DOM layer over the canvas, because the renderer
 walks every HUD text command on each repaint, and text that follows a pure pan
 is cheapest in a DOM layer moved as one element. Readouts that change every
-frame tie on the main thread and, from 2,500 glyphs, cost the HUD about 1 ms
-less a frame across all threads, mostly in the compositor and GPU process; a React-rendered overlay costs more than
-either whenever its labels change.
+frame tie on the main thread; counting the renderer's worker pool, where the
+HUD's garbage is collected, the DOM costs less across all threads; a React-rendered
+overlay costs more than either whenever its labels change.
 
 ## License
 

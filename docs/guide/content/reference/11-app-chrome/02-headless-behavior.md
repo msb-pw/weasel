@@ -20,7 +20,7 @@ Neither package needs React or a DOM. Neither imports React, reads `document` or
 
 The DOM side is `@weasel-js/ui`, [§11.1](01-the-ui-kit.md): its `ItemList`, `Tree`, `Slider`, `SegmentedBar`,
 number fields, and roving tab index run on these functions. The canvas side is `@weasel-js/hud`,
-[§11.6](../../ontology.md#116-widgets-on-the-canvas-hud), and the menu model is
+[§11.6](06-widgets-on-the-canvas.md), and the menu model is
 [§11.5](05-menus.md). Which ids a press selects, with anchors and ranges, is
 [§2.8](../02-foundations/08-selection-as-a-value.md); the React hooks the kit shares are
 [§2.7](../02-foundations/07-shared-react-pieces.md); keymaps and shortcut text are [§5.11](../05-input/11-keymaps.md).

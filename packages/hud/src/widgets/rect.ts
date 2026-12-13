@@ -15,8 +15,8 @@ export interface RectOptions {
   height: number;
   fill: string;
   /** Called whenever a setter mutates state. The Hud's `rect()` factory
-   *  injects this so mutations trigger `requestRedraw`. Direct callers of
-   *  `createRect` may set it themselves or omit it (no auto-redraw). */
+   *  injects this so mutations trigger `requestRedraw`. Code in this package
+   *  calling `createRect` directly may set it themselves or omit it (no auto-redraw). */
   onChange?: () => void;
   /** Gestures this widget consumes. Default `[]`: decoration, which a press
    *  falls through. Listing some makes it a scrim over what lies beneath. */

@@ -2192,11 +2192,21 @@ Written up: [Menus](reference/11-app-chrome/05-menus.md).
 
 ### 11.6 Widgets on the canvas (`hud`)
 
-- **A HUD.** An ordered set of WebGL-drawn widgets, installed as one contribution and hit ahead of the tool.
-- **Widgets.** Rect, text, image, label, button, list, and window.
-- **Accessibility.** A hidden DOM mirror and text input.
-- **Menus and a loupe on the canvas.**
-- **HUD or DOM text.** Where each is cheaper.
+Written up: [Widgets on the canvas](reference/11-app-chrome/06-widgets-on-the-canvas.md).
+
+- **A HUD.** An ordered set of WebGL-drawn widgets in one screen-space render layer, installed as one claimed
+  contribution (`createHud`, `attachHud`, `createHudContribution`, `HudHost`, `HUD_AFFORDANCE_KIND`) and hit
+  ahead of the tool, its hit `exclusive` and `floats`.
+- **Widgets.** Rect, text, image, label, button, list, and window; their claims (`DEFAULT_WIDGET_CLAIMS`,
+  `claimsOf`), focus and tab order (a `Hud` is a `FocusScope`; `isFocusable`), window metrics and resize zones
+  (`DEFAULT_WINDOW_METRICS`, `cursorForZone`).
+- **Drawing without a HUD.** `hudButton`, `hudItemList`, `hudMeasureEnv`; `glyphCommands`, `iconCommands`,
+  `boxShadowCommands`, `textWidth`; the default font (`DEFAULT_FONT_FAMILY`, `registerDefaultFont`).
+- **Accessibility.** A hidden DOM mirror, and `HudTextInput` so an input method can compose into a HUD edit.
+- **Menus and a loupe on the canvas.** `attachMenuHost`, `createMenuWidget`; `createLoupe`.
+- **In React.** `useHud`, `useHudContribution`, `useLoupe`, `loupePrefsSchema`, `loupeControlsSchema`,
+  `useThemeUiFont`, `uiFontFamily`.
+- **HUD or DOM text.** Where each is cheaper, from the perf suite's measurements.
 
 ### 11.7 Components bound to a scene (`ui-canvas`)
 

@@ -17,8 +17,8 @@ export type HudFocusOptions = FocusScopeOptions;
 /**
  * A HUD: an ordered set of widgets drawn in screen space over the canvas, and
  * the factories that create them. The factory methods (`rect`, `text`, …) also
- * add the widget and wire its mutations to a redraw; the bare `createRect`-style
- * factories do neither, leaving redraw scheduling to the caller.
+ * add the widget and wire its mutations to a redraw; the package's internal
+ * `createRect`-style factories do neither, leaving redraw scheduling to the caller.
  *
  * A HUD holds no GL state of its own. It becomes visible by binding to a host
  * — normally through `attachHud`.

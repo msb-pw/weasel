@@ -62,7 +62,7 @@ builds its own from the engine beneath them.
 | Chrome with no dependency on a canvas: panels, fields, dialogs, toasts, tool rails, a command palette. | `@weasel-js/ui` | [§11.1](../11-app-chrome/01-the-ui-kit.md) |
 | Menus. | `@weasel-js/menu` | [§11.5](../11-app-chrome/05-menus.md) |
 | Components bound to a scene, such as `SelectionPanel` and `Rulers`. | `@weasel-js/ui-canvas` | [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas) |
-| Widgets drawn in WebGL that composite into a canvas. | `@weasel-js/hud` | [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud) |
+| Widgets drawn in WebGL that composite into a canvas. | `@weasel-js/hud` | [§11.6](../11-app-chrome/06-widgets-on-the-canvas.md) |
 | The frame around an editor's canvas: a shell, a menu bar, a topbar, a preferences dialog, and saving. | `@weasel-js/editor` | [§13.1](../../ontology.md#131-the-editor-frame-editor) |
 
 ## One pipeline

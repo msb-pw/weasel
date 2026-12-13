@@ -23,7 +23,7 @@ right-click, and which action a row runs are [§5.21](../05-input/21-menus-on-a-
 [§5.3](../05-input/03-actions.md). The list keys, typeahead buffer, and scheduler the controller is built on are
 `@weasel-js/ui-input`, [§11.2](02-headless-behavior.md). The rest of the UI kit is [§11.1](01-the-ui-kit.md),
 icons [§11.4](04-icons.md), and the HUD's other widgets
-[§11.6](../../ontology.md#116-widgets-on-the-canvas-hud). Number display and units are
+[§11.6](06-widgets-on-the-canvas.md). Number display and units are
 [§2.5](../02-foundations/05-numbers-with-units.md). The prefs schema a menu is written in is
 [§12.1](../../ontology.md#121-schemas-prefs-schema), and one schema drawn on every surface
 [§12.4](../../ontology.md#124-one-schema-every-surface).

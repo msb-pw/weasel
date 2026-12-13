@@ -143,7 +143,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `editing` | `plugin` | React, a browser | `core`, `geom` | [§6.1–§6.7](../../ontology.md#61-selecting-editing) |
 | `export` | `plugin` | React, a browser | `core` | [§9.2](../09-data-in-and-out/02-export.md) |
 | `guides` | `plugin` | React, a browser | `core`, `geom` | [§6.11](../06-editing/11-placement-aids.md) |
-| `hud` | `plugin` | React, a browser, WebGL2 | `core`, `font` | [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud) |
+| `hud` | `plugin` | React, a browser, WebGL2 | `core`, `font` | [§11.6](../11-app-chrome/06-widgets-on-the-canvas.md) |
 | `measure` | `plugin` | React, a browser | `core`, `geom` | [§6.12](../06-editing/12-measuring.md) |
 | `minimap` | `plugin` | React, a browser | `animator`, `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
 | `parallax` | `plugin` | React, a browser | `core` | [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md) |
