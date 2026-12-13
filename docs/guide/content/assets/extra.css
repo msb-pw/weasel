@@ -138,27 +138,32 @@
   cursor: not-allowed;
 }
 
-/* The "React" badge: after a linked name whose source imports React (hooks/source_links.py), after a heading
-   marked `{ .react }`, and after the title of a page whose front matter says `react: true`. */
+/* The React mark, a cyan atom: after a linked name whose source imports React (hooks/source_links.py), after a
+   heading marked `{ .react }`, and after the title of a page whose front matter says `react: true`. */
 .md-typeset a.guide-src--react::after,
 .md-typeset :is(h1, h2, h3, h4).react::after {
-  content: "React";
+  content: "";
+  content: "" / "React";
   display: inline-block;
-  margin-inline-start: 0.35em;
-  padding: 0 0.35em;
-  border: 1px solid currentcolor;
-  border-radius: 0.3em;
-  color: var(--md-accent-fg-color);
-  font-family: var(--md-text-font-family);
-  font-size: 0.62rem;
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.03em;
-  vertical-align: 0.15em;
+  width: 1em;
+  height: 1em;
+  margin-inline-start: 0.25em;
+  background-color: var(--guide-react);
+  -webkit-mask: var(--guide-react-atom) center / contain no-repeat;
+  mask: var(--guide-react-atom) center / contain no-repeat;
+  vertical-align: -0.15em;
 }
 
-.md-typeset td a.guide-src--react::after {
-  font-size: 0.55rem;
+:root {
+  --guide-react-atom: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.7"><circle cx="12" cy="12" r="2.1" fill="black" stroke="none"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10.5" ry="4.2" transform="rotate(120 12 12)"/></svg>');
+}
+
+[data-md-color-scheme="default"] {
+  --guide-react: #0aa2c0;
+}
+
+[data-md-color-scheme="slate"] {
+  --guide-react: #61dafb;
 }
 
 /* A sidebar that is still taller than the window (the ontology's table of contents) scrolls alone: reaching

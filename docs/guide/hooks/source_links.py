@@ -13,7 +13,7 @@ or a word (`id`, `start`), so it links only into the page's own packages; and on
 packages, a name led by a lowercase letter links only into those and the packages the page names.
 
 A link to a `.tsx` file, or to a file that imports a value from React (a type-only import does not count), carries
-a "React" badge, so a hook or a component stands out beside the
+the React mark (a cyan atom, drawn by `assets/extra.css`), so a hook or a component stands out beside the
 plain functions around it. A page that is React throughout sets `react: true` in its front matter instead: its
 title carries the badge and its names do not repeat it. (A heading takes the badge by hand: `## Hooks { .react }`.)
 
