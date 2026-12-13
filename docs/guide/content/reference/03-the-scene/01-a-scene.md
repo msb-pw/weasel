@@ -88,7 +88,7 @@ builds a scene from a snapshot and takes the same `registry`, `opRegistry`, `his
 | `historyLimit` | Unbounded | The most entries the undo stack holds, passed to the [history engine](../02-foundations/04-history.md#a-history). |
 | `coalesceWindowMs` | `0` | The window, in milliseconds, in which consecutive edits with matching coalesce keys merge into the previous undo entry: repeated `setPose` on one node, or repeated `applyBatch` calls whose ops carry matching keys. `0` makes every edit its own entry. Undoing a merged entry returns to the state before the first edit in it, and redo restores the latest. A `scene.batch` entry never merges. |
 | `generateId` | The kit's generator | Mints the id of a node added without one. See [Ids](#ids). |
-| `layoutFrame` | Reads the pose's `x`, `y`, `width`, `height` | A `LayoutFrame`: how a laid-out container is measured. `bounds?(pose)` answers its bounds from its world pose, and a pose without those fields is not laid out. `remap?(pose, from, to)` resizes it for a layout that grows its container, by default writing `to`'s fields over the pose ([§3.9](../../ontology.md#39-layout)). |
+| `layoutFrame` | Reads the pose's `x`, `y`, `width`, `height` | A `LayoutFrame`: how a laid-out container is measured. `bounds?(pose)` answers its bounds from its world pose, and a pose without those fields is not laid out. `remap?(pose, from, to)` resizes it for a layout that grows its container, by default writing `to`'s fields over the pose ([§3.9](09-layout.md)). |
 | `getActiveJournal` | None | A function returning the active `Journal` or `null`. While it returns one, every recorded edit lands in that journal, and undo and redo step it. The scene state changes as usual. `scene.setActiveJournalAccessor(fn)` installs or replaces it after construction ([§3.13](13-history-on-a-scene.md)). |
 | `quantize` | None | A `QuantizeRule` that keeps nodes on an output grid. See [Quantizing](#quantizing). |
 | `subscribe` | `true` | Whether the host component renders again on every scene change. Read by `useScene`; `createScene` ignores it. See [Subscribing](#subscribing). |
@@ -248,7 +248,7 @@ Every other member belongs to a later section.
 | `composition` | [§3.5 Poses and frames](05-poses-and-frames.md) |
 | `setDependsOn` | [§3.7 Derived nodes](07-derived-nodes.md) |
 | `setUnits`, `setClip`, `setLod`, `scroll` | [§3.8 What a container does for its children](08-what-a-container-does-for-its-children.md) |
-| `layoutOf`, `setLayout`, `onReflow` | [§3.9 Layout](../../ontology.md#39-layout) |
+| `layoutOf`, `setLayout`, `onReflow` | [§3.9 Layout](09-layout.md) |
 | `setPage`, `setPageRun` | [§3.10 Pages](../../ontology.md#310-pages) |
 | `doc` | [§3.11 Document values](11-document-values.md) |
 | `update`, `setPose`, `setLayer`, `applyBatch`, `registerOp`, `registeredOps`, `recordOp`, `batch`, `untracked`, `addEditPass`, `setArrivalHandler`, `quantize` | [§3.12 Changing a scene](../../ontology.md#312-changing-a-scene) |

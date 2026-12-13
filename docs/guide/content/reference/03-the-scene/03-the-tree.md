@@ -60,7 +60,7 @@ Each edit is one undo step ([§3.12](../../ontology.md#312-changing-a-scene)).
   ([§3.5](05-poses-and-frames.md)).
 - **Undo puts a moved node back** under the parent it left, at the index it had.
 - **A parent with a `layout` re-arranges in the same undo step** when a child joins it, leaves it, or changes
-  place in it ([§3.9](../../ontology.md#39-layout)).
+  place in it ([§3.9](09-layout.md)).
 - **A parent that loses its last child keeps an empty `children` list,** which `isLeaf` and `hasChildren`
   read as no children ([§3.2](02-nodes.md#a-node)).
 
@@ -303,7 +303,7 @@ by a drop, an insert, or a paste. It checks in this order and answers with the f
 
 `refusalOf(verdict)` answers the reason a verdict gives, or `null` for `true`, `false`, and `undefined`. The
 drag that asks is the move action's ([§6.2](../../ontology.md#62-transforming-editing)), and what a layout does
-with a drop is [§3.9](../../ontology.md#39-layout).
+with a drop is [§3.9](09-layout.md).
 
 ### Swapping two nodes
 

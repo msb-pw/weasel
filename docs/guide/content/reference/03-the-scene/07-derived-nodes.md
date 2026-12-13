@@ -27,7 +27,7 @@ How a derived pose takes its place among a node's poses, and which containers ar
 [§3.5](05-poses-and-frames.md); a pose descriptor, which `unionOfChildrenVia` reads boxes through, is
 [§3.6](06-pose-descriptors.md). Clipping, copies, and units are
 [§3.8](08-what-a-container-does-for-its-children.md), layout is
-[§3.9](../../ontology.md#39-layout), and pages are [§3.10](../../ontology.md#310-pages). Overrides, which win
+[§3.9](09-layout.md), and pages are [§3.10](../../ontology.md#310-pages). Overrides, which win
 over a derivation, are [§3.15](15-overrides.md). The snapshot codec is
 [§3.19](../../ontology.md#319-saving-and-loading). The geometry of each path effect and the tools that make one
 are [§6.9](../../ontology.md#69-path-effects-and-warps-path-tools); the boolean shape tools are
@@ -344,7 +344,7 @@ kit's, which hold `UNION_OF_CHILDREN` under `derivePose` and `BOOLEAN_OF_CHILDRE
 
 `dependsOn` is saved as it stands. The other keyed fields, `clipFromPose`, `copiesFromPose`, and `layout`, ride
 the same table ([§3.8](08-what-a-container-does-for-its-children.md),
-[§3.9](../../ontology.md#39-layout)).
+[§3.9](09-layout.md)).
 
 | When a key is missing | What happens |
 |---|---|

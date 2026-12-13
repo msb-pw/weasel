@@ -136,7 +136,7 @@ A removal is reported at its root, with its descendants beneath it:
 - **It is not called for `loadState` or for the scene's initial nodes.**
 - **`onReflow(listener)`** is the narrower report beside it: the poses each live edit's layout pass wrote,
   as `LayoutMove` records of `{ id, from, to }`, and never for an undo or redo
-  ([§3.9](../../ontology.md#39-layout)).
+  ([§3.9](09-layout.md)).
 
 ## `createPoseFeed(scene)`
 

@@ -416,15 +416,23 @@ Written up: [What a container does for its children](reference/03-the-scene/08-w
 
 ### 3.9 Layout
 
+Written up: [Layout](reference/03-the-scene/09-layout.md).
+
 - **`LayoutStrategy<TPose>`.** A container's policy for arranging its children: `childPoses`,
-  `getDropTargets`, `reflowPoses`, `commitDrop`, `snap`, and optional `fit`, `arrive`, `depart`, and others.
-- **The layout pass.** Runs when a container's children, order, or size change, and records its writes in the
-  same undo entry.
+  `getDropTargets`, `reflowPoses`, `commitDrop`, `snap`, and optional `fit`, `arrive`, `depart`,
+  `contentExtent`, `releaseDrop`, `dropRegion`, `contains`, `acceptsDrop`, and others. On any node, not only a
+  group (`scene.layoutOf`).
+- **The layout pass.** Runs when a container's children, order, or size change, when a child's pose is
+  written, and on `setLayout`; it records its writes in the same undo entry (`LayoutFrame`, `scene.onReflow`,
+  `scene.setArrivalHandler`, `strategyView`). Reflow can animate (`ReflowTransition`, `useAnimatedReflow`).
 - **Drops.** A drag over a container reflows siblings live and commits through the layout (`LayoutDrop`,
-  `DropVerdict` and refusing with a reason).
-- **Strategies** (`guides`). `freeform`, `tileGrid`, `snapPoint`, `slots` (row, grid, ring), `pack`,
-  `quadtree`; `createPerContainerStrategy`; the drop-target pickers.
-- **Swapping.** `scene.setLayout`, undoably; a layout named by registry key in a saved scene.
+  `DropRegion`, `dropOpsFor`). A strategy refuses silently; refusing with a reason (`DropVerdict`) is the
+  `canDropInto` dep's and `childVerdict`'s.
+- **Strategies** (`guides`). `freeform`, `tileGrid`, `snapPoint`, `slots` (one strategy; its `arrangement`
+  is `rowSlots`, `gridSlots`, or `ringSlots`), `pack`, `quadtree`, `sequenceLayout`;
+  `createPerContainerStrategy`; the drop-target pickers.
+- **Swapping.** `scene.setLayout` and the `setLayout` op, undoably; a layout named by registry key in a saved
+  scene (`layoutKey`).
 
 ### 3.10 Pages
 

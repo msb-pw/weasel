@@ -289,7 +289,7 @@ Each is optional, and each belongs to a later section.
 | `copiesFromPose` | `CopiesFromPoseFn<TPose, TData, TLayer>` | Draws the subtree again under each affine it returns, on top of the original. | None | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `units` | `UnitScope` | The units its children are shown, typed, and snapped in ([§2.5](../02-foundations/05-numbers-with-units.md)). | `setUnits` | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `lod` | `NodeLod` | Which representation the node draws at each size on screen. | `setLod` | [§3.8](08-what-a-container-does-for-its-children.md) |
-| `layout` | `LayoutStrategy<TPose>` | How the node arranges its children. | `setLayout` | [§3.9](../../ontology.md#39-layout) |
+| `layout` | `LayoutStrategy<TPose>` | How the node arranges its children. | `setLayout` | [§3.9](09-layout.md) |
 | `page` | `PageInfo` | Makes the node a page. | `setPage` | [§3.10](../../ontology.md#310-pages) |
 | `pageRun` | `PageRunInfo` | Makes a root the page run. | `setPageRun` | [§3.10](../../ontology.md#310-pages) |
 

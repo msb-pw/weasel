@@ -27,7 +27,7 @@ Reading a pose's box and rewriting it under a move or a resize is the pose descr
 ([§3.6](06-pose-descriptors.md)). Parents, children, and reparenting are [§3.3](03-the-tree.md). How an
 envelope's pose is derived is [§3.7](07-derived-nodes.md); clipping, copies, units, and scroll
 are [§3.8](08-what-a-container-does-for-its-children.md); layout is
-[§3.9](../../ontology.md#39-layout). Ops are [§3.12](../../ontology.md#312-changing-a-scene), overrides are
+[§3.9](09-layout.md). Ops are [§3.12](../../ontology.md#312-changing-a-scene), overrides are
 [§3.15](15-overrides.md), and the adapter is [§3.18](18-the-adapter.md). Matrices, `Bounds`, and `Path` as
 geometry are [§2.1](../02-foundations/01-geometry.md). The guide teaches poses in
 [Chapter 3](../../03-where-things-are.md) and frames in [Chapter 5](../../05-the-scene-tree.md).
@@ -320,7 +320,7 @@ So a write to a frame's pose does this to what it holds:
 | `width`, `height` | Never scale. Under an upright frame with no `transform` they stay where they are. Under a turned or transformed frame they shift, because the pivot, the box center, moves. |
 
 - **`scene.setPose` on a frame writes that one pose.** No child is rewritten, apart from what a `layout` on
-  the container arranges in the same undo step ([§3.9](../../ontology.md#39-layout)). A layout on a turned
+  the container arranges in the same undo step ([§3.9](09-layout.md)). A layout on a turned
   container arranges its children along the container's own axes.
 - **The resize action holds a frame's contents in place.** A resize changes the box, not where the contents
   draw: each node held in a resized frame and not resized itself is stored again in the frame's new pose, in

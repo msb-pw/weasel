@@ -24,7 +24,7 @@ Nothing on this page needs React.
 How a child's pose folds under its container is [§3.5](05-poses-and-frames.md); every field a node can
 carry is listed in [§3.2](02-nodes.md#declarations-a-node-can-carry). Groups that hug their children are
 envelopes, in [§3.7](07-derived-nodes.md). Arranging children is layout,
-[§3.9](../../ontology.md#39-layout), and a page's clip to its sheet is [§3.10](../../ontology.md#310-pages).
+[§3.9](09-layout.md), and a page's clip to its sheet is [§3.10](../../ontology.md#310-pages).
 What a unit system, a scope, and a band are is [§2.5](../02-foundations/05-numbers-with-units.md). The
 painter's ladders of rungs, hysteresis, and `collapseBelowPx` are [§4.12](../../ontology.md#412-large-scenes).
 Symmetry groups are built on copies, in [§6.13](../../ontology.md#613-symmetry-symmetry). The guide covers

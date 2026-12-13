@@ -52,7 +52,7 @@ slice it uses, so a hand-written adapter implements only the slices its features
 | `applyOps(ops, label)` | The commit point of a gesture. Omitted, ops are applied against the adapter one by one; an adapter with a history of its own takes them here as one entry. |
 | `previewPoses(poses)` | Shows each node at its pose without writing the document, so nothing is recorded. A `null` pose withdraws that node's preview. A behavior that keeps moving nodes after a gesture ends writes it each frame. |
 | `poseTarget(id, descriptor?)` | The animation target of the node's pose, the same one on every call, so everything animating the node adds. `tweenPose`, `springPose`, and `momentum` move the target where there is one, and write `setPose` each frame where there is none or it answers `undefined`. |
-| `getLayout(containerId)` | The container's layout strategy ([§3.9](../../ontology.md#39-layout)), or `null` for absolute positioning. With it, a move computes drop targets, sibling reflow, and the commit batch through the layout. |
+| `getLayout(containerId)` | The container's layout strategy ([§3.9](09-layout.md)), or `null` for absolute positioning. With it, a move computes drop targets, sibling reflow, and the commit batch through the layout. |
 | `getZIndex(id)`, `compareZ(a, b)` | Paint depth, read to choose between two siblings whose bodies both cover the pointer. Without either, the hit list's own order decides, which is right only for a back-to-front walk. |
 
 ### `InsertAdapter`

@@ -15,7 +15,7 @@ import type { NodeId } from '@weasel-js/routing';
  *
  * Runs only for live edits. Undo, redo and a restored history replay the
  * arrangement that was decided the first time. With none installed, a scene
- * holding declared layouts (`GroupNode.layout`) runs its own.
+ * holding declared layouts (`NodeBase.layout`) runs its own.
  */
 export type SceneArrivalHandler<TPose> = (
   arrivals: ReadonlyMap<NodeId, readonly NodeId[]>,
