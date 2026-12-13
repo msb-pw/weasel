@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within, type RenderResult } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -30,12 +31,7 @@ function storedAt(path: string): unknown {
 /** Ways to read and drive one rendering of Boxes. */
 function controls(view: RenderResult) {
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   const rect = canvas.getBoundingClientRect();
   const pointer = (type: string, at: At) => canvas.dispatchEvent(new PointerEvent(type, {
     bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
@@ -50,10 +46,10 @@ function controls(view: RenderResult) {
     pointer('pointerup', to);
   };
   const color = (x: number, y: number) => colorAt(canvas, x, y);
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
   // Selected rows and named rows are looked up in the "Boxes" list only.
-  const list = within(view.getByRole('list', { name: 'Boxes' }));
+  const list = within(view.getByRole('listbox', { name: 'Boxes' }));
   return { canvas, button, drag, color, entries, list };
 }
 
@@ -71,7 +67,7 @@ it('edits the selected box in the inspector, as one entry per committed field', 
   const inspector = within(view.getByRole('group', { name: 'Inspector' }));
   expect(inspector.queryByLabelText('X')).toBeNull();
 
-  fireEvent.click(list.getByRole('button', { name: 'Start' }));
+  fireEvent.click(list.getByRole('option', { name: 'Start' }));
   const x = await inspector.findByLabelText('X') as HTMLInputElement;
   expect(x.value).toBe('40');
 
@@ -91,7 +87,7 @@ it("draws a box with the box tool's options, and reruns the draw from the last-o
   // R is the box tool's key. The options bar follows the active tool.
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', code: 'KeyR', bubbles: true, cancelable: true }));
   window.dispatchEvent(new KeyboardEvent('keyup', { key: 'r', code: 'KeyR', bubbles: true, cancelable: true }));
-  await expect.poll(() => button('Box').getAttribute('aria-pressed')).toBe('true');
+  await expect.poll(() => button('Box').getAttribute('aria-current')).toBe('true');
   const options = within(await view.findByRole('toolbar', { name: 'Box' }));
   const option = options.getByRole('textbox', { name: 'Label' }) as HTMLInputElement;
   expect(option.value).toBe('Drawn');
@@ -101,7 +97,7 @@ it("draws a box with the box tool's options, and reruns the draw from the last-o
 
   const before = entries();
   drag({ x: 300, y: 190 }, { x: 440, y: 280 });
-  await expect.poll(() => list.queryByRole('button', { name: 'Plan' })).not.toBeNull();
+  await expect.poll(() => list.queryByRole('option', { name: 'Plan' })).not.toBeNull();
   expect(entries()).toEqual([...before, 'Draw box']);
 
   // The panel holds the options the draw ran with. A change undoes the draw and runs it again with the new value.
@@ -110,8 +106,8 @@ it("draws a box with the box tool's options, and reruns the draw from the last-o
   expect(label.value).toBe('Plan');
   fireEvent.change(label, { target: { value: 'Ship' } });
   fireEvent.blur(label);
-  await expect.poll(() => list.queryByRole('button', { name: 'Ship' })).not.toBeNull();
-  expect(list.queryByRole('button', { name: 'Plan' })).toBeNull();
+  await expect.poll(() => list.queryByRole('option', { name: 'Ship' })).not.toBeNull();
+  expect(list.queryByRole('option', { name: 'Plan' })).toBeNull();
   expect(entries()).toEqual([...before, 'Draw box']);
   // The change is kept as the tool's option, so the next box takes it too.
   await expect.poll(() => option.value).toBe('Ship');

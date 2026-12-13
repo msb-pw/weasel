@@ -1,16 +1,16 @@
 # 21. One schema, every surface
 
-Chapter 20 gave Boxes a schema and drew it with controls written by hand, one per leaf. This chapter stops writing
-controls. "Preferences" now opens a dialog drawn from the schema, with a "Rulers" section the rulers' own package
-supplies: tick "Show rulers" and they appear along the canvas. Select Start and an inspector beside the canvas shows
+Chapter 20 gave Boxes a schema and bound a control to each leaf by hand. This chapter stops binding controls.
+"Preferences" now opens a dialog drawn from the schema, with a "Rulers" section the rulers' own package supplies:
+tick "Show rulers" and they appear along the canvas. Select Start and the "Inspector" panel beside the canvas shows
 its place and paint; type 100 into "X" and Start moves, as one "Edit X" entry. Press R and a bar under the canvas
-shows the box tool's options, "Label" and "Stroke width". Draw a box and a "Draw box" panel appears holding the
-values it was drawn with; change "Label" there and the box is drawn again with the new text, still one entry in
-the history.
+shows the box tool's options, "Label" and "Stroke width". Draw a box and a "Draw box" panel appears over the
+canvas's corner, holding the values it was drawn with; change "Label" there and the box is drawn again with the new
+text, still one entry in the history.
 
 ```weasel-embed
 chapter: 21
-height: 980
+height: 672
 ```
 
 Four surfaces, each a schema and a place its values live:
@@ -22,9 +22,8 @@ Four surfaces, each a schema and a place its values live:
 | Options bar | `BOX_OPTIONS`, in `tools.ts` | The tools' option values |
 | "Draw box" panel | `BOX_OPTIONS` again | The last run of `insert` |
 
-Their controls come from `@weasel-js/ui` and `@weasel-js/ui-canvas`, the UI kit Chapter 30 introduces. The kit's
-buttons name their glyphs, so Boxes' `WeaselProvider` now takes `icons={kitIcons}`, the kit's icon tables;
-Chapter 31 covers icons.
+Each is one component of the UI kit: the dialog and the options bar from `@weasel-js/ui`, the inspector and the
+"Draw box" panel from `@weasel-js/ui-canvas`, whose components read a scene or an action.
 
 ## Sources
 
@@ -67,13 +66,15 @@ The form lays out the schema's groups by `layout`:
 | `'rail'` | A list of pages beside one page at a time, each top-level group a page. |
 | `'list'` | Every group down one column, nested groups as boxes inside it. |
 
-Boxes' four short groups fit one column; pages' worth of settings want `'rail'`. A group's `as` says more:
+Boxes' few short groups fit one column; pages' worth of settings want `'rail'`. A group's `as` says more:
 `'page'` gives a group nested in a page its own rail entry, a run of `'tab'` groups shares one place with a tab each,
 and `'panel'` draws a group as a titled box. `filterable` adds a search field that narrows the form to the leaves
 whose name, description, path, or `tags` match, which is what Chapter 20's tags are for.
 
 The root group now has a name, "Preferences", which titles the dialog. The form reads the schema's conditions too:
-untick "Snap" and "To other boxes" goes gray, with no `prefStatusAt` call of Boxes' own.
+untick "Snap" and "To other boxes" goes gray, with no `prefStatusAt` call of Boxes' own. Chapter 20's "Panels" group
+is in the dialog with the rest: type a "Width" there and the panels beside the canvas take it, as they do from a
+drag of their seam, since both write the one leaf.
 
 ## Node properties
 
@@ -97,13 +98,14 @@ The canvas reads the routing entry too, but nothing in Boxes routes by kind yet,
 presets, from which it reads the routing and property entries:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:286:289"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:305:315"
 ```
 
-Select Start and the panel draws its kind's schema, headed "Box". Select a group and it draws the schema the kit
-registers for groups. Select two boxes and every field shows what they share or reads mixed; two kinds together
-show only the leaves both schemas declare alike. The fill's `showIf` reads the node itself: Done's gradient has no
-`color`, so its "Fill" row is hidden while the strokes still show.
+Its `emptyState` is what it draws while nothing is selected. Select Start and the panel draws its kind's schema,
+headed "Box". Select a group and it draws the schema the kit registers for groups. Select two boxes and every field
+shows what they share or reads mixed; two kinds together show only the leaves both schemas declare alike. The
+fill's `showIf` reads the node itself: Done's gradient has no `color`, so its "Fill" row is hidden while the
+strokes still show.
 
 **Every edit is an op.** A committed edit writes every selected node in one `scene.batch`, labeled "Edit" and the
 leaf's name, so typing 100 into "X" is one "Edit X" entry that Undo reverses. A path under `pose` is written with
@@ -131,7 +133,7 @@ The values are kept outside the tool, in a `ToolOptionValues`, one record per to
 `createToolOptionValues()`, passes the one store to both canvases as `toolOptionValues`, and hands it to the bar:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:265:266"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:280:281"
 ```
 
 `ActiveToolOptionsBar` follows the active tool of the canvas beside it, labeled with the tool's name, and draws
@@ -163,8 +165,11 @@ The **last operation** is the latest run of an action that has a params form and
 entry. `LastOperationPanel` draws it, titled with the form's name, at the values the run used:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:290:291"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:277:278"
 ```
+
+The panel sets no position of its own. Boxes mounts it in the canvas's stage, and its class docks it over the
+canvas's bottom-right corner, so it comes and goes without moving anything.
 
 `insert` has a form only for shapes with params of their own, such as a polygon's sides. A tool's options count too:
 while a tool is live, its options are added to the form of each action they are params of. So drawing with the box
@@ -214,7 +219,7 @@ A feature with settings of its own exports them as a group, for an app to mount 
 mounts the rulers' group from `@weasel-js/guides`, `rulersSchema`:
 
 ```ts
---8<-- "boxes/src/steps/21-surfaces/prefs.ts:25:26"
+--8<-- "boxes/src/steps/21-surfaces/prefs.ts:33:34"
 ```
 
 It holds one leaf, `visible`, named "Show rulers", which starts off. The dialog draws it and the store keeps it with
@@ -222,7 +227,7 @@ the rest. Boxes reads it with `usePref(prefs, 'rulers.visible')` and puts the ru
 on:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:150:153"
+--8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:159:162"
 ```
 
 So Boxes now opens without rulers. The feature owns what its settings mean, and the app owns where they are kept.
@@ -264,7 +269,7 @@ reports each edit through `onChange`. It suits an app whose users define setting
 
 ## The example
 
-Boxes' four surfaces read three schemas, the options bar and the panel sharing one, and draw no control by hand:
+Boxes' four surfaces read three schemas, the options bar and the panel sharing one, and bind no control by hand:
 `PrefsBar.tsx` from Chapter 20 is gone. The grid's spacing is still the document's, typed into "Grid", since it saves
 with the file. The colors a new box gets are still preferences, belonging to the person; the box tool's options last
 as long as the page.
