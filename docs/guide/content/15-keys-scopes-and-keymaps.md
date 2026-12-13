@@ -1,11 +1,11 @@
 # 15. Keys, scopes, and keymaps
 
 Boxes has answered keys since Chapter 9: Delete deletes, and Cmd+Z undoes. This chapter says how. A key is one
-more gesture, bound to an action like a click, so this step gives Boxes' own Add box a key, B, and every button
-now shows its action's key beside its label. A second, smaller canvas, the overview, shows the same scene beside
-the list, and the two keep their keys apart: keys go to the canvas last pressed. And the main canvas gains an
+more gesture, bound to an action like a click, so this step gives Boxes' own Add box a key, B, and every action's
+button now names its key in its tooltip. A second, smaller canvas, the overview, shows the same scene at the top of
+the sidebar, and the two keep their keys apart: keys go to the canvas last pressed. And the main canvas gains an
 Arrange keymap: press A, and for the next key L, R, T, and B align the selection's left, right, top, or bottom
-edges, with a panel along the bottom of the canvas listing them while it is open.
+edges, with a hint in the corner of the canvas listing them while it is open.
 
 ```weasel-embed
 chapter: 15
@@ -18,8 +18,8 @@ The keymap is `arrange.ts`, new in this step:
 --8<-- "boxes/src/steps/15-keys/arrange.ts"
 ```
 
-`KeymapPanel.tsx` lists the open keymap, `ActionButton.tsx` shows each action's key, and `Boxes.tsx` adds the
-key, the keymap, and the overview to Chapter 14's app.
+`ActionButton.tsx` reads each action's key, and `Boxes.tsx` adds the key, the keymap, the hint that lists it, and
+the overview to Chapter 14's app.
 
 ## Keys are bindings
 
@@ -40,7 +40,7 @@ the physical key in `code`, so a binding holds on that key whatever a keyboard l
 Boxes' Add box takes B in its `defaultBinding`, as Chapter 13's select action took a click:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/Boxes.tsx:136:144"
+--8<-- "boxes/src/steps/15-keys/Boxes.tsx:155:163"
 ```
 
 The `phase` says when in a gesture the key is live. `BETWEEN_GESTURES` holds a binding off while any gesture is in
@@ -138,7 +138,7 @@ hotkey tier, so it outranks what a tool binds to the same key and opens even mid
 both, and the kit's `align` preset, now in `FEATURES`, registers the actions they name:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/Boxes.tsx:224:245"
+--8<-- "boxes/src/steps/15-keys/Boxes.tsx:248:270"
 ```
 
 A leader can be **tapped** or **held**. Tap A and Arrange opens for the next input: L aligns left and the keymap
@@ -160,30 +160,28 @@ A keymap's own `unbound` field picks one; without it, the kit setting `gestures.
 [Routing while one is open](reference/05-input/11-keymaps.md#routing-while-one-is-open) has every kind of input.
 
 `useOpenKeymap()` returns the innermost open keymap on the canvas in scope, described as rows of a key and what it
-does with Escape first, or `null` while none is open. Boxes renders `KeymapPanel` as the main canvas's child, so it
-reads that canvas's stack:
-
-```tsx
---8<-- "boxes/src/steps/15-keys/KeymapPanel.tsx"
-```
-
-The UI kit's `<KeymapHint>` draws the same rows as keycaps; Chapter 30 brings in the kit, and until then Boxes'
-panels are plain React. [Keymaps](reference/05-input/11-keymaps.md) also covers describing a keymap for a menu and
-capturing a key for a binding editor.
+does with Escape first, or `null` while none is open. The UI kit's `KeymapHint` calls it and draws the rows, each
+key as keycaps. Boxes renders `KeymapHint` as the main canvas's child, in the listing above, so it reads that
+canvas's stack, and the class Boxes gives it docks it in the canvas's corner. It stays mounted while no keymap is
+open, an empty live region, so a screen reader announces the keys when they appear.
+[Keymaps](reference/05-input/11-keymaps.md) also covers describing a keymap for a menu and capturing a key for a
+binding editor.
 
 ## Showing shortcuts
 
 A shortcut written into a button's label by hand goes stale the first time a binding changes. weasel reads
 shortcuts back from the bindings instead. `actionShortcuts(action, params, kind)` returns each key an action
 answers to as a chip, the plain data a menu row draws, and `formatShortcut(chip)`, from `@weasel-js/gestures`, writes
-one as text for the platform: `⌘⇧D` on a Mac, `Ctrl+Shift+D` elsewhere. Boxes' `ActionButton` shows the first:
+one as text for the platform: `⌘⇧D` on a Mac, `Ctrl+Shift+D` elsewhere. Boxes' `ActionButton` hands the first to
+the kit's `Button` as its `shortcut`, and the button's tooltip reads the action's name and then the key:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/ActionButton.tsx:31:44"
+--8<-- "boxes/src/steps/15-keys/ActionButton.tsx:32:44"
 ```
 
-With `params`, only the bindings that pass those values count, so the "Nudge right 10" button shows Shift+Right,
-not Right. The button keeps the action's label as its accessible name; the key is what it shows beside it.
+With `params`, only the bindings that pass those values count, so the "Nudge right 10" button names Shift+Right,
+not Right. Hover a button, or reach it with Tab, to read its key. While the action refuses, the tooltip gives
+Chapter 9's reason in place of the key.
 
 For a whole sheet of shortcuts, `describeShortcuts(actions, options)` groups every key in a registry by tool and by
 action group, and `toolShortcutsOf` answers for tools alone; Chapter 28 builds menus and a command palette on the
@@ -192,13 +190,13 @@ same chips. [Showing shortcuts](reference/05-input/09-keys.md#showing-shortcuts)
 ## The example
 
 This step is Chapter 14's app with keys added. Boxes' Add box takes B, between gestures. Every `ActionButton`
-reads its action's key back and shows it: B for Add box, and on a Mac `⌘⇧D` for Duplicate and `⌘G` for Group.
-The main canvas claims the keys on mount, adds the kit's `align` preset, and takes the Arrange keymap through
-`ambient`, with `KeymapPanel` as its child. Beside the list, the overview is a second `<SceneCanvas>` on the same
-scene and selection, with the same presets and bindings but no keymap:
+reads its action's key back and names it in its tooltip: B for Add box, and on a Mac `⌘⇧D` for Duplicate and `⌘G`
+for Group. The main canvas claims the keys on mount, adds the kit's `align` preset, and takes the Arrange keymap
+through `ambient`, with the kit's `KeymapHint` as its child. In the sidebar's first panel, the overview is a second
+`<SceneCanvas>` on the same scene and selection, with the same presets and bindings but no keymap:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/Boxes.tsx:250:264"
+--8<-- "boxes/src/steps/15-keys/Boxes.tsx:278:293"
 ```
 
 Press in the overview and the keys follow: B still adds a box, Delete deletes through the overview's own `delete`,
@@ -211,8 +209,9 @@ and A opens nothing.
 ```
 
 The tests set the view to 100%, so a world unit is a CSS pixel, and send key events to `window`, where every
-dispatcher listens. B adds a box before anything is pressed, because the main canvas claims the keys, and the Group
-and Duplicate buttons show keys read from their bindings. With Start and a second added box selected, tapping A
+dispatcher listens. B adds a box before anything is pressed, because the main canvas claims the keys, and the
+tooltips of Add box and Undo, opened by focus from the keyboard, name keys read from their bindings. With Start and
+a second added box selected, tapping A
 opens Arrange and L aligns the box left to Start, as one "Align" entry. After a Shift-click on empty overview, which
 takes the keys and leaves the selection alone, A and L do nothing and B still adds a box. They read pixels because
 the alignment is only visible in what the canvas paints, and they run in a real browser because the canvas needs

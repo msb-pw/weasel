@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import '@weasel-js/theme/tokens.css';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { Boxes } from './Boxes';
@@ -37,11 +38,14 @@ async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
   const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
+  const button = (name: string) => view.getByRole('button', { name });
+  /** What a button's tooltip says, once focus from the keyboard has opened it. */
+  const tip = async (name: string) => {
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => button(name).focus());
+    const starts = () => within(document.body).queryAllByRole('tooltip').map((t) => t.textContent ?? '').find((t) => t.startsWith(name));
+    await expect.poll(starts).toBeDefined();
+    return starts()!;
   };
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, START_CORNER.x, START_CORNER.y)).toBe(START);
@@ -62,9 +66,10 @@ async function atHome() {
       window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
     }
   };
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
-  const keymap = () => view.getByRole('status', { name: 'Open keymap' }).textContent;
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
+  // The kit's hint is a live region, named for its keymap only while one is open, so it is found by its class.
+  const keymap = () => view.container.querySelector('.boxes-keymap')!.textContent;
   const color = (at: At) => colorAt(canvas, at.x, at.y);
   /** Adds two boxes with B, then selects Start and the second of them on the main canvas. */
   const selectStartAndBox2 = async () => {
@@ -75,21 +80,21 @@ async function atHome() {
     await expect.poll(() => color(ON_BOX_2)).toBe(BOX_2);
     click(canvas, ON_START);
     click(canvas, ON_BOX_2, EXTEND);
-    // The list marks each selected row pressed.
-    await expect.poll(() => within(view.getByRole('list', { name: 'Boxes' })).queryAllByRole('button', { pressed: true }).length).toBe(2);
+    // The list marks each selected row.
+    await expect.poll(() => within(view.getByRole('listbox', { name: 'Boxes' })).queryAllByRole('option', { selected: true }).length).toBe(2);
   };
-  return { canvas, overview, button, click, tap, entries, keymap, color, selectStartAndBox2 };
+  return { canvas, overview, tip, click, tap, entries, keymap, color, selectStartAndBox2 };
 }
 
-it('runs a key binding before anything is pressed, and shows the keys on the buttons', async () => {
-  const { tap, entries, button } = await atHome();
+it("runs a key binding before anything is pressed, and names the keys in the buttons' tooltips", async () => {
+  const { tap, entries, tip } = await atHome();
   // The main canvas claims the keys on mount, so B reaches Add box with no press in it first.
   const before = entries();
   tap('b');
   await expect.poll(entries).toEqual([...before, 'Add box']);
-  // Each button reads its key back from its action's bindings.
-  expect(button('Group').querySelector('kbd')?.textContent).toMatch(/G/);
-  expect(button('Duplicate').querySelector('kbd')?.textContent).toMatch(/D/);
+  // Each button reads its key back from its action's bindings, and its tooltip says it after the action's name.
+  expect(await tip('Add box')).toMatch(/^Add box \(.*B\)/);
+  expect(await tip('Undo')).toMatch(/^Undo \(.*Z\)/);
 });
 
 it('opens the Arrange keymap with A, and aligns left with L', async () => {
@@ -108,6 +113,11 @@ it('opens the Arrange keymap with A, and aligns left with L', async () => {
 
 it('sends the keys to the canvas last pressed, and keeps the keymap to its own canvas', async () => {
   const { overview, click, tap, entries, keymap, color, selectStartAndBox2 } = await atHome();
+  // The overview draws the same scene over its own page: somewhere along this row of it is Start's fill. A canvas
+  // paints only while it is on screen, and the test's window is narrower than the app, so bring it into view first.
+  overview.scrollIntoView({ inline: 'end' });
+  await expect.poll(() => Array.from({ length: 50 }, (_, i) => colorAt(overview, 30 + i, 49)).includes(START)).toBe(true);
+  window.scrollTo(0, 0);
   await selectStartAndBox2();
   const before = entries();
   // A Shift-click on empty overview takes the keys and leaves the selection alone.
