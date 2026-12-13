@@ -36,15 +36,19 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 to 10, and §11.1 to §11.5 (`grep -c '^Written up' docs/guide/content/ontology.md`
-  over `grep -c '^### '`). Next, in order, no agent running: §11.6 Widgets on the canvas, §11.7, §11.8, then
-  Part 12 (`reference/12-settings/`) and Part 13 (`reference/13-app-frames/`), then Parts 14 to 16 (no briefs yet).
-  Briefs are written, in /private/tmp/claude-501/s/311976538467/scratchpad/: brief-11.6.md to brief-11.8.md,
-  brief-12.1.md to brief-12.5.md, brief-13.1.md to brief-13.3.md (each made by an mkNN.py beside it; copy
-  mk133.py for the next: `make(...)` from mk615.py, slug "PLACEHOLDER", then sed `06-editing/PLACEHOLDER.md` to
-  the real path). mk615.py builds on brief-6.12.md, which now also says that a package whose own code uses no
+  Done: Parts 1 to 14 (`grep -c '^Written up' docs/guide/content/ontology.md`
+  over `grep -c '^### '`). Next, in order, no agent running: §15.1 Extension units, §15.2, §15.3, then §16.1 to
+  §16.3 (`reference/15-extending/`, `reference/16-apps/`). Their briefs are written, in
+  /private/tmp/claude-501/s/311976538467/scratchpad/: brief-15.1.md to brief-15.3.md and brief-16.1.md to
+  brief-16.3.md (made by mk15.py and mk16.py beside them, on mk615.py's `make(...)`). §16.2's brief sends the
+  agent read-only into ~/src/segmento, agnew, lbx-editor, tracey, and skulkr. mk615.py builds on brief-6.12.md, which now also says that a package whose own code uses no
   React but imports core's root needs React through core (agents kept writing "needs no React" against §1.2's
-  map; AGENT-BRIEF.md says it too). The session of 2026-12-13 (midday) wrote §9.7 to §11.5, from 105 to 116,
+  map; AGENT-BRIEF.md says it too). The session of 2026-12-13 (early morning) wrote §11.6 to §14.4, from 116 to 131,
+  fixing each reported stale doc in the page's commit. Left open from it: ui's `dlog` module re-exports `dlog`
+  and `isDebugEnabled` but not `dwarn` (adding it changes ui's surface and needs a changeset; not done);
+  `packages/theme/src/generated/manifest.ts` was hand-edited to match a description change in
+  `theme/src/hooks/panels.ts` (same words; the generator, `packages/theme/scripts/build-tokens.ts`, was not run).
+  To commit with paths in zsh, a variable of paths does not split: name each path, or use a helper script. The session of 2026-12-13 (midday) wrote §9.7 to §11.5, from 105 to 116,
   fixing reported stale docs in each page's commit (one changeset, `replay-error-article.md`; one TODO entry, the
   kit's own drags outside a dispatcher). Left open from it: the root README's browser mark on `menu` (its own code
   reads no `document`, `window`, or `navigator`; a dependency may be the reason, unchecked); §8.11's Lottie
