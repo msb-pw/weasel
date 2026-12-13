@@ -5,7 +5,8 @@ import {
 } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
 import { BOX_PAINTER, type BoxData } from './drawBox';
-import { Bar, Button } from '@weasel-js/ui';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
 import { PageCaption } from './PageCaption';
 import './Boxes.css';
 

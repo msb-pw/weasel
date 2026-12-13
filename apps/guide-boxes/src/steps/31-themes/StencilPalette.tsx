@@ -56,7 +56,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
   const add = (stencil: Stencil) => canvas?.ingest([{ kind: 'string', mime: STENCIL_TYPE, text: stencil.id }]);
 
   const onKeyDown = (i: number, e: KeyboardEvent<HTMLElement>) => {
-    const now = Date.now();
+    const now = e.timeStamp;
     const act = rowKey(STENCILS, i, e, KEYS, typeaheadSearching(typed.current, now), isApplePlatform());
     if (act?.kind === 'move') {
       // Focusing the row moves the tab stop to it, through `onFocus`.

@@ -3,7 +3,8 @@ import {
   HOME_VIEW, SceneCanvas, createPagesLayer, fitViewToPage, useScene, zoomAt,
   type Fill, type PlacedPage, type SceneCanvasApi,
 } from '@weasel-js/core';
-import { Bar, Button } from '@weasel-js/ui';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
 import { PageCaption } from './PageCaption';
 import './Boxes.css';
 

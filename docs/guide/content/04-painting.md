@@ -131,7 +131,7 @@ consulted before the module-wide one, so its painters draw that scene and no oth
 from an effect that returns the disposer `register` hands back:
 
 ```tsx
---8<-- "boxes/src/steps/04-paint/Boxes.tsx:46:47"
+--8<-- "boxes/src/steps/04-paint/Boxes.tsx:47:48"
 ```
 
 The painter goes ahead of the built-in rectangle, which claims only what nothing else does, and registering it
@@ -225,7 +225,7 @@ rest of a layer's fields, and layer groups.
 `createGridLayer`, from `@weasel-js/guides`, builds a render layer that draws a world-space grid:
 
 ```tsx
---8<-- "boxes/src/steps/04-paint/Boxes.tsx:34:35"
+--8<-- "boxes/src/steps/04-paint/Boxes.tsx:35:36"
 ```
 
 `spacing` is the distance between lines, in world units, and `accentEvery` draws every fifth line darker.

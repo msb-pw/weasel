@@ -45,7 +45,7 @@ counts them. The example's readout runs these functions on the selected node's p
 kit's `DetailList`, a list of names and values:
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/PathReadout.tsx:19:44"
+--8<-- "boxes/src/steps/24-paths/PathReadout.tsx:20:45"
 ```
 
 [Geometry](reference/02-foundations/01-geometry.md#paths) lists every constructor, measure, and hit test.

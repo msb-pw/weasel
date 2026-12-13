@@ -50,8 +50,3 @@
   flex-shrink: 0;
   overflow-y: auto;
 }
-
-/* The undo-entry readout: last in its row, so its changing width moves nothing. */
-.boxes-history {
-  font-variant-numeric: tabular-nums;
-}

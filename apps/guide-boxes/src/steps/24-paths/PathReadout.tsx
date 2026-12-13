@@ -4,6 +4,7 @@ import {
 } from '@weasel-js/core';
 import type { PathEditStore } from '@weasel-js/path-tools';
 import { DetailList, DetailRow } from '@weasel-js/ui/components/DetailList';
+import numeric from '@weasel-js/theme/numeric.module.css';
 import type { PathData } from './document';
 
 interface PathReadoutProps {
@@ -26,7 +27,7 @@ export function PathReadout({ scene, selection, pathEdit }: PathReadoutProps) {
     return <p className="paths-hint">Select a shape, or draw one with the pen.</p>;
   }
   return (
-    <DetailList className="paths-readout">
+    <DetailList className={`paths-readout ${numeric.numeric}`}>
       <DetailRow label="Anchors"><output aria-label="Anchors">{countPathAnchors(path)}</output></DetailRow>
       <DetailRow label="Length">
         <output aria-label="Length">{(measurePath(path)?.length ?? 0).toFixed(1)}</output>

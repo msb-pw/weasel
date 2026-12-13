@@ -21,11 +21,6 @@
   font-size: var(--wzl-font-size-sm);
 }
 
-/* The readout's figures keep their width as they change. */
-.paths-readout {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Path data has no spaces between its commands, so it breaks wherever the row ends. */
 .paths-data {
   font-family: var(--wzl-font-mono);

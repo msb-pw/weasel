@@ -1,6 +1,7 @@
 import { createScene, placedPagesOf, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES, rendererMeasure, withDiagramRegistry, type DiagramTheme } from '@weasel-js/diagram';
 import { addDocumentScene, documentSpecs, exportPageSvg, readDocument } from '@weasel-js/diagram-formats';
+import { getOwn } from '@weasel-js/registry';
 
 /** A figure as an SVG file, and what the reader or the export had to say about it. */
 export interface RenderedFigure {
@@ -21,7 +22,8 @@ export const FIGURE_THEMES: Record<'light' | 'dark', DiagramTheme> = {
     id: 'guide-night',
     roles: Object.fromEntries(Object.entries(night.roles).map(([id, role]) => {
       const { strokeWidth: _, ...rest } = role;
-      return [id, { ...rest, ...(paper.roles[id]?.strokeWidth !== undefined ? { strokeWidth: paper.roles[id].strokeWidth } : {}) }];
+      const width = getOwn(paper.roles, id)?.strokeWidth;
+      return [id, { ...rest, ...(width !== undefined ? { strokeWidth: width } : {}) }];
     })) as DiagramTheme['roles'],
   },
 };

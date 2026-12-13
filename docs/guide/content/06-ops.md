@@ -27,7 +27,7 @@ and `Boxes.tsx` wires them to a second `Bar`, labeled Edit. The readout is the r
 around an `output` element, which a screen reader announces when its text changes:
 
 ```tsx
---8<-- "boxes/src/steps/06-ops/Boxes.tsx:106:127"
+--8<-- "boxes/src/steps/06-ops/Boxes.tsx:107:128"
 ```
 
 The rest of `Boxes.tsx`, the painters, and the tree panel are Chapter 5's.
