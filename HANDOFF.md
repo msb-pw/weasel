@@ -69,29 +69,33 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 33 are drafted and their steps verified (2026-12-13).
-  **Chapter 34 is drafted, uncommitted, one test red** (the tenth session passed the baton here): the chapter
-  `docs/guide/content/34-labs-pages-annotations-presenting.md` and step `apps/guide-boxes/src/steps/34-lab-pages/`
-  are in the tree, and its row is already added (uncommitted) to `steps/index.ts`. The agent's report is
-  `/private/tmp/claude-501/s/599534985055/scratchpad/ch34-agent-report.md` (the tenth session's scratchpad,
-  with the tools, `agent-prompt-34.txt`, and `ch34-fleet.log`). Its fleet run: typecheck clean, 3 of 4 green;
-  red is "presents one trial with no chrome…": `ResizeObserver loop completed with undelivered notifications`,
-  raised by the suite's loop guard after the test clicks Pause (`RoutingLab.browser.test.tsx:152`). Find which
-  element loops in a presented trial (the transport? the length readout? the lite loupe?) and fix it in labkit if
-  it is labkit's. **Also uncommitted, untested: labkit's new `useCurrentPage(pages, path?)`**
-  (`packages/labkit/src/lab/LabSwitcher.tsx`, exported from `lab/index.ts`, changeset
-  `labkit-use-current-page.md`), written because the step's `pages.ts` hand-rolls the same thing (`useOpenPage`,
-  a hashchange subscription): switch `pages.ts` to it (moves the chapter's `--8<--` ranges; check with
-  `ranges.py`), add a case to `LabSwitcher.test.tsx`, run labkit's typecheck and that test on the fleet, and
-  commit it apart from the step. Other gaps the agent reported, not yet fixed or filed: `positionDependsOn`
-  takes config paths only, so a box drag never makes a mark stale (`annotations/types.ts:156`); while Leaves by
-  or Stub is auto a mark never goes stale on them (`config/autoConfig.ts:73-75` drops the path,
-  `annotations/staleness.ts:13-18` skips absent paths; read, not run: check, then fix); a `canvas` instrument
-  has no public way to use its canvas as a mark target or as `base()` (the step draws its own element and
-  redraws its layers). docs/guide/hooks/embeds.py takes `query` (3c54dc119a); the chapter's second fence uses
-  `query: present`. Then commit the step with index.ts, look at it in the headless browser (both pages, and
-  `?chapter=34&embed&present`), bump the outline to 34, `guide-status --write`, commit the chapter, and go on to
-  Chapter 35 (forge, stories for Boxes' inspector panel; step copies 32-editor, so its session keys go to 35).
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 34 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 35** (forge, stories for Boxes' inspector panel; step `35-forge`). Its agent prompt is written
+  and not yet sent: `/private/tmp/claude-501/s/592454829555/scratchpad/agent-prompt-35.txt`, with the brief
+  `chapter-35.md` beside it (and the tools: `mkch.py`, `ranges.py`, `commit.sh`). **Before starting the agent,
+  copy step 32 from branch `guide-toolbars`, not main:** the session "Chapter 9 changes propagation" rewrote
+  32-editor there (639610ded5: glyph toolbars through the kit's `ActionButton`, Boxes' commands as actions in
+  `commands.ts`, `Commands.tsx` renamed `CommandDialogs.tsx`), landing on main after its batch run; it said it
+  will message the chapter session if 32 changes again. So either tell the agent to copy with `git archive
+  guide-toolbars apps/guide-boxes/src/steps/32-editor | tar -x -C <tmp>` and start from that, or wait until
+  it lands. The prompt says copy 32-editor from disk: change that line before sending. The prompt leaves the
+  agent to find which component is "the inspector", how forge's index and `forge-stories` project would list a
+  story under apps/guide-boxes (likely one glob line in `apps/forge/viteShared.ts`, which the controller adds),
+  and whether a story can be embedded in the book (the fence takes `query`).
+  **Chapter 34 (step acce269b70, chapter 357281373b, 2026-12-13):** a two-page routing lab (`#/` the route
+  instrument, `#/scene` the scene instrument, one `<Lab>` per page under `boxes.lab.34.route` and `.scene`),
+  marks on the route's picture with statuses and `positionDependsOn`, a lite loupe, a route-length readout in
+  the status strip, and a second embed fence with `query: present`. Its red test was a ResizeObserver loop
+  that was weasel's, not the step's: `watchElementMove` (packages/react) watched a zero-area ancestor with
+  `watchResize` at once, inside windease's delivery; it now starts that watch from the next task (fa6e4e75d0,
+  changeset `react-watch-element-move-later.md`). Found by tracing `observe` calls in the headless browser:
+  only the annotations capability made it loop, through labkit's `useElementWatch` `moves` watch. labkit's
+  `useCurrentPage(pages, path?)` landed apart (58c5e37f7d, with a test), and the step's `pages.ts` uses it.
+  Fleet: 4 of 4 step tests, `watchElementMove`'s and the switcher's tests, the app's typecheck, and labkit's and
+  react's package typechecks green. Looked at in the headless browser at 832 by 600 (both pages) and 832 by 380
+  presented: no scroll, no console message, the presented trial plays. The agent's three labkit gaps are filed
+  in docs/TODO.md (0c3ddcecbe): a mark never stale on an auto lever with no resolver (P2, read from source),
+  `positionDependsOn` config-only (P3), and no public canvas mark target or `base()` (P3).
   **Chapter 33 (step 0d65ea3c65, chapter 8960de41f0, 2026-12-13):** a lab of its own, `RoutingLab`, with two
   instruments over one pure `route(from, to, settings)` (`route.ts`, on core's `PathBuilder` and
   `withCorner`): `route`, a canvas with layers (boxes, route, construction, a `timed` marker), a clock with
