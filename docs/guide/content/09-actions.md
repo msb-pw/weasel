@@ -14,7 +14,7 @@ height: 600
 The two rows of buttons, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:128:139"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:142:153"
 ```
 
 `ActionButton` is a component of its own, shown under "Triggering" below. Chapter 8's `groups.ts` is gone: the
@@ -70,10 +70,11 @@ scope, or `null` when there is none.
 `<SceneCanvas>` mounts its providers only when it finds none above it, so until now Boxes' canvas kept its
 actions to itself, out of reach of the buttons beside it. Boxes now mounts `<WeaselProvider>` above everything,
 which mounts the registry and the kit's other shared providers once for the whole app. The canvas finds that
-registry and registers its actions in a scope of its own beneath it:
+registry and registers its actions in a scope of its own beneath it. The icon registry is one of those shared
+providers, so `kitIcons` moves to the provider's `icons` and Chapter 5's `IconRegistryProvider` goes:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:67:70"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:78:82"
 ```
 
 An app's own action is written with `defineAction(action)`, which returns its argument with the members that read
@@ -81,7 +82,7 @@ params typed by the action's id. `useAction(action)` registers it for the lifeti
 it. It registers again whenever the object changes identity, so the descriptor is memoized:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:95:102"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:107:114"
 ```
 
 "Add box" closes over the scene rather than asking for it in `requires`, since Boxes holds its scene directly.
@@ -110,6 +111,10 @@ registry. `registry.list()` answers every action that can be reached from the re
 --8<-- "boxes/src/steps/09-actions/ActionButton.tsx"
 ```
 
+The button it draws is the kit's `Button`, as on the other rows. Given a `disabledReason`, a disabled `Button`
+stays focusable and hoverable, so its tooltip can say why, and it ignores presses; with none it is disabled
+outright, as it is for the moment before the canvas registers its actions.
+
 The registry runs an action in its **active scope**. With one canvas and no scope activated, that is the
 canvas's scope, so the buttons reach both the canvas's actions and "Add box", which Boxes registered at the root above it.
 Chapter 15 covers scopes, and what changes when an app has two canvases.
@@ -130,7 +135,7 @@ one world unit, and to Shift+Right with `{ magnitude: 'big' }`, which moves it t
 two sets of params. "Nudge right 10" passes the big one through `trigger`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:135:135"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:149:149"
 ```
 
 A run with no params gets the action's defaults, so a palette entry that passes none still does something
@@ -171,7 +176,7 @@ A canvas registers the actions its presets name and no others. Boxes turns on fo
 `@weasel-js/editing/presets`, beside Chapter 8's `outline`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:42:44"
+--8<-- "boxes/src/steps/09-actions/Boxes.tsx:50:52"
 ```
 
 `delete` is a reserved word in JavaScript, so its preset is imported under another name. What each brings:
@@ -220,7 +225,9 @@ deleted, `GROUP_BORDER` moves to `drawBox.ts`, and `SelectionList` lists a node 
 ```
 
 The tests wait for the canvas to register its actions, which happens after its first render, by polling
-"Delete" until it carries its reason. Each button is disabled with the kit's reason until its action can run.
+"Delete" until it carries its reason. A button the kit disables for a reason is marked `aria-disabled` and
+described by the reason, which is what the `reason` helper reads. Each button is disabled with the kit's reason
+until its action can run.
 Deleting Start clears its pixels, and "Undo" brings it back selected; "Duplicate" adds a copy, selected, painted
 12 units to the right and down. "Group" makes one undo entry on Work and Done, and also accepts Start and Work,
 which have different parents, leaving Work painted where it was. "Nudge right 10" moves Start ten units right,

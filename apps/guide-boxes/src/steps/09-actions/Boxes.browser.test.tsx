@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -19,33 +20,34 @@ const EXTEND = { metaKey: true, ctrlKey: true };
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them ("Group", "Add box"); skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
+  const button = (name: string) => view.getByRole('button', { name });
+  /** Why a button is disabled, or `null` for one that is not. The kit leaves a button that has a reason focusable,
+   *  marked `aria-disabled` and described by the reason, so its tooltip can say why. */
+  const reason = (name: string) => {
+    const b = button(name) as HTMLButtonElement;
+    if (b.disabled) return '';
+    return b.getAttribute('aria-disabled') === 'true' ? b.getAttribute('aria-description') : null;
   };
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
-  await expect.poll(() => button('Delete').title).toBe('selection-required');
-  const list = view.getByRole('list', { name: 'Boxes' });
-  const rows = () => within(list).getAllByRole('button').map((b) => b.textContent);
-  const selected = () => within(list).getAllByRole('button', { pressed: true }).map((b) => b.textContent);
-  const row = (name: string) => within(list).getByRole('button', { name });
-  return { canvas, button, rows, selected, row };
+  await expect.poll(() => reason('Delete')).toBe('selection-required');
+  const list = view.getByRole('listbox', { name: 'Boxes' });
+  const rows = () => within(list).getAllByRole('option').map((option) => option.textContent);
+  const selected = () => within(list).queryAllByRole('option', { selected: true }).map((option) => option.textContent);
+  const row = (name: string) => within(list).getByRole('option', { name });
+  return { canvas, button, reason, rows, selected, row };
 }
 
 it('disables each button while its action refuses, and says why', async () => {
-  const { button, row } = await atHome();
-  expect(button('Delete')).toBeDisabled();
-  expect(button('Group').title).toBe('selection-required');
-  expect(button('Undo').title).toBe('not-applicable');
+  const { reason, row } = await atHome();
+  expect(reason('Group')).toBe('selection-required');
+  expect(reason('Undo')).toBe('not-applicable');
 
   fireEvent.click(row('Start'));
-  expect(button('Delete')).toBeEnabled();
-  expect(button('Duplicate')).toBeEnabled();
+  expect(reason('Delete')).toBeNull();
+  expect(reason('Duplicate')).toBeNull();
   // Start is not a group, so there is nothing to ungroup.
-  expect(button('Ungroup').title).toBe('not-applicable');
+  expect(reason('Ungroup')).toBe('not-applicable');
 });
 
 it('deletes and duplicates the selection, and undoes through the undo action', async () => {
@@ -68,7 +70,7 @@ it('deletes and duplicates the selection, and undoes through the undo action', a
 });
 
 it('groups with the kit action, under one parent or across two', async () => {
-  const { canvas, button, row, rows, selected } = await atHome();
+  const { canvas, button, reason, row, rows, selected } = await atHome();
   fireEvent.click(row('Work'));
   fireEvent.click(row('Done'), EXTEND);
   fireEvent.click(button('Group'));
@@ -81,14 +83,14 @@ it('groups with the kit action, under one parent or across two', async () => {
   // Start is a root and Work sits in the group: the kit's group takes both, and Work stays where it was drawn.
   fireEvent.click(row('Start'));
   fireEvent.click(row('Work'), EXTEND);
-  expect(button('Group')).toBeEnabled();
+  expect(reason('Group')).toBeNull();
   fireEvent.click(button('Group'));
   expect(selected()).toEqual(['Group (Start, Work)']);
   await expect.poll(() => colorAt(canvas, 235, 55)).toBe('#a1d99b');
 });
 
 it('nudges by the params its button passes, and Add box refuses with its own reason', async () => {
-  const { canvas, button, row } = await atHome();
+  const { canvas, button, reason, row } = await atHome();
   fireEvent.click(row('Start'));
   fireEvent.click(button('Nudge right 10'));
   // Start spanned x 40 to 160; ten units right, its left end is backdrop and its right end has grown.
@@ -96,6 +98,5 @@ it('nudges by the params its button passes, and Add box refuses with its own rea
   expect(colorAt(canvas, 44, 60)).toBe('#eef2f7');
 
   for (let i = 0; i < 4; i++) fireEvent.click(button('Add box'));
-  expect(button('Add box')).toBeDisabled();
-  expect(button('Add box').title).toBe('The row is full');
+  expect(reason('Add box')).toBe('The row is full');
 });
