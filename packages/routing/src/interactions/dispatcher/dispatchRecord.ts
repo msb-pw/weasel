@@ -3,7 +3,8 @@ import type { BindingScope } from './matcher';
 /**
  * How one input was resolved: every binding that matched it, what each filter
  * dropped, the order the rest were ranked in and why, and what the walk down
- * that order did. The dispatcher fills one per input in dev builds, and in any build while the trace is watched, and
+ * that order did. The dispatcher fills one per input that starts a gesture (not hovers, nor the moves and
+ * releases of a gesture in flight) in dev builds, and in any build while the trace is watched, and
  * `Dispatcher.explain` fills one on request without invoking anything.
  *
  * Plain data — no functions, no live objects — so it can be kept in a trace

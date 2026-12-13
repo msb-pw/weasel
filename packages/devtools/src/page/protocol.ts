@@ -97,7 +97,8 @@ export interface DevtoolsRootState {
 export interface DevtoolsTraceSlice {
   entries: SerializedValue[];
   cursor: number;
-  /** What a press at the pointer would do, or null when the pointer is off the canvas. */
+  /** What a press at the pointer would do; null when the pointer is off the canvas, while a pointer is
+   *  held or a gesture is in flight, or when the trace was not recording at the last hover. */
   live: SerializedValue;
   coords?: { entries: SerializedValue[]; cursor: number };
 }

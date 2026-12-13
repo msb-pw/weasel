@@ -27,7 +27,7 @@ import.
 
 `DevtoolsLabel` and the `inspection` dep the page side reads are core's. Contributions and
 `<AmbientContributionsProvider>` are [§5.13](../05-input/13-contributions.md). What the Dispatch tab shows, the
-dispatch and coordinate traces as records, is [§14.2](../../ontology.md#142-traces). The overlay flags the panel
+dispatch and coordinate traces as records, is [§14.2](02-traces.md). The overlay flags the panel
 switches are the debug overlay's, [§4.13](../04-drawing/13-the-debug-overlay.md), which is also where frame stats
 come from. History is [§2.4](../02-foundations/04-history.md) and
 [§3.13](../03-the-scene/13-history-on-a-scene.md); registries are [§2.3](../02-foundations/03-registries.md). Other

@@ -11,7 +11,8 @@ export interface CoordTraceEntry {
   rect: { left: number; top: number; width: number; height: number } | null;
   view: { x: number; y: number; scaleX: number; scaleY: number } | null;
   world: { x: number; y: number };
-  /** True when canvas/view weren't available and we returned identity. */
+  /** True when the canvas or the view was not available; `world` is then identity, or the view's
+   *  conversion when only the canvas element was missing. */
   fallback: boolean;
 }
 

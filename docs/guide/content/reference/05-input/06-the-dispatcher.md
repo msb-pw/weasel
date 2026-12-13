@@ -30,7 +30,7 @@ who holds them, and key repeat are [§5.9](09-keys.md); input scopes, [§5.10](1
 keymaps, [§5.11](11-keymaps.md); affordances and chrome claims,
 [§5.15](15-affordances-and-chrome.md); hover cursors, [§5.17](17-cursors.md); drops and pastes,
 [§5.20](20-content-arriving.md); views, [§4.8](../04-drawing/08-views-within-a-canvas-and-parallax.md);
-the trace as a devtool, [§14.2](../../ontology.md#142-traces).
+the trace as a devtool, [§14.2](../14-tooling/02-traces.md).
 
 ## The pipeline
 

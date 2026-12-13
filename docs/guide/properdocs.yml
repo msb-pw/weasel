@@ -291,3 +291,4 @@ nav:
           - "13.3 The component workshop": reference/13-app-frames/03-the-component-workshop.md
       - "14. Tooling":
           - "14.1 Devtools": reference/14-tooling/01-devtools.md
+          - "14.2 Traces": reference/14-tooling/02-traces.md

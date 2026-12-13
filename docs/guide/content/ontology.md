@@ -2462,9 +2462,19 @@ Written up: [Devtools](reference/14-tooling/01-devtools.md).
 
 ### 14.2 Traces
 
-- **The dispatch trace.** Every dispatch's record; the fallthrough diagram; predicting a press at the pointer.
-- **The coordinate trace.**
-- **History steps.**
+Written up: [Traces](reference/14-tooling/02-traces.md).
+
+- **Packages.** `routing` (the dispatch trace and `TraceRing`), `core` (the coordinate trace), `devtools` and
+  `history` (history steps).
+- **The dispatch trace.** A record per input that starts a gesture (no hovers, no continuations), kept in a dev
+  build or while watched; a drag handed on records the press again. `TraceRing`, `createTraceRing`,
+  `DispatchTrace`, `createDispatchTrace`, the `dispatchTrace` dep, `setLive`/`live`; `TraceLogEntry`,
+  `ModeSwitchLogEntry`, `recordModeSwitch`; the record (`DispatchRecord`, `DispatchRecordInput`,
+  `RecordCandidate`, `DroppedCandidate`, `RankedCandidate`, `PlacedBy`, `WalkStep`, `SpecificityPart`).
+  The fallthrough diagram is devtools' own view. Predicting a press at the pointer.
+- **The coordinate trace.** `CoordTraceEntry`, `traceConversion`, `CanvasInspection.coords`, the `inspection` dep.
+- **History steps.** Recorded by devtools' page side from `History.observe` (`HistoryStep`) into a `TraceRing`:
+  `DevtoolsHistoryRecord`, `DevtoolsHistoryOp`, `DevtoolsHistorySlice`, `DevtoolsTraceSlice`.
 
 ### 14.3 Debugging aids
 

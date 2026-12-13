@@ -15,8 +15,8 @@ export interface ModeSwitchLogEntry {
   mode: string;
   from: string | null;
   to: string | null;
-  /** Optional free-form context — `'enterPathEdit'`, `'leavePathEdit'`,
-   *  `'selection-dropped target'`, etc. */
+  /** Optional free-form context, such as `'enter'` or `'exit'` from the
+   *  edit-anchors dep. */
   detail?: string;
 }
 
