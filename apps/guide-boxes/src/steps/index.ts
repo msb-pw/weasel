@@ -78,4 +78,5 @@ export const STEPS: readonly Step[] = [
   { chapter: 36, title: 'Large scenes', load: () => import('./36-large/Boxes').then((m) => m.Boxes) },
   { chapter: 37, title: 'More than one view', side: true, load: () => import('./37-views/Views').then((m) => m.Views) },
   { chapter: 38, title: 'Documents and editing sessions', side: true, load: () => import('./38-sessions/Sessions').then((m) => m.Sessions) },
+  { chapter: 39, title: 'The renderer', side: true, load: () => import('./39-renderer/Shading').then((m) => m.Shading) },
 ];

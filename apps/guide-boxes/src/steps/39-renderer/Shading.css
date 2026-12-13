@@ -1,0 +1,29 @@
+/* The example: the sliders over the canvas, in one column spaced on the kit's scale. This is the element the theme
+   is applied to, so the surface, the ink, and the text size are set here from the theme's tokens. */
+.shading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* Each slider's track, long enough to drag through its range in visible steps. */
+.shading-slider {
+  width: calc(var(--wzl-space-8) * 10);
+}
+
+/* The text editor mounts its overlay against this box, over the label being edited. */
+.shading-stage {
+  position: relative;
+}
+
+/* The workspace the theme draws, for the moment before the background shader's first frame covers it. */
+.shading-canvas {
+  display: block;
+  background: var(--wzl-workspace);
+}
