@@ -26,7 +26,7 @@ Neighbors: schemas, leaves, conditions, units, and repair are [§12.1](01-schema
 cache a store sits on are [§2.6](../02-foundations/06-storage.md); kit settings and `KitSettingsFromPrefs` are
 [§12.3](03-kit-settings.md); the surfaces one schema draws on are
 [§12.4](04-one-schema-every-surface.md); editing a schema is
-[§12.5](../../ontology.md#125-editing-a-schema-prefs-editor). Themes kept as a prefs schema are
+[§12.5](05-editing-a-schema.md). Themes kept as a prefs schema are
 [§11.3](../11-app-chrome/03-themes.md), and a selection as a value is [§3.16](../03-the-scene/16-selection.md). The
 guide teaches stores in [Chapter 20](../../20-schemas-and-stores.md).
 
@@ -360,7 +360,7 @@ or a section.
 
 `@weasel-js/prefs/edit` is the model behind a schema editor: edits to a schema's tree, keys, and value paths, a leaf's
 kind and attributes, printing a schema and diffing two, an asset set and its codec, drafts and their history, and a
-condition's rows and flow. It has no React and no DOM. It is [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor).
+condition's rows and flow. It has no React and no DOM. It is [§12.5](05-editing-a-schema.md).
 
 ## Read from
 

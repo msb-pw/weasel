@@ -2345,8 +2345,18 @@ Written up: [One schema, every surface](reference/12-settings/04-one-schema-ever
 
 ### 12.5 Editing a schema (`prefs-editor`)
 
-- **The edit model.** Tree and leaf edits, printing, and diffing, with no React (`prefs/edit`).
-- **The editor.** `PrefSchemaEditor`, `PrefConditionEditor`, `AssetEditor`.
+Written up: [Editing a schema](reference/12-settings/05-editing-a-schema.md).
+
+- **Packages.** The model is `prefs`'s `@weasel-js/prefs/edit`; the editor is `prefs-editor`.
+- **The edit model.** Tree and leaf edits, printing, and diffing, with no React (`prefs/edit`). Tree paths are
+  not value paths.
+- **Asset sets.** `AssetSet`, `SchemaAsset`, `LayoutAsset` (pointers into a dialog), `ActionsAsset`,
+  `BundlesAsset` (feature presets, exported as `weasel-bundles/1`); `assetSetCodec`, `editAsset`.
+- **Documents and drafts.** `DocumentCodec`, `draftChangedAssets`, `trackOrigins`, `createFolds`; submitting
+  (`SubmitChanges`, `SubmitAssets`, `SentAsset`, `taken`).
+- **Actions.** `actionCatalog`, `fileActions`, `EditorAction`.
+- **The editor.** `PrefSchemaEditor`, `PrefConditionEditor` (with `prefConditionFlow`), `AssetEditor`; its own
+  settings (`PREF_SCHEMA_EDITOR_PREFS`).
 
 ---
 

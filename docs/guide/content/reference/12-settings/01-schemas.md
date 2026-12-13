@@ -24,7 +24,7 @@ The package is tier `base`. Its dependencies are `@weasel-js/icons`, `@weasel-js
 Neighbors: stores, reading and writing, migrations, `AUTO`, and the React hooks are
 [§12.2](02-stores.md); kit settings are [§12.3](03-kit-settings.md);
 the surfaces one schema draws on are [§12.4](04-one-schema-every-surface.md); editing a schema is
-[§12.5](../../ontology.md#125-editing-a-schema-prefs-editor). An action's params form is
+[§12.5](05-editing-a-schema.md). An action's params form is
 [§5.3](../05-input/03-actions.md) and the last operation [§6.16](../06-editing/16-the-last-operation.md); displays
 and unit systems are [§2.5](../02-foundations/05-numbers-with-units.md); a menu drawn from a group is
 [§11.5](../11-app-chrome/05-menus.md). The guide teaches schemas in [Chapter 20](../../20-schemas-and-stores.md).

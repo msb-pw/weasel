@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 123 | 137 | 90% |
+| Reference pages written | 124 | 137 | 91% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 40,063 lines; 97 of them still list names under
+The written pages run to 40,451 lines; 98 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -30,7 +30,7 @@ The written pages run to 40,063 lines; 97 of them still list names under
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
-| [12. Settings](#12-settings) | 5 | 4 | 0 |
+| [12. Settings](#12-settings) | 5 | 5 | 0 |
 | [13. App frames](#13-app-frames) | 3 | 0 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 0 | 0 |
 | [15. Extending](#15-extending) | 3 | 0 | 0 |
@@ -222,7 +222,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§12.2 Stores](ontology.md#122-stores-prefs) | 10 | [written](reference/12-settings/02-stores.md) | 377 | 6 | prefs | [20](20-schemas-and-stores.md) ○ · [21](21-one-schema-every-surface.md) ○ |
 | [§12.3 Kit settings](ontology.md#123-kit-settings-react) (React) | 4 | [written](reference/12-settings/03-kit-settings.md) | 241 | 1 | react | [21](21-one-schema-every-surface.md) ○ |
 | [§12.4 One schema, every surface](ontology.md#124-one-schema-every-surface) | 10 | [written](reference/12-settings/04-one-schema-every-surface.md) | 369 | 6 | ui, prefs, prefs-schema | [21](21-one-schema-every-surface.md) ○ |
-| [§12.5 Editing a schema](ontology.md#125-editing-a-schema-prefs-editor) | 2 | — |  |  | prefs-editor | [21](21-one-schema-every-surface.md) ○ |
+| [§12.5 Editing a schema](ontology.md#125-editing-a-schema-prefs-editor) | 6 | [written](reference/12-settings/05-editing-a-schema.md) | 388 | 9 | prefs-editor, prefs | [21](21-one-schema-every-surface.md) ○ |
 
 ## 13. App frames
 

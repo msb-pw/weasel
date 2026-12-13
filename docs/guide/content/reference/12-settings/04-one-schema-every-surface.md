@@ -23,7 +23,7 @@ things only: how they lay groups out, when a live control writes, and which cont
 Neighbors: what a schema is, its kinds, groups, `as`, and conditions are [§12.1](01-schemas.md); stores, sources,
 and the React hooks over a store are [§12.2](02-stores.md); the kit settings that tune every surface's write policy
 are [§12.3](03-kit-settings.md); editing a schema in a form is
-[§12.5](../../ontology.md#125-editing-a-schema-prefs-editor). An action's `params` and `settings` are
+[§12.5](05-editing-a-schema.md). An action's `params` and `settings` are
 [§5.3](../05-input/03-actions.md); the last operation, [§6.16](../06-editing/16-the-last-operation.md); tool options,
 [§5.12](../05-input/12-tools.md#tool-options) and [§6.15](../06-editing/15-brushes-and-tool-options.md). The UI kit
 and its holds are [§11.1](../11-app-chrome/01-the-ui-kit.md), themes [§11.3](../11-app-chrome/03-themes.md), menus
@@ -135,7 +135,7 @@ it needs from a store, to spread on: `<PrefsForm {...form} />` ([§12.2](02-stor
 | `over` | `PrefGroup | PrefSection` | `schema` | The schema `alias` leaves point into. |
 | `fields` | `readonly PrefFieldChoice[]` | this schema's | The fields a `field` leaf may name. |
 | `showHidden`, `markHidden`, `showEmpty` | `boolean` | `false` | Reveal `hidden` leaves; draw what a `showIf` hides, dimmed under a badge; draw groups holding no leaves. |
-| `selected`, `onSelect`, `drop` | | none | Marking rows, reporting presses, and drawing a drag in progress: for a schema editor ([§12.5](../../ontology.md#125-editing-a-schema-prefs-editor)). |
+| `selected`, `onSelect`, `drop` | | none | Marking rows, reporting presses, and drawing a drag in progress: for a schema editor ([§12.5](05-editing-a-schema.md)). |
 | `disabled`, `readOnly` | `HoldProps` | none | Hold every control ([§11.1](../11-app-chrome/01-the-ui-kit.md)). |
 
 | `layout` | Draws |

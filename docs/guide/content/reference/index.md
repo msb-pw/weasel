@@ -135,6 +135,7 @@ defines the words.
 | §12.2 | [Stores](12-settings/02-stores.md) |
 | §12.3 | [Kit settings](12-settings/03-kit-settings.md) |
 | §12.4 | [One schema, every surface](12-settings/04-one-schema-every-surface.md) |
+| §12.5 | [Editing a schema](12-settings/05-editing-a-schema.md) |
 
 ## How a section is written
 

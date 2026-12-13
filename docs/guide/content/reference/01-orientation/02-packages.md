@@ -171,7 +171,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `p-touch` | `other` | React, a browser | `core` | [§9.6](../09-data-in-and-out/06-print-and-one-bit-output.md) |
 | `pdf` | `other` | a browser | `core` (optional), `export` (optional) | [§9.4](../09-data-in-and-out/04-pdf.md) |
 | `prefs` | `other` | React under `/react`, a browser |  | [§12.2](../12-settings/02-stores.md) |
-| `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../../ontology.md#125-editing-a-schema-prefs-editor) |
+| `prefs-editor` | `other` | React, a browser | `core` | [§12.5](../12-settings/05-editing-a-schema.md) |
 | `scale` | `other` |  |  | [§10.2](../10-other-spaces/02-scales-and-charts.md) |
 | `simulation` | `other` | React under `/react` |  | [§8.8](../08-motion/08-simulation.md) |
 | `storage` | `other` | a browser |  | [§2.6](../02-foundations/06-storage.md) |
