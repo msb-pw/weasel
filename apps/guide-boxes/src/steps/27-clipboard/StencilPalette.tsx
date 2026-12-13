@@ -3,10 +3,12 @@ import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { swallowNextClick } from '@weasel-js/routing';
-import { DragGhost } from '@weasel-js/ui';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
+import { DragGhost } from '@weasel-js/ui/components/DragGhost';
 import { STENCILS, STENCIL_TYPE, type Stencil } from './stencils';
 
-/** A stencil's box as a picture: small on its button, and at a box's size as the ghost of a carry. */
+/** A stencil's box as a picture: in its button's icon slot, and at a box's size as the ghost of a carry. */
 function StencilFace({ stencil }: { stencil: Stencil }) {
   return (
     <svg className="boxes-stencil-face" viewBox="0 0 120 80" aria-hidden="true">
@@ -22,9 +24,9 @@ interface Ghost {
   at: { left: number; top: number };
 }
 
-/** Boxes' stencils, as buttons outside the canvas. A press on one starts a carry: the press stays captured to the
- *  button, and each canvas the pointer comes over hears the carry as a gesture. A click hands the main canvas the
- *  stencil as content instead, so the palette works from a keyboard too. */
+/** Boxes' stencils, as the kit's buttons in a bar outside the canvas. A press on one starts a carry: the press stays
+ *  captured to the button, and each canvas the pointer comes over hears the carry as a gesture. A click hands the
+ *  main canvas the stencil as content instead, so the palette works from a keyboard too. */
 export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
   const [ghost, setGhost] = useState<Ghost | null>(null);
   // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open.
@@ -64,16 +66,16 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
   };
 
   return (
-    <div className="boxes-toolbar boxes-stencils" role="toolbar" aria-label="Stencils">
+    <Bar label="Stencils" className="boxes-stencils">
       {STENCILS.map((stencil) => (
-        <button
-          key={stencil.id} type="button"
+        <Button
+          key={stencil.id}
+          leadingIcon={<StencilFace stencil={stencil} />}
           onPointerDown={(e) => press(stencil, e)}
           onClick={() => canvas?.ingest([{ kind: 'string', mime: STENCIL_TYPE, text: stencil.id }])}
         >
-          <StencilFace stencil={stencil} />
           {stencil.label}
-        </button>
+        </Button>
       ))}
       {/* The kit's ghost: a portal that follows the client point it is given and never takes the pointer, so the
           canvas under it is still what the carry is over. */}
@@ -82,6 +84,6 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
           <span className="boxes-stencil-ghost"><StencilFace stencil={ghost.stencil} /></span>
         </DragGhost>
       )}
-    </div>
+    </Bar>
   );
 }

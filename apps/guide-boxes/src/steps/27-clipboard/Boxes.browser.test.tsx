@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -61,9 +62,11 @@ const DROP_AT: At = { x: 185, y: 140 };
 /** The size of the image file the drop test makes. */
 const PICTURE = { width: 40, height: 20 };
 
-/** Checks a pose to a hundredth of a unit: a point sent through client coordinates comes back rounded. */
-function expectPose(pose: Box | undefined, want: Box) {
-  for (const key of ['x', 'y', 'width', 'height'] as const) expect(pose?.[key]).toBeCloseTo(want[key], 2);
+/** Checks a pose to a hundredth of a unit: a point sent through client coordinates comes back rounded. `digits` is
+ *  0, which is half a unit, for a point a drag event carried: its client point is whole pixels, and the canvas does
+ *  not start on one. */
+function expectPose(pose: Box | undefined, want: Box, digits = 2) {
+  for (const key of ['x', 'y', 'width', 'height'] as const) expect(pose?.[key]).toBeCloseTo(want[key], digits);
 }
 
 /** One frame of the page. */
@@ -112,12 +115,10 @@ async function atHome() {
   const canvas = view.container.querySelector('canvas')!;
   // A carry asks the page what is under the pointer, which it can answer only for what is scrolled into view.
   canvas.scrollIntoView({ block: 'center' });
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0] as HTMLButtonElement;
-  };
+  const button = (name: string) => view.getByRole('button', { name }) as HTMLButtonElement;
+  /** Whether a button's action refuses. The kit leaves a button that has a reason focusable and marks it
+   *  `aria-disabled`, so its tooltip can say why; one with no reason is natively disabled. */
+  const refused = (name: string) => button(name).disabled || button(name).getAttribute('aria-disabled') === 'true';
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, inside(START_POSE))).toBe(START);
   /** A canvas point in client coordinates. */
@@ -199,30 +200,33 @@ async function atHome() {
     });
   };
   const ghost = () => document.querySelector('.boxes-stencil-ghost');
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
-  const list = within(view.getByRole('list', { name: 'Boxes' }));
-  /** The rows of the "Boxes" list with this name. A box's row is named by its label's text. */
-  const rows = (name: string) => list.queryAllByRole('button', { name });
-  const selected = (name: string) => rows(name).map((row) => row.getAttribute('aria-pressed') === 'true');
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
+  const list = within(view.getByRole('listbox', { name: 'Boxes' }));
+  /** The rows of the "Boxes" list with this name. A row's label is its node's name, which for a box is its label's
+   *  text, then its page's. */
+  const nameOf = (option: HTMLElement) => option.querySelector('.boxes-list-row')?.firstElementChild?.textContent;
+  const rows = (name: string) => list.queryAllByRole('option').filter((option) => nameOf(option) === name);
+  const selected = (name: string) => rows(name).map((row) => row.getAttribute('aria-selected') === 'true');
   const status = view.getByRole('status', { name: 'File status' });
   return {
-    canvas, button, client, drag, click, takeKeys, drop, stencil, carry, letGo, ghost, entries, rows, selected, status,
+    canvas, button, refused, client, drag, click, takeKeys, drop, stencil, carry, letGo, ghost, entries, rows, selected,
+    status,
   };
 }
 
 it('pastes a copy of a box with its label, as one entry that undo takes back', async () => {
-  const { button, entries, rows, selected } = await atHome();
+  const { button, refused, entries, rows, selected } = await atHome();
   // The kit's actions refuse with nothing to act on: nothing selected to copy, and nothing copied to paste.
-  expect(button('Copy').disabled).toBe(true);
-  expect(button('Paste').disabled).toBe(true);
+  expect(refused('Copy')).toBe(true);
+  expect(refused('Paste')).toBe(true);
   fireEvent.click(rows('Start')[0]);
-  await expect.poll(() => button('Copy').disabled).toBe(false);
+  await expect.poll(() => refused('Copy')).toBe(false);
 
   // A copy writes nothing to the document, so the history stays as it was, and Paste has something to paste.
   const before = entries();
   fireEvent.click(button('Copy'));
-  await expect.poll(() => button('Paste').disabled).toBe(false);
+  await expect.poll(() => refused('Paste')).toBe(false);
   expect(entries()).toEqual(before);
 
   // The pointer is on the button, not over a canvas, so the paste lands by the offset. The copy is selected.
@@ -244,11 +248,11 @@ it('pastes a copy of a box with its label, as one entry that undo takes back', a
 });
 
 it('pastes into the group the canvas has entered', async () => {
-  const { button, click, entries, rows, selected } = await atHome();
+  const { button, refused, click, entries, rows, selected } = await atHome();
   fireEvent.click(rows('Start')[0]);
-  await expect.poll(() => button('Copy').disabled).toBe(false);
+  await expect.poll(() => refused('Copy')).toBe(false);
   fireEvent.click(button('Copy'));
-  await expect.poll(() => button('Paste').disabled).toBe(false);
+  await expect.poll(() => refused('Paste')).toBe(false);
 
   // A double-click on Work enters its group: two clicks in one place.
   click(inside(WORK_POSE));
@@ -269,7 +273,7 @@ it('pastes into the group the canvas has entered', async () => {
 it('pastes into a second document what the first copied, from the text the copy wrote for the clipboard', async () => {
   const first = await atHome();
   fireEvent.click(first.rows('Start')[0]);
-  await expect.poll(() => first.button('Copy').disabled).toBe(false);
+  await expect.poll(() => first.refused('Copy')).toBe(false);
   fireEvent.click(first.button('Copy'));
   await expect.poll(() => copies).toHaveLength(1);
   // The plain-text flavor: the one flavor of a copy a paste event carries.
@@ -278,7 +282,7 @@ it('pastes into a second document what the first copied, from the text the copy 
 
   // A new document, which holds no copy of its own. The paste arrives as an event, as Cmd+V or Ctrl+V sends one.
   const second = await atHome();
-  expect(second.button('Paste').disabled).toBe(true);
+  expect(second.refused('Paste')).toBe(true);
   second.takeKeys();
   const before = second.entries();
   const clipboardData = new DataTransfer();
@@ -289,7 +293,7 @@ it('pastes into a second document what the first copied, from the text the copy 
 });
 
 it('leaves out a link copied alone, and pastes one copied with its boxes so that it follows the copies', async () => {
-  const { canvas, button, drag, click, entries, rows, selected, status } = await atHome();
+  const { canvas, button, refused, drag, click, entries, rows, selected, status } = await atHome();
   // Link Start to Work: select Start, wait for its handle, and drag from the handle onto Work.
   fireEvent.click(rows('Start')[0]);
   await expect.poll(() => colorAt(canvas, ON_HANDLE)).toBe(HANDLE);
@@ -302,7 +306,7 @@ it('leaves out a link copied alone, and pastes one copied with its boxes so that
   click(ON_LINK);
   await expect.poll(() => selected('Start')).toEqual([false]);
   fireEvent.click(button('Copy'));
-  await expect.poll(() => button('Paste').disabled).toBe(false);
+  await expect.poll(() => refused('Paste')).toBe(false);
   fireEvent.click(button('Paste'));
   await expect.poll(() => status.textContent).toContain('Paste left out 1');
   expect(entries()).toEqual([...before, 'Connect']);
@@ -336,7 +340,7 @@ it('makes a picture of a dropped image file, centered on the drop, that a saved 
   fireEvent.click(button('Save'));
   const picture = (await saved()).nodes.find((n) => n.data?.image !== undefined);
   expect(picture?.parent).toBe('page-1');
-  expectPose(picture?.pose, { x: DROP_AT.x - PICTURE.width / 2, y: DROP_AT.y - PICTURE.height / 2, ...PICTURE });
+  expectPose(picture?.pose, { x: DROP_AT.x - PICTURE.width / 2, y: DROP_AT.y - PICTURE.height / 2, ...PICTURE }, 0);
   expect(picture?.data?.image?.src).toMatch(/^data:image\/png;base64,/);
 
   // Undone after saving: Open brings the picture back from the file alone.

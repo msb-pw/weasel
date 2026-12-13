@@ -9,7 +9,7 @@ This step gives the clipboard actions the dep they were waiting for, and adds a 
 
 ```weasel-embed
 chapter: 27
-height: 1250
+height: 704
 ```
 
 Select Start and press Copy, then Paste: a second Start lands 12 units right of and below the first, with its
@@ -167,7 +167,7 @@ a gesture, so what it drops is an action with a preview and an undo entry like a
 from its own `pointerdown`:
 
 ```tsx
---8<-- "boxes/src/steps/27-clipboard/StencilPalette.tsx:39:64"
+--8<-- "boxes/src/steps/27-clipboard/StencilPalette.tsx:41:66"
 ```
 
 `startCarry(origin, down, payload, callbacks, options)` captures the press to `origin`, so nothing the pointer
@@ -177,9 +177,10 @@ that nothing covers hears the carry come over, move, drop, or leave. `slop` is h
 any surface hears of it: a release short of that is a click. Exactly one of `onEnd` and `onCancel` fires.
 
 **The ghost is the source's.** A carry draws nothing. `onMove` reports every move, and the palette renders the
-kit's `DragGhost` (`@weasel-js/ui`) at the pointer: a portal that positions itself from the client point it is
-given and takes no pointer events, so the canvas under it still counts as uncovered. After a carry that moved, the
-browser still sends the button a click. `swallowNextClick` eats it, or the click would add a second box.
+kit's `DragGhost` (`@weasel-js/ui/components/DragGhost`) at the pointer: a portal that positions itself from the
+client point it is given and takes no pointer events, so the canvas under it still counts as uncovered. After a
+carry that moved, the browser still sends the button a click. `swallowNextClick` eats it, or the click would add a
+second box.
 
 **The drop target is the canvas's.** The receiving side is an action bound to the carry:
 
@@ -229,11 +230,12 @@ preset gains the palette's ways in, which puts them on every canvas the preset i
 Both end in `insertStencil` in `stencils.ts`, which calls the canvas's `insert` dep, the one way Boxes has made a
 box since Chapter 17, so a stencil's box is the same box whichever way it came. A stencil's colors ride in the
 insert's `style`, and `BoxInsert.tsx` now reads them ahead of the preferences' colors. A box drawn with the tool
-carries none, so it is painted as before. The palette is plain React that uses nothing of the canvas but `ingest`,
-so it could sit anywhere on the page. `Boxes.tsx` calls `useBoxesClipboard`, adds the Cut, Copy, and Paste
-buttons, mounts the palette, and passes both canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node
-types, `SelectionList.tsx` gives a picture a "Picture" row, and `Boxes.css` styles the palette and the drop
-outline. `file.ts` did not change: a picture's `data:` URI, a pasted node, and a stencil's box are plain data.
+carries none, so it is painted as before. The palette is a `Bar` of the kit's `Button`s, each with its stencil's
+picture in its icon slot, and it uses nothing of the canvas but `ingest`, so it could sit anywhere on the page.
+`Boxes.tsx` calls `useBoxesClipboard`, adds the Cut, Copy, and Paste buttons, mounts the palette, and passes both
+canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node types, `SelectionList.tsx` gives a picture a
+"Picture" row, and `Boxes.css` styles the palette and the drop outline. `file.ts` did not change: a picture's
+`data:` URI, a pasted node, and a stencil's box are plain data.
 
 ## Testing the step
 
