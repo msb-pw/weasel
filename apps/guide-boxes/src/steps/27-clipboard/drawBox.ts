@@ -1,0 +1,99 @@
+import {
+  commandFill, commandStroke, roundRectPath, textCommand,
+  type DrawCommand, type Fill, type ImageNodeData, type NodeShapeEntry, type RectPose, type Stroke,
+} from '@weasel-js/core';
+import { BOXES_FONT } from './fonts';
+import type { LabelData } from './label';
+
+/** A box: the paint it is drawn in. Its label is a child node of its own, a text node (`label.ts`). */
+export interface BoxData {
+  role: 'box';
+  fill: Fill;
+  stroke: Stroke;
+}
+/** The backdrop: a plain filled rect, which the default painter draws. */
+export interface BackdropData {
+  role: 'backdrop';
+  fill: Fill;
+}
+/** A group: the border the default painter draws around its box. The kit's Group action makes a group with empty
+ *  data, so a group is known by its `kind`, and neither field is required. */
+export interface GroupData {
+  role?: 'group';
+  border?: Stroke;
+}
+/** A link from one box to another. Its `dependsOn` names the two boxes and its path derives from them, so the data
+ *  holds only the stroke the kit's painter for derived paths draws that path in. */
+export interface LinkData {
+  role: 'link';
+  stroke: Stroke;
+}
+/** A lane: a strip that lays out the boxes dropped into it. Its painter draws the title, because a child node would
+ *  be laid out with the boxes. */
+export interface LaneData {
+  role: 'lane';
+  title: string;
+  fill: Fill;
+  stroke: Stroke;
+}
+/** A picture: a dropped or pasted image, made by the kit's image handler. Its data is the kit's, with no role of
+ *  Boxes': core's built-in painter draws any node whose data holds `image.src`, which here is the file's bytes as a
+ *  `data:` URI. */
+export interface PictureData extends ImageNodeData {
+  role?: undefined;
+}
+/** What any node in Boxes holds. `role` says which kind of thing it is. A page and the page run hold `undefined`. */
+export type BoxesData =
+  | BoxData | LabelData | BackdropData | GroupData | LinkData | LaneData | PictureData | undefined;
+
+/** The opening group's border: a thin dashed gray line around its box. */
+export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
+
+/** How far a box's corners round, in world units. */
+const CORNER = 10;
+
+/** The painter for Boxes' boxes: a rounded rect in the box's fill and stroke. */
+export const BOX_PAINTER: NodeShapeEntry<BoxesData, RectPose> = {
+  id: 'boxes:box',
+  matches: (node) => node.data?.role === 'box',
+  paint(node, pose) {
+    if (node.data?.role !== 'box') return [];
+    const { x, y, width, height } = pose;
+    const { fill, stroke } = node.data;
+    const body: DrawCommand = {
+      kind: 'path',
+      path: roundRectPath(x, y, width, height, CORNER),
+      fill: commandFill(fill, pose) ?? undefined,
+      stroke: commandStroke(stroke, pose) ?? undefined,
+    };
+    return [body];
+  },
+};
+
+/** How far a lane's title sits in from its top-left corner, and the row it is centered in, in world units. */
+const TITLE = { inset: 8, height: 20 };
+/** The title's typography, in the family Boxes registers, and its paint: a fill, as a node's would be. */
+const TITLE_STYLE = { fontFamily: BOXES_FONT, fontSize: 11 };
+const TITLE_PAINT = { fill: { paint: { color: '#1f2933' } } };
+
+/** The painter for a lane: its body, and its title along the top edge, a text command built from one string. The
+ *  boxes in it are its children, which paint over it. */
+export const LANE_PAINTER: NodeShapeEntry<BoxesData, RectPose> = {
+  id: 'boxes:lane',
+  matches: (node) => node.data?.role === 'lane',
+  paint(node, pose) {
+    if (node.data?.role !== 'lane') return [];
+    const { x, y, width, height } = pose;
+    const { title, fill, stroke } = node.data;
+    const body: DrawCommand = {
+      kind: 'path',
+      path: roundRectPath(x, y, width, height, CORNER / 2),
+      fill: commandFill(fill, pose) ?? undefined,
+      stroke: commandStroke(stroke, pose) ?? undefined,
+    };
+    const text = textCommand(
+      x + TITLE.inset, y, title, TITLE_STYLE, width - 2 * TITLE.inset, TITLE.height, 'center', TITLE_PAINT,
+    );
+    return [body, text];
+  },
+};
