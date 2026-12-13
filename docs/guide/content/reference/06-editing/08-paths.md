@@ -102,8 +102,8 @@ hook and lay that tool over the record. The `pathEdit` preset mounts `anchorsToo
 
 | Rule | Source |
 |---|---|
-| **A node's editable polygon lives in one of two places**: its pose, when the pose is a `PolygonPath` (`kind: 'polygon'`), or `data.path`, a polygon or rect under a rect pose and stored pose-local. A leaf drawn as its rect pose alone reads as a rect `data.path` the size of its pose and gains a stored one on the first edit. | `classifyPathStorage` |
-| **The world path** is the pose itself, or `data.path` translated to the pose and turned by its `rotation`. | `resolveEditablePathOf` |
+| **A node's editable polygon lives in one of two places**: its pose, when the pose is a `PolygonPath` (`kind: 'polygon'`), or `data.path`, a polygon or rect under a rect pose, stored in coordinates of its own. A leaf drawn as its rect pose alone reads as a rect `data.path` the size of its pose and gains a stored one on the first edit. | `classifyPathStorage` |
+| **The world path** is the pose itself, or `data.path` with its own bounding box fitted onto the pose box, so a pose resized on its own scales the path, then turned by the pose's `rotation`. | `resolveEditablePathOf`, `pathInPoseBox` |
 | **Writing back** stores an edit where the path already lives (`storeEditablePath`); a path command also drops a shape generator and the fields in `GEOMETRY_BOUND_DATA` (`skin`, `constraints`, `warp`, `representation`), which describe geometry it no longer has. | `withShownPath` |
 | **A path command's operands** are the operand leaves of kind `'mark'` with an editable polygon, less any in a singular frame, each as a `PathNode` (`id`, `node`, `shown`, `path` in world, `local(worldPose)`). | `operandPathNodes`, `pathNodesOf` |
 | **A compound path** is one `PolygonPath` with several subpaths: each `M` opens one and `Z` closes it. | `PolygonPath` |

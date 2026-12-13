@@ -1,0 +1,40 @@
+import { useSyncExternalStore } from 'react';
+import {
+  countPathAnchors, measurePath, pathToD, resolveEditablePathOf, type Scene, type SelectionApi,
+} from '@weasel-js/core';
+import type { PathEditStore } from '@weasel-js/path-tools';
+import type { PathData } from './document';
+
+interface PathReadoutProps {
+  scene: Scene<PathData, 'default'>;
+  selection: SelectionApi;
+  /** Which path is open for path edit, and which of its anchors are selected. */
+  pathEdit: PathEditStore;
+}
+
+/** The first selected node's path, read back from the scene: its anchors, its length, whether it is open for path
+ *  edit, and its SVG path data. The scene and the selection re-render the app, and the host says when the open path
+ *  or its anchor selection changes. */
+export function PathReadout({ scene, selection, pathEdit }: PathReadoutProps) {
+  const open = useSyncExternalStore(pathEdit.subscribe, pathEdit.editingId);
+  const picked = useSyncExternalStore(pathEdit.subscribe, pathEdit.selectedAnchors);
+  const id = selection.current[0];
+  // The node's path in world units, wherever the node keeps it; null for a node with none.
+  const path = id === undefined ? null : resolveEditablePathOf(scene.get(id));
+  if (id === undefined || path === null) {
+    return <p className="paths-hint">Select a shape, or draw one with the pen.</p>;
+  }
+  return (
+    <dl className="paths-readout">
+      <dt>Anchors</dt>
+      <dd><output aria-label="Anchors">{countPathAnchors(path)}</output></dd>
+      <dt>Length</dt>
+      <dd><output aria-label="Length">{(measurePath(path)?.length ?? 0).toFixed(1)}</output></dd>
+      <dt>Path edit</dt>
+      {/* The host keeps the path it opened through a deselect; it is open only while its node is selected. */}
+      <dd><output aria-label="Path edit">{open === id ? `Open, ${picked.size} selected` : 'Closed'}</output></dd>
+      <dt>Path data</dt>
+      <dd><output aria-label="Path data">{pathToD(path)}</output></dd>
+    </dl>
+  );
+}

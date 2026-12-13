@@ -21,6 +21,7 @@ import { Boxes as Schemas } from './20-schemas/Boxes';
 import { Boxes as Surfaces } from './21-surfaces/Boxes';
 import { Boxes as Editing } from './22-editing/Boxes';
 import { Boxes as Containers } from './23-containers/Boxes';
+import { Paths } from './24-paths/Paths';
 
 /** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it, except a
  *  `side` one: a small app of its own for a chapter whose example is off the Boxes line. The step after a side
@@ -48,4 +49,5 @@ export const STEPS: readonly { chapter: number; title: string; App: ComponentTyp
   { chapter: 21, title: 'One schema, every surface', App: Surfaces },
   { chapter: 22, title: 'The editing presets', App: Editing },
   { chapter: 23, title: 'Containers, layout, and pages', App: Containers },
+  { chapter: 24, title: 'Paths', App: Paths, side: true },
 ];

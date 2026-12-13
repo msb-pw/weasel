@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 23 | 58 | 40% |
-| Sections taught by a drafted chapter | 64 | 137 | 47% |
+| Guide chapters drafted | 24 | 58 | 41% |
+| Sections taught by a drafted chapter | 68 | 137 | 50% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -20,11 +20,11 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | Part | Sections | Written | Taught by a drafted chapter |
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
-| [2. Foundations](#2-foundations) | 8 | 8 | 6 |
-| [3. The scene](#3-the-scene) | 20 | 20 | 15 |
+| [2. Foundations](#2-foundations) | 8 | 8 | 7 |
+| [3. The scene](#3-the-scene) | 20 | 20 | 16 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 7 |
 | [5. Input](#5-input) | 21 | 21 | 18 |
-| [6. Editing](#6-editing) | 16 | 16 | 10 |
+| [6. Editing](#6-editing) | 16 | 16 | 12 |
 | [7. Text](#7-text) | 5 | 5 | 0 |
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
@@ -54,7 +54,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§2.1 Geometry](ontology.md#21-geometry-geom) | 9 | [written](reference/02-foundations/01-geometry.md) | 535 | 51 | geom | [24](24-paths.md) ○ |
+| [§2.1 Geometry](ontology.md#21-geometry-geom) | 9 | [written](reference/02-foundations/01-geometry.md) | 535 | 51 | geom | [24](24-paths.md) ✓ |
 | [§2.2 Paint and stroke](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) | 6 | [written](reference/02-foundations/02-paint-and-stroke.md) | 576 | 3 | paint, stroke, paint-kinds | [4](04-painting.md) ✓ |
 | [§2.3 Registries](ontology.md#23-registries-registry) | 5 | [written](reference/02-foundations/03-registries.md) | 207 |  | registry | [49](49-registries.md) ○ |
 | [§2.4 History](ontology.md#24-history-history) | 7 | [written](reference/02-foundations/04-history.md) | 201 |  | history | [6](06-ops.md) ✓ · [7](07-history-and-undo.md) ✓ |
@@ -72,7 +72,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§3.3 The tree](ontology.md#33-the-tree) | 5 | [written](reference/03-the-scene/03-the-tree.md) | 342 | 10 | core, editing | [5](05-the-scene-tree.md) ✓ |
 | [§3.4 Scene layers](ontology.md#34-scene-layers) | 6 | [written](reference/03-the-scene/04-scene-layers.md) | 205 |  | core | [5](05-the-scene-tree.md) ✓ |
 | [§3.5 Poses and frames](ontology.md#35-poses-and-frames) | 5 | [written](reference/03-the-scene/05-poses-and-frames.md) | 372 | 16 | core, kernel3d, text | [3](03-where-things-are.md) ✓ · [5](05-the-scene-tree.md) ✓ |
-| [§3.6 Pose descriptors](ontology.md#36-pose-descriptors) | 4 | [written](reference/03-the-scene/06-pose-descriptors.md) | 144 | 1 | core, kernel3d | [24](24-paths.md) ○ |
+| [§3.6 Pose descriptors](ontology.md#36-pose-descriptors) | 4 | [written](reference/03-the-scene/06-pose-descriptors.md) | 144 | 1 | core, kernel3d | [24](24-paths.md) ✓ |
 | [§3.7 Derived nodes](ontology.md#37-derived-nodes) | 8 | [written](reference/03-the-scene/07-derived-nodes.md) | 374 | 6 | core | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§3.8 What a container does for its children](ontology.md#38-what-a-container-does-for-its-children) | 5 | [written](reference/03-the-scene/08-what-a-container-does-for-its-children.md) | 270 | 4 | core, quantity | [5](05-the-scene-tree.md) ✓ · [23](23-containers-layout-and-pages.md) ✓ |
 | [§3.9 Layout](ontology.md#39-layout) | 5 | [written](reference/03-the-scene/09-layout.md) | 345 | 13 | core, guides | [23](23-containers-layout-and-pages.md) ✓ |
@@ -142,8 +142,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.4 Style](ontology.md#64-style-editing) | 4 | [written](reference/06-editing/04-style.md) | 369 | 10 | editing, core, ui, ui-canvas | [22](22-the-editing-presets.md) ✓ |
 | [§6.5 Clipboard, duplicate, and delete](ontology.md#65-clipboard-duplicate-and-delete-editing) | 3 | [written](reference/06-editing/05-clipboard-duplicate-and-delete.md) | 357 | 8 | editing, core | [22](22-the-editing-presets.md) ✓ · [27](27-clipboard-drop-and-paste.md) ○ |
 | [§6.6 Making shapes](ontology.md#66-making-shapes-editing) | 7 | [written](reference/06-editing/06-making-shapes.md) | 349 | 6 | editing, core, routing, text-tools | [16](16-tools.md) ✓ |
-| [§6.7 Booleans](ontology.md#67-booleans-editing-geombooleans) | 5 | [written](reference/06-editing/07-booleans.md) | 357 | 9 | editing, geom, core, path-tools | [24](24-paths.md) ○ · [25](25-nodes-that-follow-other-nodes.md) ○ |
-| [§6.8 Paths](ontology.md#68-paths-path-tools) | 15 | [written](reference/06-editing/08-paths.md) | 547 | 12 | path-tools, core, geom | [24](24-paths.md) ○ |
+| [§6.7 Booleans](ontology.md#67-booleans-editing-geombooleans) | 5 | [written](reference/06-editing/07-booleans.md) | 357 | 9 | editing, geom, core, path-tools | [24](24-paths.md) ✓ · [25](25-nodes-that-follow-other-nodes.md) ○ |
+| [§6.8 Paths](ontology.md#68-paths-path-tools) | 15 | [written](reference/06-editing/08-paths.md) | 547 | 12 | path-tools, core, geom | [24](24-paths.md) ✓ |
 | [§6.9 Path effects and warps](ontology.md#69-path-effects-and-warps-path-tools) | 6 | [written](reference/06-editing/09-path-effects-and-warps.md) | 350 | 8 | path-tools, core, geom, editing | [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.10 Text on a canvas](ontology.md#610-text-on-a-canvas-text-tools-text-dom) | 6 | [written](reference/06-editing/10-text-on-a-canvas.md) | 364 | 6 | text-tools, text-dom, core, editing | [26](26-text.md) ○ |
 | [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | [written](reference/06-editing/11-placement-aids.md) | 428 | 4 | guides, ui-canvas, core | [19](19-snapping-guides-and-measuring.md) ✓ |
