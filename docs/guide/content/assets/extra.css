@@ -60,24 +60,18 @@
 }
 
 /* A code name that links to its source (hooks/source_links.py) keeps code's color, so a page dense with names
-   does not turn the accent color; the dotted underline is what says it is a link. */
-.md-typeset a.guide-src {
+   does not turn the accent color; the dotted underline is what says it is a link. The links sit inside the
+   `code`, one per name, so a span such as `scene.setPose(id, pose)` holds several. */
+.md-typeset code a.guide-src {
+  color: inherit;
   text-decoration: underline dotted var(--md-default-fg-color--lighter);
   text-underline-offset: 0.25em;
 }
 
-.md-typeset a.guide-src code {
-  color: var(--md-code-fg-color);
-}
-
-.md-typeset a.guide-src:hover,
-.md-typeset a.guide-src:focus-visible {
-  text-decoration-color: var(--md-accent-fg-color);
-}
-
-.md-typeset a.guide-src:hover code,
-.md-typeset a.guide-src:focus-visible code {
+.md-typeset code a.guide-src:hover,
+.md-typeset code a.guide-src:focus-visible {
   color: var(--md-accent-fg-color);
+  text-decoration-color: var(--md-accent-fg-color);
 }
 
 /* The header's source switch (assets/source-links.js), present only under dev:guide. */
@@ -151,9 +145,10 @@
   vertical-align: -0.05em;
 }
 
-/* On a linked name the mark is inside the `code`, so the name's background and the link's underline run under it.
-   An underline skips an inline-block, so the mark is the background of two no-break spaces of inline text. */
-.md-typeset a.guide-src--react code::before {
+/* On a linked name the mark is inside the link, the innermost element that holds the name, so the code's
+   background and the link's underline run under it. An underline skips an inline-block, so the mark is the
+   background of two no-break spaces of inline text. */
+.md-typeset code a.guide-src--react::before {
   content: "\a0\a0";
   content: "\a0\a0" / "React";
   background: var(--guide-react-atom) left center / 0.9em 0.9em no-repeat;

@@ -31,6 +31,7 @@
     "figures:guide": "node scripts/guide-figures.mjs",
     "guide:package-map": "node scripts/guide-package-map.mjs",
     "guide:status": "node scripts/guide-status.mjs",
+    "guide:unlinked": "node scripts/guide-unlinked.mjs",
     "build:guide": "node scripts/guide-figures.mjs && uv run --project docs/guide properdocs build --strict -f docs/guide/properdocs.yml && vite build --config apps/guide-boxes/vite.config.ts --base ./ --outDir \"$PWD/docs/guide/site/boxes\"",
     "dev:theme-editor": "vite --config apps/theme-editor/vite.config.ts",
     "dev:ui-lab": "vite --config apps/ui-lab/vite.config.ts",

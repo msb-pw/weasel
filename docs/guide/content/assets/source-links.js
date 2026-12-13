@@ -11,11 +11,15 @@
   const links = [...document.querySelectorAll('a.guide-src')];
   for (const a of links) a.dataset.github = a.href;
 
+  // A link names its file and line in its GitHub address; `data-line` is the working tree's line where that differs.
+  const SOURCE = /\/blob\/[0-9a-f]+\/([^#]+)(?:#L(\d+))?$/;
+
   function open(where) {
     const editor = EDITORS[where]?.[1];
     for (const a of links) {
-      const local = editor && a.dataset.file;
-      a.href = local ? editor(`${root}/${a.dataset.file}`, a.dataset.line) : a.dataset.github;
+      const at = editor && SOURCE.exec(a.dataset.github);
+      const local = Boolean(at);
+      a.href = local ? editor(`${root}/${at[1]}`, a.dataset.line ?? at[2] ?? 1) : a.dataset.github;
       // GitHub opens beside the page; an editor's scheme leaves the page where it is.
       if (local) a.removeAttribute('target');
       else a.target = '_blank';

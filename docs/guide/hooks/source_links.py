@@ -1,93 +1,43 @@
 """Links the guide's code names to their source.
 
-An inline `code` span that names something a package exports (`createScene`, `Scene<TData>`, `ops.insert`), a
-package (`@weasel-js/geom`), or a file in the repo (`packages/geom/src/index.ts`) becomes a link to where it is
-defined. The link goes to GitHub, at the newest commit origin/main also has, so the line it names is the line
-GitHub shows. Under `dev:guide` each link also carries the working tree's file and line, and
+Every name in an inline `code` span that the code defines becomes a link to where: a package's export
+(`createScene`), a member of one (`scene.setPose(id, pose)` links `scene` and `setPose`; a bare `id` links to the
+field of the type named beside it), an id the source declares (`clipboard.copy`), a package or one of its entry
+points (`@weasel-js/core/ops`), a file (`packages/geom/src/index.ts`), a `--wzl-*` property, an npm script. The
+links sit inside the `code`, one per name, so a span can hold several. Which declaration a name means is
+source_resolve.py's; what the packages declare is source_index.py's. Code inside a link or a fence is left alone.
+
+A link goes to GitHub, at the newest commit origin/main also has, so the line it names is the line GitHub
+shows. Under `dev:guide` each link also carries the working tree's line where that differs, and
 assets/source-links.js adds a switch to the header that opens them in an editor on this machine instead.
 
-A name several files export resolves to the one in the page's own packages (its `packages:` front matter, a list
-of directories under packages/), then in a package the page names (`@weasel-js/...`), earliest first; a name that
-is still ambiguous stays plain, as does code inside a link or a fence. An all-lowercase name is as likely a field
-or a word (`id`, `start`), so it links only into the page's own packages; and on a page that has its own
-packages, a name led by a lowercase letter links only into those and the packages the page names.
+A link whose text does not say where it goes (`id`, `'hotkey'`) says so on hover: `ActionDispatch.id`.
 
-A link to a `.tsx` file, or to a file that imports a value from React (a type-only import does not count), carries
-the React mark (a cyan atom, drawn by `assets/extra.css`), so a hook or a component stands out beside the
-plain functions around it. A page that is React throughout sets `react: true` in its front matter instead: its
-title carries the badge and its names do not repeat it. (A heading takes the badge by hand: `## Hooks { .react }`.)
+A link to a declaration in a `.tsx` file, or in a file that imports a value from React (a type-only import does
+not count), carries the React mark (a cyan atom, drawn by `assets/extra.css`), so a hook or a component stands out
+beside the plain functions around it. A page that is React throughout sets `react: true` in its front matter
+instead: its title carries the badge and its names do not repeat it. (A heading takes the badge by hand:
+`## Hooks { .react }`.)
 
-The index is three `git grep` passes (top-level `export` declarations in the tree and at the pushed commit, and
-the files importing React), run again when a build finds HEAD or the tree's diff under packages/ changed, so a
-page rebuilt under `dev:guide` has current lines.
+`node scripts/guide-unlinked.mjs` counts the spans this left with no link.
 """
 import html
-import json
 import os
 import re
-import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+from source_index import ROOT, Index  # noqa: E402
+from source_resolve import Page, Target  # noqa: E402
 
 REPO = "https://github.com/orochi235/weasel"
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-SOURCES = [
-    ":(glob)packages/*/src/**",
-    ":(exclude,glob)**/*.test.*",
-    ":(exclude,glob)**/*.stories.*",
-    ":(exclude,glob)**/*.bench.*",
-    ":(exclude,glob)**/*.fixture.*",
-    ":(exclude,glob)**/*.fixtures.*",
-    ":(exclude,glob)**/*Fixture.*",
-    ":(exclude,glob)**/__tests__/**",
-    ":(exclude,glob)**/fixtures/**",
-    ":(exclude,glob)**/testing/**",
-]
-DECLARATION = re.compile(
-    r"^export (?:declare |default |async |abstract )*"
-    r"(?:function\*?|const|let|class|interface|type|enum|namespace)\s+([A-Za-z_$][\w$]*)"
-)
-# A scene's own methods are members of an interface, which no `export` line names. A page writes them bare
-# (`childrenOf`), so without this a name some other package happens to export takes the link.
-SCENE_TYPES = "packages/core/src/core/scene/types.ts"
-MEMBER = re.compile(r"^  (?:readonly )?([a-z]+[A-Z][\w$]*)\??[(<:]")
-REACT_IMPORT = r"""from ['"]react(-dom)?(/[^'"]*)?['"]"""
-# The leading name of a span, bare or as a JSX tag, and what may follow it: a call, type arguments, a member, an
-# index, or the rest of the tag.
-NAME = re.compile(r"^(?:([A-Za-z_$][\w$]*)(?=$|[(<.\[])|<([A-Z][\w$]*)(?=[ />]))")
-# A file named without its directory, as a page's "Read from" list does.
-BASENAME = re.compile(r"^[\w.-]+\.(?:tsx?|mjs|json|css|md)$")
-PACKAGE = re.compile(r"@weasel-js/([a-z0-9-]+)")
-PATH = re.compile(r"^(?:packages|apps|scripts|docs)/[\w./@-]+$")
+NAMED = re.compile(r"@weasel-js/([a-z0-9-]+)")
+STEP = re.compile(r"\bboxes/src/steps/([\w-]+)/")
 TAG = re.compile(r"(<[^>]+>)")
+BLOCK = re.compile(r"<(p|li|tr|dt|dd|h[1-6]|table|thead|/table|/thead)[\s>]")
 
 _serving = False
-_index: dict = {}
-
-
-def _git(*args: str) -> str:
-    return subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True).stdout
-
-
-def _declarations(rev: str | None) -> dict[str, dict[str, int]]:
-    """Every exported top-level name under packages/*/src, as name -> {file: first line}, in the tree or at a commit."""
-    out = _git("grep", "-n", "-E", "^export ", *([rev] if rev else []), "--", *SOURCES)
-    names: dict[str, dict[str, int]] = {}
-    for row in out.split("\n"):
-        fields = row.split(":", 3 if rev else 2)[-3:]
-        m = DECLARATION.match(fields[-1]) if len(fields) == 3 else None
-        if m:
-            names.setdefault(m.group(1), {}).setdefault(fields[0], int(fields[1]))
-    return names
-
-
-def _packages() -> dict[str, str]:
-    """npm name -> directory, for every package with a manifest."""
-    found = {}
-    for entry in sorted(os.listdir(os.path.join(ROOT, "packages"))):
-        manifest = os.path.join(ROOT, "packages", entry, "package.json")
-        if os.path.exists(manifest):
-            with open(manifest, encoding="utf-8") as f:
-                found[json.load(f).get("name", "")] = f"packages/{entry}"
-    return found
+_index = Index()
 
 
 def on_startup(command, **_):
@@ -96,128 +46,89 @@ def on_startup(command, **_):
 
 
 def on_pre_build(config, **_):
-    state = _git("rev-parse", "HEAD") + _git("diff", "HEAD", "--numstat", "--", *SOURCES)
-    if _index.get("state") == state:
-        return
-    pushed = (_git("merge-base", "HEAD", "origin/main") or _git("rev-parse", "HEAD")).strip()
-    _index.update(
-        state=state,
-        sha=pushed,
-        tree=_declarations(None),
-        pushed=_declarations(pushed),
-        members=_members(None),
-        pushed_members=_members(pushed),
-        react=set(_git(
-            "grep", "-l", "-E", "-e", REACT_IMPORT, "--and", "--not", "-e", "^import type ", "--", *SOURCES
-        ).split("\n")),
-        packages=_packages(),
-    )
+    _index.refresh()
 
 
-def _members(rev: str | None) -> dict[str, int]:
-    """Each camel-cased member of the scene's interfaces, as name -> first line, in the tree or at a commit."""
-    if rev:
-        text = _git("show", f"{rev}:{SCENE_TYPES}")
-    else:
-        with open(os.path.join(ROOT, SCENE_TYPES), encoding="utf-8") as f:
-            text = f.read()
-    found: dict[str, int] = {}
-    for n, row in enumerate(text.split("\n"), 1):
-        m = MEMBER.match(row)
-        if m:
-            found.setdefault(m.group(1), n)
-    return found
+def _anchor(text: str, target: Target, badge: bool) -> str:
+    file, line = target.file, target.line
+    is_declaration = target.decl is not None and target.member is None and target.key and target.key[0] == "d"
+    react = badge and is_declaration and (file.endswith(".tsx") or file in _index.react)
+    pushed = _index.pushed_line(file, line, target.key)
+    kind = "tree" if file in _index.directories else "blob"
+    href = f"{REPO}/{kind}/{_index.sha[:12]}/{file}" + (f"#L{pushed}" if pushed else "")
+    attrs = f' class="guide-src{" guide-src--react" if react else ""}" href="{html.escape(href)}"'
+    if target.title:
+        attrs += f' title="{html.escape(target.title)}"'
+    if _serving and line and line != pushed:
+        attrs += f' data-line="{line}"'
+    return f"<a{attrs}>{html.escape(text, quote=False)}</a>"
 
 
-def _entry(file: str) -> str:
-    """The file a package's directory stands for: its root barrel when it has one."""
-    for name in ("src/index.ts", "src/index.tsx", "package.json"):
-        if os.path.exists(os.path.join(ROOT, file, name)):
-            return f"{file}/{name}"
-    return file
+def _linked(text: str, found: list, badge: bool) -> str:
+    out, at = [], 0
+    for start, end, target in found:
+        out.append(html.escape(text[at:start], quote=False))
+        out.append(_anchor(text[start:end], target, badge))
+        at = end
+    out.append(html.escape(text[at:], quote=False))
+    return "".join(out)
 
 
-def _name(text: str) -> str | None:
-    m = NAME.match(text)
-    return (m.group(1) or m.group(2)) if m else None
-
-
-def _target(text: str, own: list[str], named: list[str]) -> tuple[str, int | None] | None:
-    """The file, and line when it names a declaration, that a code span's text refers to."""
-    package = PACKAGE.match(text)
-    if package:
-        directory = _index["packages"].get(f"@weasel-js/{package.group(1)}")
-        return (_entry(directory), None) if directory else None
-    if PATH.match(text):
-        path = text.rstrip("/")
-        return (path, None) if os.path.exists(os.path.join(ROOT, path)) else None
-    if BASENAME.match(text):
-        return None
-    name = _name(text)
-    files = _index["tree"].get(name) if name else None
-    member = _index["members"].get(name) if name else None
-    # A scene member, unless core or one of the page's own packages exports the name.
-    if member and not any(f.startswith(d + "/") for f in (files or {}) for d in ["packages/core", *own]):
-        return (SCENE_TYPES, member)
-    if not files:
-        return None
-    if name.islower():
-        named = []
-    elif len(files) == 1:
-        # A lowercase-led name may be a member (`journal.isActive()`) that some other package happens to export.
-        file = next(iter(files))
-        near = name[0].isupper() or not own or any(file.startswith(d + "/") for d in [*own, *named])
-        return (file, files[file]) if near else None
-    for directory in [*own, *named]:
-        here = [(f, n) for f, n in files.items() if f.startswith(directory + "/")]
-        if len(here) == 1:
-            return here[0]
-        if here:
-            return None
-    return None
-
-
-def _link(text: str, target: tuple[str, int | None], badge: bool) -> str:
-    file, line = target
-    needs_react = file.endswith(".tsx") or file in _index["react"]
-    react = " guide-src--react" if badge and line and needs_react else ""
-    name = _name(text) or ""
-    pushed = _index["pushed"].get(name, {}).get(file) if line else None
-    if line and not pushed and file == SCENE_TYPES:
-        pushed = _index["pushed_members"].get(name)
-    kind = "tree" if os.path.isdir(os.path.join(ROOT, file)) else "blob"
-    href = f"{REPO}/{kind}/{_index['sha']}/{file}" + (f"#L{pushed}" if pushed else "")
-    local = f' data-file="{html.escape(file)}" data-line="{line or 1}"' if _serving and kind == "blob" else ""
-    return f'<a class="guide-src{react}" href="{html.escape(href)}"{local}><code>{text}</code></a>'
-
-
-def on_page_content(content, page, **_):
-    names = _index["packages"]
-    own = [f"packages/{name}" for name in page.meta.get("packages", [])]
+def link_names(content: str, meta: dict, markdown: str) -> str:
+    """A page's HTML with every code name linked. `meta` is its front matter, `markdown` its source."""
+    names = _index.packages
+    own = [f"packages/{name}" for name in meta.get("packages", [])]
     named = list(dict.fromkeys(
-        names[f"@weasel-js/{m}"] for m in PACKAGE.findall(page.markdown or "") if f"@weasel-js/{m}" in names
+        names[f"@weasel-js/{m}"] for m in NAMED.findall(markdown or "") if f"@weasel-js/{m}" in names
     ))
-    if page.meta.get("react"):
-        content = content.replace("<h1 ", '<h1 class="react" ', 1)
+    steps = {f"apps/guide-boxes/src/steps/{m}" for m in STEP.findall(markdown or "")}
     parts = TAG.split(content)
-    out = []
+    at, texts, blocks, sections, heads = [], [], [], [], []
     shut = 0  # depth inside <a> or <pre>, where code is left alone
-    i = 0
-    while i < len(parts):
-        part = parts[i]
+    block = section = 0
+    head = None  # the block of the header row of the table we are in
+    in_head = False
+    for i, part in enumerate(parts):
+        if not part.startswith("<"):
+            continue
         if part.startswith(("<a ", "<a>", "<pre")):
             shut += 1
         elif part in ("</a>", "</pre>"):
             shut -= 1
-        elif part == "<code>" and not shut and i + 2 < len(parts) and parts[i + 2] == "</code>":
-            target = _target(html.unescape(parts[i + 1]), own, named)
-            if target:
-                out.append(_link(parts[i + 1], target, badge=not page.meta.get("react")))
-                i += 3
-                continue
-        out.append(part)
-        i += 1
-    return "".join(out)
+        elif part == "<code>":
+            if not shut and i + 2 < len(parts) and parts[i + 2] == "</code>":
+                text = html.unescape(parts[i + 1])
+                if html.escape(text, quote=False) == parts[i + 1]:
+                    at.append(i + 1)
+                    texts.append(text)
+                    blocks.append(block)
+                    sections.append(section)
+                    heads.append(None if in_head else head)
+        else:
+            m = BLOCK.match(part)
+            tag = m.group(1) if m else None
+            if tag in ("thead", "/thead"):
+                in_head = tag == "thead"
+            elif tag in ("table", "/table"):
+                head = None
+            elif tag:
+                block += 1
+                if tag == "tr" and in_head:
+                    head = block
+                elif tag == "h2":
+                    section += 1
+    page = Page(_index, own, named, sorted(steps) if len(steps) == 1 else [])
+    badge = not meta.get("react")
+    for i, text, found in zip(at, texts, page.read(texts, blocks, sections, heads)):
+        if found:
+            parts[i] = _linked(text, found, badge)
+    return "".join(parts)
+
+
+def on_page_content(content, page, **_):
+    if page.meta.get("react"):
+        content = content.replace("<h1 ", '<h1 class="react" ', 1)
+    return link_names(content, page.meta, page.markdown)
 
 
 def on_post_page(output, **_):
