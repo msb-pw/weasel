@@ -156,13 +156,18 @@ async function atHome() {
       }));
     }
   };
-  /** Drops files on the canvas as the system would: a drag coming over it, then let go. */
-  const drop = (at: At, files: File[]) => {
+  /** Drops files on the canvas as the system would: a drag coming over it, then let go. A drag event's client point
+   *  is whole pixels, so this answers the canvas point the drop really landed on. */
+  const drop = (at: At, files: File[]): At => {
     const dataTransfer = new DataTransfer();
     for (const file of files) dataTransfer.items.add(file);
     const { x, y } = client(at);
     const init = { bubbles: true, cancelable: true, dataTransfer, clientX: x, clientY: y };
-    for (const type of ['dragenter', 'dragover', 'drop']) canvas.dispatchEvent(new DragEvent(type, init));
+    const event = new DragEvent('drop', init);
+    for (const type of ['dragenter', 'dragover']) canvas.dispatchEvent(new DragEvent(type, init));
+    canvas.dispatchEvent(event);
+    const rect = canvas.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
   const stencils = within(view.getByRole('toolbar', { name: 'Stencils' }));
   const stencil = (name: string) => stencils.getByRole('button', { name });
@@ -332,7 +337,7 @@ it('leaves out a link copied alone, and pastes one copied with its boxes so that
 it('makes a picture of a dropped image file, centered on the drop, that a saved file carries', async () => {
   const { button, drop, entries, rows, status } = await atHome();
   const before = entries();
-  drop(DROP_AT, [await pngFile(PICTURE)]);
+  const landed = drop(DROP_AT, [await pngFile(PICTURE)]);
   await expect.poll(entries).toEqual([...before, 'Insert image']);
   await expect.poll(() => rows('Picture')).toHaveLength(1);
 
@@ -340,7 +345,7 @@ it('makes a picture of a dropped image file, centered on the drop, that a saved 
   fireEvent.click(button('Save'));
   const picture = (await saved()).nodes.find((n) => n.data?.image !== undefined);
   expect(picture?.parent).toBe('page-1');
-  expectPose(picture?.pose, { x: DROP_AT.x - PICTURE.width / 2, y: DROP_AT.y - PICTURE.height / 2, ...PICTURE }, 0);
+  expectPose(picture?.pose, { x: landed.x - PICTURE.width / 2, y: landed.y - PICTURE.height / 2, ...PICTURE }, 0);
   expect(picture?.data?.image?.src).toMatch(/^data:image\/png;base64,/);
 
   // Undone after saving: Open brings the picture back from the file alone.
