@@ -56,6 +56,63 @@ Where things are, all on `main`:
   Arial), so labels change face at step 26 and a step's run no longer warns "no metrics for sans-serif"; the
   overview canvas gets a text editor too (a double-click there opens a small overlay); pasted plain text makes
   a loose text node since `presets.draw` includes `ingest`.
+  **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
+  successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
+  kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
+  committed: steps 03, 04, 05** (37e10805a8, 8113f48f64) and the page shell (`main.tsx`'s picker is the kit's
+  `Select`, `page.css` reads tokens). **Next: step 06**, then upward through the newest committed step; settle
+  t-1191 when every step is done, and say here when caught up so the chapter session's next step copies a
+  converted one. `CHAPTER-BRIEF.md` now tells agents to use kit components and tokens (5fdfe660ce), so a step
+  drafted from an unconverted one still needs converting. The mapping, decided where each control first appears:
+  - Imports are `@weasel-js/ui/components/<Name>`, as `packages/ui/README.md` and apps/draw do. Steps 21 on import
+    some kit components from the root `@weasel-js/ui`: move those to subpaths when converting them.
+  - A toolbar row is a `Bar` with a `label` and `wrap`, its buttons `Button`s (Chapter 3). Rows are labeled
+    View, Edit, History, and File as they appear (steps 03, 06, 07, 11). `kr.py buttons` in the scratchpad turns
+    each raw `<button type="button" …>Label</button>` into a `Button`.
+  - Step CSS: root `.boxes` (column, `--wzl-space-*` gap and padding); the workspace is `--wzl-workspace`; the
+    page caption keeps `#666666` on purpose, since it lies on paper that is white under every theme (the comment
+    says so). Hard-coded fonts go: the page sets `--wzl-font-ui`.
+  - Chapter 5's tree panel is `LayerList` (a `treegrid`; rows carry `aria-level`; controls are a checkbox
+    "Show <label>" and a button "Lock <label>" with `aria-pressed`). A scene layer's row has id `layer:<id>` and
+    label "<id> layer", since a layer and a node may share a name; a node's row toggles the node's own flags
+    (`setHidden`, `setLocked`, never blocked by a lock). From step 23 the panel marks pages and the page run:
+    carry that as the row's label or `title`.
+  - Panels sit in a `Sidebar` of `SidebarPanel`s (each titled), with a `ResizeHandle` on the seam beside the
+    canvas (`invert`, min 200, max 480). The width is React state, handed to the sidebar as the custom property
+    `--boxes-side`, until Chapter 20: there it should become a preference, as apps/draw's `useRightSidebarWidth`
+    does (a drag shadows the pref until it ends). Chapter 5 already promises that.
+  - Icons: steps 05 to 08 mount `IconRegistryProvider` (`@weasel-js/icons/react`) with `kitIcons`; at step 09
+    the `WeaselProvider` that chapter introduces takes `icons={kitIcons}` instead (it already does from 21).
+  - Planned, not yet built (read each component's doc comment first): Chapter 7's history panel is
+    `HistoryList` (`entries`, `current`, `onJump`; rows are an `ItemList`), keeping the "Last step" `<output>`;
+    the color slider is `Slider` on the edit protocol (`onInput` writes and folds, `onChange` seals); Chapter 8's
+    list is `ItemList` (`rows` with `selected`, `onAction(id, index, mods)` to `selection.applyClick`); Chapter
+    9's `ActionButton.tsx` keeps its registry lookup, which is that chapter's subject, and draws the kit's
+    `ActionButton` (`label`, `shortcut`, `disabled`, `disabledReason`, `onPress`; a reason makes it
+    `aria-disabled`, not natively disabled, so `toBeDisabled` assertions change); Chapter 10's paint color is
+    `ColorField`; Chapter 13's dispatch log is the chapter's subject and may stay a table, restyled on tokens,
+    with the chapter saying so (or `DataGrid` if it fits); Chapter 15's keymap panel is `KeymapHint`; Chapter
+    16's palette is the kit's `ToolPalette` with `include={BOXES_TOOLS}` (the active tool is `aria-current`,
+    not `aria-pressed`, and every tool needs an icon in its presentation); Chapter 20's grid field is
+    `UnitField`; `PrefsButton`'s buttons are `Button`s; step 24's side example gets the same treatment.
+  - **Every step's stylesheet loads at once**, because `steps/index.ts` imports every step statically, and a
+    later step's rules win for a shared class name: an unconverted step 26 repaints step 3's workspace gray in
+    the dev app (tests import one step, so they are unaffected). Fix it once the chapter session is not editing
+    `index.ts`: load each step with `React.lazy` and have the picker change `?chapter=` and reload, so one step's
+    CSS is on the page. Until then, look at a step with the other steps' sheets switched off: pass
+    `navigate_page` an `initScript` that sets `media = 'not all'` on each added `<style>` whose
+    `data-vite-dev-id` names another step's directory. The canvas reads its background once at mount, so
+    switching sheets off after load leaves the old workspace color.
+  - Tools, in `/private/tmp/claude-501/s/020604858947/scratchpad/`: `remap.py [--write] <chapter.md>` moves each
+    `--8<--` line range by diffing the quoted file against HEAD and flags a range whose edge line was edited;
+    `commit.sh`; `kr.py`. Embed heights rose from 370 to 384 for the padded root (measure `.boxes` when a step
+    grows a toolbar row). The fleet job is the one in the retrofit's first baton prompt
+    (`/private/tmp/claude-501/s/553121169945/scratchpad/side-boxes-kit-retrofit.md`, step 6); `onto do` ships the
+    working tree, so the typecheck also covers whatever step the chapter session has in flight.
+  - Screenshots for Mike so far, on the wall: step 03 before
+    `http://localhost:8787/to/weasel/82EC4F92-B855-4F44-BD0C-82075366518D.png`, step 26 before
+    `…/10034808-1C80-45B4-8B56-6EEFAAA7EF99.png`, step 03 after `…/C91306E9-DC94-4B4F-95ED-2996110F1DB5.png`,
+    step 05 after `…/BB6B2325-934B-4F95-BCD2-AEBF792C13D2.png`. The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
   proper kit styles and components?" (t-1191: `main.tsx` now imports `@weasel-js/theme/fonts.css`; still owed is
