@@ -1,63 +1,66 @@
 import type { ComponentType } from 'react';
-import { Boxes as Scene } from './02-scene/Boxes';
-import { Boxes as View } from './03-view/Boxes';
-import { Boxes as Paint } from './04-paint/Boxes';
-import { Boxes as Tree } from './05-tree/Boxes';
-import { Boxes as Ops } from './06-ops/Boxes';
-import { Boxes as History } from './07-history/Boxes';
-import { Boxes as Selection } from './08-selection/Boxes';
-import { Boxes as Actions } from './09-actions/Boxes';
-import { Boxes as Deps } from './10-deps/Boxes';
-import { Boxes as Save } from './11-save/Boxes';
-import { Boxes as Gestures } from './12-gestures/Boxes';
-import { Boxes as Bindings } from './13-bindings/Boxes';
-import { Boxes as Drags } from './14-drags/Boxes';
-import { Boxes as Keys } from './15-keys/Boxes';
-import { Boxes as Tools } from './16-tools/Boxes';
-import { Boxes as Presets } from './17-presets/Boxes';
-import { Boxes as Picking } from './18-picking/Boxes';
-import { Boxes as Snapping } from './19-snapping/Boxes';
-import { Boxes as Schemas } from './20-schemas/Boxes';
-import { Boxes as Surfaces } from './21-surfaces/Boxes';
-import { Boxes as Editing } from './22-editing/Boxes';
-import { Boxes as Containers } from './23-containers/Boxes';
-import { Paths } from './24-paths/Paths';
-import { Boxes as Followers } from './25-followers/Boxes';
-import { Boxes as RichText } from './26-text/Boxes';
-import { Boxes as Clipboard } from './27-clipboard/Boxes';
-import { Boxes as Menus } from './28-menus/Boxes';
-import { Modes } from './29-modes/Modes';
 
-/** Each chapter's step of Boxes, in book order. Every step is the whole app as that chapter leaves it, except a
- *  `side` one: a small app of its own for a chapter whose example is off the Boxes line. The step after a side
- *  example carries on from the last step that is not one. */
-export const STEPS: readonly { chapter: number; title: string; App: ComponentType; side?: boolean }[] = [
-  { chapter: 2, title: 'A scene and a canvas', App: Scene },
-  { chapter: 3, title: 'Where things are', App: View },
-  { chapter: 4, title: 'Painting', App: Paint },
-  { chapter: 5, title: 'The scene tree', App: Tree },
-  { chapter: 6, title: 'Ops', App: Ops },
-  { chapter: 7, title: 'History and undo', App: History },
-  { chapter: 8, title: 'Selection and groups', App: Selection },
-  { chapter: 9, title: 'Actions', App: Actions },
-  { chapter: 10, title: 'Deps and the adapter', App: Deps },
-  { chapter: 11, title: 'Saving and loading', App: Save },
-  { chapter: 12, title: 'Gestures', App: Gestures },
-  { chapter: 13, title: 'Bindings and the dispatcher', App: Bindings },
-  { chapter: 14, title: 'Drags and previews', App: Drags },
-  { chapter: 15, title: 'Keys, scopes, and keymaps', App: Keys },
-  { chapter: 16, title: 'Tools', App: Tools },
-  { chapter: 17, title: 'Presets and contributions', App: Presets },
-  { chapter: 18, title: 'Picking, affordances, and cursors', App: Picking },
-  { chapter: 19, title: 'Snapping, guides, and measuring', App: Snapping },
-  { chapter: 20, title: 'Schemas and stores', App: Schemas },
-  { chapter: 21, title: 'One schema, every surface', App: Surfaces },
-  { chapter: 22, title: 'The editing presets', App: Editing },
-  { chapter: 23, title: 'Containers, layout, and pages', App: Containers },
-  { chapter: 24, title: 'Paths', App: Paths, side: true },
-  { chapter: 25, title: 'Nodes that follow other nodes', App: Followers },
-  { chapter: 26, title: 'Text', App: RichText },
-  { chapter: 27, title: 'Clipboard, drop, and paste', App: Clipboard },
-  { chapter: 28, title: 'Menus and commands', App: Menus },
-  { chapter: 29, title: 'Modes and capabilities', App: Modes, side: true },
+/** One chapter's step of Boxes. `load` imports the step when the page shows it, so the page holds one step's code
+ *  and one step's stylesheet: the steps share their class names, and a later step's rules would repaint an earlier
+ *  one. */
+export interface Step {
+  chapter: number;
+  title: string;
+  load: () => Promise<ComponentType>;
+  /** A small app of its own, for a chapter whose example is off the Boxes line. */
+  side?: boolean;
+}
+
+/** Each chapter's step, in book order. Every step is the whole app as that chapter leaves it, except a `side` one.
+ *  The step after a side example carries on from the last step that is not one. */
+export const STEPS: readonly Step[] = [
+  { chapter: 2, title: 'A scene and a canvas', load: () => import('./02-scene/Boxes').then((m) => m.Boxes) },
+  { chapter: 3, title: 'Where things are', load: () => import('./03-view/Boxes').then((m) => m.Boxes) },
+  { chapter: 4, title: 'Painting', load: () => import('./04-paint/Boxes').then((m) => m.Boxes) },
+  { chapter: 5, title: 'The scene tree', load: () => import('./05-tree/Boxes').then((m) => m.Boxes) },
+  { chapter: 6, title: 'Ops', load: () => import('./06-ops/Boxes').then((m) => m.Boxes) },
+  { chapter: 7, title: 'History and undo', load: () => import('./07-history/Boxes').then((m) => m.Boxes) },
+  { chapter: 8, title: 'Selection and groups', load: () => import('./08-selection/Boxes').then((m) => m.Boxes) },
+  { chapter: 9, title: 'Actions', load: () => import('./09-actions/Boxes').then((m) => m.Boxes) },
+  { chapter: 10, title: 'Deps and the adapter', load: () => import('./10-deps/Boxes').then((m) => m.Boxes) },
+  { chapter: 11, title: 'Saving and loading', load: () => import('./11-save/Boxes').then((m) => m.Boxes) },
+  { chapter: 12, title: 'Gestures', load: () => import('./12-gestures/Boxes').then((m) => m.Boxes) },
+  {
+    chapter: 13, title: 'Bindings and the dispatcher',
+    load: () => import('./13-bindings/Boxes').then((m) => m.Boxes),
+  },
+  { chapter: 14, title: 'Drags and previews', load: () => import('./14-drags/Boxes').then((m) => m.Boxes) },
+  { chapter: 15, title: 'Keys, scopes, and keymaps', load: () => import('./15-keys/Boxes').then((m) => m.Boxes) },
+  { chapter: 16, title: 'Tools', load: () => import('./16-tools/Boxes').then((m) => m.Boxes) },
+  { chapter: 17, title: 'Presets and contributions', load: () => import('./17-presets/Boxes').then((m) => m.Boxes) },
+  {
+    chapter: 18, title: 'Picking, affordances, and cursors',
+    load: () => import('./18-picking/Boxes').then((m) => m.Boxes),
+  },
+  {
+    chapter: 19, title: 'Snapping, guides, and measuring',
+    load: () => import('./19-snapping/Boxes').then((m) => m.Boxes),
+  },
+  { chapter: 20, title: 'Schemas and stores', load: () => import('./20-schemas/Boxes').then((m) => m.Boxes) },
+  { chapter: 21, title: 'One schema, every surface', load: () => import('./21-surfaces/Boxes').then((m) => m.Boxes) },
+  { chapter: 22, title: 'The editing presets', load: () => import('./22-editing/Boxes').then((m) => m.Boxes) },
+  {
+    chapter: 23, title: 'Containers, layout, and pages',
+    load: () => import('./23-containers/Boxes').then((m) => m.Boxes),
+  },
+  { chapter: 24, title: 'Paths', load: () => import('./24-paths/Paths').then((m) => m.Paths), side: true },
+  {
+    chapter: 25, title: 'Nodes that follow other nodes',
+    load: () => import('./25-followers/Boxes').then((m) => m.Boxes),
+  },
+  { chapter: 26, title: 'Text', load: () => import('./26-text/Boxes').then((m) => m.Boxes) },
+  {
+    chapter: 27, title: 'Clipboard, drop, and paste',
+    load: () => import('./27-clipboard/Boxes').then((m) => m.Boxes),
+  },
+  { chapter: 28, title: 'Menus and commands', load: () => import('./28-menus/Boxes').then((m) => m.Boxes) },
+  {
+    chapter: 29, title: 'Modes and capabilities', side: true,
+    load: () => import('./29-modes/Modes').then((m) => m.Modes),
+  },
 ];

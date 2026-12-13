@@ -1,6 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
-import { StrictMode, useState } from 'react';
+import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerDefaultFont } from '@shared/defaultFont';
 import { Select } from '@weasel-js/ui/components/Select';
@@ -17,21 +17,31 @@ function initialIndex(): number {
 /** `?embed` drops the picker: the guide's chapters show one step in a frame. */
 const EMBEDDED = new URLSearchParams(location.search).has('embed');
 
+/** The one step this page shows. Its module is the only step's the page loads, and so is its stylesheet. */
+const INDEX = initialIndex();
+const App = lazy(async () => ({ default: await STEPS[INDEX].load() }));
+
+/** Shows another step by loading the page again at its chapter, which leaves the last step's stylesheet behind. */
+function showStep(index: number) {
+  const url = new URL(location.href);
+  url.searchParams.set('chapter', String(STEPS[index].chapter));
+  location.assign(url);
+}
+
 function StepPicker() {
-  const [index, setIndex] = useState(initialIndex);
-  const { App } = STEPS[index];
-  if (EMBEDDED) return <div className="boxes-app"><div className="boxes-step"><App /></div></div>;
+  const step = <div className="boxes-step"><Suspense fallback={null}><App /></Suspense></div>;
+  if (EMBEDDED) return <div className="boxes-app">{step}</div>;
   return (
     <div className="boxes-app">
       <div className="boxes-steps">
         <Select
           label="Chapter"
           options={STEPS.map((s, i) => ({ value: i, label: `${s.chapter}. ${s.title}` }))}
-          selectedKey={index}
-          onSelectionChange={setIndex}
+          selectedKey={INDEX}
+          onSelectionChange={showStep}
         />
       </div>
-      <div className="boxes-step"><App key={index} /></div>
+      {step}
     </div>
   );
 }
