@@ -1,5 +1,6 @@
 import { measurePath } from '@weasel-js/core';
 import { useTrialState } from '@weasel-js/labkit';
+import numeric from '@weasel-js/theme/numeric.module.css';
 import type { RoutingConfig } from './config';
 import type { RouteState } from './layers';
 import { route } from './route';
@@ -10,7 +11,7 @@ export function RouteLength() {
   const { state, config } = useTrialState<RouteState, RoutingConfig>();
   const length = measurePath(route(state.from, state.to, config).path)?.length ?? 0;
   return (
-    <output className="routing-length" aria-label="Route length">
+    <output className={`routing-length ${numeric.numeric}`} aria-label="Route length">
       {length.toFixed(0)} px
     </output>
   );

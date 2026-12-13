@@ -57,7 +57,7 @@ function BoxHandle({ ctx, which }: { ctx: Ctx; which: Which }) {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = ARROWS[e.key];
+    const step = Object.hasOwn(ARROWS, e.key) ? ARROWS[e.key] : undefined;
     if (!step) return;
     e.preventDefault();
     ctx.setState(moved(ctx.state, which, step[0], step[1]));
