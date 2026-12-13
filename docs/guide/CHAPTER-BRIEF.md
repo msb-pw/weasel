@@ -53,7 +53,8 @@ reference page that is wrong), say so in your report instead.
   then the step's code with `--8<-- "boxes/src/steps/<NN-step>/Boxes.tsx"` (a snippet include; quote a
   part with `--8<-- "boxes/src/steps/<NN-step>/Boxes.tsx:<start>:<end>"` by line numbers only when the
   whole file is long). Every code block in the chapter comes from a step file, never typed into the
-  chapter, so the book cannot drift from code a test runs.
+  chapter, so the book cannot drift from code a test runs: not even a one-line import or signature. Write a
+  signature inline in prose (`scene.batch(label, fn)`), or include the step's line that uses it.
 - **Follow the skeleton's outline**, as `##` sections. Drop an item the source shows is wrong and say so in
   your report; add one only if the step cannot be explained without it.
 - **Forward references** are one clause naming the chapter ("Chapter 17 covers navigation presets"), never
