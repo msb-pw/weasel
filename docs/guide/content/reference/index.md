@@ -34,6 +34,7 @@ defines the words.
 | §3.7 | [Derived nodes](03-the-scene/07-derived-nodes.md) |
 | §3.8 | [What a container does for its children](03-the-scene/08-what-a-container-does-for-its-children.md) |
 | §3.9 | [Layout](03-the-scene/09-layout.md) |
+| §3.10 | [Pages](03-the-scene/10-pages.md) |
 | §3.11 | [Document values](03-the-scene/11-document-values.md) |
 | §3.13 | [History on a scene](03-the-scene/13-history-on-a-scene.md) |
 | §3.14 | [The change feed](03-the-scene/14-the-change-feed.md) |

@@ -15,7 +15,7 @@ Things a person might each call "the canvas":
 |---|---|---|
 | **Workspace** | The striped or gray area around the page. | In WeaselDraw, `.wd-canvas-host`. An app with no separate host has the `<canvas>` element play this part. |
 | **Canvas** | The HTML `<canvas>` element. In WeaselDraw it fills the workspace. | `<SceneCanvas>` renders one. |
-| **Document**, **page** | The paper drawn on the canvas, at the world origin and the paper's size. "Document" in talk about the UI means the page, never the canvas element. | In a document with pages, each is a group with a `page` field under the page run ([§3.10](../../ontology.md#310-pages)). |
+| **Document**, **page** | The paper drawn on the canvas, at the world origin and the paper's size. "Document" in talk about the UI means the page, never the canvas element. | In a document with pages, each is a group with a `page` field under the page run ([§3.10](../03-the-scene/10-pages.md)). |
 | **Scene** | The tree the engine owns. Logical, not visual: it says what exists and where, and nothing about how it is painted. | `Scene<TData, TLayer, TPose>` |
 | **Viewport** | The part of the world a canvas shows. Its state is a **view**. | `View`; see [§4.7](../04-drawing/07-the-view.md) for the three things `viewport` names in code. |
 

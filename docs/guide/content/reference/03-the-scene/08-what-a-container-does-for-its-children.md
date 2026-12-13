@@ -24,7 +24,7 @@ Nothing on this page needs React.
 How a child's pose folds under its container is [§3.5](05-poses-and-frames.md); every field a node can
 carry is listed in [§3.2](02-nodes.md#declarations-a-node-can-carry). Groups that hug their children are
 envelopes, in [§3.7](07-derived-nodes.md). Arranging children is layout,
-[§3.9](09-layout.md), and a page's clip to its sheet is [§3.10](../../ontology.md#310-pages).
+[§3.9](09-layout.md), and a page's clip to its sheet is [§3.10](10-pages.md).
 What a unit system, a scope, and a band are is [§2.5](../02-foundations/05-numbers-with-units.md). The
 painter's ladders of rungs, hysteresis, and `collapseBelowPx` are [§4.12](../../ontology.md#412-large-scenes).
 Symmetry groups are built on copies, in [§6.13](../../ontology.md#613-symmetry-symmetry). The guide covers
@@ -52,7 +52,7 @@ containers in [Chapter 23](../../23-containers-layout-and-pages.md).
   unless the load passes `unknownKeys: 'skip'`. An op replayed with an unknown key warns and restores the
   node without its clip or copies. Saving is [§3.19](../../ontology.md#319-saving-and-loading).
 - **Every scene's registry carries two clips:** `clipNothing` under `CLIP_NOTHING` (`'kit:clipNothing'`),
-  and `pageClip` under `PAGE_CLIP` ([§3.10](../../ontology.md#310-pages)).
+  and `pageClip` under `PAGE_CLIP` ([§3.10](10-pages.md)).
 - **A loaded value is checked.** `units` must be a `{ system: { base, units }, scale?, drawnAt? }` of finite
   numbers, `clip` must be `'outline'`, and `lod` a list of `{ as, fromPx }` with no `NaN` threshold.
   Anything else throws `SnapshotShapeError`.

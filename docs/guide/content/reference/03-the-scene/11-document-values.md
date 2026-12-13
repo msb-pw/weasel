@@ -61,7 +61,7 @@ interface SceneDoc {
 | Key | Constant | Owner | Holds |
 |---|---|---|---|
 | `kit:outputGrid` | `OUTPUT_GRID_KEY` | core | The output grid that `quantize` rounds to ([§3.12](../../ontology.md#312-changing-a-scene)). Read it with `outputGridOf(scene)`. Absent, nothing quantizes. |
-| `core:pages` | `PAGES_DOC_KEY` | core | Pages as an earlier version stored them. `adoptLegacyPages(scene)` moves them into the tree and clears the key ([§3.10](../../ontology.md#310-pages)). |
+| `core:pages` | `PAGES_DOC_KEY` | core | Pages as an earlier version stored them. `adoptLegacyPages(scene)` moves them into the tree and clears the key ([§3.10](10-pages.md)). |
 | `diagram:theme` | `DIAGRAM_THEME_KEY` | `@weasel-js/diagram` | The diagram's theme. |
 | `diagram:type` | `DIAGRAM_TYPE_DOC_KEY` | `@weasel-js/diagram` | The diagram's type. |
 | `diagram:hops` | `HOPS_DOC_KEY` | `@weasel-js/diagram` | Line hops and their size; absent, hops are off. |
@@ -79,8 +79,8 @@ has a scene method that writes it as one undo step.
 | `setUnits(id, units)` | `units` | A `UnitScope`: the units the container's children are measured in. | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `setClip(id, clip)` | `clip` | A `NodeClip`: the clip the node draws its children in. | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `setLod(id, lod)` | `lod` | A `NodeLod`: the rungs the node draws at each size on screen. | [§3.8](08-what-a-container-does-for-its-children.md) |
-| `setPage(id, page)` | `page` | A `PageInfo`: makes the node a page, with a name and meta. | [§3.10](../../ontology.md#310-pages) |
-| `setPageRun(id, pageRun)` | `pageRun` | A `PageRunInfo`: makes a root the page run. | [§3.10](../../ontology.md#310-pages) |
+| `setPage(id, page)` | `page` | A `PageInfo`: makes the node a page, with a name and meta. | [§3.10](10-pages.md) |
+| `setPageRun(id, pageRun)` | `pageRun` | A `PageRunInfo`: makes a root the page run. | [§3.10](10-pages.md) |
 
 All five follow the same rules:
 

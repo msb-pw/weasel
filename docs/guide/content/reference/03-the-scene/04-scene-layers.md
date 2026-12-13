@@ -112,7 +112,7 @@ A layer's `visible` and `locked` combine with each node's own flags into two ans
   selection drops them, and every node mutation on them throws
   ([§3.12](../../ontology.md#312-changing-a-scene)).
 - **Pages ignore layer locks.** For a page or the page run only its own `locked` flag counts, so locking the
-  paper's layer locks neither the pages nor what is on them ([§3.10](../../ontology.md#310-pages)).
+  paper's layer locks neither the pages nor what is on them ([§3.10](10-pages.md)).
 
 `scene.isHidden(id)` and `scene.isLocked(id)` give both answers for one node. `nodeGates(scene)` gives them
 for a walk over many, and `hiddenLayerIds(scene)` answers the ids of the layers that are not visible, or

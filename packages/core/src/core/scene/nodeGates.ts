@@ -12,8 +12,9 @@
  *   locking the paper's layer neither locks the pages nor what is on them.
  * - **Structure**: it is a page or the page run. Drawn, and its content is
  *   in reach, but the node itself is never selected, picked, deleted,
- *   copied, grouped or dropped into by the ordinary scene tools; page edits
- *   go through the page API. Its own answer only, not its subtree's.
+ *   copied or grouped by the ordinary scene tools, and takes children only
+ *   as `childVerdict` admits them; page edits go through the page API. Its
+ *   own answer only, not its subtree's.
  */
 import type { NodeId, Scene } from './types';
 

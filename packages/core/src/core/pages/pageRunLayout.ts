@@ -9,8 +9,9 @@ export const PAGE_RUN = 'core:pageRun';
  * The page run's layout: its page children in child order, placed by
  * `layoutPages` from the run's own corner, with the direction, gap and align
  * its `pageRun` field states. A child that is not a page, such as a connector
- * following content on two pages, is left where it is. Nothing is dropped
- * into the run by a drag; page order changes through the page edits.
+ * following content on two pages, is left where it is. The layout offers no
+ * drop targets of its own (`childVerdict` still lets the run take followers
+ * that span pages); page order changes through the page edits.
  */
 export const PAGE_RUN_LAYOUT: LayoutStrategy<RectPose> = {
   childPoses(container, children) {

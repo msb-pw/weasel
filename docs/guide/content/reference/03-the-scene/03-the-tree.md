@@ -203,7 +203,7 @@ scene methods. Each plans a batch of the ops above and commits it as one undo en
   the new group's pose would not be finite.
 - **Pages change where a new group goes.** In a paged scene with the pasteboard off, members that lie off
   every page move onto one, and a node that follows a member onto another page moves as the follower rule
-  says ([§3.10](../../ontology.md#310-pages)).
+  says ([§3.10](10-pages.md)).
 
 The actions' bindings, and the reorder and swap commands beside them, are
 [§6.3](../../ontology.md#63-arranging-editing).

@@ -213,7 +213,8 @@ export type CreatePageRunOptions<TLayer extends string> = PageLayoutOptions & {
  * Make the scene paged: add the page run, a root group laid out by
  * `pageRunLayout`, and a group under it for each of `pages`, whose id is the
  * page's unless a node already holds it (`pageNodeOf`). One undo entry. Returns the run's id. Throws on a page
- * list `setPages` refuses. The run and its pages hold
+ * list with a bad id or size ({@link pagesFault}), and from `layoutPages` on
+ * layout options it refuses. The run and its pages hold
  * `data: undefined` whatever the scene's `TData`: a reader of every node's
  * `data` meets them too. Neither is pickable, and each page clips what is on
  * it to its rect (`pageClip`). Throws on a scene that already has a page run:

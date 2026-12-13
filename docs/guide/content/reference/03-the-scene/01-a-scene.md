@@ -249,7 +249,7 @@ Every other member belongs to a later section.
 | `setDependsOn` | [§3.7 Derived nodes](07-derived-nodes.md) |
 | `setUnits`, `setClip`, `setLod`, `scroll` | [§3.8 What a container does for its children](08-what-a-container-does-for-its-children.md) |
 | `layoutOf`, `setLayout`, `onReflow` | [§3.9 Layout](09-layout.md) |
-| `setPage`, `setPageRun` | [§3.10 Pages](../../ontology.md#310-pages) |
+| `setPage`, `setPageRun` | [§3.10 Pages](10-pages.md) |
 | `doc` | [§3.11 Document values](11-document-values.md) |
 | `update`, `setPose`, `setLayer`, `applyBatch`, `registerOp`, `registeredOps`, `recordOp`, `batch`, `untracked`, `addEditPass`, `setArrivalHandler`, `quantize` | [§3.12 Changing a scene](../../ontology.md#312-changing-a-scene) |
 | `history`, `undo`, `redo`, `canUndo`, `canRedo`, `historyEntries`, `historyIndex`, `jumpToHistoryIndex`, `setActiveJournalAccessor`, `serializeHistory`, `restoreHistory`, `replay`, `opRegistry` | [§3.13 History on a scene](13-history-on-a-scene.md) |

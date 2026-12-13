@@ -37,7 +37,7 @@ What `setSelection` keeps of the ids it is given:
 - each id once, at its first place;
 - only ids that name a node in the scene;
 - no node that is locked or hidden;
-- no page structure ([§3.10](../../ontology.md#310-pages));
+- no page structure ([§3.10](10-pages.md));
 - no id with an ancestor among them. A selected node holds its subtree, so the selection keeps only the
   outermost of the ids written to it.
 

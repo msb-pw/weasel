@@ -223,7 +223,7 @@ A flag is stored only while it is off its default: `node.hidden` and `node.locke
 - **A lock covers the whole subtree**, whatever layers the descendants are tagged to.
 - **A page or the page run ignores layer locks.** Only its own `locked` counts, so locking the layer a page
   is tagged to locks neither the page nor, through it, what is on the page
-  ([§3.10](../../ontology.md#310-pages)).
+  ([§3.10](10-pages.md)).
 - **An id not in the scene is neither hidden nor locked.**
 - **The selection never holds a hidden or a locked node**, whoever writes it
   ([§3.16](16-selection.md)).
@@ -271,7 +271,7 @@ a scene, can call directly.
 
 A `GateSource` is `{ layers?: readonly GatedLayer[]; get(id): GatedNode | undefined }`, and a `Scene` is one.
 Only a layer with an explicit `visible: false` hides. `structure` is true for a page or the page run, which
-[§3.10](../../ontology.md#310-pages) covers with `isPageStructure`, `withoutPageStructure`, and
+[§3.10](10-pages.md) covers with `isPageStructure`, `withoutPageStructure`, and
 `contentRoots` from the same module.
 
 ## Declarations a node can carry
@@ -290,8 +290,8 @@ Each is optional, and each belongs to a later section.
 | `units` | `UnitScope` | The units its children are shown, typed, and snapped in ([§2.5](../02-foundations/05-numbers-with-units.md)). | `setUnits` | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `lod` | `NodeLod` | Which representation the node draws at each size on screen. | `setLod` | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `layout` | `LayoutStrategy<TPose>` | How the node arranges its children. | `setLayout` | [§3.9](09-layout.md) |
-| `page` | `PageInfo` | Makes the node a page. | `setPage` | [§3.10](../../ontology.md#310-pages) |
-| `pageRun` | `PageRunInfo` | Makes a root the page run. | `setPageRun` | [§3.10](../../ontology.md#310-pages) |
+| `page` | `PageInfo` | Makes the node a page. | `setPage` | [§3.10](10-pages.md) |
+| `pageRun` | `PageRunInfo` | Makes a root the page run. | `setPageRun` | [§3.10](10-pages.md) |
 
 - **Every one can be stated at `add`.** The scene has a setter only where the table names one.
 - **`NodeLod`** is `readonly { as: RungId; fromPx: number }[]`. A `RungId` is a string: `'full'`, `'box'`,

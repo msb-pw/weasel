@@ -173,6 +173,7 @@ nav:
           - "3.7 Derived nodes": reference/03-the-scene/07-derived-nodes.md
           - "3.8 What a container does for its children": reference/03-the-scene/08-what-a-container-does-for-its-children.md
           - "3.9 Layout": reference/03-the-scene/09-layout.md
+          - "3.10 Pages": reference/03-the-scene/10-pages.md
           - "3.11 Document values": reference/03-the-scene/11-document-values.md
           - "3.13 History on a scene": reference/03-the-scene/13-history-on-a-scene.md
           - "3.14 The change feed": reference/03-the-scene/14-the-change-feed.md

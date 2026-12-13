@@ -31,7 +31,7 @@ How a child's pose is stored in its container's frame, and which containers are 
 than the other way round, are [§3.7](07-derived-nodes.md). Undo entries and `batch` are
 [§3.13](13-history-on-a-scene.md). Saving a scene, and the registry-key codec for function fields, is
 [§3.19](../../ontology.md#319-saving-and-loading). Pages and the page run are
-[§3.10](../../ontology.md#310-pages). A drag's previews are [§5.7](../../ontology.md#57-ongoing-actions);
+[§3.10](10-pages.md). A drag's previews are [§5.7](../../ontology.md#57-ongoing-actions);
 guides' other snap sources are [§5.18](../../ontology.md#518-snapping); the move action is
 [§6.2](../../ontology.md#62-transforming-editing).
 
@@ -202,7 +202,7 @@ answers the reason, or `null`.
   treats the container as if it were not there. Absent, a group takes any drop and a mark takes none.
 - **`childVerdict(scene, parent, ids, canDropInto)`** is the one rule for drop, insert, and paste. A locked
   parent, a hidden one, and one whose frame is singular take nothing. The page run and pages apply their own
-  follower rule ([§3.10](../../ontology.md#310-pages)). Then `canDropInto` decides when present.
+  follower rule ([§3.10](10-pages.md)). Then `canDropInto` decides when present.
 - **A strategy cannot give a reason.** Its rejections (`acceptsDrop`, no targets, no pick, `arrive` returning
   `null`) are silent.
 

@@ -436,16 +436,24 @@ Written up: [Layout](reference/03-the-scene/09-layout.md).
 
 ### 3.10 Pages
 
-- **Two modes, read from structure.** Continuous (no page run) and Pages (a page run among the roots).
-- **The page run and pages.** A root group laid out by `pageRunLayout`; each page a group whose pose is its
-  rect, framing and clipping its content.
-- **Membership is the tree.** What is on a page is its child; a drag across pages reparents.
-- **Page structure.** Drawn and in reach, but never selected, picked, deleted, or grouped.
-- **Followers and the pasteboard.** Where a node that spans pages lives (`followerHome`).
+Written up: [Pages](reference/03-the-scene/10-pages.md).
+
+- **Paged or continuous, read from structure.** No mode is stored: `isPaged` answers whether a root carries
+  `pageRun`.
+- **The page run and pages.** A root group laid out by `PAGE_RUN` (`pageRunLayout()`); each page a group whose
+  pose is its rect, framing and clipping its content (`pageClip`). `PageRunInfo`, `PageInfo`, `Page`,
+  `PlacedPage`, `PagesDoc`; `layoutPages` and `PageLayoutOptions`; `pageLayoutFault`, `pagesDocFault`.
+- **Membership is the tree.** What is on a page is its child; a drag across pages reparents. `pageRunOf`,
+  `pageIdOf`, `pageNodeOf`, `placedPage`, `pageMembers`, `contentRoots`; `insertParent`.
+- **Page structure.** Drawn and in reach, but never selected, picked, deleted, copied, or grouped
+  (`isPageStructure`, `withoutPageStructure`); takes children only as `childVerdict` admits them.
+- **Followers and the pasteboard.** Where a node that spans pages lives (`followerHome`, `isFollower`);
+  `keepOnPage`, `groupingSite`.
 - **Page edits.** `createPageRun`, `pagesOf`, `placedPagesOf`, `setPages`, `addPage`, `removePage`,
-  `movePage`, `resizePage`, `renamePage`; a page's `meta`.
-- **Working with placed pages.** `pageAt`, `pageHolding`, `pageInView`, `fitViewToPage`, `createPagesLayer`,
-  `addOnPages`, `placeOnPages`.
+  `movePage`, `resizePage`, `renamePage`, `replacePages`; `nextPageId`, `onePage`; a page's `meta`. Pages saved
+  as a document value: `PAGES_DOC_KEY`, `adoptLegacyPages`.
+- **Working with placed pages.** `pageAt`, `pageOfBounds`, `pageHolding`, `adjacentPage`, `pagesBounds`,
+  `pageName`, `pageInView`, `fitViewToPage`, `createPagesLayer`, `addOnPages`, `placeOnPages`.
 
 ### 3.11 Document values
 
