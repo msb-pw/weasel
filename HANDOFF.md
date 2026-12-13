@@ -36,15 +36,14 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 and 2, §3.1 to §3.6, §3.11, §3.13 to §3.18, §3.20, §4.7, §4.10, §4.11, and §4.13
-  (31 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order: §3.7, §3.8,
-  §3.9, §3.10, §3.12, §3.19, then Part 4. No agent is running. All left in Part 3 are medium or large, so
-  each is an agent's. Nothing small is left in Part 4 for the main thread: §4.10 turned out medium (40k of
-  context), so the next main-thread candidates are in Part 5 (§5.9 Keys, §5.17 Cursors).
-  Stale comments the §3.5 agent found and nobody fixed yet: `packages/core/src/canvas/sceneAdapter.ts:4`
-  (says world composition is the renderer's job, but the adapter has `getWorldPose`),
-  `core/scene/effectivePose.ts:376` ("stored in its own frame" means the frame the envelope is stored in),
-  and the title of `core/scene/composeRigid.test.ts:79` ("the case that is wrong today"; it passes).
+  Done: Parts 1 and 2, §3.1 to §3.7, §3.11, §3.13 to §3.18, §3.20, §4.7, §4.10, §4.11, §4.13, §5.9, and §5.17
+  (34 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order: §3.8 (an agent
+  was writing it when this was last updated), §3.9, §3.10, §3.12, §3.19, then Part 4. All left in Part 3 are
+  medium or large, so each is an agent's. No small section is known to be left for the main thread: §5.9 and
+  §5.17 each touched four or five packages and cost about 30k of context.
+  The package map (§1.2) now links a written section's page rather than its ontology anchor
+  (`scripts/guide-package-map.mjs` reads the "Written up" lines), so after wiring a page that a package maps to,
+  `npm run guide:package-map -- --write` redraws the table and the check stays green.
   Left for later pages, under each page's "Not yet covered": §3.1's `OutputGrid` helpers beside `quantize`,
   the `ContainerBounds` a `LayoutFrame` answers with, and how `Scene`'s members divide among the interfaces
   it extends; §3.2's properties trait (`createNodeProperties`, `NodePropertiesEntry`), which no ontology
@@ -55,7 +54,7 @@ Where things are, all on `main`:
   §3.18's pose-only adapters (`PoseAdapter`, `ViewPoseAdapter`) and the default actions' commit adapter;
   §3.5's `targetTransformOf` family, `ComposingAdapter`, `scrolledFrames`, and `unionOfChildrenVia`;
   §4.10's layer sampler, `commandRasterizer`, `renderNeeds`, and `renderTimelineFrames`; §4.11's buffer
-  sizing (§4.3's); §4.13's dev HUDs and the `inspection` dep's `setDebugOverride` (§14.1's).
+  sizing (§4.3's); §4.13's dev HUDs and the `inspection` dep's `setDebugOverride` (§14.1's); §3.7's `textAlong` options and bands, the tween's stations, the painters' dependency outline readers (`setDepOutlineReader`), and `placeOnPages.ts`'s follower rule (§3.10's); §5.9's key repeat and blur release (`keysDown`); §5.17's `hoverFacts.ts` and the glyph authoring scripts.
 - **Wait about five seconds between wiring a page and `git add`.** Twice the add hit `.git/index.lock`
   right after `guide-wire-page.mjs` ran (the dev server's rebuild runs git). Retrying after a pause worked.
 - **The React mark is a cyan atom (Mike, 2026-12-12: "can we just have a little cyan atom icon instead of a
