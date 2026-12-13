@@ -15,8 +15,9 @@ theme:
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       toggle: { icon: material/brightness-4, name: Switch to light mode }
+  # No navigation.sections: it keeps every part open, and 58 chapters made the nav a second scrolling
+  # column beside the page. Without it a part is a group that opens when one of its pages is.
   features:
-    - navigation.sections
     - navigation.top
     - navigation.tracking
     - content.code.copy

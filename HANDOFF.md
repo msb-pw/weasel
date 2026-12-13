@@ -36,8 +36,10 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 and 2 and §4.7 (14 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`).
-  Next: Part 3, from §3.1.
+  Done: Parts 1 and 2, §3.20, and §4.7 (15 of 137 sections; `grep -c '^Written up'
+  docs/guide/content/ontology.md`). Next: Part 3, from §3.1. A background agent was writing §3.1 to
+  `reference/03-the-scene/01-a-scene.md` when this was written: if that file is on disk and unwired, review
+  it against the source, apply the ontology corrections its report lists, wire it, and commit.
 - **Code names link to their source (built 2026-12-12, kouhai t-1183 settled; Mike has seen screenshots, no
   word yet).** `docs/guide/hooks/source_links.py` links every inline code span that names a package export, a
   `@weasel-js/...` package, or a repo path: to GitHub at the newest commit `origin/main` also has, and under
@@ -55,6 +57,16 @@ Where things are, all on `main`:
   file is `.tsx` or imports a value from React. The badge is per file, so a plain helper that shares a file
   with a hook is badged too.
 - **A hook edited under `dev:guide` is not reloaded.** `emilia down dev:guide`, then `emilia up dev:guide`.
+- **The nav's parts collapse (2026-12-12).** Mike: "the guide page has double-scrolling problems because i
+  think all of the columns are too tall". `navigation.sections` is off, so only the open part lists its
+  chapters and the nav fits a window 800px tall; sidebars no longer chain their scroll into the page. The
+  ontology's table of contents (153 entries) is still taller than the window and scrolls alone. He has not
+  said whether this is the fix he meant.
+- **Owed, not started (kouhai t-1187):** Mike, 2026-12-12: "paint kinds in 2.2 should probably eventually link
+  to a definition somewhere in the guide". The term on the §2.2 page wants a link to a glossary entry or to
+  the page's own "Paint kinds" section.
+- **Wiring a page is `node scripts/guide-wire-page.mjs <page>`**: the ontology's "Written up" link, the index
+  row, and the nav entry, in section order.
 - **§1.1 was corrected by Mike (2026-12-12):** "it's an engine but it IS also a widget kit. at least, it ships
   with one", and "1.1 should probably also mention that most apps use a hybrid of rendered viewports and
   DOM/react-based chrome". The reference page, Chapter 1, and the ontology now say both; do not write "not a

@@ -154,3 +154,15 @@
 .md-typeset td a.guide-src--react::after {
   font-size: 0.55rem;
 }
+
+/* A sidebar that is still taller than the window (the ontology's table of contents) scrolls alone: reaching
+   its end does not start scrolling the page under it. */
+.md-sidebar__scrollwrap {
+  overscroll-behavior: contain;
+}
+
+/* The nav's rows sit a little closer than Material's 0.625em, so the parts and one open part's chapters fit
+   a window 800px tall without the column scrolling. */
+.md-nav--primary .md-nav__link {
+  margin-top: 0.5em;
+}
