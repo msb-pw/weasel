@@ -171,6 +171,7 @@ export type { Dispatcher, DispatcherContext, KeyReach, InputEvent, BindingScope,
 export type {
   DispatchRecord, DispatchRecordInput, RecordCandidate, DroppedCandidate,
   RankedCandidate, PlacedBy, WalkStep, SpecificityPart,
+  DispatchTrace, TraceLogEntry, ModeSwitchLogEntry, TraceRing,
 } from '@weasel-js/routing';
 export type { UseGestureDispatcherOptions, DispatcherChannels } from '@weasel-js/routing/react';
 
