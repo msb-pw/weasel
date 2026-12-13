@@ -30,7 +30,7 @@ Neighbors: labs, instruments, and trials are [§13.2](02-labs.md); the lens mode
 [§11.8](../11-app-chrome/08-the-loupe.md); themes, [§11.3](../11-app-chrome/03-themes.md); icon tables and
 `kitIcons`, [§11.4](../11-app-chrome/04-icons.md); clocks behind a timeline,
 [§8.4](../08-motion/04-timelines-and-clips.md); testing in general,
-[§14.4](../../ontology.md#144-testing); devtools, [§14.1](../14-tooling/01-devtools.md).
+[§14.4](../14-tooling/04-testing.md); devtools, [§14.1](../14-tooling/01-devtools.md).
 
 ## Stories as trials
 

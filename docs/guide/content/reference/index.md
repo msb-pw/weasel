@@ -142,6 +142,7 @@ defines the words.
 | §14.1 | [Devtools](14-tooling/01-devtools.md) |
 | §14.2 | [Traces](14-tooling/02-traces.md) |
 | §14.3 | [Debugging aids](14-tooling/03-debugging-aids.md) |
+| §14.4 | [Testing](14-tooling/04-testing.md) |
 
 ## How a section is written
 

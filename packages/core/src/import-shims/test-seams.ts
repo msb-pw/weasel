@@ -1,5 +1,6 @@
 /**
- * Seams for tests in other packages, each named `…ForTests`.
+ * Seams for tests in other packages: registries' reset hooks (named `…ForTests`), fixtures,
+ * property-test drivers, and canvas internals with their option and result types.
  *
  * The stroke-marker and content-handler registries are global module state,
  * so a test that registers into one has to be able to put it back (the

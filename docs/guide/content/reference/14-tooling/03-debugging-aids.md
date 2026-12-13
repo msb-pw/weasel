@@ -30,7 +30,7 @@ The overlay itself, its flags, its sink, and the console trace's three functions
 [§4.13](../04-drawing/13-the-debug-overlay.md); recording and replaying input is
 [§9.9](../09-data-in-and-out/09-recorded-input.md). The devtools panels, which switch the overlay from outside a
 canvas, are [§14.1](01-devtools.md); the dispatch, coordinate, and history traces are [§14.2](02-traces.md); tests
-and the test hook are [§14.4](../../ontology.md#144-testing). The guide teaches this material in
+and the test hook are [§14.4](04-testing.md). The guide teaches this material in
 [Chapter 50](../../50-devtools-debugging-and-tests.md).
 
 ## Is it stale

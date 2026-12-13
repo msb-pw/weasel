@@ -27,7 +27,7 @@ export interface WeaselTestHook {
   probe<T = unknown>(name: string): T | undefined;
   /** Register a probe. Returns a disposer that unregisters it. */
   registerProbe<T>(name: string, fn: () => T): () => void;
-  /** Internal: SceneCanvas calls this after first render. */
+  /** Internal: `useTestHook` calls this in its mount effect (SceneCanvas mounts it). */
   _markReady(): void;
 }
 

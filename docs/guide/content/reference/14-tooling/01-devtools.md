@@ -32,7 +32,7 @@ switches are the debug overlay's, [§4.13](../04-drawing/13-the-debug-overlay.md
 come from. History is [§2.4](../02-foundations/04-history.md) and
 [§3.13](../03-the-scene/13-history-on-a-scene.md); registries are [§2.3](../02-foundations/03-registries.md). Other
 debugging aids are [§14.3](03-debugging-aids.md), and the test hook whose probes the State tab shows
-is under testing, [§14.4](../../ontology.md#144-testing). The kit shells that mount devtools by default are
+is under testing, [§14.4](04-testing.md). The kit shells that mount devtools by default are
 [§13.1](../13-app-frames/01-the-editor-frame.md) and [§13.2](../13-app-frames/02-labs.md).
 
 ## The hook

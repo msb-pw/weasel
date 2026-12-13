@@ -2490,11 +2490,20 @@ Written up: [Debugging aids](reference/14-tooling/03-debugging-aids.md).
 
 ### 14.4 Testing
 
-- **Test seams.** `core/test-seams`, `routing/testing`, and each package's own.
-- **Renderer recorders.** (§4.2)
+Written up: [Testing](reference/14-tooling/04-testing.md).
+
+- **Test seams.** Published: `core/test-seams` and the `test-seams` subpaths of `editing`, `font`,
+  `paint-kinds`, `react`, `renderer`, `stroke`, and `text`; `routing/testing/registerAction` (`RegisterAction`,
+  `RegisterActions`). In-repo only (an alias in `scripts/vite-aliases.ts`, published by no package):
+  `@weasel-js/<pkg>/testing/*`, such as core's `BareCanvas`, `canvasPixels`, `matchMedia` and react's
+  `renderSettled`, `giveKeys`, `leakProbe`.
+- **The test hook.** `window.__weaselTest`, `WeaselTestHook`, probes, `<SceneCanvas testHook>`.
+- **Renderer recorders.** (§4.2) `renderer/testing/glRecorder`, `renderer/testing/vertexUploads`.
 - **Browser tests.** What needs a real browser and what runs in jsdom.
-- **Story tests.** (§13.3)
-- **Measuring cost.** The perf suite and what a benchmark keeps.
+- **Story tests.** (§13.3) `@weasel-js/forge/test`, `@weasel-js/forge/play`.
+- **Property tests.** `*.pbt.test.*`, excluded from routine runs; `WEASEL_PBT_RUNS`.
+- **Measuring cost.** The perf suite and what a benchmark keeps (`weasel-perf-result/1`, `startRun`),
+  `perf:compare`, the committed bench baseline.
 
 ---
 
