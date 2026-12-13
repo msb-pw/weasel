@@ -4,10 +4,10 @@ Repeating texture tiles for `Paint`.
 
 ## How a pattern becomes a fill
 
-`patterns.ts` builds a tile from a draw callback:
+`patterns/index.ts` builds a tile from a draw callback:
 
-1. The tile renders to an `OffscreenCanvas` (falling back to a regular
-   `<canvas>` where `OffscreenCanvas` is unavailable).
+1. The tile renders to an `OffscreenCanvas`; where none is available,
+   building the tile answers `null`.
 2. It's converted to an `ImageBitmap`.
 3. That's registered via `registerTexture()`.
 

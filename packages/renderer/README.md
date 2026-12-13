@@ -61,8 +61,8 @@ on WebGL only. `@weasel-js/core`'s canvases choose with their `backend` prop.
 
 `registerProgram` registers a fragment shader a `kind: 'shader'` command draws
 with, in GLSL, WGSL or both, and `registerTexture` a texture it can sample.
-`registerEffect` adds a full-screen pass a group names in `effects`; `blur` and
-`vignette` are built in. Each backend draws from its own language, and draws
+`registerEffect` adds a full-screen pass a group names in `effects`; `blur`,
+`vignette`, and `dilate` are built in. Each backend draws from its own language, and draws
 nothing for a program without it, saying so once in the console.
 
 ### Writing WGSL
@@ -111,3 +111,5 @@ whose registration functions (`registerFont`, `registerCanvasFont`,
 
 `@weasel-js/renderer/testing/glRecorder` is a WebGL2 stand-in that records
 every call, for asserting what a frame drew without a GPU.
+`@weasel-js/renderer/testing/vertexUploads` reads the vertex uploads out of
+that recording (`createUploadTracker`).

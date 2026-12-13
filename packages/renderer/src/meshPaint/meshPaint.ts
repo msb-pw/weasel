@@ -281,8 +281,8 @@ function bindMesh(ctx: PaintBindContext, fill: Paint): PaintBinding | null {
   };
 }
 
-/** The kind's draw half, shader program included. Core adds the editor's
- *  slots and registers the whole entry. */
+/** The kind's draw half, shader program included. `@weasel-js/paint-kinds`
+ *  (`meshKind.ts`) adds the editor's slots and registers the whole entry. */
 export const meshDrawKind: PaintDrawKind = {
   id: MESH_GRADIENT_KIND,
   programs: { [MESH_PROGRAM_ID]: { glsl: { vert: MESH_VERT_SRC, frag: MESH_FRAG_SRC }, wgsl: { frag: MESH_WGSL } } },

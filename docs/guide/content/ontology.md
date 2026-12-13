@@ -644,19 +644,31 @@ Written up: [Draw commands](reference/04-drawing/01-draw-commands.md).
 
 ### 4.2 The renderer (`renderer`)
 
-- **`WeaselRenderer`.** Draw commands in, pixels out; no scene, no React.
+Written up: [The renderer](reference/04-drawing/02-the-renderer.md).
+
+- **`WeaselRenderer`.** Draw commands in, pixels out; no scene, no React. Its options (`flattenTolerance`,
+  `imageMinification`, `retainBudget`, `bakeBudget`, `textOutlineMinScreenSize`), `setTarget` and
+  `RenderTarget`, `readPixels`, `lastFrameStats`, `dispose`. What is module-level (the source registries) and
+  what each renderer holds.
 - **Backends.** WebGL 2 and WebGPU (`requestRendererDevice`, `renderer.backend`); a canvas's `backend` prop
-  and `CanvasBackendProvider`. There is no 2D canvas path.
+  (`'auto'`, `'webgl2'`, `'webgpu'`), `CanvasBackendProvider`, and `canvasPaintsWith`. There is no 2D canvas
+  path.
 - **Batching.** Neighboring commands that can share a draw call are merged.
-- **Reading ids.** `renderIds` and `renderIdsAsync`.
+- **Reading ids.** `renderIds` and `renderIdsAsync`; `idMask`.
 - **Patterns.** `createTilePattern`, `resolvePatternSpec`, and the built-in tiles (`renderer/patterns-builtin`).
-- **Paint draw kinds.** `registerPaintDrawKind`; the mesh gradient (`renderer/mesh`).
-- **Shader programs.** `registerProgram` (GLSL, WGSL, or both), the source registry, and each renderer's
-  compiled programs; what a WGSL program supplies and reads.
-- **Textures.** `registerTexture`, `TextureHandle`, `unregisterTexture`.
-- **Effects.** `registerEffect`: full-screen passes a group names; `blur` and `vignette` built in.
-- **Context loss.** Compiled programs and textures are rebuilt from the source registries on restore.
-- **Testing a renderer.** The GL recorder and vertex-upload recorders (`renderer/testing/*`).
+- **Paint draw kinds.** `registerPaintDrawKind`, `registerPaintDrawKindLoader`, `warmPaintKinds`; the mesh
+  gradient (`renderer/mesh`).
+- **Shader programs.** `registerProgram` (GLSL, WGSL, or both), the source registry (`getProgramSource`), and
+  each renderer's compiled programs (`warmPrograms`, `programsReady`, `ShaderCompileError`); what a WGSL
+  program supplies and reads.
+- **Textures.** `registerTexture`, `TextureHandle`, `unregisterTexture`, `getTexture`.
+- **Effects.** `registerEffect`: full-screen passes a group names; `blur`, `vignette`, and `dilate` built in;
+  `effectsReach`.
+- **Context loss.** On a WebGL restore, custom programs are recompiled from the source registry; textures
+  re-upload when next drawn; retained surfaces, effect buffers, and baked tiles are freed. A lost WebGPU device
+  does not come back.
+- **Testing a renderer.** The GL recorder (`renderer/testing/glRecorder`) and the upload tracker that reads it
+  (`renderer/testing/vertexUploads`).
 
 ### 4.3 Canvases
 

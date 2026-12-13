@@ -32,7 +32,7 @@ function holdPrograms(entry: PaintDrawKind): void {
   // Every source is checked before any is registered, so a throw leaves no program behind.
   for (const [id, declared] of declaredPrograms) {
     if (!declared.glsl && !declared.wgsl) {
-      throw new Error(`weasel registerPaintKind: kind "${entry.id}" declares program "${id}" with no source.`);
+      throw new Error(`weasel registerPaintDrawKind: kind "${entry.id}" declares program "${id}" with no source.`);
     }
   }
   for (const [id, declared] of declaredPrograms) {
@@ -77,7 +77,7 @@ export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushO
   if ((entry.toLocalUnits === undefined) !== (entry.toBoundsUnits === undefined)) {
     const missing = entry.toLocalUnits === undefined ? 'toLocalUnits' : 'toBoundsUnits';
     throw new Error(
-      `weasel registerPaintKind: kind "${entry.id}" is missing ${missing}. A ` +
+      `weasel registerPaintDrawKind: kind "${entry.id}" is missing ${missing}. A ` +
       'kind that converts one frame direction and not the other drifts on the next ' +
       'resize; supply both or neither.',
     );
