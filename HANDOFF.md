@@ -36,11 +36,16 @@ Where things are, all on `main`:
   high, passes the baton itself (`pass-the-baton`), unasked; nobody waits for Mike between sessions.
   It is the ontology written out, one page per section, under `docs/guide/content/reference/`;
   `reference/index.md` holds the rules for a page and the table of what is written, which is the progress record.
-  Done: Parts 1 and 2, §3.1 to §3.9, §3.11, §3.13 to §3.18, §3.20, §4.7, §4.10, §4.11, §4.13, §5.9, and §5.17
-  (36 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order: §3.10, no agent
-  running, §3.12, §3.19, then Part 4. All left in Part 3 are
-  medium or large, so each is an agent's. No small section is known to be left for the main thread: §5.9 and
-  §5.17 each touched four or five packages and cost about 30k of context.
+  Done: Parts 1, 2, and 3, §4.1 to §4.5, §4.7, §4.10, §4.11, §4.13, §5.9, and §5.17
+  (44 of 137 sections; `grep -c '^Written up' docs/guide/content/ontology.md`). Next, in order, no agent
+  running: §4.6 Painters, §4.8, §4.9, §4.12, then Part 5 from §5.1. Each is an agent's. No small section is
+  known to be left for the main thread: §5.9 and §5.17 each touched four or five packages and cost about 30k
+  of context. The session of 2026-12-12 late evening wrote 36 to 44 with the pipeline below and reached ~240k.
+  Correct section numbers that briefs got wrong: Actions §5.3, Bindings §5.5, the dispatcher §5.6, ongoing
+  actions §5.7, Keymaps §5.11, tools §5.12; check with `grep -n '^### 5\.' docs/guide/content/ontology.md`.
+  Brief from the previous page's brief in this session's pattern: the deliverable path, two finished pages
+  for form (the page just before it, plus one more), the source files named, a Scope paragraph, and the
+  final-report list. In zsh a `F="a b"; git add $F` does not split: name the paths in the command.
   The package map (§1.2) now links a written section's page rather than its ontology anchor
   (`scripts/guide-package-map.mjs` reads the "Written up" lines), so after wiring a page that a package maps to,
   `npm run guide:package-map -- --write` redraws the table and the check stays green.
@@ -55,6 +60,16 @@ Where things are, all on `main`:
   §3.5's `targetTransformOf` family, `ComposingAdapter`, `scrolledFrames`, and `unionOfChildrenVia`;
   §4.10's layer sampler, `commandRasterizer`, `renderNeeds`, and `renderTimelineFrames`; §4.11's buffer
   sizing (§4.3's); §4.13's dev HUDs and the `inspection` dep's `setDebugOverride` (§14.1's); §3.7's `textAlong` options and bands, the tween's stations, the painters' dependency outline readers (`setDepOutlineReader`), and `placeOnPages.ts`'s follower rule (§3.10's); §5.9's key repeat and blur release (`keysDown`); §5.17's `hoverFacts.ts` and the glyph authoring scripts; §3.8's `kit:setUnits`/`kit:setClip`/`kit:setLod` op payloads (§3.12's) and the render worker's level-of-detail state; §3.9's tileGrid multi-member drops, `sequenceLayout`'s arrival order, the move action's glide home (`layout/glide.ts`), `createReflowTransition`, and the adapter's `setLayoutPose`.
+  Also left: §3.10's paste onto pages (`canvas/pasteOnPages.ts`) and the move action's page choice
+  (`followerMoves.ts`); §3.12's `poseWrites.ts` origins and `staleReplay.ts`; §3.19's render-worker mirror,
+  `registerSharedJSON`, and `nodeShapeFault`; §4.1's `resolveStrokeLengths`, `Effect.screenAnchored`, and
+  `StrokeSpaces`; §4.2's `gpu/types` re-exports and `RendererTiles` (§4.12's); §4.3's `FeaturePreset` roles,
+  `CanvasHelpers`, `WorkerCanvasHandle`; §4.4's worker paint and `frameStats`; §4.5's selection overlay
+  options (§5.15's), `PathEditingOverlayStyle`, and the ghost and effect-source layers.
+  Open questions from §3.19 and §4.5: `codec.ts` decodes a legacy `null` number as `0`, though the comment
+  says JSON wrote a NaN that way (the comment now states the behavior; whether it should decode to NaN is
+  undecided); `core/layers/gateLayer.ts`'s header argues for chrome-caps because they gate the hit-test as
+  well as the paint, but `gateLayer` now gates `hitTest` too.
   Doubtful comment left for a look: `packages/guides/src/layout/strategies/freeform.ts` says `snap` needs "an external drop-target source" that nobody found.
 - **Wait about five seconds between wiring a page and `git add`.** Twice the add hit `.git/index.lock`
   right after `guide-wire-page.mjs` ran (the dev server's rebuild runs git). Retrying after a pause worked.
