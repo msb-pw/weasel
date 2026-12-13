@@ -153,5 +153,6 @@ nav:
           - "2.2 Paint and stroke": reference/02-foundations/02-paint-and-stroke.md
           - "2.3 Registries": reference/02-foundations/03-registries.md
           - "2.4 History": reference/02-foundations/04-history.md
+          - "2.5 Numbers with units": reference/02-foundations/05-numbers-with-units.md
       - "4. Drawing":
           - "4.7 The view": reference/04-drawing/07-the-view.md

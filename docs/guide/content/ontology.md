@@ -211,9 +211,17 @@ Written up: [History](reference/02-foundations/04-history.md).
 
 ### 2.5 Numbers with units (`quantity`)
 
+Written up: [Numbers with units](reference/02-foundations/05-numbers-with-units.md).
+
 - **A quantity.** A number, or a number with a tag: fractions, ratios, currency, durations, lengths.
 - **Displays.** The same quantity as text, spoken text, HTML, and MathML; tones; infinity.
 - **Kinds and units.** The built-in table and adding a kind.
+    - Unit systems, the unit catalog (`registerUnit`), and unit expressions (`parseUnitExpr`).
+    - Unit scopes: one system nested in another (`resolveScoped`, `scaleBar`).
+- **Reading typed numbers.** `parseNumber`, `fieldLocale`, and when a readout's text next changes.
+- **Ranges, vectors, and bands.** `presentRange`, `presentVector`, and the band list a tone ramp and a band
+  editor share.
+- **Stepping.** `snapToStep`, spin keys, and ranges with an endless end.
 
 ### 2.6 Storage (`storage`)
 
