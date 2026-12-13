@@ -1,13 +1,13 @@
 # 28. Menus and commands
 
-Every edit in Boxes runs through a registered action, and so far each action is reached by a button, a key, or a
-gesture that names it. This chapter adds the surfaces that list actions: a context menu under the pointer, a menu
-bar across the top, a command palette that searches every action, and a sheet of every key. None of them is
-written row by row. **A menu holds no code**: it is a schema whose rows name registered actions, and the kit draws
-one schema as a context menu, a menu bar, or a submenu. Part of this has been on since Chapter 17, when
-`presets.draw` brought the action a right-click runs, and Chapter 22 drew one menu from a bar. This step declares
-the menus, mounts the components that draw them, and registers Save, Open, and the palette as actions so that a
-row can name them.
+Every edit in Boxes runs through a registered action, reached since Chapter 9 by a row of the menu bar, a glyph on
+the toolbar, a key, or a gesture that names it. This chapter adds the other surfaces that list actions: a context
+menu under the pointer, a command palette that searches every action, and a sheet of every key. It also gives the
+menu bar a Help title and rows that hold values. None of them is written row by row. **A menu holds no code**: it
+is a schema whose rows name registered actions, and the kit draws one schema as a context menu, a menu bar, or a
+submenu. Part of this has been on since Chapter 17, when `presets.draw` brought the action a right-click runs. This
+step declares the context menus, mounts the components that draw them, and registers the palette as an action so
+that a row can name it.
 
 ```weasel-embed
 chapter: 28
@@ -27,7 +27,7 @@ A menu is a prefs schema: Chapter 20's `pref.group`, holding the two leaves Chap
 `pref.action(id)` and `pref.actions(group)`. Boxes' menus share three runs of rows:
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:8:15"
+--8<-- "boxes/src/steps/28-menus/menus.ts:8:17"
 ```
 
 Nothing here is a label, a key, or a callback. Each time a menu opens, its schema is **resolved** against the
@@ -43,12 +43,9 @@ actions registered then, and each row reads the rest from its action:
 
 So a menu can be saved as JSON, and a row can do nothing a key or a button could not. A leaf that carries only a
 `run` function is drawn as a disabled row, with a warning in a development build. A callback goes in a menu by
-being registered as an action first. `useCommand(id, label, run, options?)` does that in one call: it is Chapter
-9's `defineAction` and `useAction` together, for a command that reads no deps.
-
-```tsx
---8<-- "boxes/src/steps/28-menus/Commands.tsx:29:31"
-```
+being registered as an action first, as Boxes' own commands have been since Chapter 9, with `defineAction` in
+`commands.ts`. `useCommand(id, label, run, options?)` does that in one call: `defineAction` and `useAction`
+together, for a command that reads no deps. The command that opens the palette, below, is one.
 
 **A row can hold a value too.** Where a menu is given values to read and a function to write them with, a value
 leaf is drawn as the control for its kind: a boolean is a checked row that toggles, an enum is a radio row for
@@ -68,7 +65,7 @@ dispatcher suppresses the browser's own menu on a canvas either way.
 What the host holds is a list of `MenuDef`s: an id, a schema, and a `when` that says what the menu is for.
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:17:39"
+--8<-- "boxes/src/steps/28-menus/menus.ts:19:41"
 ```
 
 **What was under the pointer.** The action classifies the point as Chapter 12's targets do, and the host opens
@@ -97,7 +94,7 @@ A def is live while something declares it: a contribution's `menus` while it is 
 `useMenus(CONTEXT_MENUS)` once in `BoxesEditor`, and mounts one `ContextMenuHost` beside the bar:
 
 ```tsx
---8<-- "boxes/src/steps/28-menus/Boxes.tsx:204:209"
+--8<-- "boxes/src/steps/28-menus/Boxes.tsx:182:188"
 ```
 
 Chapter 17 put Boxes' own pieces in `boxesPreset`, and a preset's contribution can carry `menus`. That suits an
@@ -121,23 +118,25 @@ opens a def by id from a DOM element.
 
 ## The menu bar
 
-`MenuBar` draws a schema as a bar of titles: each top-level group drawn `as: 'menu'` is a title, and its children
-are the title's menu.
+`MenuBar`, which Boxes has drawn since Chapter 9, takes a schema as a bar of titles: each top-level group drawn
+`as: 'menu'` is a title, and its children are the title's menu. This step's bar shares runs with the context menus,
+gains a Help title, and ends View with rows that hold values:
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:41:68"
+--8<-- "boxes/src/steps/28-menus/menus.ts:43:78"
 ```
 
-Edit reuses the runs the context menus use, so Undo in the page's menu and Undo under Edit are one leaf. Arrange
-is Chapter 22's group, moved off its `PrefsBar`: the same group is a title here and a submenu in a context menu,
-because `as: 'menu'` means "a menu, wherever one fits".
+Edit reuses the runs the context menus use, so Undo in the page's menu and Undo under Edit are one leaf. Arrange's
+runs are `ARRANGE_ROWS`, which `arrange.ts` now holds: a context menu draws that group as a submenu, because
+`as: 'menu'` means "a menu, wherever one fits", and the bar's title adds Move group and Turn group after its runs.
+View keeps Boxes' own zoom commands, which the toolbar's glyphs run too, so a glyph and its row run one action.
 
 ```tsx
 --8<-- "boxes/src/steps/28-menus/BoxesMenuBar.tsx:6:12"
 ```
 
 - **Rows are resolved as a title opens**, against the registry around the bar, and run in the canvas last pressed,
-  as Chapter 22's menu did.
+  as they have since Chapter 9.
 - **Value rows read and write through the props.** `values` holds each leaf's value by its dotted path and
   `onChange` writes one. `usePrefsState` reads both off Chapter 20's store.
 - **An alias is a second place for a leaf.** A leaf of the kind `alias` names another leaf by its path, in the
@@ -166,7 +165,7 @@ The component is given `open` and `onOpenChange`: the app owns whether it is ope
 action, so a key, a row under Help, and the palette's own list all name it.
 
 ```tsx
---8<-- "boxes/src/steps/28-menus/Commands.tsx:32:44"
+--8<-- "boxes/src/steps/28-menus/CommandDialogs.tsx:19:31"
 ```
 
 `keys` takes bindings in the form `defaultBinding` does, here Mod+K between gestures. The lines after it are the
@@ -224,12 +223,11 @@ Three surfaces, and a sheet, over one set of actions:
 | Command palette | `CommandPalette` | The registry | `boxes.commands`: Mod+K, or Commands under Help |
 | Shortcut sheet | `ShortcutSheet` | The registry's bindings and the tools | `shortcuts.show`: Shift+/, or Keyboard shortcuts under Help |
 
-`menus.ts`, `Commands.tsx`, and `BoxesMenuBar.tsx` are new. In `arrange.ts`, Chapter 22's `ARRANGE_MENU`, a bar
-holding one menu, becomes `ARRANGE_ROWS`, the menu group alone with an access letter. `Boxes.tsx` drops the
-`PrefsBar`, calls `useMenus`, and mounts the three components. Save and Open were `onClick` handlers on two
-buttons; the buttons are `ActionButton`s naming the new commands now, so a button and its row run one action.
-`Boxes.css` places the bar's strip, from the theme's tokens. The toolbars stay. `file.ts` did not change, and a
-menu adds nothing to the document: the file this step saves is the file Chapter 27's saved.
+`menus.ts` gains the context menus and the Help title, and `CommandDialogs.tsx` and `BoxesMenuBar.tsx` are new. In
+`arrange.ts`, the Arrange menu's runs become `ARRANGE_ROWS`, a group with an access letter that the bar and the
+context menus both draw. `Boxes.tsx` calls `useMenus`, mounts the dialogs and the context menu host, and draws the
+bar through `BoxesMenuBar`, so its value rows reach the preferences. The toolbar stays as it was. `file.ts` did not
+change, and a menu adds nothing to the document: the file this step saves is the file Chapter 27's saved.
 
 ## Testing the step
 
@@ -240,7 +238,7 @@ menu adds nothing to the document: the file this step saves is the file Chapter 
 The first test right-clicks Start and pins what a context menu promises: the click selects, the menu is the one
 declared for a box, the Paste row is disabled while the paste action refuses, and choosing Paint closes the menu
 and adds one entry. The second pastes from the page's menu and reads the saved file for the copy's corner; it
-saves through the File menu, so a row runs a command registered with `useCommand`. The third opens the box menu
+saves through the File menu, so a row runs one of Boxes' own commands. The third opens the box menu
 with Shift+F10 and checks that its first row is highlighted. The fourth pins that a row shows its action's key
 with none in the schema. The fifth toggles a preference from the View menu, reads the rulers on the canvas, and
 puts the preference back, since every test shares the page's `localStorage`. The sixth runs an action from the

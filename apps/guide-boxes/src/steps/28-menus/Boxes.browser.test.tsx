@@ -167,8 +167,8 @@ it('pastes from the menu of the empty page at the point the menu was opened at',
   await expect.poll(entries).toEqual([...before, 'Paste']);
   await noMenu();
 
-  // The row passed the action the world point its menu opened at, and the copy's corner is there. Save is a
-  // command now, run here from the File menu; a menu adds nothing to the file it writes.
+  // The row passed the action the world point its menu opened at, and the copy's corner is there. Save runs
+  // here from the File menu; a menu adds nothing to the file it writes.
   fireEvent.click((await pull('File')).getByRole('menuitem', { name: /^Save/ }));
   await expect.poll(() => disk.file).not.toBeNull();
   const copy = (await savedBoxes('Start')).find((box) => box.id !== 'start');
