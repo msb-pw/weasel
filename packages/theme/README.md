@@ -1,6 +1,6 @@
 # @weasel-js/theme
 
-Design tokens shared by weasel-ui and weasel-hud — generated from a theme
+Design tokens shared by `@weasel-js/ui` and `@weasel-js/hud` — generated from a theme
 definition into CSS custom properties plus a parallel TS export.
 
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic

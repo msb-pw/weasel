@@ -2145,17 +2145,22 @@ Written up: [Headless behavior](reference/11-app-chrome/02-headless-behavior.md)
 
 ### 11.3 Themes (`theme`)
 
-- **Tokens.** `--wzl-*` custom properties and a parallel TypeScript record.
-- **Axes.** Mode, density, and theme, each an attribute that cascades.
-- **Defining a theme.** `defineTheme`, pins, `extends`; `resolveTheme`, `applyTheme`.
+Written up: [Themes](reference/11-app-chrome/03-themes.md).
+
+- **Tokens.** `--wzl-*` custom properties and a parallel TypeScript record; `TOKEN_MANIFEST`, `TokenName`,
+  `THEMES`, `BAKED_THEMES`.
+- **Axes.** Mode and density, the built-in theme's axes, each an attribute that cascades; a theme can declare
+  more (`themeAxes`). `theme` and `variant` are reserved and cannot name an axis.
+- **Defining a theme.** `defineTheme`, pins, `extends`; `resolveTheme`, `applyTheme` (`ApplyThemeOptions`).
 - **Reaching the canvas.** `ThemeProvider` publishes the resolved record, so canvas and WebGL never read
-  computed styles; `tokenPx`, `resolveCurrentColor`.
-- **The appearance vocabulary.** Stances, grades, emphases, and stance slots.
-- **Override hooks.** Properties kit CSS reads with a fallback (`TOKEN_HOOKS`).
+  computed styles; `useTheme`, `useTints`, `useColorCss`; `tokenPx`, `resolveCurrentColor`, `colorAt`.
+- **The appearance vocabulary.** Stances, grades, emphases, and stance slots (`STANCE_SLOTS`, `GRADE_TOKENS`).
+- **Override hooks.** Properties kit CSS reads with a fallback: the `TOKEN_MANIFEST` entries marked `hook`.
 - **Blending between modes.** `blendTheme`.
 - **A theme as a prefs schema.** `themePrefsSchema`, `themeFromPrefs`.
-- **The engine.** Seeds, ramps, and scales (`derive`, `bake`); DTCG in and out.
-- **Desktop themes.** Win9x and Platinum.
+- **The engine.** Seeds, ramps, and scales (`derive`, `bake`, `bakeChain`, `lightnessRamp`); DTCG in and out
+  (`fromDtcg`, `toDtcg`).
+- **Desktop themes.** Win9x and Platinum (with `classicMacTheme`).
 - **Numbers.** Tabular figures where a face has none.
 
 ### 11.4 Icons (`icons`, `icons-plugin`)

@@ -26,7 +26,7 @@ rebuilds them (derived nodes are [§3.7](../03-the-scene/07-derived-nodes.md)). 
 [§8.9](../08-motion/09-data-joins.md). Reading Mermaid charts into `PlotData`, and a chart as a page of a diagram
 document, are [§9.8](../09-data-in-and-out/08-diagram-files.md). 3D hosts are [§10.1](01-3d.md); diagrams are
 [§10.3](03-diagrams.md), themes in general
-[§11.3](../../ontology.md#113-themes-theme), `@weasel-js/ui-canvas`'s `PlotDataPanel`
+[§11.3](../11-app-chrome/03-themes.md), `@weasel-js/ui-canvas`'s `PlotDataPanel`
 [§11.7](../../ontology.md#117-components-bound-to-a-scene-ui-canvas), and the chart app
 [§16.1](../../ontology.md#161-in-this-repository).
 

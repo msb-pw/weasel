@@ -33,7 +33,7 @@ and `@weasel-js/ui/style.css` for the components' own styles.
 Components that draw glyphs look them up by name in the icon registry, so an app mounts an
 `IconRegistryProvider` at its root; icons are [§11.4](../../ontology.md#114-icons-icons-icons-plugin). The
 headless state and key handling under these components is [§11.2](02-headless-behavior.md),
-themes and tokens [§11.3](../../ontology.md#113-themes-theme), the headless menu model
+themes and tokens [§11.3](03-themes.md), the headless menu model
 [§11.5](../../ontology.md#115-menus-menu), widgets drawn on the canvas [§11.6](../../ontology.md#116-widgets-on-the-canvas-hud),
 and the settings surfaces' shared schema [§12.4](../../ontology.md#124-one-schema-every-surface). The generic React
 pieces the kit builds on are [§2.7](../02-foundations/07-shared-react-pieces.md), a context menu opened from a
@@ -107,7 +107,7 @@ tuned for one look and would erase the edge another motif is made of (`docs/conv
 
 | Axis | Set with | Values | Moves |
 |---|---|---|---|
-| Theme density | `applyTheme(el, theme, { density })` ([§11.3](../../ontology.md#113-themes-theme)) | `compact`, `comfortable`, `roomy` | The pixels behind every token. |
+| Theme density | `applyTheme(el, theme, { density })` ([§11.3](03-themes.md)) | `compact`, `comfortable`, `roomy` | The pixels behind every token. |
 | Control size | A control's `size`, a container's `size`, or `<ControlSizeScope size>` | `ControlSize`: `sm`, `md`; `Button` alone also takes `xs` | Which height rank a control stands at. |
 | Property spacing | `spacing` on a `Properties` container | `tight`, `normal`, `loose` | One panel's gaps and padding, and its fields' height. |
 
@@ -532,7 +532,7 @@ Components read the `--wzl-*` custom properties `@weasel-js/theme/tokens.css` de
 emphasis slots the theme sets; the theme decides how a stance looks, and a stance a theme leaves unset falls back
 to the surface's own look. Container-set properties pass values down: `--wzl-field-h` is the height a container
 gives its fields, and `--wzl-params-label-width` is the label rail a property panel and a `DetailList` share.
-Tokens, themes, and density are [§11.3](../../ontology.md#113-themes-theme).
+Tokens, themes, and density are [§11.3](03-themes.md).
 
 The kit's own settings, read with `useKitSetting` ([§2.7](../02-foundations/07-shared-react-pieces.md#kit-settings)),
 are `uiKitSettingsSchema`: number-field repeat rates, typing settle, the settings surfaces' commit policy, tree

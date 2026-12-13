@@ -6,7 +6,7 @@ before looking it up, and a package or app built on weasel that follows them rea
 
 `docs/conventions.md` in the repository is the full list, with the reason for each rule. The words with fixed
 meanings are [§1.3](03-words-with-fixed-meanings.md). Themes and tokens in full are
-[§11.3](../../ontology.md#113-themes-theme).
+[§11.3](../11-app-chrome/03-themes.md).
 
 ## Naming
 

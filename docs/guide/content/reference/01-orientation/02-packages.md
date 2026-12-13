@@ -178,7 +178,7 @@ repository README's package table, and the script's own list of sections. Don't 
 | `svg` | `other` | React, a browser | `animator`, `core`, `export`, `text-tools` | [§9.3](../09-data-in-and-out/03-svg.md) |
 | `text-dom` | `other` | React, a browser |  | [§7.5](../07-text/05-editing-text-in-the-dom.md) |
 | `text-shaping` | `other` |  |  | [§7.4](../07-text/04-shaping-and-direction.md) |
-| `theme` | `other` | React under `/react`, a browser |  | [§11.3](../../ontology.md#113-themes-theme) |
+| `theme` | `other` | React under `/react`, a browser |  | [§11.3](../11-app-chrome/03-themes.md) |
 | `ui` | `other` | React, a browser | `animator` | [§11.1](../11-app-chrome/01-the-ui-kit.md) |
 | `ui-logic` | `other` |  |  | [§11.2](../11-app-chrome/02-headless-behavior.md) |
 

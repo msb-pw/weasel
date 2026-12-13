@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 113 | 137 | 82% |
+| Reference pages written | 114 | 137 | 83% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 36,215 lines; 88 of them still list names under
+The written pages run to 36,708 lines; 89 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -29,7 +29,7 @@ The written pages run to 36,215 lines; 88 of them still list names under
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
-| [11. App chrome](#11-app-chrome) | 8 | 2 | 0 |
+| [11. App chrome](#11-app-chrome) | 8 | 3 | 0 |
 | [12. Settings](#12-settings) | 5 | 0 | 0 |
 | [13. App frames](#13-app-frames) | 3 | 0 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 0 | 0 |
@@ -207,7 +207,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 |---|---:|---|---:|---:|---|---|
 | [§11.1 The UI kit](ontology.md#111-the-ui-kit-ui) (React) | 4 | [written](reference/11-app-chrome/01-the-ui-kit.md) | 560 | 16 | ui | [30](30-the-ui-kit.md) ○ · [58](58-skulkr-dashboard.md) ○ |
 | [§11.2 Headless behavior](ontology.md#112-headless-behavior-ui-input-ui-logic) | 6 | [written](reference/11-app-chrome/02-headless-behavior.md) | 561 |  | ui-input, ui-logic | [30](30-the-ui-kit.md) ○ |
-| [§11.3 Themes](ontology.md#113-themes-theme) | 11 | — |  |  | theme | [31](31-themes-icons-and-cursors.md) ○ |
+| [§11.3 Themes](ontology.md#113-themes-theme) | 11 | [written](reference/11-app-chrome/03-themes.md) | 493 | 9 | theme | [31](31-themes-icons-and-cursors.md) ○ |
 | [§11.4 Icons](ontology.md#114-icons-icons-icons-plugin) | 5 | — |  |  | icons, icons-plugin | [31](31-themes-icons-and-cursors.md) ○ |
 | [§11.5 Menus](ontology.md#115-menus-menu) | 3 | — |  |  | menu | [28](28-menus-and-commands.md) ○ |
 | [§11.6 Widgets on the canvas](ontology.md#116-widgets-on-the-canvas-hud) | 5 | — |  |  | hud | [30](30-the-ui-kit.md) ○ |

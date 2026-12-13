@@ -28,7 +28,7 @@ Derived nodes in general are [§3.7](../03-the-scene/07-derived-nodes.md), layou
 [§5.20](../05-input/20-content-arriving.md). The force layout runs on [§8.8](../08-motion/08-simulation.md)'s
 integrator, and effect-audio plays through [§8.10](../08-motion/10-sound.md). Reading and writing Mermaid, DOT, and
 XML diagram files is [§9.8](../09-data-in-and-out/08-diagram-files.md); charts are
-[§10.2](02-scales-and-charts.md); themes in general are [§11.3](../../ontology.md#113-themes-theme).
+[§10.2](02-scales-and-charts.md); themes in general are [§11.3](../11-app-chrome/03-themes.md).
 
 **The plane.** Every coordinate the package computes or stores (a layout's places, a port, a waypoint, a route) is on
 a `LayoutFrame`: by default the pose descriptor read directly, so world units on a 2D canvas. A host whose descriptor

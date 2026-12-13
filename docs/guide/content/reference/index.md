@@ -125,6 +125,7 @@ defines the words.
 | §10.3 | [Diagrams](10-other-spaces/03-diagrams.md) |
 | §11.1 | [The UI kit](11-app-chrome/01-the-ui-kit.md) |
 | §11.2 | [Headless behavior](11-app-chrome/02-headless-behavior.md) |
+| §11.3 | [Themes](11-app-chrome/03-themes.md) |
 
 ## How a section is written
 
