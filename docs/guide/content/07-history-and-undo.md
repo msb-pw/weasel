@@ -11,10 +11,11 @@ chapter: 7
 height: 480
 ```
 
-The new row, in `Boxes.tsx`:
+The new row, in `Boxes.tsx`, is a third `Bar`. Its slider is the kit's `Slider`, which takes a list of thumbs,
+here one, and a `Field` beside it supplies the label that names it:
 
 ```tsx
---8<-- "boxes/src/steps/07-history/Boxes.tsx:110:123"
+--8<-- "boxes/src/steps/07-history/Boxes.tsx:129:142"
 ```
 
 The list is a component of its own, `HistoryPanel`, and the slider's edit joins Chapter 6's in `edits.ts`. The
@@ -63,7 +64,8 @@ did. Three members read and move along the entries:
 | `jumpToHistoryIndex(index)` | Steps until `index` entries are applied, undoing or redoing as many as it takes. The index is clamped to the entries there are. Returns `true` when anything moved. |
 
 So the list is the entries with one row added in front for the state before them all, and row `i` jumps to
-index `i`. Rows past `historyIndex()` are the redo stack, drawn gray:
+index `i`. The kit's `HistoryList` draws that: it takes the rows, the index of the current one, and a function to
+call when a row is picked. It marks the current row and dims the rows past it, which are the redo stack:
 
 ```tsx
 --8<-- "boxes/src/steps/07-history/HistoryPanel.tsx"
@@ -76,7 +78,7 @@ A history keeps every entry unless it is given a limit. `historyLimit`, a scene 
 and Boxes sets it to 20:
 
 ```tsx
---8<-- "boxes/src/steps/07-history/Boxes.tsx:61:63"
+--8<-- "boxes/src/steps/07-history/Boxes.tsx:78:80"
 ```
 
 A push past the limit drops the oldest entry, and the state before that entry can no longer be reached: the
@@ -85,7 +87,7 @@ turns undo off.
 
 ## One step for a burst
 
-A slider fires a change event for every value it passes through. Recorded one per event, a drag across six
+A slider reports every value it passes through. Recorded one per value, a drag across six
 colors would take six undos to reverse, and nobody thinks of it as six edits. **Coalescing** merges a run of
 edits into the entry on top, so the run is one step. There are two ways to get it:
 
@@ -98,17 +100,18 @@ edits into the entry on top, so the run is one step. There are two ways to get i
 Either way the merged entry undoes to the state before the first edit of the run and redoes to the state after
 the last.
 
-Boxes uses the second. Each slider event calls `setBoxColor`, which writes the box's new fill inside a batch
-keyed by the box's id:
+Boxes uses the second. The slider's `onInput` hands over each value as the thumb reaches it, and Boxes calls
+`setBoxColor`, which writes the box's new fill inside a batch keyed by the box's id:
 
 ```ts
 --8<-- "boxes/src/steps/07-history/edits.ts:60:75"
 ```
 
 A key alone would merge too much: two drags made one after the other, with nothing in between, would be one
-entry. So the slider ends the run when it is let go. `scene.history.seal()` closes the current run, and the next
-edit is pushed as a fresh entry. The slider calls it on `pointerup`, and on `keyup` for a slider moved with the
-arrow keys.
+entry. So Boxes ends the run when the drag ends. `scene.history.seal()` closes the current run, and the next
+edit is pushed as a fresh entry. Every kit control that edits a value continuously reports the same way:
+`onInput` with each value while an edit runs, then `onChange` once when it finishes. A drag is one edit, and so is
+each press of an arrow key, so Boxes seals in the slider's `onChange`.
 
 Chapter 6's batches are the other way to make one entry from many writes, and the two answer different
 questions. A batch groups writes made at one moment, by one function: "Add box" makes two nodes in one call.
@@ -181,7 +184,7 @@ and [History on a scene](reference/03-the-scene/13-history-on-a-scene.md) has wh
 This step is Chapter 6's app with its readout replaced. The new row's "Undo" and "Redo" call `scene.undo()` and
 `scene.redo()`, disabled by `canUndo()` and `canRedo()`. The slider steps Start's fill through six colors, each
 drag one entry named "Color", sealed when it is let go; after "Recolor" hands Start the gradient, the slider
-rests at its first color until it is moved. `HistoryPanel`, under the tree panel, lists the entries with a row
+rests at its first color until it is moved. `HistoryPanel`, in a sidebar panel under the tree's, lists the entries with a row
 for the state before them, jumps to any of them, and shows the last step `observe` reported. The scene keeps
 the newest 20 entries.
 
@@ -191,9 +194,9 @@ the newest 20 entries.
 --8<-- "boxes/src/steps/07-history/Boxes.browser.test.tsx"
 ```
 
-The tests set the view to 100% and read the canvas back. A drag of three slider steps paints Start in the
+The tests set the view to 100% and read the canvas back. A drag is a press on the slider's thumb, moves, and a release, sent as pointer events. A drag across three colors paints Start in the
 fourth color and adds one entry, one undo paints it blue again, and the observed step reads `undo: Color`;
-letting go between two drags makes two entries. Jumping to the first row of the list takes back both "Add box"
+two drags make two entries. Jumping to the first row of the list takes back both "Add box"
 and "Recolor" while keeping them to redo, and jumping to "Add box" redoes only that one. Twenty-five presses of
 "Move group" leave twenty entries. They run in a real browser because jsdom has no WebGL, and `expect.poll`
 waits for the frame that paints after each change.

@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -18,17 +19,27 @@ async function atHome() {
   const canvas = view.container.querySelector('canvas')!;
   fireEvent.click(view.getByRole('button', { name: '100%' }));
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#9ecae1');
-  const list = view.getByRole('list', { name: 'History' });
-  const history = () => within(list).getAllByRole('button').map((b) => b.textContent);
-  const entry = (label: string) => within(list).getByRole('button', { name: label });
-  const slider = view.getByRole('slider', { name: "Start's color" });
-  return { ...view, canvas, history, entry, slider };
+  const list = view.getByRole('listbox', { name: 'History' });
+  const history = () => within(list).getAllByRole('option').map((row) => row.textContent);
+  const entry = (label: string) => within(list).getByRole('option', { name: label });
+  /** One drag of the color slider: a press on its thumb, a move to each value in turn, and a release. */
+  const drag = (...values: number[]) => {
+    const thumb = view.getByRole('slider', { name: "Start's color" });
+    const track = thumb.parentElement!.getBoundingClientRect();
+    const from = thumb.getBoundingClientRect();
+    const y = track.top + track.height / 2;
+    // A value's place along the track, give or take the half thumb the track keeps at each end.
+    const x = (value: number) => track.left + (track.width * value) / 5;
+    fireEvent.pointerDown(thumb, { clientX: from.left + from.width / 2, clientY: y, pointerId: 1, button: 0 });
+    for (const value of values) fireEvent.pointerMove(document, { clientX: x(value), clientY: y, pointerId: 1 });
+    fireEvent.pointerUp(document, { clientX: x(values[values.length - 1]), clientY: y, pointerId: 1 });
+  };
+  return { ...view, canvas, history, entry, drag };
 }
 
 it('folds a drag of the color slider into one entry, and undoes it in one step', async () => {
-  const { canvas, getByRole, history, slider } = await atHome();
-  for (const value of ['1', '2', '3']) fireEvent.change(slider, { target: { value } });
-  fireEvent.pointerUp(slider);
+  const { canvas, getByRole, history, drag } = await atHome();
+  drag(1, 2, 3);
   // Inside Start's top-left corner: the slider's fourth color.
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#fdd0a2');
   expect(history()).toEqual(['Start of history', 'Color']);
@@ -41,12 +52,10 @@ it('folds a drag of the color slider into one entry, and undoes it in one step',
   await expect.poll(() => colorAt(canvas, 60, 50)).toBe('#fdd0a2');
 });
 
-it('starts a new entry for each drag, once letting go seals the last', async () => {
-  const { history, slider } = await atHome();
-  fireEvent.change(slider, { target: { value: '1' } });
-  fireEvent.pointerUp(slider);
-  fireEvent.change(slider, { target: { value: '2' } });
-  fireEvent.pointerUp(slider);
+it('starts a new entry for each drag, once the end of the last seals it', async () => {
+  const { history, drag } = await atHome();
+  drag(1);
+  drag(2);
   expect(history()).toEqual(['Start of history', 'Color', 'Color']);
 });
 

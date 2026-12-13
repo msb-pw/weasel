@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
   type AddNodeSpec, type NodeId, type Paint, type PlacedPage, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
+import { IconRegistryProvider } from '@weasel-js/icons/react';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { Button } from '@weasel-js/ui/components/Button';
+import { Field } from '@weasel-js/ui/components/Field';
+import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
+import { Sidebar } from '@weasel-js/ui/components/Sidebar';
+import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
+import { Slider } from '@weasel-js/ui/components/Slider';
+import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { BOX_PAINTER, LABEL_PAINTER, type BoxesData } from './drawBox';
 import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, deleteBox, recolor, setBoxColor } from './edits';
 import { HistoryPanel } from './HistoryPanel';
@@ -36,6 +45,9 @@ const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
 const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
 
+/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
+const SIDE = { min: 200, max: 480 };
+
 /** The scene's layers, bottom first. */
 export type BoxesLayer = 'backdrop' | 'boxes';
 /** The backdrop's color. */
@@ -57,7 +69,12 @@ const ID = {
   work: asNodeId('work'), done: asNodeId('done'),
 };
 
+/** A registry of the kit's glyphs above the app, where the kit's components look theirs up by name. */
 export function Boxes() {
+  return <IconRegistryProvider icons={kitIcons}><BoxesEditor /></IconRegistryProvider>;
+}
+
+function BoxesEditor() {
   const scene = useScene<BoxesData, BoxesLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
     historyLimit: HISTORY_LIMIT,
@@ -81,6 +98,8 @@ export function Boxes() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
+  // The sidebar's width, which the seam beside it sets.
+  const [side, setSide] = useState(260);
   // One write to the group's pose moves or turns everything in it.
   const moveGroup = () => {
     const pose = scene.get(ID.group)!.pose;
@@ -93,34 +112,34 @@ export function Boxes() {
   const added = addedBoxesOf(scene).length;
   const color = colorIndexOf(scene, ID.start);
   return (
-    <div>
-      <div className="boxes-toolbar">
-        <button type="button" onClick={() => zoomBy(1.25)}>Zoom in</button>
-        <button type="button" onClick={() => zoomBy(1 / 1.25)}>Zoom out</button>
-        <button type="button" onClick={fit}>Fit page</button>
-        <button type="button" onClick={() => canvas?.setView(HOME_VIEW)}>100%</button>
-        <button type="button" onClick={moveGroup}>Move group</button>
-        <button type="button" onClick={turnGroup}>Turn group</button>
-      </div>
-      <div className="boxes-toolbar">
-        <button type="button" disabled={added >= ROW_SLOTS} onClick={() => addBox(scene)}>Add box</button>
-        <button type="button" disabled={added === 0} onClick={() => deleteBox(scene)}>Delete box</button>
-        <button type="button" onClick={() => recolor(scene)}>Recolor</button>
-      </div>
-      <div className="boxes-toolbar">
-        <button type="button" disabled={!scene.canUndo()} onClick={() => scene.undo()}>Undo</button>
-        <button type="button" disabled={!scene.canRedo()} onClick={() => scene.redo()}>Redo</button>
-        <label className="boxes-color">
-          Start&apos;s color
-          {/* Each step of a drag folds into one entry; letting go seals it, so the next drag starts its own. */}
-          <input
-            type="range" min={0} max={BOX_COLORS.length - 1} step={1} value={Math.max(color, 0)}
-            onChange={(e) => setBoxColor(scene, ID.start, BOX_COLORS[Number(e.target.value)])}
-            onPointerUp={() => scene.history.seal()}
-            onKeyUp={() => scene.history.seal()}
+    <div className="boxes">
+      <Bar label="View" wrap>
+        <Button onClick={() => zoomBy(1.25)}>Zoom in</Button>
+        <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
+        <Button onClick={fit}>Fit page</Button>
+        <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
+        <Button onClick={moveGroup}>Move group</Button>
+        <Button onClick={turnGroup}>Turn group</Button>
+      </Bar>
+      <Bar label="Edit" wrap>
+        <Button disabled={added >= ROW_SLOTS} onClick={() => addBox(scene)}>Add box</Button>
+        <Button disabled={added === 0} onClick={() => deleteBox(scene)}>Delete box</Button>
+        <Button onClick={() => recolor(scene)}>Recolor</Button>
+      </Bar>
+      <Bar label="History" wrap>
+        <Button disabled={!scene.canUndo()} onClick={() => scene.undo()}>Undo</Button>
+        <Button disabled={!scene.canRedo()} onClick={() => scene.redo()}>Redo</Button>
+        <Field orientation="row" label="Start's color">
+          {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
+          <Slider
+            className="boxes-color"
+            min={0} max={BOX_COLORS.length - 1} step={1}
+            thumbs={[{ value: Math.max(color, 0), valueText: BOX_COLORS[Math.max(color, 0)] }]}
+            onInput={([thumb]) => setBoxColor(scene, ID.start, BOX_COLORS[thumb.value])}
+            onChange={() => scene.history.seal()}
           />
-        </label>
-      </div>
+        </Field>
+      </Bar>
       <div className="boxes-body">
         <div className="boxes-stage">
           <SceneCanvas
@@ -138,10 +157,16 @@ export function Boxes() {
           />
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
-        <div className="boxes-side">
-          <TreePanel scene={scene} />
-          <HistoryPanel scene={scene} />
-        </div>
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
+        <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
+        <Sidebar side="right" aria-label="Panels" className="boxes-side" style={{ '--boxes-side': `${side}px` } as CSSProperties}>
+          <SidebarPanel title="Paint order">
+            <TreePanel scene={scene} />
+          </SidebarPanel>
+          <SidebarPanel title="History">
+            <HistoryPanel scene={scene} />
+          </SidebarPanel>
+        </Sidebar>
       </div>
     </div>
   );
