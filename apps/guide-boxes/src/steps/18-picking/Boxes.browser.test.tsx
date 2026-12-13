@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -34,12 +35,7 @@ const ON_LINK = { x: 200, y: 80 };
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, START_CORNER.x, START_CORNER.y)).toBe(START);
   const rect = canvas.getBoundingClientRect();
@@ -61,16 +57,17 @@ async function atHome() {
   const keyEvent = (type: 'keydown' | 'keyup', key: string, code: string) => {
     window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true }));
   };
-  const pressed = (name: string) => button(name).getAttribute('aria-pressed');
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
+  /** Whether the palette marks a tool as the one in use: the kit's palette sets `aria-current` on its button. */
+  const current = (name: string) => button(name).getAttribute('aria-current') === 'true';
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
   /** Selects Start from the list, then waits for the canvas to paint its handle, a frame after the selection. */
   const selectStart = async () => {
-    fireEvent.click(within(view.getByRole('list', { name: 'Boxes' })).getByRole('button', { name: 'Start' }));
+    fireEvent.click(within(view.getByRole('listbox', { name: 'Boxes' })).getByRole('option', { name: 'Start' }));
     await expect.poll(() => colorAt(canvas, ON_HANDLE.x, ON_HANDLE.y)).toBe(HANDLE);
   };
   const color = (at: At) => colorAt(canvas, at.x, at.y);
-  return { canvas, hover, drag, keyEvent, pressed, entries, selectStart, color };
+  return { canvas, hover, drag, keyEvent, current, entries, selectStart, color };
 }
 
 it('draws a handle on the selected box, with a cursor of its own', async () => {
@@ -83,11 +80,11 @@ it('draws a handle on the selected box, with a cursor of its own', async () => {
 });
 
 it('connects two boxes from the handle under the box tool, which would otherwise draw a box', async () => {
-  const { drag, keyEvent, pressed, entries, selectStart, color } = await atHome();
+  const { drag, keyEvent, current, entries, selectStart, color } = await atHome();
   await selectStart();
   keyEvent('keydown', 'r', 'KeyR');
   keyEvent('keyup', 'r', 'KeyR');
-  await expect.poll(() => pressed('Box')).toBe('true');
+  await expect.poll(() => current('Box')).toBe(true);
 
   // The handle claims the press, so the box tool's drag never sees it.
   const before = entries();
