@@ -21,10 +21,10 @@ press raises a toast that says so. Reload, and each thing is where you left it.
 ## What the kit is for
 
 The kit is the chrome around a canvas: React components with no dependency on `@weasel-js/core`, so a page with no
-canvas can use them. What makes them a canvas's chrome is what they share with it. They take every color, length,
-and face from the theme's `--wzl-*` tokens, which the canvas reads too (Chapter 31). And their input runs on the
-canvas's model: a control decides what a key means with the functions a canvas widget calls, and a control with a
-drag of its own runs it as an action on a dispatcher.
+canvas can use them. What makes them a canvas's chrome is what they share with it. They take every color, length, and
+face from the theme's `--wzl-*` tokens, which an app also hands to what it paints on a canvas (Chapter 31). And their
+input runs on the canvas's model: a control decides what a key means with the functions a canvas widget calls, and a
+control with a drag of its own runs it as an action on a dispatcher.
 
 `@weasel-js/ui` exports everything, and `@weasel-js/ui/components/<Name>`, the form Boxes uses, exports one
 component's directory. A component that draws a glyph looks it up by name in the icon registry, which is why Boxes
@@ -34,7 +34,7 @@ has mounted `kitIcons` since Chapter 5. Each component has stories in the forge 
 
 | System | What it settles | Where Boxes has met it |
 |---|---|---|
-| Appearance props | `stance`, `grade`, `emphasis`, and `tint` are hints for how a component looks. The hue is `tint ?? grade ?? stance`, and `variant` says only how a component is drawn, never what it means. | Boxes sets none. A delete button that should read as dangerous takes `grade="danger"`. |
+| Appearance props | `stance`, `grade`, `emphasis`, and `tint` are hints for how a component looks. The hue is `tint ?? grade ?? stance`, and `variant` says only how a component is drawn, never what it means. | Boxes sets none yet; Chapter 31 grades one button. A delete button that should read as dangerous takes `grade="danger"`. |
 | Sizing | A control stands at its own `size`, else the size of the nearest container that sets one (`<Bar size="sm">`), else its default. The theme's density moves the pixels behind every size. | Every control is at its default. |
 | Holds | `disabled` and `readOnly`, each with an optional reason. Given a reason, a control stays focusable, ignores presses, and says why in its tooltip and description. A hold on a container holds everything in it. | Chapter 9's buttons, held with their action's reason. |
 | Fields | `Field` lays a label, a description, and an error around a control, which takes its accessible name from them. | Chapter 7's slider, named "Start's color". |

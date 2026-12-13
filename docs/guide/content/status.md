@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 30 | 58 | 52% |
-| Ontology sections covered by a drafted chapter | 88 | 137 | 64% |
+| Guide chapters drafted | 31 | 58 | 53% |
+| Ontology sections covered by a drafted chapter | 90 | 137 | 66% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -29,7 +29,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [8. Motion](#8-motion) | 11 | 11 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 1 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
-| [11. App chrome](#11-app-chrome) | 8 | 8 | 6 |
+| [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
@@ -126,7 +126,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.14 Presets](ontology.md#514-presets) | 8 | [written](reference/05-input/14-presets.md) | 374 | 7 | core, editing, prefs-schema, path-tools, text-tools, guides, diagram | [17](17-presets-and-contributions.md) ✓ |
 | [§5.15 Affordances and chrome](ontology.md#515-affordances-and-chrome) | 8 | [written](reference/05-input/15-affordances-and-chrome.md) | 476 | 11 | core, editing, modes | [18](18-picking-affordances-and-cursors.md) ✓ |
 | [§5.16 Picking](ontology.md#516-picking) | 9 | [written](reference/05-input/16-picking.md) | 383 | 8 | core, editing, renderer, kernel3d | [18](18-picking-affordances-and-cursors.md) ✓ |
-| [§5.17 Cursors](ontology.md#517-cursors) | 4 | [written](reference/05-input/17-cursors.md) | 233 | 2 | cursor, routing, core | [18](18-picking-affordances-and-cursors.md) ✓ · [31](31-themes-icons-and-cursors.md) ○ |
+| [§5.17 Cursors](ontology.md#517-cursors) | 4 | [written](reference/05-input/17-cursors.md) | 233 | 2 | cursor, routing, core | [18](18-picking-affordances-and-cursors.md) ✓ · [31](31-themes-icons-and-cursors.md) ✓ |
 | [§5.18 Snapping](ontology.md#518-snapping) | 8 | [written](reference/05-input/18-snapping.md) | 440 | 6 | core, geom, guides, path-tools, measure, kernel3d | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§5.19 Modes and capabilities](ontology.md#519-modes-and-capabilities-modes) | 7 | [written](reference/05-input/19-modes-and-capabilities.md) | 442 | 3 | modes, core, path-tools | [29](29-modes-and-capabilities.md) ✓ |
 | [§5.20 Content arriving](ontology.md#520-content-arriving) | 6 | [written](reference/05-input/20-content-arriving.md) | 349 | 5 | core, routing, gestures, editing | [27](27-clipboard-drop-and-paste.md) ✓ |
@@ -207,8 +207,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 |---|---:|---|---:|---:|---|---|
 | [§11.1 The UI kit](ontology.md#111-the-ui-kit-ui) (React) | 4 | [written](reference/11-app-chrome/01-the-ui-kit.md) | 560 | 16 | ui | [30](30-the-ui-kit.md) ✓ · [58](58-skulkr-dashboard.md) ○ |
 | [§11.2 Headless behavior](ontology.md#112-headless-behavior-ui-input-ui-logic) | 6 | [written](reference/11-app-chrome/02-headless-behavior.md) | 561 |  | ui-input, ui-logic | [30](30-the-ui-kit.md) ✓ |
-| [§11.3 Themes](ontology.md#113-themes-theme) | 11 | [written](reference/11-app-chrome/03-themes.md) | 493 | 9 | theme | [31](31-themes-icons-and-cursors.md) ○ |
-| [§11.4 Icons](ontology.md#114-icons-icons-icons-plugin) | 5 | [written](reference/11-app-chrome/04-icons.md) | 378 | 11 | icons, icons-plugin | [31](31-themes-icons-and-cursors.md) ○ |
+| [§11.3 Themes](ontology.md#113-themes-theme) | 11 | [written](reference/11-app-chrome/03-themes.md) | 493 | 9 | theme | [31](31-themes-icons-and-cursors.md) ✓ |
+| [§11.4 Icons](ontology.md#114-icons-icons-icons-plugin) | 5 | [written](reference/11-app-chrome/04-icons.md) | 378 | 11 | icons, icons-plugin | [31](31-themes-icons-and-cursors.md) ✓ |
 | [§11.5 Menus](ontology.md#115-menus-menu) | 3 | [written](reference/11-app-chrome/05-menus.md) | 330 | 10 | menu | [28](28-menus-and-commands.md) ✓ |
 | [§11.6 Widgets on the canvas](ontology.md#116-widgets-on-the-canvas-hud) | 7 | [written](reference/11-app-chrome/06-widgets-on-the-canvas.md) | 465 | 8 | hud | [30](30-the-ui-kit.md) ✓ |
 | [§11.7 Components bound to a scene](ontology.md#117-components-bound-to-a-scene-ui-canvas) | 7 | [written](reference/11-app-chrome/07-components-bound-to-a-scene.md) | 386 | 6 | ui-canvas | [30](30-the-ui-kit.md) ✓ |

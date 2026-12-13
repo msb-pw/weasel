@@ -1092,6 +1092,18 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   every branch in the tree. Today `TreeRowLead.tsx` returns early on any modifier. Hook points: `fold()`,
   `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the keys are confirmed and
   it lands.
+- **(P2) Canvas chrome follows the theme** (2026-12-13, found drafting the guide's Chapter 31). What the kit
+  paints on a canvas is literal colors, so switching `data-wzl-mode` changes none of it: the selection outline
+  (`#f0e0a8`, `packages/editing/src/chrome/overlay.ts:49`), the resize handles (`#d4c4a8` and `#1a130d`,
+  `packages/editing/src/chrome/handleCommands.ts:23`), the grid's lines (`rgba(128, 128, 128, …)`,
+  `packages/guides/src/grid/layer.ts:71`), and the overlay role strokes
+  (`packages/core/src/canvas/overlayRoleStrokes.ts:7`). `ChromeState` carries no theme and an affordance's paint takes
+  a literal, so an app that themes its own chrome keeps the resolved colors beside the canvas and asks for a frame
+  through `PresetBuildContext.requestRedraw`, which is documented for a tool preview (Boxes' step 31 does this in
+  `handle.ts` and `HandleTheme.tsx`). Core does not depend on `@weasel-js/theme`, so the seam is a record of resolved
+  chrome colors a host hands a canvas (and a 3D host its own), with the repaint on change. Closes when the kit's
+  chrome reads that record, a mode switch repaints it, and Boxes' step drops its `WeakMap`.
+
 - **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
 - **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
 - **(P3) [agent] An instrument's per-trial registry cannot tell two mounted Labs of one stored lab apart.** `calibrationInstrument` keys its picture refs by trial id (`packages/labkit/src/annotations/calibration/trialPictures.ts`), and `annotations.targets` is handed no mount identity, so two Labs over the same stored lab share each trial's ref and the first to unmount releases it for both (scour labkit.annotations.calibration D13, 2026-12-06). Wants a per-Lab scope an instrument can key mounted state by, handed to both `render` and `targets`. Closes when two Labs of one stored lab each score against their own picture and unmounting one leaves the other's intact.
