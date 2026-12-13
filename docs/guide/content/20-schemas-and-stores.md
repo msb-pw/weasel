@@ -1,40 +1,230 @@
 # 20. Schemas and stores
 
-!!! warning "Not written yet"
-    This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
-    [guide's outline](outline.md) places the chapter in the book.
+Until now every setting in Boxes outside the document has lasted as long as the page: reload, and snapping is
+back on and the paint color back to yellow. This chapter gives Boxes **preferences**, the person's own settings,
+kept across reloads. A new row holds them. Set "Major line every" to 4 and the darker grid lines close up. Untick
+"Snap" and "To other boxes" goes gray beneath it. Pick a "New box fill" and the next box drawn with the box tool
+takes it. Reload, and all of it is as you left it; "Reset preferences" puts it back. The "Grid" menu becomes a
+field that reads a typed length: `0.25in` sets the spacing to 24 pixels, as one "Grid" entry in the history.
 
-    A prefs schema declares settings as plain data; a store keeps their values across reloads; quantities give
-    numbers units.
+```weasel-embed
+chapter: 20
+height: 860
+```
 
-    The example: Boxes gets preferences for its grid, its default colors, and its snapping, kept across reloads.
+The settings are declared once, as a **schema**, in `prefs.ts`. A **store** holds their values and writes them to
+`localStorage`. The row of controls is `PrefsBar.tsx`, and the rest of Boxes reads the store through React hooks.
+The grid's spacing stays a document value, as Chapter 11 made it, because whoever opens the file should see the
+grid it was drawn on; how that grid is shown, the colors new boxes get, and whether drags snap belong to the
+person at the keyboard, whatever file is open.
 
-    Reference: the [ontology](ontology.md), [§2.5](ontology.md#25-numbers-with-units-quantity),
-    [§2.6](ontology.md#26-storage-storage), [§12.1](ontology.md#121-schemas-prefs-schema), and
-    [§12.2](ontology.md#122-stores-prefs). Also draws on: `packages/prefs-schema/README.md`,
-    `packages/prefs/README.md`, `PrefsDemo`.
+## A schema is data
 
-- A schema is data
-    - `pref` builders return plain literals; the whole schema survives JSON.
-    - The leaf kinds: number, boolean, string, enum, color, paint, and the structured ones (object, list, map, union).
-    - What a leaf carries: a name, a description, a default, a range, tags.
-- Shape
-    - Groups (a path segment) and sections (not one); a path names a leaf.
-    - Value types derived from the schema: `PrefsValues`, `ValueAt`.
-- Conditions
-    - `showIf` and `enableIf` as data; `when.*` tests; status with a reason.
-- Numbers with units
-    - A `Quantity` is a value with a unit; display kinds and parsing typed text ("1 1/2 in").
-    - A unit on a leaf; unit systems an app picks; where a document's own units come in (Chapter 23).
-- A store
-    - `openPrefs` over a storage adapter; one record per leaf; `get`, `set`, subscribe.
-    - Reads repair a stored value that no longer fits its leaf, and never write the repair back.
-    - Migrations between schema versions.
-- Auto and reset
-    - `AUTO` for a setting that follows a computed value; `resetPlan`; one meaning on every surface.
-- Reading in React
-    - `usePref`, `usePrefGroup`, `usePrefToggle`.
-- Storage underneath
-    - Adapters (IndexedDB with a localStorage fallback, memory for tests) and `onLeave` for a last write.
-- The example
-    - A schema for Boxes' grid, colors, and snapping; the grid reads its spacing from the store.
+A preferences schema is a tree of plain objects. Its leaves are the settings, each one value with a kind, a
+name, and a default:
+
+```ts
+--8<-- "boxes/src/steps/20-schemas/prefs.ts:5:24"
+```
+
+The `pref` builders from `@weasel-js/prefs` write the literal a hand would: `pref.boolean('Snap', true)` is
+`{ kind: 'boolean', name: 'Snap', description: '', default: true }`. Nothing reads a schema differently for how
+it was written, and nothing in it is code, so a whole schema survives `JSON.stringify`. That is what lets one
+schema be stored, sent, edited by a tool, and drawn by any surface that reads the format.
+
+The kinds a leaf can be:
+
+| Kind | Holds |
+|---|---|
+| `number` | A number, with optional `min`, `max`, `step`, and a unit. |
+| `boolean` | On or off. |
+| `string` | Free text. |
+| `enum` | One of a list of options. |
+| `color` | A color as `#rrggbb`. |
+| `paint` | A whole paint: a color, a pattern, or a gradient. |
+| `object`, `list`, `map`, `union` | Structured values: an object with fields, an array, a record, or one of several tagged shapes. |
+
+There are also leaves that hold no value, such as a button that fires an action or a line of text, which a form
+draws but a store neither reads nor writes. Every leaf carries a `name`, the label a person sees, and a
+`description` for a tooltip; a number carries its range; and any leaf may carry `tags`, extra words a search
+finds it by. [Schemas](reference/12-settings/01-schemas.md) lists every kind and field.
+
+A number's range is `min` and `max`, in the unit it is stored in, with `step` for the size of one step. "Major
+line every" runs from 2 to 10. A control reads the range off the leaf rather than repeating it:
+
+```tsx
+--8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:5:19"
+```
+
+The range is enforced where the value is read, as the store section below shows.
+
+## Shape
+
+The branches of a schema are **groups**. A group's key is a segment of its leaves' paths, so the leaf
+`accentEvery` in the group `grid` lives at the **path** `grid.accentEvery`, and its value nests the same way. The root is a group
+too, named `''` here because it needs no heading. A **section** is the other kind of branch: a heading over
+leaves whose key adds nothing to their paths, which a node's property schema uses, since there the keys are
+whole paths already.
+
+Paths and values are typed from the schema. Because `pref.group` keeps its children's literal keys,
+`PrefPath<typeof BOXES_PREFS>` is the union of its leaves' paths, `PrefValueAt<S, 'snap.on'>` is `boolean`, and
+`PrefValuesOf<S>` is the whole value tree. A misspelled path is a compile error at every call that names it.
+
+## Conditions
+
+A condition is plain data too. The `snap` group carries `enableIf: { path: 'snap.on' }`: everything in it is
+disabled while that leaf is off. A **test** names a path and compares what is there: `is` and `isNot` for a
+value, `in` for any of several, `above`, `below`, `atLeast`, and `atMost` for a number, and no operator at all
+for "is set". `{ all: [...] }`, `{ any: [...] }`, and `{ not: c }` combine tests. `showIf` takes the same data and
+hides a node rather than disabling it, and `disabledReason` gives a disabled leaf the sentence its tooltip shows.
+
+A condition on a group would disable the leaf it reads, which could then never be turned back on. So that leaf is
+the group's **switch**, spared by its own group's condition: "Snap" stays live while "To other boxes" grays.
+
+What a node ends up as, with every group above it counted, is its **status**, `{ shown, enabled }`.
+`prefStatusAt(schema, path, judge)` answers it, where the judge answers conditions from a set of values.
+`PrefsBar` asks it for each checkbox, reading the values the store holds now:
+
+```tsx
+--8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:21:33"
+```
+
+## Numbers with units
+
+The grid's spacing is a length, and a person may think of it in pixels, inches, or millimeters.
+`@weasel-js/quantity` is the package for numbers with units. A **quantity** is a number, or a number tagged with
+a unit and a **display**: plain data saying how it shows, how a screen reader says it, and how typed text reads
+back. `unit('px')` is the display for a length in pixels; `fraction()`, `percent()`, and `duration()` are others.
+`qty(value, display)` wraps a value in a view whose `text` is the shown form and whose `parse(text)` reads typed
+text, `NaN` when it does not read.
+
+A unit display's `accepts` says what may be typed: each unit mapped to how many of the shown unit it holds.
+`CSS_LENGTH_UNITS` is that table for CSS's absolute lengths in pixels, so the field reads `0.25in` as 24 and `5mm`
+as 18.9. A world unit is a pixel at 100%, so the pixels are world units, and the field writes them to the document
+through the same batch Chapter 11's menu used:
+
+```tsx
+--8<-- "boxes/src/steps/20-schemas/GridField.tsx"
+```
+
+```tsx
+--8<-- "boxes/src/steps/20-schemas/Boxes.tsx:127:129"
+```
+
+A unit display also reads compound text, such as `1in 4px`. Arithmetic and mixed fractions (`1 1/2in`) are the
+grammar of `parseUnitExpr`, which resolves `+`, `-`, `*`, `/`, and parentheses over tagged numbers. A schema's
+number leaf takes a unit of the same kind, `prefUnit(system, display)`, which keeps the stored value in one unit
+while a form shows and reads another; Chapter 21 draws such fields.
+[Numbers with units](reference/02-foundations/05-numbers-with-units.md) lists every display and system. A
+document's own units, a container measured in millimeters inside a page measured in inches, come in Chapter 23.
+
+## A store
+
+A store holds one schema's values. `openPrefs(schema, { storage, prefix })` opens one over a storage adapter and
+resolves once it has read what was there; `openPrefsSync` does the same at once over an adapter that can read
+synchronously, such as `localStorageAdapter`. A React app uses `usePrefsStore`, which opens the store during the
+first render, so that render has values, and closes it, sending its last writes, when the component unmounts:
+
+```ts
+--8<-- "boxes/src/steps/20-schemas/prefs.ts:26:35"
+```
+
+**Components naming the same storage, prefix, and schema share one store.** Boxes' insert dep calls
+`useBoxesPrefs()` too, and gets the store `Boxes` opened. `storage` and `schema` are compared by identity, so both
+live at module level, never in a render body.
+
+The store keeps **one record per leaf**, under the prefix and the leaf's path: `boxes.prefs.grid.accentEvery`. A leaf
+with no record reads its default. `get(path)` reads a value, `set(path, value)` writes one, which reads back at
+once and reaches storage a moment later, and `subscribe(listener)` hears each change as `{ path, value, origin }`,
+the origin `'remote'` when another tab wrote it.
+
+**Reads repair, and never write the repair back.** Type 50 into "Major line every": the record holds 50, and the
+field shows 10, because a stored value is read through its leaf and held to its range. A value of the wrong type
+reads as the default. The record is left as it was, so a later build that raises the maximum finds 50 still
+there.
+
+A schema changes between versions of an app. Each record is stamped with the version it was written at, and
+`openPrefs` takes `migrations`, a list of functions `(records, auto?, empty?) => void`, where `migrations[i]` takes
+records from version `i` to `i + 1` by renaming, transforming, or deleting them in place. Boxes' schema is at its
+first version and has none. [Stores](reference/12-settings/02-stores.md) has the rules.
+
+## Auto and reset
+
+Some settings follow a computed value until someone pins them: a label's size that follows its box, say. A leaf
+that declares `auto: { on: true }` starts **auto**, reading what its owner computes. `store.setAuto(path, false)`
+pins it at the value it shows, and writing the symbol `AUTO` through a surface unpins it again. A leaf without
+`auto` is always pinned; none of Boxes' leaves declares it.
+
+`store.reset(path?)` stores nothing for every leaf at or under `path`, so each reads as its schema starts it:
+auto where it says `auto.on`, else its default. With no path it resets everything, which is what "Reset
+preferences" calls. A surface that keeps its values somewhere other than a store asks `resetPlan(node, path,
+read)` for the writes that put a node back. A store, a form, and a lab's controls all answer reset and auto through
+these functions, so "reset" means the same on every surface.
+
+## Reading in React
+
+`@weasel-js/prefs/react` has a hook for each way of reading:
+
+| Hook | Gives |
+|---|---|
+| `usePref(store, path)` | `[value, set]` for one leaf, as `useState` would. |
+| `usePrefGroup(store, path)` | `[values, set]` for a group: its values as one object, and a setter taking a patch. |
+| `usePrefToggle(store, path)` | `{ isSelected, onChange }` for a boolean leaf. |
+| `usePrefsState(store)` | The whole store as state, including `values`. |
+
+Each re-renders its component when what it reads changes, and only then. `Boxes` reads the major-line count as one
+leaf and the snap settings as a group, beside the spacing it reads from the document:
+
+```tsx
+--8<-- "boxes/src/steps/20-schemas/Boxes.tsx:130:142"
+```
+
+The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset joins or
+leaves `features` with "To other boxes". `snap.on` sets the canvas's `snap` prop, as the "Snap" checkbox's React
+state did in Chapter 19. The insert dep reads the colors with `prefs.get` inside `commit`, so a box takes the
+colors set when it is drawn, with no re-render involved:
+
+```tsx
+--8<-- "boxes/src/steps/20-schemas/BoxInsert.tsx:18:23"
+```
+
+## Storage underneath
+
+A store does not talk to `localStorage` itself. It sits on a **record cache** from `@weasel-js/storage`, which
+holds every record under the prefix in memory, writes changes behind on a short debounce, and hears other tabs'
+writes. The cache talks to a **storage adapter**, the one interface every substrate implements:
+
+| Adapter | Keeps | Reads at once |
+|---|---|---|
+| `localStorageAdapter` | One JSON value per record, across reloads. | Yes |
+| `indexedDbAdapter` | Structured clones, far more than `localStorage` holds. | No |
+| `createMemoryAdapter()` | Values in a `Map`, gone on reload. | Yes |
+
+`defaultStorage()` picks IndexedDB, falling back to `localStorage` where it will not open; it answers
+asynchronously, so it suits `openPrefs` rather than `usePrefsStore`. A memory adapter is what a unit test opens a
+store over.
+
+A write waiting on the debounce when the page goes away would be lost. `onLeave(fn)` runs `fn` when the page is
+hidden or unloaded, the last moment a browser reliably allows, and the record cache registers one itself to send
+what is pending. An app writing through a cache of its own registers the same.
+[Storage](reference/02-foundations/06-storage.md) covers every adapter and the cache's rules.
+
+## The example
+
+The spacing is still `boxes:grid`, saved with the file and undone with the rest; only its control changed, from a
+menu of three spacings to a field that reads any length. The preferences live beside the document, never in it:
+"Save" writes none of them, and undo does not reach them. `preset.ts` is unchanged from Chapter 19, and the
+controls in `PrefsBar.tsx` are plain React; Chapter 21 draws the same schema as a preferences dialog, with no
+controls written by hand.
+
+## Testing the step
+
+```tsx
+--8<-- "boxes/src/steps/20-schemas/Boxes.browser.test.tsx"
+```
+
+Each test starts by pressing "Reset preferences", since every test shares the page's `localStorage`. The tests
+pin that a spacing typed in inches is one "Grid" entry and moves the grid a box snaps to, that a major-line count
+past its leaf's range is stored as typed and read back held to it, that turning "Snap" off disables the setting under it and survives a second
+rendering, and that the box tool paints in the preferred fill until a reset. `storedAt` reads the records
+themselves, which is where a reload would find them. They run in a real browser because the canvas needs WebGL.

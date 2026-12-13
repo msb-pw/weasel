@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 19 | 58 | 33% |
-| Sections taught by a drafted chapter | 49 | 137 | 36% |
+| Guide chapters drafted | 20 | 58 | 34% |
+| Sections taught by a drafted chapter | 52 | 137 | 38% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
@@ -20,7 +20,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | Part | Sections | Written | Taught by a drafted chapter |
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
-| [2. Foundations](#2-foundations) | 8 | 8 | 5 |
+| [2. Foundations](#2-foundations) | 8 | 8 | 6 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 13 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 7 |
 | [5. Input](#5-input) | 21 | 21 | 18 |
@@ -30,7 +30,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 0 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 0 |
-| [12. Settings](#12-settings) | 5 | 5 | 0 |
+| [12. Settings](#12-settings) | 5 | 5 | 2 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 0 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
 | [15. Extending](#15-extending) | 3 | 3 | 0 |
@@ -58,8 +58,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§2.2 Paint and stroke](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) | 6 | [written](reference/02-foundations/02-paint-and-stroke.md) | 576 | 3 | paint, stroke, paint-kinds | [4](04-painting.md) ✓ |
 | [§2.3 Registries](ontology.md#23-registries-registry) | 5 | [written](reference/02-foundations/03-registries.md) | 207 |  | registry | [49](49-registries.md) ○ |
 | [§2.4 History](ontology.md#24-history-history) | 7 | [written](reference/02-foundations/04-history.md) | 201 |  | history | [6](06-ops.md) ✓ · [7](07-history-and-undo.md) ✓ |
-| [§2.5 Numbers with units](ontology.md#25-numbers-with-units-quantity) | 6 | [written](reference/02-foundations/05-numbers-with-units.md) | 321 | 3 | quantity | [20](20-schemas-and-stores.md) ○ · [23](23-containers-layout-and-pages.md) ○ |
-| [§2.6 Storage](ontology.md#26-storage-storage) | 5 | [written](reference/02-foundations/06-storage.md) | 151 |  | storage | [11](11-saving-and-loading.md) ✓ · [20](20-schemas-and-stores.md) ○ |
+| [§2.5 Numbers with units](ontology.md#25-numbers-with-units-quantity) | 6 | [written](reference/02-foundations/05-numbers-with-units.md) | 321 | 3 | quantity | [20](20-schemas-and-stores.md) ✓ · [23](23-containers-layout-and-pages.md) ○ |
+| [§2.6 Storage](ontology.md#26-storage-storage) | 5 | [written](reference/02-foundations/06-storage.md) | 151 |  | storage | [11](11-saving-and-loading.md) ✓ · [20](20-schemas-and-stores.md) ✓ |
 | [§2.7 Shared React pieces](ontology.md#27-shared-react-pieces-react) (React) | 5 | [written](reference/02-foundations/07-shared-react-pieces.md) | 151 | 3 | react | [4](04-painting.md) ✓ |
 | [§2.8 Selection as a value](ontology.md#28-selection-as-a-value-select) | 4 | [written](reference/02-foundations/08-selection-as-a-value.md) | 90 |  | select | [8](08-selection-and-groups.md) ✓ |
 
@@ -218,8 +218,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§12.1 Schemas](ontology.md#121-schemas-prefs-schema) | 10 | [written](reference/12-settings/01-schemas.md) | 431 | 8 | prefs-schema | [20](20-schemas-and-stores.md) ○ |
-| [§12.2 Stores](ontology.md#122-stores-prefs) | 10 | [written](reference/12-settings/02-stores.md) | 377 | 6 | prefs | [20](20-schemas-and-stores.md) ○ · [21](21-one-schema-every-surface.md) ○ |
+| [§12.1 Schemas](ontology.md#121-schemas-prefs-schema) | 10 | [written](reference/12-settings/01-schemas.md) | 431 | 8 | prefs-schema | [20](20-schemas-and-stores.md) ✓ |
+| [§12.2 Stores](ontology.md#122-stores-prefs) | 10 | [written](reference/12-settings/02-stores.md) | 377 | 6 | prefs | [20](20-schemas-and-stores.md) ✓ · [21](21-one-schema-every-surface.md) ○ |
 | [§12.3 Kit settings](ontology.md#123-kit-settings-react) (React) | 4 | [written](reference/12-settings/03-kit-settings.md) | 241 | 1 | react | [21](21-one-schema-every-surface.md) ○ |
 | [§12.4 One schema, every surface](ontology.md#124-one-schema-every-surface) | 10 | [written](reference/12-settings/04-one-schema-every-surface.md) | 369 | 6 | ui, prefs, prefs-schema | [21](21-one-schema-every-surface.md) ○ |
 | [§12.5 Editing a schema](ontology.md#125-editing-a-schema-prefs-editor) | 6 | [written](reference/12-settings/05-editing-a-schema.md) | 388 | 9 | prefs-editor, prefs | [21](21-one-schema-every-surface.md) ○ |

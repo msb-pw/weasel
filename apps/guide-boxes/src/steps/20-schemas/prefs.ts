@@ -1,0 +1,35 @@
+import { pref, type PrefsStore } from '@weasel-js/prefs';
+import { usePrefsStore } from '@weasel-js/prefs/react';
+import { localStorageAdapter } from '@weasel-js/storage';
+
+/** Boxes' preferences: how this person likes to work, kept across reloads. What the document holds, such as the
+ *  grid's spacing, stays in the document. */
+export const BOXES_PREFS = pref.group('', {
+  grid: pref.group('Grid', {
+    accentEvery: pref.number('Major line every', 5, {
+      description: 'How many grid lines apart the darker lines are drawn.',
+      min: 2, max: 10, step: 1,
+    }),
+  }),
+  newBox: pref.group('New boxes', {
+    fill: pref.color('Fill', '#fcbba1', { description: 'What the box tool fills a box with.' }),
+    stroke: pref.color('Stroke', '#de2d26', { description: 'What the box tool outlines a box with.' }),
+  }),
+  // Every leaf here is disabled while `snap.on` is off, except `snap.on` itself: the leaf a group's condition reads
+  // is the group's switch.
+  snap: pref.group('Snapping', {
+    on: pref.boolean('Snap', true, { description: 'Snap a drag to the grid, guides, and other boxes.' }),
+    toBoxes: pref.boolean('To other boxes', true, { description: "Line a dragged box up with its siblings' edges." }),
+  }, { enableIf: { path: 'snap.on' } }),
+});
+
+/** A store over Boxes' preferences. */
+export type BoxesPrefs = PrefsStore<typeof BOXES_PREFS>;
+
+/** One `localStorage` record per leaf, each under this prefix: `boxes.prefs.grid.accentEvery`. */
+const STORE = { storage: localStorageAdapter, prefix: 'boxes.prefs.' };
+
+/** The preferences, open while the calling component is mounted. Every component calling it shares one store. */
+export function useBoxesPrefs(): BoxesPrefs {
+  return usePrefsStore(BOXES_PREFS, STORE);
+}
