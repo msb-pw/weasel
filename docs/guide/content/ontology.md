@@ -286,13 +286,20 @@ Written up: [A scene](reference/03-the-scene/01-a-scene.md).
 
 ### 3.2 Nodes
 
-- **A node.** `id`, `kind`, `layer`, `pose`, `data`, `parent`, and optional declarations.
-- **Kinds.** `'mark'` draws itself and is hit by its ink; `'group'` draws nothing and is hit anywhere in its
-  box. Having children is not a kind.
-- **Ids.** `NodeId`, `mintId`, `generateId`, and `incarnation` (telling a restored node from its predecessor).
-- **Data.** The app's own type; what the default painter reads from it (`shape`, `path`, `text`, an image,
-  `fill`, `stroke`).
-- **Flags.** `locked`, `hidden`, `pickable`; `unlocked(fn)` for a write that must reach a locked node.
+Written up: [Nodes](reference/03-the-scene/02-nodes.md).
+
+- **A node.** `id`, `kind`, `layer`, `pose`, `data`, `parent`, `children`, and optional declarations
+  (`SceneNode`, `MarkNode`, `GroupNode`); `AddNodeSpec` is what `add` takes.
+- **Kinds.** `'mark'` draws itself and is hit by its ink; `'group'` draws only a box its data asks for
+  (`background`, `border`) and is hit anywhere in its box by a point query. Having children is not a kind
+  (`hasChildren`, `isLeaf`).
+- **Ids.** `NodeId`, `asNodeId`, `mintId`, `generateId`, and `incarnation` (telling a restored node from its
+  predecessor).
+- **Data.** The app's own type; what the built-in painters read from it (`shape`, `path`, an image, `fill`,
+  `stroke`, `label`). Core has no text painter (§6.10).
+- **Flags.** `locked` and `hidden` (`setLocked`, `setHidden`, `isLocked`, `isHidden`), and `pickable`, stated
+  at `add` only; `unlocked(fn)` for a write that must reach a locked node; `nodeGates` for reading them over
+  a walk.
 - **Declarations a node can carry.** `dependsOn`, `derivePose`, `derivePath`, `layout`, `clip`,
   `clipFromPose`, `copiesFromPose`, `consumesChildren`, `units`, `lod`, `page`, `pageRun` (each below).
 

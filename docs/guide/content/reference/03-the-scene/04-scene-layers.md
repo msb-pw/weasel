@@ -11,7 +11,7 @@ drawn as a parallax plane or kept as annotations. A layer groups nodes; it has n
 Everything here is exported from the root of `@weasel-js/core`, and the types and the gate functions from
 `@weasel-js/core/engine` as well. None of it needs React.
 
-A node's own `hidden` and `locked` flags are [§3.2](../../ontology.md#32-nodes); the tree a layer cuts across
+A node's own `hidden` and `locked` flags are [§3.2](02-nodes.md#flags); the tree a layer cuts across
 is [§3.3](../../ontology.md#33-the-tree). Declaring a scene's layers is `systemLayers` in
 [§3.1](01-a-scene.md#making-one). A scene layer is not a **render layer**, which is a draw function in a
 slot of a canvas ([§4.5](../../ontology.md#45-render-layers-and-slots)); [the last section](#not-render-layers)
@@ -114,17 +114,10 @@ A layer's `visible` and `locked` combine with each node's own flags into two ans
 - **Pages ignore layer locks.** For a page or the page run only its own `locked` flag counts, so locking the
   paper's layer locks neither the pages nor what is on them ([§3.10](../../ontology.md#310-pages)).
 
-| Function | Answers |
-|---|---|
-| `nodeGates(scene)` | A `NodeGates` over the scene as it stands: `hidden(id)`, `locked(id)`, and `structure(id)` (whether the node is a page or the page run). Each takes an id or a node already in hand. Ancestor answers are remembered, so build one per walk and a fresh one after an edit. |
-| `isNodeHidden(scene, id)` | `hidden` for one id. |
-| `isNodeLocked(scene, id)` | `locked` for one id. |
-| `hiddenLayerIds(scene)` | The ids of the layers that are not visible, or `null` when every layer is. |
-| `hidesSubtree(node)` | Whether the node's own `hidden` flag is set, for a walk that prunes from the roots down. |
-
-An id the scene does not hold is neither hidden nor locked. The gates read only `layers` and `get`
-(`GateSource`, `GatedNode`, `GatedLayer`), so a partial stand-in for a scene can be asked too; on a stand-in,
-only an explicit `visible: false` hides a layer.
+`scene.isHidden(id)` and `scene.isLocked(id)` give both answers for one node. `nodeGates(scene)` gives them
+for a walk over many, and `hiddenLayerIds(scene)` answers the ids of the layers that are not visible, or
+`null` when every layer is; [§3.2](02-nodes.md#reading-the-flags-without-a-scene) lists the family. An id
+the scene does not hold is neither hidden nor locked.
 
 ## Annotation layers
 

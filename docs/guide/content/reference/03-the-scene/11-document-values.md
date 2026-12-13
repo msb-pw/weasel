@@ -16,7 +16,7 @@ family of small, uniform edits that are neither tree edits nor pose edits.
 from `@weasel-js/core/engine`. None of it needs React.
 
 State that belongs to one editing session and is not saved, such as a selection or a preview, is
-[§3.17](../../ontology.md#317-editing-sessions). Preferences that belong to the app or the user and not to
+[§3.17](17-editing-sessions.md). Preferences that belong to the app or the user and not to
 a file are [§12.2](../../ontology.md#122-stores-prefs). The saved shape is
 [§3.19](../../ontology.md#319-saving-and-loading); the guide teaches it in
 [Chapter 11](../../11-saving-and-loading.md).

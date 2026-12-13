@@ -165,6 +165,7 @@ nav:
           - "2.8 Selection as a value": reference/02-foundations/08-selection-as-a-value.md
       - "3. The scene":
           - "3.1 A scene": reference/03-the-scene/01-a-scene.md
+          - "3.2 Nodes": reference/03-the-scene/02-nodes.md
           - "3.4 Scene layers": reference/03-the-scene/04-scene-layers.md
           - "3.6 Pose descriptors": reference/03-the-scene/06-pose-descriptors.md
           - "3.11 Document values": reference/03-the-scene/11-document-values.md

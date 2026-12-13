@@ -22,8 +22,8 @@ scene must outlive a component. `useScene` is the one React piece on this page. 
 later as a peer dependency.
 
 This page covers the type, making a scene, hearing that it changed, and reading it. What a node is belongs to
-[§3.2](../../ontology.md#32-nodes), the tree to [§3.3](../../ontology.md#33-the-tree), layers to
-[§3.4](../../ontology.md#34-scene-layers), poses to [§3.5](../../ontology.md#35-poses-and-frames), edits to
+[§3.2](02-nodes.md), the tree to [§3.3](../../ontology.md#33-the-tree), layers to
+[§3.4](04-scene-layers.md), poses to [§3.5](../../ontology.md#35-poses-and-frames), edits to
 [§3.12](../../ontology.md#312-changing-a-scene), and saving to
 [§3.19](../../ontology.md#319-saving-and-loading). [The rest of a `Scene`](#the-rest-of-a-scene) maps every
 other member to its section. A canvas that draws a scene is [§4.3](../../ontology.md#43-canvases). The guide
@@ -78,9 +78,9 @@ builds a scene from a snapshot and takes the same `registry`, `opRegistry`, `his
 
 | Option | Default | Meaning |
 |---|---|---|
-| `systemLayers` | Required | The layers the scene starts with, bottom first, each a `SystemLayerSpec`: `{ id, visible?, locked?, parallax?, annotation? }`. `visible` defaults to `true` and `locked` to `false` ([§3.4](../../ontology.md#34-scene-layers)). |
+| `systemLayers` | Required | The layers the scene starts with, bottom first, each a `SystemLayerSpec`: `{ id, visible?, locked?, parallax?, annotation? }`. `visible` defaults to `true` and `locked` to `false` ([§3.4](04-scene-layers.md)). |
 | `initial` | None | The nodes the scene starts with, as `AddNodeSpec`s. See [Initial nodes](#initial-nodes). |
-| `doc` | None | The document values the scene starts with, copied in and outside history. Read and written afterward through `scene.doc` ([§3.11](../../ontology.md#311-document-values)). |
+| `doc` | None | The document values the scene starts with, copied in and outside history. Read and written afterward through `scene.doc` ([§3.11](11-document-values.md)). |
 | `composition` | `RIGID_POSE_COMPOSITION` | A `PoseComposition`: how a child's pose folds into its container's frame. The default reads `x`, `y`, `width`, `height`, `rotation`, and `transform`. Under `IDENTITY_POSE_COMPOSITION` every pose is world and a container never carries its children ([§3.5](../../ontology.md#35-poses-and-frames)). The scene carries it as `scene.composition`. |
 | `registry` | `{}` | A `SceneRegistry`: string keys for the functions a node can carry (`clipFromPose`, `copiesFromPose`, `derivePath`, `derivePose`, `layout`), and `upgrades` for saved nodes. Needed only to save or load a scene that uses function fields ([§3.19](../../ontology.md#319-saving-and-loading)). The kit's own entries are merged under it and yours wins a key collision; `scene.registry` is the merged one. |
 | `ops` | None | The app's own op kinds, keyed by kind. Each is a `RegisteredOp`, `{ apply, revert, coalesceKey? }`, registered as `scene.registerOp(kind, handler)` registers it, so a kind that starts with `kit:` or `revert:` throws ([§3.12](../../ontology.md#312-changing-a-scene)). |
@@ -96,7 +96,7 @@ builds a scene from a snapshot and takes the same `registry`, `opRegistry`, `his
 ### Initial nodes
 
 `initial` places nodes as the document the scene starts from. Each entry is what `scene.add` takes
-([§3.2](../../ontology.md#32-nodes)): `kind`, `layer`, `pose`, and `data` are required, and `id`, `parent`,
+([§3.2](02-nodes.md)): `kind`, `layer`, `pose`, and `data` are required, and `id`, `parent`,
 `index`, and the declarations are optional.
 
 - **Nothing is recorded.** The scene starts with an empty history, so `canUndo()` is `false`.
@@ -194,7 +194,7 @@ The result is a `Scene<TItem, DefaultLayer, TItem>`:
 | `getContentVersion` | `() => number` | `getVersion` less the changes that only moved the selection: it does not move across a notice that changed nothing else. |
 
 - **A listener is told nothing about the change.** `changesSince` names what was touched
-  ([§3.14](../../ontology.md#314-the-change-feed)).
+  ([§3.14](14-the-change-feed.md)).
 - **What counts as a change:** an edit to nodes, layers, or document values; an undo or a redo; `loadState`,
   which notifies exactly once; and a change of the scene's selection. A write to `scene.overrides` does not
   bump `getVersion` ([§3.15](../../ontology.md#315-overrides)).
@@ -204,12 +204,12 @@ The result is a `Scene<TItem, DefaultLayer, TItem>`:
 - **`scene.history` has its own `subscribe` and `getVersion`.** They report the history engine's version, not
   the scene's.
 
-What a second editing session's subscribers hear is [§3.17](../../ontology.md#317-editing-sessions).
+What a second editing session's subscribers hear is [§3.17](17-editing-sessions.md).
 
 ## Reading
 
 `SceneNode` is the public name of a node's type, `MarkNode` or `GroupNode`
-([§3.2](../../ontology.md#32-nodes)).
+([§3.2](02-nodes.md)).
 
 | Member | Returns | What it answers |
 |---|---|---|
@@ -228,7 +228,7 @@ Paint order:
   children, and children in child order. A child tagged to a higher layer than its parent is listed with
   that layer, so the whole sequence is not one walk of the tree.
 - **It is structure only.** A hidden node, or a node on a hidden layer, is still in it. `isHidden(id)` and
-  `isLocked(id)` answer those questions ([§3.2](../../ontology.md#32-nodes)).
+  `isLocked(id)` answer those questions ([§3.2](02-nodes.md)).
 - **The three render-order reads are cached snapshots.** They are computed once and kept until a structural
   edit; pose and data edits leave them alone. Repeat calls hand back the same array, which is not a live
   view and not yours to mutate. `nodes`, `roots`, and `childrenOf` are the live ones.
@@ -242,18 +242,18 @@ Every other member belongs to a later section.
 
 | Members | Section |
 |---|---|
-| `incarnation`, `mintId`, `isHidden`, `isLocked`, `setHidden`, `setLocked`, `unlocked` | [§3.2 Nodes](../../ontology.md#32-nodes) |
+| `incarnation`, `mintId`, `isHidden`, `isLocked`, `setHidden`, `setLocked`, `unlocked` | [§3.2 Nodes](02-nodes.md) |
 | `add`, `remove`, `removeMany`, `removalClosure`, `move`, `reorder` | [§3.3 The tree](../../ontology.md#33-the-tree) |
-| `layers`, `addLayer`, `removeLayer`, `renameLayer`, `moveLayer`, `setLayerVisible`, `setLayerLocked`, `setLayerParallax` | [§3.4 Scene layers](../../ontology.md#34-scene-layers) |
+| `layers`, `addLayer`, `removeLayer`, `renameLayer`, `moveLayer`, `setLayerVisible`, `setLayerLocked`, `setLayerParallax` | [§3.4 Scene layers](04-scene-layers.md) |
 | `composition` | [§3.5 Poses and frames](../../ontology.md#35-poses-and-frames) |
 | `setDependsOn` | [§3.7 Derived nodes](../../ontology.md#37-derived-nodes) |
 | `setUnits`, `setClip`, `setLod`, `scroll` | [§3.8 What a container does for its children](../../ontology.md#38-what-a-container-does-for-its-children) |
 | `layoutOf`, `setLayout`, `onReflow` | [§3.9 Layout](../../ontology.md#39-layout) |
 | `setPage`, `setPageRun` | [§3.10 Pages](../../ontology.md#310-pages) |
-| `doc` | [§3.11 Document values](../../ontology.md#311-document-values) |
+| `doc` | [§3.11 Document values](11-document-values.md) |
 | `update`, `setPose`, `setLayer`, `applyBatch`, `registerOp`, `registeredOps`, `recordOp`, `batch`, `untracked`, `addEditPass`, `setArrivalHandler`, `quantize` | [§3.12 Changing a scene](../../ontology.md#312-changing-a-scene) |
 | `history`, `undo`, `redo`, `canUndo`, `canRedo`, `historyEntries`, `historyIndex`, `jumpToHistoryIndex`, `setActiveJournalAccessor`, `serializeHistory`, `restoreHistory`, `replay`, `opRegistry` | [§3.13 History on a scene](../../ontology.md#313-history-on-a-scene) |
-| `changesSince`, `onPoseWrite` | [§3.14 The change feed](../../ontology.md#314-the-change-feed) |
+| `changesSince`, `onPoseWrite` | [§3.14 The change feed](14-the-change-feed.md) |
 | `overrides` | [§3.15 Overrides](../../ontology.md#315-overrides) |
 | `getSelection`, `setSelection`, `selectable` | [§3.16 Selection](../../ontology.md#316-selection) |
 | `toJSON`, `loadState`, `registry` | [§3.19 Saving and loading](../../ontology.md#319-saving-and-loading) |
