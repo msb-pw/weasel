@@ -42,6 +42,7 @@ ID_SHAPED = re.compile(r"^[A-Za-z][\w-]*(?:[.:][\w-]+)+$")
 SUBPATH = re.compile(r"^/[a-z][\w-]*$")
 SCRIPT_RUN = re.compile(r"^npm run ([\w:.-]+)")
 KEBAB = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$")
+HUMPED = re.compile(r"[a-z][A-Z]")
 REACH = 40  # how many distinct declarations back a bare member looks for its owner
 LOWERCASE_REACH = 12
 
@@ -88,7 +89,9 @@ class Page:
                 return None, False
         if len(found) == 1 and not lower and (name[0].isupper() or not self.own):
             return found[0], False
-        if not found:
+        if not found and HUMPED.search(name):
+            # Something a file keeps to itself, which a page about that package may still name. Only a name with a
+            # hump in it: an unexported `id` or `enabled` is some function's local, never what the page means.
             private = [d for d in every if self._within(d, self.own)]
             if len(private) == 1:
                 return private[0], True

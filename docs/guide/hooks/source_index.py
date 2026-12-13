@@ -23,6 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 SOURCES = [
     ":(glob)packages/*/src/**",
     ":(exclude,glob)**/*.test.*",
+    ":(exclude,glob)**/*.typetest.*",
     ":(exclude,glob)**/*.stories.*",
     ":(exclude,glob)**/*.bench.*",
     ":(exclude,glob)**/*.fixture.*",
