@@ -113,7 +113,7 @@ tools the presets bring.
 **Path edit** is a state of the canvas: one path is open, its anchors and handles are drawn over it, and presses
 on them are path edit's. A double-click on a path opens it (`enterPathEdit`), and Escape closes it. The path stays
 open only while its node is selected. Every binding below is ambient (Chapter 16), so the Select tool edits an
-open path without a tool change, and each edit is one undo entry.
+open path without a tool change, and on this canvas each edit is one undo entry.
 
 | Gesture on the open path | Action | What it does |
 |---|---|---|

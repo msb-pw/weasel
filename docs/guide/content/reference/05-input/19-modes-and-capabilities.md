@@ -42,16 +42,16 @@ editing is [§6.8](../06-editing/08-paths.md), text editing
 | Shipped tag | Carried by the kit's tools, or asked for by its actions |
 |---|---|
 | `navigation` | The hand tool, the measure tool. Implicit in every mode. |
-| `creates-selection` | Select, lasso. |
+| `creates-selection` | Select, lasso. Actions ask for it too: select all, clear selection, area select, lasso select, and entering a group. |
 | `creates-paths` | Pen, pencil, spiro. |
 | `creates-shapes` | Rect, ellipse, line, polygon, star, image, the stencil tool, knead, warp. |
 | `creates-text` | Text, sticky. |
 | `edits-anchors` | The `anchors` tool, sand, tug. |
 | `edits-text` | No tool or action. |
-| `transforms-selection` | No tool. Actions ask for it: resize, align, distribute, nudge, flip, swap, transform again, and two of measure's commands. |
+| `transforms-selection` | No tool. Actions ask for it: move, resize, rotate, align, distribute, nudge, flip, swap, transform again, and two of measure's commands. The selection's resize and rotate handles are chrome whose rule asks for it. |
 | `samples-color` | The eyedropper. |
 | `applies-fill` | No tool. The paint actions ask for it. |
-| `edits-page` | Slice, girth, shape builder, the rig's bone and weight tools. |
+| `edits-page` | Slice, girth, shape builder, the rig's bone and weight tools. Actions ask for it too: delete, group and ungroup, reorder, and the clipboard's cut and paste. |
 
 | Name | Signature | Rule |
 |---|---|---|
@@ -413,7 +413,7 @@ counts as open only while the registry is in `mode`; opening one calls `setMode(
 sets `exitMode` (default `'normal'`). A mode left some other way keeps its target, so returning to it reopens the
 same path. Given `target`, it reads and moves the open path through it instead and ignores `id`.
 
-On the canvas side, core's `enterPathEdit` action (a double-click on a path body, `eligible: { mode: 'normal' }`)
+On the canvas side, path-tools' `enterPathEdit` action (a double-click on a path body, `eligible: { mode: 'normal' }`)
 and `leavePathEdit` (Escape, `eligible: { mode: 'path-edit' }`) call the host's `setEditingId`. `leavePathEdit`
 first returns to the mode's default tool when another is on. With `modes`, the open path is masked, not cleared,
 while the active mode does not allow `edits-anchors`: a machine can leave the mode without running

@@ -36,8 +36,10 @@ export interface ModeEntry {
  * how the workspace looks. Tools live inside modes; a tool is never "in" one.
  *
  * `kind` picks the lifecycle. A `soft` mode (path-edit, text-edit)
- * is a scoped context with no commit ceremony — every edit inside it is
- * independently undoable and `exit` is non-destructive. A `strict` mode
+ * is a scoped context with no commit ceremony — while it is open every edit
+ * inside it is independently undoable, and `exit` is non-destructive. A machine
+ * lands the session as one undoable step on leaving unless it was made with
+ * `journalSoftModes: () => false`. A `strict` mode
  * (free-transform, crop) is a transaction: the whole session collapses to one
  * undoable step and leaving requires an explicit `commit` or `cancel`.
  *
