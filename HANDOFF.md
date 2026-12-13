@@ -83,12 +83,16 @@ Where things are, all on `main`:
   **The Boxes kit retrofit (kouhai t-1191, in progress 2026-12-13; its own session, "Boxes kit retrofit" and
   successors).** Mike: "do the retrofit in a third tab". Every step's own controls are being rebuilt on the UI
   kit, working upward, each step committed with its chapter once its test passes on the fleet. **Converted and
-  committed: steps 03 to 20** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
+  committed: steps 03 to 23** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
   44d1b52eee, cd164b6131, then 12 to 15 on 2026-12-13: 19c0f24de4, 52d0187f0e, bed456403b, 55f09387c7, then 16
-  to 18 the same day: 67ba9938fb, 69f5041409, 73c501059d, then 19 and 20: 1c63f7c442, 872a43903a) and the
+  to 18 the same day: 67ba9938fb, 69f5041409, 73c501059d, then 19 and 20: 1c63f7c442, 872a43903a, then 21 to 23: cd55ee93b0, 55416c2f11, f07d43fdf1) and the
   page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
-  tokens). **Next: step 21** (`21-surfaces`), then upward through the newest committed step (28-menus when this was
-  written; 29-modes is a side example like 24-paths). **Step 30 (`30-kit`) is the chapter session's, agreed
+  tokens). **Next: look at step 23 in the browser** (its test passed on the fleet, but the dev page would not load
+  while the chapter session's in-flight `29-modes` held both a `Modes.ts` and a `modes.ts`, which one
+  case-insensitive disk cannot; check the `LayerList`'s five-deep rows fit the sidebar and each "Boxes" row shows
+  its page at the far end), **then step 24** (`24-paths`, a side example converted on its own, not merged from 23),
+  then 25 (`merge.py 25-followers` merges from 23) and upward through the newest committed step (28-menus when
+  this was written; 29-modes is a side example like 24-paths, still uncommitted on 2026-12-13). **Step 30 (`30-kit`) is the chapter session's, agreed
   2026-12-13:** its agent copies 28-menus, converts the copy by this paragraph's mapping, then makes Chapter 30's
   changes, and that session writes here what it chose for the grid field, `PrefsButton`, the style panel, the
   stencil palette, and the sidebar width; follow those choices backward into steps 20 to 28 where they fit. Settle
@@ -208,8 +212,33 @@ Where things are, all on `main`:
     what the step changed (`diff old/<prev>/Boxes.tsx old/<step>/Boxes.tsx` shows it; `kr.resolve` and `kr.edit`
     do the edits); write `Boxes.css` as the previous converted sheet plus the step's new rules on tokens, never
     from the merge.
-  - Planned, not yet built (read each component's doc comment first): `PrefsButton`'s buttons are `Button`s
-    (step 21); step 24's side example gets the same treatment.
+  - Built in steps 21 to 23 (the retrofit's seventh session; none of these choices is Mike's, and the chapter
+    session had written no choices of its own here). Kit imports are all subpaths now: `PrefsDialog` from
+    `@weasel-js/ui/components/Prefs`, `ActiveToolOptionsBar` from `…/components/ToolOptionsBar`, `PrefsBar`,
+    `PaintField`, `useActionEdit` from `…/components/ActionEdit`, `LastOperationPanel` from
+    `@weasel-js/ui-canvas/components/LastOperationPanel`, `SelectionPanel` from
+    `@weasel-js/ui-canvas/components/inspector/SelectionPanel`. Step 21: `PrefsButton.tsx`'s two buttons are
+    `Button`s; the inspector is a `SidebarPanel title="Inspector"` around the old `role="group"` div, and
+    `SelectionPanel` takes `emptyState` (a `p.boxes-empty`, "Nothing selected") so the panel is never blank;
+    **`LastOperationPanel` left the sidebar for the canvas's stage**, where `.boxes-last-operation` docks it over
+    the bottom-right corner (the kit's panel is a fixed 260 pixels wide with a raised surface, "sets no position of
+    its own", and apps/draw floats it the same way; in the sidebar it reflowed every panel under it and sat below
+    the fold of a 672-pixel embed; to reverse, move the one element back into the `Sidebar` and drop the rule). The
+    dialog lists the "Panels" group, and Chapter 21 says a width typed there moves the sidebar. Step 22: the Arrange
+    menu is `<PrefsBar schema={ARRANGE_MENU} />` as the last cell of the Edit `Bar`, with no `label` of its own
+    (`Bar`'s doc: leave it unset inside one), so there is no toolbar named Arrange and a test finds the button
+    named Arrange; `StylePanel.tsx` sits in a `SidebarPanel title="Style"`, each row a `Field orientation="row"
+    group` around a `PaintField` that names itself, and it says "No box selected" in place of drawing nothing. Step
+    23: the View bar gains two `Button`s; `TreePanel`'s row label is the node's id plus " (page run)" or " (page)";
+    a row of `SelectionList` has a label of two spans (`.boxes-list-row`: the name, then `.boxes-list-page`), so an
+    option's name starts with its node's name and a test finds it with `new RegExp('^' + name)` (a `named(name)`
+    helper) and reads the page from `.boxes-list-page` inside the option. The overview takes `ref={setOverview}` and
+    `layers={{ page: { layer: paper, before: 'grid' } }}`. Embeds for Chapters 21 to 23 are 672 (they were 980,
+    1040, and 1200). `s21.py` to `s23.py`, `t21.py` to `t23.py`, and `c21.py` to `c23.py` in the scratchpad are those
+    edits, as patterns: a resolver takes the converted side and patches in what the step changed, then asserts on
+    what must be gone (`OVERVIEW_FIT`, `pageLayer`, a root `@weasel-js/ui` import) before copying.
+  - Planned, not yet built: step 24's side example gets the same treatment (raw controls to kit components, CSS on
+    tokens, test roles); steps 25 to 28 by `merge.py`, reading each new kit component's doc comment first.
   - **Every step's stylesheet loads at once**, because `steps/index.ts` imports every step statically, and a
     later step's rules win for a shared class name: an unconverted step 26 repaints step 3's workspace gray in
     the dev app (tests import one step, so they are unaffected). Fix it once the chapter session is not editing
@@ -223,9 +252,9 @@ Where things are, all on `main`:
     for its `job <id> on <node>` line, then merge the next step. `merge.py` now writes a file with conflicts to
     `stage/<step>/` beside itself, never into the tree, since the chapter session's runs ship the tree too: resolve
     it there with `kr.resolve`, then copy it over the step's file.
-  - Tools, in `/private/tmp/claude-501/s/352428183936/scratchpad/` (its `old/` holds steps through 28; the
-    scripts `s19.py`, `t19.py`, `s20.py`, `s20b.py`, and `t20.py` there are the edits those steps took, as
-    patterns):
+  - Tools, in `/private/tmp/claude-501/s/960432337196/scratchpad/` (its `old/` holds steps through 28; the
+    scripts `s19.py` to `s23.py` and `t19.py` to `t23.py` there are the edits those steps took, as patterns; every
+    script finds its own directory, so a copy needs only `fleet.sh`'s path and `commit.sh`'s session URL changed):
     `tests.py` (`tests.common(path, extra_pairs, rows=False)` applies the edits every step's test from 09 needs:
     the tokens import, the `button` and `reason` helpers, the list as a `listbox` of `option`s); `remap.py [--write] <chapter.md>` moves each
     `--8<--` line range by diffing the quoted file against HEAD and flags a range whose edge line was edited;
@@ -250,7 +279,10 @@ Where things are, all on `main`:
     step 15 after `…/FF005F0C-320A-4C9A-8A55-11F4167ABD16.png`, step 16 after
     `…/A1369D33-A816-4D71-B8B7-6CE8E97BCBD1.png`, step 17 after `…/27FDFF78-A852-4830-B16C-705562F27700.png`,
     step 18 after `…/1F49E6C1-2B88-46CE-8357-C8B797B8D76E.png`, step 19 after
-    `…/388DD071-D042-4F06-9172-0D6E46FB0EA5.png`, step 20 after `…/6A827756-A81C-420B-9AFE-5FF925185C2D.png`.
+    `…/388DD071-D042-4F06-9172-0D6E46FB0EA5.png`, step 20 after `…/6A827756-A81C-420B-9AFE-5FF925185C2D.png`, step 21 `…/7361FDBB-80D3-4F78-A248-427987DE45FF.png`
+    (and with a drawn box and its panel `…/5DE9667E-318B-42E2-B124-59AF9811A891.png`, with Start in the inspector
+    `…/9523F812-78B1-47EE-90CD-269C2D96FC05.png`), step 22 `…/80AF2E8E-D1EB-40A6-903E-464952375B96.png`; step 23
+    has none yet.
     The wall is ephemeral: retake before reporting.
   **Mike's requests about the guide site, 2026-12-13 late morning, in his words** (each a kouhai task; do these
   before or beside the chapters, they are his direct asks): "can we make sure the examples are loading the
