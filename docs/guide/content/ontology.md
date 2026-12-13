@@ -426,12 +426,20 @@ Written up: [Document values](reference/03-the-scene/11-document-values.md).
 
 ### 3.13 History on a scene
 
-- **One history per document.** `scene.history`, `undo`, `redo`, `canUndo`, `canRedo`.
+Written up: [History on a scene](reference/03-the-scene/13-history-on-a-scene.md).
+
+- **One history per document.** `scene.history`, `undo`, `redo`, `canUndo`, `canRedo`; `historyLimit` and
+  `coalesceWindowMs`.
 - **Entries.** `historyEntries`, `historyIndex`, `jumpToHistoryIndex`.
-- **What an entry restores.** The document, and the selection of the session that made it.
-- **Journals over a scene.** A mode's sub-history (`getActiveJournal`).
-- **Saving history.** The document envelope, op factories (`createOpRegistry`, `registerOpFactory`,
-  `defaultOpRegistry`), `History.restore`, and `scene.restoreHistory`.
+- **What an entry restores.** The document, and the selection of the session that made it
+  (`sceneHistorySelection` for a second history over the scene).
+- **Journals over a scene.** A mode's sub-history (`getActiveJournal`, `setActiveJournalAccessor`,
+  `history.beginJournal`).
+- **Saving history.** `scene.serializeHistory` and `scene.restoreHistory` (`SCENE_HISTORY_FORM`,
+  `setHistoryAdapter`, `RestoredOpError`); op factories (`createOpRegistry`, `registerOpFactory`,
+  `defaultOpRegistry`, core's `createHistory`); the document envelope (`encodeSceneDocument`,
+  `decodeSceneDocument`, `pairHistory`, `restorePairedHistory`, `sceneFingerprint`).
+- **Replaying another scene's edits.** `scene.replay(ops)` and `history.observe`.
 
 ### 3.14 The change feed
 

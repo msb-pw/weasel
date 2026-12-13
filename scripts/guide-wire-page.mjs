@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * Wires a written reference page into the guide: the "Written up" link under its ontology heading, its row in
- * reference/index.md, and its entry in the site's nav, each kept in section order. A page already wired is left
- * as it is, so running this twice changes nothing.
+ * reference/index.md, and its entry in the site's nav, each kept in section order; then points the links other
+ * reference pages made to the section's ontology anchor at the page. A page already wired is left as it is, so
+ * running this twice changes nothing.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
 
@@ -49,6 +50,12 @@ function insertInOrder(lines, pattern, number, line, from = 0) {
   lines.splice(last + 1, 0, line);
 }
 
+/** The anchor the site gives an ontology heading: lowercased, punctuation dropped, spaces to hyphens. */
+const anchorOf = (heading) => heading.replace(/\s*\{[^}]*\}\s*$/, '').toLowerCase().replace(/[^a-z0-9 -]/g, '').trim().replace(/ +/g, '-');
+
+const referencePages = () => readdirSync(join(CONTENT, 'reference'), { recursive: true })
+  .filter((f) => f.endsWith('.md')).map((f) => join(CONTENT, 'reference', f));
+
 for (const arg of positionals) {
   const page = relative(CONTENT, resolve(arg));
   const title = readFileSync(join(CONTENT, page), 'utf8').match(/^# (\d+\.\d+) (.+)$/m);
@@ -57,10 +64,12 @@ for (const arg of positionals) {
   const changed = [];
 
   let partName;
+  let anchor;
   const wired = edit(join(CONTENT, 'ontology.md'), (text) => {
     const lines = text.split('\n');
     const at = lines.findIndex((l) => l.startsWith(`### ${number} `));
     if (at < 0) throw new Error(`${arg}: the ontology has no section ${number}`);
+    anchor = anchorOf(lines[at].slice(4));
     partName = lines.find((l) => l.startsWith(`## ${orderOf(number)[0]}. `))?.replace(/^## \d+\. /, '');
     if (lines[at + 2]?.startsWith('Written up:')) return text;
     lines.splice(at + 1, 0, '', `Written up: [${name}](${page}).`);
@@ -95,6 +104,14 @@ for (const arg of positionals) {
     return lines.join('\n');
   });
   if (inNav) changed.push('properdocs.yml');
+
+  let repointed = 0;
+  for (const other of referencePages()) {
+    if (other === join(CONTENT, page)) continue;
+    const to = relative(dirname(other), join(CONTENT, page));
+    if (edit(other, (text) => text.replaceAll(`ontology.md#${anchor})`, '\u0000').replace(/\((?:\.\.\/)*\u0000/g, `(${to})`))) repointed++;
+  }
+  if (repointed > 0) changed.push(`${repointed} page(s) that linked its ontology anchor`);
 
   console.log(`§${number} ${name}: ${changed.length > 0 ? `wired into ${changed.join(', ')}` : 'already wired'}`);
 }

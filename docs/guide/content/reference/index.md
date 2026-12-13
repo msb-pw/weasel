@@ -30,6 +30,7 @@ defines the words.
 | §3.4 | [Scene layers](03-the-scene/04-scene-layers.md) |
 | §3.6 | [Pose descriptors](03-the-scene/06-pose-descriptors.md) |
 | §3.11 | [Document values](03-the-scene/11-document-values.md) |
+| §3.13 | [History on a scene](03-the-scene/13-history-on-a-scene.md) |
 | §3.14 | [The change feed](03-the-scene/14-the-change-feed.md) |
 | §3.17 | [Editing sessions](03-the-scene/17-editing-sessions.md) |
 | §3.20 | [Streaming](03-the-scene/20-streaming.md) |

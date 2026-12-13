@@ -10,7 +10,7 @@ form. It has no React and no DOM, and it knows nothing of a scene: the thing it 
 `adapter` that each op narrows for itself.
 
 A scene's own history is this engine with the scene as its adapter, and adds the scene's ops, selection,
-and op registry: [§3.13](../../ontology.md#313-history-on-a-scene). The ops that change a scene are
+and op registry: [§3.13](../03-the-scene/13-history-on-a-scene.md). The ops that change a scene are
 [§3.12](../../ontology.md#312-changing-a-scene). The guide teaches this in
 [Chapter 7](../../07-history-and-undo.md).
 

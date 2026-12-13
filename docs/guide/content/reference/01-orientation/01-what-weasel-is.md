@@ -18,7 +18,7 @@ listed under [The kit that ships with it](#the-kit-that-ships-with-it).
 | The scene | A tree of nodes, each with a kind, a layer, a pose, and data of the app's type. Logical, not visual. | [Part 3](../../ontology.md#3-the-scene) |
 | The view | Which part of the world a canvas shows, with panning and zooming. | [§4.7](../04-drawing/07-the-view.md) |
 | Input routing | Pointer, wheel, and key input recognized as gestures and routed to the actions bound to them. | [Part 5](../../ontology.md#5-input) |
-| Changes and undo | Every edit as an op with an inverse, recorded in a history. | [§3.12](../../ontology.md#312-changing-a-scene), [§3.13](../../ontology.md#313-history-on-a-scene) |
+| Changes and undo | Every edit as an op with an inverse, recorded in a history. | [§3.12](../../ontology.md#312-changing-a-scene), [§3.13](../03-the-scene/13-history-on-a-scene.md) |
 | Rendering | Layers painted in order from draw commands, on WebGL 2 or WebGPU. | [Part 4](../../ontology.md#4-drawing) |
 | Settings | A schema that declares each setting once and drives stored preferences, action params, and the panels that edit them. | [Part 12](../../ontology.md#12-settings) |
 

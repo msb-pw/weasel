@@ -16,7 +16,7 @@ component.
 Selection is [§3.16](../../ontology.md#316-selection), previews are overrides
 ([§3.15](../../ontology.md#315-overrides)), scroll is
 [§3.8](../../ontology.md#38-what-a-container-does-for-its-children), and history is
-[§3.13](../../ontology.md#313-history-on-a-scene). More than one canvas on a scene is
+[§3.13](13-history-on-a-scene.md). More than one canvas on a scene is
 [§4.8](../../ontology.md#48-views-within-a-canvas-and-parallax). The guide teaches sessions in
 [Chapter 38](../../38-documents-and-editing-sessions.md).
 
