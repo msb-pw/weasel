@@ -1422,8 +1422,17 @@ Written up: [Style](reference/06-editing/04-style.md).
 
 ### 6.5 Clipboard, duplicate, and delete (`editing`)
 
-- **Copy, cut, paste.** Nodes between kit canvases; plain text; SVG on the system clipboard.
-- **Delete.** With its removal closure.
+Written up: [Clipboard, duplicate, and delete](reference/06-editing/05-clipboard-duplicate-and-delete.md).
+
+- **Copy, cut, paste.** Nodes between kit canvases, in the kit's JSON MIME (`WEASEL_CLIPBOARD_MIME`) with the
+  same JSON as `text/plain`; the app writes other flavors (SVG with the JSON embedded) through
+  `produceFlavors`, and the kit reads that SVG back (`kit:weasel-json`). Core captures and mints
+  (`snapshotSelection`, `commitPaste`, `getPasteOffset`); `useClipboard`, `useClipboardOps`, the
+  `ClipboardDep` the app sources, `clipboard.pasteEvent`, `PasteOmission`, `rasterToPng`; the editor's
+  `useDocClipboard`.
+- **Duplicate.** `duplicateSelection`, `copyOps`, `DUPLICATE_OFFSET`.
+- **Delete.** With its removal closure (`removalClosure`, `hiddenSourcesTakenWith`): `createDeleteAction`,
+  `commitDeleteToScene`, `hiddenSourceDeleteOps`, `createClipboardCutAction`.
 
 ### 6.6 Making shapes (`editing`)
 

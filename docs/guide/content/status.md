@@ -8,11 +8,11 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 
 | Axis | Done | Of | |
 |---|---:|---:|---:|
-| Reference pages written | 71 | 137 | 52% |
+| Reference pages written | 72 | 137 | 53% |
 | Guide chapters drafted | 2 | 58 | 3% |
 | Sections taught by a drafted chapter | 7 | 137 | 5% |
 
-The written pages run to 21,354 lines; 59 of them still list names under
+The written pages run to 21,711 lines; 60 of them still list names under
 "Not yet covered". No chapter teaches §1.4 and §1.5.
 
 ## By part
@@ -24,7 +24,7 @@ The written pages run to 21,354 lines; 59 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 2 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 2 |
 | [5. Input](#5-input) | 21 | 21 | 0 |
-| [6. Editing](#6-editing) | 16 | 4 | 0 |
+| [6. Editing](#6-editing) | 16 | 5 | 0 |
 | [7. Text](#7-text) | 5 | 0 | 0 |
 | [8. Motion](#8-motion) | 11 | 0 | 0 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 0 | 0 |
@@ -140,7 +140,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.2 Transforming](ontology.md#62-transforming-editing) | 7 | [written](reference/06-editing/02-transforming.md) | 420 | 7 | editing, core, quantity | [22](22-the-editing-presets.md) ○ |
 | [§6.3 Arranging](ontology.md#63-arranging-editing) | 5 | [written](reference/06-editing/03-arranging.md) | 333 | 5 | editing, core | [22](22-the-editing-presets.md) ○ |
 | [§6.4 Style](ontology.md#64-style-editing) | 4 | [written](reference/06-editing/04-style.md) | 369 | 10 | editing, core, ui, ui-canvas | [22](22-the-editing-presets.md) ○ |
-| [§6.5 Clipboard, duplicate, and delete](ontology.md#65-clipboard-duplicate-and-delete-editing) | 2 | — |  |  | editing | [22](22-the-editing-presets.md) ○ · [27](27-clipboard-drop-and-paste.md) ○ |
+| [§6.5 Clipboard, duplicate, and delete](ontology.md#65-clipboard-duplicate-and-delete-editing) | 3 | [written](reference/06-editing/05-clipboard-duplicate-and-delete.md) | 357 | 8 | editing, core | [22](22-the-editing-presets.md) ○ · [27](27-clipboard-drop-and-paste.md) ○ |
 | [§6.6 Making shapes](ontology.md#66-making-shapes-editing) | 4 | — |  |  | editing | [16](16-tools.md) ○ |
 | [§6.7 Booleans](ontology.md#67-booleans-editing-geombooleans) | 3 | — |  |  | editing, geom/booleans | [24](24-paths.md) ○ · [25](25-nodes-that-follow-other-nodes.md) ○ |
 | [§6.8 Paths](ontology.md#68-paths-path-tools) | 13 | — |  |  | path-tools | [24](24-paths.md) ○ |

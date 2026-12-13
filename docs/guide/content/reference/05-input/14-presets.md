@@ -264,11 +264,11 @@ otherwise. "Kind" is bundle or atom.
 | `contextMenu` | bundle | `selection` | The context-menu action. | [§5.21](21-menus-on-a-canvas.md) |
 | `selectAll` | bundle | `selection` | Cmd/Ctrl+A. | [§6.1](../06-editing/01-selecting.md) |
 | `duplicate` | bundle | `selection` | Duplicate, and repeating the last transform. | [§6.2](../06-editing/02-transforming.md) |
-| `delete` | bundle | `selection` | Deleting the selection. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |
+| `delete` | bundle | `selection` | Deleting the selection. | [§6.5](../06-editing/05-clipboard-duplicate-and-delete.md) |
 | `group` | bundle | `selection` | Group and ungroup. | [§6.3](../06-editing/03-arranging.md) |
 | `nudge` | bundle | `selection` | The four arrow-key nudges. | [§6.2](../06-editing/02-transforming.md) |
 | `style` | bundle | `selection` | Fill and stroke, their opacities, the stroke's width, and a path's vertex colors. | [§6.4](../06-editing/04-style.md) |
-| `clipboard` | bundle | `insert` | Cut, copy, paste, and pasting copied nodes. | [§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing) |
+| `clipboard` | bundle | `insert` | Cut, copy, paste, and pasting copied nodes. | [§6.5](../06-editing/05-clipboard-duplicate-and-delete.md) |
 | `edit` | bundle | `escape`, `contextMenu`, `selectAll`, `duplicate`, `delete`, `group`, `nudge`, `style`, `clipboard` | | |
 | `flip` | bundle | `selection` | Flipping the selection. | [§6.2](../06-editing/02-transforming.md) |
 | `reorder` | bundle | `selection` | Bringing forward and sending backward. | [§6.3](../06-editing/03-arranging.md) |

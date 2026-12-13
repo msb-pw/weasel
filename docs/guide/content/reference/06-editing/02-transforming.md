@@ -36,7 +36,7 @@ Layout drops are [§3.9](../03-the-scene/09-layout.md#drops), page drops and the
 [§3.10](../03-the-scene/10-pages.md#followers-and-the-pasteboard), and locked nodes
 [§3.2](../03-the-scene/02-nodes.md#flags). Selecting is [§6.1](01-selecting.md); align, distribute, and reorder are
 [§6.3](03-arranging.md); duplicate and delete as commands,
-[§6.5](../../ontology.md#65-clipboard-duplicate-and-delete-editing); the last-operation panel,
+[§6.5](05-clipboard-duplicate-and-delete.md); the last-operation panel,
 [§6.16](../../ontology.md#616-the-last-operation).
 
 ## Presets and bindings

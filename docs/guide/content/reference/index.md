@@ -83,6 +83,7 @@ defines the words.
 | §6.2 | [Transforming](06-editing/02-transforming.md) |
 | §6.3 | [Arranging](06-editing/03-arranging.md) |
 | §6.4 | [Style](06-editing/04-style.md) |
+| §6.5 | [Clipboard, duplicate, and delete](06-editing/05-clipboard-duplicate-and-delete.md) |
 
 ## How a section is written
 

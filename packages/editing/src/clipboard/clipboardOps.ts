@@ -25,8 +25,9 @@ export interface UseClipboardOpsOptions {
   pasteLabel?: string;
   /** Pulled once per paste() call. When non-null, threaded to commitPaste
    *  as `ctx.dropPoint`; adapters typically use it as the cluster origin
-   *  (ignoring `offset`). When null/undefined, the hook falls back to the
-   *  existing cascade-offset behavior. */
+   *  (ignoring `offset`). When it is omitted or answers null, the paste
+   *  falls back to the cascade offset; `useClipboard` defaults it to the
+   *  pointer's world position. */
   getDropPoint?: () => WorldPoint | null;
   /** Produce the OS-clipboard flavor map for a copied snapshot. Keys are MIME
    *  types, values the serialized payload. The kit default emits

@@ -7,7 +7,8 @@ import type { WorldPoint } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
 
 /**
- * Opaque clipboard payload: the kit never inspects entries. The adapter both
+ * Clipboard payload: actions pass it through unread, though the kit's own scene
+ * adapter checks each item (`clipboardFault`). The adapter both
  * produces snapshots (`snapshotSelection`) and consumes them (`commitPaste`).
  */
 export interface ClipboardSnapshot {

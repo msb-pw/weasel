@@ -226,7 +226,7 @@ declare module '@weasel-js/routing' {
     /** Which two nodes may trade places, by a swap drop or the `swap` command; see {@link CanSwapDep}. */
     canSwap?: CanSwapDep;
     /** Clipboard dep; see {@link ClipboardDep}. `clipboard.copy` and
-     *  `clipboard.cut` both no-op when it is absent. */
+     *  `clipboard.cut` are disabled (`NotApplicable`) when it is absent. */
     clipboard?: ClipboardDep;
     /**
      * Optional consumer commit hook. When present, `moveAction` (and other
