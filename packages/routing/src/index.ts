@@ -43,7 +43,8 @@ export interface DepSchema {
   /** Currently active tool id + hotkey-hold stack. */
   activeTool: ActiveToolContextValue;
   /** Where the host keeps its tools' option values (`ToolDef.options`).
-   *  Absent: every option is its default, and the step actions do nothing. */
+   *  Absent: every option is its default, and the step actions do nothing. `<SceneCanvas>`
+   *  always sources it, from an in-memory store when the host gives none. */
   toolOptionValues?: import('./tools/toolOptions').ToolOptionValues;
   /** The menu host of the `ActionsProvider` in scope. */
   menuHost?: import('./menus/menuHost').MenuHost;

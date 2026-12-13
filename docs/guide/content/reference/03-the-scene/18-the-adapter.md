@@ -16,7 +16,7 @@ React; `useSceneAdapter` is a hook.
 The scene the adapter fronts is [§3.1](01-a-scene.md). Ops and `applyBatch` are
 [§3.12](12-changing-a-scene.md). Local and world poses are
 [§3.5](05-poses-and-frames.md), and pose descriptors are [§3.6](06-pose-descriptors.md). Deps,
-which carry everything else an action needs, are [§5.4](../../ontology.md#54-deps-dependencies). The guide
+which carry everything else an action needs, are [§5.4](../05-input/04-deps-dependencies.md). The guide
 teaches the adapter in [Chapter 10](../../10-deps-and-the-adapter.md).
 
 ## Conventions every slice shares
@@ -208,7 +208,7 @@ it from the adapter's `poseTarget`.
 ## Deps, not adapters
 
 An adapter carries the document's reads and writes. What an action needs beyond them comes through deps
-([§5.4](../../ontology.md#54-deps-dependencies)), and three on this page show the line: the marquee reads the
+([§5.4](../05-input/04-deps-dependencies.md)), and three on this page show the line: the marquee reads the
 `areaSelect` dep and not `hitTestArea`, a paste's landing container comes from the `insertInto` dep, and what
 a container accepts from the `canDropInto` dep.
 

@@ -124,7 +124,7 @@ axis, and the parallelogram that a non-uniform scale makes of a turned box goes 
 - **`<SceneCanvas poseDescriptor>`.** Every built-in action, the selection chrome, and picking read it. The
   default is `AUTO_POSE_DESCRIPTOR`.
 - **The `poseDescriptor` dep.** The canvas publishes the prop to actions as a dep
-  ([§5.4](../../ontology.md#54-deps-dependencies)). `usePoseDescriptorDepSource(descriptor)` publishes one
+  ([§5.4](../05-input/04-deps-dependencies.md)). `usePoseDescriptorDepSource(descriptor)` publishes one
   from a component that is not a `<SceneCanvas>`, falling back to `AUTO_POSE_DESCRIPTOR` when given
   `undefined`.
 - **The `geometry` prop overrides it per question.** `geometry.pickEvery(world, view?)` replaces the canvas's

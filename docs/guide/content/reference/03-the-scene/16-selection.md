@@ -137,7 +137,7 @@ provider is above.
 ## Operands
 
 Editing actions do not read the selection. They read the `operands` dep
-([§5.4](../../ontology.md#54-deps-dependencies)): the ids an edit acts on, and where it hands back the ids it
+([§5.4](../05-input/04-deps-dependencies.md)): the ids an edit acts on, and where it hands back the ids it
 leaves to act on next.
 
 ```ts

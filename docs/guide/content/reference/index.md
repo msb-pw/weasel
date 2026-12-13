@@ -61,6 +61,7 @@ defines the words.
 | §5.1 | [Gestures](05-input/01-gestures.md) |
 | §5.2 | [Recognizing and matching](05-input/02-recognizing-and-matching.md) |
 | §5.3 | [Actions](05-input/03-actions.md) |
+| §5.4 | [Deps (dependencies)](05-input/04-deps-dependencies.md) |
 | §5.9 | [Keys](05-input/09-keys.md) |
 | §5.17 | [Cursors](05-input/17-cursors.md) |
 

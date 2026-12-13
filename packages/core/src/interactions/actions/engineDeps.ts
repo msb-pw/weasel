@@ -111,8 +111,8 @@ export interface ResizePolicy<TPose> extends RunLifecycleOptions {
  *
  * This is the whole vocabulary of things an action can reach — selection,
  * scene, view, history, and the rest. The interface is declared in
- * `@weasel-js/routing`, which knows that an action names its dependencies but
- * owns only `activeTool` among them; these entries are the kit's, merged in from
+ * `@weasel-js/routing`, which knows that an action names its dependencies and
+ * declares the few its own machinery publishes (`activeTool` among them); these entries are the kit's, merged in from
  * outside exactly the way a consumer merges its own
  * (`declare module '@weasel-js/routing'`).
  */
@@ -271,6 +271,6 @@ declare module '@weasel-js/routing' {
 
 /**
  * Re-exported so core's own call sites and every consumer name the merged
- * interface, not the empty one routing declares.
+ * interface, not routing's own declaration alone.
  */
 export type { DepSchema, DepName } from '@weasel-js/routing';

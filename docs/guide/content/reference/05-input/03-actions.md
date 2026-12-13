@@ -17,7 +17,7 @@ halves from its root and adds the kit's view and history actions, `useActionSet`
 `@weasel-js/editing` adds the editing actions and `useStandardActions`, and `@weasel-js/editing/engine` the
 subset a host of any dimension registers. React is a required peer of core and editing.
 
-Deps, what `requires` names, are [§5.4](../../ontology.md#54-deps-dependencies). A `defaultBinding` as a
+Deps, what `requires` names, are [§5.4](04-deps-dependencies.md). A `defaultBinding` as a
 binding, its options and overrides, is [§5.5](../../ontology.md#55-bindings); the gesture specs it holds are
 [§5.1](01-gestures.md), and how an input is matched to one is [§5.2](02-recognizing-and-matching.md). The
 dispatcher that ranks the bindings matching an input and runs the winner is

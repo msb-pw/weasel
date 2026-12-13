@@ -115,7 +115,7 @@ A `HitShape` is the geometry a region tests against, so the overlay draws the re
 
 | From | How |
 |---|---|
-| An action | The `debug` dep ([§5.4](../../ontology.md#54-deps-dependencies)). It resolves at invocation to the sink of the canvas the action ran on, and is absent when debugging is off. |
+| An action | The `debug` dep ([§5.4](../05-input/04-deps-dependencies.md)). It resolves at invocation to the sink of the canvas the action ran on, and is absent when debugging is off. |
 | A render layer | `getDebug()` on the helpers a layer's `draw` receives. |
 | Outside the canvas | `getDebug()` on the canvas's ref handle: the sink of the last committed render, or `null`. |
 

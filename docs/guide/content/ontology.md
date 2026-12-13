@@ -974,14 +974,23 @@ Written up: [Actions](reference/05-input/03-actions.md).
 
 ### 5.4 Deps (dependencies)
 
-- **A dep is live state an action asks for by name.** `requires: ['scene', 'selection', 'applyOps']`.
+Written up: [Deps (dependencies)](reference/05-input/04-deps-dependencies.md).
+
+- **A dep is live state an action asks for by name.** `requires: ['scene', 'selection', 'history']`; in dev
+  builds, reading one not listed warns and throws (`createActionDeps`).
 - **`DepSchema`.** The typed table of names, extended by declaration merging on `@weasel-js/routing`.
-- **Dep sources.** `useDepSource(name, thunk)`, read at dispatch time; `DepRegistryProvider`.
+- **Dep sources.** `useDepSource(name, thunk)`, read at dispatch time; `DepRegistryProvider`,
+  `createDepRegistry`, and ranked registries (`DepRank`, `rankedDepRegistry`, `DepRegisterOptions.rank`): a
+  canvas's own sources at 0, presets' at 1, children's at 2; a source can defer to the one `below` it.
 - **What a canvas publishes.** `scene`, `selection`, `operands`, `history`, `view`, `rootView`, `pointer`,
-  `activeTool`, `applyOps`, `snap`, `insert`, `layout`, `areaSelect`, `lassoSelect`, `editAnchors`,
-  `textEdit`, `keymaps`, `kitSettings`, `chromeRules`, `dispatchTrace`, and whatever a feature adds.
-- **Overriding a dep.** How an app changes what a tool creates or what edits act on without touching the tool.
-- **A contribution's deps.** Installed while it is (§5.13).
+  `activeTool`, `snap`, `layout`, `editAnchors`, `kitSettings`, `chromeRules`, and many more
+  (`useStandardDeps`); `keymaps`, `dispatchTrace`, and `ruleCtx` come from the dispatcher it mounts.
+- **What presets and packages publish.** editing's `insert`, `insertLive`, `areaSelect`, and `lassoSelect`;
+  text-tools' `textEdit`; and others (`booleansAdapter`, `activePaints`, `camera3d`, `recording`).
+- **What a host supplies.** `applyOps`, an optional commit hook nothing in the kit sources.
+- **Overriding a dep.** How an app changes what a tool creates or what edits act on without touching the tool
+  (`<SceneCanvas insertNodeFactories>`, a higher-ranked source).
+- **A contribution's deps.** Installed while it is (§5.13); two providing one dep throw.
 
 ### 5.5 Bindings
 

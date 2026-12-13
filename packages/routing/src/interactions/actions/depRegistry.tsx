@@ -13,8 +13,9 @@ export { DepNode, depNodeOf, createDepRegistry, rankedDepRegistry } from './depN
 /** @internal The context `<InputScope>` provides a scope's dep registry through. */
 export const DepRegistryContext = createContext<DepRegistry | null>(null);
 
-/** Provides the dep registry for a canvas. `<SceneCanvas>` mounts one; a
- *  consumer registering its own dep sources must be inside it. */
+/** Provides a root dep registry. `<SceneCanvas>` gets one from its `<InputScope>`, which
+ *  makes a root only when no registry is above it; a consumer registering its own dep
+ *  sources must be inside one. */
 export function DepRegistryProvider({ children }: { children: ReactNode }) {
   const [registry] = useState(createDepRegistry);
   return <DepRegistryContext.Provider value={registry}>{children}</DepRegistryContext.Provider>;

@@ -181,7 +181,7 @@ hit is [§3.2](02-nodes.md#kinds).
 `group` and `ungroup` are actions of `@weasel-js/editing` (`groupAction` and `ungroupAction`), not ops and not
 scene methods. Each plans a batch of the ops above and commits it as one undo entry. Both are in
 `presets.group` and so in `presets.edit` (`@weasel-js/editing/presets`), and both read the `scene`,
-`operands`, and `applyOps` deps ([§5.4](../../ontology.md#54-deps-dependencies)).
+`operands`, and `applyOps` deps ([§5.4](../05-input/04-deps-dependencies.md)).
 
 | | `group` | `ungroup` |
 |---|---|---|
@@ -271,7 +271,7 @@ these ways:
 
 Two deps decide what the tree accepts from a gesture or a command. Neither is a `<SceneCanvas>` prop: a host
 registers one with `useDepSource('canDropInto', () => fn)` or `useDepSource('canSwap', () => fn)`
-([§5.4](../../ontology.md#54-deps-dependencies)). The scene's own methods do not ask them, so `scene.move`
+([§5.4](../05-input/04-deps-dependencies.md)). The scene's own methods do not ask them, so `scene.move`
 puts any node under any parent the table under [Parent and children](#parent-and-children) allows.
 
 ```ts
