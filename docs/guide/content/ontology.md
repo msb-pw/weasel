@@ -670,18 +670,27 @@ Written up: [The renderer](reference/04-drawing/02-the-renderer.md).
 - **Testing a renderer.** The GL recorder (`renderer/testing/glRecorder`) and the upload tracker that reads it
   (`renderer/testing/vertexUploads`).
 
-### 4.3 Canvases
+### 4.3 Canvases { .react }
+
+Written up: [Canvases](reference/04-drawing/03-canvases.md).
 
 - **`<SceneCanvas>`.** The component an app mounts: a scene, layers, features, tools, and a view.
     - A bare one renders its scene and nothing else; behavior comes from `features` (§5.14).
-    - Its ref: `setView`, `getView`, `subscribeView`, `requestRedraw`, `getPaintedVersion`, `subscribeFrame`,
-      `camera`.
-- **`<Canvas>`.** The internal element under it: DPR setup, layer composition, the pointer router.
+    - Sizing: `width` and `height`, filling the parent when left out (`SurfaceSizeProps`), and `onResize`;
+      `viewBounds: 'content'` (`ContentViewBounds`); worker mode (`worker`, `workerTimeout`).
+    - Its ref (`SceneCanvasApi`): `setView`, `getView`, `subscribeView`, `animateView`, `requestRedraw`,
+      `getPaintedVersion`, `subscribeFrame`, `subscribeBeforePaint`, `clientToWorld`, `pickAt`, `readIds`,
+      `registerLayer`, `ingest`, `addView`, `camera`, and the rest.
+- **`<Canvas>`.** The internal element under it (not exported; `CanvasProps` is): the GPU surface, view state,
+  layer composition, and hover delivery. It routes no gesture: `<SceneCanvas>` mounts the dispatcher on the
+  same element.
 - **`<SceneViewCanvas>`.** A read-only, pointer-inert second view of a scene with its own context.
 - **`<CanvasView>`.** A view inside the main canvas, with its own camera over a rect (§4.8).
 - **`<DrawCanvas>`.** Paints a draw-command list with no scene at all.
-- **`WeaselProvider`.** The kit's providers in one component, for an app with chrome around its canvases.
-- **Sizing.** `useCanvasSize`, CSS pixels and device pixels, DPR changes.
+- **`WeaselProvider`.** The kit's providers in one component, for an app with chrome around its canvases
+  (`isolate`, `icons`, `iconVariants`).
+- **Sizing.** `useCanvasSize` (`CanvasSizeSnapshot`: `width`, `height`, `dpr`), CSS pixels and device pixels,
+  DPR changes.
 
 ### 4.4 The paint loop
 

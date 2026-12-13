@@ -1,5 +1,5 @@
 /**
- * Low-level WebGL surface + viewport primitive. Composes layers into a single GL render pass,
+ * Low-level GPU surface (WebGL 2 or WebGPU) + viewport primitive. Composes layers into a single render pass,
  * applies a view transform, and delivers hover to the layers that ask for it. It routes no
  * gesture: `<SceneCanvas>` mounts the gesture dispatcher on this same element. Canvas owns NO
  * scene-shaped state — selection, picking, kind registry, scene-aware overlays all live in

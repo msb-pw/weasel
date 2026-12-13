@@ -99,7 +99,7 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    *  pose box. Ignored where `boundsOf` / `boundsOfPose` answer. */
   nodes?: DrawnBoundsScene;
 
-  /** Layer map. See module docstring for slot semantics. */
+  /** Layer map. Slot semantics are in `Canvas.tsx`'s module docstring. */
   layers: CanvasLayers;
 
   /**

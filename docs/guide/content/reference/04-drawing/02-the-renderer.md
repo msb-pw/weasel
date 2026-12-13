@@ -15,7 +15,7 @@ functions for other packages' tests and is not consumer surface. The only React 
 
 The command types, `commandPaint`, and culling are [§4.1](01-draw-commands.md). Paint kinds as values are
 [§2.2](../02-foundations/02-paint-and-stroke.md#paint-kinds); this page covers how the renderer draws them.
-`<SceneCanvas>` and every canvas prop but `backend` are [§4.3](../../ontology.md#43-canvases), and when a
+`<SceneCanvas>` and every canvas prop but `backend` are [§4.3](03-canvases.md), and when a
 frame draws is [§4.4](../../ontology.md#44-the-paint-loop). How nodes use programs, textures, effects, and
 images is [§4.9](../../ontology.md#49-images-shaders-and-effects-on-nodes). Rendering a scene without a
 canvas, headless included, is [§4.10](10-rendering-off-screen.md). Retained groups as a caching strategy, and

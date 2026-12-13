@@ -20,7 +20,7 @@ export interface CameraProps {
    *  the consumer must supply `onViewChange` and re-render with the new
    *  view. See `View` JSDoc for the camera-position convention. */
   view?: View;
-  /** Initial viewport for the uncontrolled path. Default `{x:0, y:0}`. */
+  /** Initial viewport for the uncontrolled path. Default `HOME_VIEW`: the origin at scale 1. */
   defaultView?: View;
   /** Fires whenever the viewport changes — in both controlled and
    *  uncontrolled modes. */

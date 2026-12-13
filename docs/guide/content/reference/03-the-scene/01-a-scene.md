@@ -26,7 +26,7 @@ This page covers the type, making a scene, hearing that it changed, and reading 
 [§3.4](04-scene-layers.md), poses to [§3.5](05-poses-and-frames.md), edits to
 [§3.12](12-changing-a-scene.md), and saving to
 [§3.19](19-saving-and-loading.md). [The rest of a `Scene`](#the-rest-of-a-scene) maps every
-other member to its section. A canvas that draws a scene is [§4.3](../../ontology.md#43-canvases). The guide
+other member to its section. A canvas that draws a scene is [§4.3](../04-drawing/03-canvases.md). The guide
 teaches this in [Chapter 2](../../02-a-scene-and-a-canvas.md).
 
 ## `Scene<TData, TLayer, TPose>`

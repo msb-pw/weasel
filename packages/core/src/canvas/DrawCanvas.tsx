@@ -1,5 +1,5 @@
 /**
- * `<DrawCanvas>` — a sized, DPR-correct WebGL2 surface that paints a list of
+ * `<DrawCanvas>` — a sized, DPR-correct WebGL 2 or WebGPU surface that paints a list of
  * draw commands, with no scene, tools or dispatcher behind it.
  *
  * It paints through the same surface hook as `<SceneViewCanvas>`
