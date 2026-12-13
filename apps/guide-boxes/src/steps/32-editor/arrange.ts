@@ -22,9 +22,11 @@ export const ARRANGE = createKeymapContribution({
  *  action itself, so a canvas without `presets.swap` has no Swap row. */
 export const ARRANGE_RUNS: MenuRuns = {
   structure: pref.group('', { all: pref.actions(groups.structure) }),
+  nudge: pref.group('', { all: pref.actions(groups.nudge) }),
   reorder: pref.group('', { all: pref.actions(groups.reorder) }),
-  place: pref.group('', { align: pref.actions(groups.align), distribute: pref.actions(groups.distribute) }),
-  turn: pref.group('', { flip: pref.actions(groups.flip), swap: pref.actions(groups.swap) }),
+  flip: pref.group('', { all: pref.actions(groups.flip), swap: pref.actions(groups.swap) }),
+  align: pref.group('', { all: pref.actions(groups.align) }),
+  distribute: pref.group('', { all: pref.actions(groups.distribute) }),
 };
 
 /** The same runs under a title, for a context menu to draw as a submenu. `menu` is the frame's builder for one title,

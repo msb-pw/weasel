@@ -6,7 +6,7 @@ import {
 } from '@weasel-js/editor';
 import { pref, type PrefAlias } from '@weasel-js/prefs';
 import { ARRANGE_ROWS, ARRANGE_RUNS } from './arrange';
-import { COMMANDS } from './Commands';
+import { PALETTE_ID } from './CommandDialogs';
 
 /** Runs of rows that more than one menu shows. A row names a registered action, by its id or by its action group,
  *  and a group with no `as` draws its rows in line, set off by separators. */
@@ -54,7 +54,7 @@ const TITLES: readonly MenuTitle[] = [...EDITOR_MENU_TITLES, { key: 'help', titl
  *  An alias of a choice draws one row for each of its options, the chosen one checked. */
 const MENUS: MenuContributions = {
   file: {
-    document: menuRun({ new: COMMANDS.new, open: COMMANDS.open, save: COMMANDS.save }),
+    document: menuRun({ new: 'boxes.new', open: 'boxes.open', save: 'boxes.save' }),
     // The frame's own command, which opens the frame's dialog.
     app: menuRun({ preferences: EDITOR_ACTIONS.preferences }),
   },
@@ -63,19 +63,21 @@ const MENUS: MenuContributions = {
     clipboard: CLIPBOARD,
     copies: COPIES,
     add: menuRun({ selectAll: 'selectAll', addBox: 'boxes.addBox' }),
+    boxes: menuRun({ recolor: 'boxes.recolor', paint: 'boxes.paint' }),
   },
   view: {
-    // A bare id of an action with variants lists them all: Zoom In, Zoom Out, Reset Zoom, and Fit Content.
-    zoom: menuRun({ zoom: 'viewport.zoom' }),
+    zoom: menuRun({ zoomIn: 'boxes.zoomIn', zoomOut: 'boxes.zoomOut' }),
+    whole: menuRun({ fitPage: 'boxes.fitPage', actualSize: 'boxes.actualSize' }),
     snap: pref.group('', { on: alias('snap.on'), toBoxes: alias('snap.toBoxes', 'Snap to other boxes') }),
     show: pref.group('', { rulers: alias('rulers.visible'), accentEvery: alias('grid.accentEvery') }),
     mode: pref.group('', { mode: alias('appearance.mode') }),
     density: pref.group('', { density: alias('appearance.density') }),
   },
-  arrange: ARRANGE_RUNS,
+  // The context menus' Arrange runs, then Boxes' two commands on the group it opens with.
+  arrange: { ...ARRANGE_RUNS, group: menuRun({ move: 'boxes.moveGroup', turn: 'boxes.turnGroup' }) },
   // The frame's Page menu: Add Page and Delete Page, then Previous Page and Next Page.
   page: pageMenuFor(),
-  help: { all: menuRun({ commands: COMMANDS.palette, shortcuts: EDITOR_ACTIONS.shortcuts }) },
+  help: { all: menuRun({ commands: PALETTE_ID, shortcuts: EDITOR_ACTIONS.shortcuts }) },
 };
 
 /** Boxes' menu bar, as the frame builds one: a menu for each title that has runs, in the titles' order. */

@@ -1,6 +1,7 @@
 import '@weasel-js/routing';
 import { ActionDisabledReason, defaultCommitAdapter, defineAction, type DepName, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import { icon } from '../../icons.gen';
 import type { BoxesData } from './drawBox';
 
 declare module '@weasel-js/routing' {
@@ -27,6 +28,7 @@ function boxesIn(scene: PaintedScene, ids: readonly NodeId[]): NodeId[] {
 export const paintAction = defineAction({
   id: 'boxes.paint',
   label: 'Paint',
+  icon: icon('ui:droplet'),
   requires: ['scene', 'operands', 'boxes.color'],
   enabled: (deps) => {
     const scene = deps?.scene as PaintedScene | undefined;

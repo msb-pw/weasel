@@ -13,7 +13,7 @@ height: 756
 ```
 
 Click a toolbar's name, which gives the embed the keyboard without pressing a canvas, then press Shift+/: the
-frame's shortcut sheet opens. Close it, press "Add box", and reload the page. The box is still there, and Undo
+frame's shortcut sheet opens. Close it, press Add box on the Edit toolbar, and reload the page. The box is still there, and Undo
 still takes it away. Under the canvas, press the tab named Page 2, press + to add a page, and right-click a tab
 to delete one. Page Down and Page Up step through the pages. File holds New, which puts the first document back,
 and Preferences, which opens the frame's dialog.
@@ -24,7 +24,7 @@ The **editor frame** is the package, and `<EditorShell>` is the one component an
 replaces Boxes' `WeaselProvider`, and with it the pieces Boxes mounted by hand in Chapters 21 and 28:
 
 ```tsx
---8<-- "boxes/src/steps/32-editor/Boxes.tsx:96:126"
+--8<-- "boxes/src/steps/32-editor/Boxes.tsx:98:129"
 ```
 
 | Mounting `EditorShell` gives Boxes | Boxes still supplies |
@@ -56,8 +56,8 @@ Delete and the tool keys, which act on one canvas. It does not suit Save, which 
 should have to be pressed for Mod+S to work.
 
 The shell calls `useEditorKeys()`, which mounts a dispatcher with no canvas element on the actions registry at
-the app's root. It runs the key bindings of the actions registered there, the ones Chapter 28 registered with
-`useCommand`, and it listens ahead of every canvas, so a key it runs is not run a second time below. Boxes' main
+the app's root. It runs the key bindings of the actions registered there, the palette's and Boxes' file
+commands among them, and it listens ahead of every canvas, so a key it runs is not run a second time below. Boxes' main
 canvas has claimed the keys on mount since Chapter 15, so its keys already worked on a fresh page, and that claim
 still decides which canvas hears Delete, R, and A. What the frame adds is that the app's commands no longer
 depend on it.
@@ -67,7 +67,7 @@ Bottom. A root action's key now runs before the canvas holding the open keymap h
 where its key belongs, on each canvas, as a preset:
 
 ```tsx
---8<-- "boxes/src/steps/32-editor/Boxes.tsx:156:170"
+--8<-- "boxes/src/steps/32-editor/Boxes.tsx:159:174"
 ```
 
 A preset's `actions` are registered in the canvas's own scope, beside its tools (Chapter 17), and the button,
@@ -85,7 +85,7 @@ run with a separator. `menuRun({ key: actionId })` is a run of action rows, and 
 row that is a preference's alias goes in beside them:
 
 ```ts
---8<-- "boxes/src/steps/32-editor/menus.ts:48:82"
+--8<-- "boxes/src/steps/32-editor/menus.ts:48:84"
 ```
 
 The frame's titles, `EDITOR_MENU_TITLES`, are File, Edit, View, Format, Arrange, and Page, in that order. File
@@ -114,8 +114,9 @@ and [The editor's menus](reference/05-input/21-menus-on-a-canvas.md#the-editors-
 Given `prefs`, the shell registers `editor.preferences`, labeled "Preferences…" on Mod+,, and draws the dialog
 it opens. The frame has no settings of its own: the dialog shows the app's schema and nothing beside it.
 `prefsDialog` passes the dialog's props through, which is how Boxes keeps the list layout, the filter, and the
-graded reset button of Chapter 21. Its own dialog and the file that held it are deleted, and the File bar's
-Preferences button is now a button for the frame's command, like any other action's.
+graded reset button of Chapter 21. `preferences` says how the command registers: Boxes passes the kit's gear,
+`{ icon: icon('ui:settings') }`, so the File bar's Preferences glyph is unchanged. Boxes' own command and dialog,
+and the file that held them, are deleted, and the glyph and the File menu's row name the frame's command instead.
 
 Inside the shell, `useEditorPrefs()` answers the store, typed by the schema the caller names:
 
@@ -136,7 +137,7 @@ the document's durable form, and a session never goes into one. `useSessionPersi
 it, called once beside the scene with these options:
 
 ```tsx
---8<-- "boxes/src/steps/32-editor/Boxes.tsx:63:72"
+--8<-- "boxes/src/steps/32-editor/Boxes.tsx:65:74"
 ```
 
 The hook saves 300 milliseconds after a change, and at once when the component unmounts or the page is hidden or
@@ -171,10 +172,11 @@ of a save.
 
 `useNewCommand`, `useOpenCommand`, and `useSaveCommand` are `useCommand` with the usual key bound: Alt+N, Mod+O,
 and Mod+S. New is off Mod+N because every browser keeps that chord for a new window. The id, the label, and what
-the command does are the app's:
+the command does are the app's. Boxes calls them in `commands.ts`, beside its other commands, each now a
+`useCommand` too, which reads its callback afresh on every run and so acts on the pages as they are then:
 
 ```tsx
---8<-- "boxes/src/steps/32-editor/Commands.tsx:30:52"
+--8<-- "boxes/src/steps/32-editor/commands.ts:30:45"
 ```
 
 Save and Open do what Chapter 11's did, to the same file. New is new, and it is a load:
@@ -198,19 +200,20 @@ Chapter 23 kept the page bookkeeping in a file of Boxes' own: which page the vie
 main canvas's view as state and passes it to the canvas as `view` and `onViewChange`:
 
 ```tsx
---8<-- "boxes/src/steps/32-editor/Boxes.tsx:143:155"
+--8<-- "boxes/src/steps/32-editor/Boxes.tsx:146:158"
 ```
 
 The hook answers a `DocPages`: the pages as `placed`; the page the view shows most of as `current`; `goTo(id)`
 and `step(by)`, which fit the view to a page; and the page edits `add`, `remove`, `move`, `rename`, and `resize`,
 each one undo entry. `usePageFit` fits a page on mount and again whenever its key changes, and Boxes changes the
 key when New or Open hands the scene another document. `usePaperLayer(pages, color)` is the white paper under
-the pages, which both canvases still place before the grid. With the view held as state, the View bar's buttons
+the pages, which both canvases still place before the grid. With the view held as state, Boxes' View commands
 write that state instead of calling the canvas: `zoomAt` for the zooms, `HOME_VIEW` for 100%, and `pages.goTo`
-for "Fit page". Its "Next page" and "Add page" buttons are gone, because the strip does both:
+for Fit page. Its Next page and Add page commands are gone, with their glyphs and rows, because the strip does
+both:
 
 ```tsx
---8<-- "boxes/src/steps/32-editor/Boxes.tsx:275:277"
+--8<-- "boxes/src/steps/32-editor/Boxes.tsx:281:283"
 ```
 
 `<PageStrip>` draws a tab for each page. A press goes to the page, a double press renames it, a drag reorders,
@@ -219,8 +222,8 @@ at the app's root: `page.add`, `page.delete`, `page.next` on Page Down, and `pag
 Page menu's rows name them, a tab's own context menu runs Delete Page on that tab's page, and Delete Page
 refuses on the last page.
 
-Three things differ from Chapter 23's step. Next Page stops at the last page, where the old button wrapped to
-the first. A fit leaves 24 pixels around the page, where Boxes left 16. The captions drawn over the canvas are
+Three things differ from Chapter 23's step. Next Page stops at the last page, where Boxes' own wrapped to the
+first. A fit leaves 24 pixels around the page, where Boxes left 16. The captions drawn over the canvas are
 gone: a tab names its page, and the "Boxes" list reads the same `pageName`, so a renamed tab renames the page
 there too. [Pages](reference/13-app-frames/01-the-editor-frame.md#pages) has the hooks' options, and
 single-page paging, which Boxes does not use.
@@ -244,18 +247,20 @@ what it needs.
 |---|---|
 | `Boxes.tsx` | `EditorShell` in place of `WeaselProvider`, under the theme. The session hook, the view as state, `usePages`, `usePageFit`, `usePaperLayer`, and the page strip. "Add box" is a preset. |
 | `document.ts` | The session's keys, `createBoxesScene` reviving the session, and `loadFirstDocument` for New. |
-| `Commands.tsx` | The frame's three file hooks, with New. The shortcut sheet and its command are the shell's. |
+| `commands.ts` | The frame's three file hooks, with New, and every other command a `useCommand`. Next page and Add page are the strip's. |
+| `CommandDialogs.tsx` | The palette alone. The shortcut sheet and its command are the shell's. |
 | `menus.ts`, `arrange.ts` | The bar built by `editorMenuBar` from runs, with the Page menu and the frame's two commands. |
 | `BoxesMenuBar.tsx` | Reads the store from the shell, and is drawn as the shell's `topbar`. |
 | `prefs.ts` | `useShellPrefs`, the shell's store typed as Boxes'. |
-| `toolbars.tsx` | The View bar writes the view state. The File bar gains New, and its Preferences button names the frame's command. |
+| `toolbars.tsx` | The View bar loses Next page and Add page. The File bar gains New, and its Preferences glyph names the frame's command. |
 | `file.ts` | Open answers whether it loaded. Save did not change. |
 | `Boxes.css` | The page strip's row, and no page captions. |
-| `PrefsButton.tsx`, `pages.ts`, `PageCaption.tsx` | Deleted: the frame's dialog, page hooks, and strip replace them. |
+| `Preferences.tsx`, `pages.ts`, `PageCaption.tsx` | Deleted: the frame's dialog, page hooks, and strip replace them. |
 
-The step is not smaller. Outside its test it is 2,836 lines against Chapter 31's 2,834: the three deleted files
-and the sheet, the host, and the provider Boxes no longer mounts come to about what the session, New, the strip,
-and the view held as state add. What changed is who maintains the parts every editor shares.
+The step is barely smaller. Outside its test it is 2,872 lines against Chapter 31's 2,933: the three deleted
+files, the sheet, the host, and the provider Boxes no longer mounts, and the two page commands the strip took
+over, come to a little more than what the session, New, the strip, and the view held as state add. What changed is
+who maintains the parts every editor shares.
 
 ## Testing the step
 

@@ -24,12 +24,14 @@ import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
+import { icon } from '../../icons.gen';
 import { icons as boxesIcons } from '../../icons.table';
 import { ARRANGE } from './arrange';
 import { BoxesMenuBar } from './BoxesMenuBar';
 import { omissionNote, useBoxesClipboard } from './clipboard';
-import { Commands } from './Commands';
-import { FIRST_GRID, GRID_KEY, PAGE_SIZE, SESSION, createBoxesScene } from './document';
+import { CommandDialogs } from './CommandDialogs';
+import { useCommands } from './commands';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createBoxesScene } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { FloatingHistory } from './HistoryPanel';
@@ -116,6 +118,7 @@ function ThemedBoxes() {
       <EditorShell
         prefs={prefs}
         prefsDialog={{ layout: 'list', filterable: true, footer: reset }}
+        preferences={{ icon: icon('ui:settings') }}
         topbar={<BoxesMenuBar />}
         contextMenus={false}
       >
@@ -157,6 +160,7 @@ function BoxesEditor() {
   const addBoxAction = useMemo(() => defineAction({
     id: 'boxes.addBox',
     label: 'Add box',
+    icon: icon('ui:add'),
     // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
     defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'boxes.addBox.key' } }],
     invoker: { timing: 'immediate', run: () => addBox(scene) },
@@ -210,17 +214,20 @@ function BoxesEditor() {
   useEffect(() => {
     overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
   }, [overview, run]);
+  // The rest of Boxes' commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
+  // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
+  // so the view goes to its first page.
+  useCommands({
+    scene, onView: setView, pages, group: ID.group, report: setFileStatus,
+    onDocument: () => setDocuments((count) => count + 1),
+  });
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
   // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the
   // rows they replace were drawn again on every render.
   const bars: DockBar[] = [
-    toolbar('view', (orientation) => (
-      <ViewBar orientation={orientation} scene={scene} view={view} onView={setView} size={CANVAS} pages={pages} />
-    )),
-    toolbar('edit', (orientation) => (
-      <EditBar orientation={orientation} scene={scene} color={paintColor} onColor={setPaintColor} />
-    )),
+    toolbar('view', (orientation) => <ViewBar orientation={orientation} />),
+    toolbar('edit', (orientation) => <EditBar orientation={orientation} color={paintColor} onColor={setPaintColor} />),
     toolbar('history', (orientation) => <HistoryBar orientation={orientation} scene={scene} />),
     toolbar('file', (orientation) => (
       <FileBar orientation={orientation} prefs={prefs} spacing={spacing} onSpacing={setSpacing} status={fileStatus} />
@@ -228,9 +235,8 @@ function BoxesEditor() {
   ];
   return (
     <>
-      {/* New, Open, Save, and the command palette, each registered as an action a row can name. A document put in
-          the scene's place counts, so the view goes to its first page. */}
-      <Commands scene={scene} onStatus={setFileStatus} onDocument={() => setDocuments((count) => count + 1)} />
+      {/* The command palette, opened by an action a row can name, and the tools the frame's shortcut sheet lists. */}
+      <CommandDialogs />
       {/* The kit's toasts, mounted once. A key that reaches only actions that refuse raises one saying why. */}
       <ToastRegion />
       {/* The toolbars, in docks along the top and the foot of the workspace, which is everything inside. */}
