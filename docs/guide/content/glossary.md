@@ -959,6 +959,7 @@ The coordinates nodes live in, as against screen pixels. The [view](#view) conve
 
 ### Yoke
 
-What several canvases share on purpose: a tool, the gesture in flight, history.
+What several canvases share on purpose: the active tool and the gesture in flight, and history when they show one
+scene.
 
-[§5.10](ontology.md#510-input-scopes) · Chapter [15](15-keys-scopes-and-keymaps.md)
+[§5.10](reference/05-input/10-input-scopes.md) · Chapter [15](15-keys-scopes-and-keymaps.md)
