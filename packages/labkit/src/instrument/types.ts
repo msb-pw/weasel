@@ -137,6 +137,8 @@ export interface CanvasCapability<TS = unknown, TC = unknown> {
   /** Rulers along the canvas, reading the world through `worldSpec`, and the guides dragged off them. Offered,
    *  not shown: the trial's Guides menu turns them on. An orbit takes none, since a ruler measures a 2D view. */
   rulers?: RulersOption;
+  /** Hears a press released without dragging, at the world point it landed on, while `gestures.tap` is on. */
+  onTap?: (world: { x: number; y: number }, ctx: RenderContext<TS, TC>) => void;
 }
 
 /** Declares that an instrument's DOM is content of a fixed size, which the

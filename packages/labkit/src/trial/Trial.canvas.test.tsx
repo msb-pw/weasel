@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -289,5 +289,29 @@ describe('LabProps.instruments', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Redo' }));
     expect([...seen]).toEqual([]);
+  });
+});
+
+describe('CanvasCapability.onTap', () => {
+  it('hears a press released without dragging, at its world point, with the trial', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 800,
+      height: 600,
+    } as unknown as DOMRect);
+    const onTap = vi.fn();
+    const { container } = await renderSettled(
+      <Lab instruments={[makeInstrument(() => undefined, { onTap })]} />,
+      { wrapper: withIcons },
+    );
+    const host = container.querySelector('.lk-canvas-stack');
+    if (!host) throw new Error('no stack host');
+    fireEvent.pointerDown(host, { button: 0, pointerId: 1, clientX: 130, clientY: 240 });
+    fireEvent.pointerUp(host, { pointerId: 1, clientX: 130, clientY: 240 });
+
+    // The view is zoom 2 panned by (30, 40), with the world's origin at the top-left.
+    expect(onTap).toHaveBeenCalledWith({ x: 50, y: 100 }, expect.objectContaining({ state: { n: 7 } }));
+    vi.restoreAllMocks();
   });
 });

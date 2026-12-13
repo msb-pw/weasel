@@ -211,7 +211,8 @@ export type AnnotationSelectionMode = 'exclusive' | 'per-target';
  *  optionally what a mark is allowed to mean, and optionally where they live. */
 export interface AnnotationsCapability<TS = unknown, TC = unknown> {
   /** `trial` is which trial is asking: a declaration made once per instrument
-   *  is called once per trial, and its targets are that trial's own.
+   *  is called for each trial, on every render of it and whenever the mark store
+   *  reads its targets, and its targets are that trial's own.
    *
    *  Declare a target from the first render, with its `ref` still empty if its
    *  element has not mounted, and a `content` of 0 by 0 if that is measured from

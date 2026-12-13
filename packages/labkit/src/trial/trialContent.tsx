@@ -66,6 +66,7 @@ export function renderTrialContent({
           ticks={ticks}
           gestures={cam.gestures}
           onHome={cam.home}
+          onHitTest={canvas.onTap && ((world) => canvas.onTap?.(world, ctx))}
           contributions={rulers?.contributions}
         >
           {output}

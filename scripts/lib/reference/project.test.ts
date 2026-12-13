@@ -35,13 +35,13 @@ describe('readProject', () => {
     expect(() => readProject(project)).toThrow(/@weasel-js\/geom exports booleans.*@weasel-js\/geom\/booleans/);
   });
 
-  it('lists exports under the headings TypeDoc grouped them by, a namespace as its members', () => {
+  it('lists exports alphabetically under the headings TypeDoc grouped them by, a namespace as its members', () => {
     expect(root.groups.map((g) => ({ title: g.title, names: g.exports.map((e) => e.name) }))).toEqual([
       { title: 'Namespaces', names: ['Easing.LINEAR'] },
       { title: 'Enumerations', names: ['Fit'] },
       { title: 'Classes', names: ['Grid'] },
       { title: 'Interfaces', names: ['Box'] },
-      { title: 'Type Aliases', names: ['Point', 'Anchor'] },
+      { title: 'Type Aliases', names: ['Anchor', 'Point'] },
       { title: 'Variables', names: ['UNIT'] },
       { title: 'Functions', names: ['clamp'] },
     ]);

@@ -69,18 +69,45 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 32 are drafted and their steps verified (2026-12-13);
-  next is Chapter 33, Instruments and trials, the first labkit chapter and a side example (`33-routing-lab`,
-  `RoutingLab.tsx`: a lab that tunes a `route()` function for Boxes' links), then 34, which carries that lab on.
-  **Chapter 33's prompt and brief are written and no agent has been started:**
-  `/private/tmp/claude-501/s/378874631511/scratchpad/agent-prompt-33.txt` and `chapter-33.md` there (the ninth
-  session's scratchpad, which also has the tools, `agent-prompt-32.txt`, and `ch32-agent-report.md`). The prompt
-  recommends one `<Lab>` with two instruments sharing `route.ts` and a config schema (a `canvas` one with
-  layers, a clock, and an auto lever; a `<TrialSceneCanvas>` one whose links are derived nodes), and asks the
-  agent to settle from the source how labkit's stylesheet (`@weasel-js/labkit/styles.css` maps to `dist`) and
-  its icons reach a step in apps/guide-boxes: its report may name a line the controller must add to the app's
-  vite config before the step loads. The row will be `{ chapter: 33, title: 'Instruments and trials', load:
-  () => import('./33-routing-lab/RoutingLab').then((m) => m.RoutingLab), side: true }`.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 33 are drafted and their steps verified (2026-12-13).
+  **Chapter 34 is drafted, uncommitted, one test red** (the tenth session passed the baton here): the chapter
+  `docs/guide/content/34-labs-pages-annotations-presenting.md` and step `apps/guide-boxes/src/steps/34-lab-pages/`
+  are in the tree, and its row is already added (uncommitted) to `steps/index.ts`. The agent's report is
+  `/private/tmp/claude-501/s/599534985055/scratchpad/ch34-agent-report.md` (the tenth session's scratchpad,
+  with the tools, `agent-prompt-34.txt`, and `ch34-fleet.log`). Its fleet run: typecheck clean, 3 of 4 green;
+  red is "presents one trial with no chrome…": `ResizeObserver loop completed with undelivered notifications`,
+  raised by the suite's loop guard after the test clicks Pause (`RoutingLab.browser.test.tsx:152`). Find which
+  element loops in a presented trial (the transport? the length readout? the lite loupe?) and fix it in labkit if
+  it is labkit's. **Also uncommitted, untested: labkit's new `useCurrentPage(pages, path?)`**
+  (`packages/labkit/src/lab/LabSwitcher.tsx`, exported from `lab/index.ts`, changeset
+  `labkit-use-current-page.md`), written because the step's `pages.ts` hand-rolls the same thing (`useOpenPage`,
+  a hashchange subscription): switch `pages.ts` to it (moves the chapter's `--8<--` ranges; check with
+  `ranges.py`), add a case to `LabSwitcher.test.tsx`, run labkit's typecheck and that test on the fleet, and
+  commit it apart from the step. Other gaps the agent reported, not yet fixed or filed: `positionDependsOn`
+  takes config paths only, so a box drag never makes a mark stale (`annotations/types.ts:156`); while Leaves by
+  or Stub is auto a mark never goes stale on them (`config/autoConfig.ts:73-75` drops the path,
+  `annotations/staleness.ts:13-18` skips absent paths; read, not run: check, then fix); a `canvas` instrument
+  has no public way to use its canvas as a mark target or as `base()` (the step draws its own element and
+  redraws its layers). docs/guide/hooks/embeds.py takes `query` (3c54dc119a); the chapter's second fence uses
+  `query: present`. Then commit the step with index.ts, look at it in the headless browser (both pages, and
+  `?chapter=34&embed&present`), bump the outline to 34, `guide-status --write`, commit the chapter, and go on to
+  Chapter 35 (forge, stories for Boxes' inspector panel; step copies 32-editor, so its session keys go to 35).
+  **Chapter 33 (step 0d65ea3c65, chapter 8960de41f0, 2026-12-13):** a lab of its own, `RoutingLab`, with two
+  instruments over one pure `route(from, to, settings)` (`route.ts`, on core's `PathBuilder` and
+  `withCorner`): `route`, a canvas with layers (boxes, route, construction, a `timed` marker), a clock with
+  `TrialTransport` in the status region, undo, and auto levers Leaves by and Stub reported with `reportAuto`
+  (Stub has no resolver, since a resolver sees only the config); and `scene`, `<TrialSceneCanvas>` whose links
+  are derived nodes under `routing:link` reading the settings off each link's `data`, written through
+  `useTrialConfigChange`. `mode="dark"`, `loupe={false}`, `devtools={false}`; stored as `boxes.lab.33` in
+  IndexedDB `labkit`, and the test deletes `lk:boxes.lab.33*` around each test. labkit's stylesheet and icons
+  needed nothing outside the step. The boxes move by hand-built handles in the overlay (a drag on the picture
+  is the camera's). Its fleet run failed once on a stale element (a labkit row redraws its label part when an
+  auto lever pins, so a test queries "Pin <name>" afresh); fixed, 8 of 8 green with a clean typecheck. Looked
+  at in the headless browser at 832 by 600: fits, no scroll, no console message. Found and fixed in labkit
+  (675d6f5700, changeset `labkit-canvas-on-tap.md`): a canvas trial never handed `tap` to its instrument; it
+  now calls `canvas.onTap(world, ctx)`. The agent's view on diagram's routers: the lab's stub belongs on
+  `orthogonal` and its tension on `bezier` once tuned (not acted on). The chapter is 250 lines; its prose was
+  read only around the tap passage, which was reworded.
   **Chapter 32 has been read (2026-12-13; step 9333bb057b, chapter 596fb99a1e):** its prose and the step's
   changed files were checked against the editor package's source (what the shell mounts, `useEditorKeys`'
   dispatcher, `editorMenuBar` and its runs, the store and the dialog, `useSessionPersistence`'s save order and
