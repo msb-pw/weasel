@@ -51,19 +51,22 @@ Where things are, all on `main`:
   and skeleton against that before writing the prompt. The seventh session's scratchpad,
   `/private/tmp/claude-501/s/879731428212/scratchpad/`, has the tools, `agent-prompt-30.txt` (the newest full
   prompt for a Boxes step, written for a copy already on the kit), and `ch30-agent-report.md`.
-  **Owed on Chapter 30 (step 1a9776e9d9, chapter ca1871cd8d):** its test passed on the fleet and the chapter
-  passed the mechanical checks (every code block an include, no link outside the guide, line ranges quote
-  what they should), but nobody has read the chapter's prose or the step's code against the kit's doc
-  comments, and nobody has looked at step 30 in a browser. `ch30-agent-report.md` is the agent's report as
-  received: start from its doubtful calls (held-button tooltips now read "Selection required" where Chapters
-  9 to 28 showed the raw code; the toolbars trade `wrap` for `overflow="menu"`; the history floats, anchored
-  bottom-right of `.boxes-body`; the dock layout, open tab, and history's place are hidden prefs under
-  `shell.*`, and Chapters 20 and 21 never taught `hidden` or an app's own `data` leaf). Two engine gaps it
-  found are not yet filed in docs/TODO.md: `MenuBar` never calls `useDockHandle`, so it cannot be a dock bar,
-  and a bar cannot `wrap` in a dock slot; check each against the source, then fix or file. The skeleton's "a
-  slider's sweep is an action on a dispatcher" was false (`Slider` runs a pointer session; `SegmentedBar`'s
-  sweep and `ItemList`'s cut drag are the dispatcher cases): check the reference page for §11.1 and Chapter
-  13's sentence say nothing else. Settled in Chapter 30: the step mounts neither the HUD nor the loupe (both
+  **Chapter 30 has been read (bfd706115e, 2026-12-13; step 1a9776e9d9, chapter ca1871cd8d):** its prose and
+  the step's new files were checked against the kit's source (a dock bar's fields and its redraw rule, `Bar`'s
+  `lead`, `framed`, and `overflow`, `FloatingPanel`, the refusal toast's shared id, `useActionStates`, the
+  portal host's default, app-defined pref kinds reading as stored, every component the families table names) and
+  hold; one garbled sentence was reworded. Step 30 was looked at in the headless browser with no console
+  message. The agent's doubtful calls stand, each said in the chapter (held buttons read "Selection required";
+  `overflow="menu"` for `wrap`; the floating history; hidden `shell.*` prefs of an app-defined kind). Of its two
+  engine gaps, `MenuBar` drawing no dock handle is filed in docs/TODO.md ("Selection, actions & UI panels"); a
+  bar not wrapping in a dock is by design (`Bar`'s `overflow` comment: a `'menu'` bar sits at its natural length
+  in a row sized to its content and folds once squeezed), so it is not filed. Chapters 8 and 9 already carried
+  the rewordings its report asked for, and no chapter or reference page says a slider's sweep runs on a
+  dispatcher. **Seen and not fixed: the guide's embed is 688 pixels wide in a 1440-pixel window, and every step
+  with a sidebar (5 onward) needs about 838, so the sidebar is clipped and the frame scrolls sideways.** The
+  session "Responsive inline examples layout" (the retrofit's successor) was told on 2026-12-13 and appears to
+  be working on it.
+  Settled in Chapter 30: the step mounts neither the HUD nor the loupe (both
   are taught from the reference pages); the stencil palette is the one control built by hand, on ui-input's
   row keys and typeahead; a key it does not handle reaches the canvas, so Down on the strip raises a refusal
   toast ("Nudge Down: Selection required"), which the test dismisses because the toast queue outlives the app
