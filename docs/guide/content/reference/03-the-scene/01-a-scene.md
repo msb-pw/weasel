@@ -255,7 +255,7 @@ Every other member belongs to a later section.
 | `history`, `undo`, `redo`, `canUndo`, `canRedo`, `historyEntries`, `historyIndex`, `jumpToHistoryIndex`, `setActiveJournalAccessor`, `serializeHistory`, `restoreHistory`, `replay`, `opRegistry` | [§3.13 History on a scene](13-history-on-a-scene.md) |
 | `changesSince`, `onPoseWrite` | [§3.14 The change feed](14-the-change-feed.md) |
 | `overrides` | [§3.15 Overrides](15-overrides.md) |
-| `getSelection`, `setSelection`, `selectable` | [§3.16 Selection](../../ontology.md#316-selection) |
+| `getSelection`, `setSelection`, `selectable` | [§3.16 Selection](16-selection.md) |
 | `toJSON`, `loadState`, `registry` | [§3.19 Saving and loading](../../ontology.md#319-saving-and-loading) |
 
 ## Read from

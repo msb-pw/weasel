@@ -474,15 +474,22 @@ Written up: [Overrides](reference/03-the-scene/15-overrides.md).
 
 ### 3.16 Selection
 
-- **A transient set of ids.** `SelectionApi` (`get`, `set`, subscribe); immutable values.
-- **Who owns it.** The scene's selection store, the canvas's `selection` prop, a `SelectionContext` around
-  panels, and the adapter's `getSelection`.
-- **Click policy.** Selection modes (`single`, `multi`), the extend and range keys, and `selectable={false}`.
-- **Factories.** `createSelection` (editing), `viewerSelection` (a canvas nothing writes), `useSelection`.
-- **Operands.** The `operands` dep every editing action acts on (`createOperandList`); pointing edits
-  somewhere other than the selection.
+Written up: [Selection](reference/03-the-scene/16-selection.md).
+
+- **A transient set of ids.** The scene's store (`getSelection`, `setSelection`, `selectable`), which keeps
+  only the outermost of the ids written to it; `SelectionApi` over it (`current`, `get`, `set`, `add`,
+  `remove`, `toggle`, `clear`, `applyClick`, `intentOf`).
+- **Who owns it.** The scene's selection store, the canvas's `selection` prop (an api or `SelectionOptions`),
+  the selection context around panels (`useSelectionContext`), and the adapter's `getSelection`.
+- **Click policy.** `SelectionOptions`: modes (`'single'`, `'multiple'`), the `extend` and `range` keys,
+  `order`, `initial`, and `lock`; `selectable={false}` on a canvas.
+- **Factories.** `createSelection` and `useSelection` (editing), `viewerSelection` (a canvas nothing
+  writes).
+- **Operands.** The `operands` dep every editing action acts on (`OperandsDep`, `createOperandList`);
+  pointing edits somewhere other than the selection.
 - **Selection in history.** Recorded on entries and restored by undo.
-- **What leaves a selection.** Removed, hidden, and locked nodes.
+- **What leaves a selection.** Removed, hidden, and locked nodes, page structure, and a node whose ancestor
+  is selected.
 
 ### 3.17 Editing sessions
 

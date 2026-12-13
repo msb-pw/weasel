@@ -226,7 +226,7 @@ A flag is stored only while it is off its default: `node.hidden` and `node.locke
   ([§3.10](../../ontology.md#310-pages)).
 - **An id not in the scene is neither hidden nor locked.**
 - **The selection never holds a hidden or a locked node**, whoever writes it
-  ([§3.16](../../ontology.md#316-selection)).
+  ([§3.16](16-selection.md)).
 
 ### Setting them
 

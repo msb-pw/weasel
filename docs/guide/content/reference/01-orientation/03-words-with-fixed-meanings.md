@@ -62,7 +62,7 @@ A node's **kind** says whether it draws itself. Having children is not a kind.
 
 There is no persistent membership list. An app that wants named, saved selections keeps its own
 `Record<string, string[]>` and passes one to `selection.set`. Selection is
-[§3.16](../../ontology.md#316-selection).
+[§3.16](../03-the-scene/16-selection.md).
 
 ## Params
 

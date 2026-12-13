@@ -13,7 +13,7 @@ over the same document, so two canvases can show one document and select, previe
 `@weasel-js/core` and from `@weasel-js/core/engine`, and need no React. `useEditingSession` is the hook for a
 component.
 
-Selection is [§3.16](../../ontology.md#316-selection), previews are overrides
+Selection is [§3.16](16-selection.md), previews are overrides
 ([§3.15](15-overrides.md)), scroll is
 [§3.8](../../ontology.md#38-what-a-container-does-for-its-children), and history is
 [§3.13](13-history-on-a-scene.md). More than one canvas on a scene is

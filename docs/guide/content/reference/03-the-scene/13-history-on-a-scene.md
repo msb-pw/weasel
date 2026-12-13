@@ -14,7 +14,7 @@ Everything here is exported from the root of `@weasel-js/core`; `createHistory`,
 `SCENE_HISTORY_FORM`, and `RestoredOpError` are also on `@weasel-js/core/engine`. None of it needs React.
 
 What gets recorded, and how (`batch`, `applyBatch`, `untracked`, registered ops), is
-[§3.12](../../ontology.md#312-changing-a-scene). Selection is [§3.16](../../ontology.md#316-selection), and
+[§3.12](../../ontology.md#312-changing-a-scene). Selection is [§3.16](16-selection.md), and
 which session a step restores it into is [§3.17](17-editing-sessions.md). The scene's snapshot, which a saved
 history is paired with, is [§3.19](../../ontology.md#319-saving-and-loading). The guide teaches history in
 [Chapter 7](../../07-history-and-undo.md).

@@ -10,7 +10,7 @@ type `K`.
 
 Its users are the lists and grids of the UI kit
 ([§11.2](../../ontology.md#112-headless-behavior-ui-input-ui-logic)) and the canvas's click rules
-([§3.16](../../ontology.md#316-selection)). The guide teaches selection in
+([§3.16](../03-the-scene/16-selection.md)). The guide teaches selection in
 [Chapter 8](../../08-selection-and-groups.md).
 
 ## A selection and a press
