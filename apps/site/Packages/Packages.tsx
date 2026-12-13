@@ -33,7 +33,7 @@ function PackageIndex() {
           <li key={pkg.name}>
             <div className={s.indexHead}>
               <a className={s.indexName} href={`#${packageRoute(pkg.name)}`}>{pkg.name}</a>
-              {pkg.since && <span className={s.since}>since {pkg.since}</span>}
+              {pkg.since && <span className={s.since}>added {pkg.since}</span>}
             </div>
             <span className={s.indexAbout}>
               <InlineMarkdown text={pkg.description} links="text" />
