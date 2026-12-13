@@ -6,8 +6,8 @@
 
     What `@weasel-js/editing` gives a canvas: transforming, arranging, and styling the selection.
 
-    The example: Boxes takes rotate, nudge, align, distribute, reorder, and duplicate, and a fill and stroke
-    editor.
+    The example: Boxes takes rotate, align, distribute, and reorder (nudge and duplicate came in Chapter 9), and a
+    fill and stroke editor.
 
     Reference: the [ontology](ontology.md), [§6.1](ontology.md#61-selecting-editing),
     [§6.2](ontology.md#62-transforming-editing), [§6.3](ontology.md#63-arranging-editing),

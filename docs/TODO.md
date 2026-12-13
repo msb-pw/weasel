@@ -512,6 +512,14 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P2) [agent] editing: a group made by `groupAction` has empty data, and an app cannot give it any**
+  (2026-12-13). `packages/editing/src/actions/edit/group.ts` inserts the container with `data: {}`, and no
+  painter can claim a group (`painterOf` in `core/canvas/defaultDrawOne.ts`), so only `data.border` and
+  `data.background` paint one: a kit-made group in an app that borders its groups draws bare, and an app's own
+  `data` shape (a `role` field) is missing on it. The guide's Boxes step 09-actions recognizes groups by `kind`
+  for this reason. Closes when the group action takes the container's data from a seam an app overrides (the
+  `insert` dep's node factories, or a dep of its own), with a test pinning a custom group's data.
+
 - **(P2) [maintainer] Design the UI and schema for a job queue** (2026-12-10). Long-running work (exports,
   renders, imports, batch ops) has no shared way to queue, report progress, cancel or retry. The logic
   presumably becomes a new package with no React in it (job record, states, progress, cancel, persistence

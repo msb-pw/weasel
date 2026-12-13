@@ -1,6 +1,6 @@
 # The weasel guide: outline
 
-**Status: Chapters 1 to 8 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
+**Status: Chapters 1 to 9 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
 "Not written yet".**
 
 This is the plan for a book-length introduction to weasel. It is for a developer who knows TypeScript and
@@ -94,7 +94,7 @@ is drawn from one.
 
 | Chapter | What it teaches | The example | Ontology |
 |---|---|---|---|
-| [22. The editing presets](22-the-editing-presets.md) | What `@weasel-js/editing` gives a canvas: transforming, arranging, and styling the selection. | Boxes takes rotate, nudge, align, distribute, reorder, and duplicate, and a fill and stroke editor. | [§6.1](ontology.md#61-selecting-editing), [§6.2](ontology.md#62-transforming-editing), [§6.3](ontology.md#63-arranging-editing), [§6.4](ontology.md#64-style-editing), [§6.5](ontology.md#65-clipboard-duplicate-and-delete-editing) |
+| [22. The editing presets](22-the-editing-presets.md) | What `@weasel-js/editing` gives a canvas: transforming, arranging, and styling the selection. | Boxes takes rotate, align, distribute, and reorder (nudge and duplicate came in Chapter 9), and a fill and stroke editor. | [§6.1](ontology.md#61-selecting-editing), [§6.2](ontology.md#62-transforming-editing), [§6.3](ontology.md#63-arranging-editing), [§6.4](ontology.md#64-style-editing), [§6.5](ontology.md#65-clipboard-duplicate-and-delete-editing) |
 | [23. Containers, layout, and pages](23-containers-layout-and-pages.md) | A container can lay its children out, clip them, give them units, and act as a page; pages form a run with a structure. | Boxes gets a swimlane that lays out the boxes dropped into it, and a second page. | [§3.8](ontology.md#38-what-a-container-does-for-its-children), [§3.9](ontology.md#39-layout), [§3.10](ontology.md#310-pages), [§2.5](ontology.md#25-numbers-with-units-quantity) |
 | [24. Paths](24-paths.md) | Path geometry, path poses, the pen and the other path tools, and editing a path's anchors. | A side example: a pen tool, and a connector whose curve is edited by hand. | [§2.1](ontology.md#21-geometry-geom), [§3.6](ontology.md#36-pose-descriptors), [§6.7](ontology.md#67-booleans-editing-geombooleans), [§6.8](ontology.md#68-paths-path-tools) |
 | [25. Nodes that follow other nodes](25-nodes-that-follow-other-nodes.md) | A node can compute its pose or its path from other nodes: connectors, live effects, boolean groups, and symmetry. | Boxes gets connectors that stay attached as boxes move. | [§3.7](ontology.md#37-derived-nodes), [§3.14](ontology.md#314-the-change-feed), [§6.7](ontology.md#67-booleans-editing-geombooleans), [§6.9](ontology.md#69-path-effects-and-warps-path-tools), [§6.13](ontology.md#613-symmetry-symmetry) |

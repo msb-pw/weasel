@@ -12,8 +12,9 @@ id through the registry; either way it runs through its `invoker`, with the deps
 The descriptor, its types, the invoker, and the functions that read an action (gates, entries, shortcuts,
 settings, tunings) come from `@weasel-js/routing`, which needs no React. The registry's provider and hooks
 (`ActionsProvider`, `useActionsRegistry`, `useAction`, `useCommand`, `useLastOperation`, `actionScopeOf`) come
-from `@weasel-js/routing/react`; React is routing's optional peer (`>=18`). `@weasel-js/core` re-exports both
-halves from its root and adds the kit's view and history actions, `useActionSet`, and `useNotices`.
+from `@weasel-js/routing/react`; React is routing's optional peer (`>=18`). `@weasel-js/core` re-exports most of
+both halves from its root, though not `actionScopeOf`, and adds the kit's view and history actions,
+`useActionSet`, and `useNotices`.
 `@weasel-js/editing` adds the editing actions and `useStandardActions`, and `@weasel-js/editing/engine` the
 subset a host of any dimension registers. React is a required peer of core and editing.
 
