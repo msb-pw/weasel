@@ -10,13 +10,13 @@ what happened when the dispatcher reached it.
 ```weasel-embed
 chapter: 13
 width: 832
-height: 760
+height: 720
 ```
 
 The canvas takes the new bindings through its `actions` prop, and the log sits under it, in `Boxes.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/13-bindings/Boxes.tsx:212:233"
+--8<-- "boxes/src/steps/13-bindings/Boxes.tsx:206:227"
 ```
 
 `bindings.ts` declares the two actions, and `DispatchLog.tsx` draws the log. The rest is Chapter 12's app, less
