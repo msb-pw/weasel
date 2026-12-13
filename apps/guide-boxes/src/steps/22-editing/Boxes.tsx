@@ -36,7 +36,7 @@ import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
 import { paintAction } from './paint';
 import { useBoxesPrefs, useSideWidth } from './prefs';
-import { PrefsButton } from './PrefsButton';
+import { PREFS_ID, Preferences } from './Preferences';
 import { boxesPreset } from './preset';
 import { useRulers } from './rulers';
 import { SelectionList, listedOf } from './SelectionList';
@@ -188,6 +188,8 @@ function BoxesEditor() {
   const color = colorIndexOf(scene, ID.start);
   return (
     <div className="boxes">
+      {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
+      <Preferences prefs={prefs} />
       {/* File, Edit, Arrange, and View: every command Boxes has, each row an action's label and its state. */}
       <MenuBar className="boxes-menubar" schema={MENU_BAR} />
       {/* The commands reached for most, as the same actions' glyphs. A group's buttons sit tight together. */}
@@ -195,6 +197,7 @@ function BoxesEditor() {
         <Bar.Group>
           <ActionButton id="boxes.save" />
           <ActionButton id="boxes.open" />
+          <ActionButton id={PREFS_ID} />
         </Bar.Group>
         <Bar.Group>
           <ActionButton id="boxes.zoomIn" />
@@ -233,7 +236,6 @@ function BoxesEditor() {
           />
         </Field>
         <GridField spacing={spacing} onSpacing={setSpacing} />
-        <PrefsButton prefs={prefs} />
         {/* What the last Open did: last on the toolbar, so its changing words move nothing. */}
         <Bar.Readout muted>
           <output aria-label="File status">{fileStatus}</output>

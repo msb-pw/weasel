@@ -120,7 +120,7 @@ an **action group** in its `group` field, and `@weasel-js/editing/groups` export
 adds the swap group's beside flip's:
 
 ```ts
---8<-- "boxes/src/steps/22-editing/menus.ts:22:30"
+--8<-- "boxes/src/steps/22-editing/menus.ts:24:32"
 ```
 
 The menu is resolved each time it opens, against the canvas last pressed. Each row asks its action's `enabled`,
