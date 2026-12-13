@@ -1806,11 +1806,21 @@ Written up: [Presentation](reference/08-motion/06-presentation.md).
 
 ### 8.7 Rigs and skins (`animator`, core, `rig`)
 
-- **A skeleton.** Joints in a parent chain; `resolveSkeleton`, `skeletonAxes`, `solveIk`, `mirrorPose`.
-- **A rig.** A skeleton bound to nodes (`bindRig`, `useRig`); its pose is one target, `rig.target`.
+Written up: [Rigs and skins](reference/08-motion/07-rigs-and-skins.md).
+
+- **A skeleton.** Joints in a parent chain; `resolveSkeleton`, `skeletonAxes`, `jointAxes`, `IDENTITY_JOINT`,
+  `motionsFromRest`, `mirrorPose`. Editing one: `addJoint`, `moveJoint`, `removeJoint`, `jointAt`,
+  `jointPositions`.
+- **Inverse kinematics.** `solveIk` (`SolveIkOptions`, `IkPoint`, `IkLimit`, `IkResult`): cyclic coordinate
+  descent, a two-joint chain solved analytically first.
+- **A rig.** A skeleton bound to nodes (`bindRig`, `useRig`); its pose is one target, `rig.target`; `RigApply`,
+  `RigApplyContext`, `rigidRigApply`.
 - **Bindings and skins.** A whole node riding a joint, or each point of a path by weight (`skinPath`,
-  `autoSkin`).
-- **A rig in the scene.** `data.skeleton`, `data.skin`, `data.joint`, and `useRigNode`.
+  `autoSkin`, `AutoSkinOptions`, `toSkinPolygon`); painting weights (`brushWeights`, `jointShares`,
+  `setJointWeights`, `dropSkinJoints`).
+- **A rig in the scene.** `data.skeleton`, `data.skin`, `data.joint` (`RigNodeData`, `RigNodeParts`,
+  `RigNodeSource`); `rigFromNode`, `rigMembersOf`, `placeSkeleton`, `unplaceSkeleton`, `dataRestPath`,
+  `useRigNode` (`UseRigNodeOptions`, `PaintedSkins`, `RigScene`, `SkinScene`, `RestPath`).
 - **Editing a skinned path.** Weights carried through anchor edits (`remapSkin`).
 - **Where the blend runs, and what it costs.**
 

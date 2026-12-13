@@ -20,7 +20,7 @@ None of it is on a core subpath. The hooks need React: `usePoseRun`, `useAnimate
 `useViewAnimation`, and `useViewAnimationOn`. The rest runs without a component. Core's animation module also
 re-exports geom's easings (`EASINGS`, `easeOutQuad`, and the rest), `resolveEasing`, `SPRING_PRESETS`, paint's color
 conversions (`lerpOklab`, `oklchDegToHex`, and the rest), and the rig functions of
-[§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig).
+[§8.7](07-rigs-and-skins.md).
 
 Neighbors: the clock is [§8.1](01-clocks.md); the animator, its tweens, springs, and handles are
 [§8.2](02-the-animator.md); targets, holds, axes, and the compositor are [§8.3](03-targets-and-holds.md); clips

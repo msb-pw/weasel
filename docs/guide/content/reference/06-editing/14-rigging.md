@@ -17,7 +17,7 @@ Both paths peer on `@weasel-js/core` and `@weasel-js/geom`; the package depends 
 skeleton and skin edits. Its tier is `plugin`.
 
 The skeleton and skin model (joints, posing, binding, how a skin deforms a path, `useRigNode`) is
-[§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig). Nodes are [§3.2](../03-the-scene/02-nodes.md);
+[§8.7](../08-motion/07-rigs-and-skins.md). Nodes are [§3.2](../03-the-scene/02-nodes.md);
 ops, [§3.12](../03-the-scene/12-changing-a-scene.md); undo entries,
 [§3.13](../03-the-scene/13-history-on-a-scene.md). Actions are [§5.3](../05-input/03-actions.md); bindings,
 [§5.5](../05-input/05-bindings.md); tools, tool sets, and tool options, [§5.12](../05-input/12-tools.md);

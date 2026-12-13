@@ -46,7 +46,8 @@ function bonesOf(skeleton: Skeleton): Bone[] {
 
 /**
  * Weights for `path` from how far each of its points is from each bone of `skeleton` at the
- * bind pose. `path` is in the skeleton's space. A point on a bone follows that bone alone.
+ * bind pose. `path` is in the skeleton's space. A point on one bone follows that bone alone; a point on
+ * several (where a parent's bone meets a child's) is shared evenly among them.
  */
 export function autoSkin(path: Path, skeleton: Skeleton, options: AutoSkinOptions = {}): Skin {
   const power = options.power ?? 4;

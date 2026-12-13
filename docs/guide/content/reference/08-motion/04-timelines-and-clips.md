@@ -24,7 +24,7 @@ Neighbors: the clock an animator runs on is [§8.1](01-clocks.md); the animator'
 `animator.watch` are [§8.2](02-the-animator.md); targets and holds, which a targeted track drives and its weight
 blends through, are [§8.3](03-targets-and-holds.md). Pose targets on a scene are
 [§8.5](05-animating-a-scene.md), the `rig:<name>` target is
-[§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig), and Lottie and animated SVG files that become clips
+[§8.7](07-rigs-and-skins.md), and Lottie and animated SVG files that become clips
 or timelines are [§8.11](../../ontology.md#811-motion-from-files). Saving and loading a scene is
 [§3.19](../03-the-scene/19-saving-and-loading.md). The guide teaches clips in
 [Chapter 43](../../43-clips-rigs-and-skins.md).
@@ -332,7 +332,7 @@ it does not know answers `undefined`, for a caller to resolve before or after it
 | Name | Target |
 |---|---|
 | `pose:<node id>` | That node's pose target, as `scenePoseTarget` answers it ([§8.5](05-animating-a-scene.md)). |
-| `rig:<name>` | The `target` of the rig given under that name in `rigs` ([§8.7](../../ontology.md#87-rigs-and-skins-animator-core-rig)). A track over part of a rig names joints as its `axes`. |
+| `rig:<name>` | The `target` of the rig given under that name in `rigs` ([§8.7](07-rigs-and-skins.md)). A track over part of a rig names joints as its `axes`. |
 | `data:<node id>.<field>` | The field `lenses` names, through `sceneDataTarget`. The field is after the last dot, so a node id may hold dots. |
 
 | `SceneClipTargetsOptions` field | Meaning |

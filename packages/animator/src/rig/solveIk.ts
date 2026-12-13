@@ -271,7 +271,8 @@ function sweep(c: Chain, options: SolveIkOptions, max: number, tolerance: number
  * Rotate a joint chain so its tip reaches `target`, returning the result as an
  * ordinary {@link SkeletonPose}, its `pose`. Weighting the IK against an animated pose is
  * `animator.hold({ target: rig.target, value: solveIk(...).pose, weight: w })` beside the
- * clip at weight `1 - w`; with `axes: jointAxes(skeleton, joints)` on both, the
+ * clip at weight `1 - w`; with `axes` naming the chain's joints on both (a hold on `rig.target`
+ * takes the joints' names, not `jointAxes`), the
  * rest of the body is left to whatever else holds it.
  *
  * The solver is cyclic coordinate descent, and limits clamp the rotation the

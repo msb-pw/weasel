@@ -14,7 +14,8 @@ import { dataRestPath, type RestPath } from './skinBinding';
 /** What a rig reads from node data: a `skeleton` on the node that is the rig, and on the nodes
  *  under it a `skin` for a path that bends or a `joint` for a node that rides one whole. */
 export interface RigNodeData {
-  /** Joints relative to the node's pose: its box's top-left corner, turned as the node is. */
+  /** Root joints relative to the node's pose (its box's top-left corner, turned as the node is); the rest
+   *  relative to their parents. */
   skeleton?: Skeleton;
   skin?: Skin;
   joint?: string;
