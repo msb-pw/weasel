@@ -89,7 +89,7 @@ export type OngoingOverlay =
       kind: 'insertPreview';
       /** Which preview the dispatcher's overlay draws. The kit's own shape
        *  kinds are the ones it knows how to render; a consumer-defined kind
-       *  is legal and simply gets no live preview. */
+       *  is legal and previews as the outline of its box. */
       shape: string;
       bounds: Rect;
       extras: unknown;

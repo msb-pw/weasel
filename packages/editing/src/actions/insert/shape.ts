@@ -14,7 +14,7 @@ export function insertKind(resolved: Readonly<Partial<InsertParams>> | undefined
 }
 
 /** The effective endpoints: `shaped`, plus — for the `line` kind only — the
- *  alt/center reading as "mirror the start around the pointer" rather than
+ *  alt/center reading as "mirror the pointer through the start" rather than
  *  "grow a symmetric AABB". */
 function resolveEndpoints(
   shaped: InsertFrame['shaped'],
@@ -25,7 +25,7 @@ function resolveEndpoints(
   const { current } = shaped;
 
   // A line has no area, so "from center" means the drag is a half-line:
-  // mirror the start to the far side of the pointer.
+  // the line's start is the pointer mirrored through the press point.
   if (kind === 'line' && mode === 'center') {
     start = { x: start.x - (current.x - start.x), y: start.y - (current.y - start.y) };
   }

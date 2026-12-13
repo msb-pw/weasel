@@ -1436,10 +1436,20 @@ Written up: [Clipboard, duplicate, and delete](reference/06-editing/05-clipboard
 
 ### 6.6 Making shapes (`editing`)
 
-- **The insert action and dep.** A drag or a click places a node; the dep mints it.
-- **Shape tools.** Rect, ellipse, line, polygon, star, image.
-- **Node factories.** `insertNodeFactories` and overriding the `insert` dep.
-- **Rotating while inserting.**
+Written up: [Making shapes](reference/06-editing/06-making-shapes.md).
+
+- **Packages.** Also core: the insert dep's types, `InsertNodeFactories`, `createNodeKindPreset`, and the
+  shape-kind table.
+- **The insert action and dep.** A drag runs `insert`, which previews the node live and commits it; a click runs
+  `place`. The `insert` dep mints the node (`build`, `peek`, `layer`); `insertLive`, `InsertIntoDep`, `InsertedNode`,
+  `INSERT_DRAG_MODS`, `minSize`, and insert behaviors.
+- **Shape tools.** Rect, ellipse, line, polygon, star in `SHAPE_TOOLS` and the `toolkit:shape` and `tools:shape`
+  presets; the image tool, outside them, takes a `src`. `KIT_INSERT_KINDS` and a preset's `insertKinds`.
+- **Style a new shape takes.** `shapeToolOptions`, `styleOptionLeaves`, `insertStyleOf`, `DEFAULT_SHAPE_PAINT`,
+  `DEFAULT_STROKE_WIDTH`.
+- **Node factories.** `insertNodeFactories` and overriding the `insert` dep; `createNodeKindPreset`.
+- **Adjusting while inserting.** `insert.rotate` (polygon and star only) and `insert.reposition`.
+- **Replaying in the last operation panel.** `insertParams`, `POLYGON_INSERT_PARAMS`, `STAR_INSERT_PARAMS`.
 
 ### 6.7 Booleans (`editing`, `geom/booleans`)
 

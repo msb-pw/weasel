@@ -26,7 +26,7 @@ derived nodes and the sources a path effect hides, [§3.7](../03-the-scene/07-de
 paste lands on them, [§3.10](../03-the-scene/10-pages.md). "Transform again", which duplicates when nothing else is
 recorded, is [§6.2](02-transforming.md#transform-again). Presets are [§5.14](../05-input/14-presets.md); keymaps,
 [§5.11](../05-input/11-keymaps.md); parsing and writing SVG, [§9.3](../../ontology.md#93-svg-svg); making shapes,
-[§6.6](../../ontology.md#66-making-shapes-editing).
+[§6.6](06-making-shapes.md).
 
 ## Presets and bindings
 

@@ -30,7 +30,7 @@ images, shaders, and effects on nodes, [§4.9](../04-drawing/09-images-shaders-a
 and batches are [§3.12](../03-the-scene/12-changing-a-scene.md); tools, [§5.12](../05-input/12-tools.md);
 presets, [§5.14](../05-input/14-presets.md); `useOngoingAction`, which drives an action from a control,
 [§5.7](../05-input/07-ongoing-actions.md#driving-one-from-a-control). The shape tools' `fill` and `stroke`
-options are [§6.6](../../ontology.md#66-making-shapes-editing), brushes and tool options shared between tools
+options are [§6.6](06-making-shapes.md), brushes and tool options shared between tools
 [§6.15](../../ontology.md#615-brushes-and-tool-options-brush), and the last operation panel
 [§6.16](../../ontology.md#616-the-last-operation). The UI kit in full is
 [§11.1](../../ontology.md#111-the-ui-kit-ui), and components bound to a scene
