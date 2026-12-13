@@ -174,7 +174,7 @@ at. The kit ships several, from `@weasel-js/editing`:
 Boxes holds its boxes to at least 60 by 40:
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:61:64"
+--8<-- "boxes/src/steps/14-drags/Boxes.tsx:79:82"
 ```
 
 A move takes its behaviors from the binding, in `opts.behaviors`, or from `<SceneCanvas selectTool.move>`.
@@ -214,11 +214,11 @@ snaps once the canvas has something to snap to (Chapter 19); and it runs behavio
 Boxes turns them on as presets, and registers its own move when the menu asks for it:
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:55:60"
+--8<-- "boxes/src/steps/14-drags/Boxes.tsx:68:78"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:217:233"
+--8<-- "boxes/src/steps/14-drags/Boxes.tsx:241:257"
 ```
 
 The `move` preset registers the action and binds a drag on a box's body to it. The `resize` preset registers
@@ -229,9 +229,10 @@ container does for its children. Chapter 17 covers presets, and Chapter 18 the h
 ## The example
 
 This step is Chapter 13's app with dragging added. `move.ts` declares `boxes.move`, bound to a drag on a selected
-box. `Boxes.tsx` adds the "Drag with" menu: its default, "the kit's move and resize", turns on the `move` and
-`resize` presets with `clampMinSize`, and "Boxes' own move" registers `boxes.move` instead. Either way the history
-gains one entry per drag, and Chapter 13's log records each drag with the binding that won it.
+box. `Boxes.tsx` adds the "Drag with" menu, a second `Select` on the File bar: its default, "the kit's move and
+resize", turns on the `move` and `resize` presets with `clampMinSize`, and "Boxes' own move" registers
+`boxes.move` instead. Either way the history gains one entry per drag, and Chapter 13's log records each drag with
+the binding that won it.
 
 ## Testing the step
 

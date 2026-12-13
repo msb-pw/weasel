@@ -1,3 +1,4 @@
+import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
@@ -27,12 +28,7 @@ const START_HANDLE = { x: 160, y: 120 };
 async function atHome() {
   const view = render(<Boxes />);
   const canvas = view.container.querySelector('canvas')!;
-  // The history list's rows share their labels with the buttons that made them; skip them.
-  const button = (name: string) => {
-    const found = view.getAllByRole('button', { name }).filter((b) => !b.closest('[aria-label="History"]'));
-    expect(found).toHaveLength(1);
-    return found[0];
-  };
+  const button = (name: string) => view.getByRole('button', { name });
   fireEvent.click(button('100%'));
   await expect.poll(() => colorAt(canvas, START_CORNER.x, START_CORNER.y)).toBe(START);
   const rect = canvas.getBoundingClientRect();
@@ -55,9 +51,13 @@ async function atHome() {
     press(from, to);
     pointer('pointerup', to);
   };
-  const history = within(view.getByRole('list', { name: 'History' }));
-  const entries = () => history.getAllByRole('button').map((b) => b.textContent);
-  const useOwnMove = () => fireEvent.change(view.getByLabelText('Drag with'), { target: { value: 'own' } });
+  const history = within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history.getAllByRole('option').map((option) => option.textContent);
+  // The kit's select is a button named for its value and its label; its list opens in a layer over the page.
+  const useOwnMove = () => {
+    fireEvent.click(view.getByRole('button', { name: /Drag with$/ }));
+    fireEvent.click(within(document.body).getByRole('option', { name: "Boxes' own move" }));
+  };
   const color = (at: At) => colorAt(canvas, at.x, at.y);
   return { click, press, pointer, drag, entries, useOwnMove, color };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useDepRegistry, type DispatchRecord, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 
 /** How many records the log keeps. An older one drops off the bottom. */
 const LOG_LIMIT = 5;
@@ -23,6 +24,45 @@ function walkOf(walk: WalkStep): string {
 }
 
 const isDispatch = (entry: TraceLogEntry): entry is DispatchRecord => entry.kind === 'dispatch';
+
+/** One binding that matched an input, as a row of its record's grid. */
+interface Candidate {
+  id: string;
+  action: string;
+  routes: string;
+  tier: string;
+  specificity: string;
+  placed: string;
+  walk: string;
+  /** A filter removed it before ranking. */
+  dropped: boolean;
+}
+
+/** The grid's columns. None sorts: the rows' order is the dispatcher's ranking, which is what the grid shows. */
+const COLUMNS: readonly DataGridColumn<Candidate>[] = [
+  { id: 'action', header: 'Action', sortable: false, render: (c) => <code>{c.action}</code> },
+  { id: 'routes', header: 'Route', sortable: false, render: (c) => <code>{c.routes}</code> },
+  { id: 'tier', header: 'Tier', sortable: false },
+  { id: 'specificity', header: 'Specificity', sortable: false, numeric: true },
+  { id: 'placed', header: 'Placed by', sortable: false },
+  { id: 'walk', header: 'Walk', sortable: false },
+];
+
+/** A record's candidates: the ranked ones in rank order, then the ones a filter dropped. */
+function candidatesOf(r: DispatchRecord): Candidate[] {
+  return [
+    ...r.ranked.map(({ candidate: c, placedBy, walk }, i) => ({
+      id: `ranked-${i}`, action: c.actionId, routes: c.routes.join(', '), tier: c.scope,
+      specificity: c.specificity.join(' '), placed: placedOf(placedBy), walk: walkOf(walk), dropped: false,
+    })),
+    ...r.dropped.map(({ candidate: c, filter }, i) => ({
+      id: `dropped-${i}`, action: c.actionId, routes: c.routes.join(', '), tier: c.scope,
+      specificity: c.specificity.join(' '), placed: 'dropped', walk: filter, dropped: true,
+    })),
+  ];
+}
+
+const droppedClass = (c: Candidate) => (c.dropped ? 'boxes-dropped' : undefined);
 
 /** Every input the canvas's dispatcher resolved, newest first: each binding that matched it, in rank order, with
  *  why it ranked there and what the walk did with it. */
@@ -57,33 +97,7 @@ export function DispatchLog() {
           <p>
             <code>{inputOf(r)}</code> ran <code>{r.fired ?? 'nothing'}</code>: {r.outcome}
           </p>
-          <table>
-            <thead>
-              <tr><th>Action</th><th>Route</th><th>Tier</th><th>Specificity</th><th>Placed by</th><th>Walk</th></tr>
-            </thead>
-            <tbody>
-              {r.ranked.map(({ candidate, placedBy, walk }, i) => (
-                <tr key={i}>
-                  <td><code>{candidate.actionId}</code></td>
-                  <td><code>{candidate.routes.join(', ')}</code></td>
-                  <td>{candidate.scope}</td>
-                  <td className="boxes-number">{candidate.specificity.join(' ')}</td>
-                  <td>{placedOf(placedBy)}</td>
-                  <td>{walkOf(walk)}</td>
-                </tr>
-              ))}
-              {r.dropped.map(({ candidate, filter }, i) => (
-                <tr key={`dropped-${i}`} data-dropped="">
-                  <td><code>{candidate.actionId}</code></td>
-                  <td><code>{candidate.routes.join(', ')}</code></td>
-                  <td>{candidate.scope}</td>
-                  <td className="boxes-number">{candidate.specificity.join(' ')}</td>
-                  <td>dropped</td>
-                  <td>{filter}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataGrid rows={candidatesOf(r)} columns={COLUMNS} rowClassName={droppedClass} />
         </li>
       ))}
     </ol>
