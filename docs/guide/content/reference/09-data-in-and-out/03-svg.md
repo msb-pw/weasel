@@ -201,7 +201,7 @@ function svgNodesFromKit<TId extends string>(tree: SvgKitTree<TId>, options?: Sv
 ```
 
 Walks a scene into `SvgNode`s for `serializeSvg`. A kit `Scene` is an `SvgKitTree` as it stands. A group becomes a
-`<g>` of its children in z-order, drawing nothing of its own; a mark is written by `svgLeafFromKit`, or by its
+`<g>` of its children in z-order, behind them the box its `background` and `border` paint, if it has either; a mark is written by `svgLeafFromKit`, or by its
 painter when that is one of the app's own ([Custom painters](#custom-painters)); a mark with children is a `<g>`
 holding that element and then its children. A hidden node is written `display="none"`, its subtree as it is. A
 node's `clip: 'outline'` and `clipFromPose` clip its children; `copiesFromPose` writes each copy as a transformed

@@ -176,8 +176,6 @@ const heldStill = (paint: SvgPaint): boolean => paint.kind === 'gradient' && inD
 /** `paint` through the pose frame `m` its geometry was baked with, unless it is placed in the document's space. */
 const localPaintThrough = (paint: SvgPaint, m: Matrix): SvgPaint => (heldStill(paint) ? paint : paintThroughMatrix(paint, m));
 
-/** A text leaf's text, in its box inset by `padding` about the same center,
- *  which a rotation turns about. */
 /** The box a group paints from its `background` and `border`, as a path, or `null` when it paints none. */
 export function groupBoxLeaf(data: SvgKitLeafData | null, pose: SvgKitPose): SvgPathNode | null {
   const fill = resolveFill(data?.background);
@@ -187,6 +185,8 @@ export function groupBoxLeaf(data: SvgKitLeafData | null, pose: SvgKitPose): Svg
   return svgLeafFromKit({ path, fill, stroke }, pose) as SvgPathNode;
 }
 
+/** A text leaf's text, in its box inset by `padding` about the same center,
+ *  which a rotation turns about. */
 function svgTextFromKit(data: SvgKitLeafData & { text: string }, pose: SvgKitPose): SvgTextNode {
   const pad = Math.max(0, Math.min(data.padding ?? 0, pose.width / 2, pose.height / 2));
   const node: SvgTextNode = {

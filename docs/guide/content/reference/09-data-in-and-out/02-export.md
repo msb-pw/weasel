@@ -190,7 +190,7 @@ function exportRegionPng(scene: ExportScene, region: ExportRegionSource, opts: E
 The `png` format without the registry: `region` drawn through the renderer the canvas draws with, `region × scale`
 pixels, cut to the region's edges. `ExportRegionPngOptions` is `onDiagnostic`, `strict`, `background`, and a required
 `scale`. It holds the plan's pictures open until the image is drawn, then rasterizes in a raster session of its own
-and disposes it. The caller has registered what the scene needs painting with, its painters (`registerNodeShape`) and
+and disposes it. The caller has registered what the scene needs painting with, its painters (in the scene's own registry, `nodeShapesOf(scene).register`, or for every scene with `registerNodeShape`) and
 its fonts; paint kinds and faces that load on demand are waited for.
 
 ### The render a region draws with

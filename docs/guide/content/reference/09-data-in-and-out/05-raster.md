@@ -144,7 +144,7 @@ What it does, in order:
 4. **Rasterizes** the plan in a raster session of its own (`createRasterSession`, `renderPlan`), encodes it with
    `rasterToPng`, and disposes the session.
 
-- **The caller registers what the scene paints with** before the call: its painters (`registerNodeShape`) and its
+- **The caller registers what the scene paints with** before the call: its painters (in the scene's own registry, `nodeShapesOf(scene).register`, or for every scene with `registerNodeShape`) and its
   fonts. Paint kinds and faces that load on demand are waited for.
 - **It needs WebGL 2** and a 2D canvas; their absence rejects.
 - **A `{ px }` length is one output pixel** at any `scale`, since `pixelRatio` stays 1. To widen it with the image,
