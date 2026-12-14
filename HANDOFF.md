@@ -99,9 +99,7 @@ Where things are, all on `main`:
   `fleet.sh <N> <step-dir> <TestFile> "<about>"` (the whole fleet check, written for this; run it in a
   background Bash call; already uses `guide-stoat`). Row for 46:
   `{ chapter: 46, title: 'Scales, charts, and simulations', load: () => import('./46-chart/Stoat').then((m) => m.Stoat) }`.
-  **Not yet seen in a browser: Chapter 45's room** (`45-3d/Room.tsx`): the shared headless Chrome stopped
-  answering mid-check. Look at it first: it draws, a click selects, the console is clean, it fits 688 at 520.
-  Step 45's eslint caught a hand-written lerp (rule `weasel/no-hand-lerp`): briefs could warn agents to use
+  Step 45's eslint caught a hand-written lerp (rule `weasel/no-hand-lerp`): every prompt now warns agents to use
   `lerp` from `@weasel-js/geom`.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
@@ -111,7 +109,8 @@ Where things are, all on `main`:
   core's scene with `Pose3` poses, drawn by a screen-space render layer the app brings (the layer slot's documented
   pre-built form), kernel3d's camera rig and orbit tool, picking, the 3D marquee, a move on the floor, and undo.
   Filed (TODO P3): `createAxisMove` cannot be mounted on a `<SceneCanvas>` (no app hook into its `affordanceAt`), so
-  the room moves boxes on the floor only. Fleet: 3 of 3, typecheck, eslint, checks clean.
+  the room moves boxes on the floor only. Fleet: 3 of 3, typecheck, eslint, checks clean; seen in the headless
+  browser at 688 × 520 (draws, a click selects, no scroll, no console message).
   **Chapter 44 (step 56bdf021b5, 2026-12-13):** a side example, `44-sound/Sound.tsx`, width 832, height 600: a
   drag that snaps books a synth click ahead on the audio clock, read from the snap readout's store in `SnapClick`
   (no snap event exists), beside a labkit lab playing a pattern at a tempo lever (stored under `boxes.lab.44`).
