@@ -1,0 +1,39 @@
+/* The example: the bars over the canvas over the readout, in one column spaced on the kit's scale. This is the element
+   the theme is applied to, so the surface, the ink, and the text size are set here from the theme's tokens. */
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The tool palette and the Edit bar on one row. */
+.room-bars {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--wzl-space-3);
+}
+
+/* The canvas's frame. */
+.room-stage {
+  flex-shrink: 0;
+  border: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The renderer paints the floor and the boxes; the theme's sunken surface is the space around them. */
+.room-canvas {
+  display: block;
+  background: var(--wzl-surface-sunken);
+}
+
+/* Each figure as wide as its widest value, so a digit gained by one never moves the next. */
+.room-readout dd {
+  min-width: 18ch;
+  text-align: end;
+}
