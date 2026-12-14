@@ -1,0 +1,49 @@
+/* The example: the toolbar, the canvas beside the list, and the readout, in one column spaced on the kit's scale. This
+   is the element the theme is applied to, so the surface, the ink, and the text size are set here from the theme's
+   tokens. */
+.scene-motion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The canvas and the list side by side, with the seam between them. */
+.scene-motion-body {
+  display: flex;
+  flex-shrink: 0;
+  border: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The canvas's pane takes what the list leaves. The text editor mounts its overlay against this box. */
+.scene-motion-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The example has no host around its canvas, so the canvas is the workspace: the theme's stripes where the paper is
+   not. */
+.scene-motion-workspace {
+  display: block;
+  background: var(--wzl-workspace);
+}
+
+/* The list is as wide as its seam was last dragged. */
+.scene-motion-list {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--scene-motion-list-width);
+  border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* Each figure as wide as its widest value, so a digit gained by one never moves the other. */
+.scene-motion-readout dd {
+  min-width: 9ch;
+  text-align: end;
+}

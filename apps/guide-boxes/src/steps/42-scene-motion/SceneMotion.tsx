@@ -1,0 +1,123 @@
+import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useAnimator } from '@weasel-js/animator/react';
+import {
+  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, defineAction, key, placedPagesOf, useAnimatedReflow,
+  type FeaturePreset, type NodeId, type PoseTransitionSeat, type RectPose, type ReflowTransitionOptions, type Scene,
+  type SceneCanvasApi, type View,
+} from '@weasel-js/core';
+import { useSelection } from '@weasel-js/editing';
+import * as presets from '@weasel-js/editing/presets';
+import { usePaperLayer } from '@weasel-js/editor';
+import { ThemeProvider } from '@weasel-js/theme/react';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
+import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
+import { icon } from '../../icons.gen';
+import { ActionButton } from '../40-export/ActionButton';
+import type { BoxesLayer } from '../40-export/Boxes';
+import { PAPER, createFirstScene } from '../40-export/document';
+import type { BoxesData } from '../40-export/drawBox';
+import { addBox, canAddBox } from '../40-export/edits';
+import { ICONS } from '../40-export/icons';
+import { boxesPreset } from '../40-export/preset';
+import { boxesTheme } from '../40-export/theme';
+import { BoxList } from './BoxList';
+import { easeCameraTo } from './camera';
+import { useEntrance } from './entrance';
+import { PoseReadout } from './PoseReadout';
+import './SceneMotion.css';
+
+/** Where the view opens: the first page whole, at 90%. */
+export const START_VIEW: View = { x: -20, y: -20, scale: { x: 0.9, y: 0.9 } };
+/** The canvas's height in CSS pixels. Its width is what the list leaves it. */
+const CANVAS_HEIGHT = 340;
+/** The list's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
+const LIST = { value: 200, min: 160, max: 320 };
+/** How a sibling a layout moves travels to its new place. */
+const GLIDE: ReflowTransitionOptions<RectPose> = { ms: 320, easing: 'easeOutCubic' };
+
+/** A removed box's ghost leaves to the right, the way an added one arrives, fading as it goes. */
+const leaveRight = (pose: RectPose): RectPose => ({ ...pose, x: pose.x + pose.width });
+
+/** "Add box", registered on the canvas as a preset of one action, as Boxes registers it. */
+function createAddBoxPreset(scene: Scene<BoxesData, BoxesLayer>): FeaturePreset {
+  const action = defineAction({
+    id: 'boxes.addBox',
+    label: 'Add box',
+    icon: icon('ui:add'),
+    defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'boxes.addBox.key' } }],
+    invoker: { timing: 'immediate', run: () => addBox(scene) },
+    enabled: () => canAddBox(scene),
+  });
+  return { id: 'boxes.addBox', label: 'Add box', actions: [action] };
+}
+
+/** Boxes' theme, followed in the system's color mode, and the kit's providers with Boxes' glyphs, above the app. */
+export function SceneMotion() {
+  return (
+    <ThemeProvider theme={boxesTheme} selection={{ mode: 'auto' }} className="scene-motion">
+      <WeaselProvider icons={ICONS}><SceneMotionApp /></WeaselProvider>
+    </ThemeProvider>
+  );
+}
+
+function SceneMotionApp() {
+  // Boxes' first document, made new on each visit: the example keeps no session.
+  const [scene] = useState(createFirstScene);
+  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  const selection = useSelection({ scene, mode: 'multiple' });
+  // One animator for the entrance and the glides. The camera runs on the canvas's own.
+  const animator = useAnimator();
+  useEntrance(scene, animator);
+  // One transition for both props: the glides a layout's reflow makes, and those of an undo or a redo.
+  const reflow = useAnimatedReflow(scene, animator, GLIDE);
+  const seat = useMemo<PoseTransitionSeat<RectPose> | null>(
+    () => reflow && { transition: reflow, exit: leaveRight },
+    [reflow],
+  );
+  const [features] = useState<FeaturePreset[]>(() => [presets.draw, boxesPreset, createAddBoxPreset(scene)]);
+  // Read once: nothing in the example adds, removes, or moves a page.
+  const [pages] = useState(() => placedPagesOf(scene));
+  const paper = usePaperLayer(pages, PAPER);
+  const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  const [width, setWidth] = useState(LIST.value);
+  // A pick in the list selects the box and takes the camera to it. A click on the canvas only selects.
+  const pick = (id: NodeId) => {
+    selection.set([id]);
+    if (canvas) easeCameraTo(canvas, scene, id);
+  };
+  const picked = selection.current.length === 1 ? selection.current[0] : null;
+  return (
+    <>
+      <Bar label="Edit">
+        <ActionButton id="boxes.addBox" />
+        <ActionButton id="undo" />
+        <ActionButton id="redo" />
+      </Bar>
+      <div className="scene-motion-body" style={{ '--scene-motion-list-width': `${width}px` } as CSSProperties}>
+        {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
+        <div className="scene-motion-stage">
+          <SceneCanvas
+            ref={setCanvas}
+            className="scene-motion-workspace"
+            height={CANVAS_HEIGHT}
+            scene={scene}
+            selection={selection}
+            features={features}
+            layers={{ page: { layer: paper, before: 'scene' } }}
+            defaultView={START_VIEW}
+            reflowTransition={reflow}
+            poseTransition={seat}
+            claimKeys
+          />
+        </div>
+        <ResizeHandle {...LIST} value={width} invert onInput={setWidth} onChange={setWidth} aria-label="Resize list" />
+        <SidebarPanel className="scene-motion-list" title="Boxes">
+          <BoxList scene={scene} selection={selection} onPick={pick} />
+        </SidebarPanel>
+      </div>
+      {/* Last: its figures change on every frame of a move. */}
+      <PoseReadout scene={scene} id={picked} />
+    </>
+  );
+}
