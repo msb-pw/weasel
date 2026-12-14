@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 50 | 58 | 86% |
-| Ontology sections covered by a drafted chapter | 132 | 137 | 96% |
+| Guide chapters drafted | 51 | 58 | 88% |
+| Ontology sections covered by a drafted chapter | 133 | 137 | 97% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -34,7 +34,7 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [13. App frames](#13-app-frames) | 3 | 3 | 3 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 4 |
 | [15. Extending](#15-extending) | 3 | 3 | 3 |
-| [16. Apps](#16-apps) | 3 | 3 | 0 |
+| [16. Apps](#16-apps) | 3 | 3 | 1 |
 
 In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the
 reference page's length, **Open** is how many names its "Not yet covered" paragraph still lists, and
@@ -44,8 +44,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§1.1 What weasel is](ontology.md#11-what-weasel-is) | 4 | [written](reference/01-orientation/01-what-weasel-is.md) | 132 |  | — | [1](01-what-weasel-is.md) ✓ · [51](51-composer-and-player.md) ○ |
-| [§1.2 Packages](ontology.md#12-packages) | 8 | [written](reference/01-orientation/02-packages.md) | 193 |  | — | [1](01-what-weasel-is.md) ✓ · [51](51-composer-and-player.md) ○ |
+| [§1.1 What weasel is](ontology.md#11-what-weasel-is) | 4 | [written](reference/01-orientation/01-what-weasel-is.md) | 132 |  | — | [1](01-what-weasel-is.md) ✓ · [51](51-composer-and-player.md) ✓ |
+| [§1.2 Packages](ontology.md#12-packages) | 8 | [written](reference/01-orientation/02-packages.md) | 193 |  | — | [1](01-what-weasel-is.md) ✓ · [51](51-composer-and-player.md) ✓ |
 | [§1.3 Words with fixed meanings](ontology.md#13-words-with-fixed-meanings) | 9 | [written](reference/01-orientation/03-words-with-fixed-meanings.md) | 122 |  | — | [1](01-what-weasel-is.md) ✓ · [3](03-where-things-are.md) ✓ |
 | [§1.4 Conventions](ontology.md#14-conventions) | 5 | [written](reference/01-orientation/04-conventions.md) | 188 |  | — | — |
 | [§1.5 Versions and releases](ontology.md#15-versions-and-releases) | 5 | [written](reference/01-orientation/05-versions-and-releases.md) | 176 |  | — | — |
@@ -255,4 +255,4 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 |---|---:|---|---:|---:|---|---|
 | [§16.1 In this repository](ontology.md#161-in-this-repository) | 8 | [written](reference/16-apps/01-in-this-repository.md) | 297 | 4 | editor, labkit, forge, devtools | [52](52-weaseldraw.md) ○ · [53](53-weaselchart.md) ○ |
 | [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 302 | 7 | labkit, ui | [54](54-segmento.md) ○ · [55](55-agnew.md) ○ · [56](56-lbx-editor.md) ○ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
-| [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 3 | [written](reference/16-apps/03-shapes-of-app.md) | 234 | 5 | core, renderer | [51](51-composer-and-player.md) ○ · [57](57-tracey.md) ○ |
+| [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 3 | [written](reference/16-apps/03-shapes-of-app.md) | 234 | 5 | core, renderer | [51](51-composer-and-player.md) ✓ · [57](57-tracey.md) ○ |

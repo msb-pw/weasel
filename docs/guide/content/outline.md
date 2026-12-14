@@ -1,6 +1,6 @@
 # The weasel guide: outline
 
-**Status: Chapters 1 to 50 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
+**Status: Chapters 1 to 51 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
 "Not written yet".**
 
 This is the plan for a book-length introduction to weasel. It is for a developer who knows TypeScript and
@@ -21,8 +21,9 @@ motion, other geometries, and extension (VII–X), and last, real apps (XI).
 
 **The running example** is a diagram editor, *Stoat*, that starts as three rectangles and converges on
 WeaselChart (`apps/chart`): its last step *is* `apps/chart`, read in Chapter 53 (decided 2026-12-12, literal
-convergence, to be cut back later if it costs too much). Chapter 51 splits it into a composer and a player
-that is shipped separately. Chapter 45 (3D) leaves the example, says so, and comes back to it afterward.
+convergence, to be cut back later if it costs too much). Chapter 51 builds a player beside it: a read-only
+viewer that loads a saved Stoat file and imports only the runtime half of Stoat's feature.
+Chapter 45 (3D) leaves the example, says so, and comes back to it afterward.
 
 **The source leads and the book follows (2026-12-12).** WeaselChart changes for its own reasons, never to
 fit a chapter; when it changes, the chapters and Stoat's steps are updated to stay current with it. So a step

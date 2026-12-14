@@ -1583,6 +1583,11 @@ these entries are what is left of them.
   subpaths, and plot's one entry exports `compilePlot` and `plotSpecs` beside `PlotView` and the editing integrations,
   with `@weasel-js/editing` a dependency and `@weasel-js/text-tools` a peer. A subpath stops the import but not the
   install, so the fix is a package split, which breaks the 2.0 entry. Closes when the scour defects' scenarios pass, with tests.
+- **(P3) [design] A player that loads connectors installs editing: `withDiagramRegistry` and the edge derive-path
+  registry ship only from `@weasel-js/diagram`'s root** (2026-12-13, seen in the guide's Chapter 51 example). The
+  diagram package depends on `@weasel-js/editing`, so a viewer of any document with connectors installs the authoring
+  side (CLAUDE.md, "Plan for two consumers"); Chapter 51's viewer file holds no connector for this reason. The same
+  split as plot's entry above. Closes when the derive-path registry comes from an entry with no editing dependency.
 
 - **(P3) [agent] The vitest module cache keeps an importer built against a re-pointed package link** (2026-11-26).
   In a worktree whose `node_modules/@msb235/blits` symlink was moved from one blits checkout's `src` to another's,

@@ -80,7 +80,7 @@ distributable that shows what the composer made and installs only what it needs 
 
 The package lines are drawn where a player would cut. Loading, playing, or rendering a document is designed
 never to pull in editing, tools, chrome, or devtools. When a feature has both a runtime half and an authoring half, the two
-halves ship in separate packages or separate subpaths. Chapter 51 splits the book's example along this line.
+halves ship in separate packages or separate subpaths. Chapter 51 builds a player for the book's example along this line.
 
 ## Not just 2D
 
