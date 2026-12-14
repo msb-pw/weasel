@@ -101,7 +101,7 @@ Where things are, all on `main`:
   **Next: Chapters 52 to 58**, case studies with no step. Their prompts are built in
   `/private/tmp/claude-501/s/275642851044/scratchpad/agent-prompt-5{2..8}.txt` (by `mkcase.py N slug title
   appdesc include_root drafted`; 54 to 58 name the clone and revision read, with `-` as the include root: no code
-  blocks). 52's agent was dispatched 2026-12-13. 52 and 53 quote `apps/draw` and `apps/chart` through the
+  blocks). 52 and 53 are drafted; 54's agent was dispatched 2026-12-13. 52 and 53 quote `apps/draw` and `apps/chart` through the
   `docs/guide/draw` and `docs/guide/chart` links (d7f4f5f3a5). Revisions the prompts name: segmento 5dcbf43 and
   lbx-editor fcec91b (pulled, clean on main); agnew 1719fbb, tracey a5ee4de (both with extra worktrees, read main);
   skulkr 6909233 with two uncommitted dashboard edits the chapter must not lean on.
@@ -111,6 +111,16 @@ Where things are, all on `main`:
   are in that scratchpad: `mkch.py`, `ranges.py`, `commit.sh` (put your own session URL in its trailer),
   `fleet.sh <N> <step-dir> <TestFile> "<about>"` (run it in a background Bash call). A side example's row carries
   `side: true`.
+  **❓ For Mike: Stoat does not converge on WeaselChart.** The outline records (2026-12-12) "literal convergence:
+  its last step *is* `apps/chart`, to be cut back later if it costs too much", and Chapter 1 (lines ~97–98, and its
+  row for 53) and reference 16.1's WeaselChart section say Stoat ends as `apps/chart`. As drafted, Stoat's last step
+  is 47's, an app of its own sharing no code with `apps/chart`, and Chapter 53 (a3b67d04df) says so. Either cut the
+  decision back (outline paragraph and row 53, Chapter 1, reference 16.1: Chapter 53's agent proposed "heads toward
+  WeaselChart; Chapter 53 reads it and maps each part back") or add a last Stoat step that is `apps/chart`. Left
+  unedited: the decision is his.
+  **Chapters 52 (296e92ff2d) and 53 (a3b67d04df), 2026-12-13:** case studies. 52 also fixed draw's comments,
+  `docs/retained.md`, and reference 16.1 where they misdescribed the app (Release compound path is path-tools',
+  `defaultTools={[KIT_TOOLS]}`, `useViewBounds`, forge only in a story).
   **Chapter 51 (step 35d6cd2ec3, chapter 2e4a0f5616, 2026-12-13):** a side example, `51-viewer/Viewer.tsx`: a
   read-only viewer, `[presets.view, stoatRuntime]` from `@weasel-js/core/presets` and 48's `runtime.ts`, starting on
   the hand, opening its own `stoat.json` with `decodeSceneDocument` and `loadScene` (step 47's `document.ts` imports
