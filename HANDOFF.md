@@ -103,7 +103,7 @@ Where things are, all on `main`:
   (`51-viewer`, prompt already points at 48's `stoatRuntime`), prompts in the same scratchpad. Then 52 to 58,
   case studies with no step: `mkcase.py N slug title appdesc include_root drafted` there builds their prompt. 52
   and 53 quote `apps/draw` and `apps/chart`, which needs `docs/guide/draw` and `docs/guide/chart` symlinks beside
-  `docs/guide/stoat` (not made yet); 54 to 58 are outside the repo, so prose with no code blocks. segmento and
+  `docs/guide/stoat` (made); 54 to 58 are outside the repo, so prose with no code blocks. segmento and
   lbx-editor clones are clean on main (pull before reading); agnew and tracey have extra worktrees and skulkr
   uncommitted work, so read those as they stand and name the commit.
   Also landed (1631a261eb): Move group and Turn group are batches named for the command in steps 6 to 47 (History

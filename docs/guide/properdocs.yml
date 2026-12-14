@@ -64,7 +64,8 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  # Chapters quote Stoat through the stoat/ link to apps/guide-stoat: --8<-- "stoat/src/steps/...".
+  # Chapters quote Stoat through the stoat/ link to apps/guide-stoat: --8<-- "stoat/src/steps/...", and the
+  # case studies quote apps/draw and apps/chart through the draw/ and chart/ links.
   - pymdownx.snippets:
       base_path: [docs/guide]
       check_paths: true
