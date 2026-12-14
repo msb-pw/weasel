@@ -70,10 +70,21 @@ Where things are, all on `main`:
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
   **Now: the chapters (kouhai t-1190).** Chapters 3 to 42 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 43** ("Clips, rigs, and skins"), a side example (a walk cycle), directory `43-rig`; its prompt is
-  built by `mk43.py` from `agent-prompt-42.txt` in `/private/tmp/claude-501/s/453801709591/scratchpad/`, beside
-  `mkch.py` (run it for `chapter-43.md` first, with "the chapters 03 to 42"), `ranges.py`, and `commit.sh`. 44 is a
-  side example too; Chapter 46 is the next Boxes step, from step 40.
+  **In flight: Chapter 43** ("Clips, rigs, and skins"), a side example, `43-rig/Walk.tsx` (a rigged walker playing
+  `walk-cycle.json` with the kit's `AnimatedTimeline`). Drafted, **uncommitted** in the tree: the chapter, the
+  `43-rig/` directory, and its row in `steps/index.ts` (`import('./43-rig/Walk').then((m) => m.Walk)`). Fleet: tsc,
+  eslint, check:numeric, and check:proto-index clean, but **all 3 browser tests fail**: `Unable to find an accessible
+  element with the role "slider" and name "Position"` (`Walk.browser.test.tsx:82` and `:97`; the first test times
+  out the same way). Find what the timeline's position control is called (read `AnimatedTimeline.tsx` and its
+  tests), fix the test (or the step), and rerun the fleet job (`/private/tmp/claude-501/s/453801709591/scratchpad/ch43-fleet.log` has the run). The agent was
+  also unsure whether `fireEvent.keyDown` Home/PageUp/End reaches that control's seek. Its gaps are already handled:
+  `checkClip` exported (657b153003), the timeline's missing accessible name filed (TODO P3). Not yet checked in the
+  chapter: prose lint (`grep -n -E '—|simply|just'`), `ranges.py`. Then commit step and row, then the chapter with
+  the outline bump to 43 and `status.md`.
+  **Next is Chapter 44** ("Sound"), a side example; its prompt is built: `/private/tmp/claude-501/s/453801709591/scratchpad/agent-prompt-44.txt` (by `mk44.py`
+  from `agent-prompt-43.txt`). Run `mkch.py 44 "Sound" 44-sound 44-sound 40-export "the chapters 03 to 43 (…)"`
+  first, for `chapter-44.md`. The tools (`mkch.py`, `ranges.py`, `commit.sh`, `mk4N.py`) are in that directory.
+  Chapter 45 (3D) leaves Boxes; Chapter 46 is the next Boxes step, a copy of step 40.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
@@ -84,7 +95,7 @@ Where things are, all on `main`:
   picked from a list (`animateView` with `fitViewToBounds`); a Committed and Shown readout. Filed (TODO P3): Strict
   Mode's remount commits a scene animation's first frame, `SceneCanvasApi` has no `animateToBounds`, and
   `staggerSpringPose` takes no `from`. Fixed: §3.15's "not yet covered" now points at §8.5. Fleet: 3 of 3, typecheck,
-  eslint, checks clean. Step 41 was looked at in the headless browser (drawer opens, no console message); 42 not.
+  eslint, checks clean. Steps 41 and 42 were looked at in the headless browser: both work, no console message.
   **Chapter 41 (2026-12-13):** a side example, `41-motion/Motion.tsx`, fits 688, no scene: one `useAnimator`, a
   drawer whose width is an element target (`--motion-open`) tweened open and shut, a zoom readout (`StatRow`,
   Committed and Shown) springing on a `createTarget` under a `cancelKey`, Stop (`cancelKey`), Slow motion
