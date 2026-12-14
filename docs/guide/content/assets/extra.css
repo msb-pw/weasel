@@ -21,6 +21,14 @@
   }
 }
 
+/* The body column grows with the window to 45rem, against Material's 61rem grid that holds it near
+   37rem: the grid is that plus both sidebars (12.1rem each) and the column's gutters (1.2rem each).
+   Material's rem grows with the window too, so the cap is 900px, the old API reference's column, at
+   1600px wide, and wider past that. */
+.md-grid {
+  max-width: calc(45rem + 2 * 12.1rem + 2 * 1.2rem);
+}
+
 /* Table rows highlight in the logo's orange rather than Material's gray. */
 [data-md-color-scheme="default"] {
   --md-typeset-table-color--light: rgba(236, 152, 80, 0.2);
