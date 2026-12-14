@@ -5,9 +5,12 @@
  * animator's timeline is seeked to the same time.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { bindClip, createHostedAnimator, createTarget, type ClipBinder, type Target } from '@weasel-js/animator';
+import { bindClip, createHostedAnimator, createTarget, sampleTrack, type ClipBinder, type Target } from '@weasel-js/animator';
 import { createScene, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
+
+/** Whether the blits under animator turns a track by its keys `face`. */
+const blitsFaces = sampleTrack({ kind: 'sampled', keys: [{ t: 0, value: [0, 0, 0] }, { t: 1, value: [0, 1, 0] }], face: {} }, 0.5)?.[2] !== 0;
 
 const doc = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">${body}</svg>`;
 
@@ -262,6 +265,37 @@ describe('imported SMIL against Chromium', () => {
       </rect>
       <rect id="c" x="0" y="0" width="10" height="10">
         <animateMotion dur="1s" repeatCount="2" fill="freeze"><mpath href="#p"/></animateMotion>
+      </rect>`, ['a', 'b', 'c'], [250, 700, 1300, 1999, 2600], 0.25);
+  });
+
+  // A turn swings each rect's center about the point it moves to, so the centers compare the angle too. blits 1.11.0
+  // has no keys face, so this waits for the blits release that carries it. Chromium turns by `auto` and
+  // `auto-reverse` only: it leaves a fixed `rotate="30"` unturned (measured 2026-12-14), so that is not compared.
+  it.skipIf(!blitsFaces)('turns an element to face along its path, backward, and at its keyPoints', () => {
+    compareCenters(`
+      <rect id="a" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 L60 0 C60 30 90 30 90 0 Q120 -30 150 0" rotate="auto" dur="2s" fill="freeze"/>
+      </rect>
+      <rect id="b" x="0" y="0" width="10" height="10" transform="translate(30 40)">
+        <animateMotion path="M0 0 C30 0 30 40 60 40" rotate="auto-reverse" dur="2s"/>
+      </rect>
+      <rect id="c" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 C40 0 40 50 80 50 L80 90" keyPoints="0;0.4;1" keyTimes="0;0.6;1" calcMode="spline"
+          keySplines="0.42 0 0.58 1; 0 0 0.58 1" rotate="auto" dur="2s" fill="freeze"/>
+      </rect>`, ['a', 'b', 'c'], [250, 700, 1300, 1999, 2600], 0.25);
+  });
+
+  it('moves an element to its keyPoints where its keyTimes place them, back along the path, eased, or in steps', () => {
+    compareCenters(`
+      <rect id="a" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 L60 0 C60 30 90 30 90 0" keyPoints="0;0.8;0.3;1" keyTimes="0;0.25;0.5;1" calcMode="linear" dur="2s" fill="freeze"/>
+      </rect>
+      <rect id="b" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 C40 0 40 50 80 50 L80 90" keyPoints="0;0.4;1" keyTimes="0;0.6;1" calcMode="spline"
+          keySplines="0.42 0 0.58 1; 0 0 0.58 1" dur="2s" fill="freeze"/>
+      </rect>
+      <rect id="c" x="0" y="0" width="10" height="10">
+        <animateMotion path="M0 0 L60 0 L60 60" keyPoints="0;0.5;0.9" keyTimes="0;0.4;0.8" calcMode="discrete" dur="2s" fill="freeze"/>
       </rect>`, ['a', 'b', 'c'], [250, 700, 1300, 1999, 2600], 0.25);
   });
 });

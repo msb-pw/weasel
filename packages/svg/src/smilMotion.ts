@@ -1,21 +1,14 @@
 /**
  * `<animateMotion>` as keys: the path it moves along, from `<mpath>`, `path`, or its values as points, each stop a
- * point of the path and each curve's control points its stops' handles, timed by distance so it moves at one speed.
+ * point of the path and each curve's control points its stops' handles, timed by distance so it moves at one speed,
+ * or by its `keyPoints`; and how it turns its target as it moves.
  */
 type Warn = (message: string) => void;
 import type { ClipKey } from '@weasel-js/animator';
 import { forEachSegment, lengthAtAnchor, lengthTable, lerp, pathFromD, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, type LengthRun } from '@weasel-js/geom';
 import { nameOf } from './smilElement';
+import { keyPointKeys, type MeasuredPath, type Stop } from './smilKeyPoints';
 import { tagOf } from './svgTag';
-
-/** One stop of a motion path: where it is, the handles a curve arrives and leaves it by, and whether it starts a subpath. */
-interface Stop {
-  at: [number, number];
-  in?: [number, number];
-  out?: [number, number];
-  /** The pen lifted to reach it, which covers no distance. */
-  jump: boolean;
-}
 
 /** The path data `el` moves along: its `<mpath>`'s path, else its `path`; null where it has neither. */
 export function motionPathOf(el: Element): string | null {
@@ -80,9 +73,10 @@ function stopsOf(d: string, name: string, warn: Warn): Stop[] | null {
   return stops.length > 0 ? stops : null;
 }
 
-/** How far along the path each stop is, a lifted pen covering no distance. */
-function distancesOf(stops: readonly Stop[]): number[] {
+/** `stops` measured: how far along the path each is, a lifted pen covering no distance. */
+function measured(stops: readonly Stop[]): MeasuredPath {
   const runs: LengthRun[] = [];
+  const runStarts: number[] = [];
   let run: Stop[] = [];
   const close = (): void => {
     if (run.length === 0) return;
@@ -90,41 +84,71 @@ function distancesOf(stops: readonly Stop[]): number[] {
     runs.push({ points: run.flatMap((s) => s.at), closed: false, controls });
     run = [];
   };
-  for (const s of stops) {
+  stops.forEach((s, i) => {
     if (s.jump) close();
+    if (run.length === 0) runStarts.push(i);
     run.push(s);
-  }
+  });
   close();
   const table = lengthTable(runs, 2);
-  return stops.map((_, i) => lengthAtAnchor(table, i));
+  return { stops, at: stops.map((_, i) => lengthAtAnchor(table, i)), table, runStarts };
 }
 
 /**
  * One pass's keys for an `<animateMotion>` along path data `d`, from 0 to `pass` ms: a key at each of the path's
  * points, timed by how far along the path it is, so the track, paced by stop, moves at one speed as SMIL's default
- * `calcMode` does. Null, warned, where the path draws nothing.
+ * `calcMode` does; or, where it sets `keyPoints` and a `calcMode` other than `paced`, split at each of them where its
+ * `keyTimes` place them (`passKeys`). `faces` says a face turns the target along the keys. Null, warned, where the
+ * path draws nothing.
  */
-export function motionPathKeys(el: Element, d: string, pass: number, warn: Warn): ClipKey[] | null {
+export function motionPathKeys(
+  el: Element, d: string, pass: number, warn: Warn, passKeys: (values: number[]) => ClipKey[] | null, faces: boolean,
+): ClipKey[] | null {
   const name = nameOf(el);
   const mode = el.getAttribute('calcMode') ?? 'paced';
-  if (el.hasAttribute('keyPoints') || mode === 'discrete' || mode === 'spline') {
-    warn(`${name} sets keyPoints or a calcMode of ${mode}, which the import does not carry along a path; it moves at one speed`);
-  }
   const stops = stopsOf(d, name, warn);
   if (!stops) {
     warn(`${name} has a path that draws nothing`);
     return null;
   }
-  const at = distancesOf(stops);
-  const total = at[at.length - 1];
+  const path = measured(stops);
+  const points = mode === 'paced' ? null : el.getAttribute('keyPoints');
+  if (points !== null) {
+    const fractions = points.split(';').map((p) => Number(p.trim()));
+    if (fractions.every((f) => f >= 0 && f <= 1)) {
+      // SMIL faces the path's own way there; the import's face follows the keys.
+      if (faces && (mode === 'discrete' || fractions.some((f, i) => i > 0 && f < fractions[i - 1]))) {
+        warn(`${name} faces along its path while its keyPoints ${mode === 'discrete' ? 'jump along' : 'run back along'} it; it is turned the way it moves, not the way the path runs there`);
+      }
+      const progress = passKeys(fractions);
+      return progress && keyPointKeys(path, progress);
+    }
+    warn(`${name} has keyPoints that are not each from 0 to 1: "${points}"; it moves at one speed`);
+  } else if (mode === 'discrete' || mode === 'spline') {
+    warn(`${name} sets a calcMode of ${mode} with no keyPoints, which the import does not carry along a path; it moves at one speed`);
+  }
+  const total = path.at[path.at.length - 1];
   return stops.map((s, i): ClipKey => {
     const handles = s.in || s.out ? { ...(s.in ? { in: s.in } : {}), ...(s.out ? { out: s.out } : {}) } : undefined;
-    return { t: total > 0 ? (at[i] / total) * pass : 0, value: s.at, ...(handles ? { handles } : {}) };
+    return { t: total > 0 ? (path.at[i] / total) * pass : 0, value: s.at, ...(handles ? { handles } : {}) };
   });
 }
 
-/** Warns where `el` turns its target along the path, which the import does not do. */
-export function warnMotionTurn(el: Element, warn: Warn): void {
-  const rotate = el.getAttribute('rotate')?.trim();
-  if (rotate && rotate !== '0') warn(`${nameOf(el)} turns its target as it moves (rotate="${rotate}"), which the import does not carry; it moves without turning`);
+/** How an `<animateMotion>` turns its target as it moves: to face along its path, `face` degrees from it
+ *  (`rotate="auto"` 0, `"auto-reverse"` 180), or to a fixed `angle`. */
+export type MotionTurn = { face: number } | { angle: number };
+
+/** How `el` turns its target as it moves; null where it does not, or names no turn the import reads, warned. */
+export function motionTurnOf(el: Element, warn: Warn): MotionTurn | null {
+  const raw = el.getAttribute('rotate')?.trim();
+  if (!raw) return null;
+  if (raw === 'auto') return { face: 0 };
+  if (raw === 'auto-reverse') return { face: 180 };
+  const angle = Number(raw);
+  if (Number.isFinite(angle)) return angle === 0 ? null : { angle };
+  warn(`${nameOf(el)} turns its target by a rotate it cannot read ("${raw}"); it moves without turning`);
+  return null;
 }
+
+/** `point` with the angle `turn` starts it at: a fixed angle, or 0 for a face, which writes its own. */
+export const turned = (point: readonly number[], turn: MotionTurn): number[] => [...point, 'angle' in turn ? turn.angle : 0];

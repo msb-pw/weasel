@@ -77,6 +77,8 @@ function sampled(track: Raw, where: string): void {
   need(track.weight === undefined || typeof track.weight === 'number' || typeof track.weight === 'string', `${where}'s weight`, 'is neither a number nor a name');
   need(track.composite === undefined || track.composite === 'replace' || track.composite === 'add', `${where}'s composite`, 'is neither "replace" nor "add"');
   need(track.pace === undefined || track.pace === 'stop' || track.pace === 'path', `${where}'s pace`, 'is neither "stop" nor "path"');
+  const face = track.face as Raw | undefined;
+  need(face === undefined || (isRaw(face) && (face.offset === undefined || Number.isFinite(face.offset))), `${where}'s face`, 'is not an object with a finite offset');
   const { axes, keys } = track;
   need(axes === undefined || (Array.isArray(axes) && axes.every((a) => typeof a === 'number' || typeof a === 'string')), `${where}'s axes`, 'is not a list of axes');
   need(Array.isArray(keys), where, 'has no keys list');
