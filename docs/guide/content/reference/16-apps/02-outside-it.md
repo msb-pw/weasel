@@ -41,9 +41,9 @@ Part 11 from [§11.1](../11-app-chrome/01-the-ui-kit.md), and numbers with units
 | agnew | A lab whose output is the product, deployed as the site | `<Lab>`, one instrument, one trial | labkit and ui only; three.js draws | `^2.0.0` |
 | lbx-editor | An editor for P-touch `.lbx` label files, in points | `<LabShell>` around a `SceneCanvas` | core, editing, ui, ui-canvas, text-tools, labkit | `2.0.0` exact |
 | tracey | A player for baked outline animations, and a lab to tune them | `<Lab>` (the lab only) | None: weasel is a build-time and lab dependency | `2.0.0` exact, all `devDependencies` |
-| skulkr's dashboard | Live data in the UI kit, with a scene built from it and no document | Its own shell under `WeaselProvider` | core, editing's `pick`, hud, ui, scale, quantity, and more | `2.0.0` exact |
+| skulkr's dashboard | Live data in the UI kit, with a scene built from it and no document | Its own shell under `WeaselProvider` | core, editing's `pick`, hud, ui, scale, quantity, and more | `2.1.0` exact |
 
-Every pin is behind this repository, whose packages are at `2.1.0`. Since every weasel package releases at one
+Every pin but skulkr's is behind this repository, whose packages are at `2.1.0`. Since every weasel package releases at one
 version ([§1.5](../01-orientation/05-versions-and-releases.md)) and labkit's and ui's weasel peers are exact, an app
 names every `@weasel-js/*` package it installs at one version.
 
@@ -246,13 +246,13 @@ announces each change. Nothing is saved or edited: the scene on its map is a vie
 
 | Manifest | weasel and blits dependencies, as written |
 |---|---|
-| `dashboard/package.json` | `"@msb235/blits": "^1.11.0"`, and `"2.0.0"` for each of `@weasel-js/animator`, `clock`, `core`, `editing`, `font`, `geom`, `gestures`, `hud`, `icons`, `loupe`, `paint`, `prefs`, `quantity`, `react`, `registry`, `routing`, `scale`, `select`, `storage`, `svg`, `theme`, and `ui` |
+| `dashboard/package.json` | `"@msb235/blits": "^1.11.0"`, and `"2.1.0"` for each of `@weasel-js/animator`, `clock`, `core`, `editing`, `font`, `geom`, `gestures`, `hud`, `icons`, `loupe`, `paint`, `prefs`, `quantity`, `react`, `registry`, `routing`, `scale`, `select`, `storage`, `svg`, `theme`, and `ui` |
 
 Its source imports no `@weasel-js/font`, `loupe`, or `paint` directly.
 
 | File | What it sets up |
 |---|---|
-| `src/main.tsx` | Imports `@weasel-js/theme/tokens.css`, `@weasel-js/theme/fonts.css`, `@weasel-js/core/style.css`, and `@weasel-js/ui/style.css`; renders `IconRegistryProvider`, its own color-mode provider, `ThemeProvider` with `defineTheme({ name: 'skulkr-dashboard' })`, and `WeaselProvider` around the pages. Calls core's `warmPrograms` through an optional cast, since 2.0.0 lacks it. |
+| `src/main.tsx` | Imports `@weasel-js/theme/tokens.css`, `@weasel-js/theme/fonts.css`, `@weasel-js/core/style.css`, and `@weasel-js/ui/style.css`; renders `IconRegistryProvider`, its own color-mode provider, `ThemeProvider` with `defineTheme({ name: 'skulkr-dashboard' })`, and `WeaselProvider` around the pages. Calls core's `warmPrograms` through an optional cast. |
 | `src/audits/auditScene.ts` | `createScene` with two system layers (`'map'`, `'breath'`) and `RectPose`; registers one node painter (`nodeShapesOf(scene).register(AUDIT_PAINTER)`). `syncAuditScene` makes the scene hold exactly the current specs inside `scene.untracked`, so no refresh enters history, keeping node ids so the selection survives. |
 | `src/audits/Treemap.tsx` | A `SceneCanvas` with `features={[pick]}`, `selection`, `layers` (`scene: { cache: true }`, and a selection outline with `follow: 'shape'` and `mask: { hidden: 0.35 }`), `backgroundFill`, `animator`, `onHover`, and `layerVisibility` showing the map only. A second `SceneCanvas`, no features, shows only the breath layer, faded by a CSS animation. The loupe is hud's `useLoupe`. |
 
@@ -261,9 +261,9 @@ The rest of the page is the UI kit by subpath: `Tooltip` (anchored with `anchorR
 `ResizeHandle` between the panes, and `Prefs`. Charts use `@weasel-js/scale` (`niceDomain`, `stepTicks`, `tickStep`,
 `warpScale`), and the queue's selection `@weasel-js/select` (`select`, `intentOf`).
 
-**Ahead of its pin.** Its README lists features it needs that were unreleased when written, and serves them through
-the alpo link: the round HUD lens, `Tooltip`'s `anchorRect`, `LiveQuantity`, `outline.mask`, `QuantityText`'s `hang`,
-`rarityTones` and `toneAt`, and `warmPrograms`. The commits it names are all in 2.1.0.
+**Was ahead of its pin.** Its README still describes features as unreleased that 2.1.0 now carries (the round HUD
+lens, `Tooltip`'s `anchorRect`, `LiveQuantity`, `outline.mask`, `QuantityText`'s `hang`, `rarityTones` and `toneAt`,
+and `warmPrograms`), and still names 2.0.0.
 
 | Takes | Leaves out |
 |---|---|

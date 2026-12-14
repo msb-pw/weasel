@@ -1,7 +1,6 @@
 # The weasel guide: outline
 
-**Status: Chapters 1 to 57 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
-"Not written yet".**
+**Status: Chapters 1 to 58 are drafted (2026-12-13), which is every chapter.**
 
 This is the plan for a book-length introduction to weasel. It is for a developer who knows TypeScript and
 React, knows at least the basics of computer graphics (coordinate spaces and transforms, paths and Bézier
@@ -167,7 +166,7 @@ engine, what it built for itself, and what it would do differently.
 | [55. agnew: a lab for making art](55-agnew.md) | A lab whose output is the product. | None. | [§16.2](ontology.md#162-outside-it), [§13.2](ontology.md#132-labs-labkit) |
 | [56. lbx-editor: an editor for someone else's file format](56-lbx-editor.md) | An outside file format mapped onto nodes, in physical units, printed over WebUSB. | None. | [§16.2](ontology.md#162-outside-it), [§9.6](ontology.md#96-print-and-one-bit-output-dither-p-touch) |
 | [57. tracey: a player with nothing to install](57-tracey.md) | Geometry done at build time so the runtime ships none of weasel. | None. | [§16.2](ontology.md#162-outside-it), [§16.3](ontology.md#163-shapes-of-app) |
-| [58. skulkr's dashboard: live data with no document](58-skulkr-dashboard.md) | An app made of the UI kit, with no canvas document. | None. | [§16.2](ontology.md#162-outside-it), [§11.1](ontology.md#111-the-ui-kit-ui) |
+| [58. skulkr's dashboard: live data with no document](58-skulkr-dashboard.md) | An app made of the UI kit and a scene kept as a view of a server's data, with no document. | None. | [§16.2](ontology.md#162-outside-it), [§11.1](ontology.md#111-the-ui-kit-ui) |
 
 The apps in Part XI were chosen to differ from each other: two editors, two labs, and three other shapes.
 
@@ -179,7 +178,7 @@ The apps in Part XI were chosen to differ from each other: two editors, two labs
 | agnew's lab | A lab for art | Parameters | Screen; saved pieces | `labkit`, 3D drawing |
 | lbx-editor | Authoring in a fixed domain | An outside file format (`.lbx`) | Points (72 to the inch), shown in millimeters in the status bar; a physical printer | Scene, tools, text, from npm |
 | tracey | Playback only, baked at build time | An SVG file | A runtime with no dependencies, or CSS alone | `geom` and `svg` at build time; nothing at runtime, or blits through `tracey/blits` |
-| skulkr's dashboard | Read-only and live | A server's event stream | Screen | `ui`, treemap and timeline components |
+| skulkr's dashboard | Read-only and live | A server's event stream | Screen | `ui` (lanes on `SpanStrips`), a scene synced untracked on a `SceneCanvas` with `pick`, `prefs` |
 
 ## Appendices
 
