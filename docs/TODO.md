@@ -121,6 +121,14 @@ Owner tags, after the priority (2026-10-26):
   asking view on `SnapBegin` and have `createSnap3dDep` cast through it when no `viewId` is pinned, as
   `createAreaSelect3dDep` does. Spans core and kernel3d. Closes when the scour defects' scenarios pass, with tests.
 
+- **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
+  session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only
+  the action that asked hears it; anything else infers a snap from the readout store's marks going from none to
+  some. A candidate with no mark, such as a grid's, is never heard, and every other writer of that store (the
+  alignment preset's Alt-hover distances) reads as a snap. Chapter 44's `SnapClick` turns the alignment readout off
+  for this reason. Closes when a subscriber can hear a snap take and let go, a grid's included, and `SnapClick`
+  uses it.
+
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
@@ -526,6 +534,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   before each drops in (2026-12-13). Closes when a stagger can show `from` through each item's delay, with a test.
 
 ## Audio
+
+- **(P3) [maintainer] Decide whether audio's scheduling runs on blits** (2026-12-13, from the guide's Chapter 44).
+  CLAUDE.md makes blits the kernel for voices, clocks, and mixing, and says a timing capability is built there
+  first. `packages/audio` imports neither blits nor `@weasel-js/clock`: its own lookahead scheduler wakes on a
+  Worker timer and books onto `AudioContext.currentTime`, with its own voice pool. Closes when it runs on blits, or
+  when CLAUDE.md says audio's clock stands apart and why.
 
 - **(P3) [agent] Enforce the worklet bus voice limit on the audio thread during main-thread stalls** (2026-12-05).
   Scour audio_4 D11, ruled filed: Real: `synthVoices: 'worklet'` is documented (types.ts) to keep the bus pool and
