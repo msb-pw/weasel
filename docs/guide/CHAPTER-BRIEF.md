@@ -17,8 +17,8 @@ controller runs the step's test and typecheck on the fleet after you report.
 1. The chapter: replace /Users/mike/src/weasel/docs/guide/content/<NN-slug>.md (now a skeleton marked "Not
    written yet") with the drafted chapter. Keep its title line.
 2. The chapter's step of Boxes, when the outline gives it one: a new directory
-   /Users/mike/src/weasel/apps/guide-stoat/src/steps/<NN-step>/ holding `Boxes.tsx` (and any small modules
-   beside it) and `Boxes.browser.test.tsx`, plus one new entry in
+   /Users/mike/src/weasel/apps/guide-stoat/src/steps/<NN-step>/ holding `Stoat.tsx` (and any small modules
+   beside it) and `Stoat.browser.test.tsx`, plus one new entry in
    /Users/mike/src/weasel/apps/guide-stoat/src/steps/index.ts. A step is the whole app as this chapter
    leaves it: start from a copy of the previous step (<previous step dir>) and change only what this
    chapter teaches, so the reader can diff the two.
@@ -90,13 +90,13 @@ reference page that is wrong), say so in your report instead.
   the chapter's subject, and have the chapter say so in a sentence. A component that draws glyphs looks them up
   in the icon registry the step mounts with `kitIcons`; one from a package outside core, editing, the shapes,
   the paint kinds, and ui needs its table added there.
-- **Styles.** Put CSS in a `Boxes.css` beside the step and import it. Every color, space, and type size comes
+- **Styles.** Put CSS in a `Stoat.css` beside the step and import it. Every color, space, and type size comes
   from the theme's tokens (`--wzl-*`, `packages/theme`), never a value that assumes a light page. No inline
   styles, except a CSS custom property carrying a dragged size, and no `!important`.
 - **It must typecheck**, though you cannot run the checker: read the type of every call you make. A node id is a
   branded `NodeId`, made from an app's own name with `asNodeId`; a plain string literal does not typecheck.
 - **Public API only**: import from package roots and documented subpaths; nothing marked `@internal`.
-- **The test** (`Boxes.browser.test.tsx`, run by vitest's browser project in headless Chromium) pins what
+- **The test** (`Stoat.browser.test.tsx`, run by vitest's browser project in headless Chromium) pins what
   the chapter claims the step does: pixels read back with `pixelAt` from
   `@weasel-js/core/testing/canvasPixels`, as the previous step's test does, and the canvas's API through a
   ref where the step exposes one. Wait for a paint with `expect.poll`. Keep it to what this chapter adds.
