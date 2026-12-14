@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type C
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key, pagesBounds, useAction, useDepSource,
-  useMenus, useYoke,
+  useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -36,7 +36,6 @@ import { DispatchLog } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
-import { CONTEXT_MENUS } from './menus';
 import { PageCaption } from './PageCaption';
 import { usePlacedPages, viewForPage } from './pages';
 import { paintAction } from './paint';
@@ -158,9 +157,6 @@ function StoatEditor() {
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
-  // Stoat's context menus, declared once, on the menu host both canvases share. Each canvas has had the action that
-  // asks the host for one, `menu.context`, since Chapter 17's `presets.draw`.
-  useMenus(CONTEXT_MENUS);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();

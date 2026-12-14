@@ -636,16 +636,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   never fitted whole; step 36 splits its 50,000 boxes over ten pages for it. Closes when `usePageFit` takes
   `minScale` and passes it on.
 
-- **(P2) [agent] routing: a contribution's `menus` on two canvases under one provider declare every key twice**
-  (2026-12-13, read from source, not run). `useContributionRoles` (core) calls `menuHost.define(def, null)` once
-  per canvas for each ambient or surface contribution's menu, the canvases under one `WeaselProvider` share one
-  menu store, and `mergeMenuDefs` (`packages/routing/src/menus/pickMenu.ts`) throws on a key two live defs of one
-  id both declare. So a preset that carries `menus`, on an app with a canvas and an overview, should throw at the
-  first menu opened; `ToolDef.menus` reads the same. The guide's Stoat step 28-menus declares its menus with
-  `useMenus` at app level for this reason, and Chapter 28 says so. Closes when one def declared by several
-  canvases counts once (by the def's identity, or by a canvas owner), with a test over two canvases; then move
-  Stoat's `CONTEXT_MENUS` into `stoatPreset` and reword Chapter 28's paragraph under "Context menus".
-
 - **(P2) [agent] editor: the shell's own menu bar cannot show a value row** (2026-12-13, read from source).
   `ShellFrame` (`packages/editor/src/EditorShell.tsx`) draws `<MenuBar schema>` from `menus` with no `over`,
   `values`, or `onChange`, so a contribution that files a pref alias or a value leaf under a title (a View menu's

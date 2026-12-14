@@ -24,7 +24,7 @@ The **editor frame** is the package, and `<EditorShell>` is the one component an
 replaces Stoat's `WeaselProvider`, and with it the pieces Stoat mounted by hand in Chapters 21 and 28:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:97:128"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:96:127"
 ```
 
 | Mounting `EditorShell` gives Stoat | Stoat still supplies |
@@ -67,7 +67,7 @@ Bottom. A root action's key now runs before the canvas holding the open keymap h
 where its key belongs, on each canvas, as a preset:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:158:173"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:157:172"
 ```
 
 A preset's `actions` are registered in the canvas's own scope, beside its tools (Chapter 17), and the button, the
@@ -137,7 +137,7 @@ the document's durable form, and a session never goes into one. `useSessionPersi
 it, called once beside the scene with these options:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:64:73"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:63:72"
 ```
 
 The hook saves 300 milliseconds after a change, and at once when the component unmounts or the page is hidden or
@@ -200,7 +200,7 @@ Chapter 23 kept the page bookkeeping in a file of Stoat's own: which page the vi
 main canvas's view as state and passes it to the canvas as `view` and `onViewChange`:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:145:157"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:144:156"
 ```
 
 The hook answers a `DocPages`: the pages as `placed`; the page the view shows most of as `current`; `goTo(id)`
@@ -213,7 +213,7 @@ for Fit page. Its Next page and Add page commands are gone, with their glyphs an
 both:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:280:282"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:276:278"
 ```
 
 `<PageStrip>` draws a tab for each page. A press goes to the page, a double press renames it, a drag reorders,

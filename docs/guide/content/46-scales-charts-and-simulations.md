@@ -147,7 +147,7 @@ on, and its own preset includes that one:
 ```
 
 ```ts
---8<-- "stoat/src/steps/46-chart/preset.ts:41:43"
+--8<-- "stoat/src/steps/46-chart/preset.ts:45:47"
 ```
 
 Both canvases run Stoat's preset, so a bar can be dragged in the overview too. A label of a chart is the spec's text:
@@ -156,7 +156,7 @@ an edit to the mark itself would be lost at the chart's next compile. WeaselChar
 opens no chart's text instead:
 
 ```ts
---8<-- "stoat/src/steps/46-chart/preset.ts:16:18"
+--8<-- "stoat/src/steps/46-chart/preset.ts:17:19"
 ```
 
 `PlotView` is one chart on a canvas of its own with all of this wired, as the site's `PlotXyChartDemo` uses it.
