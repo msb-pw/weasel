@@ -89,8 +89,9 @@ strokes: [], pins: [] }`), `render` (the `Workspace`), two sidebar sections mark
 Preview), and `undo: { snapshotOn: [] }`, so the trial takes no snapshots of its own. Instead `useLabHistory` keeps one
 stack over settings, edits, locks, strokes, and pins and hands it over as a `TrialHistorySource`; its `record` does
 nothing, because the history already records a settings change by diffing the render it causes. The `family` setting
-draws its own control through a `LeafRenderer`. Panel state that survives a reload (sorting, tabs) uses
-`usePersistedState`.
+draws its own control through a `LeafRenderer`. Panel state that survives a reload (the glyph sort, shading,
+the glyph column's width, the open edit, Preview's text, saved glyph sets) uses `usePersistedState`, and so do the
+undo stacks (`'history'`).
 
 In 2.1.0, `<Lab loupe>` defaults to the lens overlay, and `labLoupe` is documented as that overlay for a lab that
 passes `loupe={false}` and mounts it through `labChrome`; segmento's 2.0.0 lab passes `labLoupe` without
@@ -98,7 +99,7 @@ passes `loupe={false}` and mounts it through `labChrome`; segmento's 2.0.0 lab p
 
 | Takes | Leaves out |
 |---|---|
-| labkit's `Lab`, pages, config builder, persisted state, and trial history | The scene graph: the views are SVG, and the big cell a 2D canvas the lab paints itself |
+| labkit's `Lab`, pages, config builder, persisted state, and trial history | The scene graph: the big cell and the edit views are SVG, and the glyph grid's and Preview's small cells are 2D canvases the lab paints itself |
 | ui's `Icon`, `Select`, `EffectList` (the edits list), `ResizeHandle`, and `SegmentedBar` (`ui/components/Segmented`) | The dispatcher, tools, and actions: the views handle their own pointer events |
 | font's outline registry: `loadFontOutlines`, `glyphOutline`, `listFontOutlines`, `registerFontOutlines`, `outlineFace`, `canQueryLocalFonts`, `enableLocalFontOutlines` | Text layout: glyphs are read as outlines only |
 | paint's `cssColorLiteral`; core's `toIconRef` and the `IconTable` type | Everything else in core |

@@ -9,10 +9,10 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 53 | 58 | 91% |
-| Ontology sections covered by a drafted chapter | 134 | 137 | 98% |
+| Guide chapters drafted | 54 | 58 | 93% |
+| Ontology sections covered by a drafted chapter | 135 | 137 | 99% |
 
-The written pages run to 44,569 lines; 109 of them still list names under
+The written pages run to 44,572 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
 
 ## By part
@@ -34,7 +34,7 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [13. App frames](#13-app-frames) | 3 | 3 | 3 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 4 |
 | [15. Extending](#15-extending) | 3 | 3 | 3 |
-| [16. Apps](#16-apps) | 3 | 3 | 2 |
+| [16. Apps](#16-apps) | 3 | 3 | 3 |
 
 In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the
 reference page's length, **Open** is how many names its "Not yet covered" paragraph still lists, and
@@ -229,7 +229,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§13.1 The editor frame](ontology.md#131-the-editor-frame-editor) | 10 | [written](reference/13-app-frames/01-the-editor-frame.md) | 414 |  | editor | [32](32-the-editor-frame.md) ✓ |
-| [§13.2 Labs](ontology.md#132-labs-labkit) | 16 | [written](reference/13-app-frames/02-labs.md) | 453 | 28 | labkit | [33](33-instruments-and-trials.md) ✓ · [34](34-labs-pages-annotations-presenting.md) ✓ · [54](54-segmento.md) ○ · [55](55-agnew.md) ○ |
+| [§13.2 Labs](ontology.md#132-labs-labkit) | 16 | [written](reference/13-app-frames/02-labs.md) | 455 | 28 | labkit | [33](33-instruments-and-trials.md) ✓ · [34](34-labs-pages-annotations-presenting.md) ✓ · [54](54-segmento.md) ✓ · [55](55-agnew.md) ○ |
 | [§13.3 The component workshop](ontology.md#133-the-component-workshop-forge) | 8 | [written](reference/13-app-frames/03-the-component-workshop.md) | 417 | 11 | forge | [35](35-forge.md) ✓ |
 
 ## 14. Tooling
@@ -254,5 +254,5 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§16.1 In this repository](ontology.md#161-in-this-repository) | 8 | [written](reference/16-apps/01-in-this-repository.md) | 297 | 4 | editor, labkit, forge, devtools | [52](52-weaseldraw.md) ✓ · [53](53-weaselchart.md) ✓ |
-| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 302 | 7 | labkit, ui | [54](54-segmento.md) ○ · [55](55-agnew.md) ○ · [56](56-lbx-editor.md) ○ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
+| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 303 | 7 | labkit, ui | [54](54-segmento.md) ✓ · [55](55-agnew.md) ○ · [56](56-lbx-editor.md) ○ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
 | [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 3 | [written](reference/16-apps/03-shapes-of-app.md) | 234 | 5 | core, renderer | [51](51-composer-and-player.md) ✓ · [57](57-tracey.md) ○ |

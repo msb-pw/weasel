@@ -132,7 +132,8 @@ schema editor read the same thing.
 A number leaf takes `range`, `min`, `max`, `step`, `suffix`, `unit`, `display`, `endless`, `stops`, `scale`,
 `slider`, `input`, and `placeholder`. Every leaf takes `label` (default: the key, title-cased), `describe`, `icon`,
 `short`, `hidden`, `block`, `heading`, `pair`, `per`, `meta`, `section`, `showIf`, `enableIf`, `render`, `dialog`,
-`auto`, `initial`, and `quote`. A group takes `label`, `describe`, `as`, `overflow`, `icon`, `lead`, `section`,
+`auto`, `initial`, `quote`, and `debounce(ms)` (milliseconds to wait before a live write lands; 0 commits every
+keystroke). A group takes `label`, `describe`, `as`, `overflow`, `icon`, `lead`, `section`,
 `showIf`, `enableIf`, `resettable` (a heading button returning its values to their defaults), and `motif`.
 
 **Paths.** `f.group` nests a value: `paper: f.group({ width })` puts it at `config.paper.width`, addressed as
@@ -235,6 +236,7 @@ version `CURRENT_DOCUMENT_VERSION` (`5`); one that fails to migrate is set aside
 | Name | Meaning |
 |---|---|
 | `usePersistedState(name, initial, { scope? })` | `useState` whose value survives a reload. `scope` `'trial'` (the default inside a trial; closing the trial deletes it) or `'lab'`. Plain `useState` with no `<Lab>`, `SingletonExperimentProvider`, or `<Persistence>` above, or a null `name`. Values must be structured-clone values; snapshots do not include them. |
+| `useTrialId()` | The id of the surrounding trial; throws outside one. |
 | `<Persistence storageKey storage? fallback?>` | Records for a page with no lab. Sharing a lab's key shares its lab-scoped values. |
 | `SingletonExperimentProvider` (`/state`) | One synthetic trial (`id`, `initialConfig`, `initialState`, `storageKey`), so `useTrialState()` works without `<Lab>`. |
 | `useTrialState()` | The surrounding trial's `state`, `config`, and setters; throws outside a lab store and trial. |
