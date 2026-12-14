@@ -97,13 +97,6 @@ to.
 
 [§3.6](ontology.md#36-pose-descriptors) · Chapter [24](24-paths.md)
 
-### Stoat
-
-The guide's running example: a diagram editor that starts as three rectangles and ends as WeaselChart.
-
-[§16.1](ontology.md#161-in-this-repository) · Chapter [1](01-what-weasel-is.md)
-
-
 ## C
 
 ### Canvas
@@ -825,6 +818,12 @@ One kind of snap target: a grid, guides, sibling edges, path anchors.
 How narrowly a [gesture spec](#gesture-spec) matches. A tiebreak when several bindings match one input.
 
 [§5.2](ontology.md#52-recognizing-and-matching), [§5.6](ontology.md#56-the-dispatcher) · Chapters [12](12-gestures.md), [13](13-bindings-and-the-dispatcher.md)
+
+### Stoat
+
+The guide's running example: a diagram editor that starts as three rectangles and ends as WeaselChart.
+
+[§16.1](ontology.md#161-in-this-repository) · Chapter [1](01-what-weasel-is.md)
 
 ### Stroke
 
