@@ -370,7 +370,7 @@ Each component's own props, slots, and keys are in its doc comment.
 | Component | Purpose |
 |---|---|
 | `Bar` | A run of controls on one line; `Bar.Group`, `Bar.Spacer`, `Bar.Divider`, and `Bar.Item` arrange its cells, and a `label` makes it a `toolbar`. |
-| `ToolbarDock` | Toolbars in docks around a workspace, each bar listing the docks it may sit in. |
+| `ToolbarDock` | Toolbars in docks around a workspace, each bar listing the docks it may sit in. A dock with `wrap` carries a row too long for it onto further lines. |
 | `Sidebar` | An `<aside>` shell; width and resizing stay the caller's. |
 | `SidebarPanel` | A collapsible section for a sidebar. |
 | `Tabs`, `TabList`, `Tab`, `TabPanel` | A tab set wrapping React Aria's. |

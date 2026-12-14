@@ -15,8 +15,8 @@ vi.mock('@weasel-js/storage', async (original) => ({
 type At = { x: number; y: number };
 type Box = At & { width: number; height: number };
 
-/** The preferences this step adds: where the toolbars sit, the open tab, and where the history floats. */
-const SHELL = ['shell.toolbars', 'shell.tab', 'shell.history'];
+/** The preferences this step adds: where the toolbars sit and the open tab. */
+const SHELL = ['shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** What `localStorage` holds for a leaf: the value the store wrote, stamped with its schema version. */
@@ -130,14 +130,14 @@ function controls(view: ReturnType<typeof render>) {
     await expect.poll(() => view.queryByRole('menu')).toBeNull();
     return disk.file!.text();
   };
-  // The history floats over the workspace, in the kit's floating panel.
-  const float = view.container.querySelector<HTMLElement>('.boxes-float')!;
-  const entries = () => within(float).queryAllByRole('option').map((option) => option.textContent);
+  // The history is the sidebar's last panel, under the tabs.
+  const history = () => within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history().queryAllByRole('option').map((option) => option.textContent);
   const tab = (name: string) => view.getByRole('tab', { name });
   /** The dock a toolbar sits in, by the marks the kit's dock puts on its own elements. */
   const dockOf = (bar: string) => view.container.querySelector(`[data-dock] [data-dock-bar="${bar}"]`)
     ?.closest('[data-dock]')?.getAttribute('data-dock');
-  return { view, canvas, button, reason, tap, save, float, entries, tab, dockOf };
+  return { view, canvas, button, reason, tap, save, entries, tab, dockOf };
 }
 
 /** Boxes at 100%, where a world unit is a CSS pixel on the first page. */
@@ -151,9 +151,9 @@ async function atHome() {
 
 it('keeps its toolbars in a dock, where one moves by its handle and is where it was left after a reload', async () => {
   const { view, button, dockOf } = await atHome();
-  // Each toolbar opens on a row of its own along the top, and the dock at the foot is empty.
+  // The toolbars open on one row along the top, and the dock at the foot is empty.
   expect(['view', 'edit', 'history', 'file'].map(dockOf)).toEqual(['top', 'top', 'top', 'top']);
-  expect(view.container.querySelectorAll('[data-dock="top"] [data-dock-row]')).toHaveLength(4);
+  expect(view.container.querySelectorAll('[data-dock="top"] [data-dock-row]')).toHaveLength(1);
 
   // In a movable dock a bar's name is its handle: a button, which Alt and an arrow key move by a row. Past the top
   // dock's last row, the next place down is the dock at the foot.
@@ -203,41 +203,6 @@ it('draws one panel at a time under the tabs, and opens on the tab last chosen',
   await pause(50);
   const again = controls(render(<Boxes />));
   expect(again.tab('Paint order').getAttribute('aria-selected')).toBe('true');
-});
-
-it('floats the history over the workspace, where a drag by its title moves it and none takes it outside', async () => {
-  const { view, float } = await atHome();
-  const body = view.container.querySelector('.boxes-body')!;
-  // The panel is placed once it and the box it floats over are measured.
-  await expect.poll(() => float.getAttribute('data-placed')).toBe('true');
-  const title = within(float).getByText('History');
-  const corner = () => ({ x: float.getBoundingClientRect().left, y: float.getBoundingClientRect().top });
-  const near = (a: At, b: At) => Math.abs(a.x - b.x) < 1.5 && Math.abs(a.y - b.y) < 1.5;
-
-  // A press on the list is the list's, since Boxes marks it `data-no-drag`: the panel stays put.
-  const rest = corner();
-  const from = middleOf(within(float).getAllByRole('option')[0]);
-  await dragTo(within(float).getAllByRole('option')[0], { x: from.x - 80, y: from.y - 60 });
-  expect(near(corner(), rest)).toBe(true);
-
-  // A press on the title drags the panel by as far as the pointer travels.
-  const held = middleOf(title);
-  await dragTo(title, { x: held.x - 200, y: held.y - 120 });
-  await expect.poll(() => near(corner(), { x: rest.x - 200, y: rest.y - 120 })).toBe(true);
-  // The panel reports where it was left once, on release, and that goes to the preferences.
-  await expect.poll(() => storedAt('shell.history')).toBeDefined();
-
-  // Dragged far past the corner, it stops at the edges of the box it floats over.
-  const again = middleOf(title);
-  await dragTo(title, { x: again.x - 4000, y: again.y - 4000 });
-  const contained = () => {
-    const panel = float.getBoundingClientRect();
-    const box = body.getBoundingClientRect();
-    return panel.left >= box.left - 1 && panel.top >= box.top - 1
-      && panel.right <= box.right + 1 && panel.bottom <= box.bottom + 1;
-  };
-  await expect.poll(contained).toBe(true);
-  expect(corner().x).toBeLessThan(rest.x - 200);
 });
 
 it('walks the stencils by the arrow keys and typed letters, and lands the one that is pressed', async () => {
@@ -318,16 +283,13 @@ it('says in a toast why a key did nothing, in the words its button gives', async
 });
 
 it('saves the same file however the shell is arranged', async () => {
-  const { button, save, tab, float, dockOf } = await atHome();
+  const { button, save, tab, dockOf } = await atHome();
   const before = await save();
-  // A toolbar moved, another tab opened, the history dragged: each is written to the preferences.
+  // A toolbar moved and another tab opened: each is written to the preferences.
   fireEvent.keyDown(button('Move File toolbar'), { key: 'ArrowDown', altKey: true });
   await expect.poll(() => dockOf('file')).toBe('bottom');
   fireEvent.click(tab('Boxes'));
-  await expect.poll(() => float.getAttribute('data-placed')).toBe('true');
-  const held = middleOf(within(float).getByText('History'));
-  await dragTo(within(float).getByText('History'), { x: held.x - 150, y: held.y - 90 });
-  await expect.poll(() => SHELL.map(storedAt).filter((value) => value !== undefined)).toHaveLength(3);
+  await expect.poll(() => SHELL.map(storedAt).filter((value) => value !== undefined)).toHaveLength(2);
   // None of it is the document's: the file is the same to the byte, and names nothing of the shell.
   const after = await save();
   expect(after).toBe(before);

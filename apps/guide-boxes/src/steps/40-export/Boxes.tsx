@@ -32,7 +32,6 @@ import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, PAPER, SESSION, createBoxesScene }
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { registerBoxesExports } from './exporting';
-import { FloatingHistory } from './HistoryPanel';
 import { ICONS } from './icons';
 import { CONTEXT_MENUS } from './menus';
 import { paintAction } from './paint';
@@ -331,8 +330,6 @@ function BoxesEditor() {
               </div>
             )}
           />
-          {/* The history floats over the body, last so it is drawn over the panes it crosses. */}
-          <FloatingHistory scene={scene} prefs={prefs} />
         </div>
       </ToolbarDock>
     </>

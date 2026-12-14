@@ -62,7 +62,7 @@ follows. A theme reaches the page through `applyTheme(el, theme, selection)`, or
 which calls it on an element of its own:
 
 ```tsx
---8<-- "boxes/src/steps/31-themes/Boxes.tsx:87:106"
+--8<-- "boxes/src/steps/31-themes/Boxes.tsx:86:105"
 ```
 
 The provider's element is a real `<div>` that takes a `className`, so it is Boxes' layout element and no wrapper

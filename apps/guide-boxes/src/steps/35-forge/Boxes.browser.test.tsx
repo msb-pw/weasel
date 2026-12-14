@@ -14,7 +14,7 @@ const TITLE = 'boxes/Inspector';
 /** A click that adds to the selection, on either platform. */
 const EXTEND = { metaKey: true, ctrlKey: true };
 /** The preferences a test here may write: the theme's two, and the shell's, which a mounted Boxes writes. */
-const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab', 'shell.history'];
+const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Every test shares the page's `localStorage`, so the records Boxes writes are removed around each one: its

@@ -4,8 +4,8 @@ Boxes' buttons, bars, lists, sliders, dialogs, and menus have been components of
 each brought in where a chapter first needed one. This chapter covers the kit as one thing: the systems every
 component shares, the families it comes in, the pieces an app's layout is made of, and the headless functions
 underneath, which the widgets drawn on a canvas run too. The step moves Boxes' shell onto the layout pieces: its
-toolbars go into a dock, its panels into tabs, and its history into a floating panel. One control, the stencil
-palette, is rebuilt by hand on the headless functions.
+toolbars go into a dock and its panels into tabs, with the history kept in view under them. One control, the
+stencil palette, is rebuilt by hand on the headless functions.
 
 ```weasel-embed
 chapter: 30
@@ -14,9 +14,9 @@ height: 720
 ```
 
 Drag a toolbar by the name at its start to the foot of the app, or off its row to float it. Focus the name and
-press Alt+Down for the same move from the keyboard. Choose a tab. Drag History by its title. Tab to the stencils,
-press the Right arrow, type "r", and press Enter. Press B five times: the lane holds four boxes, and the fifth
-press raises a toast that says so. Reload, and each thing is where you left it.
+press Alt+Down for the same move from the keyboard. Choose a tab. Tab to the stencils, press the Right arrow,
+type "r", and press Enter. Press B five times: the lane holds four boxes, and the fifth press raises a toast that
+says so. Reload, and each thing is where you left it.
 
 ## What the kit is for
 
@@ -38,7 +38,7 @@ has mounted `kitIcons` since Chapter 5. Each component has stories in the forge 
 | Sizing | A control stands at its own `size`, else the size of the nearest container that sets one (`<Bar size="sm">`), else its default. The theme's density moves the pixels behind every size. | Every control is at its default. |
 | Holds | `disabled` and `readOnly`, each with an optional reason. Given a reason, a control stays focusable, ignores presses, and says why in its tooltip and description. A hold on a container holds everything in it. | Chapter 9's buttons, held with their action's reason. |
 | Fields | `Field` lays a label, a description, and an error around a control, which takes its accessible name from them. | Chapter 7's slider, named "Start's color". |
-| The edit protocol | A control that edits continuously reports `onInput` while an edit runs, `onChange` once when it ends, and `onCancel` when it is abandoned, so one drag is one undo step. | The slider, the seam beside the sidebar, and this step's floating panel. |
+| The edit protocol | A control that edits continuously reports `onInput` while an edit runs, `onChange` once when it ends, and `onCancel` when it is abandoned, so one drag is one undo step. | The slider and the seam beside the sidebar. |
 | Focus | A group of buttons is one tab stop, and the arrow keys rove inside it (`useRovingTabIndex`, a bar's `roving`). Lists move by row. | The tool palette, the lists, and this step's stencils. |
 | Portals | A menu, a dialog, a tooltip, or a toast is drawn in a portal, by default in the nearest ancestor that carries a theme, so it resolves the tokens of the control it belongs to. `OverlayPortalProvider` names another container. | Chapter 28's menus, which the tests look for in the whole page. |
 
@@ -88,11 +88,11 @@ keeps anything across a reload: each reports what the person did, and the app de
 it is a preference, like the sidebar's width, since how a person arranges the app is no part of the document:
 
 ```ts
---8<-- "boxes/src/steps/30-kit/shell.ts:16:40"
+--8<-- "boxes/src/steps/30-kit/shell.ts:16:31"
 ```
 
-The schema has no kind for a layout or a place, so those are leaves of a kind of Boxes' own, written as literals:
-the store keeps such a value whole and types it by its default. `hidden` keeps every leaf here out of the
+The schema has no kind for a layout, so the toolbars' is a leaf of a kind of Boxes' own, written as a literal: the
+store keeps such a value whole and types it by its default. `hidden` keeps both leaves here out of the
 preferences dialog, and "Reset preferences" puts them back with the rest.
 
 **A dock** holds toolbars on the edges of a workspace. The app declares the docks, and each bar lists the ones it
@@ -106,13 +106,14 @@ may sit in, so a person can only put a bar somewhere the app offers:
 under the menu bar. With `movable`, the lead of each `Bar` becomes a handle: its name, where the bar shows one. A
 drag moves the bar between rows and docks, or off them to float; Alt and an arrow key move it a slot, a row, or a
 dock at a time, and Alt+Enter floats or docks it. A stored layout is a hint, reconciled with the docks and bars
-on offer now; with none, every bar lands in one row of its home dock, so Boxes' default names a row for each. A
-docked bar is as long as its content, so `overflow="menu"` replaces Chapter 3's `wrap`: squeezed, a bar keeps the
-controls that fit and opens the rest from a button at its end. The dock redraws a bar only when it is handed a new
+on offer now; with none, every bar lands in one row of its home dock, which is where Boxes' default puts them too.
+Boxes' docks take `wrap`, so a row too long for the frame carries on onto another line, each bar at its full
+length. A docked bar is as long as its content, so `overflow="menu"` replaces Chapter 3's `wrap`: squeezed onto a
+line of its own, a bar keeps the controls that fit and opens the rest from a button at its end. The dock redraws a bar only when it is handed a new
 bar object, so Boxes builds its bars on every render:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/Boxes.tsx:170:181"
+--8<-- "boxes/src/steps/30-kit/Boxes.tsx:169:180"
 ```
 
 The menu bar stays out of the dock. The dock moves a bar by the lead a `Bar` draws, and a `MenuBar` draws none; it
@@ -123,20 +124,15 @@ chosen panel is mounted, so a panel keeps no state of its own between visits. Bo
 selection and the tree are the scene's. The overview stays above the tabs, so its canvas stays mounted.
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/Panels.tsx:44:70"
+--8<-- "boxes/src/steps/30-kit/Panels.tsx:45:76"
 ```
 
-**A floating panel** is a box over its positioned parent that a drag moves, kept inside that parent and caught by
-a corner it is dropped near. It has no title bar: a press on it that is not on a control drags it, and a child
-marked `data-no-drag` opts out. It reports where it was left once, on release.
-
-```tsx
---8<-- "boxes/src/steps/30-kit/HistoryPanel.tsx:38:49"
-```
-
-Boxes floats the history and tabs the rest. The inspector, the list, and the tree are each a view of what is
-selected or what the document holds, and a person reads one at a time. The history changes on every edit and
-reads the same whatever is selected, so it is the one worth keeping in view while the tabs change.
+The history stays out of the tabs, as the sidebar's last panel. The inspector, the list, and the tree are each a
+view of what is selected or what the document holds, and a person reads one at a time. The history changes on
+every edit and reads the same whatever is selected, so it is the one worth keeping in view while the tabs change.
+A panel can also float over the workspace in a `FloatingPanel`, which a drag moves;
+[the UI kit](reference/11-app-chrome/01-the-ui-kit.md#bars-docks-sidebars-tabs-floating-panels-and-resize-handles)
+has it.
 
 **Every seam is resizable.** The `ResizeHandle` between the canvas and the sidebar has been there since
 Chapter 5, clamped to a least and a greatest width, and its width has been a preference since Chapter 20.
@@ -218,11 +214,11 @@ nothing. This step mounts neither. [The loupe](reference/11-app-chrome/08-the-lo
 |---|---|
 | `shell.ts` | New. The docks, the toolbars' and tabs' names, and the hidden preferences, which `prefs.ts` mounts. |
 | `toolbars.tsx` | New. Chapter 28's toolbar split into the View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. |
-| `Panels.tsx` | New. The seam, the sidebar, the overview above the tabs, and the tabs. `HistoryPanel.tsx` adds `FloatingHistory`. |
+| `Panels.tsx` | New. The seam, the sidebar, the overview above the tabs, the tabs, and the history under them. |
 | `StencilPalette.tsx` | Rebuilt on `rowKey`, `typeaheadStep`, and `listMode`. The carry and the click are Chapter 27's. |
 | `ActionButton.tsx` | Asks `useActionStates`, and words a reason with `reasonLabel`. |
 | `Boxes.tsx` | Mounts `ToastRegion` and the dock, and passes the bars and panels what they read. |
-| `Boxes.css` | Sizes the dock, the tabs' panels, and the floating panel, and draws the stencils' rows, all from tokens. |
+| `Boxes.css` | Sizes the dock and the tabs' panels, and draws the stencils' rows, all from tokens. |
 
 Boxes runs from weasel's source, where each component imports its own stylesheet, so its page imports
 `@weasel-js/theme/tokens.css` and no sheet for the components. A published app imports the tokens and then the
@@ -239,12 +235,10 @@ file this step saves is the file Chapter 28's saved.
 The first test moves the File toolbar to the foot with Alt+Down on its handle, reads the dock's announcement, and
 mounts Boxes again to find the bar where it was left. The second checks that one panel is mounted at a time, that a
 row selected under one tab is what the inspector shows under another, and that the open tab is a preference. The
-third drags the history by a row of its list and finds it unmoved, drags it by its title and reads how far it went,
-then drags it far past the corner and finds it still inside the workspace. The fourth walks the stencils with the
-arrow keys, Home, and a typed letter, then lands one with Enter, one with a click, and one with a carry. The fifth
-fills the lane with B, reads the reason on the held button, taps B once more, and finds the toast holding the same
+third walks the stencils with the arrow keys, Home, and a typed letter, then lands one with Enter, one with a
+click, and one with a carry. The fourth fills the lane with B, reads the reason on the held button, taps B once more, and finds the toast holding the same
 reason. The last saves, rearranges the shell, saves again, and compares the two files.
 
 Each test removes the shell's records from `localStorage`, which every test shares, and dismisses the toast it
 raised, since the queue outlives the app. Pointer moves and releases go to the document, where a drag in progress
-listens. The tests run in a real browser because a dock and a floating panel are placed by measured layout.
+listens. The tests run in a real browser because a dock places its bars by measured layout.

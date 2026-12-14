@@ -60,7 +60,7 @@ export const BOXES_PREFS = pref.group('Preferences', {
   }),
   // The rulers' own settings, mounted whole: their package reads the values this group holds.
   rulers: rulersSchema,
-  // Where the toolbars sit, which tab is open, and where the history panel floats: every leaf hidden from the dialog.
+  // Where the toolbars sit and which tab is open: both hidden from the dialog.
   shell: SHELL_PREFS,
 });
 

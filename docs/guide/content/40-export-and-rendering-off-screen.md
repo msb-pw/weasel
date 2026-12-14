@@ -66,7 +66,7 @@ Boxes names its three, and registers SVG and PDF while it is mounted:
 ```
 
 ```tsx
---8<-- "boxes/src/steps/40-export/Boxes.tsx:241:242"
+--8<-- "boxes/src/steps/40-export/Boxes.tsx:240:241"
 ```
 
 Every format reads three shared options: `background`, the color painted under each region, `onDiagnostic`, and

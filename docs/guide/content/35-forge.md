@@ -53,7 +53,7 @@ And its two style rules moved out of `Boxes.css` into `Inspector.css`, which it 
 renders. The sidebar mounts it in place of the old markup:
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/Panels.tsx:48:51"
+--8<-- "boxes/src/steps/35-forge/Panels.tsx:49:52"
 ```
 
 The property rows write the story's own scene, as they write Boxes' (Chapter 21). The Style rows edit through the
