@@ -27,9 +27,9 @@ node declares, and a node that declares none only frames them.
 | `page`, `pageRun` | Makes the node a page, or the run that lays the pages out. |
 | `copiesFromPose` | Draws them again under other transforms, which Chapter 25's symmetry is built on. |
 
-`layout`, `clipFromPose`, and `copiesFromPose` hold functions, which a file names by registry key (Chapter 11).
-The rest are plain values saved with the node. A container can also pick a level of detail (Chapter 36) and
-scroll its children; both are in
+`layout`, `clipFromPose`, and `copiesFromPose` hold functions, which a file names by registry key (Chapter 11). The
+rest are plain values saved with the node. A container can also pick a level of detail (Chapter 36) and scroll its
+children; both are in
 [What a container does for its children](reference/03-the-scene/08-what-a-container-does-for-its-children.md).
 
 ## Layout strategies
@@ -230,10 +230,11 @@ editor frame ships this bookkeeping as hooks, with a page strip.
 ## The example
 
 `document.ts` is new: it builds the scene with `createScene`, since pages are added by a function, then adds the
-pages and their content in one untracked batch. `lane.ts` holds the lane's layout and its drop rule, and
-`pages.ts` the page reads. "Add box" now adds to the lane instead of counting out a row of its own, and is
-disabled, with the reason, once the lane is full. `commands.ts` gains "Next page" and "Add page", each a glyph on
-the toolbar and a row in a menu, "View" and "Edit". Each page has its caption, and each row of the "Boxes" list ends with the name of its page. The grid covers the box around all the pages.
+pages and their content in one untracked batch. `lane.ts` holds the lane's layout and its drop rule, and `pages.ts`
+the page reads. "Add box" now adds to the lane instead of counting out a row of its own, and is disabled, with the
+reason, once the lane is full. `commands.ts` gains "Next page" and "Add page", each a glyph on the toolbar and a
+row in a menu, "View" and "Edit". Each page has its caption, and each row of the "Boxes" list ends with the name of
+its page. The grid covers the box around all the pages.
 
 ## Testing the step
 

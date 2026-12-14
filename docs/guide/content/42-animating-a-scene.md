@@ -4,9 +4,9 @@ Chapter 41's animator moved values an app owned. This chapter hands it the nodes
 document is saved, undone, and read by everything derived from it, so what should it hold while a box is halfway
 somewhere? weasel answers as Chapter 14 did for a drag: the document holds where the node is going from the moment
 the move starts, and the travel is shown through the scene's overrides, so an undo, a save, or a link drawn to the
-box is right on every frame. The example is a side example: Boxes' first document on one editable canvas, whose content eases in as
-it opens, whose lane's boxes glide aside as another is added, and whose camera glides to a box picked from a list.
-Chapter 46 picks Boxes up again where Chapter 40 left it.
+box is right on every frame. The example is a side example: Boxes' first document on one editable canvas, whose
+content eases in as it opens, whose lane's boxes glide aside as another is added, and whose camera glides to a box
+picked from a list. Chapter 46 picks Boxes up again where Chapter 40 left it.
 
 ```weasel-embed
 chapter: 42
@@ -135,10 +135,9 @@ A **pose run** is the other kind of writer: `usePoseRun({ scene, step, label })`
 whole picture of the poses it moves, publishes each frame through a hold of its own, and commits once, as one undo
 entry named `label`, when `step` reports done or `stop()` is called. It suits a producer that computes positions
 frame by frame, such as a force layout, rather than moving toward a known destination. A node something else
-overrides is **pinned**: never written or committed, and handed to `step` so its neighbors can hold against it.
-It runs on `useVisibleRaf`, not on an animator, so blits
-never sees it. The example has no pose run. [Pose runs](reference/08-motion/05-animating-a-scene.md#pose-runs) has
-its options.
+overrides is **pinned**: never written or committed, and handed to `step` so its neighbors can hold against it. It
+runs on `useVisibleRaf`, not on an animator, so blits never sees it. The example has no pose run.
+[Pose runs](reference/08-motion/05-animating-a-scene.md#pose-runs) has its options.
 
 ## Momentum
 
@@ -163,9 +162,9 @@ A canvas's camera runs on an animator of its own, apart from the `<SceneCanvas a
 | `camera` | The view as a target, and the animator that moves it. |
 
 A glide takes the kit's `view.animationMs` setting or 250 ms, eases out, and moves the scale on a log curve about a
-fixed point; under `prefers-reduced-motion` it lands at once. Easing to bounds is
-`fitViewToBounds` handed to `animateView`. The example fits a picked box at the zoom the view already has, so it
-centers the box without zooming in:
+fixed point; under `prefers-reduced-motion` it lands at once. Easing to bounds is `fitViewToBounds` handed to
+`animateView`. The example fits a picked box at the zoom the view already has, so it centers the box without
+zooming in:
 
 ```ts
 --8<-- "boxes/src/steps/42-scene-motion/camera.ts:12:17"
@@ -192,13 +191,13 @@ Poses are not all a scene can move. None of these appear in the example:
 ## Presentation
 
 A **presentation** steps a canvas's view through the document's pages as slides, fitting each one whole and gliding
-there. `createPresentationContribution(opts)` is a contribution (Chapter 17), passed in a canvas's `ambient` list. It
-registers `present.step`, which moves by a count or to the first or last page, and `present.go`, which goes to a page
-by id or index, and binds the arrow keys, Page Up and Page Down, Home, and End to stepping. Each step is the same
-glide as `animateView`. The arrow keys are also `nudge`'s, so a canvas that presents leaves the `nudge` preset off,
-or passes `keys: false` and steps with `stepPresentation(createCanvasCamera(canvas), pages, request)`. The example
-does not present.
-[Presentation](reference/08-motion/06-presentation.md) has the requests and the fitting options.
+there. `createPresentationContribution(opts)` is a contribution (Chapter 17), passed in a canvas's `ambient` list.
+It registers `present.step`, which moves by a count or to the first or last page, and `present.go`, which goes to a
+page by id or index, and binds the arrow keys, Page Up and Page Down, Home, and End to stepping. Each step is the
+same glide as `animateView`. The arrow keys are also `nudge`'s, so a canvas that presents leaves the `nudge` preset
+off, or passes `keys: false` and steps with `stepPresentation(createCanvasCamera(canvas), pages, request)`. The
+example does not present. [Presentation](reference/08-motion/06-presentation.md) has the requests and the fitting
+options.
 
 ## What cannot go to the compositor, and why
 

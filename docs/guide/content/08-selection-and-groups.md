@@ -42,9 +42,10 @@ Code reads and writes a selection through a `SelectionApi`:
 | `contains(id)` | Whether `id` is selected. |
 | `applyClick(id, modifiers)` | Changes it as a click on `id` with those keys held would, under the click policy below. |
 
-The selection is never changed in place. Each change makes a new array, and until the next one the array keeps
-its identity, so a reader can tell whether the selection changed by comparing arrays. A selection worth keeping is the app's to keep: hold the ids, and pass them back to `set` to restore
-it. weasel has no saved-selection type and needs none.
+The selection is never changed in place. Each change makes a new array, and until the next one the array keeps its
+identity, so a reader can tell whether the selection changed by comparing arrays. A selection worth keeping is the
+app's to keep: hold the ids, and pass them back to `set` to restore it. weasel has no saved-selection type and
+needs none.
 
 ## Who holds it
 

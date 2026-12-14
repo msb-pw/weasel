@@ -124,9 +124,9 @@ past a margin: up at 1.5 times the next rung's threshold, down below 0.67 times 
 across, is collapsed when its page is fitted and opens only after a few steps in.
 
 **What is drawn is what is hit.** A pick on a `<SceneCanvas>` reads the same record: a node drawn at `'none'`
-cannot be hit, and a collapsed group answers for everything in it. At the fitted page, Mod+Alt and a press
-(Chapter 22's `select.deep`) selects the group, since its boxes are not on screen. The site's `LevelOfDetailDemo`
-collapses a grid of groups the same way; the rules are in
+cannot be hit, and a collapsed group answers for everything in it. At the fitted page, Mod+Alt and a press (Chapter
+22's `select.deep`) selects the group, since its boxes are not on screen. The site's `LevelOfDetailDemo` collapses
+a grid of groups the same way; the rules are in
 [Level of detail](reference/04-drawing/12-large-scenes.md#level-of-detail) and
 [Painters](reference/04-drawing/06-painters.md#level-of-detail).
 

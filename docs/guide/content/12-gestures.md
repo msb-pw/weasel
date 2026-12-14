@@ -115,8 +115,8 @@ the log knows of no tool. It leaves the target as `*`, the wildcard, because the
 --8<-- "boxes/src/steps/12-gestures/routes.ts"
 ```
 
-A route is what an inspector shows and what a list of bindings prints, so reading one is worth the practice. [Routes](reference/05-input/01-gestures.md#routes) has the whole grammar,
-including how a key is written.
+A route is what an inspector shows and what a list of bindings prints, so reading one is worth the practice.
+[Routes](reference/05-input/01-gestures.md#routes) has the whole grammar, including how a key is written.
 
 ## Recognizing
 
@@ -138,9 +138,10 @@ So **a press is dispatched twice**, and one press never fires both a `pointerDow
 every click and every drag sits above its own `pointerDown` row. An event's kind is lowercase, like the DOM's
 (`'doubleclick'`), where a spec's is camelCase (`'doubleClick'`).
 
-The numbers are `DRAG_THRESHOLD_PX`, `DOUBLE_CLICK_MAX_MS`, `DOUBLE_CLICK_MAX_PX`, and `LONG_PRESS_MS`, and each has
-an option on the recognizer that overrides it. [The pointer recognizer](reference/05-input/02-recognizing-and-matching.md#the-pointer-recognizer)
-has the full sequence, including how fingers make a multitouch gesture.
+The numbers are `DRAG_THRESHOLD_PX`, `DOUBLE_CLICK_MAX_MS`, `DOUBLE_CLICK_MAX_PX`, and `LONG_PRESS_MS`, and each
+has an option on the recognizer that overrides it.
+[The pointer recognizer](reference/05-input/02-recognizing-and-matching.md#the-pointer-recognizer) has the full
+sequence, including how fingers make a multitouch gesture.
 
 **The recognizer touches no DOM.** It listens to nothing and owns no timer of its own: the host feeds it samples,
 supplies a clock, and converts points to world coordinates for it. That keeps it testable without a browser, and
@@ -203,12 +204,12 @@ covers the dispatcher, which ranks bindings by view and scope before specificity
 ## Under a drag
 
 A drag needs more than a recognizer. Once a press is a drag, the pointer may leave the canvas, the window may lose
-focus, the browser may cancel the pointer, or the release may never arrive. A **pointer session** owns those
-cases for one held pointer. `openPointerSession(origin, down, callbacks)` listens on the document, so it hears the
+focus, the browser may cancel the pointer, or the release may never arrive. A **pointer session** owns those cases
+for one held pointer. `openPointerSession(origin, down, callbacks)` listens on the document, so it hears the
 pointer wherever it goes, and captures it to `origin`, which keeps hovers and clicks off whatever the drag passes
-over. It ends in exactly one of two ways: `onEnd` on a release, or
-`onCancel` with a reason on Escape, a window blur, a canceled pointer, or a lost release. Either way it has already
-released the capture and removed its listeners.
+over. It ends in exactly one of two ways: `onEnd` on a release, or `onCancel` with a reason on Escape, a window
+blur, a canceled pointer, or a lost release. Either way it has already released the capture and removed its
+listeners.
 
 Every drag the kit runs sits on a session, which is why a canvas drag ends cleanly when you switch windows
 mid-drag. Chapter 14 covers drags. [Pointer sessions](reference/05-input/02-recognizing-and-matching.md#pointer-sessions)
@@ -216,12 +217,12 @@ has the options and the cancel reasons.
 
 ## Keys that are not gestures
 
-A key gesture fires once per press. A game loop wants something else: on each step, whether the arrow keys are
-down right now. `useKeyState()`, from `@weasel-js/core`, attaches a poll of the keys held and returns a
-`KeyState` the loop reads: `isDown('KeyW')` asks by physical key, so WASD stays in place on any layout, and
-`take(code)` reports a fresh press once. It sees every key, whether or not a binding takes it, and lets go of
-everything when the window loses focus, since the keyups will not arrive. `useKeyModifiers()` returns the held
-modifiers and renders again when they change, for chrome that shows them.
+A key gesture fires once per press. A game loop wants something else: on each step, whether the arrow keys are down
+right now. `useKeyState()`, from `@weasel-js/core`, attaches a poll of the keys held and returns a `KeyState` the
+loop reads: `isDown('KeyW')` asks by physical key, so WASD stays in place on any layout, and `take(code)` reports a
+fresh press once. It sees every key, whether or not a binding takes it, and lets go of everything when the window
+loses focus, since the keyups will not arrive. `useKeyModifiers()` returns the held modifiers and renders again
+when they change, for chrome that shows them.
 [Key state](reference/05-input/02-recognizing-and-matching.md#key-state) has the rest.
 
 ## The example

@@ -236,5 +236,5 @@ The tests set the view to 100%, so world units are CSS pixels, and read the canv
 the Work box down over a point that showed the backdrop, while the Start box outside the group stays where it was.
 Turning the group swings the Done box over a point below its right end. Hiding the backdrop's layer uncovers the
 page, and the panel's rows come in paint order, each at its depth, with the backdrop's layer locked and the
-backdrop carrying no lock of its own. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that
-paints after each click.
+backdrop carrying no lock of its own. They run in a real browser because jsdom has no WebGL, and `expect.poll`
+waits for the frame that paints after each click.

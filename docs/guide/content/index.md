@@ -10,5 +10,5 @@ step to an example that runs through the whole book.
     each chapter teaches.
 
 For a word you don't know, see the [glossary](glossary.md). For reference material rather than a guided path, see
-the [ontology](ontology.md), which maps everything weasel knows by subject, and the docs beside this folder: `concepts.md`, `taxonomy.md`, and `extending.md` in the
-repository's `docs/`.
+the [ontology](ontology.md), which maps everything weasel knows by subject, and the docs beside this folder:
+`concepts.md`, `taxonomy.md`, and `extending.md` in the repository's `docs/`.

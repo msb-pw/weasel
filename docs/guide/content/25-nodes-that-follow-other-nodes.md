@@ -53,9 +53,9 @@ the key it is registered under, and `derivePath` and `derivePose` each have a ta
 --8<-- "boxes/src/steps/25-followers/document.ts:76:88"
 ```
 
-`scene.add` takes the live function and the scene finds its key by looking the function up, so a link saves as
-its `dependsOn`, a `derivePathKey`, and a `derivePoseKey`. Boxes' `file.ts` did not change, because
-`scene.loadState` resolves keys against the registry the scene was made with.
+`scene.add` takes the live function and the scene finds its key by looking the function up, so a link saves as its
+`dependsOn`, a `derivePathKey`, and a `derivePoseKey`. Boxes' `file.ts` did not change, because `scene.loadState`
+resolves keys against the registry the scene was made with.
 [Derived nodes](reference/03-the-scene/07-derived-nodes.md) has the full contract, including when a derivation
 reruns and what a cycle answers.
 

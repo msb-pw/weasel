@@ -125,12 +125,11 @@ pane's selection back. The history list steps through the scene:
 
 so an undo picked there restores into the scene's own session, the left pane's.
 
-**What every session hears.** A node that is removed, hidden, or locked leaves every session's selection, which
-is what Delete in the left pane did to the right pane's. A removed node's previews and scroll offset are forgotten
-in every session once the removing edit lands, and `loadState` clears every session's previews and scroll and keeps
-each selection to the ids the new document holds. [Editing
-sessions](reference/03-the-scene/17-editing-sessions.md) has the full rules, and [Selection](reference/03-the-scene/16-selection.md)
-the store each session keeps.
+**What every session hears.** A node that is removed, hidden, or locked leaves every session's selection, which is
+what Delete in the left pane did to the right pane's. A removed node's previews and scroll offset are forgotten in
+every session once the removing edit lands, and `loadState` clears every session's previews and scroll and keeps
+each selection to the ids the new document holds. [Editing sessions](reference/03-the-scene/17-editing-sessions.md)
+has the full rules, and [Selection](reference/03-the-scene/16-selection.md) the store each session keeps.
 
 ## Viewers
 

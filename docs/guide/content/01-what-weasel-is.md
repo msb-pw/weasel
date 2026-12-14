@@ -66,9 +66,9 @@ Selecting, moving, resizing, and rotating come from `editing`; the pen and ancho
 text from `text-tools`; grids and snapping from `guides`. An app opts into each as a *preset*, a bundle of
 actions and tools that a canvas takes in through one prop.
 
-Beside the engine sit libraries that aren't about the canvas at all: `ui`, a React component library for an
-app's chrome; `prefs`, the store that loads, validates, and saves values against a preferences schema; `labkit`, for building interactive lab pages; and
-`audio`, a Web Audio engine.
+Beside the engine sit libraries that aren't about the canvas at all: `ui`, a React component library for an app's
+chrome; `prefs`, the store that loads, validates, and saves values against a preferences schema; `labkit`, for
+building interactive lab pages; and `audio`, a Web Audio engine.
 
 The repository's README lists every package with what it needs at runtime: React, a browser, or WebGL 2.
 
@@ -84,11 +84,11 @@ halves ship in separate packages or separate subpaths. Chapter 51 splits the boo
 
 ## Not just 2D
 
-Core draws in 2D, but its scene graph and input pipeline are not limited to two dimensions.
-`@weasel-js/kernel3d` puts a 3D pose in core's scene and drives core's dispatcher with screen points; each
-part of the pipeline that needs to know what is under the pointer builds a ray from its own camera. Charts
-(`plot`) and diagrams (`diagram`) are scenes too, and their scales and layouts are built to answer positions
-in whatever geometry they live in rather than as fixed `{x, y}` pairs. The same dispatcher also runs outside canvases, behind controls in weasel's own UI.
+Core draws in 2D, but its scene graph and input pipeline are not limited to two dimensions. `@weasel-js/kernel3d`
+puts a 3D pose in core's scene and drives core's dispatcher with screen points; each part of the pipeline that
+needs to know what is under the pointer builds a ray from its own camera. Charts (`plot`) and diagrams (`diagram`)
+are scenes too, and their scales and layouts are built to answer positions in whatever geometry they live in rather
+than as fixed `{x, y}` pairs. The same dispatcher also runs outside canvases, behind controls in weasel's own UI.
 
 So the ideas in this book (nodes, poses, ops, actions, bindings) carry over to 3D, charts, and UI. Chapters
 45 through 47 show how.

@@ -236,13 +236,13 @@ file this step saves is the file Chapter 28's saved.
 --8<-- "boxes/src/steps/30-kit/Boxes.browser.test.tsx"
 ```
 
-The first test moves the File toolbar to the foot with Alt+Down on its handle, reads the dock's announcement,
-and mounts Boxes again to find the bar where it was left. The second checks that one panel is mounted at a time,
-that a row selected under one tab is what the inspector shows under another, and that the open tab is a
-preference. The third drags the history by a row of its list and finds it unmoved, drags it by its title and reads
-how far it went, then drags it far past the corner and finds it still inside the workspace. The fourth walks the stencils with the arrow
-keys, Home, and a typed letter, then lands one with Enter, one with a click, and one with a carry. The fifth fills
-the lane with B, reads the reason on the held button, taps B once more, and finds the toast holding the same
+The first test moves the File toolbar to the foot with Alt+Down on its handle, reads the dock's announcement, and
+mounts Boxes again to find the bar where it was left. The second checks that one panel is mounted at a time, that a
+row selected under one tab is what the inspector shows under another, and that the open tab is a preference. The
+third drags the history by a row of its list and finds it unmoved, drags it by its title and reads how far it went,
+then drags it far past the corner and finds it still inside the workspace. The fourth walks the stencils with the
+arrow keys, Home, and a typed letter, then lands one with Enter, one with a click, and one with a carry. The fifth
+fills the lane with B, reads the reason on the held button, taps B once more, and finds the toast holding the same
 reason. The last saves, rearranges the shell, saves again, and compares the two files.
 
 Each test removes the shell's records from `localStorage`, which every test shares, and dismisses the toast it

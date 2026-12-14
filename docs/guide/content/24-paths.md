@@ -78,8 +78,8 @@ line picks it. A node the default painter draws as a plain rectangle counts as a
 the rect it draws, and stores a path on it at the first edit.
 
 A path pose suits a scene whose shapes are all free outlines in one frame. Such a scene names
-`IDENTITY_POSE_COMPOSITION` (Chapter 5) as its `composition`, and the canvas's default pose descriptor answers
-for its poses through `pathPoseDescriptor`, the right-hand column above.
+`IDENTITY_POSE_COMPOSITION` (Chapter 5) as its `composition`, and the canvas's default pose descriptor answers for
+its poses through `pathPoseDescriptor`, the right-hand column above.
 [Pose descriptors](reference/03-the-scene/06-pose-descriptors.md#shipped-descriptors) has it beside the rect one.
 
 ## Drawing

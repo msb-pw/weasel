@@ -163,12 +163,12 @@ same rule, through the preset's `chromeRules`:
 --8<-- "boxes/src/steps/18-picking/connect.ts:95:102"
 ```
 
-So the handle disappears while a box is moved or resized, and while its own connect drag runs. Rules come from
-four places, each over the one before: the kit's defaults, the presets' `chromeRules`, `<SceneCanvas
-chromeVisibility>`, and rules set at run time through the `chromeRules` dep. A tool can also list chrome ids in
-`hides`, which turns them off while it is active, over every rule.
-[Chrome visibility](reference/05-input/15-affordances-and-chrome.md#chrome-visibility) lists the kit's ids and every
-condition.
+So the handle disappears while a box is moved or resized, and while its own connect drag runs. Rules come from four
+places, each over the one before: the kit's defaults, the presets' `chromeRules`, `<SceneCanvas chromeVisibility>`,
+and rules set at run time through the `chromeRules` dep. A tool can also list chrome ids in `hides`, which turns
+them off while it is active, over every rule.
+[Chrome visibility](reference/05-input/15-affordances-and-chrome.md#chrome-visibility) lists the kit's ids and
+every condition.
 
 The entry is made in `build`, Chapter 17's hook for parts that need the canvas, because the affordance asks the
 canvas's scene which selected nodes are boxes.

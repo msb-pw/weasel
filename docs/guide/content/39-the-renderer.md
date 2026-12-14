@@ -190,9 +190,8 @@ Each renderer compiles a program the first time a frame draws it. A canvas's `sh
 names before that frame instead, which the example uses for its background. A program that fails to compile logs
 once and draws nothing; `renderer.registerProgram(handle)` compiles one ahead and throws a `ShaderCompileError`
 with the driver's log. The site's `CustomShaderDemo` animates its uniforms from a clock and samples a registered
-texture. The example leaves both out. [Shader
-programs](reference/04-drawing/02-the-renderer.md#shader-programs) has the rules for `gl_FragCoord`, which moves
-with whatever buffer a draw lands in.
+texture. The example leaves both out. [Shader programs](reference/04-drawing/02-the-renderer.md#shader-programs)
+has the rules for `gl_FragCoord`, which moves with whatever buffer a draw lands in.
 
 ## Paint kinds
 
@@ -213,15 +212,15 @@ gradient's functions.
 
 ## Context loss
 
-A browser can take a WebGL context away: when a driver resets, or when the page holds more contexts than the browser
-allows. The renderer prevents the default so the context can come back, draws nothing while it is gone, and rebuilds
-when it returns. Its own programs and caches are made again, textures upload again when next drawn, and each program
-you registered compiles again from the registry, which a loss never touches. So the example does nothing about it: its
-shadow and its dots come back with the first frame drawn after the restore. What a renderer kept between frames,
-effect buffers and retained pixels, is freed rather than rebuilt, and the next frame draws it afresh. A lost WebGPU
-device does not come back; the renderer draws nothing until it is built again on a new one. `renderer.isContextLost()`
-answers either way.
-[Context loss](reference/04-drawing/02-the-renderer.md#context-loss) lists what is rebuilt.
+A browser can take a WebGL context away: when a driver resets, or when the page holds more contexts than the
+browser allows. The renderer prevents the default so the context can come back, draws nothing while it is gone, and
+rebuilds when it returns. Its own programs and caches are made again, textures upload again when next drawn, and
+each program you registered compiles again from the registry, which a loss never touches. So the example does
+nothing about it: its shadow and its dots come back with the first frame drawn after the restore. What a renderer
+kept between frames, effect buffers and retained pixels, is freed rather than rebuilt, and the next frame draws it
+afresh. A lost WebGPU device does not come back; the renderer draws nothing until it is built again on a new one.
+`renderer.isContextLost()` answers either way. [Context loss](reference/04-drawing/02-the-renderer.md#context-loss)
+lists what is rebuilt.
 
 ## Testing a renderer
 

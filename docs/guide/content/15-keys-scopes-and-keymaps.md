@@ -186,15 +186,17 @@ Chapter 9's reason in place of the key.
 
 For a whole sheet of shortcuts, `describeShortcuts(actions, options)` groups every key in a registry by tool and by
 action group, and `toolShortcutsOf` answers for tools alone; Chapter 28 draws it as a shortcut sheet, beside menus
-and a command palette that show the same keys. [Showing shortcuts](reference/05-input/09-keys.md#showing-shortcuts) lists every reader.
+and a command palette that show the same keys. [Showing shortcuts](reference/05-input/09-keys.md#showing-shortcuts)
+lists every reader.
 
 ## The example
 
-This step is Chapter 14's app with keys added. Boxes' Add box takes B, between gestures. Every `ActionButton`
-reads its action's key back and names it in its tooltip: B for Add box, and on a Mac `⌘⇧D` for Duplicate and `⌘G`
-for Group. The main canvas claims the keys on mount, adds the kit's `align` preset, whose actions join the
-Arrange menu, and takes the Arrange keymap through `ambient`, with the kit's `KeymapHint` as its child. In the sidebar's first panel, the overview is a second
-`<SceneCanvas>` on the same scene and selection, with the same presets and bindings but no keymap:
+This step is Chapter 14's app with keys added. Boxes' Add box takes B, between gestures. Every `ActionButton` reads
+its action's key back and names it in its tooltip: B for Add box, and on a Mac `⌘⇧D` for Duplicate and `⌘G` for
+Group. The main canvas claims the keys on mount, adds the kit's `align` preset, whose actions join the Arrange
+menu, and takes the Arrange keymap through `ambient`, with the kit's `KeymapHint` as its child. In the sidebar's
+first panel, the overview is a second `<SceneCanvas>` on the same scene and selection, with the same presets and
+bindings but no keymap:
 
 ```tsx
 --8<-- "boxes/src/steps/15-keys/Boxes.tsx:272:287"
@@ -212,8 +214,8 @@ and A opens nothing.
 The tests set the view to 100%, so a world unit is a CSS pixel, and send key events to `window`, where every
 dispatcher listens. B adds a box before anything is pressed, because the main canvas claims the keys, and the
 tooltips of Add box and Undo, opened by focus from the keyboard, name keys read from their bindings. With Start and
-a second added box selected, tapping A
-opens Arrange and L aligns the box left to Start, as one "Align" entry. After a Shift-click on empty overview, which
-takes the keys and leaves the selection alone, A and L do nothing and B still adds a box. They read pixels because
-the alignment is only visible in what the canvas paints, and they run in a real browser because the canvas needs
-WebGL and the dispatcher measures real pointer events against each canvas's rect.
+a second added box selected, tapping A opens Arrange and L aligns the box left to Start, as one "Align" entry.
+After a Shift-click on empty overview, which takes the keys and leaves the selection alone, A and L do nothing and
+B still adds a box. They read pixels because the alignment is only visible in what the canvas paints, and they run
+in a real browser because the canvas needs WebGL and the dispatcher measures real pointer events against each
+canvas's rect.

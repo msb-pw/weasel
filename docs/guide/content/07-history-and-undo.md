@@ -88,9 +88,9 @@ turns undo off.
 
 ## One step for a burst
 
-A slider reports every value it passes through. Recorded one per value, a drag across six
-colors would take six undos to reverse, and nobody thinks of it as six edits. **Coalescing** merges a run of
-edits into the entry on top, so the run is one step. There are two ways to get it:
+A slider reports every value it passes through. Recorded one per value, a drag across six colors would take six
+undos to reverse, and nobody thinks of it as six edits. **Coalescing** merges a run of edits into the entry on top,
+so the run is one step. There are two ways to get it:
 
 | | By a time window | By a batch's key |
 |---|---|---|
@@ -165,9 +165,9 @@ the stacks:
 Each step also names the entries it involved, with their labels and the ops it applied for each. `HistoryPanel`
 keeps the latest step's kind and labels under the list: drag the slider and it reads `push: Color`, then
 `coalesce: Color` for the rest of the drag; undo and it reads `undo: Color`. `observe` returns the function that
-stops listening, which the effect hands back to React as its cleanup. The ops a step applied are what a sync
-layer forwards to another copy of the scene; [History on a scene](reference/03-the-scene/13-history-on-a-scene.md#replaying-another-scenes-edits)
-covers that.
+stops listening, which the effect hands back to React as its cleanup. The ops a step applied are what a sync layer
+forwards to another copy of the scene;
+[History on a scene](reference/03-the-scene/13-history-on-a-scene.md#replaying-another-scenes-edits) covers that.
 
 ## Keeping history with a document
 
@@ -195,9 +195,9 @@ the newest 20 entries.
 --8<-- "boxes/src/steps/07-history/Boxes.browser.test.tsx"
 ```
 
-The tests set the view to 100% and read the canvas back. A drag is a press on the slider's thumb, moves, and a release, sent as pointer events. A drag across three colors paints Start in the
-fourth color and adds one entry, one undo paints it blue again, and the observed step reads `undo: Color`;
-two drags make two entries. Jumping to the first row of the list takes back both "Add box"
-and "Recolor" while keeping them to redo, and jumping to "Add box" redoes only that one. Twenty-five presses of
-"Move group" leave twenty entries. They run in a real browser because jsdom has no WebGL, and `expect.poll`
-waits for the frame that paints after each change.
+The tests set the view to 100% and read the canvas back. A drag is a press on the slider's thumb, moves, and a
+release, sent as pointer events. A drag across three colors paints Start in the fourth color and adds one entry,
+one undo paints it blue again, and the observed step reads `undo: Color`; two drags make two entries. Jumping to
+the first row of the list takes back both "Add box" and "Recolor" while keeping them to redo, and jumping to "Add
+box" redoes only that one. Twenty-five presses of "Move group" leave twenty entries. They run in a real browser
+because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after each change.

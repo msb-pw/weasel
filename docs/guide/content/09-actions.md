@@ -144,8 +144,9 @@ canvas's scope, so the buttons reach both the canvas's actions and "Add box", wh
 Chapter 15 covers scopes, and what changes when an app has two canvases.
 
 An action's deps are read fresh on every call, and nothing tells a button when they change. `ActionButton` asks
-`enabled` again on each render instead, and Boxes renders again after every change to the scene or the
-selection, which are what these actions read. Chapter 30's UI kit has a hook, `useActionStates`, that watches an action's deps for a button.
+`enabled` again on each render instead, and Boxes renders again after every change to the scene or the selection,
+which are what these actions read. Chapter 30's UI kit has a hook, `useActionStates`, that watches an action's deps
+for a button.
 
 The button passes `dynamicActionId(id)` to `trigger` rather than `id`. `trigger` checks a known id's params
 against its type, and an id that arrives as a prop is not known until the app runs, so `dynamicActionId` marks it
@@ -224,13 +225,13 @@ selection, and they leave the operands on what they made: "Duplicate" selects th
 "Ungroup" the freed children, and "Delete" empties the selection. Each commits its whole change as one undo
 entry, so undo puts the selection back as Chapter 8 described.
 
-The kit's `group` does more than Chapter 8's `groups.ts` did. It groups nodes under different parents, putting
-the group in their lowest common ancestor, or at the top of the tree when they share none, so "Group" works on Start and Work together. It
-refuses nodes on more than one scene layer, since a group lives on one, and anything locked. Its box covers what
-its members draw, a turned member's corners and strokes included. It makes the group with empty data, though, and
-draws no border around it, so Boxes now knows a group by its `kind` rather than by its data. The opening group
-keeps the border its data names. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup) has the
-grouping rules in full.
+The kit's `group` does more than Chapter 8's `groups.ts` did. It groups nodes under different parents, putting the
+group in their lowest common ancestor, or at the top of the tree when they share none, so "Group" works on Start
+and Work together. It refuses nodes on more than one scene layer, since a group lives on one, and anything locked.
+Its box covers what its members draw, a turned member's corners and strokes included. It makes the group with empty
+data, though, and draws no border around it, so Boxes now knows a group by its `kind` rather than by its data. The
+opening group keeps the border its data names. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup)
+has the grouping rules in full.
 
 ## The example
 
@@ -249,12 +250,11 @@ is deleted, `GROUP_BORDER` moves to `drawBox.ts`, and `SelectionList` lists a no
 --8<-- "boxes/src/steps/09-actions/Boxes.browser.test.tsx"
 ```
 
-The tests wait for the canvas to register its actions, which happens after its first render, by polling
-"Delete" until it carries its reason. A button the kit disables for a reason is marked `aria-disabled` and
-described by the reason, which is what the `reason` helper reads. Each button is disabled with the kit's reason
-until its action can run.
-Deleting Start clears its pixels, and "Undo" brings it back selected; "Duplicate" adds a copy, selected, painted
-12 units to the right and down. "Group" makes one undo entry on Work and Done, and also accepts Start and Work,
-which have different parents, leaving Work painted where it was. "Nudge right 10" moves Start ten units right,
-and "Add box" refuses with its own reason once the row is full. They run in a real browser because jsdom has no
-WebGL, and `expect.poll` waits for the frame that paints after each change.
+The tests wait for the canvas to register its actions, which happens after its first render, by polling "Delete"
+until it carries its reason. A button the kit disables for a reason is marked `aria-disabled` and described by the
+reason, which is what the `reason` helper reads. Each button is disabled with the kit's reason until its action can
+run. Deleting Start clears its pixels, and "Undo" brings it back selected; "Duplicate" adds a copy, selected,
+painted 12 units to the right and down. "Group" makes one undo entry on Work and Done, and also accepts Start and
+Work, which have different parents, leaving Work painted where it was. "Nudge right 10" moves Start ten units
+right, and "Add box" refuses with its own reason once the row is full. They run in a real browser because jsdom has
+no WebGL, and `expect.poll` waits for the frame that paints after each change.

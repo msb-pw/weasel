@@ -159,7 +159,8 @@ not only in development:
 --8<-- "boxes/src/steps/13-bindings/DispatchLog.tsx:69:92"
 ```
 
-Chapter 50's devtools read the same trace. [The dispatch record and the trace](reference/05-input/06-the-dispatcher.md#the-dispatch-record-and-the-trace)
+Chapter 50's devtools read the same trace.
+[The dispatch record and the trace](reference/05-input/06-the-dispatcher.md#the-dispatch-record-and-the-trace)
 lists every field.
 
 ## Passing

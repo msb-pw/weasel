@@ -75,8 +75,8 @@ rest use the kit setting `targets.snapPx`, 8 by default (Chapter 18 introduced t
 
 Drag Start up 7 pixels and both kinds of answer are in play. Its drawn top, at 32, is about 2 from the group's top
 edge, a target, and its bottom, at 114, is 6 from the grid line at 120, a fallback. The target wins on the second
-key alone, and Start lines up with the group. The marks the readout draws are every in-reach candidate the result meets, not only the
-winners, so when three boxes share the edge you landed on, all three lines show.
+key alone, and Start lines up with the group. The marks the readout draws are every in-reach candidate the result
+meets, not only the winners, so when three boxes share the edge you landed on, all three lines show.
 [Snapping](reference/05-input/18-snapping.md) has every field of the request, the session, and the resolver.
 
 ## Modifiers
@@ -117,10 +117,10 @@ when the spacing changes, as the layer was. The grid lines up a box's drawn edge
 Start, with a 2-pixel stroke, lands with its pose one unit inside the line.
 
 `spacing` takes more than one number. `{ x: 20, y: 10 }` sets each axis apart, and an axis left out has no lines
-and does not snap. An axis can be `{ pitch, offset, from, to }`, a pitch whose lines pass through `offset` within
-a range, or `{ at: [...] }`, lines at listed positions for uneven bays. A container can run a grid of its own,
-which its children snap to in its frame, turned as it is: the preset's `snap.gridOf` names each container's
-grid, and `sceneGridRegions` hands the layer the same regions to draw.
+and does not snap. An axis can be `{ pitch, offset, from, to }`, a pitch whose lines pass through `offset` within a
+range, or `{ at: [...] }`, lines at listed positions for uneven bays. A container can run a grid of its own, which
+its children snap to in its frame, turned as it is: the preset's `snap.gridOf` names each container's grid, and
+`sceneGridRegions` hands the layer the same regions to draw.
 [Placement aids](reference/06-editing/11-placement-aids.md#grids) covers units, regions, and cells.
 
 ## Rulers and guides
@@ -130,9 +130,9 @@ grid, and `sceneGridRegions` hands the layer the same regions to draw.
 placed guide moves it, and dropping it back on a ruler removes it.
 
 **Guides live outside the document.** They are kept in a `GuideStore`, here the one `useGuides()` holds in React
-state, and they are not scene nodes, so they are not saved with the file. Placing,
-moving, and removing one is still one undo step each, "Add Guide", "Move Guide", and "Remove Guide", because the
-rulers commit an op that writes to the store and joins the canvas's history.
+state, and they are not scene nodes, so they are not saved with the file. Placing, moving, and removing one is
+still one undo step each, "Add Guide", "Move Guide", and "Remove Guide", because the rulers commit an op that
+writes to the store and joins the canvas's history.
 
 Boxes wraps the rulers in a hook that returns them with a preset:
 
@@ -168,12 +168,12 @@ While a box moves, its siblings offer lines through their edges and centers, and
 ```
 
 `align: true` adds `alignmentSnapSource`: each sibling's two edges and center on each axis, as targets. Siblings
-share a parent, so Start lines up with the group, and Work with Done. When the
-result meets one, the readout draws an orange line from the dragged box to the farthest sibling on it. The
-spacing source, on by default, offers positions that repeat a gap already between two siblings, or center the box
-between two; a met gap is marked, with its size, wherever it occurs. The `filter` keeps the backdrop and the links
-out, so a box lines up with boxes and groups only. The preset also adds a readout: hold Alt over a box and it
-shows that box's distances from the selection.
+share a parent, so Start lines up with the group, and Work with Done. When the result meets one, the readout draws
+an orange line from the dragged box to the farthest sibling on it. The spacing source, on by default, offers
+positions that repeat a gap already between two siblings, or center the box between two; a met gap is marked, with
+its size, wherever it occurs. The `filter` keeps the backdrop and the links out, so a box lines up with boxes and
+groups only. The preset also adds a readout: hold Alt over a box and it shows that box's distances from the
+selection.
 
 ## Measuring
 

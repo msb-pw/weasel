@@ -13,10 +13,10 @@ height: 756
 ```
 
 Click a toolbar's name, which gives the embed the keyboard without pressing a canvas, then press Shift+/: the
-frame's shortcut sheet opens. Close it, press Add box on the Edit toolbar, and reload the page. The box is still there, and Undo
-still takes it away. Under the canvas, press the tab named Page 2, press + to add a page, and right-click a tab
-to delete one. Page Down and Page Up step through the pages. File holds New, which puts the first document back,
-and Preferences, which opens the frame's dialog.
+frame's shortcut sheet opens. Close it, press Add box on the Edit toolbar, and reload the page. The box is still
+there, and Undo still takes it away. Under the canvas, press the tab named Page 2, press + to add a page, and
+right-click a tab to delete one. Page Down and Page Up step through the pages. File holds New, which puts the first
+document back, and Preferences, which opens the frame's dialog.
 
 ## What the frame owns
 
@@ -44,8 +44,8 @@ Chapter 31 filled through `WeaselProvider` is mounted by itself, with `IconRegis
 `@weasel-js/icons/react`. In a development build the shell also registers its canvases with the devtools, which
 Chapter 50 covers.
 
-The session hook, the file commands, the page hooks, and the page strip work under the shell and are not mounted
-by it: Boxes calls each where its document lives.
+The session hook, the file commands, the page hooks, and the page strip work under the shell and are not mounted by
+it: Boxes calls each where its document lives.
 [What an app gets, and what it supplies](reference/13-app-frames/01-the-editor-frame.md#what-an-app-gets-and-what-it-supplies)
 has the whole table, and the shell's props.
 
@@ -70,9 +70,9 @@ where its key belongs, on each canvas, as a preset:
 --8<-- "boxes/src/steps/32-editor/Boxes.tsx:159:174"
 ```
 
-A preset's `actions` are registered in the canvas's own scope, beside its tools (Chapter 17), and the button,
-the menu row, and the palette still find the action by its id. A command of the app goes at the root, and an
-action whose key means something on one canvas goes on the canvas.
+A preset's `actions` are registered in the canvas's own scope, beside its tools (Chapter 17), and the button, the
+menu row, and the palette still find the action by its id. A command of the app goes at the root, and an action
+whose key means something on one canvas goes on the canvas.
 [Command keys before any canvas is pressed](reference/13-app-frames/01-the-editor-frame.md#command-keys-before-any-canvas-is-pressed)
 has the dispatcher's rules.
 

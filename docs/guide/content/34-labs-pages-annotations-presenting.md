@@ -11,11 +11,12 @@ width: 832
 height: 600
 ```
 
-Choose "Routing in a scene" from the menu on the title, "Routing lab", and the scene page replaces the route
-page; choose "Routing lab" to come back. Pick Rectangle in the lab's tool rail and drag a box around the route's
-first corner. The Marks panel in the sidebar lists the mark: label it Kink from its status menu. Drag the
-Corner radius slider and the mark stays solid; pick Curved under Style and it turns dashed, marked stale. Press Export in the toolbar for a picture of the route with the mark on it. Then play and pause the figure below,
-which is the same lab presented.
+Choose "Routing in a scene" from the menu on the title, "Routing lab", and the scene page replaces the route page;
+choose "Routing lab" to come back. Pick Rectangle in the lab's tool rail and drag a box around the route's first
+corner. The Marks panel in the sidebar lists the mark: label it Kink from its status menu. Drag the Corner radius
+slider and the mark stays solid; pick Curved under Style and it turns dashed, marked stale. Press Export in the
+toolbar for a picture of the route with the mark on it. Then play and pause the figure below, which is the same lab
+presented.
 
 ```weasel-embed
 chapter: 34
@@ -104,10 +105,10 @@ without anyone drawing it again.
 
 **Staleness.** As a mark is made, labkit keeps the values of the target's `positionDependsOn` paths beside it. When
 one of them changes, the mark draws dashed, the Marks panel says "stale", and
-`useAnnotations().isStale(mark, config)` answers true. labkit compares the values without knowing what they mean, so choosing the paths is the
-instrument's judgment. The corner radius is left out: it rounds an elbow's corners, which stay where they were, so a
-mark on a corner still marks it. Only config can be named, though: dragging a box moves the route too, and leaves the
-mark solid.
+`useAnnotations().isStale(mark, config)` answers true. labkit compares the values without knowing what they mean,
+so choosing the paths is the instrument's judgment. The corner radius is left out: it rounds an elbow's corners,
+which stay where they were, so a mark on a corner still marks it. Only config can be named, though: dragging a box
+moves the route too, and leaves the mark solid.
 
 **Undo.** A mark's drawing, moving, restyling, and removal are each an undo step, kept on a weasel history per
 target. The trial's Undo takes back the most recent change, mark or setting, so the two histories read as one, and
@@ -154,9 +155,10 @@ narrower than 480 pixels; `transport={false}` leaves them off. The trial's own s
 of its chrome, so the route instrument's `<TrialTransport>` gives way to these.
 
 **Messages.** The page around a presented lab drives its clock by `postMessage`. A command is
-`{ type: 'labkit:play' }`, `'labkit:pause'`, `{ type: 'labkit:seek', time }` on a clock that can seek, or `'labkit:query'`, posted to the
-lab's window (an iframe's `contentWindow`). The lab posts a `labkit:state` to the window around it as it starts
-presenting, on every play, pause, seek, speed, loop, and end, and when asked, never once a frame:
+`{ type: 'labkit:play' }`, `'labkit:pause'`, `{ type: 'labkit:seek', time }` on a clock that can seek, or
+`'labkit:query'`, posted to the lab's window (an iframe's `contentWindow`). The lab posts a `labkit:state` to the
+window around it as it starts presenting, on every play, pause, seek, speed, loop, and end, and when asked, never
+once a frame:
 
 ```tsx
 --8<-- "boxes/src/steps/34-lab-pages/RoutingLab.browser.test.tsx:139:157"

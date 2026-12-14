@@ -154,9 +154,9 @@ subscribes to the scene and its layers read the scene when they draw, not when R
 repaints it, as Chapter 3's buttons showed. React renders only what reads the scene through React: a component
 that called `useScene`, or a panel subscribed to it.
 
-That means pixels and DOM can be a frame apart, and the pixels lead: the canvas paints on the next frame, and
-DOM built from the scene arrives on its subscriber's render. Where
-DOM has to be in step with the pixels, there are two answers:
+That means pixels and DOM can be a frame apart, and the pixels lead: the canvas paints on the next frame, and DOM
+built from the scene arrives on its subscriber's render. Where DOM has to be in step with the pixels, there are two
+answers:
 
 | Tool | What it does |
 |---|---|
@@ -215,10 +215,10 @@ unless the layer is large and unchanging enough for the canvas to keep its pixel
 leave the view out of its `deps`, since the canvas applies the view itself; a screen-space layer that reads
 the view must list it, or it keeps the first view's output. A layer without `deps` draws every frame.
 
-Render layers are not scene layers. A scene layer, like Boxes' `'boxes'`, holds nodes and is part of the
-document; a render layer is part of one canvas's drawing. Chapter 5 covers scene layers.
-[Render layers and slots](reference/04-drawing/05-render-layers-and-slots.md) has the full slot order, the
-rest of a layer's fields, and layer groups.
+Render layers are not scene layers. A scene layer, like Boxes' `'boxes'`, holds nodes and is part of the document;
+a render layer is part of one canvas's drawing. Chapter 5 covers scene layers.
+[Render layers and slots](reference/04-drawing/05-render-layers-and-slots.md) has the full slot order, the rest of
+a layer's fields, and layer groups.
 
 ## A grid behind the boxes
 

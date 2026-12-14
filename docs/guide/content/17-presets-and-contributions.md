@@ -144,8 +144,9 @@ the entry was passed:
 | `keymap` | At `hotkey`, only while it is the innermost open keymap. | The Arrange keymap's keys |
 
 So a binding's tier follows from its entry's eligibility: a tool's bindings are `active` because a tool takes
-focus, and the hand's reach `hotkey` because it is held. [Eligibility](reference/05-input/13-contributions.md#eligibility) gives
-the order in which the conditions are tested.
+focus, and the hand's reach `hotkey` because it is held.
+[Eligibility](reference/05-input/13-contributions.md#eligibility) gives the order in which the conditions are
+tested.
 
 `<SceneCanvas ambient>` takes always-on entries of the app's own. Boxes has used it since Chapter 15, for the
 Arrange keymap on the main canvas only. A preset adds entries to the same list through its `contributions` role,
@@ -191,11 +192,12 @@ each role.
 
 **What must be made from the canvas goes in `build(ctx)`.** Some parts cannot be written as data, because they need
 the canvas they run on: its pickers, its adapter, or its selection. `build(ctx)` is called once per canvas and
-returns `{ tools, contributions }`: tools it offers by id, and entries for the always-on list. `presets.select` uses it for the contribution that enters a group on a
-double-click, which has to pick with the canvas's own picker. `build` is not a hook, and what it is handed reads the
-canvas live, so a tool built once sees the canvas as it is when a gesture runs. Boxes' preset needs nothing from the
-canvas, so it has no `build`. [Roles built from the canvas](reference/05-input/14-presets.md#roles-built-from-the-canvas)
-lists what the context answers.
+returns `{ tools, contributions }`: tools it offers by id, and entries for the always-on list. `presets.select`
+uses it for the contribution that enters a group on a double-click, which has to pick with the canvas's own picker.
+`build` is not a hook, and what it is handed reads the canvas live, so a tool built once sees the canvas as it is
+when a gesture runs. Boxes' preset needs nothing from the canvas, so it has no `build`.
+[Roles built from the canvas](reference/05-input/14-presets.md#roles-built-from-the-canvas) lists what the context
+answers.
 
 ## The example
 

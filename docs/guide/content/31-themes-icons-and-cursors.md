@@ -193,8 +193,7 @@ A bare name means the caller's own namespace and nothing else, and any other pac
 qualified. An icon that says what a press does to something, as "add a page" does, is a pair: `{ name, mark }`, an
 `IconSpec` whose mark is one of the kit's `ui:mark*` glyphs, set in the subject's corner when it is drawn. The
 subject is drawn whole, with no plus in it. Boxes' buttons that add things show the kit's own glyphs, so this step
-composes none.
-[Specs with marks](reference/11-app-chrome/04-icons.md#specs-with-marks) has the geometry.
+composes none. [Specs with marks](reference/11-app-chrome/04-icons.md#specs-with-marks) has the geometry.
 
 Boxes registers whole tables, so its bundle carries every glyph in them. The `weaselIcons` build plugin is for an
 app that wants only the glyphs it names: it rewrites each `icon('box')` into its qualified name, collects those

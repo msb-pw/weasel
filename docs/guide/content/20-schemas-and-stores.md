@@ -64,11 +64,11 @@ as the store section below shows.
 
 ## Shape
 
-The branches of a schema are **groups**. A group's key is a segment of its leaves' paths, so the leaf
-`accentEvery` in the group `grid` lives at the **path** `grid.accentEvery`, and its value nests the same way. The root is a group
-too, named `''` here because it needs no heading. A **section** is the other kind of branch: a heading over
-leaves whose key adds nothing to their paths, which a node's property schema uses, since there the keys are
-whole paths already.
+The branches of a schema are **groups**. A group's key is a segment of its leaves' paths, so the leaf `accentEvery`
+in the group `grid` lives at the **path** `grid.accentEvery`, and its value nests the same way. The root is a group
+too, named `''` here because it needs no heading. A **section** is the other kind of branch: a heading over leaves
+whose key adds nothing to their paths, which a node's property schema uses, since there the keys are whole paths
+already.
 
 Paths and values are typed from the schema. Because `pref.group` keeps its children's literal keys,
 `PrefPath<typeof BOXES_PREFS>` is the union of its leaves' paths, `PrefValueAt<S, 'snap.on'>` is `boolean`, and
@@ -76,11 +76,12 @@ Paths and values are typed from the schema. Because `pref.group` keeps its child
 
 ## Conditions
 
-Schema items can also carry **conditions**. For instance, the `snap` group carries `enableIf: { path: 'snap.on' }`: everything in it is
-disabled while that leaf is off. A **test** names a path and compares what is there: `is` and `isNot` for a
-value, `in` for any of several, `above`, `below`, `atLeast`, and `atMost` for a number, and no operator at all
-for "is set". `{ all: [...] }`, `{ any: [...] }`, and `{ not: c }` combine tests. `showIf` takes the same data and
-hides a node rather than disabling it, and `disabledReason` gives a disabled leaf the sentence its tooltip shows.
+Schema items can also carry **conditions**. For instance, the `snap` group carries `enableIf: { path: 'snap.on' }`:
+everything in it is disabled while that leaf is off. A **test** names a path and compares what is there: `is` and
+`isNot` for a value, `in` for any of several, `above`, `below`, `atLeast`, and `atMost` for a number, and no
+operator at all for "is set". `{ all: [...] }`, `{ any: [...] }`, and `{ not: c }` combine tests. `showIf` takes
+the same data and hides a node rather than disabling it, and `disabledReason` gives a disabled leaf the sentence
+its tooltip shows.
 
 A condition on a group would disable the leaf it reads, which could then never be turned back on. So that leaf is
 the group's **switch**, spared by its own group's condition: "Snap" stays live while "To other boxes" grays.
@@ -120,9 +121,9 @@ default also once typing rests; `settleWhenIdle={false}` turns the last off, so 
 A unit display also reads compound text, such as `1in 4px`. Arithmetic and mixed fractions (`1 1/2in`) are the
 grammar of `parseUnitExpr`, which resolves `+`, `-`, `*`, `/`, and parentheses over tagged numbers. A schema's
 number leaf takes a unit of the same kind, `prefUnit(system, display)`, which keeps the stored value in one unit
-while a form shows and reads another.
-[Numbers with units](reference/02-foundations/05-numbers-with-units.md) lists every display and system. A
-document's own units, a container measured in millimeters inside a page measured in inches, come in Chapter 23.
+while a form shows and reads another. [Numbers with units](reference/02-foundations/05-numbers-with-units.md) lists
+every display and system. A document's own units, a container measured in millimeters inside a page measured in
+inches, come in Chapter 23.
 
 ## A store
 

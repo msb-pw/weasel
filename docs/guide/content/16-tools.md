@@ -18,8 +18,9 @@ The tools are `tools.ts`, new in this step:
 --8<-- "boxes/src/steps/16-tools/tools.ts"
 ```
 
-`BoxInsert.tsx` builds what the box tool draws, and `Boxes.tsx` mounts the tools on both canvases and lists them
-in the UI kit's `<ToolPalette>`. `bindings.ts` keeps Chapter 13's two actions but drops their bindings, which the select tool holds now.
+`BoxInsert.tsx` builds what the box tool draws, and `Boxes.tsx` mounts the tools on both canvases and lists them in
+the UI kit's `<ToolPalette>`. `bindings.ts` keeps Chapter 13's two actions but drops their bindings, which the
+select tool holds now.
 
 ## What a tool is
 
@@ -122,7 +123,8 @@ through to the view's own wheel bindings otherwise.
 **A tool hook never calls `useAction`.** The component that builds a tool usually renders the canvas, so it runs
 above the canvas's input scope, where `useAction` registers nowhere or in the wrong scope, without an error.
 Actions declared on the tool are registered by the canvas, inside its own scope.
-[Reference tools](reference/05-input/12-tools.md#reference-tools) compares the hand, the rectangle, and the polygon.
+[Reference tools](reference/05-input/12-tools.md#reference-tools) compares the hand, the rectangle, and the
+polygon.
 
 ## The active tool
 
@@ -173,10 +175,10 @@ own grabbing cursor. Chapter 18 covers the rest: how a canvas picks a cursor for
 
 Some tools have settings their user changes while using them: the rectangle's fill and stroke, the polygon's side
 count. A tool declares them in `ToolDef.options`, as a group of settings that are params of the actions it binds.
-The canvas keeps their values, in memory unless its `toolOptionValues` prop names another store, and while the
-tool is live it hands them to those actions. Several tools bind `insert`, and only the live tool's options reach
-it. The rectangle's fill and stroke arrive at the `insert` dep as `extras.style`. A value is kept per tool, or under
-a shared name several tools read, as the kit's shape tools share their fill and stroke. Boxes' box tool declares
+The canvas keeps their values, in memory unless its `toolOptionValues` prop names another store, and while the tool
+is live it hands them to those actions. Several tools bind `insert`, and only the live tool's options reach it. The
+rectangle's fill and stroke arrive at the `insert` dep as `extras.style`. A value is kept per tool, or under a
+shared name several tools read, as the kit's shape tools share their fill and stroke. Boxes' box tool declares
 none, and its dep paints every box the same. Chapter 21 draws options in a panel;
 [Tool options](reference/05-input/12-tools.md#tool-options) has the full shape.
 

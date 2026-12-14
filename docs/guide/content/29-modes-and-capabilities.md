@@ -1,9 +1,10 @@
 # 29. Modes and capabilities
 
-Most nontrivial creative apps simply have too many controls and options for all of them to be active at once. Weasel supports **modes**: named contexts that say which tools and actions may run, what the canvas dims, and how edits land in history. This
-chapter covers the tags a mode allows, a mode's definition, the machine that enters and leaves modes, how tools,
-actions, and chrome follow the active mode, and creating a new custom mode. Its example leaves Boxes for a small app
-of its own, and Chapter 30 picks Boxes up again where Chapter 28 left it.
+Most nontrivial creative apps simply have too many controls and options for all of them to be active at once.
+Weasel supports **modes**: named contexts that say which tools and actions may run, what the canvas dims, and how
+edits land in history. This chapter covers the tags a mode allows, a mode's definition, the machine that enters and
+leaves modes, how tools, actions, and chrome follow the active mode, and creating a new custom mode. Its example
+leaves Boxes for a small app of its own, and Chapter 30 picks Boxes up again where Chapter 28 left it.
 
 ```weasel-embed
 chapter: 29
@@ -40,8 +41,7 @@ An entry may be used while the active mode allows every tag it carries. One refu
 entry with no tags asks for nothing and runs in every mode. The type, `CapabilityTag`, takes any string, so an app
 adds a tag by writing one: the example's is `connects-ports`. The kit's normal mode allows it without being told,
 since it bars only the two tags it names, and a mode that lists what it allows, as the example's own does, has to
-list it.
-[Capability tags](reference/05-input/19-modes-and-capabilities.md#capability-tags) lists what carries each
+list it. [Capability tags](reference/05-input/19-modes-and-capabilities.md#capability-tags) lists what carries each
 shipped tag.
 
 ## A mode
@@ -110,11 +110,11 @@ history, and `useModeId(machine)` re-renders on a change of mode:
 --8<-- "boxes/src/steps/29-modes/Modes.tsx:55:62"
 ```
 
-The last line is Chapter 24's promise kept. `createMachinePathEditHost(machine)` is a path-edit host that holds
-no open path of its own: the open path is the path-edit mode's target, so opening one enters the mode on it, and
+The last line is Chapter 24's promise kept. `createMachinePathEditHost(machine)` is a path-edit host that holds no
+open path of its own: the open path is the path-edit mode's target, so opening one enters the mode on it, and
 leaving the mode closes it. Chapter 24 said each anchor edit is one undo entry. Under a machine that holds while
-the path is open, and once the mode is left the whole session is one entry, "Path Edit".
-`usePathEditMode(scene)` from `@weasel-js/path-tools` makes both, for an app whose only mode is path edit.
+the path is open, and once the mode is left the whole session is one entry, "Path Edit". `usePathEditMode(scene)`
+from `@weasel-js/path-tools` makes both, for an app whose only mode is path edit.
 [The mode machine](reference/05-input/19-modes-and-capabilities.md#the-mode-machine) has the rest.
 
 ## Eligibility
@@ -154,14 +154,14 @@ decorationLayer>` draws above the scene. A painter returns Chapter 4's draw comm
 **Scoping** is how a mode with `scoping` on dims and shuts out the rest of the document.
 `createScopingDim({ registry, getTargetIds })` computes no scope itself: `getTargetIds` is the app's, and returns
 the ids in scope. Its `alphaFor(id)` and `isPointerInteractive(id)` go to the canvas props of the same names. A
-node out of scope is drawn at 30% (`dimAlpha` changes that) and picks pass through it. In a mode without
-`scoping` every node is lit and reachable, so the lookup stays wired in every mode. The canvas repaints on it
-through `redrawOn`.
+node out of scope is drawn at 30% (`dimAlpha` changes that) and picks pass through it. In a mode without `scoping`
+every node is lit and reachable, so the lookup stays wired in every mode. The canvas repaints on it through
+`redrawOn`.
 
 The **workspace tint** is `createWorkspaceTintLayer({ registry })`, a layer that paints the active mode's
 `workspace` color. The example puts it under the scene, and
-[Decorations and scoping](reference/05-input/19-modes-and-capabilities.md#decorations-and-scoping) has every
-option of all three:
+[Decorations and scoping](reference/05-input/19-modes-and-capabilities.md#decorations-and-scoping) has every option
+of all three:
 
 ```tsx
 --8<-- "boxes/src/steps/29-modes/Modes.tsx:70:84"
@@ -169,7 +169,8 @@ option of all three:
 
 ## Adding a new mode
 
-The example's mode joins ports. Its file holds the app's tag, the tool's id, the mode, its own normal mode, and the machine's modes:
+The example's mode joins ports. Its file holds the app's tag, the tool's id, the mode, its own normal mode, and the
+machine's modes:
 
 ```ts
 --8<-- "boxes/src/steps/29-modes/modeDefs.ts:3:33"
@@ -199,8 +200,8 @@ These are registered actions, so the example's buttons are Chapter 9's `ActionBu
 disabled while its mode is not the one to act on. The kit gives these actions no glyph, so each button passes its
 own, and the action's label names it in the tooltip. An exit or cancel key pressed while a tool other than the
 mode's `defaultTool` is active goes back to that tool, and the next press leaves.
-[Mode shortcuts](reference/05-input/19-modes-and-capabilities.md#mode-shortcuts) has the order these keys are
-tried in beside a tool's own.
+[Mode shortcuts](reference/05-input/19-modes-and-capabilities.md#mode-shortcuts) has the order these keys are tried
+in beside a tool's own.
 
 ## The example
 

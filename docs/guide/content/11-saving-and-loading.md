@@ -233,10 +233,10 @@ loaded with `loadScene`; the site's demos keep theirs in `apps/site/demos/data/`
 same. Write such a file at version 3, so a child's pose is read in its parent's frame. A file of plain JSON
 numbers needs no decoding.
 
-`<SceneCanvas scene={json}>` also takes a snapshot in place of a scene, and builds a scene from it once. It
-passes no registry, so a file it reads may name only the kit's function keys. The
-[saving and loading](reference/03-the-scene/19-saving-and-loading.md#static-scenes) page has the rest, and the
-full shape of every field above.
+`<SceneCanvas scene={json}>` also takes a snapshot in place of a scene, and builds a scene from it once. It passes
+no registry, so a file it reads may name only the kit's function keys. The
+[saving and loading](reference/03-the-scene/19-saving-and-loading.md#static-scenes) page has the rest, and the full
+shape of every field above.
 
 ## The example
 
@@ -253,10 +253,11 @@ restored ops that need one.
 --8<-- "boxes/src/steps/11-save/Boxes.browser.test.tsx"
 ```
 
-A test cannot click through a browser's download or file picker, so it replaces `downloadBlob` and `pickFile`
-with stand-ins that keep the saved file and hand it back. The first test paints Start, saves, and undoes the
-paint; opening the file brings the paint back, and one "Undo" takes it away again, which only a restored history
-can do, since loading empties the history. The second saves at one grid spacing, changes it, and opens the file
-to find the saved spacing. The kit's select is a button named for its value and its label, and its list opens in a
-layer over the page, so the test looks for the options in the document's body. They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for
-the frame that paints after each change, and for the open, which finishes after the click.
+A test cannot click through a browser's download or file picker, so it replaces `downloadBlob` and `pickFile` with
+stand-ins that keep the saved file and hand it back. The first test paints Start, saves, and undoes the paint;
+opening the file brings the paint back, and one "Undo" takes it away again, which only a restored history can do,
+since loading empties the history. The second saves at one grid spacing, changes it, and opens the file to find the
+saved spacing. The kit's select is a button named for its value and its label, and its list opens in a layer over
+the page, so the test looks for the options in the document's body. They run in a real browser because jsdom has no
+WebGL, and `expect.poll` waits for the frame that paints after each change, and for the open, which finishes after
+the click.

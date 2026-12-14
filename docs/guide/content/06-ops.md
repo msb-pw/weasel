@@ -112,9 +112,9 @@ reads every box's fill before it writes any, so it is a list of `ops.setData` bu
 
 ## Applying ops
 
-`scene.applyBatch(ops, label, adapter)` applies a list of ops in order as one undo entry named `label`. The adapter is what the ops write through;
-`defaultCommitAdapter(scene)`, from `@weasel-js/core`, answers one that writes through the scene's own mutators,
-which is what Boxes passes:
+`scene.applyBatch(ops, label, adapter)` applies a list of ops in order as one undo entry named `label`. The adapter
+is what the ops write through; `defaultCommitAdapter(scene)`, from `@weasel-js/core`, answers one that writes
+through the scene's own mutators, which is what Boxes passes:
 
 ```ts
 --8<-- "boxes/src/steps/06-ops/edits.ts:50:58"
@@ -126,8 +126,8 @@ which a container's arrival handler can do (Chapter 23).
 
 The other way to make one entry is around mutator calls:
 
-`scene.batch(label, fn)` runs `fn` and records every edit it makes as one entry named `label`, and returns what `fn` returns. That is how
-"Add box" makes two nodes as one step:
+`scene.batch(label, fn)` runs `fn` and records every edit it makes as one entry named `label`, and returns what
+`fn` returns. That is how "Add box" makes two nodes as one step:
 
 ```ts
 --8<-- "boxes/src/steps/06-ops/edits.ts:25:40"

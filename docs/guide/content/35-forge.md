@@ -135,16 +135,17 @@ in [Config modules](reference/13-app-frames/03-the-component-workshop.md#config-
 
 ## Timelines and lenses
 
-A story that declares a **timeline**, `{ duration, start, loop, rate }` in milliseconds, gets a playhead of its own,
-and its trial a transport in the status bar. `usePlayhead()` hands a component the time, and `useTimeline()` the
-whole clock with play, pause, and seek. The clock is the trial's and runs only while the story is on screen, and
-while it is paused off the span's start the URL holds the time as `t`. The inspector has nothing that moves, so its stories declare none.
+A story that declares a **timeline**, `{ duration, start, loop, rate }` in milliseconds, gets a playhead of its
+own, and its trial a transport in the status bar. `usePlayhead()` hands a component the time, and `useTimeline()`
+the whole clock with play, pause, and seek. The clock is the trial's and runs only while the story is on screen,
+and while it is paused off the span's start the URL holds the time as `t`. The inspector has nothing that moves, so
+its stories declare none.
 
 **Lenses** are the workshop's loupe, its own rather than the lab lens of Chapter 34. Alt+L opens the Loupe keymap,
 and `l` adds a lens over the story. A Live lens renders the story a second time inside it; a Pixels lens shows a
-capture the dev server takes in headless Chromium, which needs the optional `playwright` peer. `o` compares with the
-opposite color mode, which is how the inspector's Mixed placeholder can be read in dark mode while the trial stays
-light, and `t` and `c` read the token behind a color and its contrast ratio.
+capture the dev server takes in headless Chromium, which needs the optional `playwright` peer. `o` compares with
+the opposite color mode, which is how the inspector's Mixed placeholder can be read in dark mode while the trial
+stays light, and `t` and `c` read the token behind a color and its contrast ratio.
 [The loupe](reference/13-app-frames/03-the-component-workshop.md#the-loupe) lists every key.
 
 ## Index pages, galleries, and labs

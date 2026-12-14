@@ -1,12 +1,12 @@
 # 21. One schema, every surface
 
-Chapter 20 gave Boxes a schema and bound a control to each leaf by hand. This chapter stops binding controls.
-The gear after Open on the toolbar, or Preferences in the File menu, now opens a dialog drawn from the schema, with
-a "Rulers" section the rulers' own package supplies: tick "Show rulers" and they appear along the canvas. Select Start and the "Inspector" panel beside the canvas shows
-its place and paint; type 100 into "X" and Start moves, as one "Edit X" entry. Press R and a bar under the canvas
-shows the box tool's options, "Label" and "Stroke width". Draw a box and a "Draw box" panel appears over the
-canvas's corner, holding the values it was drawn with; change "Label" there and the box is drawn again with the new
-text, still one entry in the history.
+Chapter 20 gave Boxes a schema and bound a control to each leaf by hand. This chapter stops binding controls. The
+gear after Open on the toolbar, or Preferences in the File menu, now opens a dialog drawn from the schema, with a
+"Rulers" section the rulers' own package supplies: tick "Show rulers" and they appear along the canvas. Select
+Start and the "Inspector" panel beside the canvas shows its place and paint; type 100 into "X" and Start moves, as
+one "Edit X" entry. Press R and a bar under the canvas shows the box tool's options, "Label" and "Stroke width".
+Draw a box and a "Draw box" panel appears over the canvas's corner, holding the values it was drawn with; change
+"Label" there and the box is drawn again with the new text, still one entry in the history.
 
 ```weasel-embed
 chapter: 21
@@ -29,11 +29,11 @@ Each is one component of the UI kit: the dialog and the options bar from `@wease
 ## Sources
 
 A **params surface** is any component that draws a prefs schema as controls and writes the edits somewhere. Every
-surface maps a leaf's kind to a control the same way, so a leaf looks and behaves alike wherever it is mounted. What
-differs is where the values are. A surface reads and writes them through a **source**, a
-`PrefsSource`, which answers a handful of questions about one schema: `valueAt(path)` reads a leaf,
-`write(path, value)` writes one, `stateAt(path)` says whether a condition hides or disables it, and `reset(paths)`
-puts leaves back. A store, a plain record, and a selection each make one:
+surface maps a leaf's kind to a control the same way, so a leaf looks and behaves alike wherever it is mounted.
+What differs is where the values are. A surface reads and writes them through a **source**, a `PrefsSource`, which
+answers a handful of questions about one schema: `valueAt(path)` reads a leaf, `write(path, value)` writes one,
+`stateAt(path)` says whether a condition hides or disables it, and `reset(paths)` puts leaves back. A store, a
+plain record, and a selection each make one:
 
 | Factory | Over | A leaf holding nothing reads |
 |---|---|---|
@@ -114,9 +114,10 @@ strokes still show.
 leaf's name, so typing 100 into "X" is one "Edit X" entry that Undo reverses. A path under `pose` is written with
 `scene.setPose` and a path under `data` with `scene.update`, which are the only two kinds a box's schema uses.
 
-**One drag is one undo step.** The "Stroke width" slider writes as it moves, so the box repaints under the drag, but
-as **drafts**, kept out of the history. Letting go puts the drafts back and writes the final width in one batch,
-recorded from the width before the drag: the result Chapter 7 got for "Start's color" by sealing the history. [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md#selectionpanel)
+**One drag is one undo step.** The "Stroke width" slider writes as it moves, so the box repaints under the drag,
+but as **drafts**, kept out of the history. Letting go puts the drafts back and writes the final width in one
+batch, recorded from the width before the drag: the result Chapter 7 got for "Start's color" by sealing the
+history. [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md#selectionpanel)
 has the panel's props and the rules for what each path writes.
 
 ## Tool options

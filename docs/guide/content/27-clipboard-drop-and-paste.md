@@ -32,12 +32,12 @@ here:
 
 `useSceneAdapter` is Chapter 10's adapter over the scene, and it carries what a clipboard needs:
 `snapshotSelection(ids)` captures nodes as plain data, and `commitPaste` builds new nodes from a snapshot.
-`useClipboardOps` holds the last copy, and pastes it as one batch labeled "Paste": an insert for each new node,
-and a selection of them all. `pasteInto` names the container a paste lands in, read at each paste. Boxes answers
-with the `insertInto` dep, which holds the group a canvas has entered (Chapter 22), as a canvas's own adapter does,
-so the Paste button lands a copy where Cmd+V does. Boxes calls the hook above both canvases, so the canvas and the
-overview share one copy. The wrapper around `copy` renders Boxes again, since nothing else tells the Paste button that `isEmpty()`
-changed.
+`useClipboardOps` holds the last copy, and pastes it as one batch labeled "Paste": an insert for each new node, and
+a selection of them all. `pasteInto` names the container a paste lands in, read at each paste. Boxes answers with
+the `insertInto` dep, which holds the group a canvas has entered (Chapter 22), as a canvas's own adapter does, so
+the Paste button lands a copy where Cmd+V does. Boxes calls the hook above both canvases, so the canvas and the
+overview share one copy. The wrapper around `copy` renders Boxes again, since nothing else tells the Paste button
+that `isEmpty()` changed.
 
 **What a copy takes.** The outermost selected nodes with everything under them, so a box brings its label and a
 group its boxes. A page is never copied. A node that a copied node derives from comes along only when it is
@@ -244,14 +244,14 @@ both canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node types, `S
 --8<-- "boxes/src/steps/27-clipboard/Boxes.browser.test.tsx"
 ```
 
-The first test pins the route through memory: Copy and Paste refuse until there is something to act on, a copy
-adds no history entry, a paste adds one, and the saved file holds a second Start 12 units from the first with a
-label of its own. The second enters the group and checks that the Paste button lands its copy there. The third
-pins the route through the system clipboard without touching the real one, which every test on the machine
-shares: it keeps what the copy would have written, mounts a second Boxes, and dispatches a `paste` event holding
-that text. The fourth copies a link alone and checks that the paste makes nothing and says why, then copies it
-with its boxes and checks that the pasted link names the copies. The fifth drops a PNG it drew itself, and checks
-the node's page, its pose, and that Open brings it back from the file. The sixth clicks one stencil and carries
-another, and checks where each box landed and in which fill. The last
-carries a stencil over the canvas and lets go outside it. They run in a real browser because a drop needs a real
-`DataTransfer` and a decoded image, and a carry finds the canvas with the page's own hit test.
+The first test pins the route through memory: Copy and Paste refuse until there is something to act on, a copy adds
+no history entry, a paste adds one, and the saved file holds a second Start 12 units from the first with a label of
+its own. The second enters the group and checks that the Paste button lands its copy there. The third pins the
+route through the system clipboard without touching the real one, which every test on the machine shares: it keeps
+what the copy would have written, mounts a second Boxes, and dispatches a `paste` event holding that text. The
+fourth copies a link alone and checks that the paste makes nothing and says why, then copies it with its boxes and
+checks that the pasted link names the copies. The fifth drops a PNG it drew itself, and checks the node's page, its
+pose, and that Open brings it back from the file. The sixth clicks one stencil and carries another, and checks
+where each box landed and in which fill. The last carries a stencil over the canvas and lets go outside it. They
+run in a real browser because a drop needs a real `DataTransfer` and a decoded image, and a carry finds the canvas
+with the page's own hit test.

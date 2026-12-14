@@ -172,10 +172,10 @@ moves. The scene instrument puts that in a trial, with `route` as the link's `de
 --8<-- "boxes/src/steps/33-routing-lab/routingScene.ts:9:36"
 ```
 
-The scene derives a link's path again when a box it depends on moves or when the link's own `data` changes, and
-not when anything else its function reads does. So the settings live on the link: a change of settings is a write
-to each link's `data`, and the scene routes it again. The two functions are registered under `ROUTE_KEY`, as Chapter 25 registered Boxes' link, because
-the trial keeps its scene as JSON.
+The scene derives a link's path again when a box it depends on moves or when the link's own `data` changes, and not
+when anything else its function reads does. So the settings live on the link: a change of settings is a write to
+each link's `data`, and the scene routes it again. The two functions are registered under `ROUTE_KEY`, as Chapter
+25 registered Boxes' link, because the trial keeps its scene as JSON.
 
 `useTrialScene(ctx, create)` makes the trial's scene, keeps it in `state` as JSON so persistence, Clone, Reset, and
 snapshots carry it, and calls `create` again on Reset. `<TrialSceneCanvas>` mounts it with the kit's providers,
@@ -215,8 +215,8 @@ anything with a control's role. That is how the route instrument moves a box. It
 overlay above the layers, unzoomed, and each box has a handle there with the role of a button, placed with
 `labWorldToScreen` from the trial's view. A press on a handle is the instrument's, and a press anywhere else pans.
 The handle is built by hand because a tap only says where a press landed: `canvas.onTap` hears it at its world
-point, but a drag on the picture is the camera's, so a box that moves needs a press the camera leaves alone. In the scene trial the scene's own
-dispatcher takes the input, and its select tool moves the boxes.
+point, but a drag on the picture is the camera's, so a box that moves needs a press the camera leaves alone. In the
+scene trial the scene's own dispatcher takes the input, and its select tool moves the boxes.
 
 ## The example
 

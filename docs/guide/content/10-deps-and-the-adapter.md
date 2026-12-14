@@ -80,8 +80,9 @@ so far have met:
 | `worldToClient` | A world point's position in the browser window. |
 
 Presets source more: `insert`, which makes a new node from a drag, comes from the `insert` preset, and
-`areaSelect`, which the marquee reads, from the select tools. The [deps](reference/05-input/04-deps-dependencies.md#what-a-canvas-publishes)
-page lists every dep the kit declares, and who sources it.
+`areaSelect`, which the marquee reads, from the select tools. The
+[deps](reference/05-input/04-deps-dependencies.md#what-a-canvas-publishes) page lists every dep the kit declares,
+and who sources it.
 
 **A registry is a tree.** The `<WeaselProvider>` Boxes mounted in Chapter 9 holds the root registry, and each
 canvas registers its sources in a scope of its own beneath it. A read starts in the scope the action runs in,
@@ -183,9 +184,10 @@ in another library's store. It implements only the slices the features in use re
 slice shares. Ids are strings. `getPose` and `setPose` are relative to the node's parent. A list of children
 runs bottom first, in paint order, and `null` names the top of the tree.
 
-`applyOpsTo(adapter, ops)` applies ops one by one against an adapter, and `dispatchApplyBatch(adapter, ops,
-label)` hands them to the adapter's own `applyOps` when it has one and applies them one by one when it has not. For undo, the adapter records a batch in
-its `applyOps`, or the app keeps a history over it with `createHistory(adapter)` from Chapter 7.
+`applyOpsTo(adapter, ops)` applies ops one by one against an adapter, and `dispatchApplyBatch(adapter, ops, label)`
+hands them to the adapter's own `applyOps` when it has one and applies them one by one when it has not. For undo,
+the adapter records a batch in its `applyOps`, or the app keeps a history over it with `createHistory(adapter)`
+from Chapter 7.
 
 What it gives up is everything a scene does beyond holding nodes. `<SceneCanvas>` takes a scene and builds its
 adapter itself, so a hand-written one does not plug into it. Selection, previews, and animation become the

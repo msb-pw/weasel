@@ -197,10 +197,10 @@ bare caret it arms the style for the next character typed. The runs reach the no
 
 The `textTools` preset adds tools that make text, whose palette glyphs are core's. With the **text tool** (T), a
 drag makes an empty text node and opens it, and the node and its first edit are one undo entry. The **sticky-note
-tool** (S) makes a **sticky note**, a text node with a `background`, padding, an edge, and a shadow: a click
-places one at a set size, and a drag sizes it. Under either tool a click on a selected text node opens it.
-`whiteboard` is a preset of presets: pan and zoom, select, move, resize, and edit, with both tools. Boxes adds
-none of these, since its only text is a box's label.
+tool** (S) makes a **sticky note**, a text node with a `background`, padding, an edge, and a shadow: a click places
+one at a set size, and a drag sizes it. Under either tool a click on a selected text node opens it. `whiteboard` is
+a preset of presets: pan and zoom, select, move, resize, and edit, with both tools. Boxes adds none of these, since
+its only text is a box's label.
 [The tools](reference/06-editing/10-text-on-a-canvas.md#the-text-and-sticky-note-tools) lists their options.
 
 ## Text and paths
