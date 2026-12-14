@@ -31,8 +31,10 @@ export type PlotSpec<TLayer extends string = 'main'> = AddNodeSpec<PlotSceneData
 export interface PlotSpecsOptions<TLayer extends string = 'main'> {
   /** The root's id. Default `'plot'`. */
   id?: string;
-  /** The box the plot fills. */
+  /** The box the plot fills, in `parent`'s frame when one is given. */
   box: Rect;
+  /** The node the root goes under, such as a page or a group; a top-level root by default. */
+  parent?: string;
   /** Default `'main'`. */
   layer?: TLayer;
   /** Default {@link PLOT_THEME}. */
@@ -72,7 +74,10 @@ export function plotSpecs<TLayer extends string = 'main'>(data: PlotData, opts: 
   const theme = opts.theme ?? PLOT_THEME;
   const { x, y, width, height } = opts.box;
   const marks = compilePlot(data, { width, height }, theme, opts.measure ?? textMeasure);
-  const root: PlotSpec<TLayer> = { kind: 'group', id: id as NodeId, layer, pose: { x, y, width, height }, data: { plot: { data, theme } } };
+  const root: PlotSpec<TLayer> = {
+    kind: 'group', id: id as NodeId, layer, pose: { x, y, width, height }, data: { plot: { data, theme } },
+    ...(opts.parent !== undefined ? { parent: opts.parent as NodeId } : {}),
+  };
   return [root, ...markSpecs(id, layer, marks)];
 }
 

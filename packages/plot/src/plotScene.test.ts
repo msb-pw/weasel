@@ -34,6 +34,13 @@ describe('plotSpecs', () => {
     expect(plotMarkOf(marks.find((m) => m.id === 'p/bar:0:1'))).toMatchObject({ kind: 'bar', datum: { value: 6 } });
     expect(plotRootOf(marks[0])).toBeNull();
   });
+
+  it('puts the root under `parent` when one is given, and the marks under the root', () => {
+    const [root, ...marks] = plotSpecs(DATA, { id: 'p', box: BOX, measure, parent: 'page' });
+    expect(root.parent).toBe('page');
+    expect(marks.every((m) => m.parent === 'p')).toBe(true);
+    expect(plotSpecs(DATA, { id: 'p', box: BOX, measure })[0]).not.toHaveProperty('parent');
+  });
 });
 
 describe('a plot in a scene', () => {
