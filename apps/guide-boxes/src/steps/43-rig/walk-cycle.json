@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "duration": 1200,
+  "loop": true,
+  "tracks": [
+    {
+      "kind": "sampled",
+      "label": "walker",
+      "target": "rig:walker",
+      "keys": [
+        {
+          "t": 0,
+          "value": {
+            "hip": { "y": 6 },
+            "backThigh": { "rotation": 0.4 }, "backShin": { "rotation": 0.25 },
+            "frontThigh": { "rotation": -0.45 }, "frontShin": { "rotation": 0.05 }
+          }
+        },
+        {
+          "t": 300,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": -2 },
+            "backThigh": { "rotation": -0.15 }, "backShin": { "rotation": 0.85 },
+            "frontThigh": { "rotation": 0.05 }, "frontShin": { "rotation": 0 }
+          }
+        },
+        {
+          "t": 600,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": 6 },
+            "backThigh": { "rotation": -0.45 }, "backShin": { "rotation": 0.05 },
+            "frontThigh": { "rotation": 0.4 }, "frontShin": { "rotation": 0.25 }
+          }
+        },
+        {
+          "t": 900,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": -2 },
+            "backThigh": { "rotation": 0.05 }, "backShin": { "rotation": 0 },
+            "frontThigh": { "rotation": -0.15 }, "frontShin": { "rotation": 0.85 }
+          }
+        },
+        {
+          "t": 1200,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": 6 },
+            "backThigh": { "rotation": 0.4 }, "backShin": { "rotation": 0.25 },
+            "frontThigh": { "rotation": -0.45 }, "frontShin": { "rotation": 0.05 }
+          }
+        }
+      ]
+    },
+    {
+      "kind": "sampled",
+      "label": "shadow",
+      "target": "pose:shadow",
+      "keys": [
+        { "t": 0, "value": { "x": 296, "y": 205, "width": 68, "height": 10 } },
+        { "t": 300, "easing": "easeInOutSine", "value": { "x": 302, "y": 205, "width": 56, "height": 10 } },
+        { "t": 600, "easing": "easeInOutSine", "value": { "x": 296, "y": 205, "width": 68, "height": 10 } },
+        { "t": 900, "easing": "easeInOutSine", "value": { "x": 302, "y": 205, "width": 56, "height": 10 } },
+        { "t": 1200, "easing": "easeInOutSine", "value": { "x": 296, "y": 205, "width": 68, "height": 10 } }
+      ]
+    }
+  ]
+}
