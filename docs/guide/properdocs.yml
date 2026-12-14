@@ -40,12 +40,15 @@ extra_javascript:
   - assets/embeds.js
   - assets/source-links.js
   - assets/views.js
+  - assets/typora.js
 
 hooks:
   - hooks/embeds.py
   - hooks/theme.py
   - hooks/source_links.py
+  - hooks/react_marks.py
   - hooks/views.py
+  - hooks/typora.py
 
 markdown_extensions:
   - admonition

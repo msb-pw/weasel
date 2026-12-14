@@ -37,8 +37,6 @@ STEP = re.compile(r"\bboxes/src/steps/([\w-]+)/")
 TAG = re.compile(r"(<[^>]+>)")
 BLOCK = re.compile(r"<(p|li|tr|dt|dd|h[1-6]|table|thead|/table|/thead)[\s>]")
 REACT_MARK = '<span class="guide-react" role="img" aria-label="React"></span>'
-REACT_HEADING_MARK = '<span class="guide-react guide-react--heading" role="img" aria-label="React"></span>'
-REACT_HEADING = re.compile(r'(<(h[1-4])\b[^>]*\bclass="(?:[^"]* )?react(?: [^"]*)?"[^>]*>)(.*?)(</\2>)', re.S)
 
 _serving = False
 _index = Index()
@@ -145,19 +143,7 @@ def link_names(content: str, meta: dict, markdown: str) -> str:
 
 
 def on_page_content(content, page, **_):
-    if page.meta.get("react"):
-        content = content.replace("<h1 ", '<h1 class="react" ', 1)
-    return _mark_headings(link_names(content, page.meta, page.markdown))
-
-
-def _mark_headings(content: str) -> str:
-    """Put the mark at the end of a `.react` heading's text, before its permalink."""
-    def mark(m):
-        body = m.group(3)
-        link = body.find('<a class="headerlink"')
-        at = link if link >= 0 else len(body)
-        return m.group(1) + body[:at] + REACT_HEADING_MARK + body[at:] + m.group(4)
-    return REACT_HEADING.sub(mark, content)
+    return link_names(content, page.meta, page.markdown)
 
 
 def on_post_page(output, **_):

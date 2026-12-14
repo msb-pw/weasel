@@ -209,8 +209,8 @@
 
 /* The React mark, a cyan atom: before a linked name whose source imports React (hooks/source_links.py), before a
    JSX tag's opening bracket, and after the text of a heading marked `{ .react }` or the title of a page whose front
-   matter says `react: true`. */
-.md-typeset .guide-react--heading::before {
+   matter says `react: true`, and of their entries in the sidebars (hooks/react_marks.py). */
+:is(.md-typeset, .md-nav) .guide-react--heading::before {
   content: "";
   display: inline-block;
   width: 0.8em;
