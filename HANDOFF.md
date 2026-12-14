@@ -101,7 +101,11 @@ Where things are, all on `main`:
   **Next: Chapter 48** ("Extension units"), a side example (`48-feature`: `stoatFeature`, Stoat's own pieces from
   `47-diagram` packaged as one import, split runtime and authoring if the engine's line says so). Its prompt is
   ready: `/private/tmp/claude-501/s/972175667850/scratchpad/agent-prompt-48.txt` (built by `mk48.py` from
-  `agent-prompt-45.txt`). Then Chapters 49 to 51 (side examples), then 52 to 58 (case studies, no step). The tools
+  `agent-prompt-45.txt`), not yet dispatched. Prompts for 49 (`49-registry`), 50 (`50-replay`), and 51
+  (`51-viewer`, which uses 48's runtime half) are built too, by `mkside.py <N>` from 48's; rebuild 51 after 48
+  lands if 48 names its halves differently. Then 52 to 58 (case studies, no step: a new prompt shape).
+  Also landed (1631a261eb): Move group and Turn group are batches named for the command in steps 6 to 47 (History
+  read "setPose" before); a later Stoat step copies that. The tools
   are in that scratchpad: `mkch.py`, `ranges.py`, `commit.sh` (put your own session URL in its trailer),
   `fleet.sh <N> <step-dir> <TestFile> "<about>"` (run it in a background Bash call). A side example's row carries
   `side: true`. Wait for a step's fleet job before dispatching the next agent: the job's typecheck covers every
