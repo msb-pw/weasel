@@ -1,10 +1,8 @@
 # 29. Modes and capabilities
 
-An editor is not always in one state. While a path is open for path edit, a drag should move an anchor and never
-the node, and the resize handles should be gone. A **mode** makes that kind of state explicit: a named context that
-says which tools and actions may run, what the canvas dims, and how the edits made in it land on the history. This
+Most nontrivial creative apps simply have too many controls and options for all of them to be active at once. Weasel supports **modes**: named contexts that say which tools and actions may run, what the canvas dims, and how edits land in history. This
 chapter covers the tags a mode allows, a mode's definition, the machine that enters and leaves modes, how tools,
-actions, and chrome follow the active mode, and a mode of an app's own. Its example leaves Boxes for a small app
+actions, and chrome follow the active mode, and creating a new custom mode. Its example leaves Boxes for a small app
 of its own, and Chapter 30 picks Boxes up again where Chapter 28 left it.
 
 ```weasel-embed
@@ -167,7 +165,7 @@ option of all three:
 --8<-- "boxes/src/steps/29-modes/Modes.tsx:70:84"
 ```
 
-## A mode of your own
+## Adding a new mode
 
 The example's mode joins ports. Its file holds the app's tag, the tool's id, the mode, and the machine's modes:
 
