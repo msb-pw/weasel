@@ -136,3 +136,18 @@ test('an empty dock’s strip lies past a drawn dock on its edge, and past the s
   expect(one!.top).toBeGreaterThanOrEqual(row.bottom - 0.5);
   expect(two!.top).toBeGreaterThanOrEqual(one!.bottom - 0.5);
 });
+
+test('a wrapping dock carries a row too long for it onto a second line, each bar at its full length', () => {
+  const Wide = ({ label }: { label: string }) => <span className={s.wide}><Grip label={label} /></span>;
+  const bars: DockBar[] = ['one', 'two', 'three'].map((id) => ({ id, label: id, docks: ['top'], render: () => <Wide label={id} /> }));
+  const layout: ToolbarLayout = { docks: { top: [['one', 'two', 'three']] }, floating: {} };
+  render(
+    <div className={`${s.frame} ${s.narrow}`}>
+      <ToolbarDock docks={[{ id: 'top', edge: 'top', wrap: true }]} bars={bars} layout={layout} movable />
+    </div>,
+  );
+  const [one, two, three] = ['one', 'two', 'three'].map((id) => document.querySelector(`[data-dock-bar="${id}"]`)!.getBoundingClientRect());
+  expect(two!.top).toBe(one!.top);
+  expect(three!.top).toBeGreaterThanOrEqual(one!.bottom);
+  expect([one!.width, two!.width, three!.width]).toEqual([180, 180, 180]);
+});

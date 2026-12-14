@@ -156,6 +156,16 @@
   min-height: 0;
 }
 
+/* A dock with `wrap` carries a row too long for it onto further lines. A bar alone on a line still squeezes. */
+.dock[data-dock-wrap] > .row {
+  flex-wrap: wrap;
+}
+
+/* Far-end bars wrapped onto a line of their own keep to its far end. */
+.dock[data-dock-wrap] > .row > .spring + .slot {
+  margin-inline-start: auto;
+}
+
 /* What the dock draws round each bar, so a drag can mark it. A squeezed row shrinks it no shorter than its bar's
    least length (`--dock-least`, which the bar reports), so the long bars give up their items before a short one loses
    its only item. */

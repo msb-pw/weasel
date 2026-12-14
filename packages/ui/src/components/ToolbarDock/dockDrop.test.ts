@@ -30,6 +30,15 @@ describe('dropAt', () => {
     expect(dropAt([rtl], bar, { clientX: 300, clientY: 20 })?.mark).toEqual({ bar: 't1', side: 'after', rtl: true });
   });
 
+  it('places a drop among the bars of the line under the pointer in a wrapped row', () => {
+    const lines = [{ start: 0, end: 40 }, { start: 48, end: 88 }];
+    const bars = [{ id: 'w1', at: 100, end: false, line: 0 }, { id: 'w2', at: 300, end: false, line: 0 }, { id: 'w3', at: 100, end: false, line: 1 }];
+    const wrapped: DockBox = { ...top, rows: [{ start: 0, end: 88, from: 0, to: 1000, bars, lines }] };
+    expect(dropAt([wrapped], bar, { clientX: 200, clientY: 20 })?.target).toEqual({ dock: 'top', row: 0, index: 1 });
+    expect(dropAt([wrapped], bar, { clientX: 50, clientY: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 2 });
+    expect(dropAt([wrapped], bar, { clientX: 200, clientY: 60 })?.target).toEqual({ dock: 'top', row: 0, index: 3 });
+  });
+
   it('drops across the columns of a right-to-left left dock, which run from the right', () => {
     const root = document.createElement('div');
     root.setAttribute('data-toolbar-dock', '');

@@ -17,6 +17,11 @@ export interface DockSpec {
    * among the docks on that edge, "top dock 2", where it shares one.
    */
   label?: string;
+  /**
+   * Carries a row too long for the dock onto further lines, each bar at its full length, rather than squeezing its
+   * bars into their menus. A bar too long for a line of its own still squeezes.
+   */
+  wrap?: boolean;
 }
 
 /**

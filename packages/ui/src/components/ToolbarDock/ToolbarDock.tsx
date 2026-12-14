@@ -100,7 +100,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
             {filled.map((dock) => {
               const rows = dockRows(shown, dock.id)!;
               return (
-                <div key={dock.id} className={[s.dock, dock.className].filter(Boolean).join(' ')} data-dock={dock.id} data-dock-unavailable={view?.unavailable.has(dock.id) ? '' : undefined}>
+                <div key={dock.id} className={[s.dock, dock.className].filter(Boolean).join(' ')} data-dock={dock.id} data-dock-wrap={dock.wrap ? '' : undefined} data-dock-unavailable={view?.unavailable.has(dock.id) ? '' : undefined}>
                   {rows.map((row, i) => (
                     <DockRow key={i} index={i} dock={dock.id} view={view}>
                       {row.map((id, at) => {
