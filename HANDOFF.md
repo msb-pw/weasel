@@ -4,25 +4,6 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Kit menus: disabled rows, and the guide's column width (2026-12-13, its own session)
-
-Mike's words, in order (2026-12-13, evening): "hovering over a disabled menu item makes the callout flicker twice.
-also, disabled menu items shouldn't get a hover highlight" / "also can we change the guide layout to have a central
-column the same width as the old api reference's main content?" / "or at least to support scaling up that high (or
-maybe higher) when the space is available" (kouhai t-1216 #guide-central-column-width).
-- Measured in headless Chromium on Boxes' Edit menu (`?chapter=40&embed`, no selection, so Cut, Copy, Delete, and
-  Duplicate are disabled with "Selection required"): moving the pointer from one disabled row to the next removes the
-  callout and shows it again 400 ms later, same text. The callout is `RowTip` in
-  `packages/ui/src/components/Menu/MenuPanel.tsx`, keyed on the highlighted row (`useRowTip`'s rest restarts on
-  every row change). The "twice" was not reproduced as such: look at what a pointer crossing a row edge does
-  (React Aria's `Tooltip` given `triggerRef` may run its own hover handling over the row).
-- Disabled rows take the hover highlight because `.row[data-highlighted]` in `Menu.module.css` does not exclude
-  `[aria-disabled='true']`. The catch: the callout saying why a row is disabled hangs off the highlight, so dropping
-  the highlight on hover must keep the callout (decouple the tip from the highlight, or keep the highlight state and
-  only not paint it). Decide what keyboard arrowing onto a disabled row shows; nothing has been changed yet.
-- The guide's column: nothing done yet. "The old api reference" is the site's API reference pages (find its
-  main-content width in `apps/site`), and the guide's theme is under `docs/guide/` (properdocs).
-
 ## The guide: ontology, glossary, 58 chapter outlines, and the reference's Parts 1 and 2 (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
