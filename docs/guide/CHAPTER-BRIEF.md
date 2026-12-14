@@ -16,7 +16,7 @@ controller runs the step's test and typecheck on the fleet after you report.
 
 1. The chapter: replace /Users/mike/src/weasel/docs/guide/content/<NN-slug>.md (now a skeleton marked "Not
    written yet") with the drafted chapter. Keep its title line.
-2. The chapter's step of Boxes, when the outline gives it one: a new directory
+2. The chapter's step of Stoat, when the outline gives it one: a new directory
    /Users/mike/src/weasel/apps/guide-stoat/src/steps/<NN-step>/ holding `Stoat.tsx` (and any small modules
    beside it) and `Stoat.browser.test.tsx`, plus one new entry in
    /Users/mike/src/weasel/apps/guide-stoat/src/steps/index.ts. A step is the whole app as this chapter
