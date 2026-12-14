@@ -24,8 +24,13 @@ export const CONNECT: ModeDefinition = {
   defaultTool: CONNECTOR_TOOL_ID,
 };
 
-/** The modes the example runs: the kit's normal and path edit, and its own. A machine needs `normal`. */
-export const MODES: readonly ModeDefinition[] = [NORMAL, PATH_EDIT, CONNECT];
+/** Normal mode as the example runs it: the kit's, barring the app's tag too, so ports are joined only in Connect
+ *  mode. The kit's normal allows every tag but anchor and text editing, an app's own included. */
+export const APP_NORMAL: ModeDefinition = { ...NORMAL, allows: { except: ['edits-anchors', 'edits-text', CONNECTS_PORTS] } };
+
+/** The modes the example runs: its normal, the kit's path edit, and its own. A machine needs a mode with the id
+ *  `normal`. */
+export const MODES: readonly ModeDefinition[] = [APP_NORMAL, PATH_EDIT, CONNECT];
 
 /** What mode `id`, entered by its key or its button, acts on, given the selected ids: a node id, `null` for a mode
  *  that takes no target, or `undefined` when it cannot be entered now. */

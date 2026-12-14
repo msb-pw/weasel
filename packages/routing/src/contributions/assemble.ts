@@ -1,5 +1,5 @@
 import type { ScopedBinding } from '../interactions/dispatcher/matcher';
-import { capabilitiesAllowed, type CapabilityTag } from '@weasel-js/modes';
+import { capabilitiesAllowed, type AllowedCapabilities, type CapabilityTag } from '@weasel-js/modes';
 import { NO_OVERRIDES, overriddenBindings, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { liveScope, type EligibilityState } from './eligibility';
 import type { Contribution } from './types';
@@ -37,9 +37,9 @@ export interface AssemblyInputs {
   focusedId: string | null;
   /** Ids held by a hotkey, oldest first, as the active-tool context keeps them. */
   hotkeyStack: readonly string[];
-  /** The capability tags the active mode allows. Omitted: no mode system, so
-   *  every entry is allowed. */
-  allowedCapabilities?: ReadonlySet<CapabilityTag>;
+  /** What the active mode allows. Omitted: no mode system, so every entry is
+   *  allowed. */
+  allowedCapabilities?: AllowedCapabilities;
   /** The innermost open keymap's id, if one is open. */
   openKeymap?: string | null;
   /** See {@link EligibilityState.inputOwner}. */

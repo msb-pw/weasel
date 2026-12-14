@@ -4,6 +4,7 @@ import { asNodeId, effectivePose, SceneCanvas, useScene, createModeDecorationLay
 import {
   SHIPPED_TAGS,
   IMPLICIT_TAGS,
+  activeModeOf,
   createModeDecorations,
   createModeRegistry,
   createScopingDim,
@@ -126,7 +127,7 @@ export function ModesDemo() {
   const tintLayer = useMemo(() => createWorkspaceTintLayer({ registry }), [registry]);
   const redrawOn = useMemo(() => [scoping], [scoping]);
 
-  const allowed = new Set<string>(mode.allows);
+  const allowed = activeModeOf(mode).allowedCapabilities;
 
   const exitKey = shortcutOn(mode.exit?.shortcut, isApplePlatform());
   return (

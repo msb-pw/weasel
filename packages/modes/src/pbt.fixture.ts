@@ -3,6 +3,7 @@
  * of ids and tags, ids named like `Object.prototype` members included. Test-only: nothing in the package imports it.
  */
 import fc from 'fast-check';
+import { IMPLICIT_TAGS } from './capabilities';
 import type { ModeDefinition } from './modeDefinition';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
@@ -35,11 +36,17 @@ export const NODE_IDS = ['a', 'b', 'c', '__proto__'] as const;
 export const tag = fc.constantFrom(...TAGS);
 export const tags = fc.array(tag, { maxLength: 3 });
 
-/** One to four modes with distinct ids, each allowing a few tags, some scoping. */
+/** Whether `mode` allows `tag`, written out from the definition: the oracle the properties check readers against. */
+export function allowsTag(mode: ModeDefinition, tag: string): boolean {
+  if (IMPLICIT_TAGS.includes(tag)) return true;
+  return Array.isArray(mode.allows) ? mode.allows.includes(tag) : !mode.allows.except.includes(tag);
+}
+
+/** One to four modes with distinct ids, each allowing a few tags or all but a few, some scoping. */
 export const modes: fc.Arbitrary<ModeDefinition[]> = fc.uniqueArray(fc.constantFrom(...MODE_IDS), { minLength: 1, maxLength: 4 })
   .chain((ids) => fc.tuple(...ids.map((id) => fc.record({
     id: fc.constant(id),
     kind: fc.constantFrom<'soft' | 'strict'>('soft', 'strict'),
-    allows: fc.uniqueArray(tag, { maxLength: 3 }),
+    allows: fc.oneof(fc.uniqueArray(tag, { maxLength: 3 }), fc.record({ except: fc.uniqueArray(tag, { maxLength: 3 }) })),
     scoping: fc.boolean(),
   }))));

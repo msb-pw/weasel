@@ -38,7 +38,9 @@ later, as long as the tool says what it does. `@weasel-js/modes` ships these:
 
 An entry may be used while the active mode allows every tag it carries. One refused tag refuses the entry, and an
 entry with no tags asks for nothing and runs in every mode. The type, `CapabilityTag`, takes any string, so an app
-adds a tag by writing one: the example's is `connects-ports`.
+adds a tag by writing one: the example's is `connects-ports`. The kit's normal mode allows it without being told,
+since it bars only the two tags it names, and a mode that lists what it allows, as the example's own does, has to
+list it.
 [Capability tags](reference/05-input/19-modes-and-capabilities.md#capability-tags) lists what carries each
 shipped tag.
 
@@ -50,7 +52,7 @@ A mode is a `ModeDefinition`: data, with no behavior of its own.
 |---|---|
 | `id`, `label`, `description` | Its name in code, then a name and a sentence for chrome. `modeLabel(mode)` reads the label, or the id when there is none. |
 | `kind` | `'soft'` or `'strict'`: how the mode is left, which decides what its edits become on the history. |
-| `allows` | The tags it allows, beside `navigation`. |
+| `allows` | The tags it allows, beside `navigation`: a list, or `{ except }` for every tag but those. |
 | `scoping` | Whether the nodes the app says are out of scope are dimmed and out of the pointer's reach. |
 | `workspace` | A tint for the workspace while the mode is on: a color, a gradient, and an intensity. |
 | `entry` | How it is entered: a `shortcut`, and for a mode entered by double-clicking a node, the kinds of node. |
@@ -66,13 +68,13 @@ such as `'Escape'` or `'Mod+Alt+T'`, or a chord for each platform as `{ apple, o
 
 | Mode | Kind | Allows | Scoping | Entered by | Left by |
 |---|---|---|---|---|---|
-| `NORMAL`, id `normal` | soft | Every shipped tag but `edits-anchors` and `edits-text` | No | Leaving any other mode | |
+| `NORMAL`, id `normal` | soft | Every tag but `edits-anchors` and `edits-text`, an app's own included | No | Leaving any other mode | |
 | `PATH_EDIT`, id `path-edit` | soft | `edits-anchors` | Yes | Enter, or a double-click on a path | Escape. On a Mac, Cmd+Escape discards. |
 | `FREE_TRANSFORM`, id `free-transform` | strict | `transforms-selection` | No | Mod+Alt+T | Enter commits, and Escape cancels. |
 | `TEXT_EDIT`, id `text-edit` | soft | `edits-text` | No | A text edit opening | Escape. On a Mac, Cmd+Escape discards. |
 | `CROP`, id `crop` | strict | `edits-page` | No | C | Enter commits, and Escape cancels. |
 
-`DEFAULT_MODES` holds all of them, and an app takes the ones it runs: the example takes normal and path edit.
+`DEFAULT_MODES` holds all of them, and an app takes the ones it runs: the example takes path edit and a copy of normal.
 [Shipped modes](reference/05-input/19-modes-and-capabilities.md#shipped-modes) has each one's tint and keys.
 
 ## The machine
@@ -167,16 +169,20 @@ option of all three:
 
 ## Adding a new mode
 
-The example's mode joins ports. Its file holds the app's tag, the tool's id, the mode, and the machine's modes:
+The example's mode joins ports. Its file holds the app's tag, the tool's id, the mode, its own normal mode, and the machine's modes:
 
 ```ts
---8<-- "boxes/src/steps/29-modes/modeDefs.ts:3:28"
+--8<-- "boxes/src/steps/29-modes/modeDefs.ts:3:33"
 ```
 
 The mode is strict because a round of connecting is one piece of work, to keep or to throw away. It allows the
 app's tag and none of the kit's, so select, move, delete, the pen, and path edit are all barred without the
 definition naming any of them. It starts on the connector tool, and leaving it brings back the tool that was
 active. A registry freezes each definition as it takes it, and a machine needs a mode with the id `normal`.
+
+The kit's normal mode would let the connector tool run too, since it allows every tag it does not bar. The example
+wants ports joined only inside a round of connecting, so its normal is a copy of the kit's that bars
+`connects-ports` beside anchor and text editing. An app whose own tool belongs everywhere leaves normal alone.
 
 A definition declares keys, and something has to bind them. `createModeMachineShortcuts(machine, { target })`
 returns a contribution for `<SceneCanvas ambient>` with one action for each key the modes declare, named

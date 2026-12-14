@@ -6,11 +6,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { capabilitiesAllowed, IMPLICIT_TAGS, isShippedTag, SHIPPED_TAGS } from './capabilities';
+import { capabilitiesAllowed, isShippedTag, SHIPPED_TAGS } from './capabilities';
 import { isContributionEligible, isToolEligible } from './eligibility';
 import { eligibleForMode } from './modeDefinition';
 import { createModeRegistry } from './registry';
-import { modes, runs, tag, tags, tally, timeoutFor } from './pbt.fixture';
+import { allowsTag, modes, runs, tag, tags, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 400;
 
@@ -33,7 +33,7 @@ describe('eligibility in the active mode', () => {
     fc.assert(fc.property(modes, fc.nat(), fc.option(tags, { nil: undefined }), (ms, pick, want) => {
       const mode = ms[pick % ms.length]!;
       const reg = createModeRegistry({ modes: ms, initial: mode.id });
-      const expected = (want ?? []).every((x) => mode.allows.includes(x) || IMPLICIT_TAGS.includes(x));
+      const expected = (want ?? []).every((x) => allowsTag(mode, x));
       expect(eligibleForMode(mode, want ?? [])).toBe(expected);
       expect(isToolEligible(reg, { id: 't', ...(want ? { capabilities: want } : {}) })).toBe(expected);
       expect(isContributionEligible(reg, { id: 'c', ...(want ? { eligibility: { capabilities: want } } : {}) })).toBe(expected);

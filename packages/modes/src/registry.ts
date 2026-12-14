@@ -1,5 +1,6 @@
 import { createReflectable, type Reflection } from '@weasel-js/registry';
 import { frozen } from './frozen';
+import type { AllowedCapabilities } from './capabilities';
 import { allowedCapabilitiesOf, type ModeDefinition } from './modeDefinition';
 
 /** Options for `createModeRegistry`: the modes to register and which one is
@@ -63,12 +64,12 @@ export function createModeRegistry(opts: CreateModeRegistryOptions): ModeRegistr
   };
 }
 
-/** The active mode as a canvas gates on it: its id, and every capability tag
+/** The active mode as a canvas gates on it: its id, and the capability tags
  *  a tool may carry to be usable in it — the mode's `allows` plus
  *  `IMPLICIT_TAGS`. The shape `<SceneCanvas modes>` gates on. */
 export interface ActiveMode {
   id: string;
-  allowedCapabilities: ReadonlySet<string>;
+  allowedCapabilities: AllowedCapabilities;
 }
 
 /** A mode definition as a canvas gates on it. */

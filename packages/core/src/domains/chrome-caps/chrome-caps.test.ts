@@ -11,19 +11,18 @@ import {
 import { defaultVisibilityRules } from './defaults';
 import { viewZoom } from '../../core/viewport/view';
 import { resolveVisibility } from './resolve';
-import { defaultModeById, DEFAULT_MODES, IMPLICIT_TAGS, type CapabilityTag } from '@weasel-js/modes';
+import { activeModeOf, defaultModeById, DEFAULT_MODES, IMPLICIT_TAGS, type AllowedCapabilities, type CapabilityTag } from '@weasel-js/modes';
 
 /** Capabilities the named mode actually allows, per the default preset.
  *  The fixture derives these rather than taking a hand-written set: a ctx
  *  claiming `mode: 'path-edit'` while allowing everything (or claiming
  *  `mode: 'normal'` while allowing nothing) can't exercise a capability rule
  *  honestly, and the defaults table is written in capabilities. */
-function capsFor(mode: string): ReadonlySet<CapabilityTag> {
+function capsFor(mode: string): AllowedCapabilities {
   // Consumer-defined mode ids aren't in the preset; those tests pass an
   // explicit `allowedCapabilities` and never reach this.
   const known = DEFAULT_MODES.some((m) => m.id === mode);
-  const allows = known ? defaultModeById(mode).allows : [];
-  return new Set<CapabilityTag>([...allows, ...IMPLICIT_TAGS]);
+  return known ? activeModeOf(defaultModeById(mode)).allowedCapabilities : new Set<CapabilityTag>(IMPLICIT_TAGS);
 }
 
 function ctx(over: Partial<RuleCtx> = {}): RuleCtx {

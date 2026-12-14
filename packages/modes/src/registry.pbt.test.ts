@@ -7,13 +7,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { IMPLICIT_TAGS } from './capabilities';
 import { createModeDecorations, type ModeDecorations } from './decorations';
 import { isContributionEligible, isToolEligible } from './eligibility';
 import type { ModeDefinition } from './modeDefinition';
 import { activeModeOf, createModeRegistry, createActiveModeReader, type ActiveMode, type ModeRegistry } from './registry';
 import { createScopingDim, OUT_OF_SCOPE_ALPHA, type ScopingDim } from './scopingLayer';
-import { MODE_IDS, modes, NODE_IDS, runs, TAGS, tally, timeoutFor } from './pbt.fixture';
+import { allowsTag, MODE_IDS, modes, NODE_IDS, runs, TAGS, tally, timeoutFor } from './pbt.fixture';
 
 const RUNS = 200;
 const LISTENERS = 3;
@@ -101,7 +100,7 @@ function step(m: Model, r: Real, changed: readonly Surface[], act: () => void): 
   const active = r.active();
   expect(active === r.last.active).toBe(!changed.includes('registry'));
   expect(active.id).toBe(m.active);
-  expect([...active.allowedCapabilities].sort()).toEqual([...new Set([...mode.allows, ...IMPLICIT_TAGS])].sort());
+  for (const tag of TAGS) expect(active.allowedCapabilities.has(tag)).toBe(allowsTag(mode, tag));
   expect(activeModeOf(mode)).toEqual(active);
   r.last = { version, scope: scopeVersion, decor: decorVersion, active };
   for (const tag of TAGS) {

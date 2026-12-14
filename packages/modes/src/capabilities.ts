@@ -25,13 +25,20 @@ export type CapabilityTag = ShippedTag | (string & {});
  *  `SHIPPED_TAGS`, since every registry on the page shares it. */
 export const IMPLICIT_TAGS: readonly CapabilityTag[] = Object.freeze(['navigation']);
 
+/** The tags a mode permits, as everything that gates on a mode reads them: one question, whether a tag is
+ *  allowed. A closed mode's is a `Set` of its tags; an open mode's answers yes to every tag it does not bar, an
+ *  app's own included, so it has no list to give. A `ReadonlySet` of tags is one. */
+export interface AllowedCapabilities {
+  has(tag: string): boolean;
+}
+
 /**
  * Whether a tool or contribution carrying `tags` may be used while `allowed`
- * is the set of tags the active mode permits. Every tag has to be allowed: a
+ * is what the active mode permits. Every tag has to be allowed: a
  * tag names something the entry does, and one refused thing refuses the entry.
  * An entry with no tags asks for nothing and is allowed everywhere.
  */
-export function capabilitiesAllowed(allowed: ReadonlySet<string>, tags: readonly CapabilityTag[] | undefined): boolean {
+export function capabilitiesAllowed(allowed: AllowedCapabilities, tags: readonly CapabilityTag[] | undefined): boolean {
   return tags === undefined || tags.every((tag) => allowed.has(tag));
 }
 

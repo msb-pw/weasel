@@ -80,7 +80,7 @@ function decideIn(rule: Rule, mode: ActiveMode): boolean | undefined {
     return inner === undefined ? undefined : !inner;
   }
   if (isWhenRule(rule)) return undefined;
-  const ctx = { mode: mode.id, allowedCapabilities: mode.allowedCapabilities as ReadonlySet<CapabilityTag> };
+  const ctx = { mode: mode.id, allowedCapabilities: mode.allowedCapabilities };
   const settled = [
     rule.mode === undefined ? true : checkMode(rule.mode, ctx),
     rule.capability === undefined ? true : checkCapability(rule.capability, ctx),

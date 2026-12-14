@@ -1,4 +1,4 @@
-import { capabilitiesAllowed, IMPLICIT_TAGS, type CapabilityTag } from './capabilities';
+import { capabilitiesAllowed, IMPLICIT_TAGS, type AllowedCapabilities, type CapabilityTag } from './capabilities';
 
 /** How a mode tints the workspace — the area around the page — so the user
  *  can see at a glance which mode is active. */
@@ -55,8 +55,9 @@ export interface ModeDefinition {
   /** One sentence on what the mode is for, for a tooltip or a hint line. */
   description?: string;
   kind: 'soft' | 'strict';
-  /** Capability tags this mode allows beyond IMPLICIT_TAGS. */
-  allows: CapabilityTag[];
+  /** The capability tags this mode allows beyond IMPLICIT_TAGS: a list, which refuses every tag it leaves out, or
+   *  `{ except }`, which allows every tag but those, an app's own included. */
+  allows: CapabilityTag[] | { except: CapabilityTag[] };
   /** When true, out-of-target objects dim at the renderer layer. */
   scoping: boolean;
   workspace?: WorkspaceVisual;
@@ -92,7 +93,11 @@ export function eligibleForMode(mode: ModeDefinition, toolTags: readonly Capabil
   return capabilitiesAllowed(allowedCapabilitiesOf(mode), toolTags);
 }
 
-/** Every tag `mode` permits: its `allows` plus `IMPLICIT_TAGS`. */
-export function allowedCapabilitiesOf(mode: ModeDefinition): Set<string> {
-  return new Set<string>([...mode.allows, ...IMPLICIT_TAGS]);
+/** What `mode` permits: its `allows` plus `IMPLICIT_TAGS`. A list gives a `Set`; `{ except }` gives every tag but
+ *  those it names, and never refuses an implicit one. */
+export function allowedCapabilitiesOf(mode: ModeDefinition): AllowedCapabilities {
+  const { allows } = mode;
+  if (Array.isArray(allows)) return new Set<string>([...allows, ...IMPLICIT_TAGS]);
+  const barred = new Set<string>(allows.except.filter((tag) => !IMPLICIT_TAGS.includes(tag)));
+  return { has: (tag) => !barred.has(tag) };
 }

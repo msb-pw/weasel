@@ -1,23 +1,14 @@
 import { frozen } from '../frozen';
 import type { ModeDefinition } from '../modeDefinition';
 
-/** The default mode: everything except anchor and text editing, no scoping,
- *  no workspace tint. */
+/** The default mode: every tag but anchor and text editing, an app's own tags included; no scoping, no
+ *  workspace tint. */
 export const NORMAL: ModeDefinition = frozen({
   id: 'normal',
   label: 'Normal',
   description: 'Select, draw and arrange anything on the page.',
   kind: 'soft',
-  allows: [
-    'creates-selection',
-    'transforms-selection',
-    'creates-paths',
-    'creates-shapes',
-    'creates-text',
-    'samples-color',
-    'applies-fill',
-    'edits-page',
-  ],
+  allows: { except: ['edits-anchors', 'edits-text'] },
   scoping: false,
 });
 

@@ -1,5 +1,5 @@
 import type { NodeId, DeviceProfile, ModifierState } from '../vocabulary';
-import { activeModeOf, NORMAL, type CapabilityTag } from '@weasel-js/modes';
+import { activeModeOf, NORMAL, type AllowedCapabilities } from '@weasel-js/modes';
 
 /**
  * Live state read by rule evaluation. Built once per frame on the consuming
@@ -28,10 +28,9 @@ export interface RuleCtx {
   readonly zoom?: number;
   /** Active mode id. `'normal'` when no non-default mode is engaged. */
   readonly mode: string;
-  /** Capability tags allowed by the active mode (the union of
-   *  `ModeDefinition.allows` plus implicit tags). The `capability:`
-   *  selector reads this to determine whether a tag is permitted. */
-  readonly allowedCapabilities: ReadonlySet<CapabilityTag>;
+  /** What the active mode allows (its `ModeDefinition.allows` plus implicit
+   *  tags). The `capability:` selector asks it whether a tag is permitted. */
+  readonly allowedCapabilities: AllowedCapabilities;
   /** Whether the current selection may be resized. `<SceneCanvas>` folds
    *  `selectTool.resize.resizable` over the selection (true only when every
    *  selected node is resizable). Read by the `resizable:` selector to gate
@@ -76,7 +75,7 @@ export interface BuildRuleCtxArgs {
   /** See {@link RuleCtx.zoom}. */
   zoom?: number;
   mode: string;
-  allowedCapabilities: ReadonlySet<CapabilityTag>;
+  allowedCapabilities: AllowedCapabilities;
   /** Optional — omitted means "resizable" (handles show). See {@link RuleCtx}. */
   selectionResizable?: boolean;
   /** Optional — omitted means "no path is being anchor-edited". */
@@ -95,10 +94,10 @@ export interface BuildRuleCtxArgs {
  * `capability:` rule evaluate false, so a kit default written the
  * recommended way (capability rules outlive new modes; mode rules have to
  * be edited) would silently hide its chrome for every consumer that hasn't
- * opted into modality. `NORMAL.allows` plus the implicit tags is what a
- * mode-less canvas actually behaves like.
+ * opted into modality. What `NORMAL` allows is what a mode-less canvas
+ * actually behaves like.
  */
-export const DEFAULT_ALLOWED_CAPABILITIES = activeModeOf(NORMAL).allowedCapabilities as ReadonlySet<CapabilityTag>;
+export const DEFAULT_ALLOWED_CAPABILITIES: AllowedCapabilities = activeModeOf(NORMAL).allowedCapabilities;
 
 /** Gather the current canvas and mode state into the context that action
  *  eligibility and chrome-visibility rules are evaluated against. */

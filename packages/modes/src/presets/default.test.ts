@@ -74,6 +74,7 @@ describe('DEFAULT_MODES display', () => {
         if (part !== undefined && typeof part === 'object') expect(Object.isFrozen(part), m.id).toBe(true);
       }
     }
-    expect(() => defaultModeById('normal').allows.push('edits-text')).toThrow(TypeError);
+    expect(() => (defaultModeById('path-edit').allows as string[]).push('edits-text')).toThrow(TypeError);
+    expect(Object.isFrozen((defaultModeById('normal').allows as { except: string[] }).except)).toBe(true);
   });
 });

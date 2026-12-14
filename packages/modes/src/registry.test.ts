@@ -81,7 +81,7 @@ describe('createActiveModeReader', () => {
     const r = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     const active = createActiveModeReader(r)();
     expect(active.id).toBe('path-edit');
-    expect([...active.allowedCapabilities].sort()).toEqual([...PATH_EDIT.allows, ...IMPLICIT_TAGS].sort());
+    expect(active.allowedCapabilities).toEqual(new Set(['edits-anchors', ...IMPLICIT_TAGS]));
   });
 
   it('follows a mode switch', () => {

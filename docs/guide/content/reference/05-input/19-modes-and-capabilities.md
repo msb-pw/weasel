@@ -37,7 +37,9 @@ editing is [§6.8](../06-editing/08-paths.md), text editing
 
 ## Capability tags
 
-`CapabilityTag` is `ShippedTag | (string & {})`: any string, so an app can add tags of its own.
+`CapabilityTag` is `ShippedTag | (string & {})`: any string, so an app can add tags of its own. A mode that lists
+what it allows refuses an app's tag it does not name; `NORMAL` lists what it bars instead, so an app's tag works
+there with nothing registered.
 
 | Shipped tag | Carried by the kit's tools, or asked for by its actions |
 |---|---|
@@ -57,7 +59,7 @@ editing is [§6.8](../06-editing/08-paths.md), text editing
 |---|---|---|
 | `SHIPPED_TAGS` | `readonly ShippedTag[]`, frozen | The tags above, in that order. |
 | `IMPLICIT_TAGS` | `readonly CapabilityTag[]`, frozen | `['navigation']`: allowed in every mode and never listed in one. An entry carrying only these is usable everywhere. |
-| `capabilitiesAllowed(allowed, tags)` | `(ReadonlySet<string>, readonly CapabilityTag[] | undefined) => boolean` | True when `tags` is `undefined` or every tag is in `allowed`. One refused tag refuses the entry; an empty list asks for nothing and is allowed. |
+| `capabilitiesAllowed(allowed, tags)` | `(AllowedCapabilities, readonly CapabilityTag[] | undefined) => boolean` | True when `tags` is `undefined` or every tag is in `allowed`. One refused tag refuses the entry; an empty list asks for nothing and is allowed. |
 | `isShippedTag(value)` | `(string) => value is ShippedTag` | False for an app's own tag, which is still a valid `CapabilityTag`. |
 
 A tool declares tags as `ToolDef.capabilities`; `defineTool` moves them to `Tool.eligibility.capabilities`, and
@@ -75,7 +77,7 @@ the assembled `Tool` has no `capabilities` field of its own. A contribution decl
 | `label` | `string` | `id` | The name chrome shows. Read it through `modeLabel(mode)`. |
 | `description` | `string` | none | One sentence, for a tooltip or a hint line. |
 | `kind` | `'soft' | 'strict'` | required | The lifecycle; see [The mode machine](#the-mode-machine). |
-| `allows` | `CapabilityTag[]` | required | The tags allowed beyond `IMPLICIT_TAGS`. |
+| `allows` | `CapabilityTag[] \| { except: CapabilityTag[] }` | required | The tags allowed beyond `IMPLICIT_TAGS`: a list, which refuses every tag it leaves out, or `{ except }`, which allows every tag but those, an app's own included. An implicit tag is never barred. |
 | `scoping` | `boolean` | required | When true, nodes outside the mode's target dim and stop taking pointer hits ([Scoping](#scoping)). |
 | `workspace` | `WorkspaceVisual` | none | The tint of the workspace around the page: `{ tint?, gradient?: 'top-down' | 'bottom-up', intensity? }`. |
 | `entry` | `ModeEntry` | none | `{ shortcut?, trigger?: 'double-click-target', targets?: readonly string[] }`. |
@@ -107,7 +109,7 @@ Each is a frozen `ModeDefinition`. `DEFAULT_MODES` lists them in this order, rea
 
 | Constant | `id` | `kind` | `allows` | `scoping` | Tint | Keys and trigger | `defaultTool` |
 |---|---|---|---|---|---|---|---|
-| `NORMAL` | `'normal'` | soft | `creates-selection`, `transforms-selection`, `creates-paths`, `creates-shapes`, `creates-text`, `samples-color`, `applies-fill`, `edits-page` | no | none | none | none |
+| `NORMAL` | `'normal'` | soft | `{ except: ['edits-anchors', 'edits-text'] }` | no | none | none | none |
 | `PATH_EDIT` | `'path-edit'` | soft | `edits-anchors` | yes | `#3b82f6` | Enter, or a double-click on a `path`; exit Escape; discard Cmd+Escape on Apple | `'anchors'` |
 | `FREE_TRANSFORM` | `'free-transform'` | strict | `transforms-selection` | no | `#f59e0b` | `Mod+Alt+T`; commit Enter; cancel Escape | none |
 | `TEXT_EDIT` | `'text-edit'` | soft | `edits-text` | no | `#10b981` | `'double-click-target'` with no targets; exit Escape; discard Cmd+Escape on Apple | none |
@@ -143,7 +145,7 @@ is registered: to change what a mode allows, register a changed copy.
 |---|---|---|
 | `isToolEligible(reg, tool)` | `(ModeRegistry, ToolLike) => boolean` | `eligibleForMode(reg.current(), tool.capabilities ?? [])`. `ToolLike` is `{ id, capabilities? }`: a `ToolDef` satisfies it. |
 | `isContributionEligible(reg, entry)` | `(ModeRegistry, ContributionLike) => boolean` | The same over `entry.eligibility?.capabilities`. `ContributionLike` is `{ id, eligibility?: { capabilities? } }`: an assembled `Tool` satisfies it. |
-| `activeModeOf(mode)` | `(ModeDefinition) => ActiveMode` | `{ id, allowedCapabilities }`, the mode's `allows` plus `IMPLICIT_TAGS`: the shape a canvas gates on. |
+| `activeModeOf(mode)` | `(ModeDefinition) => ActiveMode` | `{ id, allowedCapabilities }`, the mode's `allows` plus `IMPLICIT_TAGS`: the shape a canvas gates on. `allowedCapabilities` is an `AllowedCapabilities`, `{ has(tag) }`: a `Set` for a listing mode, and for `{ except }` an object with no list to give. |
 | `createActiveModeReader(registry)` | `(ModeRegistry) => () => ActiveMode` | A reader returning the same object until the registry's version changes. `<SceneCanvas modes>` builds one. |
 
 **Pass an assembled `Tool` to `isContributionEligible`, not `isToolEligible`.** A `Tool` keeps its tags under

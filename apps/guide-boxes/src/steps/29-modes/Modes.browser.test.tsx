@@ -94,7 +94,7 @@ async function mount() {
 it('opens a path into path edit, where the palette bars the select tool and the resize handles give way', async () => {
   const { color, click, press, current, barred, status, entries } = await mount();
   expect(status('Mode')).toBe('Normal');
-  // Normal mode allows no tag of the app's own, so the connector tool is barred, and the hand never is.
+  // The example's normal mode bars the app's tag, so the connector tool is barred, and the hand never is.
   await expect.poll(() => barred('Connector')).toBe(true);
   expect(barred('Anchors')).toBe(true);
   expect(barred('Hand')).toBe(false);

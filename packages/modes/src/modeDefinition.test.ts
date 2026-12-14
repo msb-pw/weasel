@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { eligibleForMode, modeLabel } from './modeDefinition';
+import { NORMAL } from './presets/default';
 import type { ModeDefinition } from './modeDefinition';
 
 const PATH_EDIT: ModeDefinition = {
@@ -41,5 +42,20 @@ describe('modeLabel', () => {
 
   it('falls back to the id', () => {
     expect(modeLabel(PATH_EDIT)).toBe('path-edit');
+  });
+});
+
+describe('a mode that allows all but some tags', () => {
+  const OPEN: ModeDefinition = { id: 'open', kind: 'soft', allows: { except: ['edits-text', 'navigation'] }, scoping: false };
+
+  it("allows an app's own tag without naming it", () => {
+    expect(eligibleForMode(OPEN, ['connects-ports'])).toBe(true);
+    expect(eligibleForMode(NORMAL, ['connects-ports', 'creates-shapes'])).toBe(true);
+  });
+
+  it('refuses a tag it bars, and never bars an implicit one', () => {
+    expect(eligibleForMode(OPEN, ['edits-text'])).toBe(false);
+    expect(eligibleForMode(NORMAL, ['edits-anchors'])).toBe(false);
+    expect(eligibleForMode(OPEN, ['navigation'])).toBe(true);
   });
 });
