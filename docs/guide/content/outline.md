@@ -1,6 +1,6 @@
 # The weasel guide: outline
 
-**Status: Chapters 1 to 56 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
+**Status: Chapters 1 to 57 are drafted (2026-12-13). Every other chapter has a page holding an outline of its sections, marked
 "Not written yet".**
 
 This is the plan for a book-length introduction to weasel. It is for a developer who knows TypeScript and
@@ -178,7 +178,7 @@ The apps in Part XI were chosen to differ from each other: two editors, two labs
 | segmento's lab | A lab tuning an algorithm | A font and a glyph set | Screen; exported designs | `labkit` pages, `font`, `geom` |
 | agnew's lab | A lab for art | Parameters | Screen; saved pieces | `labkit`, 3D drawing |
 | lbx-editor | Authoring in a fixed domain | An outside file format (`.lbx`) | Points (72 to the inch), shown in millimeters in the status bar; a physical printer | Scene, tools, text, from npm |
-| tracey | Playback only, baked at build time | An SVG file | A runtime with no dependencies, or CSS alone | `geom` and `svg` at build time, blits at runtime |
+| tracey | Playback only, baked at build time | An SVG file | A runtime with no dependencies, or CSS alone | `geom` and `svg` at build time; nothing at runtime, or blits through `tracey/blits` |
 | skulkr's dashboard | Read-only and live | A server's event stream | Screen | `ui`, treemap and timeline components |
 
 ## Appendices

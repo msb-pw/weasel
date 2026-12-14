@@ -9,7 +9,7 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 56 | 58 | 97% |
+| Guide chapters drafted | 57 | 58 | 98% |
 | Ontology sections covered by a drafted chapter | 135 | 137 | 99% |
 
 The written pages run to 44,573 lines; 109 of them still list names under
@@ -254,5 +254,5 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§16.1 In this repository](ontology.md#161-in-this-repository) | 8 | [written](reference/16-apps/01-in-this-repository.md) | 297 | 4 | editor, labkit, forge, devtools | [52](52-weaseldraw.md) ✓ · [53](53-weaselchart.md) ✓ |
-| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 304 | 7 | labkit, ui | [54](54-segmento.md) ✓ · [55](55-agnew.md) ✓ · [56](56-lbx-editor.md) ✓ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
-| [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 3 | [written](reference/16-apps/03-shapes-of-app.md) | 234 | 5 | core, renderer | [51](51-composer-and-player.md) ✓ · [57](57-tracey.md) ○ |
+| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 304 | 7 | labkit, ui | [54](54-segmento.md) ✓ · [55](55-agnew.md) ✓ · [56](56-lbx-editor.md) ✓ · [57](57-tracey.md) ✓ · [58](58-skulkr-dashboard.md) ○ |
+| [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 3 | [written](reference/16-apps/03-shapes-of-app.md) | 234 | 5 | core, renderer | [51](51-composer-and-player.md) ✓ · [57](57-tracey.md) ✓ |

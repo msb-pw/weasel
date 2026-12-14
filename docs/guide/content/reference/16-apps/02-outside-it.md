@@ -218,8 +218,8 @@ build time, and nothing that plays them needs it.
 geom: `pathFromD`, `pathLengthTable`, `lengthAtCurve`, `pointAtLength`, `boundsOfPath`, `rotatePathAbout`, and
 `pathToD`. It writes each edge's end points, control points, and exact arc length, and for a curve points at equal
 steps of arc length; the runtime reads that JSON (`src/runtime/outline.ts`). The CLI, `scripts/tracey.ts`, runs the
-bake under jsdom for `tracey bake` and `tracey css`. `@weasel-js/svg` takes core, animator, export, and text-tools as
-peers, so the bake's install carries them, at build time only.
+bake under jsdom for `tracey bake` and `tracey css`. `@weasel-js/svg` 2.0.0 takes core, export, and text-tools as
+peers (2.1.0 adds animator), so the bake's install carries them, at build time only.
 
 **The lab** (`src/lab/`) is `<Lab instruments={[outline]} title="tracey" mode="dark" storageKey="tracey">` with
 `kitIcons`. Its one instrument, `Outline`, uses labkit's own canvas rather than a scene: `canvas.layers` are an
