@@ -30,6 +30,18 @@ Owner tags, after the priority (2026-10-26):
 
 ## Tools & gestures
 
+- **(P1) [maintainer] Give capability nouns a source instead of a hand-written list** (2026-12-13). Tags are
+  `noun.verb` since branch `capability-verb-noun`, and the nouns are `SHIPPED_NOUNS` in
+  `packages/modes/src/nouns.ts`, written by hand and tied to nothing: matching reads the string, and no check
+  asks whether a tag's noun is registered. Three tangles: some nouns are node kinds (`path`, `text`) and some
+  are families routing names separately (`shape` covers rect, ellipse, star, and others); `node.select` and
+  `selection.transform` read as two names for one thing; and the pseudokinds (`anchors`, `selection`, `scene`,
+  `page`, `view`, `color`, `fill`) follow no stated rule. Core's shape-kind table (`core/shapeKinds.ts`) already
+  groups kinds into families, but modes sits below core, so node-kind nouns would be registered into the noun
+  registry by core rather than read by modes. Closes when every shipped tag's noun comes from a stated source (node
+  kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
+  denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
+
 - **(P3) [agent] one answer for "which layer does a new top-level node go on"** (2026-12-13). Core's `siteIn`
   (`packages/core/src/canvas/deps/insertSite.ts`) now skips a locked or hidden layer, but other writers still
   take `scene.layers[0]`, locked or not, and a locked layer throws on insert: diagram's `sequence/commit.ts`,
