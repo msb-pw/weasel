@@ -181,18 +181,23 @@ hit is [§3.2](02-nodes.md#kinds).
 `group` and `ungroup` are actions of `@weasel-js/editing` (`groupAction` and `ungroupAction`), not ops and not
 scene methods. Each plans a batch of the ops above and commits it as one undo entry. Both are in
 `presets.group` and so in `presets.edit` (`@weasel-js/editing/presets`), and both read the `scene`,
-`operands`, and `applyOps` deps ([§5.4](../05-input/04-deps-dependencies.md)).
+`operands`, and `applyOps` deps ([§5.4](../05-input/04-deps-dependencies.md)). `group` reads `insert` too, for the
+new group's data, and `presets.group` includes `presets.insert`, which sources it.
 
 | | `group` | `ungroup` |
 |---|---|---|
 | Default key | Mod+G | Shift+Mod+G |
 | Acts on | The selected nodes that no other selected node holds. Pages and the page run are left out. | Each selected group, and each selected node that consumes its children. A selected mark is otherwise ignored, children or not. |
-| The batch | `ops.insert` of a new group with `data: {}`, then for each member `ops.reparent` into it and `ops.setPose`. | For each child `ops.reparent` out and `ops.setPose`, then `ops.setDependsOn` for each node that derives from a dissolved group, then `ops.delete` of each group. |
+| The batch | `ops.insert` of a new group with the data below, then for each member `ops.reparent` into it and `ops.setPose`. | For each child `ops.reparent` out and `ops.setPose`, then `ops.setDependsOn` for each node that derives from a dissolved group, then `ops.delete` of each group. |
 | Where things land | The group goes under the members' lowest common ancestor, on their layer, in the slot above the frontmost member. Members keep their stacking inside it. | Each child goes to the group's parent, in the group's place and in order. |
 | On screen | Nothing moves, but for the page rule below. The group's box is the world envelope of its members' ink. | Nothing moves. |
 | Selected after | The new group. | The freed children. |
 | Disabled when | No node is selected apart from pages, the members are on more than one layer, or a member, the parent they land in, or a node that follows a member is locked. | No selected node dissolves, or a node it would move, rewrite, or remove is locked. |
 
+- **A new group's data comes from the canvas.** `group` asks the `insert` dep's `peek` for the kind `group`,
+  handing it the members' ids and their world box, and takes the answer's `data`. So a `group` entry in
+  `insertNodeFactories` ([§6.6](../06-editing/06-making-shapes.md)) gives an app's groups their data; with none
+  it is `{}`.
 - **Members must share a layer.** `group` puts the new group on it.
 - **A group of one is allowed.** `group` needs one selected node, not two.
 - **Nested groups dissolve together.** When a selected group is inside another selected group, the inner

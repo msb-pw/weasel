@@ -1,6 +1,7 @@
 import {
   commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type Fill, type ImageNodeData, type NodeInkCtx, type NodeShapeEntry, type RectPose, type Stroke,
+  type DrawCommand, type Fill, type ImageNodeData, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry,
+  type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { STOAT_FONT } from './fonts';
 import type { LabelData } from './label';
@@ -17,8 +18,9 @@ export interface BackdropData {
   fill: Fill;
 }
 /** A group: the border the default painter draws around its box, and the panel it fills its box with under its
- *  children, which is also what it is drawn as while it is collapsed. The kit's Group action makes a group with empty
- *  data, so a group is known by its `kind`, and no field is required. */
+ *  children, which is also what it is drawn as while it is collapsed. A group the kit's Group action makes gets its
+ *  role and border from `GROUP_FACTORIES`. A group is known by its `kind`, which any group has, so no field is
+ *  required. */
 export interface GroupData {
   role?: 'group';
   border?: Stroke;
@@ -50,6 +52,11 @@ export type StoatData =
 
 /** The opening group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
+/** The canvas's `group` insert factory, which the kit's Group action asks for a new group's data: the opening
+ *  group's border. */
+export const GROUP_FACTORIES: InsertNodeFactories = {
+  group: () => ({ data: { role: 'group', border: GROUP_BORDER } satisfies GroupData }),
+};
 
 /** How far a box's corners round, in world units. */
 const CORNER = 10;

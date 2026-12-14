@@ -117,6 +117,7 @@ from that mirror to the pointer.
 | `'text'` | `text?` |
 | `'path'` | `path` (`PolygonPath`, world), `closed`, and `data?`, laid under the path and paint on the node's data. Committed by the pen, with no gesture ends. |
 | `'image'` | `src?`, `opacity?`, `preview?` (`'bitmap'` or `'outline'`, read by the preview alone). |
+| `'group'` | `members`: the ids the Group action is grouping, in paint order, with the box their ink covers. Asked through `peek` alone, for the new group's `data` ([§3.3](../03-the-scene/03-the-tree.md#group-and-ungroup)); no insert makes one. |
 | any other | The params as they stand, with `kind`. |
 
 A polygon or star with no `center` is inscribed in the box: centered on it, its radius half the shorter side.
@@ -254,7 +255,8 @@ preset builds is not mounted; a binding whose params are a thunk, or name no kin
 
 **Replacing the dep.** A dep published under the canvas with `useDepSource('insert', …)` replaces the kit's
 whole, for an app whose own document owns its nodes. It answers `InsertDep`; `build` and `peek` are optional, and
-without `peek` the preview shows no quantized landing.
+without `peek` the preview shows no quantized landing. One that hands the kinds it does not make to `below()` hands
+`peek` down too, or the Group action never reaches a `group` factory.
 
 ## Shape tools
 

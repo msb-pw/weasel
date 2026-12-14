@@ -29,6 +29,9 @@ export type InsertExtras =
   | { kind: 'star'; points: number; innerRadiusRatio: number; rotation: number; center?: WorldPoint; outerRadius?: number }
   | { kind: 'pencil'; samples: ReadonlyArray<DragSample> }
   | { kind: 'text'; text?: string }
+  /** The Group action's, asking a factory for the new group's `data` alone: the ids it groups, in paint order, with
+   *  `bounds` the box their ink covers. No insert makes a node of this kind. */
+  | { kind: 'group'; members: readonly string[] }
   /** A finished path in world coords, as the pen tool commits one. `bounds`
    *  is its AABB. An open path takes no fill. `data` is laid under the path
    *  and paint on the node's data: the form the path was drawn from

@@ -149,7 +149,7 @@ The insert dep reads the values from what `insert` hands it. A kind the kit does
 through to `extras`, and the kit gathers the style params, `strokeWidth` among them, under `extras.style`:
 
 ```tsx
---8<-- "stoat/src/steps/21-surfaces/BoxInsert.tsx:17:28"
+--8<-- "stoat/src/steps/21-surfaces/BoxInsert.tsx:19:30"
 ```
 
 **Options can be shared between tools.** `options.share` maps an option to a shared key, which every tool naming it

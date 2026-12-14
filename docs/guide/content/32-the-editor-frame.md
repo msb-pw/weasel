@@ -252,7 +252,7 @@ what it needs.
 | `Stoat.css` | The page strip's row, and no page captions. |
 | `Preferences.tsx`, `pages.ts`, `PageCaption.tsx`, `StoatMenuBar.tsx` | Deleted: the frame's dialog, page hooks, strip, and menu bar replace them. |
 
-The step is barely smaller. Outside its test it is 2,810 lines against Chapter 31's 2,888: the four deleted
+The step is barely smaller. Outside its test it is 2,820 lines against Chapter 31's 2,898: the four deleted
 files, the sheet, the host, and the provider Stoat no longer mounts, and the two page commands the strip took
 over, come to a little more than what the session, New, the strip, and the view held as state add. What changed is
 who maintains the parts every editor shares.

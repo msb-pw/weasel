@@ -17,7 +17,7 @@ height: 600
 `connectPreset`, that Stoat's own preset includes:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/preset.ts:20:21"
+--8<-- "stoat/src/steps/18-picking/preset.ts:22:23"
 ```
 
 It lives in `connect.ts`, which this chapter builds up a part at a time, with the handle in `handle.ts` beside
@@ -36,7 +36,7 @@ side. Stoat's link is a line across its pose box, from one corner to the opposit
 both:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/drawBox.ts:88:99"
+--8<-- "stoat/src/steps/18-picking/drawBox.ts:93:104"
 ```
 
 Without `ink`, the painter would be read as filled, and a press anywhere in the rectangle the line spans would

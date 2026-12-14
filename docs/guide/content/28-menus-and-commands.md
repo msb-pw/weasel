@@ -94,7 +94,7 @@ A def is live while something declares it: a contribution's `menus` while it is 
 pieces in `stoatPreset`, so the context menus go there too, as one contribution carrying `CONTEXT_MENUS`:
 
 ```ts
---8<-- "stoat/src/steps/28-menus/preset.ts:32:34"
+--8<-- "stoat/src/steps/28-menus/preset.ts:34:36"
 ```
 
 Stoat's two canvases each run the preset, and their input scopes share one menu host, so each declares the same

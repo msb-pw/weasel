@@ -197,7 +197,7 @@ the "Snap" checkbox's React state did in Chapter 19. The insert dep reads the co
 `commit`, so a box takes the colors set when it is drawn, with no re-render involved:
 
 ```tsx
---8<-- "stoat/src/steps/20-schemas/BoxInsert.tsx:18:23"
+--8<-- "stoat/src/steps/20-schemas/BoxInsert.tsx:20:25"
 ```
 
 ## Storage underneath

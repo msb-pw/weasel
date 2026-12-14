@@ -139,7 +139,7 @@ hotkey tier, so it outranks what a tool binds to the same key and opens even mid
 both, and the kit's `align` preset, now in `FEATURES`, registers the actions they name:
 
 ```tsx
---8<-- "stoat/src/steps/15-keys/Stoat.tsx:242:264"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:242:265"
 ```
 
 A leader can be **tapped** or **held**. Tap A and Arrange opens for the next input: L aligns left and the keymap
@@ -199,7 +199,7 @@ first panel, the overview is a second `<SceneCanvas>` on the same scene and sele
 bindings but no keymap:
 
 ```tsx
---8<-- "stoat/src/steps/15-keys/Stoat.tsx:272:287"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:273:289"
 ```
 
 Press in the overview and the keys follow: B still adds a box, Delete deletes through the overview's own `delete`,

@@ -12,6 +12,8 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   const prefs = useStoatPrefs();
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
+    // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
+    peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and

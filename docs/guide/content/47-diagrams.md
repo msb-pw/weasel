@@ -27,7 +27,7 @@ kind, its painter, and everything else it had: a Stoat box is still a mark drawn
 more. An empty trait takes every default, so `{}` is enough:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:11:18"
+--8<-- "stoat/src/steps/47-diagram/drawBox.ts:12:19"
 ```
 
 ```ts
@@ -67,7 +67,7 @@ participants and whose `derivePath` routes between their ports, so it follows ei
 puts it. What it stores is the trait, which says which port each end names and which router draws it, and the stroke:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:33:39"
+--8<-- "stoat/src/steps/47-diagram/drawBox.ts:35:41"
 ```
 
 The opening document writes its two connectors as a connect writes one, after the boxes they depend on:
@@ -141,7 +141,7 @@ else is declined, so a box's label still opens as before. Its data is the kit's 
 which says where along the route it sits:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:40:45"
+--8<-- "stoat/src/steps/47-diagram/drawBox.ts:42:47"
 ```
 
 `at` is `'start'`, `'mid'`, `'end'`, or a fraction of the route's length, and `offset` moves it off the line to the
@@ -168,7 +168,7 @@ Stoat's stencil palette carries a box onto the page (Chapter 27), and the box ar
 which now writes the trait. A stencil therefore lands as a participant, with ports of its own:
 
 ```tsx
---8<-- "stoat/src/steps/47-diagram/BoxInsert.tsx:30:37"
+--8<-- "stoat/src/steps/47-diagram/BoxInsert.tsx:32:39"
 ```
 
 The package has stencils of its own: a `DiagramStencil` is an outline, a size, and rows, built as a body.

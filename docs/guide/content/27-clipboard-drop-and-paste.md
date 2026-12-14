@@ -225,7 +225,7 @@ list to show after an import. [SVG](reference/09-data-in-and-out/03-svg.md#fidel
 preset gains the palette's ways in, which puts them on every canvas the preset is on, the overview included:
 
 ```ts
---8<-- "stoat/src/steps/27-clipboard/preset.ts:27:30"
+--8<-- "stoat/src/steps/27-clipboard/preset.ts:29:32"
 ```
 
 Both end in `insertStencil` in `stencils.ts`, which calls the canvas's `insert` dep, the one way Stoat has made a

@@ -6,7 +6,7 @@ import { createTextPreset } from '@weasel-js/text-tools';
 import { BoxInsert } from './BoxInsert';
 import { chartPreset } from './chart';
 import { connectPreset } from './connect';
-import { STOAT_PAINTERS } from './drawBox';
+import { GROUP_FACTORIES, STOAT_PAINTERS } from './drawBox';
 import { LaneDrops } from './lane';
 import { CONTEXT_MENUS } from './menus';
 import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
@@ -32,6 +32,8 @@ export const stoatPreset: FeaturePreset = {
   tools: [BOX_TOOL],
   // The kinds Stoat's `insert` dep builds. Without `box` here, the canvas leaves the box tool off.
   insertKinds: ['box'],
+  // The data the kit's Group action gives a group it makes.
+  insertNodeFactories: GROUP_FACTORIES,
   // Registered on every canvas the preset is on, with its binding: a stencil carried over the canvas lands a box.
   actions: [dropStencilAction],
   // Tried beside the kit's content handlers when anything arrives on the canvas: a stencil handed over as content.

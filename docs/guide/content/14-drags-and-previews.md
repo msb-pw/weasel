@@ -219,7 +219,7 @@ Stoat turns them on as presets, and registers its own move when the select asks 
 ```
 
 ```tsx
---8<-- "stoat/src/steps/14-drags/Stoat.tsx:235:251"
+--8<-- "stoat/src/steps/14-drags/Stoat.tsx:235:252"
 ```
 
 The `move` preset registers the action and binds a drag on a box's body to it. The `resize` preset registers

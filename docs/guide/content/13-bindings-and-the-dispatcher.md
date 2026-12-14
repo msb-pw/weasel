@@ -16,7 +16,7 @@ height: 720
 The canvas takes the new bindings through its `actions` prop, and the log sits under it, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/13-bindings/Stoat.tsx:206:227"
+--8<-- "stoat/src/steps/13-bindings/Stoat.tsx:206:228"
 ```
 
 `bindings.ts` declares the two actions, and `DispatchLog.tsx` draws the log. The rest is Chapter 12's app, less

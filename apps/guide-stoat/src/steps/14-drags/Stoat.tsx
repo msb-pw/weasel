@@ -20,7 +20,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ACTIONS } from './bindings';
 import { useCommands } from './commands';
-import { BOX_PAINTER, GROUP_BORDER, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { HistoryPanel } from './HistoryPanel';
@@ -240,6 +240,7 @@ function StoatEditor() {
               scene={scene}
               selection={selection}
               features={mover === 'kit' ? KIT_FEATURES : FEATURES}
+              insertNodeFactories={GROUP_FACTORIES}
               actions={mover === 'kit' ? ACTIONS : OWN_ACTIONS}
               selectTool={DRAG_OPTIONS}
               defaultView={FIT}

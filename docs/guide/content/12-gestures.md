@@ -15,7 +15,7 @@ height: 620
 The log sits under the canvas, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/Stoat.tsx:204:225"
+--8<-- "stoat/src/steps/12-gestures/Stoat.tsx:204:226"
 ```
 
 It is three new files: `watchGestures.ts` hears the input, `routes.ts` writes it as routes, and `GestureLog.tsx`

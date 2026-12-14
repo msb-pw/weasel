@@ -67,7 +67,7 @@ makes a node vanish before it leaves the screen, so it errs wide; `strokeReach`,
 width in screen pixels to world units at the view's scale.
 
 ```ts
---8<-- "stoat/src/steps/36-large/drawBox.ts:86:93"
+--8<-- "stoat/src/steps/36-large/drawBox.ts:93:100"
 ```
 
 A scene under 512 nodes is walked whole, since the walk costs less than asking (`PRUNE_FROM_NODES` in
@@ -98,7 +98,7 @@ view's device pixels per world unit. A rung named `'full'` with no `paint` of it
 color, with no corners to round and no stroke to build:
 
 ```ts
---8<-- "stoat/src/steps/36-large/drawBox.ts:94:110"
+--8<-- "stoat/src/steps/36-large/drawBox.ts:101:117"
 ```
 
 The scene slot's `lod.collapseBelowPx` gives every group without a ladder three rungs: nothing below 2 device

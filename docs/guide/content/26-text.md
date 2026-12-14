@@ -156,7 +156,7 @@ of font size each line is a bar, and under 3 nothing is drawn. Stoat's preset in
 label painter it had:
 
 ```ts
---8<-- "stoat/src/steps/26-text/preset.ts:11:31"
+--8<-- "stoat/src/steps/26-text/preset.ts:11:33"
 ```
 
 The label stays an unpickable child of its box, so a press still selects the box and the inspector never shows

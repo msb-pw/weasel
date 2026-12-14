@@ -147,7 +147,7 @@ on, and its own preset includes that one:
 ```
 
 ```ts
---8<-- "stoat/src/steps/46-chart/preset.ts:45:47"
+--8<-- "stoat/src/steps/46-chart/preset.ts:47:49"
 ```
 
 Both canvases run Stoat's preset, so a bar can be dragged in the overview too. A label of a chart is the spec's text:
