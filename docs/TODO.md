@@ -503,6 +503,28 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] svg: a SMIL animation that lets go writes the static value over a frozen animation beneath it** (2026-12-06, scour `svg.part4_1` D16). `withRest` (`smilLayout.ts`) encodes removal as a key at the element's own value, so a later animation of `x` ending at 3s puts `x` back to its static 0 over an earlier one frozen at 10. Part of the P2 above on stacked animations of one attribute (animator's holds mix by weight). Closes when a removed animation reveals what is under it, checked in `smilChromium.browser.test.ts`.
 - **(P3) [agent] svg: an element's own paint animation blocks one it inherits even before it begins** (2026-12-06, scour `svg.part4_1` D24). `animatedFromOf` (`smilShapes.ts`) names one source per paint property for the whole clip, so a rect with no authored fill whose own `fill` animation begins at 1s shows its static color from 0s, not its group's animated one. Needs provenance that falls back to the inherited animation while the element's own is not active. Closes when the rect follows the group until its own animation begins, checked in `smilChromium.browser.test.ts`.
 
+- **(P3) [agent] `createElementTarget` does not write its starting `value` to the element.** It writes only when
+  something moves the target (`packages/animator/src/elementTarget.ts`), so the element shows its stylesheet's
+  value until then, and the guide's Chapter 41 falls back with `var(--motion-open, 0)` (2026-12-13). Closes when a
+  target given `value` shows it on creation (or the doc comment says it does not and why), with a test.
+
+- **(P3) [agent] Under React's Strict Mode, a scene animation started in an effect commits its first frame.**
+  `useAnimator`'s unmount cleanup (`packages/animator/src/useAnimator.ts`) runs `tearDown`, whose `cancelAll`
+  commits each run where it stands, so the development double-mount writes a `tweenPose` with `from` into the
+  document at its starting pose. The guide's Chapter 42 survives it only because each tween names its destination;
+  one that records its op would leave the wrong pose in history (found reading the source, 2026-12-13; not run).
+  Closes when a Strict Mode remount leaves the document as a single mount would, with a test under `<StrictMode>`.
+
+- **(P3) [agent] `SceneCanvasApi` has no `animateToBounds`, and no fit that keeps the zoom.**
+  `ViewAnimationApi.animateToBounds` (`packages/core/src/core/viewport/useViewAnimation.ts`) is not on the canvas's
+  handle, which has only `animateView`, so the guide's Chapter 42 eases to a box with `fitViewToBounds` and pins
+  `maxScale` to the current zoom to center without zooming (2026-12-13). Closes when the handle eases to bounds,
+  with an option to keep the scale.
+
+- **(P3) [agent] `staggerSpringPose` takes no `from`.** A staggered item waiting for its delay is drawn at its
+  destination (`packages/core/src/animation/poseHelpers.ts`), so a staggered entrance shows every item in place
+  before each drops in (2026-12-13). Closes when a stagger can show `from` through each item's delay, with a test.
+
 ## Audio
 
 - **(P3) [agent] Enforce the worklet bus voice limit on the audio thread during main-thread stalls** (2026-12-05).
@@ -1164,6 +1186,16 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
 - **(P3) [agent] An instrument's per-trial registry cannot tell two mounted Labs of one stored lab apart.** `calibrationInstrument` keys its picture refs by trial id (`packages/labkit/src/annotations/calibration/trialPictures.ts`), and `annotations.targets` is handed no mount identity, so two Labs over the same stored lab share each trial's ref and the first to unmount releases it for both (scour labkit.annotations.calibration D13, 2026-12-06). Wants a per-Lab scope an instrument can key mounted state by, handed to both `render` and `targets`. Closes when two Labs of one stored lab each score against their own picture and unmounting one leaves the other's intact.
 
+- **(P3) [agent] `SidebarPanel` cannot ease its fold.** Folding unmounts the body at once
+  (`packages/ui/src/components/SidebarPanel/SidebarPanel.tsx`, `{!collapsed && …}`), with no seam for an animator
+  to run the height between, so the guide's Chapter 41 eases a drawer around a panel with its fold off
+  (2026-12-13). Closes when a panel's fold can be animated through the animator, with a story showing it.
+
+- **(P3) [agent] The kit's `Timeline` has no accessible name.** Its root carries no role or label
+  (`packages/ui/src/components/Timeline/Timeline.tsx`; only its graph switch is labeled), so the guide's Chapter 43
+  wraps it in `<section aria-label="Timeline">` (2026-12-13). Closes when the component takes a label and gives its
+  root a role, with a test that finds it by role and name.
+
 ## forge
 
 `@weasel-js/forge` is the component workshop built on labkit: each story renders
@@ -1346,33 +1378,6 @@ only story runner in the repo.
   reports each glyph skipped, though the writer already holds `opts.rasterize`, which it uses for paints and groups
   it cannot write as vectors (`groupOps.ts`). The guide's Boxes step 40 exports PDFs with no labels for this reason
   (2026-12-13). Closes when such a run is drawn through the raster hook, reported as rasterized rather than skipped.
-
-- **(P3) [agent] `SidebarPanel` cannot ease its fold.** Folding unmounts the body at once
-  (`packages/ui/src/components/SidebarPanel/SidebarPanel.tsx`, `{!collapsed && …}`), with no seam for an animator
-  to run the height between, so the guide's Chapter 41 eases a drawer around a panel with its fold off
-  (2026-12-13). Closes when a panel's fold can be animated through the animator, with a story showing it.
-
-- **(P3) [agent] `createElementTarget` does not write its starting `value` to the element.** It writes only when
-  something moves the target (`packages/animator/src/elementTarget.ts`), so the element shows its stylesheet's
-  value until then, and the guide's Chapter 41 falls back with `var(--motion-open, 0)` (2026-12-13). Closes when a
-  target given `value` shows it on creation (or the doc comment says it does not and why), with a test.
-
-- **(P3) [agent] Under React's Strict Mode, a scene animation started in an effect commits its first frame.**
-  `useAnimator`'s unmount cleanup (`packages/animator/src/useAnimator.ts`) runs `tearDown`, whose `cancelAll`
-  commits each run where it stands, so the development double-mount writes a `tweenPose` with `from` into the
-  document at its starting pose. The guide's Chapter 42 survives it only because each tween names its destination;
-  one that records its op would leave the wrong pose in history (found reading the source, 2026-12-13; not run).
-  Closes when a Strict Mode remount leaves the document as a single mount would, with a test under `<StrictMode>`.
-
-- **(P3) [agent] `SceneCanvasApi` has no `animateToBounds`, and no fit that keeps the zoom.**
-  `ViewAnimationApi.animateToBounds` (`packages/core/src/core/viewport/useViewAnimation.ts`) is not on the canvas's
-  handle, which has only `animateView`, so the guide's Chapter 42 eases to a box with `fitViewToBounds` and pins
-  `maxScale` to the current zoom to center without zooming (2026-12-13). Closes when the handle eases to bounds,
-  with an option to keep the scale.
-
-- **(P3) [agent] `staggerSpringPose` takes no `from`.** A staggered item waiting for its delay is drawn at its
-  destination (`packages/core/src/animation/poseHelpers.ts`), so a staggered entrance shows every item in place
-  before each drops in (2026-12-13). Closes when a stagger can show `from` through each item's delay, with a test.
 
 - **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
   2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
