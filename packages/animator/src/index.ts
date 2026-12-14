@@ -22,7 +22,7 @@ export {
 export { cycleVertexColors, type CycleVertexColorsOptions, type CycleHandle } from './colorCycle';
 export { rainbowVertexColors, solidVertexColors } from './colorArrays';
 export type { ColorInterpolate } from './colorInterpolate';
-export { bindClip, isBlitsEasing, rangeTimeline, resolveKeyEasing, sampleTrack, timelineEnd, toClip, type LengthReader } from './timeline';
+export { bindClip, checkClip, isBlitsEasing, rangeTimeline, resolveKeyEasing, sampleTrack, timelineEnd, toClip, type LengthReader } from './timeline';
 export type {
   BlitsEasing, BoundClip, Clip, ClipBinder, ClipEventTrack, ClipKey, ClipRemap, ClipSampledTrack, ClipTimeline, ClipTimelineTrack, ClipTrack,
   ClipValue,
