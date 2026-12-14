@@ -94,22 +94,31 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 47 are drafted and their steps verified on the fleet
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 48 are drafted and their steps verified on the fleet
   (2026-12-13). **The example app is Stoat now** (80a862246a): `apps/guide-stoat`, step files `Stoat.tsx`,
   `Stoat.css`, `Stoat.browser.test.tsx`, includes `stoat/src/steps/…`, keys `stoat.session.N.*` and
   `stoat.lab.N`, dev server `emilia up dev:stoat` at http://localhost:33458/weasel/stoat/ (`?chapter=N&embed`).
-  **Next: Chapter 48** ("Extension units"), a side example (`48-feature`: `stoatFeature`, Stoat's own pieces from
-  `47-diagram` packaged as one import, split runtime and authoring if the engine's line says so). Its prompt is
-  ready: `/private/tmp/claude-501/s/972175667850/scratchpad/agent-prompt-48.txt` (built by `mk48.py` from
-  `agent-prompt-45.txt`), not yet dispatched. Prompts for 49 (`49-registry`), 50 (`50-replay`), and 51
-  (`51-viewer`, which uses 48's runtime half) are built too, by `mkside.py <N>` from 48's; rebuild 51 after 48
-  lands if 48 names its halves differently. Then 52 to 58 (case studies, no step: a new prompt shape).
+  **Next: Chapter 49** ("Registries", side example `49-registry`), dispatched 2026-12-13 ~23:00 from
+  `/private/tmp/claude-501/s/105961543362/scratchpad/agent-prompt-49.txt`; then 50 (`50-replay`) and 51
+  (`51-viewer`, prompt already points at 48's `stoatRuntime`), prompts in the same scratchpad. Then 52 to 58,
+  case studies with no step: `mkcase.py N slug title appdesc include_root drafted` there builds their prompt. 52
+  and 53 quote `apps/draw` and `apps/chart`, which needs `docs/guide/draw` and `docs/guide/chart` symlinks beside
+  `docs/guide/stoat` (not made yet); 54 to 58 are outside the repo, so prose with no code blocks. segmento and
+  lbx-editor clones are clean on main (pull before reading); agnew and tracey have extra worktrees and skulkr
+  uncommitted work, so read those as they stand and name the commit.
   Also landed (1631a261eb): Move group and Turn group are batches named for the command in steps 6 to 47 (History
   read "setPose" before); a later Stoat step copies that. The tools
   are in that scratchpad: `mkch.py`, `ranges.py`, `commit.sh` (put your own session URL in its trailer),
   `fleet.sh <N> <step-dir> <TestFile> "<about>"` (run it in a background Bash call). A side example's row carries
   `side: true`. Wait for a step's fleet job before dispatching the next agent: the job's typecheck covers every
   step directory.
+  **Chapter 48 (step ae2c39e810, chapter 9caf52ad91, 2026-12-13):** a side example, `48-feature/Feature.tsx`:
+  `stoatFeature` (authoring.ts: insert, routing, properties, insert kinds, the Box tool and `BOX_TOOLS`,
+  `BoxInsert`, a `MinSize` component for the resize policy, and a new centers snap source) includes
+  `stoatRuntime` (runtime.ts: Stoat's painters and `TEXT_PAINTER`); an Editing switch swaps `[draw,
+  stoatFeature]` for `[view, stoatRuntime]`. Fixed: an empty `ToolPalette` drew a bordered stub (a72b3edcb0).
+  Filed (TODO P3): no preset role for resize policy; `TEXT_PAINTER` only from text-tools, which pulls in editing.
+  Fleet: 4 of 4, typecheck, eslint, checks clean; seen in the headless browser.
   **Chapter 47 (step 0804483e66, chapter a0e2939b09, 2026-12-13):** Stoat's boxes are diagram participants; its own
   links gave way to the package's ports and `avoid`-routed edges (refusing a duplicate); the opening document has
   two connectors; Arrange > Auto layout runs `layered` over the page in view as one entry, refusing an answer that
