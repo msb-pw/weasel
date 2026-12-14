@@ -5,8 +5,8 @@ about values that change by themselves as time passes: a **clock**, which holds 
 **animator**, which moves values toward where they are going on one frame loop. The animator's motion adds up: an
 animation writes where it is going the moment it starts and shows only the distance it has left, so a second one
 bends the first, a hold stands in for a value without writing it, and stopping an animation never moves the value.
-The example leaves Boxes for a small app with no scene in it: a panel that eases open and shut, and a zoom readout
-driven by a spring. Chapter 42 is a side example too, and moves nodes of a scene; Chapter 46 picks Boxes up again
+The example leaves Stoat for a small app with no scene in it: a panel that eases open and shut, and a zoom readout
+driven by a spring. Chapter 42 is a side example too, and moves nodes of a scene; Chapter 46 picks Stoat up again
 where Chapter 40 left it.
 
 ```weasel-embed
@@ -61,7 +61,7 @@ while nothing changes, and everything still running is canceled when the compone
 The example makes one animator for everything that moves in it, and hands it to the panel and the readout:
 
 ```tsx
---8<-- "boxes/src/steps/41-motion/Motion.tsx:47:58"
+--8<-- "stoat/src/steps/41-motion/Motion.tsx:47:58"
 ```
 
 Slow motion is `setTimeScale`, which multiplies the rate of every animation the animator runs; each animation's
@@ -102,7 +102,7 @@ to travel, handed to `show` once a frame while anything moves it. The readout's 
 a local and passes both values to React state, so `StatRow` can draw them:
 
 ```ts
---8<-- "boxes/src/steps/41-motion/readout.ts:23:45"
+--8<-- "stoat/src/steps/41-motion/readout.ts:23:45"
 ```
 
 **Offsets add.** An animation on a target writes its destination through `set` as it starts, and from then on
@@ -112,7 +112,7 @@ moves: it is the spring's destination, written before the spring has moved at al
 target combine. The panel toggles with a tween and no key:
 
 ```ts
---8<-- "boxes/src/steps/41-motion/panel.ts:27:33"
+--8<-- "stoat/src/steps/41-motion/panel.ts:27:33"
 ```
 
 Toggle it while it is opening, and the second tween writes 0 while the first is still carrying what it has left
@@ -175,13 +175,13 @@ value into CSS properties, and the target writes them each frame. The panel's ta
 element exists, and writes its openness as a custom property:
 
 ```ts
---8<-- "boxes/src/steps/41-motion/panel.ts:23:26"
+--8<-- "stoat/src/steps/41-motion/panel.ts:23:26"
 ```
 
 The stylesheet turns that number into the drawer's width:
 
 ```css
---8<-- "boxes/src/steps/41-motion/Motion.css:43:52"
+--8<-- "stoat/src/steps/41-motion/Motion.css:43:52"
 ```
 
 An animation on an element target given `compositor: 'auto'` may be handed to `Element.animate` and play on the
@@ -212,7 +212,7 @@ A side example is a small app of its own, so this one has no scene and no canvas
 the animator moving values the app owns. Chapter 42 hands the same animator a scene.
 
 ```tsx
---8<-- "boxes/src/steps/41-motion/Motion.tsx:59:108"
+--8<-- "stoat/src/steps/41-motion/Motion.tsx:59:108"
 ```
 
 The kit's `SidebarPanel` can fold, but a fold unmounts its body at once, so the example leaves the fold off and eases
@@ -230,14 +230,14 @@ preset applies to the next spring.
 | `Motion.css` | The layout, in the theme's tokens. The drawer's width is the panel's times `--motion-open`. |
 
 From step 36 it imports, unchanged, the glyphs from `icons.ts` and the theme from `theme.ts`. It keeps nothing
-between visits, so the panel's width is state, not the preference Chapter 20 made Boxes' sidebar width. It leaves
+between visits, so the panel's width is state, not the preference Chapter 20 made Stoat's sidebar width. It leaves
 out clocks, running backward, `decay`, `physics`, `loop`, `stagger`, holds, target tables, and the compositor, each
 taught above from the reference.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/41-motion/Motion.browser.test.tsx"
+--8<-- "stoat/src/steps/41-motion/Motion.browser.test.tsx"
 ```
 
 The first test toggles the panel and waits for the drawer to reach the panel's full width, then toggles it again and

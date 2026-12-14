@@ -1,7 +1,7 @@
 # 7. History and undo
 
-Chapter 6 made every change to Boxes an entry in the scene's undo history, and a readout counted the entries.
-This chapter steps through them. Boxes gains a third row: "Undo" and "Redo" buttons, each disabled when there
+Chapter 6 made every change to Stoat an entry in the scene's undo history, and a readout counted the entries.
+This chapter steps through them. Stoat gains a third row: "Undo" and "Redo" buttons, each disabled when there
 is no step to take, and a slider that sets the Start box's color. Under the tree panel, a list shows every
 entry in the history; clicking one takes the document to the state right after it. Drag the slider across
 several colors and the list gains one entry, not one per color, and one undo takes the whole drag back:
@@ -12,11 +12,11 @@ width: 832
 height: 480
 ```
 
-The new row, in `Boxes.tsx`, is a third `Bar`. Its slider is the kit's `Slider`, which takes a list of thumbs,
+The new row, in `Stoat.tsx`, is a third `Bar`. Its slider is the kit's `Slider`, which takes a list of thumbs,
 here one, and a `Field` beside it supplies the label that names it:
 
 ```tsx
---8<-- "boxes/src/steps/07-history/Boxes.tsx:129:142"
+--8<-- "stoat/src/steps/07-history/Stoat.tsx:129:142"
 ```
 
 The list is a component of its own, `HistoryPanel`, and the slider's edit joins Chapter 6's in `edits.ts`. The
@@ -36,7 +36,7 @@ knows nothing about what it changes: the adapter is whatever the ops are written
 `createSwapOp`, which swaps one whole value for another, needs none at all. The package's README has a
 complete example.
 
-A scene builds one of these for itself, and every recorded edit lands there. Boxes never calls
+A scene builds one of these for itself, and every recorded edit lands there. Stoat never calls
 `createHistory`. It reaches the scene's history through the scene:
 
 | Scene member | What it does |
@@ -47,7 +47,7 @@ A scene builds one of these for itself, and every recorded edit lands there. Box
 
 `scene.history` is a front for the engine rather than the engine itself. A step taken through it goes through
 the scene, so it notifies the scene's subscribers and moves `scene.getVersion()` as `scene.undo()` does. That
-is why Boxes' buttons need no code beyond the call: `useScene` re-renders the component after each step, and
+is why Stoat's buttons need no code beyond the call: `useScene` re-renders the component after each step, and
 `canUndo()` and `canRedo()` are read again on that render.
 
 An undo or redo never needs Chapter 6's `unlocked`. A step restores a state that was legal when it was
@@ -69,21 +69,21 @@ index `i`. The kit's `HistoryList` draws that: it takes the rows, the index of t
 call when a row is picked. It marks the current row and dims the rows past it, which are the redo stack:
 
 ```tsx
---8<-- "boxes/src/steps/07-history/HistoryPanel.tsx"
+--8<-- "stoat/src/steps/07-history/HistoryPanel.tsx"
 ```
 
 Jumping back does not discard anything. The entries after the current one stay in the list until a new edit
 is made, which empties the redo stack as any push does.
 
 A history keeps every entry unless it is given a limit. `historyLimit`, a scene option, caps the undo stack,
-and Boxes sets it to 20:
+and Stoat sets it to 20:
 
 ```tsx
---8<-- "boxes/src/steps/07-history/Boxes.tsx:78:80"
+--8<-- "stoat/src/steps/07-history/Stoat.tsx:78:80"
 ```
 
 A push past the limit drops the oldest entry, and the state before that entry can no longer be reached: the
-first row of the list is then the oldest state still held, not the one Boxes opened with. A limit of `0`
+first row of the list is then the oldest state still held, not the one Stoat opened with. A limit of `0`
 turns undo off.
 
 ## One step for a burst
@@ -101,18 +101,18 @@ so the run is one step. There are two ways to get it:
 Either way the merged entry undoes to the state before the first edit of the run and redoes to the state after
 the last.
 
-Boxes uses the second. The slider's `onInput` hands over each value as the thumb reaches it, and Boxes calls
+Stoat uses the second. The slider's `onInput` hands over each value as the thumb reaches it, and Stoat calls
 `setBoxColor`, which writes the box's new fill inside a batch keyed by the box's id:
 
 ```ts
---8<-- "boxes/src/steps/07-history/edits.ts:60:75"
+--8<-- "stoat/src/steps/07-history/edits.ts:60:75"
 ```
 
 A key alone would merge too much: two drags made one after the other, with nothing in between, would be one
-entry. So Boxes ends the run when the drag ends. `scene.history.seal()` closes the current run, and the next
+entry. So Stoat ends the run when the drag ends. `scene.history.seal()` closes the current run, and the next
 edit is pushed as a fresh entry. Every kit control that edits a value continuously reports the same way:
 `onInput` with each value while an edit runs, then `onChange` once when it finishes. A drag is one edit, and so is
-each press of an arrow key, so Boxes seals in the slider's `onChange`.
+each press of an arrow key, so Stoat seals in the slider's `onChange`.
 
 Chapter 6's batches are the other way to make one entry from many writes, and the two answer different
 questions. A batch groups writes made at one moment, by one function: "Add box" makes two nodes in one call.
@@ -132,7 +132,7 @@ instead of the scene's stack, and `scene.undo()` and `scene.redo()` step the jou
 `journal.cancel()` undoes all of it and lands nothing. `jumpToHistoryIndex` refuses while a journal is open,
 because the journal's edits sit above the top of the stack.
 
-Boxes opens no journal. Modes, which Chapter 29 covers, are where an app usually opens one: a mode that edits
+Stoat opens no journal. Modes, which Chapter 29 covers, are where an app usually opens one: a mode that edits
 one node opens a journal on entering and commits it on leaving.
 
 ## What undo restores
@@ -143,14 +143,14 @@ applied against, so an entry undoes the same way whether it came from a mutator,
 
 An entry also records the selection around its edit, and undo, redo, and a jump put it back, so the user is
 looking at the same things they had selected when they made the edit. Changing the selection is never an
-entry of its own. Chapter 8 brings selection into Boxes.
+entry of its own. Chapter 8 brings selection into Stoat.
 
 What undo never restores is an `untracked` write from Chapter 6. Undo and redo move between recorded states; the
 next recorded edit starts from wherever untracked writes left the scene, and undoing it lands there.
 
 ## Observing history
 
-`useScene` re-renders Boxes after every change, so the list always shows the current entries. A subscriber hears
+`useScene` re-renders Stoat after every change, so the list always shows the current entries. A subscriber hears
 that the scene changed, though, not what happened to the history: an undo and a new edit arrive as the same
 notice. `history.observe(listener)` says what. Its listener is called with a `HistoryStep` after each change to
 the stacks:
@@ -174,9 +174,9 @@ forwards to another copy of the scene;
 A history can be saved beside the document it belongs to, so a reopened file can still undo.
 `scene.serializeHistory()` stores each entry's ops by the `name` and `args` Chapter 6 introduced, and
 `scene.restoreHistory(snapshot)` rebuilds them through **op factories**, functions registered under those names
-that make each op again. Chapter 11 saves Boxes with its history.
+that make each op again. Chapter 11 saves Stoat with its history.
 
-The engine has more than Boxes uses: branches that keep a redo future a new edit would drop, retention by age,
+The engine has more than Stoat uses: branches that keep a redo future a new edit would drop, retention by age,
 and the rest of the serialized form. [History](reference/02-foundations/04-history.md) has the engine in full,
 and [History on a scene](reference/03-the-scene/13-history-on-a-scene.md) has what a scene adds to it.
 
@@ -192,7 +192,7 @@ the newest 20 entries.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/07-history/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/07-history/Stoat.browser.test.tsx"
 ```
 
 The tests set the view to 100% and read the canvas back. A drag is a press on the slider's thumb, moves, and a

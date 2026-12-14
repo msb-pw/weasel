@@ -1,6 +1,6 @@
 # 28. Menus and commands
 
-Every edit in Boxes runs through a registered action, reached since Chapter 9 by a row of the menu bar, a glyph on
+Every edit in Stoat runs through a registered action, reached since Chapter 9 by a row of the menu bar, a glyph on
 the toolbar, a key, or a gesture that names it. This chapter adds the other surfaces that list actions: a context
 menu under the pointer, a command palette that searches every action, and a sheet of every key. It also gives the
 menu bar a Help title and rows that hold values. None of them is written row by row. **A menu holds no code**: it
@@ -24,10 +24,10 @@ Shift+/ for the sheet of keys. Both dialogs are under Help too.
 ## A menu is data
 
 A menu is a prefs schema: Chapter 20's `pref.group`, holding the two leaves Chapter 21 used on a bar,
-`pref.action(id)` and `pref.actions(group)`. Boxes' menus share three runs of rows:
+`pref.action(id)` and `pref.actions(group)`. Stoat's menus share three runs of rows:
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:9:18"
+--8<-- "stoat/src/steps/28-menus/menus.ts:9:18"
 ```
 
 Nothing here is a label, a key, or a callback. Each time a menu opens, its schema is **resolved** against the
@@ -43,7 +43,7 @@ actions registered then, and each row reads the rest from its action:
 
 So a menu can be saved as JSON, and a row can do nothing a key or a button could not. A leaf that carries only a
 `run` function is drawn as a disabled row, with a warning in a development build. A callback goes in a menu by
-being registered as an action first, as Boxes' own commands have been since Chapter 9, with `defineAction` in
+being registered as an action first, as Stoat's own commands have been since Chapter 9, with `defineAction` in
 `commands.ts`. `useCommand(id, label, run, options?)` does that in one call: `defineAction` and `useAction`
 together, for a command that reads no deps. The command that opens the palette, below, is one.
 
@@ -65,7 +65,7 @@ dispatcher suppresses the browser's own menu on a canvas either way.
 What the host holds is a list of `MenuDef`s: an id, a schema, and a `when` that says what the menu is for.
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:20:42"
+--8<-- "stoat/src/steps/28-menus/menus.ts:20:42"
 ```
 
 **What was under the pointer.** The action classifies the point as Chapter 12's targets do, and the host opens
@@ -73,39 +73,39 @@ the first def whose `when` matches:
 
 | Right-clicked | `bodyTarget` | `bodyKind` | Opens |
 |---|---|---|---|
-| Start | `'selected-body'` | `'box'` | `boxes.box` |
-| Work | `'selected-body'` | `'group'` | `boxes.selection` |
-| A link, the lane, or a picture | `'selected-body'` | Not `'box'` | `boxes.selection` |
-| The page, the locked backdrop, or the workspace | `'empty'` | None | `boxes.canvas` |
+| Start | `'selected-body'` | `'box'` | `stoat.box` |
+| Work | `'selected-body'` | `'group'` | `stoat.selection` |
+| A link, the lane, or a picture | `'selected-body'` | Not `'box'` | `stoat.selection` |
+| The page, the locked backdrop, or the workspace | `'empty'` | None | `stoat.canvas` |
 
 - **A right-click selects first.** A shape that is not selected is selected before the menu opens, by Chapter 22's
   press target, which is why Work answers as its group. Every row then acts on what is under the pointer. A
   right-click on a member of the selection keeps the selection, and one that opens no menu puts it back.
 - **`bodyKind` is the kind every selected node shares.** Chapter 21's routing entry names a box's kind `box`, and
-  said nothing in Boxes routed by kind yet. This menu is the first thing that does. A box and a link selected
-  together share no kind, so they get `boxes.selection`.
-- **Order is first match.** `boxes.box` comes before `boxes.selection`, whose `when` a box satisfies too. A def
+  said nothing in Stoat routed by kind yet. This menu is the first thing that does. A box and a link selected
+  together share no kind, so they get `stoat.selection`.
+- **Order is first match.** `stoat.box` comes before `stoat.selection`, whose `when` a box satisfies too. A def
   with no `when` opens only by id.
 - **Defs that share an id are one menu.** Their rows follow one another with a separator between, which is how a
   tool or a preset adds rows to a menu declared elsewhere. A key two of them both declare throws.
 
 A def is live while something declares it: a contribution's `menus` while it is installed on a canvas, a tool's
-`menus` while that tool is active, or `useMenus(defs)` for a component's lifetime. Boxes uses the last, calling
-`useMenus(CONTEXT_MENUS)` once in `BoxesEditor`, and mounts one `ContextMenuHost` beside the bar:
+`menus` while that tool is active, or `useMenus(defs)` for a component's lifetime. Stoat uses the last, calling
+`useMenus(CONTEXT_MENUS)` once in `StoatEditor`, and mounts one `ContextMenuHost` beside the bar:
 
 ```tsx
---8<-- "boxes/src/steps/28-menus/Boxes.tsx:182:188"
+--8<-- "stoat/src/steps/28-menus/Stoat.tsx:182:188"
 ```
 
-Chapter 17 put Boxes' own pieces in `boxesPreset`, and a preset's contribution can carry `menus`. That suits an
-app with one canvas. Boxes has two, and their input scopes share one menu host, so a def in the preset would be
+Chapter 17 put Stoat's own pieces in `stoatPreset`, and a preset's contribution can carry `menus`. That suits an
+app with one canvas. Stoat has two, and their input scopes share one menu host, so a def in the preset would be
 declared once by each canvas, under one id, with every key repeated, which is the case that throws. One host is
 also why one `ContextMenuHost` is enough: it takes no props, draws whichever menu is open in a portal over the
 page, and a row runs in the scope of the canvas that opened it.
 
 **A row knows where its menu opened.** A row run from a context menu passes its action the world point the menu
 opened at, as the `world` param. Chapter 27's `clipboard.paste` lands at `world` when it is run with one, so
-Paste from the page's menu puts the copy's top-left corner under the pointer. Nothing in Boxes wires that. The
+Paste from the page's menu puts the copy's top-left corner under the pointer. Nothing in Stoat wires that. The
 menu bar's Paste has no point to pass, and lands by the offset as the button does.
 
 **Shift+F10 and the ContextMenu key** open the menu for the selection: the same pick, made from the selection
@@ -118,21 +118,21 @@ opens a def by id from a DOM element.
 
 ## The menu bar
 
-`MenuBar`, which Boxes has drawn since Chapter 9, takes a schema as a bar of titles: each top-level group drawn
+`MenuBar`, which Stoat has drawn since Chapter 9, takes a schema as a bar of titles: each top-level group drawn
 `as: 'menu'` is a title, and its children are the title's menu. This step's bar shares runs with the context menus,
 gains a Help title, and ends View with rows that hold values:
 
 ```ts
---8<-- "boxes/src/steps/28-menus/menus.ts:44:80"
+--8<-- "stoat/src/steps/28-menus/menus.ts:44:80"
 ```
 
 Edit reuses the runs the context menus use, so Undo in the page's menu and Undo under Edit are one leaf. Arrange's
 runs are `ARRANGE_ROWS`, which `arrange.ts` now holds: a context menu draws that group as a submenu, because
 `as: 'menu'` means "a menu, wherever one fits", and the bar's title adds Move group and Turn group after its runs.
-View keeps Boxes' own zoom commands, which the toolbar's glyphs run too, so a glyph and its row run one action.
+View keeps Stoat's own zoom commands, which the toolbar's glyphs run too, so a glyph and its row run one action.
 
 ```tsx
---8<-- "boxes/src/steps/28-menus/BoxesMenuBar.tsx:6:12"
+--8<-- "stoat/src/steps/28-menus/StoatMenuBar.tsx:6:12"
 ```
 
 - **Rows are resolved as a title opens**, against the registry around the bar, and run in the canvas last pressed,
@@ -165,7 +165,7 @@ The component is given `open` and `onOpenChange`: the app owns whether it is ope
 action, so a key, a row under Help, and the palette's own list all name it.
 
 ```tsx
---8<-- "boxes/src/steps/28-menus/CommandDialogs.tsx:19:31"
+--8<-- "stoat/src/steps/28-menus/CommandDialogs.tsx:19:31"
 ```
 
 `keys` takes bindings in the form `defaultBinding` does, here Mod+K between gestures. The lines after it are the
@@ -180,7 +180,7 @@ parts: each tool with the key that makes it active, under the tool sets passed a
 pressed key runs, under its action group; and what a key held down keeps on, such as Space for the hand tool.
 
 `useShortcutSheetCommand(open)` registers the kit's `shortcuts.show` action on Shift+/. The sheet reads the
-actions from the registry around it and is passed the tools to name: Boxes gives it the scope's tools, which its
+actions from the registry around it and is passed the tools to name: Stoat gives it the scope's tools, which its
 tool palette reads too, and the palette's own set. A menu row prints its key as text; the palette and the sheet
 draw it as keycaps. [Showing shortcuts](reference/05-input/09-keys.md#showing-shortcuts) lists the readers under
 all three.
@@ -209,7 +209,7 @@ level. A renderer hands it keys, hovers, and presses, and draws what it answers.
 the canvas itself, which Chapter 30 covers. The declared menus, the pick, and the resolved rows are unchanged,
 since the host is the same one. Only the last step of the path differs, and it runs on the same controller and
 placement functions, in canvas pixels. A few rows differ: a number row is a pair of step chips held to repeat
-where the DOM has a typed field, and access letters work without being underlined. Boxes keeps the DOM renderer.
+where the DOM has a typed field, and access letters work without being underlined. Stoat keeps the DOM renderer.
 [Drawing on the canvas](reference/05-input/21-menus-on-a-canvas.md#drawing-on-the-canvas) has the options.
 
 ## The example
@@ -220,25 +220,25 @@ Three surfaces, and a sheet, over one set of actions:
 |---|---|---|---|
 | Context menu | `ContextMenuHost` | `CONTEXT_MENUS`, picked by `when` | `menu.context`: a right-click, Shift+F10, or the ContextMenu key |
 | Menu bar | `MenuBar` | `MENU_BAR` | A press on a title, or F10 and the arrow keys |
-| Command palette | `CommandPalette` | The registry | `boxes.commands`: Mod+K, or Commands under Help |
+| Command palette | `CommandPalette` | The registry | `stoat.commands`: Mod+K, or Commands under Help |
 | Shortcut sheet | `ShortcutSheet` | The registry's bindings and the tools | `shortcuts.show`: Shift+/, or Keyboard shortcuts under Help |
 
-`menus.ts` gains the context menus and the Help title, and `CommandDialogs.tsx` and `BoxesMenuBar.tsx` are new. In
+`menus.ts` gains the context menus and the Help title, and `CommandDialogs.tsx` and `StoatMenuBar.tsx` are new. In
 `arrange.ts`, the Arrange menu's runs become `ARRANGE_ROWS`, a group with an access letter that the bar and the
-context menus both draw. `Boxes.tsx` calls `useMenus`, mounts the dialogs and the context menu host, and draws the
-bar through `BoxesMenuBar`, so its value rows reach the preferences. The toolbar stays as it was. `file.ts` did not
+context menus both draw. `Stoat.tsx` calls `useMenus`, mounts the dialogs and the context menu host, and draws the
+bar through `StoatMenuBar`, so its value rows reach the preferences. The toolbar stays as it was. `file.ts` did not
 change, and a menu adds nothing to the document: the file this step saves is the file Chapter 27's saved.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/28-menus/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/28-menus/Stoat.browser.test.tsx"
 ```
 
 The first test right-clicks Start and pins what a context menu promises: the click selects, the menu is the one
 declared for a box, the Paste row is disabled while the paste action refuses, and choosing Paint closes the menu
 and adds one entry. The second pastes from the page's menu and reads the saved file for the copy's corner; it
-saves through the File menu, so a row runs one of Boxes' own commands. The third opens the box menu
+saves through the File menu, so a row runs one of Stoat's own commands. The third opens the box menu
 with Shift+F10 and checks that its first row is highlighted. The fourth pins that a row shows its action's key
 with none in the schema. The fifth toggles a preference from the View menu, reads the rulers on the canvas, and
 puts the preference back, since every test shares the page's `localStorage`. The sixth runs an action from the

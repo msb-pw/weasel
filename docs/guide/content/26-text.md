@@ -1,6 +1,6 @@
 # 26. Text
 
-A label in Boxes has been one string, drawn centered by a painter and changed by nothing. This chapter makes the
+A label in Stoat has been one string, drawn centered by a painter and changed by nothing. This chapter makes the
 labels text: styled runs laid out in the label's box, painted with glyphs from a font registry, and edited in place
 through a DOM overlay. The text model is `@weasel-js/text`, fonts are `@weasel-js/font`, and the text node and its
 editor are `@weasel-js/text-tools`.
@@ -101,11 +101,11 @@ default, draws in the default family and warns once. `'canvas'` enrolls the fami
 The canvas tier makes 16 glyphs a frame and the rest on later ticks, and an outline face's file loads when text
 first asks for it. `subscribeGlyphReady(cb)` fires when either lands, and a canvas listens and repaints.
 
-Until now Boxes drew in the face its app shell registers, a baked atlas of one regular weight. Rich text wants a
-real bold, so Boxes registers a family of its own:
+Until now Stoat drew in the face its app shell registers, a baked atlas of one regular weight. Rich text wants a
+real bold, so Stoat registers a family of its own:
 
 ```ts
---8<-- "boxes/src/steps/26-text/fonts.ts"
+--8<-- "stoat/src/steps/26-text/fonts.ts"
 ```
 
 The canvas tier paints the labels. It fetches nothing, bold and italic are the browser's own faces where an atlas
@@ -127,7 +127,7 @@ way each stretch of a line reads. Each is a package an app registers once at sta
 
 Latin, Greek, Cyrillic, and CJK text is correct with neither. Hebrew needs bidi. Arabic, the Indic scripts, Thai,
 and Khmer need both. Text that needs a missing engine still draws, unjoined or in typing order, and warns once.
-Boxes registers neither.
+Stoat registers neither.
 [What each engine needs](reference/07-text/04-shaping-and-direction.md#what-each-engine-needs) has the full grid.
 
 ## Text as a node
@@ -144,19 +144,19 @@ A **text node** is a leaf whose `data.text` is a string. Nothing else marks it. 
 | `enterTextEditAt` | Binds a double-click on text to that editor. |
 | A plain-text content handler | Makes a text node from pasted text (Chapter 27). |
 
-A label's data becomes `TextNodeData` with Boxes' role beside it:
+A label's data becomes `TextNodeData` with Stoat's role beside it:
 
 ```ts
---8<-- "boxes/src/steps/26-text/label.ts"
+--8<-- "stoat/src/steps/26-text/label.ts"
 ```
 
 The pose is the layout box, so `wrap` breaks a long label at its box's width less the `padding`, and
 `verticalAlign` centers the lines in its height. The painter draws less as text gets small: under 6 device pixels
-of font size each line is a bar, and under 3 nothing is drawn. Boxes' preset includes the kit's and drops the
+of font size each line is a bar, and under 3 nothing is drawn. Stoat's preset includes the kit's and drops the
 label painter it had:
 
 ```ts
---8<-- "boxes/src/steps/26-text/preset.ts:11:31"
+--8<-- "stoat/src/steps/26-text/preset.ts:11:31"
 ```
 
 The label stays an unpickable child of its box, so a press still selects the box and the inspector never shows
@@ -199,7 +199,7 @@ The `textTools` preset adds tools that make text, whose palette glyphs are core'
 drag makes an empty text node and opens it, and the node and its first edit are one undo entry. The **sticky-note
 tool** (S) makes a **sticky note**, a text node with a `background`, padding, an edge, and a shadow: a click places
 one at a set size, and a drag sizes it. Under either tool a click on a selected text node opens it. `whiteboard` is
-a preset of presets: pan and zoom, select, move, resize, and edit, with both tools. Boxes adds none of these, since
+a preset of presets: pan and zoom, select, move, resize, and edit, with both tools. Stoat adds none of these, since
 its only text is a box's label.
 [The tools](reference/06-editing/10-text-on-a-canvas.md#the-text-and-sticky-note-tools) lists their options.
 
@@ -207,7 +207,7 @@ its only text is a box's label.
 
 **Text to outlines.** `textToPath(data, pose)` answers one path holding every glyph and rule a text node draws,
 and `textToPathsByPaint` one path per paint. Both need an outline face for every glyph and throw a
-`TextOutlinesError` where one is missing, which is what a Boxes label in its canvas family would get. Path-tools'
+`TextOutlinesError` where one is missing, which is what a Stoat label in its canvas family would get. Path-tools'
 "Create Outlines" action replaces a selected text node with path nodes through the same outline.
 
 **Text along a path** is one of Chapter 25's path effects. `textAlong` lays a text node's characters end to end
@@ -217,7 +217,7 @@ opens the text. [Text as paths](reference/07-text/02-layout-and-paint.md#text-as
 
 ## The example
 
-Boxes binds nothing for the double-click. The `text` preset brings `enterTextEditAt`, bound to a double-click on
+Stoat binds nothing for the double-click. The `text` preset brings `enterTextEditAt`, bound to a double-click on
 a body, and Chapter 22's `group.enter` is bound to the same input. Ranking does not settle it. Each action's
 `enabled()` declines where the other applies, and Chapter 13's walk passes a declined action and asks the next:
 
@@ -232,14 +232,14 @@ unpickable, because it looks for text at the point itself, where a press looks f
 
 `label.ts` and `fonts.ts` are new. Every place that made a label calls `labelData`: `document.ts`, `edits.ts`,
 and `BoxInsert.tsx`. `drawBox.ts` loses the label painter. The "Boxes" list still reads `data.text`, and `file.ts`
-did not change, since runs are plain data. `Boxes.tsx` gives the overview's wrapper a class, and `Boxes.css`
+did not change, since runs are plain data. `Stoat.tsx` gives the overview's wrapper a class, and `Stoat.css`
 positions it, because each canvas mounts an editor of its own. One side effect comes with the preset:
 `presets.draw` includes `ingest`, so pasting plain text now makes a text node on the page.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/26-text/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/26-text/Stoat.browser.test.tsx"
 ```
 
 The first test pins the edit session: a double-click opens the overlay holding the label's text, typing changes

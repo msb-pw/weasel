@@ -14,7 +14,7 @@ export const stories = [
   'packages/hud/src/**/*.stories.{ts,tsx}',
   'packages/measure/src/**/*.stories.{ts,tsx}',
   'packages/editor/src/**/*.stories.{ts,tsx}',
-  'apps/guide-boxes/src/steps/35-forge/**/*.stories.{ts,tsx}',
+  'apps/guide-stoat/src/steps/35-forge/**/*.stories.{ts,tsx}',
 ];
 
 export const frameConfig = 'apps/forge/forge.frame.tsx';

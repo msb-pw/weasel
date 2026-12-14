@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Draws the guide's figures. Each ```weasel-figure fence in docs/guide/content holds a Mermaid diagram; this renders
- * it with weasel's own diagram and plot packages, in headless Chromium against Boxes' figure page
- * (apps/guide-boxes/figure.html), once per color scheme, and writes the two merged (lib/guide-figure-schemes.mjs)
+ * it with weasel's own diagram and plot packages, in headless Chromium against Stoat's figure page
+ * (apps/guide-stoat/figure.html), once per color scheme, and writes the two merged (lib/guide-figure-schemes.mjs)
  * to docs/guide/content/figures/<hash>.svg, named for the hash of the source,
  * which docs/guide/hooks/embeds.py points the chapter at. A figure already drawn is not drawn again, and an SVG no
  * fence names any more is deleted, so the folder holds exactly the figures the chapters use.
@@ -58,11 +58,11 @@ async function openBrowser() {
   }
 }
 
-/** The Boxes figure page, served by a vite server of its own for as long as the script runs. */
+/** The Stoat figure page, served by a vite server of its own for as long as the script runs. */
 async function openFigureServer() {
   const { createServer } = await import('vite');
   const server = await createServer({
-    configFile: join(ROOT, 'apps/guide-boxes/vite.config.ts'),
+    configFile: join(ROOT, 'apps/guide-stoat/vite.config.ts'),
     server: { port: 0, strictPort: false, host: '127.0.0.1' },
     logLevel: 'warn',
   });

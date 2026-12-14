@@ -1,6 +1,6 @@
 # 16. Tools
 
-Since Chapter 13, the mouse has done one set of things in Boxes: a click selects, and a drag moves or resizes. An
+Since Chapter 13, the mouse has done one set of things in Stoat: a click selects, and a drag moves or resizes. An
 editor usually has several sets, and the user picks one at a time: one for selecting, one for drawing, one for
 panning. This chapter adds them as tools. A palette above the canvas lists Select, Box, and Hand, each with its key.
 Select keeps Chapter 13's clicks. Box draws a new box, label and all, where you drag. Hand pans the view, and
@@ -15,10 +15,10 @@ height: 600
 The tools are `tools.ts`, new in this step:
 
 ```ts
---8<-- "boxes/src/steps/16-tools/tools.ts"
+--8<-- "stoat/src/steps/16-tools/tools.ts"
 ```
 
-`BoxInsert.tsx` builds what the box tool draws, and `Boxes.tsx` mounts the tools on both canvases and lists them in
+`BoxInsert.tsx` builds what the box tool draws, and `Stoat.tsx` mounts the tools on both canvases and lists them in
 the UI kit's `<ToolPalette>`. `bindings.ts` keeps Chapter 13's two actions but drops their bindings, which the
 select tool holds now.
 
@@ -34,9 +34,9 @@ binding until now was ambient: an action's own `defaultBinding`, a preset's, or 
 active. A tool's bindings are `active` while it is the active tool and `hotkey` while its key holds it. So the
 active tool outranks everything ambient on the same input, and a held tool outranks the active one.
 
-`defineTool(def)`, from `@weasel-js/core`, builds a tool from a `ToolDef`. Boxes' tools use these fields:
+`defineTool(def)`, from `@weasel-js/core`, builds a tool from a `ToolDef`. Stoat's tools use these fields:
 
-| Field | Meaning | In Boxes |
+| Field | Meaning | In Stoat |
 |---|---|---|
 | `id` | The tool's id. | `select`, `box` |
 | `bindings` | Its whole input surface. | Two clicks; one drag |
@@ -52,7 +52,7 @@ Under Box, a click on Start does nothing, because no live binding answers it. [`
 
 A presentation's `icon` is an `IconRef`: a glyph's name qualified by the package that draws it, as
 `editing:select` is editing's arrow. `icon()` makes one, and the typecheck refuses a name no installed package
-draws. Each package and app has an `icon()` of its own, built once by `scopedIcon` from `@weasel-js/icons`; Boxes'
+draws. Each package and app has an `icon()` of its own, built once by `scopedIcon` from `@weasel-js/icons`; Stoat's
 is the `icons.gen.ts` that `tools.ts` imports, and [Namespaced
 names](reference/11-app-chrome/04-icons.md#namespaced-names) says why the file is named that. The glyphs come from
 the tables the `<WeaselProvider>` has carried as `icons` since Chapter 9.
@@ -66,7 +66,7 @@ it two params, `axis` (both, or only x or y) and `inertia` (momentum after relea
 **thunk**: a function the dispatcher calls each time the binding runs. The hook keeps the latest options where
 the thunk reads them, so options written inline do not build a new tool on every render.
 
-H makes the hand the active tool, and its `hotkey: 'space'` holds it while Space is down. Boxes asks for it in
+H makes the hand the active tool, and its `hotkey: 'space'` holds it while Space is down. Stoat asks for it in
 `TOOLS` with `hand: true`. In a canvas's `tools` prop, `true` mounts the tool the canvas offers under that id, and
 core offers the hand. A canvas registers `viewport.dragPan` once a tool binds it, so the hand pans without the
 view preset Chapter 17 turns on.
@@ -89,11 +89,11 @@ follows. There are two ways:
 | `<SceneCanvas insertNodeFactories={{ box: factory }}>` | `factory(bounds, extras)` returns one node's `data`, and optionally its `pose`. The dep mints the id, picks the parent and layer, and commits it. | The tool makes one node, placed where the kit would place it. |
 | `useDepSource('insert', (below) => …)` in a child of the canvas | Replaces the dep, handing the kinds it does not make to `below()`. | Anything else. |
 
-Boxes needs the second, because a box is two nodes, the box and the label Chapter 5 made its child, and a factory
-returns one. So Boxes writes its own dep, as Chapter 10 said it would:
+Stoat needs the second, because a box is two nodes, the box and the label Chapter 5 made its child, and a factory
+returns one. So Stoat writes its own dep, as Chapter 10 said it would:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/BoxInsert.tsx"
+--8<-- "stoat/src/steps/16-tools/BoxInsert.tsx"
 ```
 
 `commit(bounds, extras, ends, select)` is called once, at release, with the drag's box in world units and the
@@ -108,7 +108,7 @@ factories.
 
 ## A tool with state
 
-Boxes' tools hold nothing, so they are module constants. The kit's polygon tool, `usePolygonTool` from
+Stoat's tools hold nothing, so they are module constants. The kit's polygon tool, `usePolygonTool` from
 `@weasel-js/editing`, shows what a tool with state needs. It binds the same drag to `insert` with the kind
 `polygon`, and keeps a side count that ArrowUp and ArrowDown change, even mid-drag.
 
@@ -128,16 +128,16 @@ polygon.
 
 ## The active tool
 
-Each canvas keeps its tools with `useTools`, which `<SceneCanvas>` calls itself. Boxes hands both canvases the same
+Each canvas keeps its tools with `useTools`, which `<SceneCanvas>` calls itself. Stoat hands both canvases the same
 tools, a default, and a child that sources the dep:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:267:276"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:267:276"
 ```
 
 `tools` is a patch over the tools the canvas mounts by itself: a `Tool` adds or replaces one, `true` mounts one the
 canvas offers, and `false` leaves one out. `defaultActiveTool` is the tool the canvas starts on. Without one it is
-`select` when a tool of that id is mounted. Until this step Boxes had no tools, and a canvas with none has **no
+`select` when a tool of that id is mounted. Until this step Stoat had no tools, and a canvas with none has **no
 active tool**. That is a working state: the canvas routes ambient and held bindings alone, which is all Chapters
 13 to 15 needed.
 
@@ -158,7 +158,7 @@ Each canvas has an active tool of its own, so the palette would switch only one 
 a yoke. Both canvases join one, and the active tool is the yoke's, shared by both:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:168:169"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:168:169"
 ```
 
 So R pressed in the main canvas puts the overview on the box tool too, and a box can be drawn in either.
@@ -178,7 +178,7 @@ count. A tool declares them in `ToolDef.options`, as a group of settings that ar
 The canvas keeps their values, in memory unless its `toolOptionValues` prop names another store, and while the tool
 is live it hands them to those actions. Several tools bind `insert`, and only the live tool's options reach it. The
 rectangle's fill and stroke arrive at the `insert` dep as `extras.style`. A value is kept per tool, or under a
-shared name several tools read, as the kit's shape tools share their fill and stroke. Boxes' box tool declares
+shared name several tools read, as the kit's shape tools share their fill and stroke. Stoat's box tool declares
 none, and its dep paints every box the same. Chapter 21 draws options in a panel;
 [Tool options](reference/05-input/12-tools.md#tool-options) has the full shape.
 
@@ -188,15 +188,15 @@ A palette needs the tools in an order. A **tool set** gives one: `toolSet(id, me
 holding the tools themselves, since a tool is often built by a hook that keeps its state, and whatever mounts the
 set supplies each one. A member may be another set, and `toolIdsOf(entries)` opens them all into one list of ids.
 The kit ships its own: `VIEW_TOOLS` (the hand), and editing's `SELECT_TOOLS` and `SHAPE_TOOLS`. Each is named for
-the presentation group its tools sit in, and Boxes' set follows them: a `select` set, a `shape` set, and
+the presentation group its tools sit in, and Stoat's set follows them: a `select` set, a `shape` set, and
 `VIEW_TOOLS`.
 
 `<SceneCanvas>` publishes its `ToolsApi`, and `useScopedTools()`, from `@weasel-js/routing/react`, reads it from
-anywhere under the same `<WeaselProvider>`. The UI kit's `<ToolPalette>` reads its tools that way, so Boxes hands
+anywhere under the same `<WeaselProvider>`. The UI kit's `<ToolPalette>` reads its tools that way, so Stoat hands
 it only the set to show:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:246:247"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:246:247"
 ```
 
 `include` picks the tools and their order: one group of buttons for each set inside the set, with a rule between
@@ -216,13 +216,13 @@ so a selected box drags under Select and the box tool's drag outranks them under
 with the same tools:
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.tsx:287:302"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:287:302"
 ```
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/16-tools/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/16-tools/Stoat.browser.test.tsx"
 ```
 
 The first test presses R and checks that the palette marks Box as the active tool, then draws a box and reads it

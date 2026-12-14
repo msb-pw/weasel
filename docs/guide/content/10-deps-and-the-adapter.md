@@ -1,8 +1,8 @@
 # 10. Deps and the adapter
 
-Boxes' "Add box" action closes over the scene, because Boxes holds the scene and declared the action beside it.
-The kit's actions cannot do that: `delete` was written long before Boxes existed, and it still deletes Boxes'
-selection. This chapter is about how. Boxes gets a "Paint" command that fills the selected boxes with a color
+Stoat's "Add box" action closes over the scene, because Stoat holds the scene and declared the action beside it.
+The kit's actions cannot do that: `delete` was written long before Stoat existed, and it still deletes Stoat's
+selection. This chapter is about how. Stoat gets a "Paint" command that fills the selected boxes with a color
 the app holds, picked with the swatch beside its toolbar button. The action behind it is a constant declared in a file of its
 own, with no closure over anything: it asks for the scene, the boxes to paint, and the color by name, and gets
 each one fresh every time it runs.
@@ -13,17 +13,17 @@ width: 832
 height: 560
 ```
 
-The color is React state in `Boxes.tsx`, published under a name, and the action is registered beside it:
+The color is React state in `Stoat.tsx`, published under a name, and the action is registered beside it:
 
 ```tsx
---8<-- "boxes/src/steps/10-deps/Boxes.tsx:117:120"
+--8<-- "stoat/src/steps/10-deps/Stoat.tsx:117:120"
 ```
 
 The control that sets it is the kit's `ColorField`, beside Paint's button on the toolbar. Its swatch opens the
 platform's color picker, and `onChange` reports once, when the picker closes:
 
 ```tsx
---8<-- "boxes/src/steps/10-deps/Boxes.tsx:155:158"
+--8<-- "stoat/src/steps/10-deps/Stoat.tsx:155:158"
 ```
 
 The rest is Chapter 9's app.
@@ -34,7 +34,7 @@ An action's `requires` lists the live state its code reads, by name. Each name i
 dependency. Paint asks for three:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:28:32"
+--8<-- "stoat/src/steps/10-deps/paint.ts:28:32"
 ```
 
 The action does not look these up. Whoever runs it does, at the moment it runs: `trigger`, a menu row, and the
@@ -60,7 +60,7 @@ Three rules follow from how the object is built:
   kit cannot know any app's data. An action that knows its app's data casts it back, as Paint does:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:18:19"
+--8<-- "stoat/src/steps/10-deps/paint.ts:18:19"
 ```
 
 ## What a canvas publishes
@@ -84,9 +84,9 @@ Presets source more: `insert`, which makes a new node from a drag, comes from th
 [deps](reference/05-input/04-deps-dependencies.md#what-a-canvas-publishes) page lists every dep the kit declares,
 and who sources it.
 
-**A registry is a tree.** The `<WeaselProvider>` Boxes mounted in Chapter 9 holds the root registry, and each
+**A registry is a tree.** The `<WeaselProvider>` Stoat mounted in Chapter 9 holds the root registry, and each
 canvas registers its sources in a scope of its own beneath it. A read starts in the scope the action runs in,
-which for Boxes' buttons is the canvas's, and walks outward: the first scope that holds a source for the name
+which for Stoat's buttons is the canvas's, and walks outward: the first scope that holds a source for the name
 answers. Inside one scope, several sources under one name stack, and the newest of the highest **rank** answers.
 The canvas registers its own sources at rank 0, the components its presets mount at rank 1, and its React
 children at rank 2, so a component placed inside `<SceneCanvas>` covers both. Chapter 15 covers scopes, and
@@ -94,26 +94,26 @@ what changes with two canvases.
 
 ## Publishing your own
 
-Boxes' color is a dep of its own. First its schema entry, merged into routing's interface:
+Stoat's color is a dep of its own. First its schema entry, merged into routing's interface:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:1:16"
+--8<-- "stoat/src/steps/10-deps/paint.ts:1:16"
 ```
 
-The augmentation names `'@weasel-js/routing'`, where `DepSchema` is declared, even though Boxes imports
+The augmentation names `'@weasel-js/routing'`, where `DepSchema` is declared, even though Stoat imports
 everything else from `@weasel-js/core`. An augmentation aimed at a module that only re-exports the interface
 merges into a copy of it, and the entry goes missing in some programs and not others. The entry is optional
-(`?`) because only Boxes sources it. The last two lines guard against a quieter failure: an augmentation that
+(`?`) because only Stoat sources it. The last two lines guard against a quieter failure: an augmentation that
 stops merging still compiles, and assigning the name to a `DepName` fails the typecheck when the key is gone.
-The name is prefixed with the app's, `boxes.`, as Boxes' action ids are, so it cannot collide with one the kit
+The name is prefixed with the app's, `boxes.`, as Stoat's action ids are, so it cannot collide with one the kit
 adds later.
 
-`useDepSource(name, source)` registers a source for as long as the component that calls it is mounted. Boxes
+`useDepSource(name, source)` registers a source for as long as the component that calls it is mounted. Stoat
 calls it at the top of the app, so the color lives in the root registry. The canvas's scope holds no
-`boxes.color`, so a read that starts there walks out to the root and finds it.
+`stoat.color`, so a read that starts there walks out to the root and finds it.
 
 **A source returns the latest value, never a captured one.** The registry calls a source each time a dep object
-is built, and the source must answer what is true then. Boxes' source, `() => paintColor`, closes over one
+is built, and the source must answer what is true then. Stoat's source, `() => paintColor`, closes over one
 render's state, which looks stale, but `useDepSource` keeps the newest function it was handed each render and
 calls that one, so the answer is always the latest render's color. What breaks is registering once by hand,
 with `registry.register(name, source)` in an effect that never runs again: that closure answers the first
@@ -121,7 +121,7 @@ color forever.
 
 A source is a function, so the registry cannot tell when its answer changes. Chrome that caches an action's
 `enabled` answer listens with `registry.subscribe` and asks again when the owner calls `registry.changed()`.
-Boxes' `ActionButton` asks on every render instead, so a new color reaches it without that.
+Stoat's `ActionButton` asks on every render instead, so a new color reaches it without that.
 
 ## Overriding a dep
 
@@ -134,7 +134,7 @@ Paint then act on the list, and the selection is left alone.
 
 The same move changes what a tool makes. A tool that draws a new box binds a drag to the `insert` action, and
 the `insert` dep is what mints the node; sourcing `insert` changes the node without touching the tool. Chapter
-16 builds Boxes' box tool that way.
+16 builds Stoat's box tool that way.
 
 A source is handed `below`, a function that reads the source it covers. An override can handle part of a dep
 and pass the rest on: an `insert` source can make the kinds of node it knows and answer `below()` for the
@@ -142,11 +142,11 @@ others, so the kit's own tools keep working beside it.
 
 ## The adapter
 
-An op's `apply` takes an **adapter**, Chapter 6 said, and has been handed one every time Boxes committed an
+An op's `apply` takes an **adapter**, Chapter 6 said, and has been handed one every time Stoat committed an
 edit. Paint commits the same way Chapter 6's "Recolor" does:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:41:50"
+--8<-- "stoat/src/steps/10-deps/paint.ts:41:50"
 ```
 
 `defaultCommitAdapter(scene)` answers an adapter that writes straight through the scene's own mutators. It is
@@ -198,15 +198,15 @@ helpers for animating a store the kit does not own.
 ## The example
 
 This step is Chapter 9's app with a color dep and an action that reads it. `paint.ts` declares the
-`boxes.color` entry in `DepSchema` and the `boxes.paint` action:
+`stoat.color` entry in `DepSchema` and the `stoat.paint` action:
 
 ```ts
---8<-- "boxes/src/steps/10-deps/paint.ts:21:52"
+--8<-- "stoat/src/steps/10-deps/paint.ts:21:52"
 ```
 
 `enabled` refuses with `'selection-required'` while there are no operands, and `'not-applicable'` while none of
 them is a box, such as when the group is selected. `run` fills every box among the operands with the color, as
-one undo entry labeled "Paint". Boxes keeps the color in state, starting at a pale yellow no box opens in,
+one undo entry labeled "Paint". Stoat keeps the color in state, starting at a pale yellow no box opens in,
 publishes it with `useDepSource`, and registers the action with `useAction`. Since `paintAction` is a constant,
 it needs no `useMemo`, unlike "Add box", which closes over the scene. Its `icon` is a droplet. A "Paint" row joins
 the Edit menu, and a "Paint" `ActionButton` and a `ColorField` named "Paint color" join the toolbar.
@@ -214,7 +214,7 @@ the Edit menu, and a "Paint" `ActionButton` and a `ColorField` named "Paint colo
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/10-deps/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/10-deps/Stoat.browser.test.tsx"
 ```
 
 The tests pin the two things the dep is for. Paint refuses with the kit's reasons until a box is among its

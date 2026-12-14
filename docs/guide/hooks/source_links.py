@@ -33,7 +33,7 @@ from source_resolve import Page, Target  # noqa: E402
 
 REPO = "https://github.com/orochi235/weasel"
 NAMED = re.compile(r"@weasel-js/([a-z0-9-]+)")
-STEP = re.compile(r"\bboxes/src/steps/([\w-]+)/")
+STEP = re.compile(r"\bstoat/src/steps/([\w-]+)/")
 TAG = re.compile(r"(<[^>]+>)")
 BLOCK = re.compile(r"<(p|li|tr|dt|dd|h[1-6]|table|thead|/table|/thead)[\s>]")
 REACT_MARK = '<span class="guide-react" role="img" aria-label="React"></span>'
@@ -98,7 +98,7 @@ def link_names(content: str, meta: dict, markdown: str) -> str:
     named = list(dict.fromkeys(
         names[f"@weasel-js/{m}"] for m in NAMED.findall(markdown or "") if f"@weasel-js/{m}" in names
     ))
-    steps = {f"apps/guide-boxes/src/steps/{m}" for m in STEP.findall(markdown or "")}
+    steps = {f"apps/guide-stoat/src/steps/{m}" for m in STEP.findall(markdown or "")}
     parts = TAG.split(content)
     at, texts, blocks, sections, heads = [], [], [], [], []
     shut = 0  # depth inside <a> or <pre>, where code is left alone

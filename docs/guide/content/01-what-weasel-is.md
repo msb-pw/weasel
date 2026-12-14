@@ -93,13 +93,13 @@ than as fixed `{x, y}` pairs. The same dispatcher also runs outside canvases, be
 So the ideas in this book (nodes, poses, ops, actions, bindings) carry over to 3D, charts, and UI. Chapters
 45 through 47 show how.
 
-## The example: Boxes
+## The example: Stoat
 
-Each chapter adds a step to one app, *Boxes*: a diagram editor that starts as three rectangles and ends as
+Each chapter adds a step to one app, *Stoat*: a diagram editor that starts as three rectangles and ends as
 WeaselChart, the diagram editor in this repository (`apps/chart`). These are the main things it gains, and
 where:
 
-| Chapter | What Boxes gains |
+| Chapter | What Stoat gains |
 |---:|---|
 | 2 | Three boxes on a canvas, with no interaction. |
 | 3–4 | A page with a paper size; fills, strokes, labels, and a grid behind the boxes. |

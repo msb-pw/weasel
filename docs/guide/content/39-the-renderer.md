@@ -3,9 +3,9 @@
 Every frame so far ended the same way: the canvas collected its layers' draw commands and handed the list to the
 renderer (Chapter 4). This chapter follows the list past that point, into the draw calls a GPU runs, and covers the
 renderer's own extension points: effects that run over a group's pixels, shader programs of your own, and paint
-kinds the renderer draws itself. Its example leaves Boxes for a small app of its own: Boxes' first document on one
+kinds the renderer draws itself. Its example leaves Stoat for a small app of its own: Stoat's first document on one
 canvas, its pages casting a soft shadow made by an effect, over a background drawn by a shader. Chapter 40 picks
-Boxes up again where Chapter 36 left it.
+Stoat up again where Chapter 36 left it.
 
 ```weasel-embed
 chapter: 39
@@ -122,7 +122,7 @@ covers a point shifted by the offset, averaged over a grid of taps, and puts the
 there:
 
 ```ts
---8<-- "boxes/src/steps/39-renderer/shadow.ts:14:41"
+--8<-- "stoat/src/steps/39-renderer/shadow.ts:14:41"
 ```
 
 The WGSL version, in the same file, supplies a function `effect(in: EffectVaryings) -> vec4f` that the kit's
@@ -137,7 +137,7 @@ pass with no reach runs over the whole drawing buffer. An effect's numbers are i
 example scales its CSS lengths by the pixel ratio:
 
 ```ts
---8<-- "boxes/src/steps/39-renderer/shadow.ts:69:105"
+--8<-- "stoat/src/steps/39-renderer/shadow.ts:69:105"
 ```
 
 The paper layer is Chapter 3's, wrapped in a group that names the pass. The group is built in `draw` rather than
@@ -165,14 +165,14 @@ coarse as any 32-bit float that size, so a pattern that repeats reads `mod(u_wor
 which stays exact. The example's dots:
 
 ```ts
---8<-- "boxes/src/steps/39-renderer/background.ts:16:38"
+--8<-- "stoat/src/steps/39-renderer/background.ts:16:38"
 ```
 
 The WGSL version supplies `fn fragment(in: Varyings) -> vec4f`, reads the kit's uniforms from `kit`, and declares
 its own as one struct at group 1:
 
 ```ts
---8<-- "boxes/src/steps/39-renderer/background.ts:40:68"
+--8<-- "stoat/src/steps/39-renderer/background.ts:40:68"
 ```
 
 **Uniforms** are the values a command hands its program by name. A number is a `float`, a tuple of two to four numbers
@@ -183,7 +183,7 @@ warns once. Uniforms are part of the command, so a new value is a new command, a
 whatever its uniforms are:
 
 ```ts
---8<-- "boxes/src/steps/39-renderer/background.ts:70:96"
+--8<-- "stoat/src/steps/39-renderer/background.ts:70:96"
 ```
 
 Each renderer compiles a program the first time a frame draws it. A canvas's `shaders` prop compiles the ones it
@@ -241,16 +241,16 @@ as the example's test does.
 | `background.ts` | The dots program in GLSL and WGSL, its registration, its uniforms, and the layer holding its command. |
 | `Shading.css` | The layout, in the theme's tokens. |
 
-From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Boxes' preset with its painters, box
+From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Stoat's preset with its painters, box
 tool, and labels from `preset.ts`, the glyphs from `icons.ts`, and the theme from `theme.ts`. The canvas stacks
 the background under the paper and the paper under the scene:
 
 ```tsx
---8<-- "boxes/src/steps/39-renderer/Shading.tsx:54:70"
+--8<-- "stoat/src/steps/39-renderer/Shading.tsx:54:70"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/39-renderer/Shading.tsx:97:108"
+--8<-- "stoat/src/steps/39-renderer/Shading.tsx:97:108"
 ```
 
 A canvas paints values, not the cascade, so the colors come from the theme through Chapter 31's `useColorHex`: the
@@ -260,7 +260,7 @@ than in dark. A change of mode builds the two layers again with the new values, 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/39-renderer/Shading.browser.test.tsx"
+--8<-- "stoat/src/steps/39-renderer/Shading.browser.test.tsx"
 ```
 
 The test reads the theme's colors the way the example does, then reads pixels with `pixelAt` at world points mapped

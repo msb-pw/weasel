@@ -1,12 +1,12 @@
 # 6. Ops
 
-Every change Boxes has made so far went through a method on the scene: `setPose` to move the group,
+Every change Stoat has made so far went through a method on the scene: `setPose` to move the group,
 `setLayerVisible` from the panel's checkboxes. Each of those calls was recorded, so it can be undone, and each
 told the canvas to repaint. This chapter says what that recording is. A change to a scene is an **op**, an
 invertible mutation, and code can either call the scene's methods, which make the ops for it, or build ops
 itself and hand over a list of them as one change.
 
-Boxes gains a second row of buttons. "Add box" puts a new box, with its label, in a row under the others.
+Stoat gains a second row of buttons. "Add box" puts a new box, with its label, in a row under the others.
 "Delete box" removes the newest one. "Recolor" hands each box's fill to the next box in paint order. Each button
 makes one labeled change, and a readout at the end of the row counts the scene's undo entries and names the
 latest:
@@ -20,17 +20,17 @@ height: 416
 The three edits live in a module of their own:
 
 ```ts
---8<-- "boxes/src/steps/06-ops/edits.ts"
+--8<-- "stoat/src/steps/06-ops/edits.ts"
 ```
 
-and `Boxes.tsx` wires them to a second `Bar`, labeled Edit. The readout is the row's last cell, a `Bar.Readout`
+and `Stoat.tsx` wires them to a second `Bar`, labeled Edit. The readout is the row's last cell, a `Bar.Readout`
 around an `output` element, which a screen reader announces when its text changes:
 
 ```tsx
---8<-- "boxes/src/steps/06-ops/Boxes.tsx:107:128"
+--8<-- "stoat/src/steps/06-ops/Stoat.tsx:107:128"
 ```
 
-The rest of `Boxes.tsx`, the painters, and the tree panel are Chapter 5's.
+The rest of `Stoat.tsx`, the painters, and the tree panel are Chapter 5's.
 
 ## What an op is
 
@@ -57,7 +57,7 @@ You rarely write an op by hand. `@weasel-js/core/ops` exports a factory for each
 knows, conventionally imported as a namespace:
 
 ```ts
---8<-- "boxes/src/steps/06-ops/edits.ts:2:2"
+--8<-- "stoat/src/steps/06-ops/edits.ts:2:2"
 ```
 
 | Factory | Builds the op that |
@@ -106,7 +106,7 @@ the change has to be a value first:
 | Read before it lands | `writtenBy(scene, ops)` answers each node's pose and data after the ops, without applying them. |
 | Kept by name | An op's `name` and `args` rebuild it from a saved history. |
 
-Boxes uses both. "Add box" calls `add` twice: the label's spec needs the box's id, and `add` returns it. "Recolor"
+Stoat uses both. "Add box" calls `add` twice: the label's spec needs the box's id, and `add` returns it. "Recolor"
 reads every box's fill before it writes any, so it is a list of `ops.setData` built from one read of the scene.
 "Delete box" is one `ops.delete`.
 
@@ -114,10 +114,10 @@ reads every box's fill before it writes any, so it is a list of `ops.setData` bu
 
 `scene.applyBatch(ops, label, adapter)` applies a list of ops in order as one undo entry named `label`. The adapter
 is what the ops write through; `defaultCommitAdapter(scene)`, from `@weasel-js/core`, answers one that writes
-through the scene's own mutators, which is what Boxes passes:
+through the scene's own mutators, which is what Stoat passes:
 
 ```ts
---8<-- "boxes/src/steps/06-ops/edits.ts:50:58"
+--8<-- "stoat/src/steps/06-ops/edits.ts:50:58"
 ```
 
 The batch is all or nothing. If any op throws, every write the batch made is taken back, nothing is recorded,
@@ -130,14 +130,14 @@ The other way to make one entry is around mutator calls:
 `fn` returns. That is how "Add box" makes two nodes as one step:
 
 ```ts
---8<-- "boxes/src/steps/06-ops/edits.ts:25:40"
+--8<-- "stoat/src/steps/06-ops/edits.ts:25:40"
 ```
 
 A batch inside another joins it, and only the outermost records. When `fn` throws, every write it made is
 reverted and nothing is recorded.
 
 An entry's label is what an undo menu shows, so name it for what the user did: "Add box", not "insert two
-nodes". The readout in Boxes reads the labels back with `scene.historyEntries()` and counts the applied entries
+nodes". The readout in Stoat reads the labels back with `scene.historyEntries()` and counts the applied entries
 with `scene.historyIndex()`; Chapter 7 does the rest of history.
 
 An op applied without a label still records. The canvas's adapter, which `sceneToAdapter(scene)` answers, has an
@@ -150,7 +150,7 @@ not the recording; `untracked`, below, is what records nothing.
 Once a write lands, three things follow from it.
 
 - **Subscribers hear it.** `scene.subscribe(listener)` calls `listener` on every change. A batch notifies once,
-  when it closes, however many writes it made. `useScene` subscribes, which is why Boxes' readout and tree panel
+  when it closes, however many writes it made. `useScene` subscribes, which is why Stoat's readout and tree panel
   follow every button without code of their own.
 - **The canvas repaints.** `<SceneCanvas>` listens to the scene too, and paints a frame after each write lands.
 - **The version moves.** `scene.getVersion()` answers a number that only increases. Inside a batch it counts
@@ -199,7 +199,7 @@ Work's green. Each button makes one entry, and the readout shows its label.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/06-ops/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/06-ops/Stoat.browser.test.tsx"
 ```
 
 The tests set the view to 100%, so world units are CSS pixels, and read the canvas back. Adding a box paints its

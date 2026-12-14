@@ -1,9 +1,9 @@
 # 40. Export, print, and rendering off screen
 
-Until now a Boxes document left the app one way: as Chapter 11's JSON file, which only Boxes reads. This chapter
+Until now a Stoat document left the app one way: as Chapter 11's JSON file, which only Stoat reads. This chapter
 writes it out for every other program: a page as an SVG drawing or a PNG image, and every page as one PDF. All
 three go through one registry of formats in `@weasel-js/export`, and all three draw the document the way the
-canvas does, with no canvas involved. The chapter then covers what the exports are built on, which Boxes does not
+canvas does, with no canvas involved. The chapter then covers what the exports are built on, which Stoat does not
 call itself: rendering a scene to pixels, doing it from Node, and reducing pixels to a printer's dots.
 
 ```weasel-embed
@@ -15,7 +15,7 @@ height: 756
 Choose File, then Export, then Page as PNG. The browser downloads `boxes - Page 1.png`: the page in view at twice
 its size on screen at 100%, on white paper, with no grid, rulers, or selection. Page as SVG writes the same page as
 a drawing, and a toast lists what the file was written without, the lane's title among it. Pages as PDF writes
-both pages into one file; its toast lists glyphs of the labels, which a PDF cannot draw in the family Boxes sets
+both pages into one file; its toast lists glyphs of the labels, which a PDF cannot draw in the family Stoat sets
 them in. Go to Page 2 and export again: the file is named for that page.
 
 ## Regions
@@ -37,7 +37,7 @@ deleted meanwhile fails the export. `selectionRegionsSource(ids)` does the same 
 **A region is of the document, never of a camera.** Every layer is drawn at its document pose, so a parallax plane
 (Chapter 37) lands where the document puts it, not where a view shows it; capturing a view is a render with that
 view as its camera, under Pixels below. An export also draws the document rather than what an open gesture shows
-(Chapter 14), writes nothing to the scene, and leaves annotation layers out (Chapters 5 and 19). Boxes exports
+(Chapter 14), writes nothing to the scene, and leaves annotation layers out (Chapters 5 and 19). Stoat exports
 pages, as WeaselChart does; a selection is one more region source.
 [Regions](reference/09-data-in-and-out/02-export.md#regions) has how its box is measured.
 
@@ -59,14 +59,14 @@ PDF code. The packages that write the others register them:
 
 Each registrar registers a fallback, which an app's own format under the same id replaces without a warning, and
 returns a disposer. `exportFormats()` lists what is registered, PNG first, for a menu that offers whatever is there;
-Boxes names its three, and registers SVG and PDF while it is mounted:
+Stoat names its three, and registers SVG and PDF while it is mounted:
 
 ```ts
---8<-- "boxes/src/steps/40-export/exporting.ts:13:40"
+--8<-- "stoat/src/steps/40-export/exporting.ts:13:40"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/40-export/Boxes.tsx:241:242"
+--8<-- "stoat/src/steps/40-export/Stoat.tsx:241:242"
 ```
 
 Every format reads three shared options: `background`, the color painted under each region, `onDiagnostic`, and
@@ -79,7 +79,7 @@ by default: the file is written without what was reported, each diagnostic reach
 goes to the console, so a caller that passes no `onDiagnostic` never hears of a loss. With `strict: true` nothing is
 written when anything is reported, and the promise rejects with an `ExportIncompleteError` listing them. Every
 export reads one revision of the document: if the content changes while it loads fonts and pictures, it reads again,
-three attempts in all, then rejects. Boxes passes each `message` on to a toast, below.
+three attempts in all, then rejects. Stoat passes each `message` on to a toast, below.
 [Diagnostics](reference/09-data-in-and-out/02-export.md#diagnostics) has the rest.
 
 ## SVG
@@ -94,24 +94,24 @@ content layers whose drawn box meets it. Each is written the way the canvas draw
   that painter returns: a `path` command as a path with its fill and stroke, a `group` command as a `<g>`. A `text`,
   `image`, or `shader` command is left out, with a diagnostic.
 
-So a Boxes box is its rounded rect and stroke, with a gradient fill as a `<linearGradient>`. The lane's title is a
-text command from Boxes' own painter, so the file leaves it out.
+So a Stoat box is its rounded rect and stroke, with a gradient fill as a `<linearGradient>`. The lane's title is a
+text command from Stoat's own painter, so the file leaves it out.
 
 The `text` option writes text live, the default, naming the family for the reader's copy to draw; as each glyph's
-outline; or live with the font file embedded. The last two need the face's outlines, which Boxes' Arial, drawn by
+outline; or live with the font file embedded. The last two need the face's outlines, which Stoat's Arial, drawn by
 Chapter 26's canvas tier, does not have, so a reader without Arial draws the labels in a family of its own.
 
 **Out and back in.** Chapter 27 showed SVG read in with `parseSvg`, `svgNodesToKitDrafts`, and `addSvgDrafts`.
 `exportDocumentSvg(scene, opts)` is the other half: it writes the whole document, pages included, keeping what SVG
 has no word for in `wzs:` attributes, so those three functions reopen it as the scene it was. That holds for the
-kit's own kinds. A box is written as its painter's paths and none of its data, so no SVG reopens as Boxes, and Save
+kit's own kinds. A box is written as its painter's paths and none of its data, so no SVG reopens as Stoat, and Save
 stays Chapter 11's JSON. [Fidelity](reference/09-data-in-and-out/03-svg.md#fidelity) lists how each paint, stroke,
 and text feature is written.
 
 ## PDF
 
 The `pdf` format writes each region as a page of one file, `region × 0.75` points in size (72 points to the inch
-over 96 world units), labeled with the region's name: a Boxes page of 600 by 300 units is 450 by 225 points. Each
+over 96 world units), labeled with the region's name: a Stoat page of 600 by 300 units is 450 by 225 points. Each
 page's commands are planned as the PNG's are, and `writePdf` writes them natively: vector paths, solid strokes and
 dashes as PDF strokes, gradients as shadings, pictures as image objects, and text as glyphs in an embedded TrueType
 face, subset to what is drawn, which a reader can select and search. What PDF has no operator for, a group's effects,
@@ -119,10 +119,10 @@ a shader, a paint kind of the renderer's own, or a composite other than source-o
 session and placed as an image. A path with per-vertex colors is drawn in its single paint, which is reported; a
 `{ px }` stroke under a view that scales x and y differently takes the mean scale, which is not.
 
-Text is where Boxes loses most. A face embeds only when its font file is registered, and a glyph whose face cannot
-embed is drawn from its outline. Boxes' labels and lane title are set in a canvas-tier family, which has neither, so
+Text is where Stoat loses most. A face embeds only when its font file is registered, and a glyph whose face cannot
+embed is drawn from its outline. Stoat's labels and lane title are set in a canvas-tier family, which has neither, so
 each glyph is left out and reported as a `font` diagnostic. A family registered from a TrueType file with
-`registerFontOutlines` (Chapter 26) would embed. Boxes keeps Chapter 26's browser faces, so its PDF has no words.
+`registerFontOutlines` (Chapter 26) would embed. Stoat keeps Chapter 26's browser faces, so its PDF has no words.
 [Text](reference/09-data-in-and-out/04-pdf.md#text) has when a face embeds and when it falls back to outlines.
 
 ## Pixels
@@ -145,21 +145,21 @@ renderer and its GPU caches across many renders, for thumbnails or pages in bulk
 planes and all, passes it as the camera: `renderSceneToPixels({ scene, sourceRect: viewportWorldRect(view, size),
 scale, camera: view })`. The same context and inputs give the same bytes, though two machines may not. The `png`
 format is built on it: `regionRenderArgs(scene, region, { scale })` turns a region into `scene`, `sourceRect`,
-`scale`, and `background`, a raster session draws that, and `rasterToPng` encodes it. Boxes reaches pixels only
+`scale`, and `background`, a raster session draws that, and `rasterToPng` encodes it. Stoat reaches pixels only
 through the format.
 
 **Painters must be registered by the caller.** A render draws each node with the painters `nodeShapesOf(scene)`
 resolves: the scene's own registry first, then the defaults, the kit's built-ins and whatever `registerNodeShape`
 added for every scene. A canvas installs its presets' painters in the scene's registry only while it runs them
 (Chapter 17), so an export with no canvas mounted, in a test or a worker, would draw a box with whichever built-in
-claims it. Boxes' export registers its painters there for the length of each export, the text preset's included:
+claims it. Stoat's export registers its painters there for the length of each export, the text preset's included:
 
 ```ts
---8<-- "boxes/src/steps/40-export/exporting.ts:49:71"
+--8<-- "stoat/src/steps/40-export/exporting.ts:49:71"
 ```
 
 With the canvas mounted they are registered twice, which costs nothing: a painter registered twice stays until both
-registrations are released. `BOXES_PAINTERS` is the list Boxes' preset installs, now named in `drawBox.ts`.
+registrations are released. `STOAT_PAINTERS` is the list Stoat's preset installs, now named in `drawBox.ts`.
 [Rendering off screen](reference/04-drawing/10-rendering-off-screen.md) has every argument and raster sessions.
 
 ## From Node
@@ -170,7 +170,7 @@ RGBA, `host.renderPng(args)` PNG bytes, and `host.dispose()` closes it. A reques
 `args` is the part of `renderSceneToPixels`'s arguments that survives that, with the scene or its `toJSON()`
 snapshot. `regionRenderArgs` answers that shape, so a page renders from Node as it exports in the browser.
 Everything that is code has to be in the page: you bundle a page script that registers the painters, fonts, and
-paint kinds your scenes use, then calls `serveHeadlessPage` from `@weasel-js/headless/page`. Boxes leaves Node off;
+paint kinds your scenes use, then calls `serveHeadlessPage` from `@weasel-js/headless/page`. Stoat leaves Node off;
 it has no server or build step that renders its documents.
 [From Node](reference/04-drawing/10-rendering-off-screen.md#from-node-headless) has the host's options and limits.
 
@@ -184,7 +184,7 @@ the GPU, the kind of effect Chapter 39 ran. `deviceGrid(grid, view, dpr)` places
 of a dot pitch and an origin in world units, on the screen's device pixels, so a dot wider than a device pixel shows
 as one block. Only the threshold and Bayer methods run live, since error diffusion needs every pixel before it. The
 `protect` option keeps chosen items, a barcode, out of the dither, and `@weasel-js/p-touch` writes and prints
-Brother P-touch labels. The site's `DitherDemo` shows a page at 180 and 300 dpi. Boxes leaves this off: it prints to
+Brother P-touch labels. The site's `DitherDemo` shows a page at 180 and 300 dpi. Stoat leaves this off: it prints to
 no device with a dot grid, and on paper its PDF is what prints. See [Print and one-bit
 output](reference/09-data-in-and-out/06-print-and-one-bit-output.md).
 
@@ -193,14 +193,14 @@ output](reference/09-data-in-and-out/06-print-and-one-bit-output.md).
 File gains an Export submenu, a run of its own between Save and Preferences:
 
 ```ts
---8<-- "boxes/src/steps/40-export/menus.ts:56:66"
+--8<-- "stoat/src/steps/40-export/menus.ts:56:66"
 ```
 
 Each command is a `useCommand` (Chapter 28). SVG and PNG write the page in view, `pages.shown` from Chapter 32, and
 refuse while there is none; PDF writes every page:
 
 ```ts
---8<-- "boxes/src/steps/40-export/commands.ts:54:68"
+--8<-- "stoat/src/steps/40-export/commands.ts:54:68"
 ```
 
 Writing a file and saving it are separate. `exportBoxes` answers the file and its name and saves nothing, so a test
@@ -211,12 +211,12 @@ with" and the count, quoting the first three messages. A `write` that rejects do
 toast titled with `failure`. Every export reports under one toast id, so the next replaces it.
 
 The white under each page on the canvas is no part of the scene: it is the frame's paper layer (Chapter 32). An
-export draws only the scene, so Boxes' paper color moves to `document.ts`, where the canvas's paper and every
+export draws only the scene, so Stoat's paper color moves to `document.ts`, where the canvas's paper and every
 export's `background` read it.
 
 | Format | A box | A label | The lane's title | A link | A group's border |
 |---|---|---|---|---|---|
-| SVG | Paths from Boxes' painter | Live text in Arial | Left out, reported | A path with a marker | A dashed outline |
+| SVG | Paths from Stoat's painter | Live text in Arial | Left out, reported | A path with a marker | A dashed outline |
 | PNG | As on screen, at 2 pixels a unit | As on screen | As on screen | As on screen | As on screen |
 | PDF | Vector paths, the gradient a shading | Left out, reported | Left out, reported | Vector path and head | Vector, dashed |
 
@@ -229,19 +229,19 @@ that meet the page: its 5,000 boxes and 50 groups. No recorded benchmark times a
 
 | File | Change |
 |---|---|
-| `exporting.ts` | New: the formats Boxes registers, the painters an export registers, and `exportBoxes`. |
+| `exporting.ts` | New: the formats Stoat registers, the painters an export registers, and `exportBoxes`. |
 | `commands.ts`, `menus.ts` | The three export commands, under File, then Export. |
-| `Boxes.tsx` | Registers SVG and PDF while mounted; the paper's color comes from `document.ts`. |
+| `Stoat.tsx` | Registers SVG and PDF while mounted; the paper's color comes from `document.ts`. |
 | `document.ts` | `PAPER`; the session's keys carry this chapter's number. |
-| `drawBox.ts`, `preset.ts` | `BOXES_PAINTERS`, the list the preset installs and an export registers. |
+| `drawBox.ts`, `preset.ts` | `STOAT_PAINTERS`, the list the preset installs and an export registers. |
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/40-export/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/40-export/Stoat.browser.test.tsx"
 ```
 
-Each test builds Boxes' first document with `createFirstScene`, mounts no app, and calls `exportBoxes` as the
+Each test builds Stoat's first document with `createFirstScene`, mounts no app, and calls `exportBoxes` as the
 command does, collecting its warnings. The SVG test parses the file and finds the page's rect as its view box, an
 element in each box's fill, and the lane's title reported. The PNG test decodes the image, checks it is twice the
 page's size, and reads a box's fill inside the box and the paper's color between the page's corner and the nearest

@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import type { SceneCanvasApi } from '@weasel-js/core';
+import {
+  describeRoute, formatRoute, matchSpec, parseRoute, routeToSpec, specificity, type GestureSpec, type InputEvent,
+} from '@weasel-js/gestures';
+import { Input } from '@weasel-js/ui/components/Input';
+import { routeOf } from './routes';
+import { watchGestures } from './watchGestures';
+
+/** How many rows the log keeps. An older one drops off the bottom. */
+const LOG_LIMIT = 12;
+
+/** One row: a route, the latest event written as it, and how many came in a row. */
+interface Logged {
+  key: number;
+  route: string;
+  sentence: string;
+  event: InputEvent;
+  count: number;
+}
+
+/** A typed route read as a spec, or why it is not one. */
+type Typed = { spec: GestureSpec; sentence: string } | { error: string };
+
+function readRoute(text: string): Typed | null {
+  if (text.trim() === '') return null;
+  try {
+    const parsed = parseRoute(text);
+    return { spec: routeToSpec(parsed), sentence: describeRoute(parsed) };
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Every gesture the canvas sees, newest first, as a route; and a field that marks the rows a typed route matches. */
+export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
+  const [log, setLog] = useState<readonly Logged[]>([]);
+  const [text, setText] = useState('');
+  useEffect(() => {
+    const element = canvas?.element;
+    if (!canvas || !element) return;
+    const toWorld = (clientX: number, clientY: number) => {
+      const [x, y] = canvas.clientToWorld(clientX, clientY);
+      return { x, y };
+    };
+    let nextKey = 0;
+    return watchGestures(element, toWorld, (event) => {
+      const parsed = routeOf(event);
+      if (!parsed) return;
+      const row = { key: nextKey++, route: formatRoute(parsed), sentence: describeRoute(parsed), event, count: 1 };
+      setLog((rows) => {
+        const [top, ...rest] = rows;
+        // The same route again, as a wheel's turns are, counts on the row it already has.
+        if (top?.route === row.route) return [{ ...top, event, count: top.count + 1 }, ...rest];
+        return [row, ...rows].slice(0, LOG_LIMIT);
+      });
+    });
+  }, [canvas]);
+  const typed = readRoute(text);
+  const spec = typed && 'spec' in typed ? typed.spec : null;
+  return (
+    <div className="stoat-gestures">
+      <Input
+        label="Match route" orientation="row" placeholder="[*:*] click +shift"
+        value={text} onChange={setText} invalid={typed !== null && 'error' in typed}
+      />
+      <output aria-label="Route meaning">
+        {typed === null ? '' : 'error' in typed ? typed.error : `${typed.sentence} Specificity ${specificity(typed.spec).join(', ')}.`}
+      </output>
+      <ol aria-label="Gestures">
+        {log.map((row) => (
+          <li key={row.key} title={row.sentence} data-match={spec && matchSpec(row.event, spec) ? '' : undefined}>
+            <code>{row.route}</code>
+            {row.count > 1 ? ` ×${row.count}` : ''}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

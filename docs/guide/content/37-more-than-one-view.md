@@ -1,10 +1,10 @@
 # 37. More than one view
 
-Boxes has drawn one document in two canvases since Chapter 15: the main canvas, and the overview in the sidebar. This
+Stoat has drawn one document in two canvases since Chapter 15: the main canvas, and the overview in the sidebar. This
 chapter says what two canvases on one scene keep apart and what they share, whether they share a selection, how one
 canvas holds several views of its own, what a minimap is made of, and how parallax and DOM work across views. Its
-example leaves Boxes for a small app of its own: two full, editable views of Boxes' first document side by side,
-and a minimap under them. Chapter 40 picks Boxes up again where Chapter 36 left it.
+example leaves Stoat for a small app of its own: two full, editable views of Stoat's first document side by side,
+and a minimap under them. Chapter 40 picks Stoat up again where Chapter 36 left it.
 
 ```weasel-embed
 chapter: 37
@@ -23,15 +23,15 @@ Step 36's overview is a second `<SceneCanvas>` on the same scene, handed the sam
 main canvas. The example does the same with two canvases of equal standing:
 
 ```tsx
---8<-- "boxes/src/steps/37-views/Views.tsx:35:63"
+--8<-- "stoat/src/steps/37-views/Views.tsx:35:63"
 ```
 
-Each pane is a canvas with every kit behavior and Boxes' own preset. It has a height and no width, so it fills its
+Each pane is a canvas with every kit behavior and Stoat's own preset. It has a height and no width, so it fills its
 pane and measures it again when the seam moves. Its view is uncontrolled: `defaultView` is where it opens, and the
 canvas holds the camera from then on (Chapter 3).
 
 ```tsx
---8<-- "boxes/src/steps/37-views/Pane.tsx:30:54"
+--8<-- "stoat/src/steps/37-views/Pane.tsx:30:54"
 ```
 
 What a canvas keeps for itself, and what it shares because it is the scene's:
@@ -48,7 +48,7 @@ What a canvas keeps for itself, and what it shares because it is the scene's:
 |---|---|
 | The nodes and their history | An edit in either view shows in both, and Undo in either undoes it. |
 | The overrides a drag publishes | Chapter 14's `publishPreviews` copies each drag's proposals into `scene.overrides`, so every other view follows a drag while it runs, not only once it lands. |
-| The painters a preset installs | A preset's `shapes` go in the scene's own registry while any canvas runs it, so the minimap, which runs no preset, still draws Boxes' boxes and labels. |
+| The painters a preset installs | A preset's `shapes` go in the scene's own registry while any canvas runs it, so the minimap, which runs no preset, still draws Stoat's boxes and labels. |
 | The selection, when each canvas is handed the scene's | The next section. |
 
 A yoke shares input on purpose: one active tool for every member, and a change of tool cancels any gesture a member
@@ -144,7 +144,7 @@ The example's views live on other canvases, so each marker's source is an aim so
 canvas's own camera writer. A subscription repaints the marker after each frame the view paints:
 
 ```tsx
---8<-- "boxes/src/steps/37-views/Minimap.tsx:19:28"
+--8<-- "stoat/src/steps/37-views/Minimap.tsx:19:28"
 ```
 
 A marker is drawn and grabbed by the view registry a `<SceneCanvas>` keeps, which `<SceneViewCanvas>` has none of.
@@ -153,7 +153,7 @@ Its camera fits the pages, and each outline takes its color from the theme, read
 (Chapter 31) since a canvas paints plain colors:
 
 ```tsx
---8<-- "boxes/src/steps/37-views/Minimap.tsx:45:70"
+--8<-- "stoat/src/steps/37-views/Minimap.tsx:45:70"
 ```
 
 The site's `MinimapDemo` shows both of the package's forms: the contribution in a corner of its canvas, and a
@@ -178,7 +178,7 @@ as no parallax at all.
 A scene-layer plane stays editable because the kit's move, resize, rotate, clone, and insert are wrapped in
 `inPlane`, which carries a pointer into the plane of the layer being edited and the chrome back out. The site's
 `ParallaxDemo` has both kinds: sky and ground as tiled paint planes, and hills and trees as scene layers a click
-still selects. The example leaves parallax out: Boxes' document is one plane.
+still selects. The example leaves parallax out: Stoat's document is one plane.
 [Parallax](reference/04-drawing/08-views-within-a-canvas-and-parallax.md#parallax) has the plane maps and tiled
 layers.
 
@@ -192,7 +192,7 @@ through as its `view` option; hand it each canvas's `getView`. The example pins 
 
 ## The example
 
-The example is Boxes' first document in a small app of its own, with no session: a reload starts it afresh.
+The example is Stoat's first document in a small app of its own, with no session: a reload starts it afresh.
 
 | File | Holds |
 |---|---|
@@ -201,18 +201,18 @@ The example is Boxes' first document in a small app of its own, with no session:
 | `Minimap.tsx` | The minimap's camera, the aim source for a view on another canvas, and the minimap with a marker for each view. |
 | `Views.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
 
-From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Boxes' preset with its painters, box
+From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Stoat's preset with its painters, box
 tool, and labels from `preset.ts`, the palette's tool set from `tools.ts`, the glyphs from `icons.ts`, and the theme
 from `theme.ts`. Each view opens at a fixed camera, so the test knows where every box is drawn:
 
 ```tsx
---8<-- "boxes/src/steps/37-views/Views.tsx:18:33"
+--8<-- "stoat/src/steps/37-views/Views.tsx:18:33"
 ```
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/37-views/Views.browser.test.tsx"
+--8<-- "stoat/src/steps/37-views/Views.browser.test.tsx"
 ```
 
 Each test waits for both views to paint, then reads pixels with `pixelAt` at points worked out from each view's

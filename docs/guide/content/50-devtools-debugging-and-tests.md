@@ -6,7 +6,7 @@
 
     Seeing why an input did what it did, recording and replaying a session, and testing code built on the engine.
 
-    The example: A side example: record a Boxes session and replay it in a test.
+    The example: A side example: record a Stoat session and replay it in a test.
 
     Reference: the [ontology](ontology.md), [§4.13](ontology.md#413-the-debug-overlay),
     [§9.9](ontology.md#99-recorded-input-replay), [§14.1](ontology.md#141-devtools-devtools),

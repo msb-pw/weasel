@@ -2,10 +2,10 @@
 
 Every action so far has run once and finished: a click selects, a key deletes. A drag is different. It lasts as
 long as the button is held, it should show its result on every frame, and it should leave one undo step behind,
-not one per frame. This chapter adds dragging to Boxes. Drag a box and it moves, with a live preview; select one
+not one per frame. This chapter adds dragging to Stoat. Drag a box and it moves, with a live preview; select one
 and drag a corner handle and it resizes, never smaller than 60 by 40; let go and the history gains one entry;
 press Escape before letting go and nothing changes. A select on the toolbar, "Drag with", switches the
-canvas between the kit's move and resize and a move action Boxes writes itself, so the two can be compared.
+canvas between the kit's move and resize and a move action Stoat writes itself, so the two can be compared.
 
 ```weasel-embed
 chapter: 14
@@ -13,13 +13,13 @@ width: 832
 height: 720
 ```
 
-Boxes' own move is `move.ts`, new in this step:
+Stoat's own move is `move.ts`, new in this step:
 
 ```ts
---8<-- "boxes/src/steps/14-drags/move.ts"
+--8<-- "stoat/src/steps/14-drags/move.ts"
 ```
 
-`Boxes.tsx` registers it, or turns on the kit's presets in its place, and the rest is Chapter 13's app.
+`Stoat.tsx` registers it, or turns on the kit's presets in its place, and the rest is Chapter 13's app.
 
 ## An ongoing action
 
@@ -35,11 +35,11 @@ of the pointer and ends it exactly once.
 | `onEnd(ctx, reason)` | Once, when the drag ends: `'commit'` on a release, `'cancel'` on anything else. |
 | `kind` | Not called: a tag such as `'move'` or `'resize'` that tells chrome what is running. The kit's resize handles hide while any handle with a `kind` is in flight. |
 
-Every member is optional. Boxes' move answers all three, plus the preview members of the next sections.
+Every member is optional. Stoat's move answers all three, plus the preview members of the next sections.
 
 Two rules shape how a handle is written. **Deps come once:** `start`'s `ctx.deps` holds what the action
 `requires`, and every later `onMove` and `onEnd` gets an empty bag, so a handle closes over what `start` read.
-Boxes' move keeps the scene and the ids it was handed. And **work from the press, not the last frame:** Boxes'
+Stoat's move keeps the scene and the ids it was handed. And **work from the press, not the last frame:** Stoat's
 move records where each node stood when the drag began and adds the whole travel, `drag.delta`, to that. An
 action that moves the view, such as a pan, reads `screenDelta`, since a world delta changes as the view moves.
 
@@ -54,7 +54,7 @@ at all, at Chapter 12's 4 pixels.
 A drag could write each frame to the document: call `scene.setPose` on every move. It would look right on the
 canvas and be wrong everywhere else. `setPose` records an undo entry per call, so one drag would fill the history
 with dozens of steps. A save made mid-drag would write a half-finished move. And everything that reads the
-document, such as Boxes' tree panel, would see every frame as a real edit.
+document, such as Stoat's tree panel, would see every frame as a real edit.
 
 So weasel keeps two kinds of state apart:
 
@@ -97,7 +97,7 @@ own layers leave the node out at the place it was, so the original does not show
 The canvas also runs `publishPreviews(scene, dispatcher)`, which copies every handle's proposals into
 `scene.overrides`. The ghost alone is seen only by the canvas that painted it; published, the drag reaches every
 reader of the scene, so a connector attached to the dragged box (Chapter 25) and a second view of the same scene
-(Chapter 37) follow it. Boxes' move answers `previewIds` and `previewPose` and touches no table.
+(Chapter 37) follow it. Stoat's move answers `previewIds` and `previewPose` and touches no table.
 
 Some drags displace nothing. A marquee proposes a rectangle, not a pose, so its handle answers `overlay()`
 instead: plain world geometry, such as a `'marquee'` with its `start` and `current` corners, that the canvas draws in its
@@ -107,7 +107,7 @@ land. [Overlays](reference/05-input/07-ongoing-actions.md#overlays) lists every 
 
 ## One commit
 
-A drag shows each frame through previews and writes the document once, when it ends with `'commit'`. Boxes'
+A drag shows each frame through previews and writes the document once, when it ends with `'commit'`. Stoat's
 move does that in one batch, as Chapter 6's `scene.batch(label, fn)`: every pose it moved, in one undo entry
 labeled "Move". The preview needs no clearing. The dispatcher notifies the canvas after `onEnd` returns, so the
 commit has landed in the document by the time the ghost goes, and no frame shows the box back at its start.
@@ -126,7 +126,7 @@ coalesces the writes into one entry.
 
 ## Cancel
 
-A drag ends with `'cancel'` whenever it ends without a release the user meant. Boxes' move then returns at once:
+A drag ends with `'cancel'` whenever it ends without a release the user meant. Stoat's move then returns at once:
 it wrote nothing, so there is nothing to put back, and the ghost goes with the handle.
 
 | Cause | What happens |
@@ -172,15 +172,15 @@ at. The kit ships several, from `@weasel-js/editing`:
 | `clampMove({ bounds })` | move | Keeps the dragged nodes inside a rectangle. |
 | `snapBackOrDelete({ radius, onFreeRelease })` | move | A release near the start puts the nodes back; one far from it puts them back too, or deletes them. |
 
-Boxes holds its boxes to at least 60 by 40:
+Stoat holds its boxes to at least 60 by 40:
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:77:80"
+--8<-- "stoat/src/steps/14-drags/Stoat.tsx:77:80"
 ```
 
 A move takes its behaviors from the binding, in `opts.behaviors`, or from `<SceneCanvas selectTool.move>`.
 Resize reads them from the `resizePolicy` dep, which the canvas publishes from `selectTool.resize`, as here. An
-action runs only the behaviors it was written to run: Boxes' own move takes none.
+action runs only the behaviors it was written to run: Stoat's own move takes none.
 [Behaviors](reference/05-input/08-behaviors.md) lists every hook's context and every built-in.
 
 ## Handing a drag on
@@ -194,7 +194,7 @@ candidate. An ongoing action has two ways to say the same:
 | Return an **empty handle**, `{}`, from `start` | The press alone settles it: a missing dep, the wrong node, nothing selected. Nothing is in flight yet, so the dispatcher moves to the next candidate with nothing to cancel. |
 | Return `'pass'` from `onMove` | Only the drag's direction or distance settles it, such as a drag that means one thing sideways and another downward. |
 
-Boxes' move returns an empty handle when it has no scene or no operands. A handle carrying none of the members
+Stoat's move returns an empty handle when it has no scene or no operands. A handle carrying none of the members
 that do something counts as empty, so `{}` is enough.
 
 `'pass'` hands on a drag already running. The passing handle ends with `'cancel'`, the press is ranked again
@@ -204,22 +204,22 @@ A drag never returns to an action that passed it, so a chain of passes always en
 
 ## The kit's move and resize
 
-The kit's `move` and `resize` actions, from `@weasel-js/editing`, have the shape of Boxes' move: a `start` that
+The kit's `move` and `resize` actions, from `@weasel-js/editing`, have the shape of Stoat's move: a `start` that
 reads deps and returns a handle, frames published as overrides, one commit, and nothing written on a cancel. They
-do the parts Boxes' move leaves out. Boxes' move adds the world delta to the pose each node stores, which is
+do the parts Stoat's move leaves out. Stoat's move adds the world delta to the pose each node stores, which is
 right only for a node whose parent is not turned: turn the group, select Work in the list, and drag it, and Work
 slides off at an angle to the pointer. The kit's move works out each node's pose in its parent's frame. It also
-selects an unselected box as the drag begins, where Boxes' move needs a click first; it clones on Alt-drag; it
+selects an unselected box as the drag begins, where Stoat's move needs a click first; it clones on Alt-drag; it
 snaps once the canvas has something to snap to (Chapter 19); and it runs behaviors.
 
-Boxes turns them on as presets, and registers its own move when the select asks for it:
+Stoat turns them on as presets, and registers its own move when the select asks for it:
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:66:76"
+--8<-- "stoat/src/steps/14-drags/Stoat.tsx:66:76"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.tsx:235:251"
+--8<-- "stoat/src/steps/14-drags/Stoat.tsx:235:251"
 ```
 
 The `move` preset registers the action and binds a drag on a box's body to it. The `resize` preset registers
@@ -229,20 +229,20 @@ container does for its children. Chapter 17 covers presets, and Chapter 18 the h
 
 ## The example
 
-This step is Chapter 13's app with dragging added. `move.ts` declares `boxes.move`, bound to a drag on a selected
-box. `Boxes.tsx` adds the "Drag with" select, a second `Select` on the toolbar: its default, "the kit's move and
+This step is Chapter 13's app with dragging added. `move.ts` declares `stoat.move`, bound to a drag on a selected
+box. `Stoat.tsx` adds the "Drag with" select, a second `Select` on the toolbar: its default, "the kit's move and
 resize", turns on the `move` and `resize` presets with `clampMinSize`, and "Boxes' own move" registers
-`boxes.move` instead. Either way the history gains one entry per drag, and Chapter 13's log records each drag with
+`stoat.move` instead. Either way the history gains one entry per drag, and Chapter 13's log records each drag with
 the binding that won it.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/14-drags/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/14-drags/Stoat.browser.test.tsx"
 ```
 
 The tests set the view to 100%, so a world unit is a CSS pixel, and drive the canvas with pointer events. With
-Boxes' own move, a drag held mid-way shows Start gone from its place and adds nothing to the history, and the
+Stoat's own move, a drag held mid-way shows Start gone from its place and adds nothing to the history, and the
 release adds one "Move" entry and paints Start where it landed. Escape mid-drag puts Start back and adds nothing.
 The kit's move takes an unselected box in one drag, as one entry, and its resize handle, dragged past the
 minimum, leaves Start 60 by 40. They read pixels because a preview exists only in what is painted, never in the

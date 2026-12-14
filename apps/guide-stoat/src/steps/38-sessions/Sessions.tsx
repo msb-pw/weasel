@@ -1,0 +1,81 @@
+import { useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { WeaselProvider, type View } from '@weasel-js/core';
+import { useAutosave } from '@weasel-js/editor';
+import { ThemeProvider } from '@weasel-js/theme/react';
+import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
+import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
+import { HistoryPanel } from '../36-large/HistoryPanel';
+import { ICONS } from '../36-large/icons';
+import { stoatTheme } from '../36-large/theme';
+import { openDocuments, type StoatScene, type PaneId } from './documents';
+import { Pane } from './Pane';
+import { PANES_KEY, panesOf, readPanes, restoreSelections, viewsOf } from './saved';
+import './Sessions.css';
+
+/** The left pane's width before the seam is dragged, and how far the seam may go, in CSS pixels. */
+const SPLIT = { value: 400, min: 200, max: 600 };
+
+/** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
+export function Sessions() {
+  return (
+    <ThemeProvider theme={stoatTheme} selection={{ mode: 'auto' }} className="sessions">
+      <WeaselProvider icons={ICONS}><SessionsEditor /></WeaselProvider>
+    </ThemeProvider>
+  );
+}
+
+/** A document's one history, which every session over it shares. The list steps it through the scene, so the
+ *  selection an undo restores goes back into the scene's own session. */
+function DocumentHistory({ scene }: { scene: StoatScene }) {
+  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  return <div className="sessions-history"><HistoryPanel scene={scene} /></div>;
+}
+
+function SessionsEditor() {
+  // What the last visit kept of each pane, read once.
+  const [saved] = useState(readPanes);
+  // The documents and the sessions over them, held here so they outlive the tab that shows them.
+  const [docs] = useState(() => {
+    const opened = openDocuments();
+    restoreSelections(opened.sessions, saved);
+    return opened;
+  });
+  // Each pane's view. A canvas holds an uncontrolled view only while it is mounted, and a tab unmounts its canvases.
+  const [views, setViews] = useState(() => viewsOf(saved));
+  const [split, setSplit] = useState(SPLIT.value);
+  // Kept when the example unmounts or the page is hidden or left, never after each change.
+  useAutosave(() => ({ primary: [PANES_KEY, panesOf(docs.sessions, views)] }), { debounceMs: Infinity });
+
+  const pane = (id: PaneId, name: string, claimKeys = false) => (
+    <Pane
+      id={id}
+      name={name}
+      session={docs.sessions[id]}
+      view={views[id]}
+      onViewChange={(view: View) => setViews((all) => ({ ...all, [id]: view }))}
+      claimKeys={claimKeys}
+    />
+  );
+  return (
+    <Tabs className="sessions-tabs" defaultSelectedKey="first">
+      <TabList aria-label="Documents">
+        <Tab id="first">First</Tab>
+        <Tab id="second">Second</Tab>
+      </TabList>
+      {/* One document, edited from two panes through two sessions. */}
+      <TabPanel id="first" className="sessions-panel">
+        <div className="sessions-split" style={{ '--sessions-split': `${split}px` } as CSSProperties}>
+          {pane('left', 'Left', true)}
+          <ResizeHandle {...SPLIT} value={split} onInput={setSplit} onChange={setSplit} aria-label="Resize panes" />
+          {pane('right', 'Right')}
+        </div>
+        <DocumentHistory scene={docs.first} />
+      </TabPanel>
+      {/* Another document, with a history of its own. */}
+      <TabPanel id="second" className="sessions-panel">
+        {pane('second', 'Second', true)}
+        <DocumentHistory scene={docs.second} />
+      </TabPanel>
+    </Tabs>
+  );
+}

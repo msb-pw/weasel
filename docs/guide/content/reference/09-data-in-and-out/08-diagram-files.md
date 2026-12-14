@@ -394,7 +394,7 @@ const pdf = await exportPagesPdf(scene, pageRegionsSource(pages));
 
 `apps/chart/src/importExport.tsx` imports with `readDocument` and `documentSpecs`, exports with `documentFromScene` and
 the format's `write`, and enables each format's menu item with `formatFitsKinds(format, scenePageKinds(scene, …))`.
-`apps/guide-boxes/src/figure/renderFigure.ts` reads a Mermaid figure with `readDocument`, draws it with
+`apps/guide-stoat/src/figure/renderFigure.ts` reads a Mermaid figure with `readDocument`, draws it with
 `addDocumentScene`, and writes its first page with `exportPageSvg`.
 
 ## Read from

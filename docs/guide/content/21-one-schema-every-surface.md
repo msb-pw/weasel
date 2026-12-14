@@ -1,6 +1,6 @@
 # 21. One schema, every surface
 
-Chapter 20 gave Boxes a schema and bound a control to each leaf by hand. This chapter stops binding controls. The
+Chapter 20 gave Stoat a schema and bound a control to each leaf by hand. This chapter stops binding controls. The
 gear after Open on the toolbar, or Preferences in the File menu, now opens a dialog drawn from the schema, with a
 "Rulers" section the rulers' own package supplies: tick "Show rulers" and they appear along the canvas. Select
 Start and the "Inspector" panel beside the canvas shows its place and paint; type 100 into "X" and Start moves, as
@@ -18,7 +18,7 @@ Four surfaces, each a schema and a place its values live:
 
 | Surface | Schema | Values |
 |---|---|---|
-| Preferences dialog | `BOXES_PREFS`, in `prefs.ts` | The preferences store |
+| Preferences dialog | `STOAT_PREFS`, in `prefs.ts` | The preferences store |
 | Inspector | `BOX_PROPERTIES`, in `properties.ts` | The selected nodes |
 | Options bar | `BOX_OPTIONS`, in `tools.ts` | The tools' option values |
 | "Draw box" panel | `BOX_OPTIONS` again | The last run of `insert` |
@@ -41,7 +41,7 @@ plain record, and a selection each make one:
 | `createRecordSource(leaves, values, onChange)` | Values keyed by dotted path, for one bar or control | Nothing |
 | `createSelectionSource(input)` | Several targets, each with its own value | Unset |
 
-Boxes never builds one; each surface builds its own from its props. What a source settles once for every surface
+Stoat never builds one; each surface builds its own from its props. What a source settles once for every surface
 matters most for a selection, which has several **targets**, one per selected node. Where they differ, `valueAt`
 answers `MIXED` and the field draws itself mixed; a write lands in every target as one undo step, and a number field
 also takes `+=` or `-=`, moving each target from its own value. Where the targets agree on holding nothing, the field
@@ -54,11 +54,11 @@ is **unset** and draws empty rather than the leaf's default, which the next edit
 the same form inside a dialog, titled with the schema root's name. Edits apply as they are made; there is no OK or
 Cancel, and saving is the owner's job. A store already has everything the form needs: `usePrefsState(store).form` is
 the schema, the values, the change handler, and the reset and auto handlers, under the form's own prop names.
-Opening the dialog is a command like Boxes' others, `boxes.preferences`, which the File menu's row and the
+Opening the dialog is a command like Stoat's others, `stoat.preferences`, which the File menu's row and the
 toolbar's gear both name:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Preferences.tsx"
+--8<-- "stoat/src/steps/21-surfaces/Preferences.tsx"
 ```
 
 The form lays out the schema's groups by `layout`:
@@ -69,13 +69,13 @@ The form lays out the schema's groups by `layout`:
 | `'rail'` | A list of pages beside one page at a time, each top-level group a page. |
 | `'list'` | Every group down one column, nested groups as boxes inside it. |
 
-Boxes' few short groups fit one column; pages' worth of settings want `'rail'`. A group's `as` says more:
+Stoat's few short groups fit one column; pages' worth of settings want `'rail'`. A group's `as` says more:
 `'page'` gives a group nested in a page its own rail entry, a run of `'tab'` groups shares one place with a tab each,
 and `'panel'` draws a group as a titled box. `filterable` adds a search field that narrows the form to the leaves
 whose name, description, path, or `tags` match, which is what Chapter 20's tags are for.
 
 The root group now has a name, "Preferences", which titles the dialog. The form reads the schema's conditions too:
-untick "Snap" and "To other boxes" goes gray, with no `prefStatusAt` call of Boxes' own. Chapter 20's "Panels" group
+untick "Snap" and "To other boxes" goes gray, with no `prefStatusAt` call of Stoat's own. Chapter 20's "Panels" group
 is in the dialog with the rest: type a "Width" there and the panels beside the canvas take it, as they do from a
 drag of their seam, since both write the one leaf.
 
@@ -85,23 +85,23 @@ The inspector draws a schema over the selection. Its schema is a **property sche
 whole paths into a node, `pose.x` or `data.stroke.width`, so the section's own keys add nothing to them:
 
 ```ts
---8<-- "boxes/src/steps/21-surfaces/properties.ts"
+--8<-- "stoat/src/steps/21-surfaces/properties.ts"
 ```
 
 A node's **kind** picks its schema. A routing entry names the kind a node belongs to by testing its data, and a
 properties entry gives that kind a schema. Both travel in a preset, beside the painters for the same nodes:
 
 ```ts
---8<-- "boxes/src/steps/21-surfaces/preset.ts:15:17"
+--8<-- "stoat/src/steps/21-surfaces/preset.ts:15:17"
 ```
 
-The canvas reads the routing entry too, but nothing in Boxes routes by kind yet, so no drag or click changes.
+The canvas reads the routing entry too, but nothing in Stoat routes by kind yet, so no drag or click changes.
 
 `SelectionPanel` from `@weasel-js/ui-canvas` is the inspector. It takes the scene, the selection, and the canvas's
 presets, from which it reads the routing and property entries:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:301:311"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:301:311"
 ```
 
 Its `emptyState` is what it draws while nothing is selected. Select Start and the panel draws its kind's schema,
@@ -126,18 +126,18 @@ A tool's **options** are the settings someone changes while using it, declared o
 leaves are params of the actions it binds:
 
 ```ts
---8<-- "boxes/src/steps/21-surfaces/tools.ts"
+--8<-- "stoat/src/steps/21-surfaces/tools.ts"
 ```
 
 `options.actionId` names the action, here `insert`, and each leaf of `options.prefs` is the param of the same key.
 While the box tool is the live tool, the canvas lays its options under the params its binding passes, so a drag
 with the box tool runs `insert` with `{ kind: 'box', label, strokeWidth }`. The tool's binding names none of them.
 
-The values are kept outside the tool, in a `ToolOptionValues`, one record per tool. Boxes keeps them in memory with
+The values are kept outside the tool, in a `ToolOptionValues`, one record per tool. Stoat keeps them in memory with
 `createToolOptionValues()`, passes the one store to both canvases as `toolOptionValues`, and hands it to the bar:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:276:277"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:276:277"
 ```
 
 `ActiveToolOptionsBar` follows the active tool of the canvas beside it, labeled with the tool's name, and draws
@@ -149,13 +149,13 @@ The insert dep reads the values from what `insert` hands it. A kind the kit does
 through to `extras`, and the kit gathers the style params, `strokeWidth` among them, under `extras.style`:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/BoxInsert.tsx:17:28"
+--8<-- "stoat/src/steps/21-surfaces/BoxInsert.tsx:17:28"
 ```
 
 **Options can be shared between tools.** `options.share` maps an option to a shared key, which every tool naming it
 reads and writes. The standard case is a **brush size**: `shareBrushSize` from `@weasel-js/brush` maps a brush's size
 to the key `brushSizePx`, so resizing one brush resizes them all, each holding the value to its own bounds. A tool
-whose options name a `size` also gets `[` and `]` to step it. Boxes has one tool with options and shares nothing.
+whose options name a `size` also gets `[` and `]` to step it. Stoat has one tool with options and shares nothing.
 [Brushes and tool options](reference/06-editing/15-brushes-and-tool-options.md) has the rules.
 
 ## Action params
@@ -163,16 +163,16 @@ whose options name a `size` also gets `[` and `]` to step it. Boxes has one tool
 Any action can declare `params`: a prefs group, one leaf per param, with its label, range, and default, which a
 surface draws as a form for one run. An action can also declare `settings`, a form whose every change runs the
 action: `ActionSettingsPopover` opens it under the action's button, and the command palette opens it in a dialog.
-Boxes declares no settings.
+Stoat declares no settings.
 
 The **last operation** is the latest run of an action that has a params form and committed exactly one history
 entry. `LastOperationPanel` draws it, titled with the form's name, at the values the run used:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:273:274"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:273:274"
 ```
 
-The panel sets no position of its own. Boxes mounts it in the canvas's stage, and its class docks it over the
+The panel sets no position of its own. Stoat mounts it in the canvas's stage, and its class docks it over the
 canvas's bottom-right corner, so it comes and goes without moving anything.
 
 `insert` has a form only for shapes with params of their own, such as a polygon's sides. A tool's options count too:
@@ -214,27 +214,27 @@ inside it.
 
 Each package declares its **area** of them as a prefs schema, such as core's `coreKitSettingsSchema` and ui's
 `uiKitSettingsSchema`, so an app can mount them in its preferences and keep them in a store, which
-`KitSettingsFromPrefs` turns into the provider. Boxes sets none, so every component uses its constant.
+`KitSettingsFromPrefs` turns into the provider. Stoat sets none, so every component uses its constant.
 [Kit settings](reference/12-settings/03-kit-settings.md) lists every area and leaf.
 
 ## A feature's settings
 
-A feature with settings of its own exports them as a group, for an app to mount in its schema at any key. Boxes
+A feature with settings of its own exports them as a group, for an app to mount in its schema at any key. Stoat
 mounts the rulers' group from `@weasel-js/guides`, `rulersSchema`:
 
 ```ts
---8<-- "boxes/src/steps/21-surfaces/prefs.ts:33:34"
+--8<-- "stoat/src/steps/21-surfaces/prefs.ts:33:34"
 ```
 
 It holds one leaf, `visible`, named "Show rulers", which starts off. The dialog draws it and the store keeps it with
-the rest. Boxes reads it with `usePref(prefs, 'rulers.visible')` and puts the rulers on the canvas only while it is
+the rest. Stoat reads it with `usePref(prefs, 'rulers.visible')` and puts the rulers on the canvas only while it is
 on:
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.tsx:155:158"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:155:158"
 ```
 
-So Boxes now opens without rulers. The feature owns what its settings mean, and the app owns where they are kept.
+So Stoat now opens without rulers. The feature owns what its settings mean, and the app owns where they are kept.
 `pageGridSchema` from `@weasel-js/editor` does the same for a page grid. A feature's conditions read
 `from: 'group'`, relative to wherever the group is mounted, so they hold at any key.
 
@@ -268,12 +268,12 @@ has the whole table.
 
 A schema is data, so it can be edited like any document. `PrefSchemaEditor`, from `@weasel-js/prefs-editor`, shows
 a schema as a tree beside a form for the selected node's fields and a live preview of what the schema draws, and
-reports each edit through `onChange`. It suits an app whose users define settings of their own; Boxes' users do not.
+reports each edit through `onChange`. It suits an app whose users define settings of their own; Stoat's users do not.
 [Editing a schema](reference/12-settings/05-editing-a-schema.md) covers it.
 
 ## The example
 
-Boxes' four surfaces read three schemas, the options bar and the panel sharing one, and bind no control by hand:
+Stoat's four surfaces read three schemas, the options bar and the panel sharing one, and bind no control by hand:
 `PrefsBar.tsx` from Chapter 20 is gone. The grid's spacing is still the document's, typed into "Grid", since it saves
 with the file. The colors a new box gets are still preferences, belonging to the person; the box tool's options last
 as long as the page.
@@ -281,7 +281,7 @@ as long as the page.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/21-surfaces/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.browser.test.tsx"
 ```
 
 The tests pin that an edit typed in the inspector moves Start and is one "Edit X" entry, that the box tool's options

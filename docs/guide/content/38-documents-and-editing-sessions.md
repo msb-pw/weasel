@@ -4,8 +4,8 @@ Every canvas in this book so far has been handed a scene, and has previewed its 
 overrides. This chapter separates the two things a scene has been all along: a **document**, which holds what is
 saved and undone, and an **editing session**, which holds what one editor is doing with it. Separating them gives an
 app tabs, each a document with its own history, and panes over one document that select and preview apart. Its
-example leaves Boxes for a small app of its own: two tabs, each a copy of Boxes' first document, with the first
-tab split into two panes, each editing through a session of its own. Chapter 40 picks Boxes up again where Chapter
+example leaves Stoat for a small app of its own: two tabs, each a copy of Stoat's first document, with the first
+tab split into two panes, each editing through a session of its own. Chapter 40 picks Stoat up again where Chapter
 36 left it.
 
 ```weasel-embed
@@ -56,7 +56,7 @@ Nothing closes a session. The scene holds it weakly, so once no reference to it 
 opens its documents and the right pane's session together:
 
 ```ts
---8<-- "boxes/src/steps/38-sessions/documents.ts:30:37"
+--8<-- "stoat/src/steps/38-sessions/documents.ts:30:37"
 ```
 
 What a canvas takes from a session is whatever it would take from a scene. It draws the session's selection, its
@@ -64,7 +64,7 @@ dispatcher writes the session's, and its drags preview through the session's `ov
 selection on the session it is handed, with Chapter 37's `useSelection({ scene })`:
 
 ```tsx
---8<-- "boxes/src/steps/38-sessions/Pane.tsx:30:61"
+--8<-- "stoat/src/steps/38-sessions/Pane.tsx:30:61"
 ```
 
 `useEditingSession(scene)` is the hook form: one session per component and per document, which does not re-render
@@ -77,7 +77,7 @@ A document is a scene, with its own history, so an app with tabs holds one scene
 documents, the session over the first, and each pane's view above the tab strip:
 
 ```tsx
---8<-- "boxes/src/steps/38-sessions/Sessions.tsx:34:45"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:34:45"
 ```
 
 Switching tabs then switches which canvases are mounted, and nothing else. The kit's `Tabs` mounts only the chosen
@@ -86,7 +86,7 @@ mounted, which is why the views are held here, as Chapter 32 held the main canva
 `onViewChange`. The documents, their histories, and the sessions outlive the canvases because the app holds them.
 
 ```tsx
---8<-- "boxes/src/steps/38-sessions/Sessions.tsx:49:81"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:49:81"
 ```
 
 Each tab shows its own document's history with Chapter 7's `HistoryPanel`, imported from step 36. Undo is a step
@@ -120,7 +120,7 @@ back into the session that steps it, whichever session made the entry. Mod+Z in 
 pane's selection back. The history list steps through the scene:
 
 ```tsx
---8<-- "boxes/src/steps/38-sessions/Sessions.tsx:27:32"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:27:32"
 ```
 
 so an undo picked there restores into the scene's own session, the left pane's.
@@ -159,7 +159,7 @@ entries: what each pane was looking at, and what it had selected. Previews belon
 never worth keeping. The example keeps its panes under one key of its own:
 
 ```ts
---8<-- "boxes/src/steps/38-sessions/saved.ts:48:71"
+--8<-- "stoat/src/steps/38-sessions/saved.ts:48:71"
 ```
 
 `readStored` is Chapter 32's: it answers the fallback when nothing was kept, and sets aside an entry `read` throws
@@ -169,7 +169,7 @@ unmounts or the page is hidden or left: session state changes on every click and
 matters.
 
 ```tsx
---8<-- "boxes/src/steps/38-sessions/Sessions.tsx:46:47"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:46:47"
 ```
 
 The example keeps no document between visits, so each reload opens fresh copies under the restored panes. An app
@@ -187,14 +187,14 @@ covers the document's half.
 | `saved.ts` | What a visit keeps of each pane: reading it back, restoring the selections, and building it from the panes. |
 | `Sessions.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
 
-From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Boxes' preset with its painters, box
+From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Stoat's preset with its painters, box
 tool, and labels from `preset.ts`, `HistoryPanel` from `HistoryPanel.tsx`, the glyphs from `icons.ts`, and the theme
 from `theme.ts`. Each pane has its own active tool: press R in one and the box tool is on in that pane only.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/38-sessions/Sessions.browser.test.tsx"
+--8<-- "stoat/src/steps/38-sessions/Sessions.browser.test.tsx"
 ```
 
 The first test clicks Start in the right pane and finds it selected there and nothing selected on the left, then

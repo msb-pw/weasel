@@ -1,7 +1,7 @@
 # Brief for an agent drafting one guide chapter
 
 For the session drafting the guide's chapters (`content/NN-*.md`, Chapters 3 onward): the prompt to hand a
-subagent that turns one chapter's skeleton into a draft and writes its step of Boxes. Fill in the `<…>`
+subagent that turns one chapter's skeleton into a draft and writes its step of Stoat. Fill in the `<…>`
 slots. The controller, not the agent, verifies the step on the fleet, checks the build, and commits.
 
 ```text
@@ -17,9 +17,9 @@ controller runs the step's test and typecheck on the fleet after you report.
 1. The chapter: replace /Users/mike/src/weasel/docs/guide/content/<NN-slug>.md (now a skeleton marked "Not
    written yet") with the drafted chapter. Keep its title line.
 2. The chapter's step of Boxes, when the outline gives it one: a new directory
-   /Users/mike/src/weasel/apps/guide-boxes/src/steps/<NN-step>/ holding `Boxes.tsx` (and any small modules
+   /Users/mike/src/weasel/apps/guide-stoat/src/steps/<NN-step>/ holding `Boxes.tsx` (and any small modules
    beside it) and `Boxes.browser.test.tsx`, plus one new entry in
-   /Users/mike/src/weasel/apps/guide-boxes/src/steps/index.ts. A step is the whole app as this chapter
+   /Users/mike/src/weasel/apps/guide-stoat/src/steps/index.ts. A step is the whole app as this chapter
    leaves it: start from a copy of the previous step (<previous step dir>) and change only what this
    chapter teaches, so the reader can diff the two.
 Write no other file. If something outside these needs changing (a wrong doc comment, a missing export, a
@@ -38,14 +38,14 @@ reference page that is wrong), say so in your report instead.
    subset of them in learning order. Link a reference page where a reader would want the rest.
 5. The source, for every name the chapter or step uses: confirm each with `rg -n` in the package that owns
    it (core is very large: grep for the exact name, never survey it).
-6. The previous step and its test, and /Users/mike/src/weasel/apps/guide-boxes/src/main.tsx.
+6. The previous step and its test, and /Users/mike/src/weasel/apps/guide-stoat/src/main.tsx.
 
 ## How a chapter is written
 
 - **Teaching, not reference.** One idea at a time, each introduced before it is used, using only what
   earlier chapters taught (the outline's table says what each covered). Say why before how. The reader
   knows TypeScript and React and has read the chapters before this one.
-- **The step carries the chapter.** Open with what this chapter adds to Boxes, then the running step:
+- **The step carries the chapter.** Open with what this chapter adds to Stoat, then the running step:
   ```weasel-embed
   chapter: <N>
   width: 832
@@ -53,8 +53,8 @@ reference page that is wrong), say so in your report instead.
   ```
   (`width` is what a step with the sidebar is laid out at: the page scales the embed down to its column and
   offers it full size. Leave it out for a step that fits 688.)
-  then the step's code with `--8<-- "boxes/src/steps/<NN-step>/Boxes.tsx"` (a snippet include; quote a
-  part with `--8<-- "boxes/src/steps/<NN-step>/Boxes.tsx:<start>:<end>"` by line numbers only when the
+  then the step's code with `--8<-- "stoat/src/steps/<NN-step>/Stoat.tsx"` (a snippet include; quote a
+  part with `--8<-- "stoat/src/steps/<NN-step>/Stoat.tsx:<start>:<end>"` by line numbers only when the
   whole file is long). Every code block in the chapter comes from a step file, never typed into the
   chapter, so the book cannot drift from code a test runs: not even a one-line import or signature. Write a
   signature inline in prose (`scene.batch(label, fn)`), or include the step's line that uses it.

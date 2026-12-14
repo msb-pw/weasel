@@ -1,6 +1,6 @@
 # 27. Clipboard, drop, and paste
 
-Every node in Boxes so far was made inside it: by the starting document, by a tool, or by an action. This chapter
+Every node in Stoat so far was made inside it: by the starting document, by a tool, or by an action. This chapter
 covers content that arrives from outside a canvas: a copy pasted from this document or another one, a file dropped
 from the desktop, and an item dragged in from the page around the canvas. Each arrives as a gesture, which the
 dispatcher routes to an action as it routes a click, and a registry of **content handlers** decides what becomes
@@ -15,7 +15,7 @@ height: 632
 
 Select Start and press Copy, then Paste: a second Start lands 12 units right of and below the first, with its
 label, as one "Paste" entry. Cmd+C and Cmd+V on a Mac, or Ctrl+C and Ctrl+V elsewhere, do the same through the
-system clipboard, and reach a copy of Boxes open in another tab. Drop an image file from the desktop onto the
+system clipboard, and reach a copy of Stoat open in another tab. Drop an image file from the desktop onto the
 page. Drag Note from the row of stencils onto the page, or click it.
 
 ## Copy, cut, paste
@@ -23,20 +23,20 @@ page. Drag Note from the row of stencils onto the page, or click it.
 The `clipboard` preset registers the actions Chapter 22 listed: `clipboard.copy` on Mod+C, `clipboard.cut` on
 Mod+X, and `clipboard.paste`, which has no key. None of them touches a scene. Each calls the `clipboard` dep, and
 the kit sources none, because building one takes an adapter and a reading of the selection that only the app has.
-So from Chapter 17 until now all of them answered `NotApplicable`, and Mod+C did nothing. Boxes publishes the dep
+So from Chapter 17 until now all of them answered `NotApplicable`, and Mod+C did nothing. Stoat publishes the dep
 here:
 
 ```ts
---8<-- "boxes/src/steps/27-clipboard/clipboard.ts:23:52"
+--8<-- "stoat/src/steps/27-clipboard/clipboard.ts:23:52"
 ```
 
 `useSceneAdapter` is Chapter 10's adapter over the scene, and it carries what a clipboard needs:
 `snapshotSelection(ids)` captures nodes as plain data, and `commitPaste` builds new nodes from a snapshot.
 `useClipboardOps` holds the last copy, and pastes it as one batch labeled "Paste": an insert for each new node, and
-a selection of them all. `pasteInto` names the container a paste lands in, read at each paste. Boxes answers with
+a selection of them all. `pasteInto` names the container a paste lands in, read at each paste. Stoat answers with
 the `insertInto` dep, which holds the group a canvas has entered (Chapter 22), as a canvas's own adapter does, so
-the Paste button lands a copy where Cmd+V does. Boxes calls the hook above both canvases, so the canvas and the
-overview share one copy. The wrapper around `copy` renders Boxes again, since nothing else tells the Paste button
+the Paste button lands a copy where Cmd+V does. Stoat calls the hook above both canvases, so the canvas and the
+overview share one copy. The wrapper around `copy` renders Stoat again, since nothing else tells the Paste button
 that `isEmpty()` changed.
 
 **What a copy takes.** The outermost selected nodes with everything under them, so a box brings its label and a
@@ -48,7 +48,7 @@ its boxes when they are. Cut is a copy and then Chapter 22's delete, as one "Cut
 
 | Of the copy | In the paste |
 |---|---|
-| Ids | Each node gets a fresh one from `scene.mintId()`. A pasted label's id is not its box's id plus `-label`, so code finds a label as its box's child, as Boxes' list does. |
+| Ids | Each node gets a fresh one from `scene.mintId()`. A pasted label's id is not its box's id plus `-label`, so code finds a label as its box's child, as Stoat's list does. |
 | `children` and `dependsOn` | Rewritten to the new ids, so a copied link follows the copies of the boxes copied with it. |
 | Derive functions | Found again in the scene's registry by the key Chapter 25 saved, so a link pasted into another document computes its line there. |
 | Parents | A node under a copied node stays under its copy. Each root of the copy goes into the group the canvas has entered. With none entered it goes on the page under its middle, so a box copied out of the lane is pasted onto the page, not back into the lane. |
@@ -56,7 +56,7 @@ its boxes when they are. Cut is a copy and then Chapter 22's delete, as one "Cut
 
 **What a paste leaves out.** A link copied without both its boxes has no copies to follow, and one that still
 named the originals would follow them instead. The kit leaves such a node out, with the reason
-`'dependency-not-copied'`, as Chapter 25's table said, and reports each `PasteOmission` to `onPasteOmitted`. Boxes
+`'dependency-not-copied'`, as Chapter 25's table said, and reports each `PasteOmission` to `onPasteOmitted`. Stoat
 writes the first to its status line. The other reasons are a derive function this scene has not registered, and a
 container that was itself left out.
 
@@ -93,7 +93,7 @@ drops while it is active. The dispatcher feeds each from a different browser eve
 
 - **A drag is claimed before it lands.** While a file hovers, the dispatcher asks which binding would win, from
   the item types alone, and consults that action's `enabled`. With a winner the canvas shows the copy cursor,
-  wears the class `weasel-dropover`, which Boxes outlines, and draws the action's preview where the content would
+  wears the class `weasel-dropover`, which Stoat outlines, and draws the action's preview where the content would
   land. With none, the drag stays the page's. The drop reads its files, then dispatches a moment after the event.
 - **A paste goes to the canvas holding the keys** (Chapter 15), and never when the focus is in a text field or in
   Chapter 26's text editor. The event's default is prevented only when a binding handled it.
@@ -118,21 +118,21 @@ drag to the page. These are the kit's:
 | `text-tools:text` | -110 | `text/plain`. | One text node per string. It comes with Chapter 26's `text` preset. |
 
 A handler reaches a canvas through a preset's `contentHandlers`, through `<SceneCanvas ingestion={{ handlers }}>`,
-or page-wide through `registerContentHandler`. `ingestion` also holds settings for the kit's handlers, and Boxes
+or page-wide through `registerContentHandler`. `ingestion` also holds settings for the kit's handlers, and Stoat
 passes `clipboard.onOmitted`, so a paste from the system clipboard reports what it left out to the status line too.
 
 **An image node** is a `mark` whose data is `ImageNodeData`: `{ image: { src } }`. A painter built into core draws
-any node holding `data.image.src`, so Boxes registers nothing, and a dropped image has painted since Chapter 17.
-`src` is the file's bytes as a `data:` URI, so Boxes' saved file carries the pixels inline, a third larger than
+any node holding `data.image.src`, so Stoat registers nothing, and a dropped image has painted since Chapter 17.
+`src` is the file's bytes as a `data:` URI, so Stoat's saved file carries the pixels inline, a third larger than
 the image file. An app with somewhere to upload passes `ingestion.resolveSrc`, which answers the URL to store.
 
-**A handler of your own** claims a MIME type nothing else uses. Boxes' turns a stencil's id into a box:
+**A handler of your own** claims a MIME type nothing else uses. Stoat's turns a stencil's id into a box:
 
 ```ts
---8<-- "boxes/src/steps/27-clipboard/stencilHandler.ts:7:21"
+--8<-- "stoat/src/steps/27-clipboard/stencilHandler.ts:7:21"
 ```
 
-`ctx.insert` is the canvas's `insert` dep, which in Boxes is Chapter 17's: it makes the box with its label, as one
+`ctx.insert` is the canvas's `insert` dep, which in Stoat is Chapter 17's: it makes the box with its label, as one
 "Draw box" entry. The palette reaches this handler on a click, by calling
 `canvas.ingest([{ kind: 'string', mime: STENCIL_TYPE, text: stencil.id }])`. A handler never learns which path its
 items took. Do not claim `text/plain` by glob: a handler at the default priority, 0, is asked before all of the
@@ -147,7 +147,7 @@ out. An image keeps its own size unless that is over 90% of the view, and is nev
 
 The `insert` dep then picks a parent with Chapter 23's `insertSite`. The kit's dep, which makes a picture, asks
 for the group the canvas has entered, else the page under the rectangle's top-left corner, else the top of the
-tree. Boxes' dep, which makes a stencil's box, asks only for the page under the box's middle.
+tree. Stoat's dep, which makes a stencil's box, asks only for the page under the box's middle.
 
 Copied nodes are placed by the paste, not by `arrivalBounds`. A drop of copied nodes puts the copy's top-left
 corner at the drop. A paste event has no point, so it lands by the offset and steps on with each Cmd+V.
@@ -157,7 +157,7 @@ then goes into the entered group, or with none entered onto the page under its m
 ([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
 
 **The lane.** A stencil let go over the lane lands on the page, on top of the lane, as a box drawn there has since
-Chapter 23, and a drag from there drops it into a slot. `insertSite` takes a container to insert `into`, and Boxes
+Chapter 23, and a drag from there drops it into a slot. `insertSite` takes a container to insert `into`, and Stoat
 passes none: the lane's `canDropInto` counts the nodes being dragged, so it would not refuse an insert when full.
 
 ## Carry
@@ -168,7 +168,7 @@ a gesture, so what it drops is an action with a preview and an undo entry like a
 from its own `pointerdown`:
 
 ```tsx
---8<-- "boxes/src/steps/27-clipboard/StencilPalette.tsx:41:66"
+--8<-- "stoat/src/steps/27-clipboard/StencilPalette.tsx:41:66"
 ```
 
 `startCarry(origin, down, payload, callbacks, options)` captures the press to `origin`, so nothing the pointer
@@ -186,7 +186,7 @@ second box.
 **The drop target is the canvas's.** The receiving side is an action bound to the carry:
 
 ```ts
---8<-- "boxes/src/steps/27-clipboard/stencilDrop.ts:8:43"
+--8<-- "stoat/src/steps/27-clipboard/stencilDrop.ts:8:43"
 ```
 
 It is an ongoing action, Chapter 14's kind. It starts when the carry comes over the canvas, with the payload as
@@ -198,7 +198,7 @@ the tool palette among them.
 
 ## SVG in
 
-`@weasel-js/svg` reads SVG in steps, each usable alone. Boxes calls none of them: its list and inspector know
+`@weasel-js/svg` reads SVG in steps, each usable alone. Stoat calls none of them: its list and inspector know
 boxes, not paths, so a dropped SVG stays one picture.
 
 | Step | Makes |
@@ -221,34 +221,34 @@ list to show after an import. [SVG](reference/09-data-in-and-out/03-svg.md#fidel
 
 ## The example
 
-`clipboard.ts`, `stencils.ts`, `stencilHandler.ts`, `stencilDrop.ts`, and `StencilPalette.tsx` are new. Boxes'
+`clipboard.ts`, `stencils.ts`, `stencilHandler.ts`, `stencilDrop.ts`, and `StencilPalette.tsx` are new. Stoat's
 preset gains the palette's ways in, which puts them on every canvas the preset is on, the overview included:
 
 ```ts
---8<-- "boxes/src/steps/27-clipboard/preset.ts:27:30"
+--8<-- "stoat/src/steps/27-clipboard/preset.ts:27:30"
 ```
 
-Both end in `insertStencil` in `stencils.ts`, which calls the canvas's `insert` dep, the one way Boxes has made a
+Both end in `insertStencil` in `stencils.ts`, which calls the canvas's `insert` dep, the one way Stoat has made a
 box since Chapter 17, so a stencil's box is the same box whichever way it came. A stencil's colors ride in the
 insert's `style`, and `BoxInsert.tsx` now reads them ahead of the preferences' colors. A box drawn with the tool
 carries none, so it is painted as before. The palette is a `Bar` of the kit's `Button`s, each with its stencil's
 picture in its icon slot, and it uses nothing of the canvas but `ingest`, so it could sit anywhere on the page.
-`Boxes.tsx` calls `useBoxesClipboard`, adds Cut, Copy, and Paste to the toolbar, mounts the palette, and passes
+`Stoat.tsx` calls `useStoatClipboard`, adds Cut, Copy, and Paste to the toolbar, mounts the palette, and passes
 both canvases `ingestion`. `drawBox.ts` adds `PictureData` to the node types, `SelectionList.tsx` gives a picture a
-"Picture" row, and `Boxes.css` styles the palette and the drop outline. `file.ts` did not change: a picture's
+"Picture" row, and `Stoat.css` styles the palette and the drop outline. `file.ts` did not change: a picture's
 `data:` URI, a pasted node, and a stencil's box are plain data.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/27-clipboard/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/27-clipboard/Stoat.browser.test.tsx"
 ```
 
 The first test pins the route through memory: Copy and Paste refuse until there is something to act on, a copy adds
 no history entry, a paste adds one, and the saved file holds a second Start 12 units from the first with a label of
 its own. The second enters the group and checks that the Paste button lands its copy there. The third pins the
 route through the system clipboard without touching the real one, which every test on the machine shares: it keeps
-what the copy would have written, mounts a second Boxes, and dispatches a `paste` event holding that text. The
+what the copy would have written, mounts a second Stoat, and dispatches a `paste` event holding that text. The
 fourth copies a link alone and checks that the paste makes nothing and says why, then copies it with its boxes and
 checks that the pasted link names the copies. The fifth drops a PNG it drew itself, and checks the node's page, its
 pose, and that Open brings it back from the file. The sixth clicks one stencil and carries another, and checks

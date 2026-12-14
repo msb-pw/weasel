@@ -61,7 +61,7 @@ jobs:
       # reading every story in the repo.
       - run: npm run build:forge
       - run: mkdir -p dist-demo/docs/ui/forge && cp -R dist-forge/. dist-demo/docs/ui/forge/
-      # The guide (docs/guide): ProperDocs under uv, its figures drawn in headless Chromium, and Boxes beside it.
+      # The guide (docs/guide): ProperDocs under uv, its figures drawn in headless Chromium, and Stoat beside it.
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true

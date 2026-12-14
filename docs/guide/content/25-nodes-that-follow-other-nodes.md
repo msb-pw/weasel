@@ -1,7 +1,7 @@
 # 25. Nodes that follow other nodes
 
-Since Chapter 18 a link in Boxes has recorded the two boxes it joins and stayed where it was drawn. This chapter
-makes the link compute its line from those boxes, so it follows them through every edit and every drag, and Boxes
+Since Chapter 18 a link in Stoat has recorded the two boxes it joins and stayed where it was drawn. This chapter
+makes the link compute its line from those boxes, so it follows them through every edit and every drag, and Stoat
 stores nothing about where a link is. The same fields draw the kit's boolean groups and path effects, so the
 chapter goes through those too, then the copies a container draws, and the two ways code hears what an edit did.
 
@@ -26,17 +26,17 @@ fields, as a container declares what it does for its children:
 | `derivePose` | `(node, deps) => pose | null` | The node's pose. `null` falls back to the pose it stores. |
 | `derivePath` | `(node, deps) => path | null` | The path the node is painted and picked by. `null` draws nothing. |
 
-Boxes' link names its two boxes and gives both functions:
+Stoat's link names its two boxes and gives both functions:
 
 ```ts
---8<-- "boxes/src/steps/25-followers/connect.ts:20:33"
+--8<-- "stoat/src/steps/25-followers/connect.ts:20:33"
 ```
 
 `deps` arrives in `dependsOn` order: a `DerivedDep` for each id, holding the dependency's `node` and its `pose`,
 or `undefined` for an id the scene does not hold. The `pose` in the spec is a placeholder, which `scene.add`
 requires and the node falls back to only while `derivePose` answers `null`.
 
-Nothing in Boxes tells the link to update. The scene keeps each derivation's result with the node, drops it when
+Nothing in Stoat tells the link to update. The scene keeps each derivation's result with the node, drops it when
 an edit touches anything the node depends on, and checks what the function read on every later reading. Moving
 Work's group moves Work, so the link's next reading runs the functions again.
 
@@ -50,11 +50,11 @@ override counted, for code that must not see a drag in flight.
 the key it is registered under, and `derivePath` and `derivePose` each have a table in the scene's registry.
 
 ```ts
---8<-- "boxes/src/steps/25-followers/document.ts:76:88"
+--8<-- "stoat/src/steps/25-followers/document.ts:76:88"
 ```
 
 `scene.add` takes the live function and the scene finds its key by looking the function up, so a link saves as its
-`dependsOn`, a `derivePathKey`, and a `derivePoseKey`. Boxes' `file.ts` did not change, because `scene.loadState`
+`dependsOn`, a `derivePathKey`, and a `derivePoseKey`. Stoat's `file.ts` did not change, because `scene.loadState`
 resolves keys against the registry the scene was made with.
 [Derived nodes](reference/03-the-scene/07-derived-nodes.md) has the full contract, including when a derivation
 reruns and what a cycle answers.
@@ -64,7 +64,7 @@ reruns and what a cycle answers.
 The link's two functions are in `link.ts`:
 
 ```ts
---8<-- "boxes/src/steps/25-followers/link.ts"
+--8<-- "stoat/src/steps/25-followers/link.ts"
 ```
 
 Both read the same two dependencies. The path is what the painter draws and what a press picks. The pose is where
@@ -108,7 +108,7 @@ A derived pose has nowhere to store a write, so the kit's edits send the write t
 The handles need no rule of their own. Selection chrome is drawn at `effectivePose`, so a selected link's frame
 sits on its derived box, and a drag there runs the same action as on any node. The action reads the node's
 fields: a `derivePose` beside an id list is the whole signal. A node that derives only its path keeps the pose it
-stores, and a move writes that pose to no visible effect, which is why Boxes' link derives both.
+stores, and a move writes that pose to no visible effect, which is why Stoat's link derives both.
 [Transforming](reference/06-editing/02-transforming.md) says what each action writes.
 
 ## Nodes drawn through their children
@@ -136,7 +136,7 @@ its children's outlines, recomputed when a child changes. `booleanGroupFields()`
 ## Path effects
 
 A **path effect** is a leaf mark that derives its path and its pose from other nodes, its **sources**, and holds
-what to make of them in `data.pathEffect`. It is the same shape as Boxes' link, with the kit's functions.
+what to make of them in `data.pathEffect`. It is the same shape as Stoat's link, with the kit's functions.
 
 | Effect | Sources | Paints | Hides its sources |
 |---|---|---|---|
@@ -203,7 +203,7 @@ did, by id:
 
 Each pass runs once per edit, in `order`, and sees what earlier passes wrote but never its own ops, so a pass
 cannot trigger itself. Undo, redo, and a history replay run no passes, since they restore an edit whose passes
-already ran. An untracked write is not summarized, and a pass that throws reverts the whole edit. Boxes adds none:
+already ran. An untracked write is not summarized, and a pass that throws reverts the whole edit. Stoat adds none:
 everything about a link is computed. Chapter 47's diagram package uses passes to keep a routed edge clear of nodes.
 [Changing a scene](reference/03-the-scene/12-changing-a-scene.md#edit-passes) has the rules.
 
@@ -234,13 +234,13 @@ The canvas's own pick index and layer caches read this feed, and Chapter 36 buil
 derived node under `followerHome` in place of a line with a stored pose, and the connect drag's drop leaves links
 out of its pick, since a link can now cross over a box. `drawBox.ts` loses the link painter, and `LinkData`
 shrinks to a role and a stroke, since `dependsOn` holds the ends. `document.ts` registers the functions. The
-handle and the bindings are Chapter 18's, unchanged, and so is `Boxes.tsx`. Chapter 47 replaces this connector
+handle and the bindings are Chapter 18's, unchanged, and so is `Stoat.tsx`. Chapter 47 replaces this connector
 with the diagram package's, which routes around boxes and carries labels.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/25-followers/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/25-followers/Stoat.browser.test.tsx"
 ```
 
 Every test starts from a link made by dragging Start's handle onto Work. The first moves Work's group with one

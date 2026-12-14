@@ -4,7 +4,7 @@ Chapter 2 put three boxes on a canvas at fixed pixels. This chapter separates wh
 *appears*. A node's position lives in its **pose**, in world units. The canvas shows the world through a
 **view**, which can pan and zoom without touching a single node.
 
-Boxes gains a white page of a fixed size behind the boxes, a striped workspace around it, a caption pinned to
+Stoat gains a white page of a fixed size behind the boxes, a striped workspace around it, a caption pinned to
 the page's corner, and buttons that zoom in, zoom out, fit the page, and return to 100%:
 
 ```weasel-embed
@@ -13,21 +13,21 @@ height: 384
 ```
 
 ```tsx
---8<-- "boxes/src/steps/03-view/Boxes.tsx"
+--8<-- "stoat/src/steps/03-view/Stoat.tsx"
 ```
 
 The scene is unchanged from Chapter 2. Everything new is in how the canvas looks at it.
 
 The buttons come from weasel's UI kit, `@weasel-js/ui`. Each is a `Button`, and the `Bar` around them lays
-controls on one line and, given a `label`, is a toolbar of that name. Boxes builds its controls from the kit
+controls on one line and, given a `label`, is a toolbar of that name. Stoat builds its controls from the kit
 from here on. The kit's components take their colors, spacing, and type from the theme's tokens: CSS custom
-properties named `--wzl-*`, which the page loads once from `@weasel-js/theme/tokens.css`. Boxes' own
+properties named `--wzl-*`, which the page loads once from `@weasel-js/theme/tokens.css`. Stoat's own
 stylesheet reads the same tokens, so the workspace is the theme's (`--wzl-workspace`) and not a gray of
-Boxes' choosing. Chapter 30 covers the kit.
+Stoat's choosing. Chapter 30 covers the kit.
 
 ## A pose is a node's geometry
 
-Every node carries a `pose`: where it is and what shape it takes. Boxes uses the default shape, the rect
+Every node carries a `pose`: where it is and what shape it takes. Stoat uses the default shape, the rect
 pose, with four fields:
 
 | Field | What it is |
@@ -35,7 +35,7 @@ pose, with four fields:
 | `x`, `y` | The top-left corner, in world units. |
 | `width`, `height` | The size, in world units. |
 
-With no parent involved, as in Boxes so far, these are plain world coordinates: the first box's top-left
+With no parent involved, as in Stoat so far, these are plain world coordinates: the first box's top-left
 corner is 40 units right of the world origin and 40 units down.
 
 The pose's shape is the app's to choose. The scene's third type parameter is its pose type, and the rect is
@@ -78,7 +78,7 @@ state.
 
 ## Moving the view in code
 
-Boxes keeps a handle to the canvas by passing a ref, `ref={setCanvas}`. It holds the handle in state
+Stoat keeps a handle to the canvas by passing a ref, `ref={setCanvas}`. It holds the handle in state
 rather than in a `useRef`, so that the caption renders again once the canvas has mounted and can subscribe
 to it. The handle is a `SceneCanvasApi`. Three of its methods own the view:
 
@@ -97,29 +97,29 @@ Each button builds its new view with a pure function from a view to a view, pass
 starts from the current view:
 
 **`zoomAt(view, anchor, factor, limits)`** multiplies the scale by `factor` and shifts `x` and `y` so the
-world point under `anchor` stays under the same pixel. The anchor is a screen point; Boxes zooms about the
+world point under `anchor` stays under the same pixel. The anchor is a screen point; Stoat zooms about the
 canvas's center, and a wheel zoom would pass the pointer.
 
 **`fitViewToPage(page, size, view)`** returns the view that shows the whole page in a canvas of `size`,
 centered, with 16 pixels of padding. It is `fitViewToBounds` applied to the page's rect, and
 `fitViewToBounds` fits any world rectangle the same way: the selection, or everything in the scene. Both
-return `null` when there is nothing to fit, so Boxes keeps the current view then. Boxes also uses the fitted
+return `null` when there is nothing to fit, so Stoat keeps the current view then. Stoat also uses the fitted
 view as its `defaultView`, the view the canvas opens on.
 
 **Going home** is `setView(HOME_VIEW)`: back to the world origin at 100%.
 
 ## Limits
 
-A view has two kinds of limit, and Boxes sets both:
+A view has two kinds of limit, and Stoat sets both:
 
-| Limit | Where Boxes sets it | What it does |
+| Limit | Where Stoat sets it | What it does |
 |---|---|---|
 | Zoom | `ZOOM_LIMITS`, passed to `zoomAt` | Keeps the scale between 25% and 400%. With none given, the engine's own bounds of 10% and 800% apply. |
 | Pan | `viewBounds={PAN_LIMIT}` | A world rectangle the visible area must stay inside. Every write to the view passes through `clampView` first, `defaultView` included. Where the visible area is larger than the bounds, the bounds are centered. |
 
 Pan bounds never change the scale, which is why the zoom limit is separate.
 
-The canvas's `ref`, `defaultView`, and `viewBounds` are all Boxes needs to move the view from code. A user
+The canvas's `ref`, `defaultView`, and `viewBounds` are all Stoat needs to move the view from code. A user
 can't yet pan with the wheel, pinch to zoom, or press Cmd-0: that navigation comes from a preset, a bundle of
 behavior a canvas turns on, and waits for Chapter 17.
 
@@ -131,14 +131,14 @@ options, and animating the camera.
 Several things here could each be called "the canvas". weasel gives each one its own word, and uses it
 consistently in code, docs, and conversation:
 
-| Word | What it is | In Boxes |
+| Word | What it is | In Stoat |
 |---|---|---|
-| **Workspace** | The area around the page, usually gray or striped. | The stripes around the page. Boxes has no host element around its canvas, so the canvas plays this part. |
+| **Workspace** | The area around the page, usually gray or striped. | The stripes around the page. Stoat has no host element around its canvas, so the canvas plays this part. |
 | **Canvas** | The HTML `<canvas>` element that `<SceneCanvas>` renders. | The element itself, 560 by 320 CSS pixels. |
 | **Page**, or **document** | The paper drawn on the canvas, at the world origin and the paper's size. | The white rectangle, 600 by 300 world units. |
 | **Scene** | The tree of nodes the engine owns. Logical, not visual. | The three boxes, wherever the view puts them. |
 
-The page in Boxes is not in the scene. It is drawn by a **render layer**, a list of things the canvas paints
+The page in Stoat is not in the scene. It is drawn by a **render layer**, a list of things the canvas paints
 in a fixed order around the scene, which `createPagesLayer` builds and the `layers` prop places before the
 scene's own layer. Chapter 4 covers render layers, and Chapter 23 makes pages part of the document.
 
@@ -152,18 +152,18 @@ engine's fixed vocabulary.
 
 ## DOM that follows the world
 
-Boxes' caption is an ordinary DOM element placed on the page. It has to move whenever the view does, and it
+Stoat's caption is an ordinary DOM element placed on the page. It has to move whenever the view does, and it
 has to move on the same frame as the pixels; a caption that trails the page by a frame looks loose.
 
 `subscribeView` gives exactly that. The canvas calls its subscribers as it takes each new view, before the
 frame that paints it, so the caption and the page land together:
 
 ```tsx
---8<-- "boxes/src/steps/03-view/PageCaption.tsx"
+--8<-- "stoat/src/steps/03-view/PageCaption.tsx"
 ```
 
 The caption converts the page's top-left corner to screen pixels with `viewWorldToScreen` and writes the
-result to two CSS custom properties, which `Boxes.css` turns into a `transform`. React renders the caption
+result to two CSS custom properties, which `Stoat.css` turns into a `transform`. React renders the caption
 once; after that only the subscription moves it. The stage around the canvas is positioned so the caption's
 offsets count from the canvas's corner, and it clips the caption when the page's corner leaves the canvas.
 
@@ -173,7 +173,7 @@ drawn in the DOM.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/03-view/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/03-view/Stoat.browser.test.tsx"
 ```
 
 The first test reads pixels back after each button: the canvas opens fitted, with workspace in its corner;

@@ -39,14 +39,14 @@ Owner tags, after the priority (2026-10-26):
 
 - **(P3) [agent] core: `useScene` cannot make a scene that has pages** (2026-12-13). A page run is added by
   `createPageRun(scene, pages)`, after the scene exists, and neither `useScene` nor `createScene` takes pages or
-  a setup step. So the guide's Boxes step 23-containers leaves `useScene` for `createScene` plus its own
-  `useSyncExternalStore` (`apps/guide-boxes/src/steps/23-containers/document.ts`, `Boxes.tsx`), and editor's
+  a setup step. So the guide's Stoat step 23-containers leaves `useScene` for `createScene` plus its own
+  `useSyncExternalStore` (`apps/guide-stoat/src/steps/23-containers/document.ts`, `Stoat.tsx`), and editor's
   `PageStrip.stories.tsx` seeds its pages during render. The step also memoizes `placedPagesOf` by hand
   (`pages.ts`), which only editor's `usePages` does in the kit. Closes when a scene can be made with its pages
   through `useScene`, core has a hook answering the placed pages stably, and the step uses both.
 
 - **(P3) [agent] gestures: no public way to write an input event as the route it matches** (2026-12-13). The
-  guide's Boxes step 12-gestures writes its own `routeOf(event)` (`apps/guide-boxes/src/steps/12-gestures/routes.ts`:
+  guide's Stoat step 12-gestures writes its own `routeOf(event)` (`apps/guide-stoat/src/steps/12-gestures/routes.ts`:
   event kind to gesture and arg, held modifiers as required with `mod` for the platform's command key), and
   routing's `captureSpec.ts` has a narrower internal `specOf` doing part of the same for key capture. Closes when
   `@weasel-js/gestures` exports one such function, `captureSpec` and the step use it, and the step's `routes.ts`
@@ -582,24 +582,24 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   per canvas for each ambient or surface contribution's menu, the canvases under one `WeaselProvider` share one
   menu store, and `mergeMenuDefs` (`packages/routing/src/menus/pickMenu.ts`) throws on a key two live defs of one
   id both declare. So a preset that carries `menus`, on an app with a canvas and an overview, should throw at the
-  first menu opened; `ToolDef.menus` reads the same. The guide's Boxes step 28-menus declares its menus with
+  first menu opened; `ToolDef.menus` reads the same. The guide's Stoat step 28-menus declares its menus with
   `useMenus` at app level for this reason, and Chapter 28 says so. Closes when one def declared by several
   canvases counts once (by the def's identity, or by a canvas owner), with a test over two canvases; then move
-  Boxes' `CONTEXT_MENUS` into `boxesPreset` and reword Chapter 28's paragraph under "Context menus".
+  Stoat's `CONTEXT_MENUS` into `stoatPreset` and reword Chapter 28's paragraph under "Context menus".
 
 - **(P2) [agent] editor: the shell's own menu bar cannot show a value row** (2026-12-13, read from source).
   `ShellFrame` (`packages/editor/src/EditorShell.tsx`) draws `<MenuBar schema>` from `menus` with no `over`,
   `values`, or `onChange`, so a contribution that files a pref alias or a value leaf under a title (a View menu's
-  Snap toggle) draws a row bound to nothing. The guide's Boxes step 32-editor builds the schema with
+  Snap toggle) draws a row bound to nothing. The guide's Stoat step 32-editor builds the schema with
   `editorMenuBar` and draws the kit's `MenuBar` itself through `topbar` for this reason, and Chapter 32 says so.
   Closes when the shell's bar is bound to the prefs store the shell opened (`over` the store's schema, its
-  values and writes), with a test checking a toggle row from `menus`; then Boxes passes `menus` and drops
-  `BoxesMenuBar.tsx`, and Chapter 32's "Menus" section is reworded.
+  values and writes), with a test checking a toggle row from `menus`; then Stoat passes `menus` and drops
+  `StoatMenuBar.tsx`, and Chapter 32's "Menus" section is reworded.
 
 - **(P2) [agent] editor: `useEditorKeys` runs a root binding ahead of a keymap open on a canvas** (2026-12-13,
   read from source, not run). The frame's dispatcher (`packages/editor/src/editorCommands.ts`) listens first and
   hears nothing only while a canvas on the same registry holds the keys; a canvas in a scope below with a keymap
-  open (Arrange, where B is Align Bottom) still loses B to a root action bound to B. The guide's Boxes step
+  open (Arrange, where B is Align Bottom) still loses B to a root action bound to B. The guide's Stoat step
   32-editor moves `boxes.addBox` from the root onto each canvas for this reason. Closes when the root dispatcher
   yields a key the canvas holding the keys has an open keymap entry for, with a test over a root binding and a
   keymap on one key; then say so in Chapter 32's "Keys before a canvas is pressed".
@@ -608,7 +608,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (2026-12-13). `packages/editing/src/actions/edit/group.ts` inserts the container with `data: {}`, and no
   painter can claim a group (`painterOf` in `core/canvas/defaultDrawOne.ts`), so only `data.border` and
   `data.background` paint one: a kit-made group in an app that borders its groups draws bare, and an app's own
-  `data` shape (a `role` field) is missing on it. The guide's Boxes step 09-actions recognizes groups by `kind`
+  `data` shape (a `role` field) is missing on it. The guide's Stoat step 09-actions recognizes groups by `kind`
   for this reason. Closes when the group action takes the container's data from a seam an app overrides (the
   `insert` dep's node factories, or a dep of its own), with a test pinning a custom group's data.
 
@@ -688,7 +688,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   A movable dock moves a bar by the lead its `Bar` draws, which spreads `useDockHandle()`'s props
   (`Bar/barLeadHandle.tsx`). `MenuBar` draws no lead and never calls the hook, so a menu bar passed as a `DockBar`
   sits in its row and cannot be dragged, moved by Alt+arrows, or floated; an app has to wrap it in a bar of its own
-  with a hand-made handle. Boxes' step 30 keeps its menu bar outside the dock for this reason. Closes when a
+  with a hand-made handle. Stoat's step 30 keeps its menu bar outside the dock for this reason. Closes when a
   `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
   `useDockDrag.keys.test.tsx`.
 
@@ -1177,10 +1177,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `packages/guides/src/grid/layer.ts:71`), and the overlay role strokes
   (`packages/core/src/canvas/overlayRoleStrokes.ts:7`). `ChromeState` carries no theme and an affordance's paint takes
   a literal, so an app that themes its own chrome keeps the resolved colors beside the canvas and asks for a frame
-  through `PresetBuildContext.requestRedraw`, which is documented for a tool preview (Boxes' step 31 does this in
+  through `PresetBuildContext.requestRedraw`, which is documented for a tool preview (Stoat's step 31 does this in
   `handle.ts` and `HandleTheme.tsx`). Core does not depend on `@weasel-js/theme`, so the seam is a record of resolved
   chrome colors a host hands a canvas (and a 3D host its own), with the repaint on change. Closes when the kit's
-  chrome reads that record, a mode switch repaints it, and Boxes' step drops its `WeakMap`.
+  chrome reads that record, a mode switch repaints it, and Stoat's step drops its `WeakMap`.
 
 - **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
 - **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
@@ -1369,14 +1369,14 @@ only story runner in the repo.
 
 - **(P3) [agent] An SVG export drops the text, image, and shader commands an app's painter draws.** `lowerCommands`
   (`packages/svg/src/painterLeaf.ts`) lowers only `path` and `group` commands and warns `command:<kind>` for the
-  rest, so the guide's Boxes step 40 loses its lane title, which its painter draws as a text command (2026-12-13).
+  rest, so the guide's Stoat step 40 loses its lane title, which its painter draws as a text command (2026-12-13).
   Closes when a painter's text command is written as SVG text (and an image command as `<image>`), with a test
   beside the painter-leaf tests.
 
 - **(P3) [agent] A PDF export skips the glyphs of a face with no font file instead of rasterizing them.** A
   canvas-tier face (Arial, set by name) has no file to embed and no outlines, so `packages/pdf/src/textOps.ts`
   reports each glyph skipped, though the writer already holds `opts.rasterize`, which it uses for paints and groups
-  it cannot write as vectors (`groupOps.ts`). The guide's Boxes step 40 exports PDFs with no labels for this reason
+  it cannot write as vectors (`groupOps.ts`). The guide's Stoat step 40 exports PDFs with no labels for this reason
   (2026-12-13). Closes when such a run is drawn through the raster hook, reported as rasterized rather than skipped.
 
 - **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled

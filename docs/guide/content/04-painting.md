@@ -1,7 +1,7 @@
 # 4. Painting
 
 Chapter 2 left the drawing to the default painter: a plain rectangle in each box's fill, with its label in
-the corner. This chapter takes the drawing over. Boxes paints its own boxes, with rounded corners, a stroke,
+the corner. This chapter takes the drawing over. Stoat paints its own boxes, with rounded corners, a stroke,
 and a label centered in each, and lays a grid over the page beneath them:
 
 ```weasel-embed
@@ -10,7 +10,7 @@ height: 384
 ```
 
 ```tsx
---8<-- "boxes/src/steps/04-paint/Boxes.tsx"
+--8<-- "stoat/src/steps/04-paint/Stoat.tsx"
 ```
 
 Three things changed from Chapter 3: each box's data now says how it is stroked, the scene has a painter of
@@ -59,7 +59,7 @@ A `Paint` is a color, or a gradient, or a pattern:
 | A radial or conic gradient | `'radial-gradient'` with a `center` and `radius`, `'conic-gradient'` with a `center` and `angle`. |
 
 A gradient's `units` say what its points are measured in. `'bounds'` measures them as fractions of the
-painted shape's box, so the gradient travels and stretches with the node; that is what the last box in Boxes
+painted shape's box, so the gradient travels and stretches with the node; that is what the last box in Stoat
 uses, running left to right across it. The default, `'screen'`, measures them in canvas pixels.
 
 A fill or stroke field holds one of three things: a paint; none, spelled by leaving the field out, as
@@ -81,7 +81,7 @@ thick at every zoom, where `width: 2` grows and shrinks with the view.
 
 Arrowheads are stroke style as well. `markerStart` and `markerEnd` put a head at an open line's first or last
 point (`markerEnd: 'arrow'`), and the line stops short of the head so its end doesn't poke through the tip.
-Boxes draws no lines yet; Chapter 25 gives it connectors.
+Stoat draws no lines yet; Chapter 25 gives it connectors.
 
 Patterns, images, and registered kinds of paint exist too; Chapter 22 edits paint and Chapter 48 adds a kind.
 [Paint and stroke](reference/02-foundations/02-paint-and-stroke.md) has all of them.
@@ -94,7 +94,7 @@ nothing but the label itself. It asks a registry of **painters** which one claim
 painter returns. The rules Chapter 2 listed, a `shape` drawn as that shape and a bare rect pose drawn as a
 rectangle, are the built-in painters, each claiming the nodes it recognizes.
 
-So Boxes teaches the engine to draw a box by adding a painter of its own. A painter is a `NodeShapeEntry`:
+So Stoat teaches the engine to draw a box by adding a painter of its own. A painter is a `NodeShapeEntry`:
 
 | Field | What it is |
 |---|---|
@@ -103,11 +103,11 @@ So Boxes teaches the engine to draw a box by adding a painter of its own. A pain
 | `paint(node, pose)` | The node's draw commands. |
 | `drawsLabel` | Set when `paint` draws `data.label` itself. Without it, the default painter lays its own label over whatever `paint` returns. |
 
-Boxes' painter claims every mark in the scene, and draws from the node's `data`, which now carries a stroke
+Stoat's painter claims every mark in the scene, and draws from the node's `data`, which now carries a stroke
 beside the fill:
 
 ```ts
---8<-- "boxes/src/steps/04-paint/drawBox.ts"
+--8<-- "stoat/src/steps/04-paint/drawBox.ts"
 ```
 
 The body is one path command. `roundRectPath` builds the outline from the pose's box. `commandFill` and
@@ -117,7 +117,7 @@ for a field that paints nothing, which the command spells as an absent field.
 
 The label is a text command. `textCommand` takes a corner, the string, a style, and a box to lay it out in;
 with `align: 'center'` and a vertical alignment of `'center'`, the text sits in the middle of the box. Text
-has no color until a paint gives it one, so the label passes a fill. The font is the default, the one Boxes'
+has no color until a paint gives it one, so the label passes a fill. The font is the default, the one Stoat's
 app shell registers; Chapter 26 covers fonts and text. Because the painter draws the label, it sets
 `drawsLabel`, or the box would show its label twice, once centered and once in the corner.
 
@@ -127,11 +127,11 @@ place.
 
 Painters live in registries, and there are two to choose from. `registerNodeShape` adds a painter to the
 module-wide registry, which every scene in the app reads. `nodeShapesOf(scene)` is one scene's own registry,
-consulted before the module-wide one, so its painters draw that scene and no other. Boxes registers there,
+consulted before the module-wide one, so its painters draw that scene and no other. Stoat registers there,
 from an effect that returns the disposer `register` hands back:
 
 ```tsx
---8<-- "boxes/src/steps/04-paint/Boxes.tsx:47:48"
+--8<-- "stoat/src/steps/04-paint/Stoat.tsx:47:48"
 ```
 
 The painter goes ahead of the built-in rectangle, which claims only what nothing else does, and registering it
@@ -215,7 +215,7 @@ unless the layer is large and unchanging enough for the canvas to keep its pixel
 leave the view out of its `deps`, since the canvas applies the view itself; a screen-space layer that reads
 the view must list it, or it keeps the first view's output. A layer without `deps` draws every frame.
 
-Render layers are not scene layers. A scene layer, like Boxes' `'boxes'`, holds nodes and is part of the document;
+Render layers are not scene layers. A scene layer, like Stoat's `'boxes'`, holds nodes and is part of the document;
 a render layer is part of one canvas's drawing. Chapter 5 covers scene layers.
 [Render layers and slots](reference/04-drawing/05-render-layers-and-slots.md) has the full slot order, the rest of
 a layer's fields, and layer groups.
@@ -225,11 +225,11 @@ a layer's fields, and layer groups.
 `createGridLayer`, from `@weasel-js/guides`, builds a render layer that draws a world-space grid:
 
 ```tsx
---8<-- "boxes/src/steps/04-paint/Boxes.tsx:35:36"
+--8<-- "stoat/src/steps/04-paint/Stoat.tsx:35:36"
 ```
 
 `spacing` is the distance between lines, in world units, and `accentEvery` draws every fifth line darker.
-`bounds` is the world rectangle to cover, read on every paint; Boxes gives it the page, so the grid stops at
+`bounds` is the world rectangle to cover, read on every paint; Stoat gives it the page, so the grid stops at
 the paper's edge. Without it the grid covers whatever the canvas shows. The layer goes in the `grid` slot as
 `{ layer: gridLayer }`.
 
@@ -243,7 +243,7 @@ grid. Two boxes are solid; the third has a `'bounds'` gradient and a dashed stro
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/04-paint/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/04-paint/Stoat.browser.test.tsx"
 ```
 
 The test sets the view to 100%, so that world units are CSS pixels, and reads back the canvas: the first box's

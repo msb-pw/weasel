@@ -4,9 +4,9 @@ A lab is a page where parameters change and something redraws. It is how a featu
 into an app: the code under test runs on one side, a panel of levers sits on the other, and every change is drawn
 at once. `@weasel-js/labkit` builds that page. This chapter covers the parts of a lab, the config its levers come
 from, the capabilities that give a trial a canvas, layers, a clock, and undo, how a lab persists, and a weasel
-scene inside a trial. Its example leaves Boxes for a lab of its own, the routing lab: Boxes' link is a straight
+scene inside a trial. Its example leaves Stoat for a lab of its own, the routing lab: Stoat's link is a straight
 line with nothing to tune, and this lab is where a better route gets worked out. Chapter 34 gives the lab a second
-page, notes pinned to a result, and an embed in this book; Chapter 35 turns back to Boxes.
+page, notes pinned to a result, and an embed in this book; Chapter 35 turns back to Stoat.
 
 ```weasel-embed
 chapter: 33
@@ -26,11 +26,11 @@ The lab's subject is one function. `route(from, to, settings)` answers the path 
 handful of levers, and it knows nothing of React, of labkit, or of the lab:
 
 ```ts
---8<-- "boxes/src/steps/33-routing-lab/route.ts:9:22"
+--8<-- "stoat/src/steps/33-routing-lab/route.ts:9:22"
 ```
 
 ```ts
---8<-- "boxes/src/steps/33-routing-lab/route.ts:85:111"
+--8<-- "stoat/src/steps/33-routing-lab/route.ts:85:111"
 ```
 
 The geometry is the engine's: a `PathBuilder` for the lines and the curve, and `withCorner` for an elbow's
@@ -47,7 +47,7 @@ A lab's parts have names of their own:
 The route instrument draws two boxes and the route between them:
 
 ```tsx
---8<-- "boxes/src/steps/33-routing-lab/routeInstrument.tsx"
+--8<-- "stoat/src/steps/33-routing-lab/routeInstrument.tsx"
 ```
 
 Its state is where the two boxes are, and its config is the levers. `render` is the instrument's DOM; with a canvas
@@ -55,7 +55,7 @@ it is drawn over the layers, and here it holds a handle over each box. The lab l
 a trial of the first:
 
 ```tsx
---8<-- "boxes/src/steps/33-routing-lab/RoutingLab.tsx"
+--8<-- "stoat/src/steps/33-routing-lab/RoutingLab.tsx"
 ```
 
 `<Lab>` fills its container, so `.routing-lab` takes the step frame's height and the page never scrolls; each pane
@@ -64,7 +64,7 @@ own theme, so the theme of Chapter 31 stops at its edge. `mode` picks that theme
 `'auto'`, follows the reader's system, and this book's page is dark whatever the system says. The loupe, a lens
 over a trial's picture, is a large import that loads only when asked for, and `loupe={false}` never asks; the
 devtools panel is off for the same lack of room. labkit draws its chrome with core's, editing's, and ui's glyphs
-and mounts no icon registry, so the step mounts `kitIcons` above the lab, as Boxes has since Chapter 5
+and mounts no icon registry, so the step mounts `kitIcons` above the lab, as Stoat has since Chapter 5
 ([Icons](31-themes-icons-and-cursors.md#icons) in Chapter 31).
 
 ## Config
@@ -74,7 +74,7 @@ types, conditions, and auto rules apply, and the trial draws them in its sidebar
 lab row of Chapter 21's table. A number with both bounds is a slider, and a slider writes as it moves:
 
 ```ts
---8<-- "boxes/src/steps/33-routing-lab/config.ts:4:25"
+--8<-- "stoat/src/steps/33-routing-lab/config.ts:4:25"
 ```
 
 `.radio()` draws Style as segments. `showIf` hides Stub and Corner radius unless the style is an elbow, and Tension
@@ -87,7 +87,7 @@ number. `.auto(fn)` would add a resolver, but a resolver is handed only the conf
 the boxes are. So the instrument says what each came to, with `reportAuto`, from an effect:
 
 ```tsx
---8<-- "boxes/src/steps/33-routing-lab/BoxHandles.tsx:79:93"
+--8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:79:93"
 ```
 
 `.quote()` has the row read `auto · 75`. An auto row keeps its slider live at that value, and any edit pins it;
@@ -109,7 +109,7 @@ they compose. The ones this lab declares:
 | `tools` | A palette and a tool slot of the trial's own. | The scene trial's Select. |
 
 ```ts
---8<-- "boxes/src/steps/33-routing-lab/layers.ts:68:82"
+--8<-- "stoat/src/steps/33-routing-lab/layers.ts:68:82"
 ```
 
 The marker's layer reads `phase`, how far the clock is through its pass, and puts a dot that far along the route,
@@ -135,7 +135,7 @@ is a state an edit passes through: every draft up to the `setState` that settles
 the edit ends where it began. A handle's drag is the case it exists for:
 
 ```tsx
---8<-- "boxes/src/steps/33-routing-lab/BoxHandles.tsx:35:57"
+--8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:35:57"
 ```
 
 A canceled drag settles too, on the state it began with, which records nothing.
@@ -150,7 +150,7 @@ onto it, and the trial stops snapshotting `state`. `trialHistoryOf(history)` mak
 With a `storageKey`, a lab's trials, their configs, states, and cameras, its layout, and its color mode survive a
 reload, and stay in step across tabs. They go to IndexedDB, in a database named `labkit`, each record under a
 prefix made from the key, so two labs with different keys never read each other's. This lab's key carries the
-step's name, `boxes.lab.33`. A `storage` prop names another adapter of Chapter 11's kind; without a key, nothing
+step's name, `stoat.lab.33`. A `storage` prop names another adapter of Chapter 11's kind; without a key, nothing
 persists. [Persistence](reference/13-app-frames/02-labs.md#persistence) has the rest.
 
 Each trial's title bar also holds these actions:
@@ -169,13 +169,13 @@ it stores no geometry, `dependsOn` names its two boxes, and the scene derives it
 moves. The scene instrument puts that in a trial, with `route` as the link's `derivePath`:
 
 ```ts
---8<-- "boxes/src/steps/33-routing-lab/routingScene.ts:9:36"
+--8<-- "stoat/src/steps/33-routing-lab/routingScene.ts:9:36"
 ```
 
 The scene derives a link's path again when a box it depends on moves or when the link's own `data` changes, and not
 when anything else its function reads does. So the settings live on the link: a change of settings is a write to
 each link's `data`, and the scene routes it again. The two functions are registered under `ROUTE_KEY`, as Chapter
-25 registered Boxes' link, because the trial keeps its scene as JSON.
+25 registered Stoat's link, because the trial keeps its scene as JSON.
 
 `useTrialScene(ctx, create)` makes the trial's scene, keeps it in `state` as JSON so persistence, Clone, Reset, and
 snapshots carry it, and calls `create` again on Reset. `<TrialSceneCanvas>` mounts it with the kit's providers,
@@ -184,15 +184,15 @@ every settings write, after the value lands and before anything renders, so what
 write's own undo entry:
 
 ```tsx
---8<-- "boxes/src/steps/33-routing-lab/sceneInstrument.tsx:13:21"
+--8<-- "stoat/src/steps/33-routing-lab/sceneInstrument.tsx:13:21"
 ```
 
 ```ts
---8<-- "boxes/src/steps/33-routing-lab/routingScene.ts:72:78"
+--8<-- "stoat/src/steps/33-routing-lab/routingScene.ts:72:78"
 ```
 
 A slider's drag in the scene trial is then one entry that puts back both the setting and the links, and a box's
-drag is the select tool's one entry, as in Boxes. Undo, Redo, and Reset do not run the handler: they carry the
+drag is the select tool's one entry, as in Stoat. Undo, Redo, and Reset do not run the handler: they carry the
 links' data with the settings already.
 
 ## Camera gestures
@@ -234,7 +234,7 @@ scene trial the scene's own dispatcher takes the input, and its select tool move
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/33-routing-lab/RoutingLab.browser.test.tsx"
+--8<-- "stoat/src/steps/33-routing-lab/RoutingLab.browser.test.tsx"
 ```
 
 The first three tests call `route` alone, with plain assertions, since it is a pure function: an elbow out of the

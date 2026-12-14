@@ -6,7 +6,7 @@
 
     An audio engine that books sound ahead on the audio clock, with synth voices, buses, and positions in space.
 
-    The example: A side example: Boxes clicks when a box snaps, and a lab plays a pattern.
+    The example: A side example: Stoat clicks when a box snaps, and a lab plays a pattern.
 
     Reference: the [ontology](ontology.md), [§8.10](ontology.md#810-sound-audio). Also draws on:
     `packages/audio/README.md`, `AudioDemo`, `ScoreDemo`.

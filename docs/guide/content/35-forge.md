@@ -1,11 +1,11 @@
 # 35. Forge: a workshop for components
 
-Boxes' inspector has only been seen inside Boxes, over whatever the canvas has selected. This chapter renders it
+Stoat's inspector has only been seen inside Stoat, over whatever the canvas has selected. This chapter renders it
 alone, in three named states anyone can open, adjust, and test: nothing selected, one box, and two boxes that
 disagree. The tool for that is `@weasel-js/forge`, a component workshop built on labkit, and apps/forge is the
-repository's own workshop, where the kit's components keep their stories. Boxes looks the same as in Chapter 32. What
+repository's own workshop, where the kit's components keep their stories. Stoat looks the same as in Chapter 32. What
 changed is underneath: the inspector is now a component that takes everything it reads as props, so it can render
-with no Boxes around it.
+with no Stoat around it.
 
 ```weasel-embed
 chapter: 35
@@ -25,7 +25,7 @@ Format (CSF), the convention a Storybook project writes its stories in: the defa
 file's stories share, and each named export is one story, whose **args** are the inputs it fixes. forge reads such
 a file unchanged. Its plugin resolves `storybook/test` and `storybook/preview-api` to stand-ins of its own, and its
 `Meta` and `StoryObj` types say which fields it reads. forge also has a form of its own, `meta(spec)` and
-`story(spec)`, in which a story declares its controls as Chapter 33's `f.schema` and can open on a state. Boxes'
+`story(spec)`, in which a story declares its controls as Chapter 33's `f.schema` and can open on a state. Stoat's
 stories are CSF, the form most stories in the repository take.
 
 The workshop is a `<Lab>` (Chapter 33), and each story is an instrument in it. A story is shown in a trial: its
@@ -33,11 +33,11 @@ args become the trial's config, drawn as levers in the trial's sidebar, each edi
 rule, and the trial keeps snapshots as any lab trial does. A click on a story in the sidebar shows it in the focused
 trial, and Shift-click opens a second trial beside it, so two settings of one component can be compared.
 
-A story renders one component, so the component has to render with nothing but its props. Boxes' inspector was
-markup inside `Panels.tsx`, reading the scene and the selection Boxes passed down. It is now a component of its own:
+A story renders one component, so the component has to render with nothing but its props. Stoat's inspector was
+markup inside `Panels.tsx`, reading the scene and the selection Stoat passed down. It is now a component of its own:
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/Inspector.tsx"
+--8<-- "stoat/src/steps/35-forge/Inspector.tsx"
 ```
 
 Three things make it storyable. It takes the selection as `Pick<SelectionApi, 'current'>`, the only part of a
@@ -45,27 +45,27 @@ selection it reads, so a story hands it `{ current: [...] }` and needs no select
 took that much, and `StylePanel` now does too:
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/StylePanel.tsx:40:45"
+--8<-- "stoat/src/steps/35-forge/StylePanel.tsx:40:45"
 ```
 
-It subscribes to the scene itself, where `StylePanel` had relied on `BoxesEditor` rendering again after each change.
-And its two style rules moved out of `Boxes.css` into `Inspector.css`, which it imports, so it is styled wherever it
+It subscribes to the scene itself, where `StylePanel` had relied on `StoatEditor` rendering again after each change.
+And its two style rules moved out of `Stoat.css` into `Inspector.css`, which it imports, so it is styled wherever it
 renders. The sidebar mounts it in place of the old markup:
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/Panels.tsx:48:51"
+--8<-- "stoat/src/steps/35-forge/Panels.tsx:48:51"
 ```
 
-The property rows write the story's own scene, as they write Boxes' (Chapter 21). The Style rows edit through the
+The property rows write the story's own scene, as they write Stoat's (Chapter 21). The Style rows edit through the
 kit's `setFill` and `setStroke` actions (Chapter 22), which a canvas registers. A story mounts no canvas, so those
 rows draw the paints and change nothing: with no action in reach, the hook behind them does nothing at all.
 
-The story file builds what the inspector reads from its args. The scene is Boxes' first document, made by the same
-`createFirstScene` the app uses, with one write for Start's fill; the features are Boxes' preset, which names the
+The story file builds what the inspector reads from its args. The scene is Stoat's first document, made by the same
+`createFirstScene` the app uses, with one write for Start's fill; the features are Stoat's preset, which names the
 property schema a box gets:
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/Inspector.stories.tsx:14:48"
+--8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:14:48"
 ```
 
 `InspectorStory` is the story file's own component, a wrapper that turns args into props. The inspector is still
@@ -80,11 +80,11 @@ there is passed over for one made from the file's path, and a meta re-exported f
 all. So the meta stays in the story file, with its title written out:
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/Inspector.stories.tsx:50:62"
+--8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:50:62"
 ```
 
 A story's name comes from its export, `MixedSelection` reading as Mixed Selection, and its id from the title and the
-name: `boxes-inspector--mixed-selection`. The doc comment above an export becomes the story's description. While
+name: `stoat-inspector--mixed-selection`. The doc comment above an export becomes the story's description. While
 the dev server runs, an edit to the story file re-reads only that file, and an edit to a module a story imports, such
 as `Inspector.tsx`, reloads that story in every trial showing it, keeping each trial's config and state.
 [The index](reference/13-app-frames/03-the-component-workshop.md#the-index) has every rule.
@@ -99,7 +99,7 @@ a list or an object gets none. forge also reads the props of the meta's `compone
 TypeScript and adds a control for each, which the story's args and `argTypes` refine.
 
 Knobs are kept in the URL. A story's route is the hash `#/` and its id, and each knob not at its default follows as
-a param, so Mixed Selection with a darker fill is `#/boxes-inspector--mixed-selection?startFill=%23fd8d3c`. Opening
+a param, so Mixed Selection with a darker fill is `#/stoat-inspector--mixed-selection?startFill=%23fd8d3c`. Opening
 that address shows the story with that fill. A changed control rewrites the address in place, with no entry in the
 browser's history, and moving to another story starts with no knobs. A knob inside a group is named by its dotted
 path. `storyHref(id, knobs)`, `parseRoute`, and `knobsToParams` read and write the same form for a page that builds
@@ -112,19 +112,19 @@ lasts until the knob next moves.
 
 Every story renders inside a **host**, an element of the workshop's own document, one per trial. The host carries
 the theme the workshop's toolbar picks: apps/forge declares Theme, Mode, and Density as **globals**, values the
-toolbar sets for every story and a trial may pin for its own. Boxes' theme (Chapter 31) pins the workspace's color and
+toolbar sets for every story and a trial may pin for its own. Stoat's theme (Chapter 31) pins the workspace's color and
 two tokens of its own chrome, none of which the inspector reads, so the story leaves the theme to the host and is
 seen in every mode and density the workshop offers. The host is also where the kit's overlays portal: press Fill
 under Style in a story, and the paint editor opens inside that trial's host, not over the whole workshop. It
 contains its fixed-position descendants too. `vw`, `vh`, and media queries still read the workshop's page.
 
 Glyphs are the other half of what Chapter 31 said a host must provide. The workshop's root mounts `kitIcons` and the
-tables its frame config lists, but a story test's root mounts none, so the meta's decorator mounts the tables Boxes
+tables its frame config lists, but a story test's root mounts none, so the meta's decorator mounts the tables Stoat
 does. A **decorator** wraps a story; the story's own run innermost, then the meta's, then the frame config's. The
-tables are one list now, which Boxes and the stories both import:
+tables are one list now, which Stoat and the stories both import:
 
 ```ts
---8<-- "boxes/src/steps/35-forge/icons.ts"
+--8<-- "stoat/src/steps/35-forge/icons.ts"
 ```
 
 A story that needs a document of its own, to test placement against the window's edge for instance, says why with
@@ -150,8 +150,8 @@ stays light, and `t` and `c` read the token behind a color and its contrast rati
 
 ## Index pages, galleries, and labs
 
-Every title has an **index page**, opened from its row in the sidebar and routed at `#/boxes-inspector:index`. It
-shows each story at its defaults, then once more for each value of each boolean or enum control. Boxes' stories have
+Every title has an **index page**, opened from its row in the sidebar and routed at `#/stoat-inspector:index`. It
+shows each story at its defaults, then once more for each value of each boolean or enum control. Stoat's stories have
 neither, so each appears once. Above them it lists the components this one uses and the ones that use it, read from
 source, and when its file was created and last changed, read from git. Beside them is its API: each prop with its
 type, its default, and its doc comment. Since the meta's `component` is the story file's own wrapper, forge documents
@@ -169,7 +169,7 @@ specimens, and carry neither.
 test. Each matching story file becomes a test file, and each story one test: rendered at its args, in a host as the
 workshop renders it, then played, and failed on a fault in any of the three. A story tagged `'!test'` is skipped, and
 so is an isolated one. In this repository the `forge-stories` vitest project runs it, over the same globs the
-workshop lists, so Boxes' stories run in `npm test` beside every kit component's.
+workshop lists, so Stoat's stories run in `npm test` beside every kit component's.
 
 A story's **play** is a function run after it renders, handed the element it rendered into. Each of the inspector's
 stories asserts what its state shows. A play cannot import vitest, so `@weasel-js/forge/play` gives it `expect` and
@@ -177,7 +177,7 @@ Testing Library's `within`, and a Storybook file importing `storybook/test` gets
 plugin's stand-in. The workshop never runs a play; a story test does.
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/Inspector.stories.tsx:64:102"
+--8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:64:102"
 ```
 
 `runStory(module, exportName, file, title)` from `@weasel-js/forge/test` is what each generated test calls, and a
@@ -188,24 +188,24 @@ test of the app's own can call it too.
 
 | File | Change |
 |---|---|
-| `Inspector.tsx`, `Inspector.css` | New: the inspector as a component, taking the scene, the selection's ids, and the presets as props. Its two rules moved out of `Boxes.css`. |
+| `Inspector.tsx`, `Inspector.css` | New: the inspector as a component, taking the scene, the selection's ids, and the presets as props. Its two rules moved out of `Stoat.css`. |
 | `Inspector.stories.tsx`, `Inspector.stories.css` | New: the meta, the wrapper that builds a document from args, and three stories with their plays. |
-| `icons.ts` | New: the icon tables, moved out of `Boxes.tsx` so the stories mount the same list. |
+| `icons.ts` | New: the icon tables, moved out of `Stoat.tsx` so the stories mount the same list. |
 | `Panels.tsx` | The Inspector tab holds `<Inspector>`. |
 | `StylePanel.tsx` | Takes the selection's ids alone. |
-| `Boxes.tsx`, `Boxes.css` | Import the tables, and lose the two rules. |
+| `Stoat.tsx`, `Stoat.css` | Import the tables, and lose the two rules. |
 | `document.ts` | The session's keys carry this chapter's number. |
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/35-forge/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/35-forge/Stoat.browser.test.tsx"
 ```
 
 The first three tests run each story through `runStory`, as `forge-stories` does: rendered at its args in a host,
-then played, so each story's play is the assertion on what it shows. The last mounts Boxes, finds both empty lines
+then played, so each story's play is the assertion on what it shows. The last mounts Stoat, finds both empty lines
 in the Inspector tab, selects Start and Work in the list, and finds the same "2 selected", the Mixed placeholder on
-X, and Mixed on both paints, since in the app the two boxes' fills differ. Every test removes Boxes' preference
+X, and Mixed on both paints, since in the app the two boxes' fills differ. Every test removes Stoat's preference
 records and session keys before it runs and after. They run in a real browser because forge's story tests run in
 vitest's browser mode, and the step runs its stories the same way, in a document where the host and the kit's
 fields behave as they do in the workshop.

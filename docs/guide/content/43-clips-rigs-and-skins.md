@@ -6,7 +6,7 @@ timeline written as JSON, so it can sit in a file, be saved with a document, or 
 moves a character rather than boxes: a **rig** binds a skeleton of joints to scene nodes, and a **skin** bends a
 path by how much each joint pulls on each of its points. The example is a side example: a small walker, a body
 and head over two bending legs, playing a walk cycle from a JSON file under the UI kit's timeline panel. Chapter 44
-is a side example too; Chapter 46 picks Boxes up again where Chapter 40 left it.
+is a side example too; Chapter 46 picks Stoat up again where Chapter 40 left it.
 
 ```weasel-embed
 chapter: 43
@@ -49,7 +49,7 @@ a path.) The walk cycle is one file: a rig track keyed every quarter of its 1200
 Its first two keys:
 
 ```json
---8<-- "boxes/src/steps/43-rig/walk-cycle.json:1:27"
+--8<-- "stoat/src/steps/43-rig/walk-cycle.json:1:27"
 ```
 
 A **binder** turns the names back into live things, and `bindClip(clip, binder)` answers what `animator.timeline`
@@ -59,7 +59,7 @@ binder's target lookup over a scene: `pose:<id>` names a node's pose target (Cha
 passed under that name, and `data:<id>.<field>` names a field of a node's data through a lens:
 
 ```ts
---8<-- "boxes/src/steps/43-rig/useWalkCycle.ts:16:27"
+--8<-- "stoat/src/steps/43-rig/useWalkCycle.ts:16:27"
 ```
 
 The effect starts the timeline when the walker's rig is bound and cancels it when the example closes. Canceling
@@ -79,7 +79,7 @@ transport row alone, for an app with no lanes to show. The timeline has no landm
 it in a `section` named Timeline, as it puts the canvas in one named Walker:
 
 ```tsx
---8<-- "boxes/src/steps/43-rig/Walk.tsx:36:52"
+--8<-- "stoat/src/steps/43-rig/Walk.tsx:36:52"
 ```
 
 ## Skeletons
@@ -91,7 +91,7 @@ after its parent in the list. A **skeleton pose** is a set of changes from the b
 its root and three joints down each leg, the thigh turned to point down:
 
 ```ts
---8<-- "boxes/src/steps/43-rig/walker.ts:23:37"
+--8<-- "stoat/src/steps/43-rig/walker.ts:23:37"
 ```
 
 Resolving a pose walks the list once, composing each joint's matrix onto its parent's, which is **forward
@@ -133,7 +133,7 @@ distance to each **bone** at rest, where a bone runs from a joint to each of its
 it starts at:
 
 ```ts
---8<-- "boxes/src/steps/43-rig/walker.ts:93:106"
+--8<-- "stoat/src/steps/43-rig/walker.ts:93:106"
 ```
 
 Both legs stand in one place at rest, so weighed against the whole skeleton a front leg's point would lie as near
@@ -165,13 +165,13 @@ written as SVG animated by CSS or SMIL, or as Lottie. The example reads no file 
 
 ## The example
 
-`Walk` mounts Boxes' theme and glyphs, then binds the rig and starts the clip on one animator. The canvas has no
+`Walk` mounts Stoat's theme and glyphs, then binds the rig and starts the clip on one animator. The canvas has no
 features: nothing in the example is edited by hand, so it only draws, and its `animator` prop makes it paint again
 on the animator's frames. A seam under the canvas resizes it, and the readout comes last because its figures change
 on every frame:
 
 ```tsx
---8<-- "boxes/src/steps/43-rig/Walk.tsx:27:35"
+--8<-- "stoat/src/steps/43-rig/Walk.tsx:27:35"
 ```
 
 Underneath, the clip runs in blits as Chapter 41's tweens do. A sampled track's segment search and easing are a
@@ -183,7 +183,7 @@ The readout reads `documentPose` and `effectivePose` (Chapter 14) for the body a
 overrides, which change what is drawn and never the scene's version, so it renders on both:
 
 ```tsx
---8<-- "boxes/src/steps/43-rig/PoseReadout.tsx:14:32"
+--8<-- "stoat/src/steps/43-rig/PoseReadout.tsx:14:32"
 ```
 
 | File | Holds |
@@ -203,7 +203,7 @@ reference.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/43-rig/Walk.browser.test.tsx"
+--8<-- "stoat/src/steps/43-rig/Walk.browser.test.tsx"
 ```
 
 The first test lets the walk play until the playhead has wrapped and the front leg has been drawn in several places,

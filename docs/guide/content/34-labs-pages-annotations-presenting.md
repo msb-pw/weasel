@@ -3,7 +3,7 @@
 Chapter 33's routing lab is one page holding two instruments. This chapter gives it a page per instrument, lets a
 reader pin marks to a route and say what each one found, and presents the lab as a figure with nothing around it.
 It also covers the chrome a trial is built from, the loupe and eyedropper a lab carries, and how a lab hosts a
-renderer that is not labkit's. Chapter 35 turns back to Boxes, with stories for its inspector panel in forge.
+renderer that is not labkit's. Chapter 35 turns back to Stoat, with stories for its inspector panel in forge.
 
 ```weasel-embed
 chapter: 34
@@ -35,7 +35,7 @@ of more than one page: keep the list in one module every page imports, and never
 that module is `pages.ts`:
 
 ```ts
---8<-- "boxes/src/steps/34-lab-pages/pages.ts"
+--8<-- "stoat/src/steps/34-lab-pages/pages.ts"
 ```
 
 The menu's entries are links. A page that is a document of its own has an `href` like `stats`, and the link drops a
@@ -50,7 +50,7 @@ after a hash link, Back, or Forward, `useOpenPage` turns its index into the page
 page's lab:
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/RoutingLab.tsx"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.tsx"
 ```
 
 Each page is a `<Lab>` of its own, listing one instrument, under a storage key of its own, so the two keep separate
@@ -65,7 +65,7 @@ drawing tools in the lab's rail, shared by every trial, an overlay over each reg
 persistence, and Export. A region is a **target**:
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/routeMarks.tsx:54:68"
+--8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:54:68"
 ```
 
 | Target field | What it says | Here |
@@ -83,17 +83,17 @@ still empty; the overlay looks again when the element attaches. The element is t
 first, under the box handles,
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/routeInstrument.tsx:27:33"
+--8<-- "stoat/src/steps/34-lab-pages/routeInstrument.tsx:27:33"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/routeMarks.tsx:30:33"
+--8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:30:33"
 ```
 
 and it fills the canvas and takes no press, so the camera pans and the handles drag as before:
 
 ```css
---8<-- "boxes/src/steps/34-lab-pages/RoutingLab.css:31:37"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.css:31:37"
 ```
 
 The rail's first tool, Interact, leaves the overlay out of input altogether. Any drawing tool puts it over the
@@ -126,7 +126,7 @@ stretched over the whole `content` box. The trial's canvases cannot be that base
 holds what the camera shows, not the content box. So the step draws its layers again over that box:
 
 ```ts
---8<-- "boxes/src/steps/34-lab-pages/routeMarks.tsx:35:52"
+--8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:35:52"
 ```
 
 Download saves `route.png`. An SVG export keeps the marks as vectors and carries this raster base as an image inside;
@@ -161,7 +161,7 @@ window around it as it starts presenting, on every play, pause, seek, speed, loo
 once a frame:
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/RoutingLab.browser.test.tsx:139:157"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.browser.test.tsx:139:157"
 ```
 
 A state carries `clock`, `playing`, `ended`, `time`, `duration`, `rate`, and `seekable`. A command sent before the
@@ -181,7 +181,7 @@ and an instrument adds its own under `chrome`. A contribution has an `id` and ei
 such as a toolbar button or a sidebar section, or a `render` of its own; `group`, `start`, and `end` place it.
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/routeInstrument.tsx:22:26"
+--8<-- "stoat/src/steps/34-lab-pages/routeInstrument.tsx:22:26"
 ```
 
 A status strip's `item` is fixed text, declared once with the instrument. The route's length changes with every
@@ -189,7 +189,7 @@ lever and every drag, so it is a `render`, and it reads the trial with `useTrial
 the config with auto levers resolved, as the instrument sees them:
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/RouteLength.tsx"
+--8<-- "stoat/src/steps/34-lab-pages/RouteLength.tsx"
 ```
 
 `<Lab chrome>` adds contributions to every trial, after each instrument's own, and `labChrome` adds them to the lab's
@@ -199,7 +199,7 @@ id. `suppress` drops one and its shortcut with it, and `hide` drops a button but
 frame-rate meter:
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/RoutingLab.tsx:20:21"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.tsx:20:21"
 ```
 
 `sidebar="float"` moves every trial's sidebar into a panel over its body, and `header={false}` drops the header and
@@ -218,7 +218,7 @@ The full loupe is a large import, which is why Chapter 33 passed `loupe={false}`
 mounts the lite loupe instead, one lens that follows the pointer, from its own entry point:
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/RoutingLab.tsx:33:34"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.tsx:33:34"
 ```
 
 Turn on Loupe in the route trial's toolbar and the lens follows the pointer over the canvas; turn on Eyedropper and
@@ -254,7 +254,7 @@ The figure at the top is the lab this chapter describes, and the presented figur
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/34-lab-pages/RoutingLab.browser.test.tsx"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.browser.test.tsx"
 ```
 
 The first test opens the title's menu, chooses the scene page, and finds the hash at `#/scene`, the scene trial

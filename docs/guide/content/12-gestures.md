@@ -1,7 +1,7 @@
 # 12. Gestures
 
 Chapter 9 ran actions from buttons and named the word for the other half of input: a **gesture**, the form input
-arrives in. This chapter is about gestures alone, before Chapter 13 binds them to actions. Boxes gets a gesture
+arrives in. This chapter is about gestures alone, before Chapter 13 binds them to actions. Stoat gets a gesture
 log under its canvas. Press, drag, click, scroll, or type on the canvas, and the log writes each gesture it sees
 as a **route**, a one-line string that names it, newest first. Hovering a row shows the route as a sentence. The
 "Match route" field takes a route you type and marks the rows it matches:
@@ -12,10 +12,10 @@ width: 832
 height: 620
 ```
 
-The log sits under the canvas, in `Boxes.tsx`:
+The log sits under the canvas, in `Stoat.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/Boxes.tsx:204:225"
+--8<-- "stoat/src/steps/12-gestures/Stoat.tsx:204:225"
 ```
 
 It is three new files: `watchGestures.ts` hears the input, `routes.ts` writes it as routes, and `GestureLog.tsx`
@@ -112,7 +112,7 @@ the gesture and its arg from the event's kind, every held modifier as required, 
 the log knows of no tool. It leaves the target as `*`, the wildcard, because the log does no picking:
 
 ```ts
---8<-- "boxes/src/steps/12-gestures/routes.ts"
+--8<-- "stoat/src/steps/12-gestures/routes.ts"
 ```
 
 A route is what an inspector shows and what a list of bindings prints, so reading one is worth the practice.
@@ -149,7 +149,7 @@ lets a host that is not a canvas use it. Every canvas's dispatcher builds one, w
 builds a second one beside it and feeds it the same events:
 
 ```ts
---8<-- "boxes/src/steps/12-gestures/watchGestures.ts"
+--8<-- "stoat/src/steps/12-gestures/watchGestures.ts"
 ```
 
 The log listens on the document while capturing, which reaches it before the canvas's own listeners, and keeps
@@ -165,7 +165,7 @@ The panel turns on the watch once the canvas has mounted, converting points with
 `canvas.clientToWorld`, and keeps a short list of the latest routes:
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:39:58"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:39:58"
 ```
 
 ## Matching
@@ -175,11 +175,11 @@ the arg, the modifiers, and the target. The "Match route" field parses what you 
 marks every row whose event the spec matches:
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:23:33"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:23:33"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/GestureLog.tsx:59:78"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:59:78"
 ```
 
 Try the strict rule. With a plain click and a Shift-click in the log, `[*:*] click` marks only the plain one, and
@@ -234,13 +234,13 @@ first, counts a repeated route on one row, and shows each as a sentence on hover
 kit's `Input`, which calls `onChange` with the text and draws itself as invalid while the route does not parse.
 The field's text becomes a spec, the line under it shows the route's sentence and specificity or the parse error,
 and the rows the spec matches are marked. The log's rows are a list built by hand, since the log is this
-chapter's subject and nothing in it is a control. A new `.boxes-main` column holds the canvas and the log, and
-`Boxes.css` styles them from the theme's tokens.
+chapter's subject and nothing in it is a control. A new `.stoat-main` column holds the canvas and the log, and
+`Stoat.css` styles them from the theme's tokens.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/12-gestures/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/12-gestures/Stoat.browser.test.tsx"
 ```
 
 The tests dispatch pointer and wheel events on the canvas and read the log. A press released in place logs

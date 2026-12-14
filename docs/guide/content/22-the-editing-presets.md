@@ -1,9 +1,9 @@
 # 22. The editing presets
 
-Since Chapter 17, Boxes has run on `presets.draw`, which turns on everything `@weasel-js/editing` ships. The menu
+Since Chapter 17, Stoat has run on `presets.draw`, which turns on everything `@weasel-js/editing` ships. The menu
 bar's "Arrange" menu has listed most of the arranging actions since Chapter 9, but nothing on the page swaps two
 boxes or gives one a gradient, though the action for each is registered. This chapter goes through the package a
-family at a time, adds the swap actions to the "Arrange" menu, and gives Boxes a "Style" panel editing the selected
+family at a time, adds the swap actions to the "Arrange" menu, and gives Stoat a "Style" panel editing the selected
 boxes' fill and stroke as whole paints.
 
 ```weasel-embed
@@ -88,7 +88,7 @@ selected. A drag of a duplicate's new copies folds into it: duplicate a box, dra
 after that steps one more copy along by the same offset.
 [Transform again](reference/06-editing/02-transforming.md#transform-again) lists what records and what forgets.
 
-**Behaviors** change a kit drag without replacing it, as Chapter 14 showed with `clampMinSize` on Boxes' resize.
+**Behaviors** change a kit drag without replacing it, as Chapter 14 showed with `clampMinSize` on Stoat's resize.
 A move takes its own from `selectTool.move.behaviors`. `clampMove({ bounds })` keeps every dragged node inside a
 world rect, in the preview, the commit, and a clone's copies. `snapBackOrDelete({ radius, onFreeRelease })` puts
 the nodes back on a release within `radius` of where they started; past it, `onFreeRelease` says whether they go
@@ -113,14 +113,14 @@ read the document, not a preview, and they leave out a member that another selec
 the carrier moves it already. Align's `to` param names what to line up against in place of the union: a point, a
 rect, `{ node }`, or `'pointer'`, and then one node is enough. Aligning what is aligned records nothing.
 
-Align, distribute, and swap have no keys. Boxes bound some of the aligns in Chapter 15's keymap, and reaches all of
+Align, distribute, and swap have no keys. Stoat bound some of the aligns in Chapter 15's keymap, and reaches all of
 them from the menu bar's "Arrange" menu, a schema in `menus.ts`. Chapter 28 covers menus. Every kit action names
 an **action group** in its `group` field, and `@weasel-js/editing/groups` exports those names. A
 `pref.actions(group)` leaf is a row for every registered action in the group, one for each variant, and this step
 adds the swap group's beside flip's:
 
 ```ts
---8<-- "boxes/src/steps/22-editing/menus.ts:24:32"
+--8<-- "stoat/src/steps/22-editing/menus.ts:24:32"
 ```
 
 The menu is resolved each time it opens, against the canvas last pressed. Each row asks its action's `enabled`,
@@ -159,26 +159,26 @@ The kit's **paint editors** keep that protocol, and all but the last write nothi
 | `FillStrokeSwatch` | `@weasel-js/ui` | A fill and a stroke as one overlapping pair. |
 | `SceneGradientHandles` | `@weasel-js/ui-canvas` | One node's gradient on the canvas: where it starts and ends, dragged on the artwork. It writes through `setFill` or `setStroke` itself. |
 
-Each row of Boxes' style panel is a `PaintField` over `setFill` or `setStroke`, inside a `Field` that shows its
+Each row of Stoat's style panel is a `PaintField` over `setFill` or `setStroke`, inside a `Field` that shows its
 name. The panel passes `ids`: without them the actions paint whatever is selected, and a selected group would be
 handed a fill its data has no place for.
 
 ```tsx
---8<-- "boxes/src/steps/22-editing/StylePanel.tsx:19:58"
+--8<-- "stoat/src/steps/22-editing/StylePanel.tsx:19:58"
 ```
 
-Boxes now has two editors over one fill, and they are different things. The inspector's "Fill" row, from Chapter
+Stoat now has two editors over one fill, and they are different things. The inspector's "Fill" row, from Chapter
 21, is one leaf at one path, `data.fill.paint.color`. It exists only while the paint is a solid color, and it
 writes that color as an "Edit Fill" entry. The style panel edits the paint whole, of any kind, through the action
 that previews it. Both read the scene, so each shows the other's edit: set Start's fill to None or to a gradient in
-the panel, and the inspector's "Fill" row leaves, as it always has for Done. Boxes mounts no gradient handles, so
+the panel, and the inspector's "Fill" row leaves, as it always has for Done. Stoat mounts no gradient handles, so
 a gradient set here keeps the direction its editor gave it. A box set to None is still picked anywhere inside it:
 its painter declares no `ink`, and Chapter 18 said such a painter is read as filled.
 
 The **active paints** are the fill and stroke the next drawn shape takes, with a focus saying which of the two a
 color pick edits. They are the shared `fill` and `stroke` tool options, read with `useActivePaints`, and painting
 the selection with them is a separate step, `usePaintSelection`, so an app decides whether a swatch pick does
-both. Boxes has none: its box tool takes a new box's colors from the preferences, which Chapter 20 gave to the
+both. Stoat has none: its box tool takes a new box's colors from the preferences, which Chapter 20 gave to the
 person. The **eyedropper**, `useEyedropperTool({ onPick })`, is a tool on the key I that samples the color under
 a click, from the canvas's pixels or, given `colorOf(id)`, from the node's data. It hands the color to `onPick`
 and writes nothing. [Style](reference/06-editing/04-style.md) covers all of it.
@@ -216,13 +216,13 @@ when every selected node can turn.
 ## Taking part of a preset
 
 Every preset in this chapter's first table but `select`, `move`, `resize`, and `rotate` is a bundle, so each can
-be turned on alone, as Chapter 15 turned on `presets.align` before Boxes had `presets.draw`. A bundle brings what
+be turned on alone, as Chapter 15 turned on `presets.align` before Stoat had `presets.draw`. A bundle brings what
 it includes: `presets.align` includes `presets.selection`, so it has a selection to act on.
 
 Nothing takes one preset out of a bundle, or one action out of a preset. To leave a part out, list the others:
 `presets.arrange` without swap is `presets.flip`, `presets.reorder`, `presets.align`, and `presets.distribute`. To
 leave an action out, write a preset under an id of the app's own whose `actions` are the ones wanted, such as
-`alignLeftAction` and `alignTopAction` from `@weasel-js/editing`. Boxes' menu needs no change either way: it
+`alignLeftAction` and `alignTopAction` from `@weasel-js/editing`. Stoat's menu needs no change either way: it
 lists what is registered.
 
 ## The example
@@ -235,7 +235,7 @@ lists the same actions with the rest.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/22-editing/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/22-editing/Stoat.browser.test.tsx"
 ```
 
 The first test pins that the menu lists actions it never names, that "Align Left" picked from it moves only the

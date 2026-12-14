@@ -1,6 +1,6 @@
 # 11. Saving and loading
 
-Every chapter so far has started Boxes from the same three boxes. This one lets it keep what the user made. Boxes
+Every chapter so far has started Stoat from the same three boxes. This one lets it keep what the user made. Stoat
 gains a File menu: "Save" writes the document to a file and "Open" reads one back, each a toolbar button as
 well, and a "Grid" select on the toolbar sets the grid's spacing. A reopened file comes back with its undo
 history, so the edits made before saving can still be undone, and with the grid spacing it was saved with:
@@ -14,14 +14,14 @@ height: 560
 The two new commands, in `commands.ts`:
 
 ```ts
---8<-- "boxes/src/steps/11-save/commands.ts:41:48"
+--8<-- "stoat/src/steps/11-save/commands.ts:41:48"
 ```
 
 The File menu lists them, and the toolbar draws them as glyphs in a group of their own. The select and the
-status follow the toolbar's other controls, in `Boxes.tsx`:
+status follow the toolbar's other controls, in `Stoat.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:190:201"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:190:201"
 ```
 
 The select is the kit's `Select`, named by the `Field` around it, and `width="fit"` keeps it as wide as its widest
@@ -30,7 +30,7 @@ option. The status is a `Bar.Readout`, which never wraps.
 Saving and opening live in a module of their own, `file.ts`:
 
 ```ts
---8<-- "boxes/src/steps/11-save/file.ts"
+--8<-- "stoat/src/steps/11-save/file.ts"
 ```
 
 The rest is Chapter 10's app.
@@ -48,7 +48,7 @@ There are two ways back from a snapshot:
 | `loadScene(json, options?)` | Builds a new scene from the snapshot, with an empty history. | Code that has no scene yet: a script, a test, a document opened in a new window. |
 | `scene.loadState(json)` | Replaces this scene's nodes, layers, and document values in place. | A scene other things already hold. |
 
-Boxes uses `loadState`. The canvas, the selection, and the "Add box" action hold Boxes' scene, and a new scene
+Stoat uses `loadState`. The canvas, the selection, and the "Add box" action hold Stoat's scene, and a new scene
 would leave them all pointing at the old one. A load in place keeps the object and changes what is in it, and
 the canvas repaints as it does after any edit.
 
@@ -74,7 +74,7 @@ fault.
 A snapshot is in-memory data, and it may hold things JSON cannot: a path's coordinates are a typed array, and a
 number can be `NaN` or `Infinity`. The **snapshot codec** turns those into tagged JSON and back:
 `stringifySnapshot(value)` writes text, and `parseSnapshot(text)` reads it. Neither load decodes, so a file
-holding tagged values goes through `decodeSnapshot` first. Boxes holds no typed arrays yet, but it saves through
+holding tagged values goes through `decodeSnapshot` first. Stoat holds no typed arrays yet, but it saves through
 a function that encodes anyway, the envelope this chapter comes to under "History with the document".
 
 ## Document values
@@ -86,23 +86,23 @@ saved in its snapshot under `doc`.
 `scene.doc` reads and writes them. `get(key)` answers a value, `set(key, value)` writes one, and `keys()` lists
 them. A `set` is an edit like any other: it is one undo step, joins an enclosing `batch`, and notifies the
 scene's subscribers. Setting `undefined` removes the key, and a value equal to the one held records nothing.
-Keys carry their owner's prefix, as dep names and action ids do, so Boxes' is `boxes:grid`:
+Keys carry their owner's prefix, as dep names and action ids do, so Stoat's is `stoat:grid`:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:50:54"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:50:54"
 ```
 
 A scene starts with the values `useScene`'s `doc` option gives it, outside history:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:93:93"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:93:93"
 ```
 
 The grid layer reads the value on each render and is rebuilt when it changes. The select writes it inside a
 batch, so the history list names the entry "Grid":
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:117:120"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:117:120"
 ```
 
 Values are JSON, written into the snapshot as they are, so a function or a class instance does not survive a
@@ -138,7 +138,7 @@ looks the key up and puts the function back.
 A scene's registry always includes the kit's own entries, such as `kit:unionOfChildren` for a group that tracks
 its members' bounds, so a document using only those loads anywhere. `toJSON` throws on a function the registry
 has no key for, and a load throws a `SnapshotKeyError` on a key it cannot find, unless it is told
-`unknownKeys: 'skip'`. Boxes' nodes hold no functions yet; Chapter 23 gives them some.
+`unknownKeys: 'skip'`. Stoat's nodes hold no functions yet; Chapter 23 gives them some.
 
 ## History with the document
 
@@ -184,14 +184,14 @@ The scene rebuilds its own ops itself. An op handed to `applyBatch` that wrote n
 of selection, is rebuilt by an **op factory**: a function registered under the op's name that makes it again
 from its `args`. Factories live in an op registry: the kit's are built in, and `registerOpFactory(name, build)`
 adds an app's. A rebuilt op of this kind has no call site to hand it an adapter, so the scene asks for one with
-`setHistoryAdapter(fn)`, which Boxes sets once:
+`setHistoryAdapter(fn)`, which Stoat sets once:
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.tsx:111:116"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:111:116"
 ```
 
 A restore is strict by default. An op nothing can rebuild throws a `HistoryRestoreError` and leaves the history
-as it was, and Boxes' `openFromFile` reports that as a failed open. `restorePairedHistory(scene, history,
+as it was, and Stoat's `openFromFile` reports that as a failed open. `restorePairedHistory(scene, history,
 { recovery: 'best-effort' })` restores the rest, with each op it cannot rebuild left as a step that changes
 nothing. The [history on a scene](reference/03-the-scene/13-history-on-a-scene.md#saving-history) page has the
 rest of the rules.
@@ -209,12 +209,12 @@ An app's own data is the app's to migrate. A **node upgrade** is a function from
 `(node: SavedNode) => SavedNode`, kept in the registry's `upgrades` under a key. A load runs every upgrade on
 every saved node before building it, after the shape check, and checks the result again. An upgrade returns a
 new node and never changes the one it is handed, and it returns a node already in the current shape as it is,
-since it runs on every load. Boxes renames nothing yet, so it registers none.
+since it runs on every load. Stoat renames nothing yet, so it registers none.
 
 ## Where bytes go
 
 A scene answers JSON; what happens to the text is the app's choice. `@weasel-js/storage` has two functions for
-files, which Boxes' `file.ts` uses:
+files, which Stoat's `file.ts` uses:
 
 - `downloadBlob(blob, filename)` offers a `Blob` as a browser download, replacing each character a file system
   would refuse with `-`.
@@ -223,7 +223,7 @@ files, which Boxes' `file.ts` uses:
 
 The same package keeps values without a file: adapters for `localStorage`, IndexedDB, and the URL, behind one
 interface, and a record cache that writes behind as values change. That is how an editor autosaves, and the
-editor frame does it for Boxes in Chapter 32. The [storage](reference/02-foundations/06-storage.md) page
+editor frame does it for Stoat in Chapter 32. The [storage](reference/02-foundations/06-storage.md) page
 covers both.
 
 ## Static scenes
@@ -241,16 +241,16 @@ shape of every field above.
 ## The example
 
 This step is Chapter 10's app with a File menu. `saveToFile` encodes the scene and its history as an envelope and
-offers it as `boxes.json`. `openFromFile` asks for a file, decodes it, loads its scene into Boxes' scene in
+offers it as `stoat.json`. `openFromFile` asks for a file, decodes it, loads its scene into Stoat's scene in
 place, and restores its history, then answers a line for the status at the end of the toolbar: "Opened boxes.json,
-history restored", or why it could not open. The grid's spacing is the document value `boxes:grid`, starting at
-20, which the "Grid" select sets to 10, 20, or 50 as one undo step. Boxes also hands the scene an adapter for the
+history restored", or why it could not open. The grid's spacing is the document value `stoat:grid`, starting at
+20, which the "Grid" select sets to 10, 20, or 50 as one undo step. Stoat also hands the scene an adapter for the
 restored ops that need one.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/11-save/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/11-save/Stoat.browser.test.tsx"
 ```
 
 A test cannot click through a browser's download or file picker, so it replaces `downloadBlob` and `pickFile` with

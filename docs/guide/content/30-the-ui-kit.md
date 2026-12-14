@@ -1,9 +1,9 @@
 # 30. The UI kit
 
-Boxes' buttons, bars, lists, sliders, dialogs, and menus have been components of `@weasel-js/ui` since Chapter 3,
+Stoat's buttons, bars, lists, sliders, dialogs, and menus have been components of `@weasel-js/ui` since Chapter 3,
 each brought in where a chapter first needed one. This chapter covers the kit as one thing: the systems every
 component shares, the families it comes in, the pieces an app's layout is made of, and the headless functions
-underneath, which the widgets drawn on a canvas run too. The step moves Boxes' shell onto the layout pieces: its
+underneath, which the widgets drawn on a canvas run too. The step moves Stoat's shell onto the layout pieces: its
 toolbars go into a dock, its panels into tabs, and its history into a floating panel. One control, the stencil
 palette, is rebuilt by hand on the headless functions.
 
@@ -26,15 +26,15 @@ face from the theme's `--wzl-*` tokens, which an app also hands to what it paint
 input runs on the canvas's model: a control decides what a key means with the functions a canvas widget calls, and a
 control with a drag of its own runs it as an action on a dispatcher.
 
-`@weasel-js/ui` exports everything, and `@weasel-js/ui/components/<Name>`, the form Boxes uses, exports one
-component's directory. A component that draws a glyph looks it up by name in the icon registry, which is why Boxes
+`@weasel-js/ui` exports everything, and `@weasel-js/ui/components/<Name>`, the form Stoat uses, exports one
+component's directory. A component that draws a glyph looks it up by name in the icon registry, which is why Stoat
 has mounted `kitIcons` since Chapter 5. Each component has stories in the forge workshop, which Chapter 35 covers.
 
 ## Systems every component shares
 
-| System | What it settles | Where Boxes has met it |
+| System | What it settles | Where Stoat has met it |
 |---|---|---|
-| Appearance props | `stance`, `grade`, `emphasis`, and `tint` are hints for how a component looks. The hue is `tint ?? grade ?? stance`, and `variant` says only how a component is drawn, never what it means. | Boxes sets none yet; Chapter 31 grades one button. A delete button that should read as dangerous takes `grade="danger"`. |
+| Appearance props | `stance`, `grade`, `emphasis`, and `tint` are hints for how a component looks. The hue is `tint ?? grade ?? stance`, and `variant` says only how a component is drawn, never what it means. | Stoat sets none yet; Chapter 31 grades one button. A delete button that should read as dangerous takes `grade="danger"`. |
 | Sizing | A control stands at its own `size`, else the size of the nearest container that sets one (`<Bar size="sm">`), else its default. The theme's density moves the pixels behind every size. | Every control is at its default. |
 | Holds | `disabled` and `readOnly`, each with an optional reason. Given a reason, a control stays focusable, ignores presses, and says why in its tooltip and description. A hold on a container holds everything in it. | Chapter 9's buttons, held with their action's reason. |
 | Fields | `Field` lays a label, a description, and an error around a control, which takes its accessible name from them. | Chapter 7's slider, named "Start's color". |
@@ -48,11 +48,11 @@ Chapter 9 promised a button that watches its deps for itself. The kit's `ActionB
 one action's face, drawn in the form of where it sits, and it is told whether it is held. What watches is the hook
 `useActionStates`, which every action button the kit draws from a schema is built on, an `ActionBar`'s among them.
 It asks each action whether it would run, where `trigger` would run it, and asks again whenever a canvas says its
-scene, selection, or history changed. Boxes' `ActionButton.tsx` stays, since it finds an action by id, reads its
+scene, selection, or history changed. Stoat's `ActionButton.tsx` stays, since it finds an action by id, reads its
 label and key, and runs it. The part that asked `enabled` on every render is now the hook:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/ActionButton.tsx:33:40"
+--8<-- "stoat/src/steps/30-kit/ActionButton.tsx:33:40"
 ```
 
 `reasonLabel` gives the kit's words for a reason from the closed set, so a button held for want of a selection
@@ -64,7 +64,7 @@ none: the button already says why.
 
 ## The families
 
-| Family | Holds | First in Boxes |
+| Family | Holds | First in Stoat |
 |---|---|---|
 | Buttons and toggles | `Button`, `ActionButton`, `CycleButton`, `Checkbox`, `Switch`, `RadioGroup`, `SegmentedBar`, `ToggleChips`, `Disclosure` | Chapter 3, `Button` |
 | Text and number inputs, sliders | `Input`, `TextArea`, `NumberField`, `UnitField`, `Select`, `ComboBox`, `TokenField`, `Slider`, `ZoomControl` | Chapter 7, `Slider` |
@@ -84,14 +84,14 @@ props and rules.
 ## Layout
 
 An app's shell is made of bars, docks, sidebars, tabs, floating panels, and the seams between panes. None of them
-keeps anything across a reload: each reports what the person did, and the app decides where that lives. In Boxes
+keeps anything across a reload: each reports what the person did, and the app decides where that lives. In Stoat
 it is a preference, like the sidebar's width, since how a person arranges the app is no part of the document:
 
 ```ts
---8<-- "boxes/src/steps/30-kit/shell.ts:16:40"
+--8<-- "stoat/src/steps/30-kit/shell.ts:16:40"
 ```
 
-The schema has no kind for a layout or a place, so those are leaves of a kind of Boxes' own, written as literals:
+The schema has no kind for a layout or a place, so those are leaves of a kind of Stoat's own, written as literals:
 the store keeps such a value whole and types it by its default. `hidden` keeps every leaf here out of the
 preferences dialog, and "Reset preferences" puts them back with the rest.
 
@@ -99,31 +99,31 @@ preferences dialog, and "Reset preferences" puts them back with the rest.
 may sit in, so a person can only put a bar somewhere the app offers:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/toolbars.tsx:20:35"
+--8<-- "stoat/src/steps/30-kit/toolbars.tsx:20:35"
 ```
 
-`<ToolbarDock docks bars layout onLayoutChange movable>` wraps the workspace, which for Boxes is everything
+`<ToolbarDock docks bars layout onLayoutChange movable>` wraps the workspace, which for Stoat is everything
 under the menu bar. With `movable`, the lead of each `Bar` becomes a handle: its name, where the bar shows one. A
 drag moves the bar between rows and docks, or off them to float; Alt and an arrow key move it a slot, a row, or a
 dock at a time, and Alt+Enter floats or docks it. A stored layout is a hint, reconciled with the docks and bars
-on offer now; with none, every bar lands in one row of its home dock, so Boxes' default names a row for each. A
+on offer now; with none, every bar lands in one row of its home dock, so Stoat's default names a row for each. A
 docked bar is as long as its content, so `overflow="menu"` replaces Chapter 3's `wrap`: squeezed, a bar keeps the
 controls that fit and opens the rest from a button at its end. The dock redraws a bar only when it is handed a new
-bar object, so Boxes builds its bars on every render:
+bar object, so Stoat builds its bars on every render:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/Boxes.tsx:170:181"
+--8<-- "stoat/src/steps/30-kit/Stoat.tsx:170:181"
 ```
 
 The menu bar stays out of the dock. The dock moves a bar by the lead a `Bar` draws, and a `MenuBar` draws none; it
 is also the one bar people look for along the top.
 
 **Tabs** share one pane among panels. `Tabs` holds a `TabList` of `Tab`s and a `TabPanel` for each, and only the
-chosen panel is mounted, so a panel keeps no state of its own between visits. Boxes' panels never did: the
+chosen panel is mounted, so a panel keeps no state of its own between visits. Stoat's panels never did: the
 selection and the tree are the scene's. The overview stays above the tabs, so its canvas stays mounted.
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/Panels.tsx:44:70"
+--8<-- "stoat/src/steps/30-kit/Panels.tsx:44:70"
 ```
 
 **A floating panel** is a box over its positioned parent that a drag moves, kept inside that parent and caught by
@@ -131,10 +131,10 @@ a corner it is dropped near. It has no title bar: a press on it that is not on a
 marked `data-no-drag` opts out. It reports where it was left once, on release.
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/HistoryPanel.tsx:38:49"
+--8<-- "stoat/src/steps/30-kit/HistoryPanel.tsx:38:49"
 ```
 
-Boxes floats the history and tabs the rest. The inspector, the list, and the tree are each a view of what is
+Stoat floats the history and tabs the rest. The inspector, the list, and the tree are each a view of what is
 selected or what the document holds, and a person reads one at a time. The history changes on every edit and
 reads the same whatever is selected, so it is the one worth keeping in view while the tabs change.
 
@@ -144,10 +144,10 @@ Chapter 5, clamped to a least and a greatest width, and its width has been a pre
 ## Lists and trees
 
 A list holds no selection. `ItemList` is told which rows are selected and reports a press on a row with the
-modifiers held, and Boxes hands that to Chapter 8's click policy, so the list, the canvas, and undo share one
+modifiers held, and Stoat hands that to Chapter 8's click policy, so the list, the canvas, and undo share one
 selection. `LayerList` is a tree of rows that open and close, with each feature on when its handler is given:
 `onVisibilityChange` and `onLockChange` since Chapter 5, and `onReorder` for a drag that moves a row, or Alt+Up
-and Alt+Down from the keyboard. Boxes builds its rows by hand; `useSceneLayerList` builds them from a scene.
+and Alt+Down from the keyboard. Stoat builds its rows by hand; `useSceneLayerList` builds them from a scene.
 
 ## Drags inside a control
 
@@ -172,7 +172,7 @@ keys these rows answer: the arrows along the strip, Enter and Space, and typed t
 letter, with the letters typed before it, into the row they find:
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/StencilPalette.tsx:58:76"
+--8<-- "stoat/src/steps/30-kit/StencilPalette.tsx:58:76"
 ```
 
 The component's part is what is left: the elements and their roles, which row holds the tab stop, and moving
@@ -191,7 +191,7 @@ method's text.
 
 A widget on the canvas moves on the same frame as the scene under it and exists where no DOM is drawn over the
 canvas, which is what Chapter 28's menu on the canvas is for. A DOM control gets text entry, layout, and a screen
-reader's attention from the browser. Boxes' chrome is DOM throughout, so this step mounts no HUD.
+reader's attention from the browser. Stoat's chrome is DOM throughout, so this step mounts no HUD.
 [Widgets on the canvas](reference/11-app-chrome/06-widgets-on-the-canvas.md) has the widgets.
 
 ## Components bound to a scene
@@ -221,10 +221,10 @@ nothing. This step mounts neither. [The loupe](reference/11-app-chrome/08-the-lo
 | `Panels.tsx` | New. The seam, the sidebar, the overview above the tabs, and the tabs. `HistoryPanel.tsx` adds `FloatingHistory`. |
 | `StencilPalette.tsx` | Rebuilt on `rowKey`, `typeaheadStep`, and `listMode`. The carry and the click are Chapter 27's. |
 | `ActionButton.tsx` | Asks `useActionStates`, and words a reason with `reasonLabel`. |
-| `Boxes.tsx` | Mounts `ToastRegion` and the dock, and passes the bars and panels what they read. |
-| `Boxes.css` | Sizes the dock, the tabs' panels, and the floating panel, and draws the stencils' rows, all from tokens. |
+| `Stoat.tsx` | Mounts `ToastRegion` and the dock, and passes the bars and panels what they read. |
+| `Stoat.css` | Sizes the dock, the tabs' panels, and the floating panel, and draws the stencils' rows, all from tokens. |
 
-Boxes runs from weasel's source, where each component imports its own stylesheet, so its page imports
+Stoat runs from weasel's source, where each component imports its own stylesheet, so its page imports
 `@weasel-js/theme/tokens.css` and no sheet for the components. A published app imports the tokens and then the
 built sheets: `@weasel-js/ui/style.css` and, for the components bound to a scene, `@weasel-js/ui-canvas/style.css`.
 `file.ts` did not change: the shell's arrangement goes to `localStorage` through the preferences' store, and the
@@ -233,11 +233,11 @@ file this step saves is the file Chapter 28's saved.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/30-kit/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/30-kit/Stoat.browser.test.tsx"
 ```
 
 The first test moves the File toolbar to the foot with Alt+Down on its handle, reads the dock's announcement, and
-mounts Boxes again to find the bar where it was left. The second checks that one panel is mounted at a time, that a
+mounts Stoat again to find the bar where it was left. The second checks that one panel is mounted at a time, that a
 row selected under one tab is what the inspector shows under another, and that the open tab is a preference. The
 third drags the history by a row of its list and finds it unmoved, drags it by its title and reads how far it went,
 then drags it far past the corner and finds it still inside the workspace. The fourth walks the stencils with the

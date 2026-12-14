@@ -1,6 +1,6 @@
 # 8. Selection and groups
 
-Boxes can change its document from buttons, and undo every change. Each button so far acts on a node it names
+Stoat can change its document from buttons, and undo every change. Each button so far acts on a node it names
 in code. This chapter lets the user say what to act on. A list beside the canvas names every box and group, and
 clicking a row selects it; Shift-click selects a run of rows, and Cmd-click (Ctrl-click off Apple platforms)
 adds a row or takes it out. The canvas outlines what is selected. Two new buttons, "Group" and "Ungroup", put
@@ -12,14 +12,14 @@ width: 832
 height: 600
 ```
 
-The selection and the canvas that draws it, in `Boxes.tsx`:
+The selection and the canvas that draws it, in `Stoat.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/08-selection/Boxes.tsx:104:105"
+--8<-- "stoat/src/steps/08-selection/Stoat.tsx:104:105"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/08-selection/Boxes.tsx:157:171"
+--8<-- "stoat/src/steps/08-selection/Stoat.tsx:157:171"
 ```
 
 The list is a component of its own, `SelectionList`, and grouping lives in `groups.ts`. The rest is Chapter 7's
@@ -54,24 +54,24 @@ only the ids the scene allows: each once, each naming a node, none locked or hid
 also in the list. A selected node holds its whole subtree, so the scene keeps the outermost of the ids it is
 given. `scene.selectable(ids)` answers what `setSelection` would keep.
 
-A `SelectionApi` is a view over that store with a click policy attached. Boxes makes one with `useSelection`,
+A `SelectionApi` is a view over that store with a click policy attached. Stoat makes one with `useSelection`,
 from `@weasel-js/editing`, and passes the scene as the store to keep it on. Without `scene`, the hook would hold
 a selection of its own that nothing else sees and that undo could not restore.
 
 The canvas takes the same api as its `selection` prop and draws what it holds. Its other form is a set of
 options, from which the canvas builds its own selection over the scene; a canvas given neither, with no preset
 that builds one, keeps a **viewer selection** (`viewerSelection`), which reads the scene's ids and ignores every
-write. That was Boxes' canvas through Chapter 7. `<SceneCanvas selectable={false}>` goes further: nothing the
+write. That was Stoat's canvas through Chapter 7. `<SceneCanvas selectable={false}>` goes further: nothing the
 canvas runs writes the selection, while the app's own api still does.
 
-Boxes holds the api in its top component and hands it to the list as a prop. A panel that cannot reach it that
+Stoat holds the api in its top component and hands it to the list as a prop. A panel that cannot reach it that
 way reads `useSelectionContext()`, into which a canvas publishes its selection.
 [Selection](reference/03-the-scene/16-selection.md#who-owns-it) has the context and the rest of the owners.
 
 ## Drawing it
 
 Drawing the selection is behavior a canvas turns on, so it comes in a **preset**, a bundle of behavior passed
-in the canvas's `features` prop. Boxes turns on one, `outline` from `@weasel-js/editing/presets`, which draws a
+in the canvas's `features` prop. Stoat turns on one, `outline` from `@weasel-js/editing/presets`, which draws a
 line around each selected node in the `selectionOverlay` slot Chapter 4 listed. The line is drawn in screen
 pixels, so it keeps its width at any zoom. Chapter 17 covers presets.
 
@@ -94,15 +94,15 @@ canvas and a click on a list row follow the same rules. `useSelection` takes the
 | `lock` | `false` | `true` makes every write through the api do nothing. |
 
 `'single'` is a rule about clicks, not a cap on the selection: `set` and a marquee can still select several
-nodes. Boxes asks for `'multiple'` and gives `order` as the list's rows, so Shift-click walks the list as the user
+nodes. Stoat asks for `'multiple'` and gives `order` as the list's rows, so Shift-click walks the list as the user
 sees it. A range that crosses a group and its members keeps only the group, by the scene's rule above.
 
 The list is the kit's `ItemList`: a column of rows, each with an `id`, a `label`, and whether it is `selected`.
 The list reports a click on a row, or Enter or Space on it, through `onAction`, with the row's id and the keys
-that were held, and Boxes hands those to `applyClick`. A row is selected while `contains` says so:
+that were held, and Stoat hands those to `applyClick`. A row is selected while `contains` says so:
 
 ```tsx
---8<-- "boxes/src/steps/08-selection/SelectionList.tsx"
+--8<-- "stoat/src/steps/08-selection/SelectionList.tsx"
 ```
 
 Underneath, these rules are a package of their own. `@weasel-js/select` answers which ids a press selects with
@@ -116,7 +116,7 @@ subtree rule. `useSelection` is built on them, and so are the lists and grids of
 Changing the selection is never an undo entry: a user who clicks around and then presses Undo expects the last
 edit taken back, not the last click. Each entry records the selection around its edit instead. Undo puts back
 the selection the user had when they made the edit, and redo puts back the one they had when they undid it. So
-undoing "Group" in Boxes removes the new group and selects the boxes it was made from, whatever was selected in
+undoing "Group" in Stoat removes the new group and selects the boxes it was made from, whatever was selected in
 between.
 
 The selection also changes without anyone writing it. An edit that removes, hides, or locks a selected node
@@ -131,10 +131,10 @@ it is measured in the group's frame. Ungrouping is the reverse: move each child 
 rewrite its pose in that frame, and remove the empty group. Both are one undo entry, and neither moves anything on
 screen.
 
-Boxes' grouping takes the selected nodes when they share a parent, and returns null otherwise:
+Stoat's grouping takes the selected nodes when they share a parent, and returns null otherwise:
 
 ```ts
---8<-- "boxes/src/steps/08-selection/groups.ts:10:18"
+--8<-- "stoat/src/steps/08-selection/groups.ts:10:18"
 ```
 
 `inPaintOrder(scene, nodes)` sorts them back to front, whatever order they were selected in. The group's box is
@@ -145,15 +145,15 @@ a pose inside a frame, and `compose(frame, pose)` carries a pose stored in a fra
 parent:
 
 ```ts
---8<-- "boxes/src/steps/08-selection/groups.ts:20:62"
+--8<-- "stoat/src/steps/08-selection/groups.ts:20:62"
 ```
 
 Each function ends by selecting what the user is now looking at: the new group, or the members it freed. The
 batch has already recorded the selection the user started from, so undo restores it.
 
-This is the smallest grouping Boxes needs, and it refuses members under different parents. The kit's own
+This is the smallest grouping Stoat needs, and it refuses members under different parents. The kit's own
 `group` and `ungroup` handle that case, nested groups, pages, and locks; they are actions, and Chapter 9 swaps
-Boxes' buttons over to them. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup) has their rules.
+Stoat's buttons over to them. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup) has their rules.
 
 A selection is never stored as a group, and a group is never a way to remember a selection. The two answer
 different questions. A group is part of the document: saved with it, undone with it, drawn, and moved as one
@@ -162,7 +162,7 @@ properties. An app that wants named selections keeps arrays of ids, as above.
 
 ## What edits act on
 
-Boxes' group functions read the selection directly. The kit's editing actions do not: they read **operands**,
+Stoat's group functions read the selection directly. The kit's editing actions do not: they read **operands**,
 the ids an edit acts on, and hand back the ids it leaves to act on next. By default the operands are the
 selection, so an edit acts on what is selected and selects what it made. An app can point them elsewhere, at a
 list of ids no selection names, and Chapter 10 shows how.
@@ -179,7 +179,7 @@ anywhere in the tree rather than among the roots, since grouping can move them u
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/08-selection/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/08-selection/Stoat.browser.test.tsx"
 ```
 
 The tests set the view to 100% and read the canvas back. Clicking Start's row draws the outline beside

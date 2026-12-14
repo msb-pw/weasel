@@ -37,7 +37,7 @@ in are Part 13, from [§13.1](../13-app-frames/01-the-editor-frame.md). The guid
 | Shape | Takes | Leaves out | Examples |
 |---|---|---|---|
 | Editor | A scene with history, a `SceneCanvas` with editing's presets and tools, a frame (`EditorShell`, or labkit's `LabShell`), the UI kit, preferences, and storage | Little: an editor is the composer, and takes most of weasel | WeaselDraw (`apps/draw`), WeaselChart (`apps/chart`), lbx-editor |
-| Viewer | A scene loaded from a snapshot, drawn by a `SceneCanvas` with no presets or `view` alone, or by a `SceneViewCanvas` | Editing presets, tools, the frame, preferences, devtools | skulkr's breath canvas: a second `SceneCanvas` with no features; Boxes' figure renderer, which draws a diagram scene to SVG with no canvas and no React |
+| Viewer | A scene loaded from a snapshot, drawn by a `SceneCanvas` with no presets or `view` alone, or by a `SceneViewCanvas` | Editing presets, tools, the frame, preferences, devtools | skulkr's breath canvas: a second `SceneCanvas` with no features; Stoat's figure renderer, which draws a diagram scene to SVG with no canvas and no React |
 | Lab | labkit's `Lab` and instruments, the UI kit, and a canvas of labkit's own or none | Usually the scene graph and the dispatcher | The theme editor, the UI lab, segmento's lab, agnew's lab, tracey's lab |
 | Dashboard | A scene as a live view of outside data, written untracked; a `SceneCanvas` with `pick` alone; the UI kit for every panel | A document: no saving, no history, no frame | skulkr's dashboard |
 | Player | What plays, renders, or loads a document, and nothing that edits one | Every authoring package; at the limit all of weasel, which runs at build time only | tracey |
@@ -227,7 +227,7 @@ package's tier and entries; `packages/core/src/index.ts`, `barrel/canvas.ts`, `b
 `check-bundled-deps.mjs`, `smoke-consumer-bundle.mjs`, and `smoke-consumer-install.mjs`; the pages
 [§16.1](01-in-this-repository.md), [§16.2](02-outside-it.md), and [§15.2](../15-extending/02-shipping-a-feature.md);
 `~/src/tracey/package.json`, `~/src/agnew/apps/lab/package.json`, `~/src/skulkr/dashboard/src/audits/Treemap.tsx`,
-and the `@weasel-js` imports of `apps/guide-boxes/src` (2026-12-13).
+and the `@weasel-js` imports of `apps/guide-stoat/src` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: `renderSceneToPixels`
 and its raster session (`planPixelRender`, `createRasterSession`, `warmRender`), the render worker's client

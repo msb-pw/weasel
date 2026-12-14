@@ -1,0 +1,21 @@
+import type { FeaturePreset } from '@weasel-js/core';
+import { insert } from '@weasel-js/editing/presets';
+import { BoxInsert } from './BoxInsert';
+import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
+import { BOX_TOOL } from './tools';
+
+/** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */
+export const stoatPreset: FeaturePreset = {
+  id: 'boxes',
+  label: 'Boxes',
+  // Painters for a box and its label, installed in the scene's registry while the canvas runs the preset.
+  shapes: [BOX_PAINTER, LABEL_PAINTER],
+  // The box tool, mounted on every canvas the preset is on.
+  tools: [BOX_TOOL],
+  // The kinds Stoat's `insert` dep builds. Without `box` here, the canvas leaves the box tool off.
+  insertKinds: ['box'],
+  // Rendered inside the canvas, where it covers the `insert` dep the kit's `insert` preset sources.
+  components: [BoxInsert],
+  // The box tool binds the `insert` action, which this preset registers.
+  includes: [insert],
+};

@@ -2600,7 +2600,7 @@ Written up: [In this repository](reference/16-apps/01-in-this-repository.md).
   `apps/ui-lab`, with the a11y suite.
 - **The theme editor** (`apps/theme-editor`) and **the UI lab** (`apps/ui-lab`).
 - **The devtools extension** (`apps/devtools-extension`).
-- **Boxes** (`apps/guide-boxes`). The guide's running example, and its figure renderer (`figure.html`).
+- **Stoat** (`apps/guide-stoat`). The guide's running example, and its figure renderer (`figure.html`).
 - **Shared modules** (`apps/shared`), among them `LABS`. Apps have no `package.json`; they reach packages through
   `weaselAliases` (`scripts/vite-aliases.ts`).
 

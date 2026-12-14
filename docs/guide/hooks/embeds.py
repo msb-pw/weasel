@@ -1,6 +1,6 @@
-"""The guide's two fences: live embeds of the Boxes app, and figures weasel draws to SVG.
+"""The guide's two fences: live embeds of the Stoat app, and figures weasel draws to SVG.
 
-A ```weasel-embed fence becomes a live embed of the Boxes app (apps/guide-boxes):
+A ```weasel-embed fence becomes a live embed of the Stoat app (apps/guide-stoat):
 
     ```weasel-embed
     chapter: 2

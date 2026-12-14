@@ -62,7 +62,7 @@ the bundle and served from source, so it loads once. A stack trace into a bundle
 `node_modules/.vite-*/deps`. `WEASEL_DEV_SOURCE=1` serves every package file by file again.
 Every source directory an app imports from goes in its `prebundleWorkspace` list, `apps/shared` included.
 One left out imports the packages from a second copy, and a package holding module state splits in two:
-`apps/guide-boxes` (2026-12-12) registered its font through `@shared/defaultFont` into a registry the renderer
+`apps/guide-stoat` (2026-12-12) registered its font through `@shared/defaultFont` into a registry the renderer
 never read, so no label drew and the font was never fetched.
 The re-bundle does not always reach the page. On 2026-11-09, in a worktree's site server, an edit to
 `packages/renderer` was written to a new chunk (`scripts/is-it-stale.mjs` reported every layer fresh), yet the

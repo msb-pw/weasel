@@ -1,7 +1,7 @@
 # 15. Keys, scopes, and keymaps
 
-Boxes has answered keys since Chapter 9: Delete deletes, and Cmd+Z undoes. This chapter says how. A key is one
-more gesture, bound to an action like a click, so this step gives Boxes' own Add box a key, B, and every action's
+Stoat has answered keys since Chapter 9: Delete deletes, and Cmd+Z undoes. This chapter says how. A key is one
+more gesture, bound to an action like a click, so this step gives Stoat's own Add box a key, B, and every action's
 button now names its key in its tooltip. A second, smaller canvas, the overview, shows the same scene at the top of
 the sidebar, and the two keep their keys apart: keys go to the canvas last pressed. And the main canvas gains an
 Arrange keymap: press A, and for the next key L, R, T, and B align the selection's left, right, top, or bottom
@@ -16,10 +16,10 @@ height: 740
 The keymap is `arrange.ts`, new in this step:
 
 ```ts
---8<-- "boxes/src/steps/15-keys/arrange.ts"
+--8<-- "stoat/src/steps/15-keys/arrange.ts"
 ```
 
-`ActionButton.tsx` reads each action's key, and `Boxes.tsx` adds the key, the keymap, the hint that lists it, and
+`ActionButton.tsx` reads each action's key, and `Stoat.tsx` adds the key, the keymap, the hint that lists it, and
 the overview to Chapter 14's app.
 
 ## Keys are bindings
@@ -38,10 +38,10 @@ the physical key in `code`, so a binding holds on that key whatever a keyboard l
 `key('Mod+Shift+K')` writes a `key` spec from a string, with `Mod` for Cmd on a Mac and Ctrl elsewhere, and
 `held('Space')` writes a `keyHeld` one.
 
-Boxes' Add box takes B in its `defaultBinding`, as Chapter 13's select action took a click:
+Stoat's Add box takes B in its `defaultBinding`, as Chapter 13's select action took a click:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/Boxes.tsx:150:159"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:150:159"
 ```
 
 The `phase` says when in a gesture the key is live. `BETWEEN_GESTURES` holds a binding off while any gesture is in
@@ -63,9 +63,9 @@ to the canvas last pressed or scrolled in**, and to no canvas before the first. 
 go back to the one used before it.
 
 Starting with no canvas holding the keys protects a page that has a canvas in a side panel: that canvas should not
-take Space, the arrows, and Backspace from the rest of the page until someone presses in it. Boxes is the other
+take Space, the arrows, and Backspace from the rest of the page until someone presses in it. Stoat is the other
 case. Its canvas is the page, and a box selected in the list should be deletable with Delete before anyone has
-clicked the canvas. `<SceneCanvas claimKeys>` says so: the canvas takes the keys on mount, as a press would. Boxes'
+clicked the canvas. `<SceneCanvas claimKeys>` says so: the canvas takes the keys on mount, as a press would. Stoat's
 main canvas sets it and the overview does not.
 
 Even the canvas holding the keys leaves some of them alone:
@@ -73,7 +73,7 @@ Even the canvas holding the keys leaves some of them alone:
 | Where focus is | What happens to a key |
 |---|---|
 | In a text field | It is typing. Only a binding with the option `inFields` hears it, and then only a chord with Ctrl or Cmd, or a function key: Cmd+S, never B. |
-| On a control that owns the key | The control keeps it: a select's arrows, a radio group's. Boxes' Grid select keeps the arrows while it has focus. |
+| On a control that owns the key | The control keeps it: a select's arrows, a radio group's. Stoat's Grid select keeps the arrows while it has focus. |
 | Behind an open modal dialog | No canvas behind the dialog hears it. A canvas inside the dialog keeps its keys. |
 
 One more option turns the rule around. A key binding with `over: true` is live while the pointer is over its canvas,
@@ -89,18 +89,18 @@ on a tree with two other kinds of tier above them:
 
 | Tier | Made by | Holds |
 |---|---|---|
-| Root | `<WeaselProvider>`, or the `ActionsProvider` and dep and tool providers it mounts | What is app-wide: Boxes' Add box and Paint, which it registers with `useAction` above both canvases. |
+| Root | `<WeaselProvider>`, or the `ActionsProvider` and dep and tool providers it mounts | What is app-wide: Stoat's Add box and Paint, which it registers with `useAction` above both canvases. |
 | Yoke | `useYoke()`, joined with `<SceneCanvas yoke>` | What canvases share on purpose: the active tool, the gesture in flight, and actions registered for all of them. |
 | Scope | Every `<SceneCanvas>` | What is the canvas's own: its view, its pointer, its presets' actions, and its keymaps. |
 
 A lookup made from a scope answers from that scope, then its yoke, then the root, and never from another scope. A
-lookup made from the root, such as Boxes' buttons asking for an action, answers from the **active scope**: the
+lookup made from the root, such as Stoat's buttons asking for an action, answers from the **active scope**: the
 one last pressed, scrolled, or given the keys. So Delete on the toolbar deletes through whichever canvas was
 used last, and Chapter 13's dispatch log follows it too.
 
 ```mermaid
 flowchart TB
-  root["Root: WeaselProvider<br/>boxes.addBox, boxes.paint, the toolbar"]
+  root["Root: WeaselProvider<br/>stoat.addBox, stoat.paint, the toolbar"]
   main["Main canvas's scope<br/>delete, align, keymap.arrange, ..."]
   overview["Overview's scope<br/>delete, align, ..."]
   root --> main
@@ -120,7 +120,7 @@ and shared state is shared by handing both canvases the same thing.
 A **yoke** is for input that should be shared. `const yoke = useYoke()` makes one, and each canvas joins with
 `<SceneCanvas yoke={yoke}>`; anything else that should reach it, such as a toolbar, goes inside `<Yoke value={yoke}>`.
 Joined canvases have one active tool between them, and changing it cancels every gesture any of them has in flight.
-Boxes has no tools yet, so its canvases join no yoke; Chapter 16 brings tools. History stays the scene's: canvases
+Stoat has no tools yet, so its canvases join no yoke; Chapter 16 brings tools. History stays the scene's: canvases
 on a yoke share a history only when they show one scene. [Input scopes](reference/05-input/10-input-scopes.md)
 lists every tier's providers and how each registry looks things up.
 
@@ -139,7 +139,7 @@ hotkey tier, so it outranks what a tool binds to the same key and opens even mid
 both, and the kit's `align` preset, now in `FEATURES`, registers the actions they name:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/Boxes.tsx:242:264"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:242:264"
 ```
 
 A leader can be **tapped** or **held**. Tap A and Arrange opens for the next input: L aligns left and the keymap
@@ -154,7 +154,7 @@ bind gets one of two answers:
 
 | Answer | A key the keymap does not bind |
 |---|---|
-| `'modal'`, the default | Is swallowed, and the keymap stays open. Press A then X in Boxes and Arrange is still open. |
+| `'modal'`, the default | Is swallowed, and the keymap stays open. Press A then X in Stoat and Arrange is still open. |
 | `'cascade'` | Closes the tapped keymaps and routes on as if none were open. |
 
 A keymap's own `unbound` field picks one; without it, the kit setting `gestures.keymapUnbound` does.
@@ -162,8 +162,8 @@ A keymap's own `unbound` field picks one; without it, the kit setting `gestures.
 
 `useOpenKeymap()` returns the innermost open keymap on the canvas in scope, described as rows of a key and what it
 does with Escape first, or `null` while none is open. The UI kit's `KeymapHint` calls it and draws the rows, each
-key as keycaps. Boxes renders `KeymapHint` as the main canvas's child, in the listing above, so it reads that
-canvas's stack, and the class Boxes gives it docks it in the canvas's corner. It stays mounted while no keymap is
+key as keycaps. Stoat renders `KeymapHint` as the main canvas's child, in the listing above, so it reads that
+canvas's stack, and the class Stoat gives it docks it in the canvas's corner. It stays mounted while no keymap is
 open, an empty live region, so a screen reader announces the keys when they appear.
 [Keymaps](reference/05-input/11-keymaps.md) also covers describing a keymap for a menu and capturing a key for a
 binding editor.
@@ -173,11 +173,11 @@ binding editor.
 A shortcut written into a button's label by hand goes stale the first time a binding changes. weasel reads
 shortcuts back from the bindings instead. `actionShortcuts(action, params, kind)` returns each key an action
 answers to as a chip, the plain data a menu row draws, and `formatShortcut(chip)`, from `@weasel-js/gestures`, writes
-one as text for the platform: `⌘⇧D` on a Mac, `Ctrl+Shift+D` elsewhere. Boxes' `ActionButton` hands the first to
+one as text for the platform: `⌘⇧D` on a Mac, `Ctrl+Shift+D` elsewhere. Stoat's `ActionButton` hands the first to
 the kit's `ActionButton` as its `shortcut`, and the button's tooltip reads the action's name and then the key:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/ActionButton.tsx:37:48"
+--8<-- "stoat/src/steps/15-keys/ActionButton.tsx:37:48"
 ```
 
 With `params`, only the bindings that pass those values count, so the "Nudge right 10" button names Shift+Right,
@@ -191,7 +191,7 @@ lists every reader.
 
 ## The example
 
-This step is Chapter 14's app with keys added. Boxes' Add box takes B, between gestures. Every `ActionButton` reads
+This step is Chapter 14's app with keys added. Stoat's Add box takes B, between gestures. Every `ActionButton` reads
 its action's key back and names it in its tooltip: B for Add box, and on a Mac `⌘⇧D` for Duplicate and `⌘G` for
 Group. The main canvas claims the keys on mount, adds the kit's `align` preset, whose actions join the Arrange
 menu, and takes the Arrange keymap through `ambient`, with the kit's `KeymapHint` as its child. In the sidebar's
@@ -199,7 +199,7 @@ first panel, the overview is a second `<SceneCanvas>` on the same scene and sele
 bindings but no keymap:
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/Boxes.tsx:272:287"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:272:287"
 ```
 
 Press in the overview and the keys follow: B still adds a box, Delete deletes through the overview's own `delete`,
@@ -208,7 +208,7 @@ and A opens nothing.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/15-keys/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/15-keys/Stoat.browser.test.tsx"
 ```
 
 The tests set the view to 100%, so a world unit is a CSS pixel, and send key events to `window`, where every

@@ -6,7 +6,7 @@
 
     The seams an app or package adds to, gathered in one place, and how to ship a feature as a preset.
 
-    The example: A side example: Boxes' own pieces (a node kind, a snap source, a behavior, a tool) packaged as one
+    The example: A side example: Stoat's own pieces (a node kind, a snap source, a behavior, a tool) packaged as one
     feature.
 
     Reference: the [ontology](ontology.md), [§15.1](ontology.md#151-extension-units) and

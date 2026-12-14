@@ -62,7 +62,7 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  # Chapters quote Boxes through the boxes/ link to apps/guide-boxes: --8<-- "boxes/src/steps/...".
+  # Chapters quote Stoat through the stoat/ link to apps/guide-stoat: --8<-- "stoat/src/steps/...".
   - pymdownx.snippets:
       base_path: [docs/guide]
       check_paths: true
@@ -147,7 +147,7 @@ nav:
       - "51. Composer and player": 51-composer-and-player.md
   - "Part XI — Case studies":
       - "52. WeaselDraw: a general vector editor": 52-weaseldraw.md
-      - "53. WeaselChart: where Boxes ends up": 53-weaselchart.md
+      - "53. WeaselChart: where Stoat ends up": 53-weaselchart.md
       - "54. segmento: a lab for tuning an algorithm": 54-segmento.md
       - "55. agnew: a lab for making art": 55-agnew.md
       - "56. lbx-editor: an editor for someone else's file format": 56-lbx-editor.md

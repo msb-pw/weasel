@@ -1,7 +1,7 @@
 # 23. Containers, layout, and pages
 
-Since Chapter 5, a parent in Boxes has done one thing for its children: its pose is their frame. A node can
-declare more than that. This chapter goes through what a container can do for the nodes it holds, and gives Boxes
+Since Chapter 5, a parent in Stoat has done one thing for its children: its pose is their frame. A node can
+declare more than that. This chapter goes through what a container can do for the nodes it holds, and gives Stoat
 a lane that spaces the boxes put into it, a second page, and an inspector that shows a box in the lane in
 millimeters.
 
@@ -59,20 +59,20 @@ that many slots. `rowSlots()` answers a line across the container, `gridSlots({ 
 `ringSlots()` points around an ellipse. A lane is a row:
 
 ```ts
---8<-- "boxes/src/steps/23-containers/lane.ts:4:7"
+--8<-- "stoat/src/steps/23-containers/lane.ts:4:7"
 ```
 
-The lane is a mark that names the layout in its spec, drawn by a painter of Boxes' own. A press goes to the
+The lane is a mark that names the layout in its spec, drawn by a painter of Stoat's own. A press goes to the
 outermost group above the node under the pointer (Chapter 22), so boxes in a group would be dragged as the
 group. Under a mark each box is pressed on its own.
 
 A file cannot hold the function in `layout`. The scene's `registry` lists it under a key, `toJSON` writes the
-node's `layoutKey: 'boxes:lane'` by finding the function in that table, and a load reads the key back to the
-function. `toJSON` throws on a layout the registry does not hold. Boxes' `file.ts` saves and loads through the
+node's `layoutKey: 'stoat:lane'` by finding the function in that table, and a load reads the key back to the
+function. `toJSON` throws on a layout the registry does not hold. Stoat's `file.ts` saves and loads through the
 scene, so it is unchanged. The end of `document.ts` has the lane, a box for the second page, and the scene:
 
 ```ts
---8<-- "boxes/src/steps/23-containers/document.ts:61:90"
+--8<-- "stoat/src/steps/23-containers/document.ts:61:90"
 ```
 
 `scene.setLayout(id, layout)` changes a container's layout as one undo step. It takes a strategy, a registry key,
@@ -86,7 +86,7 @@ poses it writes land in the edit's own undo entry, and a subscriber hears of the
 already arranged.
 
 ```ts
---8<-- "boxes/src/steps/23-containers/edits.ts:37:55"
+--8<-- "stoat/src/steps/23-containers/edits.ts:37:55"
 ```
 
 "Add box" poses the new box past the lane's right edge. By the time the batch closes, `slots` has put it in the
@@ -97,7 +97,7 @@ the pass runs on that write, and the field shows the X of the slot the box ended
 
 **Reflow** is the siblings' move to make room. It lands in one frame unless the canvas has a `ReflowTransition`:
 `useAnimatedReflow(scene, animator, opts)` builds one, and `<SceneCanvas reflowTransition>` takes it, so displaced
-children glide to their places. Chapter 41 covers the animator it runs on and Chapter 42 the glide itself; Boxes leaves it off.
+children glide to their places. Chapter 41 covers the animator it runs on and Chapter 42 the glide itself; Stoat leaves it off.
 
 ## Drops
 
@@ -111,7 +111,7 @@ Whether a container takes a drop at all is a separate question, answered by the 
 dep, a group takes any drop and a mark takes none, so the lane needs one:
 
 ```ts
---8<-- "boxes/src/steps/23-containers/lane.ts:15:30"
+--8<-- "stoat/src/steps/23-containers/lane.ts:15:30"
 ```
 
 `false` is a silent no: the drag carries on as though the lane were not there, which is what happens to the group
@@ -151,7 +151,7 @@ children and not the container, and scopes nest.
 A property says which of its numbers are lengths:
 
 ```ts
---8<-- "boxes/src/steps/23-containers/properties.ts:16:19"
+--8<-- "stoat/src/steps/23-containers/properties.ts:16:19"
 ```
 
 Given the document's scope, as in `<SelectionPanel units={DOCUMENT_UNITS}>`, the inspector shows each
@@ -165,7 +165,7 @@ node is. [Numbers with units](reference/02-foundations/05-numbers-with-units.md)
 A **page** is a container that declares `page`, and the **page run** is the root that declares `pageRun` and
 holds the pages. `createPageRun(scene, pages, options?)` adds both: a group for the run, whose layout places the
 pages in a row 40 world units apart (`direction`, `gap`, and `align` change that), and a group per page, whose
-pose is its rect and whose clip is `pageClip`. `createBoxesScene`, above, calls it with two pages of 600 by 300.
+pose is its rect and whose clip is `pageClip`. `createStoatScene`, above, calls it with two pages of 600 by 300.
 
 What is on a page is the page's subtree, and its pose is in the page's frame. Later, on page 2, holds the pose
 Start holds on page 1, and is drawn 640 units to the right. Moving, resizing, or reordering a page carries what
@@ -187,12 +187,12 @@ order, `placedPagesOf(scene)`, each page with its world position and `index`, an
 page a node is on or `null`:
 
 ```ts
---8<-- "boxes/src/steps/23-containers/SelectionList.tsx:34:38"
+--8<-- "stoat/src/steps/23-containers/SelectionList.tsx:34:38"
 ```
 
 The run and its pages are **page structure** (`isPageStructure(node)`): drawn, and holding content, but never
 picked, selected, or dragged, so a press on Start still presses Start. They are groups with no `data`, which is
-why Boxes' painters now read `node.data?.role`, the list gives them no row, and the "Paint order" panel says
+why Stoat's painters now read `node.data?.role`, the list gives them no row, and the "Paint order" panel says
 "(page run)" and "(page)" after their names. Both save as plain fields, with the run's layout and the page's clip
 under keys every scene's registry carries.
 
@@ -200,7 +200,7 @@ A new node needs a page too. `insertSite(scene, { at })` answers where an insert
 `parent`, the page under the point, and `local(pose)`, that pose in the page's frame. The box tool's commit in
 `BoxInsert.tsx` now adds its box there.
 
-Boxes passes `pasteboard: true`, which lets a node sit on no page, at the top of the tree in world coordinates.
+Stoat passes `pasteboard: true`, which lets a node sit on no page, at the top of the tree in world coordinates.
 The backdrop is one: its layer is under the pages' layer, and a child may not paint below its parent. The links
 are too, since a link can join boxes on two pages and a page clips what is on it. Chapter 25 makes a link a
 **follower**, a node that follows others, which the kit's edits keep on the page its sources share, or in the
@@ -212,14 +212,14 @@ A page node paints nothing. The white sheet is a render layer under the scene, a
 now built from the scene's own pages:
 
 ```tsx
---8<-- "boxes/src/steps/23-containers/Boxes.tsx:108:114"
+--8<-- "stoat/src/steps/23-containers/Stoat.tsx:108:114"
 ```
 
 `createPagesLayer(pages, { fill })` caches what it draws on the identity of `pages`, and `placedPagesOf` answers
 a new array each call, so `usePlacedPages` hands back the same one until a page changes:
 
 ```ts
---8<-- "boxes/src/steps/23-containers/pages.ts:10:26"
+--8<-- "stoat/src/steps/23-containers/pages.ts:10:26"
 ```
 
 `pageInView(pages, view, size)` is the page a view shows most of, `adjacentPage(pages, id, step, { wrap })` the
@@ -239,7 +239,7 @@ its page. The grid covers the box around all the pages.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/23-containers/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/23-containers/Stoat.browser.test.tsx"
 ```
 
 The first test pins that the lane places a box added past its edge, that a second box moves the first, and that

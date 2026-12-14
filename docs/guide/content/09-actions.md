@@ -1,9 +1,9 @@
 # 9. Actions
 
-Every button in Boxes so far calls a function of its own and works out for itself whether it should be
+Every button in Stoat so far calls a function of its own and works out for itself whether it should be
 disabled. This chapter moves every command onto an action. "Delete", "Duplicate", "Group", "Ungroup", and
 "Nudge right 10" run the kit's own actions on the selection; "Undo" and "Redo" run the kit's history actions;
-and "Add box", "Recolor", the zoom commands, and the two that move the group become actions Boxes declares
+and "Add box", "Recolor", the zoom commands, and the two that move the group become actions Stoat declares
 itself. With every command an action, the rows of labeled buttons go. A menu bar lists all of them, and one
 toolbar draws the ones reached for most as glyphs. Each row and each button reads its label and whether it can
 run from the action it names, and hovering a disabled button shows why it is disabled:
@@ -14,10 +14,10 @@ width: 832
 height: 560
 ```
 
-The menu bar and the toolbar, in `Boxes.tsx`:
+The menu bar and the toolbar, in `Stoat.tsx`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:121:146"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:121:146"
 ```
 
 `ActionButton` is a component of its own, shown under "Triggering" below. Chapter 8's `groups.ts` is gone: the
@@ -44,12 +44,12 @@ platforms and Ctrl elsewhere.
 
 ## A descriptor
 
-An action is an `Action`: a plain object, not a hook and not a handler on an element. The fields Boxes meets are
+An action is an `Action`: a plain object, not a hook and not a handler on an element. The fields Stoat meets are
 these:
 
 | Field | What it holds |
 |---|---|
-| `id` | The name everything else reaches the action by: `'delete'`, `'group'`, `'boxes.addBox'`. |
+| `id` | The name everything else reaches the action by: `'delete'`, `'group'`, `'stoat.addBox'`. |
 | `label` | What a button or menu row shows. |
 | `requires` | The names of the live state the action reads, such as `'scene'` and `'operands'`, handed to it on each run as its **deps**. Chapter 10 covers deps. |
 | `eligible` | A rule about where the action may run at all, such as "while the current mode lets the user edit the page". Omitted, it may run anywhere. |
@@ -60,7 +60,7 @@ The invoker comes in two timings. An **immediate** invoker, `{ timing: 'immediat
 once, to completion: every action in this chapter is immediate. An **ongoing** invoker starts a phase that lasts
 as long as a drag, and Chapter 14 covers it.
 
-An action has more presentation fields than Boxes uses (an icon, a description, a group to sit in on a toolbar,
+An action has more presentation fields than Stoat uses (an icon, a description, a group to sit in on a toolbar,
 tags a palette finds it by), and none of them is read when it runs. [Actions](reference/05-input/03-actions.md)
 lists them all.
 
@@ -70,14 +70,14 @@ An action runs once it is in an **actions registry**, which holds the actions a 
 by id. `<ActionsProvider>` mounts one for the components under it, and `useActionsRegistry()` returns the one in
 scope, or `null` when there is none.
 
-`<SceneCanvas>` mounts its providers only when it finds none above it, so until now Boxes' canvas kept its
-actions to itself, out of reach of the buttons beside it. Boxes now mounts `<WeaselProvider>` above everything,
+`<SceneCanvas>` mounts its providers only when it finds none above it, so until now Stoat's canvas kept its
+actions to itself, out of reach of the buttons beside it. Stoat now mounts `<WeaselProvider>` above everything,
 which mounts the registry and the kit's other shared providers once for the whole app. The canvas finds that
 registry and registers its actions in a scope of its own beneath it. The icon registry is one of those shared
 providers, so `kitIcons` moves to the provider's `icons` and Chapter 5's `IconRegistryProvider` goes:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:75:79"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:75:79"
 ```
 
 An app's own action is written with `defineAction(action)`, which returns its argument with the members that read
@@ -85,18 +85,18 @@ params typed by the action's id. `useAction(action)` registers it for the lifeti
 it. It registers again whenever the object changes identity, so the descriptor is memoized:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:104:112"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:104:112"
 ```
 
-"Add box" closes over the scene rather than asking for it in `requires`, since Boxes holds its scene directly.
+"Add box" closes over the scene rather than asking for it in `requires`, since Stoat holds its scene directly.
 Its `enabled` answers a sentence when the row is full: any string `enabled` returns is shown as is. Its `icon`
 names a glyph, which is what the toolbar draws for it; Chapter 16 covers how a glyph is named.
 
-Boxes' other commands are declared the same way, in `commands.ts`. They are registered together, by calling the
+Stoat's other commands are declared the same way, in `commands.ts`. They are registered together, by calling the
 registry's `register(action)` for each, which is what `useAction` does for one:
 
 ```ts
---8<-- "boxes/src/steps/09-actions/commands.ts"
+--8<-- "stoat/src/steps/09-actions/commands.ts"
 ```
 
 **Registrants stack per id.** Registering an id already held in the same scope covers the earlier action, and the
@@ -119,7 +119,7 @@ registry. `registry.list()` answers every action that can be reached from the re
 (`eligibleNow`). `checkEnabled(action, deps, at, params)` asks `enabled` and answers `{ enabled, reason }`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/ActionButton.tsx"
+--8<-- "stoat/src/steps/09-actions/ActionButton.tsx"
 ```
 
 The button it draws is the kit's own `ActionButton`, which knows nothing of the registry: it takes a label, a
@@ -128,11 +128,11 @@ drawn as its label. Given a `disabledReason`, a disabled one stays focusable and
 say why, and it ignores presses; with none it is disabled outright, as it is for the moment before the canvas
 registers its actions.
 
-The menu bar is the kit's `MenuBar`, and it needs no component of Boxes' own. It draws a schema of rows, in
+The menu bar is the kit's `MenuBar`, and it needs no component of Stoat's own. It draws a schema of rows, in
 `menus.ts`, where a row names an action by its id, or every action in one of the kit's action groups:
 
 ```ts
---8<-- "boxes/src/steps/09-actions/menus.ts"
+--8<-- "stoat/src/steps/09-actions/menus.ts"
 ```
 
 A row shows the action's label, its glyph, and the key bound to it, and is dimmed while `enabled` refuses, all
@@ -140,11 +140,11 @@ read from the registry as `ActionButton` reads them. Chapter 20 covers the schem
 Chapter 28 menus.
 
 The registry runs an action in its **active scope**. With one canvas and no scope activated, that is the
-canvas's scope, so the buttons reach both the canvas's actions and "Add box", which Boxes registered at the root above it.
+canvas's scope, so the buttons reach both the canvas's actions and "Add box", which Stoat registered at the root above it.
 Chapter 15 covers scopes, and what changes when an app has two canvases.
 
 An action's deps are read fresh on every call, and nothing tells a button when they change. `ActionButton` asks
-`enabled` again on each render instead, and Boxes renders again after every change to the scene or the selection,
+`enabled` again on each render instead, and Stoat renders again after every change to the scene or the selection,
 which are what these actions read. Chapter 30's UI kit has a hook, `useActionStates`, that watches an action's deps
 for a button.
 
@@ -160,7 +160,7 @@ one world unit, and to Shift+Right with `{ magnitude: 'big' }`, which moves it t
 two sets of params. "Nudge right 10" passes the big one through `trigger`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:139:141"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:139:141"
 ```
 
 A run with no params gets the action's defaults, so a palette entry that passes none still does something
@@ -193,15 +193,15 @@ to whatever else it could reach first, and is reported only if nothing takes it.
 
 A refusal happens before an action runs. Something can also go wrong while it runs, after `enabled` said yes. An
 action that requires the `notices` dep reports that to the user as a **notice**, a warning with a title. An app
-publishes the dep with `useNotices`, and Boxes does not yet.
+publishes the dep with `useNotices`, and Stoat does not yet.
 
 ## The kit's actions
 
-A canvas registers the actions its presets name and no others. Boxes turns on four more presets, from
+A canvas registers the actions its presets name and no others. Stoat turns on four more presets, from
 `@weasel-js/editing/presets`, beside Chapter 8's `outline`:
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.tsx:49:51"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:49:51"
 ```
 
 `delete` is a reserved word in JavaScript, so its preset is imported under another name. What each brings:
@@ -218,7 +218,7 @@ presets that bring them. Chapter 17 covers presets, and Chapter 22 the rest of t
 
 **Undo and redo are actions too.** `undo` and `redo` are immediate actions that require the `history` dep and
 answer `'not-applicable'` when there is no step to take. Every canvas registers them, whatever its presets, on
-Mod+Z and Mod+Shift+Z. Boxes' "Undo" and "Redo" now trigger them, where Chapter 7's called `scene.undo()`.
+Mod+Z and Mod+Shift+Z. Stoat's "Undo" and "Redo" now trigger them, where Chapter 7's called `scene.undo()`.
 
 The kit's editing actions act on their **operands**, which Chapter 8 introduced and which default to the
 selection, and they leave the operands on what they made: "Duplicate" selects the copies, "Group" the new group,
@@ -229,7 +229,7 @@ The kit's `group` does more than Chapter 8's `groups.ts` did. It groups nodes un
 group in their lowest common ancestor, or at the top of the tree when they share none, so "Group" works on Start
 and Work together. It refuses nodes on more than one scene layer, since a group lives on one, and anything locked.
 Its box covers what its members draw, a turned member's corners and strokes included. It makes the group with empty
-data, though, and draws no border around it, so Boxes now knows a group by its `kind` rather than by its data. The
+data, though, and draws no border around it, so Stoat now knows a group by its `kind` rather than by its data. The
 opening group keeps the border its data names. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup)
 has the grouping rules in full.
 
@@ -239,15 +239,15 @@ This step is Chapter 8's app with every command moved onto an action. `<WeaselPr
 menu bar, the toolbar, and the canvas share one registry. The canvas turns on the `delete`, `duplicate`, `group`,
 and `nudge` presets. `ActionButton` draws a button for an action by id: its glyph, disabled while `enabled`
 refuses, with the reason in its tooltip. "Delete" replaces Chapter 6's "Delete box", which removed the newest
-added box; it removes whatever is selected. "Add box" is Boxes' own action, refusing with "The row is full" once
-the row holds four boxes, and `commands.ts` declares the rest of Boxes' own. "Recolor", "Move group", and "Turn
+added box; it removes whatever is selected. "Add box" is Stoat's own action, refusing with "The row is full" once
+the row holds four boxes, and `commands.ts` declares the rest of Stoat's own. "Recolor", "Move group", and "Turn
 group" are rows in the menus and have no button. Only the color slider still calls its own function. `groups.ts`
 is deleted, `GROUP_BORDER` moves to `drawBox.ts`, and `SelectionList` lists a node as a group by its `kind`.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/09-actions/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/09-actions/Stoat.browser.test.tsx"
 ```
 
 The tests wait for the canvas to register its actions, which happens after its first render, by polling "Delete"

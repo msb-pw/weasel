@@ -1,11 +1,11 @@
-// Points each embed at the Boxes app and fits it to the page. An embed is laid out at the width its fence gives
+// Points each embed at the Stoat app and fits it to the page. An embed is laid out at the width its fence gives
 // (hooks/embeds.py); where the column is narrower it is drawn scaled down, and its button opens it at its own size
 // over the page. The iframe never moves in the document, so what a reader did in it is still there either way.
 (() => {
   const DEV_GUIDE_PORT = '33457';
-  const DEV_BOXES = `${location.protocol}//${location.hostname}:33458/weasel/boxes/`;
+  const DEV_STOAT = `${location.protocol}//${location.hostname}:33458/weasel/stoat/`;
   const root = new URL(document.querySelector('script[src$="assets/embeds.js"]').src, location.href);
-  const base = location.port === DEV_GUIDE_PORT ? DEV_BOXES : new URL('../boxes/', root).href;
+  const base = location.port === DEV_GUIDE_PORT ? DEV_STOAT : new URL('../stoat/', root).href;
   /** The gap kept between an opened embed and the window's edges, and the frame's border, in CSS pixels. */
   const MARGIN = 24;
   const BORDER = 1;

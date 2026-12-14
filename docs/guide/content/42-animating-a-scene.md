@@ -4,9 +4,9 @@ Chapter 41's animator moved values an app owned. This chapter hands it the nodes
 document is saved, undone, and read by everything derived from it, so what should it hold while a box is halfway
 somewhere? weasel answers as Chapter 14 did for a drag: the document holds where the node is going from the moment
 the move starts, and the travel is shown through the scene's overrides, so an undo, a save, or a link drawn to the
-box is right on every frame. The example is a side example: Boxes' first document on one editable canvas, whose
+box is right on every frame. The example is a side example: Stoat's first document on one editable canvas, whose
 content eases in as it opens, whose lane's boxes glide aside as another is added, and whose camera glides to a box
-picked from a list. Chapter 46 picks Boxes up again where Chapter 40 left it.
+picked from a list. Chapter 46 picks Stoat up again where Chapter 40 left it.
 
 ```weasel-embed
 chapter: 42
@@ -59,7 +59,7 @@ apart.
 The example's entrance is a tween per node of each page's content:
 
 ```ts
---8<-- "boxes/src/steps/42-scene-motion/entrance.ts:21:36"
+--8<-- "stoat/src/steps/42-scene-motion/entrance.ts:21:36"
 ```
 
 `to` is the pose the document already holds, so the commit writes nothing, and `recordOp: false` records nothing,
@@ -97,11 +97,11 @@ never see. The example's seat glides undos and redos, and sees a removed box off
 arrives:
 
 ```tsx
---8<-- "boxes/src/steps/42-scene-motion/SceneMotion.tsx:69:77"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:69:77"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/42-scene-motion/SceneMotion.tsx:39:40"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:39:40"
 ```
 
 ## Reflow
@@ -167,7 +167,7 @@ fixed point; under `prefers-reduced-motion` it lands at once. Easing to bounds i
 zooming in:
 
 ```ts
---8<-- "boxes/src/steps/42-scene-motion/camera.ts:12:17"
+--8<-- "stoat/src/steps/42-scene-motion/camera.ts:12:17"
 ```
 
 It aims at the box's document pose, which is where a box still rising will land. `useViewAnimation(view, animator?)`
@@ -209,11 +209,11 @@ main thread. `tweenPose`, `springPose`, and the wrappers pass no `compositor` op
 
 ## The example
 
-The example is one canvas of Boxes' first document beside a list of its boxes, under a toolbar of Boxes' Add box
+The example is one canvas of Stoat's first document beside a list of its boxes, under a toolbar of Stoat's Add box
 and the kit's Undo and Redo, which are registered actions as Chapter 9 made every command:
 
 ```tsx
---8<-- "boxes/src/steps/42-scene-motion/SceneMotion.tsx:84:123"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:84:123"
 ```
 
 A pick in the list selects the box and glides the camera to it. A click on the canvas selects without moving the
@@ -223,7 +223,7 @@ frame its pose is stored in. It reads `documentPose` and `effectivePose` (Chapte
 change to the scene and each commit of its overrides:
 
 ```tsx
---8<-- "boxes/src/steps/42-scene-motion/PoseReadout.tsx:20:35"
+--8<-- "stoat/src/steps/42-scene-motion/PoseReadout.tsx:20:35"
 ```
 
 | File | Holds |
@@ -236,7 +236,7 @@ change to the scene and each commit of its overrides:
 | `SceneMotion.css` | The layout, in the theme's tokens. The list's width is the seam's, carried in a custom property. |
 
 From step 40 it imports, unchanged, `createFirstScene`, `ID`, and `PAPER` from `document.ts`, `addBox` and
-`canAddBox` from `edits.ts`, Boxes' preset with its painters, box tool, and labels from `preset.ts`, the
+`canAddBox` from `edits.ts`, Stoat's preset with its painters, box tool, and labels from `preset.ts`, the
 `ActionButton` from `ActionButton.tsx`, the glyphs from `icons.ts`, and the theme from `theme.ts`. It keeps nothing
 between visits. It leaves out `springPose`, `rewind`, `animateOnSetPose`, `animateLifecycle`, pose runs, momentum,
 shakes, data targets, vertex colors, path motion, and presentation, each taught above from the reference.
@@ -244,7 +244,7 @@ shakes, data targets, vertex colors, path motion, and presentation, each taught 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/42-scene-motion/SceneMotion.browser.test.tsx"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.browser.test.tsx"
 ```
 
 The first test picks Later as the example opens and finds Committed at Later's pose from the start, Shown below it

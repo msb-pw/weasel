@@ -7,7 +7,7 @@
     `@weasel-js/diagram` makes any node a diagram participant: ports, edges that follow, routing, containers,
     stencils, and layout.
 
-    The example: Boxes replaces its own connectors with the diagram package's, and gains stencils and automatic
+    The example: Stoat replaces its own connectors with the diagram package's, and gains stencils and automatic
     layout.
 
     Reference: the [ontology](ontology.md), [§9.8](ontology.md#98-diagram-files-diagram-formats) and
@@ -35,4 +35,4 @@
 - Files
     - The interchange document; draw-style XML, Mermaid, DOT.
 - The example
-    - Boxes on `diagram`.
+    - Stoat on `diagram`.

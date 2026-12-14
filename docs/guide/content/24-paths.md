@@ -1,9 +1,9 @@
 # 24. Paths
 
-Every node in Boxes has been a box with a painter. A **path** is an outline held as data: straight and curved
+Every node in Stoat has been a box with a painter. A **path** is an outline held as data: straight and curved
 segments the kit can paint, hit-test, measure, cut, and edit point by point. This chapter covers a path as a value,
 a path as a node, the pen, and path edit, then surveys the rest of `@weasel-js/path-tools`. Its example leaves
-Boxes for a small app of its own, and Chapter 25 picks Boxes up again where Chapter 23 left it.
+Stoat for a small app of its own, and Chapter 25 picks Stoat up again where Chapter 23 left it.
 
 ```weasel-embed
 chapter: 24
@@ -45,7 +45,7 @@ counts them. The example's readout runs these functions on the selected node's p
 kit's `DetailList`, a list of names and values:
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/PathReadout.tsx:20:45"
+--8<-- "stoat/src/steps/24-paths/PathReadout.tsx:20:45"
 ```
 
 [Geometry](reference/02-foundations/01-geometry.md#paths) lists every constructor, measure, and hit test.
@@ -69,7 +69,7 @@ actions and Chapter 23's layouts treat it as one. `pathNode(id, d, data?, place?
 SVG path data, posed at the path's bounds. The example's scene is built with it:
 
 ```ts
---8<-- "boxes/src/steps/24-paths/document.ts:12:27"
+--8<-- "stoat/src/steps/24-paths/document.ts:12:27"
 ```
 
 Chapter 2's default painter draws both forms from `fill` and `stroke`. A press is tested against what a path
@@ -105,7 +105,7 @@ every path-tools tool but `anchors` is: each returns a tool for `<SceneCanvas to
 tools the presets bring.
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/Paths.tsx:35:62"
+--8<-- "stoat/src/steps/24-paths/Paths.tsx:35:62"
 ```
 
 ## Editing
@@ -214,7 +214,7 @@ keyed by id, so an app that wants everything passes `features={[presets.draw, pa
 `tools={usePathToolsTools()}`. The example takes less:
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/Paths.tsx:17:28"
+--8<-- "stoat/src/steps/24-paths/Paths.tsx:17:28"
 ```
 
 A tool names its glyph, and a palette can only draw one from a table the provider registers. The pen, the
@@ -231,7 +231,7 @@ the engine's seams, and [The extension seam](reference/06-editing/08-paths.md#th
 
 ## The example
 
-The example is a side example: a step of its own, off the line of Boxes, that the next chapter does not build on.
+The example is a side example: a step of its own, off the line of Stoat, that the next chapter does not build on.
 `document.ts` holds the starting scene, `Paths.tsx` the canvas, its presets, and Chapter 16's palette, and
 `PathReadout.tsx` the readout. There is no painter, no tool, and no action of the example's own: the kit paints
 the paths, and the pen, the pencil, and path edit come from path-tools.
@@ -239,7 +239,7 @@ the paths, and the pen, the pencil, and path edit come from path-tools.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/24-paths/Paths.browser.test.tsx"
+--8<-- "stoat/src/steps/24-paths/Paths.browser.test.tsx"
 ```
 
 The first test pins path edit: a double-click opens the connector, a drag on its curve bends it until the curve

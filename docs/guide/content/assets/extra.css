@@ -34,7 +34,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A live embed of Boxes. The frame runs the real engine at the width its fence gives, and assets/embeds.js sets
+/* A live embed of Stoat. The frame runs the real engine at the width its fence gives, and assets/embeds.js sets
    --embed-scale so the drawing fits the column: the iframe keeps its own size and is scaled, and the frame around it
    takes the scaled size. */
 .md-typeset figure.guide-embed {

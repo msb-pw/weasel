@@ -335,7 +335,7 @@ and `replacePlotData`. `apps/chart/src/theme/applyChartTheme.ts` recolors every 
 
 `packages/scale/package.json`, `README.md`, and `src/` (`index.ts`, `types.ts`, `linear.ts`, `log.ts`, `warp.ts`,
 `time.ts`, `band.ts`, `ordinal.ts`, `polar.ts`, `tickFormat.ts`, `replacedFormat.ts`); `packages/plot/package.json`,
-`README.md`, and `src/` (`index.ts`, `marks/types.ts`, `marks/boxes.ts`, `marks/paths.ts`, `marks/text.ts`, the
+`README.md`, and `src/` (`index.ts`, `marks/types.ts`, `marks/stoat.ts`, `marks/paths.ts`, `marks/text.ts`, the
 header of `marks/clip.ts`, `axes.ts`, `legendGrid.ts`, `chartTitle.ts`, `measure.ts`, `theme.ts`, `plotData.ts`,
 `plotScene.ts`, `PlotView.tsx`, `plotViewSync.ts`, `editing/createPlotEditingContribution.ts`,
 `editing/dragAction.ts`, `editing/editors.ts`, `editing/handleLayer.ts`, `editing/textEdit.ts`,

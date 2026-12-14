@@ -2,7 +2,7 @@
 
 Every press on a canvas starts with one question: what is under the pointer? Since Chapter 13 the answer has
 been a box, a group, or empty page, and since Chapter 17 it can also be a resize or rotation handle. This chapter
-says how the canvas answers it, and adds a handle of Boxes' own. Select a box and a small dark square appears off
+says how the canvas answers it, and adds a handle of Stoat's own. Select a box and a small dark square appears off
 the middle of its right edge. Rest the pointer on it and the cursor turns into a crosshair with a plus. Drag from
 it to another box and let go: a line now links the two, and the history gains one "Connect" entry. The handle
 works under any tool: press R for Box and drag from it, and you get a link, not a new box.
@@ -13,11 +13,11 @@ width: 832
 height: 600
 ```
 
-`Boxes.tsx` is Chapter 17's, its canvases still taking `[presets.draw, boxesPreset]`. What is new is a preset,
-`connectPreset`, that Boxes' own preset includes:
+`Stoat.tsx` is Chapter 17's, its canvases still taking `[presets.draw, stoatPreset]`. What is new is a preset,
+`connectPreset`, that Stoat's own preset includes:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/preset.ts:20:21"
+--8<-- "stoat/src/steps/18-picking/preset.ts:20:21"
 ```
 
 It lives in `connect.ts`, which this chapter builds up a part at a time, with the handle in `handle.ts` beside
@@ -32,11 +32,11 @@ press, every hover, and the `nodeAtPoint` dep that actions read.
 filled box is hit anywhere inside it; an unfilled shape is hit on its outline, and a press in its empty middle
 passes through to whatever is beneath. A painter says how it inks with two optional members: `silhouette`, the
 path its shape follows, and `ink`, whether that path's interior is filled and how far its stroke reaches either
-side. Boxes' link is a line across its pose box, from one corner to the opposite one, so its painter declares
+side. Stoat's link is a line across its pose box, from one corner to the opposite one, so its painter declares
 both:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/drawBox.ts:88:99"
+--8<-- "stoat/src/steps/18-picking/drawBox.ts:88:99"
 ```
 
 Without `ink`, the painter would be read as filled, and a press anywhere in the rectangle the line spans would
@@ -53,8 +53,8 @@ same grab zone at any zoom.
 | `pickEvery` | the canvas's walk | `(world, view) => ids`: replaces the hit test with the app's own, for a host whose nodes the 2D walk cannot see. |
 | `boundsOf` | the drawn box | `(id) => bounds`: where the selection chrome goes. It does not change what a pick hits. |
 
-Every pick skips what the user cannot reach: a node marked `pickable: false`, as Boxes' labels have been since
-Chapter 5, a hidden one, a locked one, and anything on a locked layer, such as Boxes' backdrop. Of the nodes left,
+Every pick skips what the user cannot reach: a node marked `pickable: false`, as Stoat's labels have been since
+Chapter 5, a hidden one, a locked one, and anything on a locked layer, such as Stoat's backdrop. Of the nodes left,
 the topmost wins, and a child wins over its own group, which is why a press on Work selects Work and not the group
 around it. [Picking](reference/05-input/16-picking.md) covers the walk, the pick index, region selects, and the
 id pass behind `'pixels'`.
@@ -70,17 +70,17 @@ The **device profile** says whether the primary pointer is coarse, whether it ca
 From it comes `targetScale`: 1.75 for a coarse pointer such as a finger, else 1. The kit multiplies its handle
 sizes and hit radii by it, for drawing and for hit-testing alike, so a handle is never drawn at one size and
 grabbed at another. `<SceneCanvas device>` overrides the profile, which is how a test forces touch-sized chrome.
-Boxes' handle uses the base size `HANDLE_BASE_PX` and does not scale with it.
+Stoat's handle uses the base size `HANDLE_BASE_PX` and does not scale with it.
 [Devices](reference/04-drawing/11-devices.md) covers the profile, `useDeviceProfile`, and stylus pressure and tilt.
 
 ## Affordances
 
 An **affordance** is a piece of interactive chrome declared once, as a list of **regions**. Each region has a
 shape, an optional paint, and what a press on it reports, so the square you see and the square you grab come from
-one declaration and cannot drift apart. Boxes' connection handle is one region per selected box:
+one declaration and cannot drift apart. Stoat's connection handle is one region per selected box:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/handle.ts:23:53"
+--8<-- "stoat/src/steps/18-picking/handle.ts:23:53"
 ```
 
 **A region lives in its target's frame.** `targetId` names the node whose bounds the region is placed in, and
@@ -135,12 +135,12 @@ Space-drag over the handle still pans.
 The handle's bindings come in one contribution:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/connect.ts:76:91"
+--8<-- "stoat/src/steps/18-picking/connect.ts:76:91"
 ```
 
 **`claimed` eligibility** makes an entry live only for input that hit its own affordance: input whose owner is the
 entry's id, here the layer's. Its bindings sit at the `ambient` tier, and are not even candidates for a press
-anywhere else. The target `affordance:layer:boxes.connect-handle` is the hit's kind, so the drag binding matches a
+anywhere else. The target `affordance:layer:stoat.connect-handle` is the hit's kind, so the drag binding matches a
 press on the handle and nothing else.
 
 An exclusive claim that leaves no binding to take the input drops it, with a warning in a development build. The
@@ -160,7 +160,7 @@ resize handles, for one, show while something is selected and no gesture runs. T
 same rule, through the preset's `chromeRules`:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/connect.ts:95:102"
+--8<-- "stoat/src/steps/18-picking/connect.ts:95:102"
 ```
 
 So the handle disappears while a box is moved or resized, and while its own connect drag runs. Rules come from four
@@ -196,7 +196,7 @@ matches and then declines in `start` would still show its cursor. The connect ac
 or the `nodeAtPoint` dep, so its `enabled` refuses in the same case:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/connect.ts:33:36"
+--8<-- "stoat/src/steps/18-picking/connect.ts:33:36"
 ```
 
 Over the handle the region's cursor is shown first. Once the drag starts, the action's `cursor` keeps the
@@ -207,21 +207,21 @@ crosshair until the release.
 the glyph's corner naming the operation:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/handle.ts:15:16"
+--8<-- "stoat/src/steps/18-picking/handle.ts:15:16"
 ```
 
 A glyph is baked into an SVG image the browser shows as its cursor, with `fallback` as the keyword shown where
 the image is refused. A glyph can turn (`angle`), which is how the resize cursor follows a turned box. One too
 big for a CSS cursor, past 128 pixels, or one sized in world units so it tracks zoom, as a brush ring does, is
 painted on the canvas at the pointer instead; the spec decides, and the tool never chooses.
-[Cursors](reference/05-input/17-cursors.md) covers the sink that writes them, and Chapter 31 authors a cursor of Boxes' own.
+[Cursors](reference/05-input/17-cursors.md) covers the sink that writes them, and Chapter 31 authors a cursor of Stoat's own.
 
 ## The example
 
 The connect action is an ongoing action, in Chapter 14's form, that reads the press it was started by:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/connect.ts:27:66"
+--8<-- "stoat/src/steps/18-picking/connect.ts:27:66"
 ```
 
 `ctx.drag.affordance` is the hit the press carried, and its `payload` is the scratch the handle's `bind` returned.
@@ -232,7 +232,7 @@ border, or the source itself, and nothing is written. The link is added in one b
 paints over it:
 
 ```ts
---8<-- "boxes/src/steps/18-picking/connect.ts:12:25"
+--8<-- "stoat/src/steps/18-picking/connect.ts:12:25"
 ```
 
 `worldPoseOf` gives a node's pose in world coordinates, so a link to Work, whose pose is in its group's frame,
@@ -242,7 +242,7 @@ link stays where it was drawn. Chapter 25 makes links that follow.
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/18-picking/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/18-picking/Stoat.browser.test.tsx"
 ```
 
 The first test selects Start from the list, waits for the handle's color to appear off Start's right edge, rests

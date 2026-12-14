@@ -14,7 +14,7 @@ height: 600
 ```
 
 Most of it is presets from `@weasel-js/guides`, turned on through `features` the way Chapter 17 turned on
-`presets.draw`. Boxes adds three pieces of its own: rulers in `rulers.ts`, a snap source in `centers.ts`, and a
+`presets.draw`. Stoat adds three pieces of its own: rulers in `rulers.ts`, a snap source in `centers.ts`, and a
 connect action that asks for snapping, in `connect.ts`.
 
 ## The pieces
@@ -30,7 +30,7 @@ pipeline, through the **`snap` dep** that every `<SceneCanvas>` provides:
 | The **readout** | A layer that draws what the result met: the line along an aligned edge, a gap's size, a point. |
 
 **A gesture never talks to a source.** The kit's move does not know a grid exists; it asks its session, and the
-grid is one of the sources the session asks. So adding the grid to Boxes made the move, the resize, the box tool's
+grid is one of the sources the session asks. So adding the grid to Stoat made the move, the resize, the box tool's
 corners, and the ruler guides snap to it at once, and a source added later reaches every one of them. Sources come
 from the presets' `snapSources`, from `<SceneCanvas snap={{ sources }}>`, and from a single gesture's request.
 
@@ -96,20 +96,20 @@ The "Snap" checkbox on the toolbar, the kit's `Checkbox`, turns snapping off for
 `<SceneCanvas snap>`'s `enabled: false` makes every frame behave as though Ctrl were held:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:74:76"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:74:76"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:248:248"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:248:248"
 ```
 
 ## Grids
 
-Boxes has drawn a grid since Chapter 4, its spacing a document value since Chapter 11. `createGridPreset` draws
+Stoat has drawn a grid since Chapter 4, its spacing a document value since Chapter 11. `createGridPreset` draws
 the same grid and adds a grid source on the same lines, so what is drawn is what snaps:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:135:142"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:135:142"
 ```
 
 The preset fills the canvas's `grid` slot, so the canvas no longer lists a grid layer of its own. It is rebuilt
@@ -134,14 +134,14 @@ state, and they are not scene nodes, so they are not saved with the file. Placin
 still one undo step each, "Add Guide", "Move Guide", and "Remove Guide", because the rulers commit an op that
 writes to the store and joins the canvas's history.
 
-Boxes wraps the rulers in a hook that returns them with a preset:
+Stoat wraps the rulers in a hook that returns them with a preset:
 
 ```ts
---8<-- "boxes/src/steps/19-snapping/rulers.ts"
+--8<-- "stoat/src/steps/19-snapping/rulers.ts"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:143:144"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:143:144"
 ```
 
 The preset carries the rulers' contribution, which follows the view, claims presses on the two strips, and runs
@@ -152,11 +152,11 @@ features the two canvases share. The strips themselves are chrome over the canva
 `@weasel-js/ui-canvas`:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:261:261"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:261:261"
 ```
 
 Chapter 30 returns to it with the rest of the UI kit. `DOCUMENT_UNITS` is the document's **unit scope**, the
-unit system its lengths read in; Boxes counts in pixels, and Chapter 23 gives containers units of their own.
+unit system its lengths read in; Stoat counts in pixels, and Chapter 23 gives containers units of their own.
 
 ## Alignment and spacing
 
@@ -164,7 +164,7 @@ While a box moves, its siblings offer lines through their edges and centers, and
 `createSpacingHintsPreset` turns on both sources:
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.tsx:68:73"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:68:73"
 ```
 
 `align: true` adds `alignmentSnapSource`: each sibling's two edges and center on each axis, as targets. Siblings
@@ -179,7 +179,7 @@ selection.
 
 A **measurement** is a line between two world points, read as a distance, an offset, and an angle.
 `@weasel-js/measure` keeps each one as a scene node on an **annotation layer**: a layer whose nodes are drawn,
-saved, and undone with the document, while export and ordinary picking pass them by. Boxes does not measure yet,
+saved, and undone with the document, while export and ordinary picking pass them by. Stoat does not measure yet,
 but the parts plug into the same canvas:
 
 | Piece | Goes in | Brings |
@@ -196,10 +196,10 @@ start as its `origin`, so Shift holds the line to 15° steps from where it began
 
 ## Writing a source
 
-A connector should end at a box's center, which no shipped source offers. Boxes writes one:
+A connector should end at a box's center, which no shipped source offers. Stoat writes one:
 
 ```ts
---8<-- "boxes/src/steps/19-snapping/centers.ts"
+--8<-- "stoat/src/steps/19-snapping/centers.ts"
 ```
 
 A source has an `id`, the `roles` it serves, and optionally the `gestures` it answers and a `reachPx` of its own.
@@ -220,7 +220,7 @@ Chapter 18's connect action took the pointer as it was. Now it opens a session w
 pointer move through it, and ends it on release:
 
 ```ts
---8<-- "boxes/src/steps/19-snapping/connect.ts:54:82"
+--8<-- "stoat/src/steps/19-snapping/connect.ts:54:82"
 ```
 
 The request says what kind of gesture this is and where it began:
@@ -241,7 +241,7 @@ The action declares `SNAP_ROLES` as its `modifierRoles`, and its drag binding le
 since a spec naming no `mods` matches only an unmodified press:
 
 ```ts
---8<-- "boxes/src/steps/19-snapping/connect.ts:106:107"
+--8<-- "stoat/src/steps/19-snapping/connect.ts:106:107"
 ```
 
 `snap` joins `requires`, but the action still works without the dep: `snap` is then `null`, and the end follows
@@ -250,17 +250,17 @@ the pointer as it did. `end()` runs in a `finally`, so a canceled drag clears it
 ## The example
 
 The grid, alignment, and the rulers are presets on the canvas, so the kit's move, resize, and box tool snap to
-them without naming any of them. The one source Boxes names is the one its own drag adds. `preset.ts` is
+them without naming any of them. The one source Stoat names is the one its own drag adds. `preset.ts` is
 unchanged from Chapter 18.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/19-snapping/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/19-snapping/Stoat.browser.test.tsx"
 ```
 
 The tests pin one claim each: the grid pulls a box onto its lines, and with "Snap" off a drag lands unsnapped; a
 sibling's edge, a target, beats the grid; a guide placed off the ruler is one "Add Guide" entry and holds a box's
-edge; and Boxes' own source puts a connector's end on a box's center, which shows as a level line through the
+edge; and Stoat's own source puts a connector's end on a box's center, which shows as a level line through the
 gap. Each reads pixels clear of Start's stroke and handles, and they run in a real browser because the canvas
 needs WebGL.

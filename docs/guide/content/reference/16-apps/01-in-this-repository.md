@@ -11,7 +11,7 @@ from source: none is a workspace and none has a `package.json` of its own (the r
 entry is built from. A subpath no `exports` map publishes gets no alias, and fails to resolve in an app the way it
 would for a consumer. The packages each section lists are the ones that app's source imports.
 
-Every app here is a React app. Two parts need no React: the devtools extension, all but its panel page, and Boxes'
+Every app here is a React app. Two parts need no React: the devtools extension, all but its panel page, and Stoat's
 figure renderer. The frames the apps are built on are this part's neighbors: the editor frame
 (`@weasel-js/editor`) is [§13.1](../13-app-frames/01-the-editor-frame.md), labs (`@weasel-js/labkit`)
 [§13.2](../13-app-frames/02-labs.md), the component workshop (`@weasel-js/forge`)
@@ -30,7 +30,7 @@ figure renderer. The frames the apps are built on are this part's neighbors: the
 | `apps/theme-editor` | The palette lab, the theme editor, and theme prefs | `Lab` | `src/main.tsx` |
 | `apps/ui-lab` | Labs of `ui`'s components: the badge labs, and stories of others | `Lab` | `src/main.tsx` |
 | `apps/devtools-extension` | The browser extension hosting the devtools panel | none | `src/panel/main.tsx` and the scripts beside it |
-| `apps/guide-boxes` | Boxes, the guide's running example, and the guide's figure renderer | none | `src/main.tsx`, `src/figure/main.ts` |
+| `apps/guide-stoat` | Stoat, the guide's running example, and the guide's figure renderer | none | `src/main.tsx`, `src/figure/main.ts` |
 | `apps/shared` | Not an app: modules the apps share, imported as `@shared/*` | | |
 
 ## Starting one
@@ -48,7 +48,7 @@ holding the change, which reuses a running server and lists it in `emilia ls`; `
 | theme-editor | `dev:theme-editor` | 33454 | `/weasel/theme-editor/` | `build:theme-editor` | `dist-theme-editor` |
 | chart | `dev:chart` | 33455 | `/weasel/chart/` | `build:chart` | `dist-chart` |
 | ui-lab | `dev:ui-lab` | 33456 | `/weasel/ui-lab/` | `build:ui-lab` | `dist-ui-lab` |
-| guide-boxes | `dev:boxes` | 33458 | `/weasel/boxes/` | part of `build:guide` | `docs/guide/site/boxes` |
+| guide-stoat | `dev:stoat` | 33458 | `/weasel/stoat/` | part of `build:guide` | `docs/guide/site/stoat` |
 | devtools-extension | none | | | `build:devtools-extension` | `apps/devtools-extension/dist/chrome`, `dist/firefox` |
 
 `npm run dev` runs `dev:kit`, `dev:draw`, and `dev:forge` together. The site's server forwards `/weasel/draw` and
@@ -63,7 +63,7 @@ Rules every app's Vite config follows:
 - **`assertOwnInstall`** (`scripts/lib/own-install.mjs`) runs in every config.
 - **Icons** come from `weaselIcons.vite({ mode: 'app' })` as `virtual:weasel-icons`, handed to
   `IconRegistryProvider` in the entry; see [§11.4](../11-app-chrome/04-icons.md).
-- **Fonts.** draw, chart, the site, and Boxes serve `assets/fonts` as their `publicDir`, and call
+- **Fonts.** draw, chart, the site, and Stoat serve `assets/fonts` as their `publicDir`, and call
   `registerDefaultFont(app)` from `@shared/defaultFont`, which registers the bundled Inter as `sans-serif` in both
   tiers, the MSDF atlas and the TTF outlines, fetched on first use.
 - **One React root.** Each app's entry keeps its root on the container element (`__reactRoot`) and reuses it, so a hot
@@ -111,7 +111,7 @@ on every surface ([§12.4](../12-settings/04-one-schema-every-surface.md)), and 
 
 ## WeaselChart (`apps/chart`) { .react }
 
-A diagram editor with charts in it, and the app the guide's running example becomes: Boxes' last step is
+A diagram editor with charts in it, and the app the guide's running example becomes: Stoat's last step is
 `apps/chart` ([the guide's outline](../../outline.md)). It has two modes, switched by the Mode menu's `mode.chart` and
 `mode.pipeline` commands (`src/modes.ts`); each mode's document is held above the switch, so it outlives a visit to
 the other.
@@ -246,7 +246,7 @@ with any prerelease suffix dropped (`extensionVersion`).
 Its source imports `@weasel-js/devtools`, `@weasel-js/devtools/protocol`, `gestures`, and `registry`. The README,
 `apps/devtools-extension/README.md`, gives the build, zip, and load-unpacked steps for each browser.
 
-## Boxes (`apps/guide-boxes`)
+## Stoat (`apps/guide-stoat`)
 
 The guide's running example; it is taught in the guide's chapters ([outline](../../outline.md)), not here.
 `src/steps/index.ts` lists `STEPS`, one per chapter in book order, each the whole app as that chapter leaves it
@@ -287,8 +287,8 @@ and `registry.ts`. `apps/forge`: `vite.config.ts`, `viteShared.ts`, `forge.shell
 `libraries.ts`, `devtools.tsx`, and `a11y.suite.tsx`. `apps/theme-editor`: `vite.config.ts`, `src/main.tsx`,
 `App.tsx`, and the heads of `ThemeEditor.tsx`, `ThemePrefs.tsx`, and `PaletteLab.tsx`. `apps/ui-lab`:
 `vite.config.ts`, `src/main.tsx`, and `App.tsx`. `apps/devtools-extension`: `README.md`, `manifest.ts`, and
-`src/panel/PanelHost.tsx`. `apps/guide-boxes`: `vite.config.ts`, `index.html`, `figure.html`, `src/main.tsx`,
-`steps/index.ts`, `steps/02-scene/Boxes.tsx`, `figure/main.ts`, and `figure/renderFigure.ts`. `apps/shared`: the
+`src/panel/PanelHost.tsx`. `apps/guide-stoat`: `vite.config.ts`, `index.html`, `figure.html`, `src/main.tsx`,
+`steps/index.ts`, `steps/02-scene/Stoat.tsx`, `figure/main.ts`, and `figure/renderFigure.ts`. `apps/shared`: the
 exports of each module. The import lists are every `@weasel-js/*` specifier in each app's non-test source
 (2026-12-13).
 

@@ -127,6 +127,6 @@ fallback painters), `packages/core/src/canvas/nodeShapes/rectFallbackPainter.ts`
 `packages/core/src/canvas/SceneCanvas/features.ts` (what a bare canvas does),
 `packages/routing/src/interactions/actions/invoker.ts` (`InvocationCtx`, `WorldPoint`),
 `packages/kernel3d/src/index.ts`, `packages/kernel3d/src/deps.ts`, and `packages/kernel3d/README.md`,
-`apps/guide-boxes/src/steps/02-scene/Boxes.tsx` (the smallest app), the `README.md` of `packages/ui`,
+`apps/guide-stoat/src/steps/02-scene/Stoat.tsx` (the smallest app), the `README.md` of `packages/ui`,
 `packages/hud`, and `packages/editor` and the index of `packages/ui` and `packages/ui-canvas` (the kit), and
 the repository's `CLAUDE.md` for the scope and dimension rules (2026-12-12).

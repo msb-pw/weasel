@@ -1,0 +1,339 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
+  key, pagesBounds, useAction, useDepSource, useMenus, useYoke,
+  type FeaturePreset, type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
+  type SceneCanvasSelectTool, type View,
+} from '@weasel-js/core';
+import { clampMinSize, useSelection } from '@weasel-js/editing';
+import * as presets from '@weasel-js/editing/presets';
+import {
+  EditorShell, PageStrip, sessionSaveReporter, usePageFit, usePages, usePaperLayer, useSessionPersistence,
+} from '@weasel-js/editor';
+import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
+import { IconRegistryProvider } from '@weasel-js/icons/react';
+import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
+import { ThemeProvider } from '@weasel-js/theme/react';
+import { Button } from '@weasel-js/ui/components/Button';
+import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
+import { ToastRegion } from '@weasel-js/ui/components/Toast';
+import { ToolbarDock, type DockBar } from '@weasel-js/ui/components/ToolbarDock';
+import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
+import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
+import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
+import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
+import { icon } from '../../icons.gen';
+import { ARRANGE } from './arrange';
+import { StoatMenuBar } from './StoatMenuBar';
+import { omissionNote, useStoatClipboard } from './clipboard';
+import { CommandDialogs } from './CommandDialogs';
+import { useCommands } from './commands';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
+import { addBox, canAddBox } from './edits';
+import { DispatchLog } from './DispatchLog';
+import { FloatingHistory } from './HistoryPanel';
+import { ICONS } from './icons';
+import { CONTEXT_MENUS } from './menus';
+import { paintAction } from './paint';
+import { Panels } from './Panels';
+import { useStoatPrefs, useShellPrefs } from './prefs';
+import { stoatPreset } from './preset';
+import { useRulers } from './rulers';
+import { listedOf } from './SelectionList';
+import { DOCKS } from './shell';
+import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
+import { SESSION_NODE_LIMIT } from './large';
+import { StencilPalette } from './StencilPalette';
+import { stoatTheme } from './theme';
+import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
+import { STOAT_TOOLS } from './tools';
+import './Stoat.css';
+
+/** The canvas's size in CSS pixels. */
+export const CANVAS = { width: 560, height: 320 };
+/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
+const OVERVIEW = { width: 240, height: 130 };
+/** How far past the pages the view may pan, in world units. */
+const PAN_MARGIN = 200;
+/** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
+const NO_PAGES = { x: 0, y: 0, ...PAGE_SIZE };
+/** The paper's color. It is the document's, as a box's fill is, so no theme changes it. */
+const PAPER = '#ffffff';
+/** Where the frame keeps the session, and the toast it raises when a save to the browser's storage fails. The toast
+ *  stays up until a save lands. */
+const SESSION_OPTIONS = {
+  ...SESSION,
+  onSaved: sessionSaveReporter({
+    id: 'stoat.session',
+    title: 'Boxes could not keep your work',
+    description: "This browser's storage refused the document. Save writes it to a file.",
+  }),
+};
+/** The session for a document too large to keep as it is edited: no save after a change, only the one the frame makes
+ *  as the page is hidden or closed, which storage is expected to refuse. Its toast says so. */
+const LARGE_SESSION_OPTIONS = {
+  ...SESSION,
+  debounceMs: Infinity,
+  onSaved: sessionSaveReporter({
+    id: 'stoat.session',
+    title: 'Boxes did not keep this document',
+    description: "It is too large for this browser's storage. Save writes it to a file.",
+  }),
+};
+/** A group narrower than this many device pixels is drawn as its box, with nothing in it. */
+const COLLAPSE_BELOW_PX = 96;
+/** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
+ *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
+ *  offer nothing. */
+const ALIGNMENT = createSpacingHintsPreset({
+  align: true,
+  filter: (node) => {
+    const role = (node.data as { role?: string } | undefined)?.role;
+    return role === 'box' || role === 'lane' || (node.kind === 'group' && !isPageStructure(node));
+  },
+});
+/** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
+const SNAP_ON = { enabled: true };
+const SNAP_OFF = { enabled: false };
+/** The kit's resize holds a box to at least 60 by 40: a behavior folded into every frame of the drag. */
+const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
+  resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
+};
+
+/** The scene's layers, bottom first. */
+export type StoatLayer = 'backdrop' | 'boxes';
+/** The color Paint starts with: a pale yellow no box opens in. */
+const FIRST_PAINT = '#ffeda0';
+
+/** The registry of glyphs, where every component looks its own up by name: the kit's and Stoat's. The frame mounts
+ *  the kit's other providers and none for glyphs, so this one is mounted by itself, above everything. */
+export function Stoat() {
+  return <IconRegistryProvider icons={ICONS}><ThemedStoat /></IconRegistryProvider>;
+}
+
+/** Stoat under its theme, in the editor frame. The theme's element is the app's own, the one the stylesheet lays out
+ *  as `.stoat`, and the frame draws no element, so the menu bar, the app, and the frame's dialogs are laid out and
+ *  themed by it. The store is opened here, above the frame, because the theme reads two of its leaves. */
+function ThemedStoat() {
+  const prefs = useStoatPrefs();
+  const [mode] = usePref(prefs, 'appearance.mode');
+  const [density] = usePref(prefs, 'appearance.density');
+  // A reset cannot be undone, so its button is graded. The frame's dialog takes it as a footer.
+  const reset = <Button variant="ghost" grade="danger" onClick={() => prefs.reset()}>Reset preferences</Button>;
+  // A mode of `auto` is the system's scheme, which the provider follows as it changes.
+  return (
+    <ThemeProvider theme={stoatTheme} selection={{ mode, density }} className="stoat">
+      {/* The frame: the kit's providers, the keys of the app's commands, the preferences command and its dialog, the
+          shortcut sheet, and the menu host. Stoat has context menus of its own, so it turns the frame's off. */}
+      <EditorShell
+        prefs={prefs}
+        prefsDialog={{ layout: 'list', filterable: true, footer: reset }}
+        preferences={{ icon: icon('ui:settings') }}
+        topbar={<StoatMenuBar />}
+        contextMenus={false}
+      >
+        <StoatEditor />
+      </EditorShell>
+    </ThemeProvider>
+  );
+}
+
+function StoatEditor() {
+  // The scene is made once, from the session when there is one, and this component renders again on each change to
+  // it: what `useScene` does with the scene it makes.
+  const [scene] = useState(createStoatScene);
+  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  // The frame restores the undo stack saved beside the scene, then saves both a moment after each change, unless the
+  // document is too large to keep. The options are read afresh on each render.
+  useSessionPersistence(scene, scene.nodes.size <= SESSION_NODE_LIMIT ? SESSION_OPTIONS : LARGE_SESSION_OPTIONS);
+  // The grid's spacing is the document's: a line every `spacing` world units.
+  const spacing = scene.doc.get<number>(GRID_KEY) ?? FIRST_GRID;
+  const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
+  // The preferences, kept across reloads. Each hook re-renders this component when what it reads changes.
+  const prefs = useShellPrefs();
+  const [accentEvery] = usePref(prefs, 'grid.accentEvery');
+  const [snap] = usePrefGroup(prefs, 'snap');
+  const [showRulers] = usePref(prefs, 'rulers.visible');
+  const [large] = usePrefGroup(prefs, 'large');
+  // The main canvas's view is state Stoat holds, since the frame's pages need to know which page it is on.
+  const [view, setView] = useState<View>(HOME_VIEW);
+  // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
+  const pages = usePages(scene, view, CANVAS, setView);
+  // The view fits the first page when Stoat mounts, and again each time the scene is handed another document.
+  const [documents, setDocuments] = useState(0);
+  usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
+  // The paper drawn under the pages, and the box around them all.
+  const paper = usePaperLayer(pages.placed, PAPER);
+  // Both canvases' layers: the paper, and the scene's own slot, which culls through the visibility index and collapses
+  // small groups as the preferences say. The slot's other settings keep their defaults.
+  const layers = useMemo(() => ({
+    page: { layer: paper, before: 'grid' as const },
+    scene: { cull: large.cull, ...(large.collapse ? { lod: { collapseBelowPx: COLLAPSE_BELOW_PX } } : {}) },
+  }), [paper, large.cull, large.collapse]);
+  const run = useMemo(() => pagesBounds(pages.placed) ?? NO_PAGES, [pages.placed]);
+  const panLimit = useMemo(() => ({
+    x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
+  }), [run]);
+  // Stoat's own action: declared once for this scene, refusing with a reason.
+  const addBoxAction = useMemo(() => defineAction({
+    id: 'stoat.addBox',
+    label: 'Add box',
+    icon: icon('ui:add'),
+    // B adds a box, between gestures only, so a key pressed mid-drag cannot change what the drag is moving.
+    defaultBinding: [{ spec: { ...key('B'), phase: BETWEEN_GESTURES }, opts: { id: 'stoat.addBox.key' } }],
+    invoker: { timing: 'immediate', run: () => addBox(scene) },
+    enabled: () => canAddBox(scene),
+  }), [scene]);
+  // It is registered on each canvas, as a preset, and no longer at the root. The frame runs a root command's key
+  // ahead of every canvas, an open keymap included, and B inside the Arrange keymap is Align Bottom.
+  const addBoxPreset = useMemo<FeaturePreset>(
+    () => ({ id: 'stoat.addBox', label: 'Add box', actions: [addBoxAction] }),
+    [addBoxAction],
+  );
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
+  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
+  // rulers while the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the
+  // labels and has an editor of its own for them.
+  const features = useMemo(
+    () => [
+      presets.draw, stoatPreset, addBoxPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+    ],
+    [addBoxPreset, spacing, accentEvery, snap.toBoxes, run],
+  );
+  const { rulers, preset: rulersPreset } = useRulers();
+  const mainFeatures = useMemo(
+    () => (showRulers ? [...features, rulersPreset] : features),
+    [features, rulersPreset, showRulers],
+  );
+  // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
+  const [toolOptions] = useState(createToolOptionValues);
+  const [fileStatus, setFileStatus] = useState('');
+  // What a paste left out goes to the status line, whichever way the paste came in.
+  const reportOmitted = useCallback((omitted: PasteOmission[]) => setFileStatus(omissionNote(omitted)), []);
+  // Stoat's clipboard, published above both canvases for Cut, Copy, and Paste to read by name.
+  useStoatClipboard(scene, reportOmitted);
+  // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
+  const ingestion = useMemo<SceneCanvasIngestion>(() => ({ clipboard: { onOmitted: reportOmitted } }), [reportOmitted]);
+  // The scene's own selection, which undo restores. A range walks the list's rows.
+  const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
+  const [paintColor, setPaintColor] = useState(FIRST_PAINT);
+  useDepSource('stoat.color', () => paintColor);
+  useAction(paintAction);
+  // Stoat's context menus, declared once, on the menu host both canvases share. Each canvas has had the action that
+  // asks the host for one, `menu.context`, since Chapter 17's `presets.draw`.
+  useMenus(CONTEXT_MENUS);
+  const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  // Both canvases join one yoke, so they have one active tool between them.
+  const yoke = useYoke();
+  // The overview shows every page, and fits them again when the pages change.
+  const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
+  useEffect(() => {
+    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
+  }, [overview, run]);
+  // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
+  // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
+  // so the view goes to its first page.
+  useCommands({
+    scene, onView: setView, pages, group: ID.group, report: setFileStatus,
+    onDocument: () => setDocuments((count) => count + 1),
+  });
+  // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
+  const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
+  // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the
+  // rows they replace were drawn again on every render.
+  const bars: DockBar[] = [
+    toolbar('view', (orientation) => <ViewBar orientation={orientation} />),
+    toolbar('edit', (orientation) => <EditBar orientation={orientation} color={paintColor} onColor={setPaintColor} />),
+    toolbar('history', (orientation) => <HistoryBar orientation={orientation} scene={scene} />),
+    toolbar('file', (orientation) => (
+      <FileBar orientation={orientation} prefs={prefs} spacing={spacing} onSpacing={setSpacing} status={fileStatus} />
+    )),
+  ];
+  return (
+    <>
+      {/* The command palette, opened by an action a row can name, and the tools the frame's shortcut sheet lists. */}
+      <CommandDialogs />
+      {/* The kit's toasts, mounted once. A key that reaches only actions that refuse raises one saying why. */}
+      <ToastRegion />
+      {/* The toolbars, in docks along the top and the foot of the workspace, which is everything inside. */}
+      <ToolbarDock className="stoat-dock" docks={DOCKS} bars={bars} layout={layout} onLayoutChange={setLayout} movable>
+        <div className="stoat-body">
+          <div className="stoat-main">
+            {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
+            <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
+            {/* Box styles to carry onto a page. A click puts one in the middle of this canvas's view. */}
+            <StencilPalette canvas={canvas} />
+            <div className="stoat-stage">
+              {/* Stoat is the page's canvas, so it takes the keys on mount, and only it has the Arrange keymap. The
+                  stage is positioned, and the text editor mounts its overlay there, over the label being edited. */}
+              <SceneCanvas
+                ref={setCanvas}
+                className="stoat-workspace"
+                width={CANVAS.width}
+                height={CANVAS.height}
+                scene={scene}
+                selection={selection}
+                features={mainFeatures}
+                ingestion={ingestion}
+                snap={snap.on ? SNAP_ON : SNAP_OFF}
+                selectTool={DRAG_OPTIONS}
+                view={view}
+                onViewChange={setView}
+                viewBounds={panLimit}
+                layers={layers}
+                debug={large.readout ? READOUT_DEBUG : undefined}
+                claimKeys
+                ambient={ARRANGE}
+                yoke={yoke}
+                toolOptionValues={toolOptions}
+              >
+                {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
+                <KeymapHint className="stoat-keymap" />
+              </SceneCanvas>
+              {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
+              {showRulers && <Rulers rulers={rulers} />}
+              {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
+              <LastOperationPanel className="stoat-last-operation" />
+            </div>
+            {/* What the main canvas's last frame painted, while the preferences ask for it. */}
+            {large.readout && <FrameReadout canvas={canvas} total={scene.nodes.size} />}
+            {/* The frame's page strip: a tab for each page, which goes to it, and a button that adds one. It
+                registers the page commands the Page menu and a tab's own menu name. */}
+            <PageStrip pages={pages} className="stoat-pages" />
+            {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
+            <ActiveToolOptionsBar values={toolOptions} />
+            <DispatchLog />
+          </div>
+          <Panels
+            prefs={prefs} scene={scene} selection={selection} pages={pages.placed} features={mainFeatures}
+            overview={(
+              // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
+              // shared. Its text editor mounts its overlay in the canvas's containing block, so this box is
+              // positioned.
+              <div className="stoat-overview" aria-label="Overview" role="group">
+                <SceneCanvas
+                  ref={setOverview}
+                  className="stoat-workspace"
+                  width={OVERVIEW.width}
+                  height={OVERVIEW.height}
+                  scene={scene}
+                  selection={selection}
+                  features={features}
+                  ingestion={ingestion}
+                  snap={snap.on ? SNAP_ON : SNAP_OFF}
+                  layers={layers}
+                  yoke={yoke}
+                  toolOptionValues={toolOptions}
+                />
+              </div>
+            )}
+          />
+          {/* The history floats over the body, last so it is drawn over the panes it crosses. */}
+          <FloatingHistory scene={scene} prefs={prefs} />
+        </div>
+      </ToolbarDock>
+    </>
+  );
+}

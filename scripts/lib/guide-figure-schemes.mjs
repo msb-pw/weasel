@@ -1,6 +1,6 @@
 /**
- * One SVG for both of the guide's color schemes. A figure is drawn twice, in Boxes' `FIGURE_THEMES`
- * (apps/guide-boxes/src/figure/renderFigure.ts), and the two drawings differ only in their colors; each color pair
+ * One SVG for both of the guide's color schemes. A figure is drawn twice, in Stoat's `FIGURE_THEMES`
+ * (apps/guide-stoat/src/figure/renderFigure.ts), and the two drawings differ only in their colors; each color pair
  * becomes a CSS variable that Material's dark scheme (`[data-md-color-scheme="slate"]`) switches. The guide inlines the result, so the figure follows the page.
  */
 

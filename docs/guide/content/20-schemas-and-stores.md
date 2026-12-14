@@ -1,7 +1,7 @@
 # 20. Schemas and stores
 
-So far, Boxes sessions are transient, and disappear with the browser tab they're running in. If you turn snapping
-on and change the paint color, refreshing will clobber your changes. This chapter gives Boxes **preferences**, a
+So far, Stoat sessions are transient, and disappear with the browser tab they're running in. If you turn snapping
+on and change the paint color, refreshing will clobber your changes. This chapter gives Stoat **preferences**, a
 user's own settings, kept across reloads. Set "Major line every" to 4 and the darker grid lines close up. Untick
 "Snap" and "To other boxes" goes gray beneath it. Pick a "New box fill" and the next box drawn with the box tool
 takes it. Drag the seam beside the panels and their width is a preference too. Reload, and all of it is as you
@@ -15,7 +15,7 @@ height: 628
 ```
 
 The settings are declared once, as a **schema**, in `prefs.ts`. A **store** holds their values and writes them to
-`localStorage`. The row of controls is `PrefsBar.tsx`, and the rest of Boxes reads the store through React hooks.
+`localStorage`. The row of controls is `PrefsBar.tsx`, and the rest of Stoat reads the store through React hooks.
 The grid's spacing stays a document value, as Chapter 11 made it, because whoever opens the file should see the
 grid it was drawn on; how that grid is shown, the colors new boxes get, and whether drags snap belong to the
 person at the keyboard, whatever file is open.
@@ -26,7 +26,7 @@ A prefs schema is a tree of plain objects. Its leaves are the settings, each one
 name, and a default:
 
 ```ts
---8<-- "boxes/src/steps/20-schemas/prefs.ts:6:32"
+--8<-- "stoat/src/steps/20-schemas/prefs.ts:6:32"
 ```
 
 The `pref` builders from `@weasel-js/prefs` only save typing: `pref.boolean('Snap', true)` returns
@@ -56,7 +56,7 @@ line every" runs from 2 to 10. Its control is the kit's `NumberField`, which rea
 the leaf rather than repeating them:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:11:24"
+--8<-- "stoat/src/steps/20-schemas/PrefsBar.tsx:11:24"
 ```
 
 The field clamps what is typed to that range before writing it. The store clamps it again when it reads it (see
@@ -67,11 +67,11 @@ The field clamps what is typed to that range before writing it. The store clamps
 The branches of a schema are **groups**. A group's key is a segment of its leaves' paths, so the leaf `accentEvery`
 in the group `grid` lives at the **path** `grid.accentEvery`, and its value nests the same way. The root is a group
 too, named `''` here because it needs no heading. A **section** is the other kind of branch: a heading over leaves
-that adds nothing to their paths. Boxes' preferences have none; Chapter 21's property schemas use them, because a
+that adds nothing to their paths. Stoat's preferences have none; Chapter 21's property schemas use them, because a
 property's key is already a whole path.
 
 Paths and values are typed from the schema. Because `pref.group` keeps its children's literal keys,
-`PrefPath<typeof BOXES_PREFS>` is the union of its leaves' paths, `PrefValueAt<S, 'snap.on'>` is `boolean`, and
+`PrefPath<typeof STOAT_PREFS>` is the union of its leaves' paths, `PrefValueAt<S, 'snap.on'>` is `boolean`, and
 `PrefValuesOf<S>` is the whole value tree. A misspelled path is a compile error at every call that names it.
 
 ## Conditions
@@ -91,7 +91,7 @@ A node's **status**, `{ shown, enabled }`, takes the conditions of every group a
 `PrefsBar` calls it for each of the kit's `Checkbox`es, judging against the store's current values:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:26:33"
+--8<-- "stoat/src/steps/20-schemas/PrefsBar.tsx:26:33"
 ```
 
 ## Numbers with units
@@ -111,11 +111,11 @@ document through the same batch Chapter 11's select used. A `UnitField` writes o
 and by default also when typing pauses; `settleWhenIdle={false}` turns that off, so one edit is one history entry:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/GridField.tsx"
+--8<-- "stoat/src/steps/20-schemas/GridField.tsx"
 ```
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/Boxes.tsx:133:135"
+--8<-- "stoat/src/steps/20-schemas/Stoat.tsx:133:135"
 ```
 
 A unit display also reads compound text, such as `1in 4px`. For arithmetic and mixed fractions (`1 1/2in`),
@@ -132,14 +132,14 @@ synchronously, such as `localStorageAdapter`. A React app uses `usePrefsStore`, 
 first render, so that render has values, and closes it, sending its last writes, when the component unmounts:
 
 ```ts
---8<-- "boxes/src/steps/20-schemas/prefs.ts:34:43"
+--8<-- "stoat/src/steps/20-schemas/prefs.ts:34:43"
 ```
 
-**Components naming the same storage, prefix, and schema share one store.** Boxes' insert dep calls
-`useBoxesPrefs()` too, and gets the store `Boxes` opened. `storage` and `schema` are compared by identity, so both
+**Components naming the same storage, prefix, and schema share one store.** Stoat's insert dep calls
+`useStoatPrefs()` too, and gets the store `Stoat` opened. `storage` and `schema` are compared by identity, so both
 live at module level, never in a render body.
 
-The store keeps **one record per leaf**, under the prefix and the leaf's path: `boxes.prefs.grid.accentEvery`. A leaf
+The store keeps **one record per leaf**, under the prefix and the leaf's path: `stoat.prefs.grid.accentEvery`. A leaf
 with no record reads its default. `get(path)` reads a value, `set(path, value)` writes one, which reads back at
 once and reaches storage a moment later, and `subscribe(listener)` hears each change as `{ path, value, origin }`,
 the origin `'remote'` when another tab wrote it.
@@ -152,7 +152,7 @@ there.
 
 A schema changes between versions of an app. Each record is stamped with the version it was written at, and
 `openPrefs` takes `migrations`, a list of functions `(records, auto?, empty?) => void`, where `migrations[i]` takes
-records from version `i` to `i + 1` by renaming, transforming, or deleting them in place. Boxes' schema is at its
+records from version `i` to `i + 1` by renaming, transforming, or deleting them in place. Stoat's schema is at its
 first version and has none. [Stores](reference/12-settings/02-stores.md) has the rules.
 
 ## Auto and reset
@@ -160,7 +160,7 @@ first version and has none. [Stores](reference/12-settings/02-stores.md) has the
 Some settings follow a computed value until someone pins them: a label's size that follows its box, say. A leaf
 that declares `auto: { on: true }` starts **auto**, reading what its owner computes. `store.setAuto(path, false)`
 pins it at the value it shows, and writing the symbol `AUTO` through a surface unpins it again. A leaf without
-`auto` is always pinned; none of Boxes' leaves declares it.
+`auto` is always pinned; none of Stoat's leaves declares it.
 
 `store.reset(path?)` clears the record of every leaf at or under `path`, so each reads as if nothing were stored:
 auto where it says `auto.on`, else its default. With no path it resets everything, which is what "Reset
@@ -179,11 +179,11 @@ these functions, so "reset" means the same on every surface.
 | `usePrefToggle(store, path)` | `{ isSelected, onChange }` for a boolean leaf. |
 | `usePrefsState(store)` | The whole store as state, including `values`. |
 
-Each re-renders its component when what it reads changes, and only then. `Boxes` reads the major-line count as one
+Each re-renders its component when what it reads changes, and only then. `Stoat` reads the major-line count as one
 leaf and the snap settings as a group, beside the spacing it reads from the document:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/Boxes.tsx:136:148"
+--8<-- "stoat/src/steps/20-schemas/Stoat.tsx:136:148"
 ```
 
 The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset is added to
@@ -192,7 +192,7 @@ the "Snap" checkbox's React state did in Chapter 19. The insert dep reads the co
 `commit`, so a box takes the colors set when it is drawn, with no re-render involved:
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/BoxInsert.tsx:18:23"
+--8<-- "stoat/src/steps/20-schemas/BoxInsert.tsx:18:23"
 ```
 
 ## Storage underneath
@@ -218,7 +218,7 @@ what is pending. An app with a write cache of its own registers one too.
 
 ## The example
 
-The spacing is still `boxes:grid`, saved with the file and undone with the rest; only its control changed, from a
+The spacing is still `stoat:grid`, saved with the file and undone with the rest; only its control changed, from a
 select of three spacings to a field that reads any length. The preferences live beside the document, never in it:
 "Save" writes none of them, and undo does not reach them. `preset.ts` is unchanged from Chapter 19. The controls in
 `PrefsBar.tsx` are the kit's, each bound to its leaf by hand; Chapter 21 draws the same schema as a preferences
@@ -229,15 +229,15 @@ that drags it. A drag reports a width for every pointer move, and a store write 
 the drag is held in state and the leaf is written once, when the drag ends:
 
 ```ts
---8<-- "boxes/src/steps/20-schemas/prefs.ts:45:55"
+--8<-- "stoat/src/steps/20-schemas/prefs.ts:45:55"
 ```
 
-`Boxes` spreads the result onto the kit's `ResizeHandle` and reads `value` for the sidebar's width.
+`Stoat` spreads the result onto the kit's `ResizeHandle` and reads `value` for the sidebar's width.
 
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/20-schemas/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/20-schemas/Stoat.browser.test.tsx"
 ```
 
 Each test starts by pressing "Reset preferences", since every test shares the page's `localStorage`. The tests

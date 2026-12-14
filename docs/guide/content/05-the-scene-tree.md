@@ -1,8 +1,8 @@
 # 5. The scene tree
 
-So far every node in Boxes has stood alone: three boxes, each a root, each drawing its own label. A scene is
+So far every node in Stoat has stood alone: three boxes, each a root, each drawing its own label. A scene is
 a **tree**, though. A node can have a parent and children, the children's poses are measured from the parent,
-and the whole tree is cut into **layers** that set what paints over what. This chapter gives Boxes a tree.
+and the whole tree is cut into **layers** that set what paints over what. This chapter gives Stoat a tree.
 Each box's label becomes a child of its box, a locked backdrop sits on a layer of its own beneath the boxes,
 and two of the boxes go into a group that moves and turns as one. A panel beside the canvas lists the tree in
 the order it paints:
@@ -14,7 +14,7 @@ height: 384
 ```
 
 ```tsx
---8<-- "boxes/src/steps/05-tree/Boxes.tsx"
+--8<-- "stoat/src/steps/05-tree/Stoat.tsx"
 ```
 
 ## Marks and groups
@@ -28,7 +28,7 @@ Chapter 2 named the two values of a node's `kind`. They differ in how a node is 
 | Where it is hit | Where its painter's ink covers the point. | Anywhere in its box. |
 | `data.fill` and `data.stroke` | Its own paint. | The paint a child's `'inherit'` takes (Chapter 4). |
 
-Boxes' group sets a dashed `border`, so you can see the box it is hit in. The group has no painter, so
+Stoat's group sets a dashed `border`, so you can see the box it is hit in. The group has no painter, so
 `BOX_PAINTER` never sees it.
 
 Having children is not a kind. A mark can have children, and they are the parts it is made of: the label
@@ -43,13 +43,13 @@ A node's `parent` is its parent's id, or `null` for a **root**. A parent lists i
 order**, and `scene.roots` is the same list for the nodes with no parent. The first entry of either list paints
 first, at the back.
 
-To make a child, give the spec a `parent`. Boxes does it in `initial`, which adds its specs in the order it lists
+To make a child, give the spec a `parent`. Stoat does it in `initial`, which adds its specs in the order it lists
 them, so each parent comes before its children. That needs ids the specs can refer to, so this step names every
 node instead of letting the scene make ids. A `NodeId` is a branded string, so a name the app chooses
-becomes one through `asNodeId`; Boxes keeps its names in one `ID` table. Each label comes from one small helper:
+becomes one through `asNodeId`; Stoat keeps its names in one `ID` table. Each label comes from one small helper:
 
 ```tsx
---8<-- "boxes/src/steps/05-tree/Boxes.tsx:54:58"
+--8<-- "stoat/src/steps/05-tree/Stoat.tsx:54:58"
 ```
 
 The label is a mark with `pickable: false`. A click on it lands on whatever is behind it, normally its own box,
@@ -61,7 +61,7 @@ A label is now a node of its own, so it needs a painter of its own. `BOX_PAINTER
 painter can claim its own nodes:
 
 ```ts
---8<-- "boxes/src/steps/05-tree/drawBox.ts"
+--8<-- "stoat/src/steps/05-tree/drawBox.ts"
 ```
 
 The backdrop needs no painter: it is a mark with a rect pose and a `fill`, which the default painter from
@@ -106,7 +106,7 @@ So a parent's pose is a **frame** for its children, and moving the frame moves t
 pose, the group's, and both of its boxes and their labels come down with it:
 
 ```tsx
---8<-- "boxes/src/steps/05-tree/Boxes.tsx:96:104"
+--8<-- "stoat/src/steps/05-tree/Stoat.tsx:96:104"
 ```
 
 A rect pose carries two optional fields beyond its box, and a frame passes both to what it holds:
@@ -132,7 +132,7 @@ whose pose follows their children, which are never frames), and what a frame tha
 ## Scene layers
 
 Every node is tagged with a `layer`, and the scene keeps a record for each layer: its id, whether it is visible,
-and whether it is locked. `systemLayers` lists them bottom first. Boxes now has two, the locked `'backdrop'` and
+and whether it is locked. `systemLayers` lists them bottom first. Stoat now has two, the locked `'backdrop'` and
 the `'boxes'` over it, and the layer names are still the scene's type parameter.
 
 | Kind | Made by | What may change |
@@ -148,12 +148,12 @@ A layer and a node each have a hidden flag and a locked flag, and the scene comb
 
 A hidden node is not drawn, and picking, selection, and snapping pass over it. A locked node is still drawn,
 but it is out of reach: picking passes over it, the selection drops it, and every edit to it throws. That is
-what the backdrop's lock is for. It can't be dragged, deleted, or selected by accident, though nothing in Boxes
+what the backdrop's lock is for. It can't be dragged, deleted, or selected by accident, though nothing in Stoat
 can drag or delete yet. `scene.unlocked(fn)` lifts the guard for code that has to edit a locked node, and the
 scene's `initial` nodes are added with it lifted, which is how the backdrop gets onto its locked layer.
 
 The layer edits are `setLayerVisible` and `setLayerLocked`, and `setHidden` and `setLocked` for one node, each an
-undo step. Boxes' panel calls the layer edits from a layer's row and the node edits from a node's. `pickable`,
+undo step. Stoat's panel calls the layer edits from a layer's row and the node edits from a node's. `pickable`,
 the third flag, has no setter: a node states it when it is added.
 
 A layer can also be an **annotation layer**, declared with `annotation: true`, for measurements and notes rather
@@ -169,7 +169,7 @@ layers and moving nodes between layers.
 ## Render order
 
 The scene paints in **render order**: layer by layer from the bottom of the stack, and within a layer the tree
-depth-first, a parent before its children and children in child order. So in Boxes the backdrop paints first,
+depth-first, a parent before its children and children in child order. So in Stoat the backdrop paints first,
 then the Start box and its label, then the group's border, then each of its boxes followed by that box's label.
 
 A child may sit on its parent's layer or a higher one, never a lower one. `add`, `move`, and the layer edits
@@ -188,19 +188,19 @@ A node asks with one of two fields:
 | `clipFromPose` | The path this function returns from the node's world pose. It wins over `clip`. |
 
 A clip covers the node's children and never its own paint, and clips nest, so a node is drawn only where every
-clip above it reaches. Picking honors clips too. Boxes' labels fit their boxes, so this step declares no clip.
+clip above it reaches. Picking honors clips too. Stoat's labels fit their boxes, so this step declares no clip.
 Chapter 23 covers the rest of what a container does for its children.
 
 ## Reading the tree
 
 Two reads give the tree in paint order: `scene.renderOrder()` answers every node id, and `scene.nodesOnLayer(layer)`
-answers one layer's nodes. The panel beside Boxes' canvas is the UI kit's `LayerList`: a tree of rows, each with
+answers one layer's nodes. The panel beside Stoat's canvas is the UI kit's `LayerList`: a tree of rows, each with
 a visibility checkbox and a lock. `TreePanel` builds its rows from those reads. Each scene layer gets a row, bottom
 first, and under it the layer's nodes are nested as `childrenOf` holds them, so the rows read from top to bottom in
 the order they paint:
 
 ```tsx
---8<-- "boxes/src/steps/05-tree/TreePanel.tsx"
+--8<-- "stoat/src/steps/05-tree/TreePanel.tsx"
 ```
 
 A row's toggles show the flags of what the row stands for, and write them through the edits above: the layer
@@ -208,15 +208,15 @@ edits for a layer's row, `setHidden` and `setLocked` for a node's. The backdrop'
 layer's is closed, because the node carries no flag of its own. `isLocked` is true for it all the same, since the
 lock above it is closed, and the list holds every row under a closed lock in place.
 
-The list draws its lock from an icon registry, where the kit's components look their glyphs up by name. Boxes
+The list draws its lock from an icon registry, where the kit's components look their glyphs up by name. Stoat
 mounts one above itself with `IconRegistryProvider`, holding `kitIcons`, the kit's icon tables.
 
 The panel sits in a `Sidebar`, inside a `SidebarPanel` that titles it, and the seam between the canvas and the
-sidebar is a `ResizeHandle`. The handle owns no size. Boxes holds the width in state and hands it to the sidebar
-as a CSS custom property, which `Boxes.css` reads. A reload forgets the width until Chapter 20 gives Boxes
+sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state and hands it to the sidebar
+as a CSS custom property, which `Stoat.css` reads. A reload forgets the width until Chapter 20 gives Stoat
 preferences to keep it in.
 
-`useScene` renders Boxes again on every change to the scene, so the panel follows a layer edit or an undo
+`useScene` renders Stoat again on every change to the scene, so the panel follows a layer edit or an undo
 without subscribing to anything itself. A layers panel is the tree's other view: the canvas shows where the
 nodes are, and the panel shows how they are held.
 
@@ -229,7 +229,7 @@ group, and "Move group" and "Turn group" each write the group's pose and nothing
 ## Testing the step
 
 ```tsx
---8<-- "boxes/src/steps/05-tree/Boxes.browser.test.tsx"
+--8<-- "stoat/src/steps/05-tree/Stoat.browser.test.tsx"
 ```
 
 The tests set the view to 100%, so world units are CSS pixels, and read the canvas back. Moving the group brings

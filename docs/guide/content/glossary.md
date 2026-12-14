@@ -97,7 +97,7 @@ to.
 
 [§3.6](ontology.md#36-pose-descriptors) · Chapter [24](24-paths.md)
 
-### Boxes
+### Stoat
 
 The guide's running example: a diagram editor that starts as three rectangles and ends as WeaselChart.
 

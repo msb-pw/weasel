@@ -249,7 +249,7 @@ export default [
     files: [
       'apps/draw/**/*.{ts,tsx}',
       'apps/chart/**/*.{ts,tsx}',
-      'apps/guide-boxes/**/*.{ts,tsx}',
+      'apps/guide-stoat/**/*.{ts,tsx}',
       'apps/theme-editor/**/*.{ts,tsx}',
       'apps/ui-lab/**/*.{ts,tsx}',
       'apps/site/**/*.{ts,tsx}',

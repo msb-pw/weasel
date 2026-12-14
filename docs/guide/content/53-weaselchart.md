@@ -1,10 +1,10 @@
-# 53. WeaselChart: where Boxes ends up
+# 53. WeaselChart: where Stoat ends up
 
 !!! warning "Not written yet"
     This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
     [guide's outline](outline.md) places the chapter in the book.
 
-    The last step of Boxes is `apps/chart` itself, read whole.
+    The last step of Stoat is `apps/chart` itself, read whole.
 
     The example: Nothing new: this is the app.
 
