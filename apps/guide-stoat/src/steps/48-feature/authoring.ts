@@ -1,0 +1,42 @@
+import { toolSet, type FeaturePreset, type RectPose } from '@weasel-js/core';
+import { clampMinSize, useResizePolicyDepSource } from '@weasel-js/editing';
+import { insert } from '@weasel-js/editing/presets';
+import { BoxInsert } from '../47-diagram/BoxInsert';
+import { BOX_PROPERTIES, BOX_ROUTING } from '../47-diagram/properties';
+import { BOX_TOOL } from '../47-diagram/tools';
+import { BOX_CENTERS } from './centers';
+import { stoatRuntime } from './runtime';
+
+/** Stoat's resize behavior since Chapter 14: no box shrinks past 60 by 40 world units. */
+const MIN_SIZE = clampMinSize<RectPose>({ minWidth: 60, minHeight: 40 });
+
+/** Holds every resize on the canvas to `MIN_SIZE`. A resize reads its behaviors from the `resizePolicy` dep, which no
+ *  preset role fills, so the feature publishes the dep from a component of its own, as `BoxInsert` publishes
+ *  `insert`. */
+function MinSize(): null {
+  useResizePolicyDepSource<RectPose>({ constraints: [MIN_SIZE] });
+  return null;
+}
+
+/** The feature's tools as a set named for the palette group they sit in, for an app's palette to include. */
+export const BOX_TOOLS = toolSet('shape', [BOX_TOOL.id], { label: 'Boxes' });
+
+/** Stoat's boxes as one feature: the runtime half, and everything that edits a box. A composer turns on this preset
+ *  and gets both; a player turns on `stoatRuntime` alone. */
+export const stoatFeature: FeaturePreset = {
+  id: 'stoat.boxes.edit',
+  label: 'Box editing',
+  // The box tool binds the kit's `insert` action, which `insert` registers. The runtime half comes along.
+  includes: [insert, stoatRuntime],
+  // The rest of the box kind: the kind a box routes as, what an inspector edits on it, and the kind its `insert`
+  // dep builds, without which the canvas leaves the box tool off.
+  routing: [BOX_ROUTING],
+  properties: [BOX_PROPERTIES],
+  insertKinds: ['box'],
+  // The box tool, mounted on every canvas the feature is on.
+  tools: [BOX_TOOL],
+  // Rendered inside the canvas: Stoat's `insert` dep, and the resize behavior's.
+  components: [BoxInsert, MinSize],
+  // Asked by every snap session on the canvas, beside the canvas's own sources.
+  snapSources: [BOX_CENTERS],
+};

@@ -1,0 +1,51 @@
+/* The example: the palette and its switch over the canvas and the history, in one column spaced on the kit's scale.
+   This is the element the theme is applied to, so the surface, the ink, and the text size are set here from the
+   theme's tokens. */
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The palette, then the bar holding the Editing switch, in one row. */
+.feature-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-space-3);
+}
+
+/* The canvas and the history side by side, with the seam between them. */
+.feature-body {
+  display: flex;
+  flex-shrink: 0;
+  border: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The canvas's pane takes what the history leaves. */
+.feature-stage {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The example has no host around its canvas, so the canvas is the workspace. */
+.feature-workspace {
+  display: block;
+  background: var(--wzl-workspace);
+}
+
+/* The history is as wide as its seam was last dragged, and as tall as the canvas: sized as though empty, it takes
+   the row's height from the canvas, and a long history scrolls inside it. */
+.feature-history {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--feature-history-width);
+  contain: size;
+  overflow: auto;
+  border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
+}

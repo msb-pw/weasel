@@ -87,4 +87,5 @@ export const STEPS: readonly Step[] = [
   { chapter: 45, title: '3D', side: true, load: () => import('./45-3d/Room').then((m) => m.Room) },
   { chapter: 46, title: 'Scales, charts, and simulations', load: () => import('./46-chart/Stoat').then((m) => m.Stoat) },
   { chapter: 47, title: 'Diagrams', load: () => import('./47-diagram/Stoat').then((m) => m.Stoat) },
+  { chapter: 48, title: 'Extension units', side: true, load: () => import('./48-feature/Feature').then((m) => m.Feature) },
 ];
