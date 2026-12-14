@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 48 | 58 | 83% |
-| Ontology sections covered by a drafted chapter | 124 | 137 | 91% |
+| Guide chapters drafted | 49 | 58 | 84% |
+| Ontology sections covered by a drafted chapter | 126 | 137 | 92% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -20,7 +20,7 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | Part | Sections | Written | Covered by a drafted chapter |
 |---|---:|---:|---:|
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
-| [2. Foundations](#2-foundations) | 8 | 8 | 7 |
+| [2. Foundations](#2-foundations) | 8 | 8 | 8 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 20 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 12 |
 | [5. Input](#5-input) | 21 | 21 | 21 |
@@ -33,7 +33,7 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 3 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
-| [15. Extending](#15-extending) | 3 | 3 | 2 |
+| [15. Extending](#15-extending) | 3 | 3 | 3 |
 | [16. Apps](#16-apps) | 3 | 3 | 0 |
 
 In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the
@@ -56,7 +56,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 |---|---:|---|---:|---:|---|---|
 | [§2.1 Geometry](ontology.md#21-geometry-geom) | 9 | [written](reference/02-foundations/01-geometry.md) | 535 | 51 | geom | [24](24-paths.md) ✓ |
 | [§2.2 Paint and stroke](ontology.md#22-paint-and-stroke-paint-stroke-paint-kinds) | 6 | [written](reference/02-foundations/02-paint-and-stroke.md) | 576 | 3 | paint, stroke, paint-kinds | [4](04-painting.md) ✓ |
-| [§2.3 Registries](ontology.md#23-registries-registry) | 5 | [written](reference/02-foundations/03-registries.md) | 207 |  | registry | [49](49-registries.md) ○ |
+| [§2.3 Registries](ontology.md#23-registries-registry) | 5 | [written](reference/02-foundations/03-registries.md) | 207 |  | registry | [49](49-registries.md) ✓ |
 | [§2.4 History](ontology.md#24-history-history) | 7 | [written](reference/02-foundations/04-history.md) | 201 |  | history | [6](06-ops.md) ✓ · [7](07-history-and-undo.md) ✓ |
 | [§2.5 Numbers with units](ontology.md#25-numbers-with-units-quantity) | 6 | [written](reference/02-foundations/05-numbers-with-units.md) | 321 | 3 | quantity | [20](20-schemas-and-stores.md) ✓ · [23](23-containers-layout-and-pages.md) ✓ |
 | [§2.6 Storage](ontology.md#26-storage-storage) | 5 | [written](reference/02-foundations/06-storage.md) | 151 |  | storage | [11](11-saving-and-loading.md) ✓ · [20](20-schemas-and-stores.md) ✓ |
@@ -247,7 +247,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 |---|---:|---|---:|---:|---|---|
 | [§15.1 Extension units](ontology.md#151-extension-units) | 25 | [written](reference/15-extending/01-extension-units.md) | 284 | 5 | core | [48](48-extension-units.md) ✓ |
 | [§15.2 Shipping a feature](ontology.md#152-shipping-a-feature) | 5 | [written](reference/15-extending/02-shipping-a-feature.md) | 278 | 3 | core | [48](48-extension-units.md) ✓ |
-| [§15.3 The registry catalog](ontology.md#153-the-registry-catalog) | 3 | [written](reference/15-extending/03-the-registry-catalog.md) | 260 | 11 | core, registry | [49](49-registries.md) ○ |
+| [§15.3 The registry catalog](ontology.md#153-the-registry-catalog) | 3 | [written](reference/15-extending/03-the-registry-catalog.md) | 260 | 11 | core, registry | [49](49-registries.md) ✓ |
 
 ## 16. Apps
 
