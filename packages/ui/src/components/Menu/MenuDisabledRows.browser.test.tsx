@@ -53,9 +53,11 @@ it('hands the callout from one disabled row to the next without closing it, acro
   expect(shown()).toEqual(['Nothing to copy']);
   expect(closed).toEqual([]);
 
-  // Over the separator no row is highlighted, so the callout closes; the next row's opens again at once.
-  await userEvent.hover(screen.getByRole('separator'));
-  await userEvent.hover(row('Paint'));
+  // Over the separator no row is highlighted, so the callout closes; the next row's opens again at once. Moved by
+  // events rather than userEvent: each hover is a round trip to the browser, which on a loaded node outlasts WARM_MS.
+  act(() => { fireEvent.pointerMove(screen.getByRole('separator'), { clientX: 30, clientY: 30 }); });
+  expect(shown()).toEqual([]);
+  act(() => { fireEvent.pointerMove(row('Paint'), { clientX: 30, clientY: 40 }); });
   await frame();
   expect(shown()).toEqual(['Nothing to paint']);
   watch.disconnect();
