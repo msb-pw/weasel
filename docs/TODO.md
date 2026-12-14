@@ -570,6 +570,13 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] `Field` labels a `Slider` with `<label for>`, which HTML forbids** (2026-12-13, seen in the guide's
+  Chapter 44 example). `Field.tsx:64` renders `<label htmlFor={target}>` whenever a control claims the target, and
+  `Slider` claims it with a `div role="slider"`; a label may point only at a labelable element, so Chrome reports
+  "Incorrect use of <label for=FORM_ELEMENT>" and the label names nothing. `Field`'s own doc example is this pair.
+  Closes when a non-labelable target gets a `span` and `aria-labelledby` (clicking the label still focusing it), and
+  Chrome reports no issue for `<Field label><Slider/></Field>`.
+
 - **(P3) A viewer cannot be made from a `SceneCanvas`** (2026-12-13, read from source; the guide's Chapter 38).
   Every canvas registers undo and redo with their keys whatever its presets (`BASELINE_ACTIONS`,
   `packages/core/src/canvas/SceneCanvas/presets/baseline.ts`), and an editing session has no read-only form, so a
