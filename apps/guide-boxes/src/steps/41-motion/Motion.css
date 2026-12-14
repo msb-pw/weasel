@@ -1,0 +1,68 @@
+/* The example: the toolbar over the readout and the panel, in one column spaced on the kit's scale. This is the
+   element the theme is applied to, so the surface, the ink, and the text size are set here from the theme's tokens. */
+.motion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The slider's track, long enough to drag through its range in visible steps. */
+.motion-slider {
+  width: calc(var(--wzl-space-8) * 12);
+}
+
+/* The readout and the panel side by side, in what the toolbar leaves. */
+.motion-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The readout, centered in the room the panel leaves it. */
+.motion-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* Each figure as wide as its widest value, so a digit gained by one never moves the other. */
+.motion-readout dd {
+  min-width: 5ch;
+  text-align: end;
+}
+
+/* The drawer is the panel's width times how far open it stands, the number from 0 to 1 the animator writes as
+   --motion-open. The panel inside keeps its whole width against the drawer's far edge, so it slides in rather than
+   laying itself out again on every frame. */
+.motion-drawer {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  width: calc(var(--motion-open, 0) * var(--motion-panel-width));
+  overflow: hidden;
+}
+
+.motion-panel {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--motion-panel-width);
+  border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The panel's controls, inset as its title is. */
+.motion-settings {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wzl-space-6);
+  padding-inline: var(--wzl-space-4);
+}

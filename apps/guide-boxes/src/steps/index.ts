@@ -80,4 +80,5 @@ export const STEPS: readonly Step[] = [
   { chapter: 38, title: 'Documents and editing sessions', side: true, load: () => import('./38-sessions/Sessions').then((m) => m.Sessions) },
   { chapter: 39, title: 'The renderer', side: true, load: () => import('./39-renderer/Shading').then((m) => m.Shading) },
   { chapter: 40, title: 'Export, print, and rendering off screen', load: () => import('./40-export/Boxes').then((m) => m.Boxes) },
+  { chapter: 41, title: 'Time and the animator', side: true, load: () => import('./41-motion/Motion').then((m) => m.Motion) },
 ];
