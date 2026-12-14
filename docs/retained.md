@@ -4,6 +4,28 @@ For anyone about to change an area named in a heading below. Each section is wha
 left that the code and `git log` do not say: a decision made in conversation, or a trap met on the
 way. None of it is open work; that lives in `docs/TODO.md`.
 
+# Retained from capability tags as `noun.verb` — merged into `main` (2026-12-14)
+
+Mike's words (2026-12-13): "give capability tags a structure, verb then noun … A mode should be able to allow or
+bar by pattern, either part a wildcard", then "i think i'm changing my mind, obj.verb" and "unless there's actual
+benefit to this being different from every other property accessor notation, it's not worth the complexity".
+
+## Decisions made in conversation that the code does not explain
+
+- **`noun.verb` with a dot**, like any property access. Rejected: `/` (MIME style), `:` (it already namespaces ids,
+  and routing's `kind:text` targets read as the same grammar), and `create(text)` (reads as a call and invites lists).
+- **The verb list is closed**: create, select, edit, transform, sample, apply, navigate. `select` was added to Mike's
+  six so that `*.create` doesn't take selecting with it. There is no `delete` verb: delete is `scene.edit`.
+- **`CROP` allows only `page.edit`**: a call without a ruling, listed in `docs/unruled.md`.
+- **The noun registry is separate from `NodeRouting`.** Routing is per canvas, classifies one node differently under
+  different tables, and lives in core above modes. The `rig` noun is registered by modes with the other shipped
+  nouns, not by `@weasel-js/rig`.
+- **Selection count stays out of tags.** It is live state, and the `selection:` selector already covers it.
+- **Tags stay strings**, with no object form. Patterns are compiled once in `capabilitiesAllowing` and
+  `capabilitiesBarring`.
+- **Left out:** a devtools view flagging tags whose noun nobody registered. Devtools has no registry browser to put
+  it in.
+
 # Retained from weasel onto `@msb235/blits` 1.9.1 — merged into `main` (2026-12-09)
 
 Mike's words (2026-12-08): "blits 1.9 is dropping; we should update our references from the local copy".

@@ -4,64 +4,11 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## In flight: guide examples' toolbars and history (2026-12-13 20:20)
+## Waiting on Mike: the guide examples' palettes (2026-12-14)
 
-Mike, 2026-12-13 ~20:00: "a lot of the guide examples have multiple toolbars. those should all be laid out inline
-when possible (but wrap when needed)"; then "is history supposed to be a floating panel? it should be part of the
-right sidebar in the examples"; then "the examples should also scale horizontally to fit" and "the examples still
-have capped width".
-
-- **Branch `guide-toolbars`, worktree `.claude/worktrees/guide-toolbars`**, ready, waiting for a batch run. It adds
-  `DockSpec.wrap` to `ToolbarDock` (a row too long for the dock carries onto further lines; drops resolve per line;
-  changeset `ui-dock-wrap`), and in steps 30, 31, 32, 35, 36, and 40 puts the four toolbars on one wrapping row and
-  History back in the sidebar under the tabs (FloatingHistory and `shell.history` deleted, Chapter 30/32 prose and
-  snippet ranges updated). Fleet (2026-12-13): its 20 touched test files passed, root and ui typecheck passed. The
-  fleet was busy, so it had no `test:fleet` of its own: merge it through the next batch.
-- **On main already:** the embed-scaling commit ("scale the guide's embeds up to fill the column"), cherry-picked
-  as a side change; an embed is now scaled to the column's width either way.
-- **Not done, offered only:** the tool palette and the stencil palette still sit on rows of their own in every step;
-  Mike has not said whether they count as toolbars to put inline.
-- **Since the branch was cut, Boxes was renamed Stoat** (`apps/guide-boxes` → `apps/guide-stoat`), so the merge
-  carries the branch's step edits to the new paths. The "Weasel guide chapters drafting" session asked
-  (2026-12-13 ~20:45) that the same change reach `apps/guide-stoat/src/steps/46-chart/` (copied from 40-export
-  before this merged) and its Chapter 46 snippet ranges, and 47 if it was copied by then. The branch's scratch
-  scripts that did steps 30–40 (`history_to_sidebar.py`, `history_tests.py`, `reline.py`, which found each snippet's
-  lines by their text at the old commit) were in a session scratchpad: rewrite them from the branch's diff.
-- The worktree's Boxes server is `emilia` `weasel@guide-toolbars/dev:stoat` on :33478; `emilia down` it after merge.
-## In flight: capability tags as `noun.verb` (2026-12-13), branch `capability-verb-noun`
-
-Worktree `/Users/mike/src/weasel-captags` (its `node_modules` is a symlink to the main checkout's, which is
-gitignored). Task t-1208. Mike's request, 2026-12-13: "give capability tags a structure, verb then noun … A mode
-should be able to allow or bar by pattern, either part a wildcard." Then, the same evening, he changed the order and
-separator: "i think i'm changing my mind, obj.verb" and "unless there's actual benefit to this being different from
-every other property accessor notation, it's not worth the complexity".
-
-**Done on the branch** (`git log main..capability-verb-noun`): the code, the docs (Chapter 29, §5.19, glossary,
-ontology, the registry catalog, the editing references), and three changesets. Typecheck passed on the fleet.
-
-**Next:** read the `npm run test:fleet -- HEAD` run (log at the path the session gave, or rerun it), fix every
-failure locally per CLAUDE.md, then report the branch ready for a batch. Not seen in a browser: the guide pages, and
-the Modes demo's tag list.
-
-Decisions from conversation, none of which the code records:
-
-- **`noun.verb` with a dot**, like any property access. Rejected: `/` (MIME style), `:` (it already namespaces
-  ids, and routing's `kind:text` targets read as the same grammar), and `create(text)` (reads as a call and invites
-  lists).
-- **The verb list is closed**: create, select, edit, transform, sample, apply, navigate. `select` was added to
-  Mike's six so that `*.create` doesn't take selecting with it. There's no `delete` verb: delete is `scene.edit`.
-- **`edits-page` split five ways**, and `CROP` allows only `page.edit`, so delete, group, and paste no longer work
-  in crop. That's my call, reversible by adding `scene.edit` to `CROP.allows`.
-- **The noun registry is separate from `NodeRouting`.** Routing is per canvas, classifies one node differently
-  under different tables, and lives in core above modes. The `rig` noun is registered by modes with the other
-  shipped nouns, not by `@weasel-js/rig`.
-- **Selection count stays out of tags.** It's live state, and the `selection:` selector already covers it.
-- **Tags stay strings**, with no object form. Patterns are compiled once in `capabilitiesAllowing` and
-  `capabilitiesBarring`.
-- **Left out:** a devtools view flagging tags whose noun nobody registered. Devtools has no registry browser to
-  put it in.
-
-Queued after this: t-1211, sortable tables in the guide.
+The guide's docked toolbars now sit on one wrapping row and History sits under the sidebar's tabs (steps 30, 31,
+32, 35, 36, 40, 46, and 47). Offered and not done: the tool palette and the stencil palette still sit on rows of
+their own in every step; Mike has not said whether they count as toolbars to put inline.
 
 ## The guide: ontology, glossary, 58 chapter outlines, and the reference's Parts 1 and 2 (2026-12-12)
 

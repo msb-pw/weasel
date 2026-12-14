@@ -11,6 +11,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Input, tools, and gestures
 
+- 2026-12-13: crop mode (`CROP`) allows only `page.edit`, so delete, group, and paste no longer work in crop.
+  Reversible by adding `scene.edit` to `CROP.allows`.
 - Ruled 2026-11-10: a release past the drag threshold from its press still clicks when no move crossed
   it first; only a move spends the buffered press.
 - Ruled 2026-11-10: a press on a pointer the recognizer already holds reads as a lost release. It cancels
