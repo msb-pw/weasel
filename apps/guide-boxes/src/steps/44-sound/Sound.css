@@ -1,0 +1,69 @@
+/* The example: the toolbar, the canvas beside the log, and the lab, in one column spaced on the kit's scale. This is
+   the element the theme is applied to, so the surface, the ink, and the text size are set here from the theme's
+   tokens. */
+.sound {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The volume slider's track, long enough to drag through its range in visible steps. */
+.sound-volume {
+  width: calc(var(--wzl-space-8) * 8);
+}
+
+/* The canvas and the log side by side, with the seam between them. */
+.sound-top {
+  display: flex;
+  flex-shrink: 0;
+  border: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The canvas's pane takes what the log leaves. The text editor mounts its overlay against this box. */
+.sound-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The example has no host around its canvas, so the canvas is the workspace: the theme's stripes where the paper is
+   not. */
+.sound-workspace {
+  display: block;
+  background: var(--wzl-workspace);
+}
+
+/* The log is as wide as its seam was last dragged, and scrolls inside itself. */
+.sound-panel {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--sound-log-width);
+  overflow: auto;
+  border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The lab takes the height the canvas leaves, and lays out and scrolls its own panes. */
+.sound-lab {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The trial's body: Play over the readout. */
+.sound-pattern {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-3);
+  padding: var(--wzl-space-3);
+}
+
+/* Each figure as wide as its widest value, so a digit gained by one never moves the next. */
+.sound-readout dd {
+  min-width: 8ch;
+  text-align: end;
+}
