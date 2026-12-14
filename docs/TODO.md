@@ -1347,6 +1347,16 @@ only story runner in the repo.
   it cannot write as vectors (`groupOps.ts`). The guide's Boxes step 40 exports PDFs with no labels for this reason
   (2026-12-13). Closes when such a run is drawn through the raster hook, reported as rasterized rather than skipped.
 
+- **(P3) [agent] `SidebarPanel` cannot ease its fold.** Folding unmounts the body at once
+  (`packages/ui/src/components/SidebarPanel/SidebarPanel.tsx`, `{!collapsed && …}`), with no seam for an animator
+  to run the height between, so the guide's Chapter 41 eases a drawer around a panel with its fold off
+  (2026-12-13). Closes when a panel's fold can be animated through the animator, with a story showing it.
+
+- **(P3) [agent] `createElementTarget` does not write its starting `value` to the element.** It writes only when
+  something moves the target (`packages/animator/src/elementTarget.ts`), so the element shows its stylesheet's
+  value until then, and the guide's Chapter 41 falls back with `var(--motion-open, 0)` (2026-12-13). Closes when a
+  target given `value` shows it on creation (or the doc comment says it does not and why), with a test.
+
 - **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
   2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
   so `ẞ` under `lowercase` shows as one capital where the canvas draws small-cap `SS`, and `ß` or `ﬁ` under

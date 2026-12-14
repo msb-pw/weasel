@@ -97,7 +97,7 @@ the pass runs on that write, and the field shows the X of the slot the box ended
 
 **Reflow** is the siblings' move to make room. It lands in one frame unless the canvas has a `ReflowTransition`:
 `useAnimatedReflow(scene, animator, opts)` builds one, and `<SceneCanvas reflowTransition>` takes it, so displaced
-children glide to their places. Chapter 42 covers the animator it runs on, and Boxes leaves it off.
+children glide to their places. Chapter 41 covers the animator it runs on and Chapter 42 the glide itself; Boxes leaves it off.
 
 ## Drops
 

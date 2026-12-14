@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 40 | 58 | 69% |
-| Ontology sections covered by a drafted chapter | 105 | 137 | 77% |
+| Guide chapters drafted | 41 | 58 | 71% |
+| Ontology sections covered by a drafted chapter | 108 | 137 | 79% |
 
 The written pages run to 44,567 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -26,7 +26,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [5. Input](#5-input) | 21 | 21 | 21 |
 | [6. Editing](#6-editing) | 16 | 16 | 15 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
-| [8. Motion](#8-motion) | 11 | 11 | 0 |
+| [8. Motion](#8-motion) | 11 | 11 | 3 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 6 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
@@ -167,9 +167,9 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§8.1 Clocks](ontology.md#81-clocks-clock) | 6 | [written](reference/08-motion/01-clocks.md) | 276 | 2 | clock | [41](41-time-and-the-animator.md) ○ |
-| [§8.2 The animator](ontology.md#82-the-animator-animator) | 5 | [written](reference/08-motion/02-the-animator.md) | 372 | 9 | animator | [41](41-time-and-the-animator.md) ○ |
-| [§8.3 Targets and holds](ontology.md#83-targets-and-holds-animator) | 8 | [written](reference/08-motion/03-targets-and-holds.md) | 335 | 8 | animator | [41](41-time-and-the-animator.md) ○ |
+| [§8.1 Clocks](ontology.md#81-clocks-clock) | 6 | [written](reference/08-motion/01-clocks.md) | 276 | 2 | clock | [41](41-time-and-the-animator.md) ✓ |
+| [§8.2 The animator](ontology.md#82-the-animator-animator) | 5 | [written](reference/08-motion/02-the-animator.md) | 372 | 9 | animator | [41](41-time-and-the-animator.md) ✓ |
+| [§8.3 Targets and holds](ontology.md#83-targets-and-holds-animator) | 8 | [written](reference/08-motion/03-targets-and-holds.md) | 335 | 8 | animator | [41](41-time-and-the-animator.md) ✓ |
 | [§8.4 Timelines and clips](ontology.md#84-timelines-and-clips-animator) | 5 | [written](reference/08-motion/04-timelines-and-clips.md) | 356 | 5 | animator, core | [43](43-clips-rigs-and-skins.md) ○ |
 | [§8.5 Animating a scene (core)](ontology.md#85-animating-a-scene-core) | 13 | [written](reference/08-motion/05-animating-a-scene.md) | 411 | 8 | core, animator | [42](42-animating-a-scene.md) ○ |
 | [§8.6 Presentation (core)](ontology.md#86-presentation-core) | 2 | [written](reference/08-motion/06-presentation.md) | 189 |  | core | [42](42-animating-a-scene.md) ○ |

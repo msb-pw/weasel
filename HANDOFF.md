@@ -69,16 +69,23 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 40 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 41** ("Time and the animator"), a side example ("a panel that eases open, and a readout driven
-  by a spring"), directory `41-motion`; its prompt is written: `agent-prompt-41.txt` (built by `mk41.py`) in
-  `/private/tmp/claude-501/s/453801709591/scratchpad/`, beside `mkch.py` (run it for `chapter-41.md` first, with
-  "the chapters 03 to 40"), `ranges.py`, and `commit.sh`. 42 to 44 are side examples too; Boxes picks up again from
-  step 40 after them.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 41 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 42** ("Animating a scene"), a side example, directory `42-scene-motion`; its prompt is built by
+  `mk42.py` from `agent-prompt-41.txt` in `/private/tmp/claude-501/s/453801709591/scratchpad/`, beside `mkch.py`
+  (run it for `chapter-42.md` first, with "the chapters 03 to 41"), `ranges.py`, and `commit.sh`. 43 and 44 are
+  side examples too; Chapter 46 is the next Boxes step, from step 40.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 41 (2026-12-13):** a side example, `41-motion/Motion.tsx`, fits 688, no scene: one `useAnimator`, a
+  drawer whose width is an element target (`--motion-open`) tweened open and shut, a zoom readout (`StatRow`,
+  Committed and Shown) springing on a `createTarget` under a `cancelKey`, Stop (`cancelKey`), Slow motion
+  (`setTimeScale(0.25)`), and a spring-preset `SegmentedBar`. Its test runs in real time (about 6 s): an app that
+  owns its animator gives a test no clock to drive unless it takes one. Filed: `SidebarPanel` cannot ease its fold,
+  `createElementTarget` does not show its starting value (TODO P3). Fixed: Chapter 23 now points at 41 and 42, and
+  `useAnimator`'s doc no longer says "for a canvas". Fleet: 4 of 4, typecheck, eslint, checks clean. Not looked at
+  in a browser.
   **Chapter 40 (step 595d85e3a8, 2026-12-13):** step `40-export`, a copy of 36: File > Export > Page as SVG, Page as
   PNG, Pages as PDF, each a command (`commands.ts`) writing through `exportPages` (`exporting.ts`), with SVG and PDF
   registered while Boxes is mounted and the scene's own painters (`BOXES_PAINTERS` in `drawBox.ts`) registered for
@@ -87,7 +94,7 @@ Where things are, all on `main`:
   culling in docs/PERF.md (P3). `renderSceneToPixels`, headless, and dither are taught, not used. Fixed on the way:
   §9.3 said a group draws nothing of its own, §9.2 and §9.5 named only `registerNodeShape` (e08910b08e). Fleet: 3 of
   3, typecheck, eslint, checks clean. Steps 37, 38, and 39 were looked at in the headless browser: all draw, no
-  console message. Step 40 has not been.
+  console message, and so was step 40 (File > Export present, no scroll at 756).
   **Chapter 39 (step c9c37aeacc, 2026-12-13):** a side example, `39-renderer/Shading.tsx`, fits 688 (no
   `width`): Boxes' first document with a page shadow, a single-pass effect `boxes:page-shadow` (GLSL and WGSL,
   `registerEffect` with `replace: true`) on a group wrapping `createPagesLayer`'s layer, and a world-anchored dot

@@ -8,7 +8,7 @@ import { tearDown } from './teardown';
 import type { Animator } from './types';
 import type { UseAnimatorOptions } from './useAnimatorOptions';
 
-/** Create the animator for a canvas. One rAF loop drives every animation it
+/** Create an animator, for a canvas or any other component. One rAF loop drives every animation it
  *  owns, or the clock in `opts.clock` does, and everything still running is
  *  canceled on unmount. */
 export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
