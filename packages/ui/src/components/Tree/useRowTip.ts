@@ -5,6 +5,17 @@ import type {} from '../../kitSettings';
 
 /** How long the pointer or keyboard focus rests on a row before its tooltip opens. */
 export const REST_MS = 300;
+/** How long after a row's tooltip closes another row's opens with no rest, as moving across a separator does. */
+export const WARM_MS = 500;
+
+// Shared by every row tip, so the pointer moving from a tab or tree to the next keeps a tooltip up as it does in one menu.
+let shown = 0;
+let cooledAt = Number.NEGATIVE_INFINITY;
+/** Whether a row's tooltip is open, or closed by moving off its row so lately that the next opens at once. */
+function warm(): boolean {
+  const since = Date.now() - cooledAt;
+  return shown > 0 || (since >= 0 && since < WARM_MS);
+}
 
 /** The row whose tooltip is open, and the element the tooltip points at. */
 export interface RowTip {
@@ -30,9 +41,15 @@ export function useRowTip(): { tip: RowTip | null; rest(id: string, el: HTMLElem
     }
     setTip((cur) => (cur === null || (id !== undefined && cur.id !== id) ? cur : null));
   };
+  /** Open row `id`'s tooltip once the rest is up, or at once while another row's is open or just closed. */
   const rest = (id: string, el: HTMLElement): void => {
     cancelRest.current?.();
     resting.current = id;
+    if (warm()) {
+      cancelRest.current = null;
+      setTip({ id, el });
+      return;
+    }
     cancelRest.current = after(restMs, () => { if (el.isConnected) setTip({ id, el }); });
   };
   // A row can leave with no pointerleave: folded away by key, filtered out, or redrawn as another element.
@@ -40,8 +57,19 @@ export function useRowTip(): { tip: RowTip | null; rest(id: string, el: HTMLElem
     // eslint-disable-next-line react-hooks/set-state-in-effect -- whether the row is still in the document shows only once React commits
     if (tip && !tip.el.isConnected) clear();
   });
-  useEffect(() => () => {
-    cancelRest.current?.();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; cancelRest.current?.(); };
   }, []);
+  // A tooltip closing because its whole host went away, as a menu closing, warms nothing.
+  useEffect(() => {
+    if (!tip) return;
+    shown++;
+    return () => {
+      shown--;
+      if (mounted.current) cooledAt = Date.now();
+    };
+  }, [tip]);
   return { tip, rest, clear };
 }

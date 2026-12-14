@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, type ReactNode, type RefObject } from 'react';
 import { Tooltip, TooltipTrigger, type TooltipProps } from '../Tooltip';
 import { useRowTip } from './useRowTip';
 
@@ -13,7 +13,8 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
 }) {
   const rowTip = useRowTip();
   const says = why !== undefined;
-  useEffect(() => {
+  // Before paint, so a tooltip handed from one row to the next moves in the same frame rather than closing for one.
+  useLayoutEffect(() => {
     const at = says ? (el?.current ?? document.getElementById(rowId)) : null;
     if (at) rowTip.rest(rowId, at);
     else rowTip.clear();
@@ -21,7 +22,9 @@ export function RowTip({ rowId, why, el, placement = 'right' }: {
     // render is new every render, and would restart the rest each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowId, says]);
-  if (!rowTip.tip || why === undefined || rowTip.tip.id !== rowId) return null;
+  // Drawn while the tip still names the last row, too: the layout effect above moves it before paint, and closing it
+  // for that one render would replay its fade.
+  if (!rowTip.tip || why === undefined) return null;
   return (
     <TooltipTrigger open>
       <Tooltip triggerRef={{ current: rowTip.tip.el }} placement={placement}>{why}</Tooltip>
