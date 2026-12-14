@@ -191,6 +191,22 @@
   cursor: not-allowed;
 }
 
+/* The header's link to the status page (hooks/views.py), beside the strip. */
+.md-header .guide-status {
+  margin-inline-end: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.md-header .guide-status[aria-current="page"] {
+  font-weight: 700;
+}
+
+.md-header .guide-status[href]:hover {
+  text-decoration: underline;
+}
+
 /* The React mark, a cyan atom: before a linked name whose source imports React (hooks/source_links.py), before a
    JSX tag's opening bracket, and after the text of a heading marked `{ .react }` or the title of a page whose front
    matter says `react: true`. */

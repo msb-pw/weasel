@@ -122,8 +122,15 @@ def _strip(page) -> str:
     return f'<nav class="guide-views" aria-label="This section as">{"".join(cells)}</nav>'
 
 
+def _status(page) -> str:
+    """The header's link to the status page, which is not in the nav."""
+    if page.file.src_uri == "status.md":
+        return '<a class="guide-status" aria-current="page">Status</a>'
+    return f'<a class="guide-status" href="{html.escape(_relative("status/", page.url))}">Status</a>'
+
+
 def on_post_page(output, page, **_):
-    extra = _strip(page)
+    extra = _strip(page) + _status(page)
     if page.file.src_uri == "ontology.md":
         # Each section's reference page and chapter, as links from the ontology page, for views.js to follow.
         follow = {
