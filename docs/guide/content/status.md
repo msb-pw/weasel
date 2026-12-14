@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 43 | 58 | 74% |
-| Ontology sections covered by a drafted chapter | 115 | 137 | 84% |
+| Guide chapters drafted | 44 | 58 | 76% |
+| Ontology sections covered by a drafted chapter | 116 | 137 | 85% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -26,7 +26,7 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [5. Input](#5-input) | 21 | 21 | 21 |
 | [6. Editing](#6-editing) | 16 | 16 | 16 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
-| [8. Motion](#8-motion) | 11 | 11 | 8 |
+| [8. Motion](#8-motion) | 11 | 11 | 9 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 7 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
@@ -176,7 +176,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§8.7 Rigs and skins](ontology.md#87-rigs-and-skins-animator-core-rig) | 7 | [written](reference/08-motion/07-rigs-and-skins.md) | 304 |  | animator, core, rig | [43](43-clips-rigs-and-skins.md) ✓ |
 | [§8.8 Simulation](ontology.md#88-simulation-simulation) | 5 | [written](reference/08-motion/08-simulation.md) | 234 |  | simulation | [46](46-scales-charts-and-simulations.md) ○ |
 | [§8.9 Data joins](ontology.md#89-data-joins-d3) | 3 | [written](reference/08-motion/09-data-joins.md) | 289 |  | d3 | [46](46-scales-charts-and-simulations.md) ○ |
-| [§8.10 Sound](ontology.md#810-sound-audio) | 6 | [written](reference/08-motion/10-sound.md) | 539 | 11 | audio | [44](44-sound.md) ○ |
+| [§8.10 Sound](ontology.md#810-sound-audio) | 6 | [written](reference/08-motion/10-sound.md) | 539 | 11 | audio | [44](44-sound.md) ✓ |
 | [§8.11 Motion from files](ontology.md#811-motion-from-files) | 3 | [written](reference/08-motion/11-motion-from-files.md) | 277 | 9 | svg, lottie | [43](43-clips-rigs-and-skins.md) ✓ |
 
 ## 9. Data in and out

@@ -1,27 +1,222 @@
 # 44. Sound
 
-!!! warning "Not written yet"
-    This chapter is an outline to fill in: each item below is a part of it, with what that part will cover. The
-    [guide's outline](outline.md) places the chapter in the book.
+Chapters 41 to 43 moved things on frames. Sound cannot ride a frame: it is heard on a clock of its own, run by the
+audio hardware, and a start that misses its moment by a few milliseconds is audible. This chapter covers
+`@weasel-js/audio`, the engine that books every sound ahead on that clock: its voices and buses, the synth voices
+that need no files, patterns of notes, positions in space, effects and analysis, and where in an app's pipeline a
+sound belongs. The example is a side example: Boxes' first document on one editable canvas, which clicks when a box
+you drag snaps into line, beside a small lab that plays a pattern of notes at a tempo you set. Chapter 46 picks
+Boxes up again where Chapter 40 left it.
 
-    An audio engine that books sound ahead on the audio clock, with synth voices, buses, and positions in space.
+```weasel-embed
+chapter: 44
+width: 832
+height: 600
+```
 
-    The example: A side example: Boxes clicks when a box snaps, and a lab plays a pattern.
+Nothing sounds until you press Sound: the status at the toolbar's end reads On once the browser lets audio run.
+Drag Start up toward the group's top edge, and it clicks as it snaps into line; the Booked log lists the click with
+the audio-clock time it was booked for and how far ahead of the clock that was. Untick Snap and drag again: the box
+moves freely and nothing is booked. Press Play in the lab and the pattern loops, each note logged as it is booked;
+move the Tempo slider and the notes close up or spread out from the next step. The volume opens at a quarter of full
+level, since you may be wearing headphones.
 
-    Reference: the [ontology](ontology.md), [§8.10](ontology.md#810-sound-audio). Also draws on:
-    `packages/audio/README.md`, `AudioDemo`, `ScoreDemo`.
+## Why frames cannot trigger sound
 
-- Why frames cannot trigger sound
-    - Lookahead scheduling on the audio clock.
-- The engine
-    - Voices, buses, loading, and playing.
-- Synth voices
-    - Notes and noise; worklet voices.
-- Patterns and notes
-- Space
-    - Positions in 2D and 3D.
-- Effects and analysis
-- Sound from an action
-    - Where in the pipeline a sound belongs.
-- The example
-    - A snap click.
+A frame is the wrong moment to start a sound. Frames jitter by a few milliseconds, which the eye forgives and the ear
+does not, and they stop when nothing animates. So the engine never starts a sound on a frame. Every start is
+**booked** on the audio clock, `AudioContext.currentTime`, which the engine reports in milliseconds as
+`engine.now()`. A **lookahead scheduler** wakes every 25 ms and fires everything due within the next 100 ms, handing
+each its own time, which goes to Web Audio's `start(when)`. The audio thread then starts it on that sample,
+whatever the main thread is doing.
+
+A play booked inside that window does not wait for the next pass: it fires at the end of the task that asked for it.
+That is how the example's click is booked, a few milliseconds past `now()`:
+
+```ts
+--8<-- "boxes/src/steps/44-sound/click.ts:4:6"
+```
+
+The scheduler wakes from a timer that runs in a Worker, since a hidden tab clamps main-thread timers to a second or
+more. The audio clock cannot be paused or rescaled, so pausing a clock or the animator (Chapter 41) does not pause
+sound. And the audio package does not run on blits, the kernel underneath Chapter 41's animator, or on
+`@weasel-js/clock`: the audio clock is the one clock it reads. A blits voice and an audio voice share a word and
+nothing else. [Lookahead scheduling](reference/08-motion/10-sound.md#lookahead-scheduling) covers late passes and
+what a suspended context does to a booking.
+
+## The engine
+
+`createAudioEngine(options)` makes an **engine**, which owns one `AudioContext` and plays **voices**, each a single
+playing of a sound, through named mix **buses**. Each bus is an input, a chain of insert effects, and a fader, into a
+master gain. The first bus named is where a voice goes when it names none; the example names two, `ui` for clicks
+and `music` for the lab's notes.
+
+A browser creates an `AudioContext` suspended until the page has had a user gesture: a click, a tap, or a key, the
+browser's user activation, which is not a weasel gesture. A voice played while the context is not running is
+**dropped**, not queued, so an app that starts sound on load is silent until the reader happens to click. The
+example makes its engine inside the Sound button's press, where the browser lets the context run, and calls
+`unlock()`, which resumes a context that opened suspended:
+
+```ts
+--8<-- "boxes/src/steps/44-sound/engine.ts:43:53"
+```
+
+The engine also listens on `window` for presses and keys while its context is not running, and unlocks on the
+first, so an engine made earlier starts on the reader's first click anywhere. The example waits for its own button
+so the page says plainly why it is silent and how to start it. A second press disposes of the engine, which stops
+every voice, ends the timer's Worker, and closes the context it made.
+
+The volume slider sets every bus's fader with `bus(name).setGain(value, rampMs)`, ramped over 50 ms so a drag does
+not crackle. A bus also mutes, solos, and limits how many voices sound on it at once, stealing the oldest or the
+quietest when full. Sound files load with `engine.load(url)` into a **sound handle**, played with
+`engine.play(handle, options)`; the example plays no files. [The engine](reference/08-motion/10-sound.md#the-engine),
+[Voices](reference/08-motion/10-sound.md#voices), and [Buses](reference/08-motion/10-sound.md#buses) have every
+option.
+
+## Synth voices
+
+`playNote(options)` plays a synthesized note, and `playNoise(options)` a band of noise: oscillators or a noise loop,
+through an optional filter, under an ADSR envelope (attack, decay, sustain, and release). Each is a voice like a
+buffer's, with the same handle, bus, and booking. The click is a high triangle wave gated for 6 ms, which dies away
+over its release:
+
+```ts
+--8<-- "boxes/src/steps/44-sound/click.ts:8:24"
+```
+
+A `pitch` is hertz, a name such as `'C#4'`, or `{ midi }`. A `wave` is one of Web Audio's four shapes, a list of
+harmonic amplitudes, or `{ partials }`, sines at any ratio of the pitch, for bells and metal. `duration` is the gate:
+how long the note sounds before its release begins. Leave it out and the note holds until `release()` on its handle.
+
+By default a synth voice's nodes are built when the scheduler fires, on the main thread, so a stall longer than the
+lookahead starts it late. With `synthVoices: 'worklet'` the engine posts each voice at the call to an
+`AudioWorkletProcessor`, one per bus, that renders it on the audio thread, so a voice booked before a stall starts
+on time. [Synth voices](reference/08-motion/10-sound.md#synth-voices) covers filters, glides, noise colors, and the
+kernels that render the same voices as plain samples.
+
+## Patterns and notes
+
+`createPatternPlayer(engine, options)` is a step sequencer. A **pattern** is a list of events, each on a `step`, and
+a tempo in beats per minute with a number of steps to a beat says how long a step is. The lab's pattern is eight
+notes, one to a step, with two steps to a beat:
+
+```ts
+--8<-- "boxes/src/steps/44-sound/pattern.ts:7:21"
+```
+
+Each step is one booking on the engine. When it fires, it books that step's notes at their exact times and then
+books the next step, so nothing is booked further ahead than the lookahead. That is why `setTempo` reaches the next
+step not yet booked, rather than the next pass. A step that fires more than a step late skips ahead to the next
+step still ahead of the clock, keeping time, rather than playing the missed ones in a burst. `onStep` hears each
+step as it is booked, up to a lookahead before it sounds, which is where the log and the lab's readout come from:
+
+```ts
+--8<-- "boxes/src/steps/44-sound/pattern.ts:46:60"
+```
+
+The tempo is the instrument's one lever, a config field with both bounds, so the lab draws it as a slider and a drag
+of it is one undo step (Chapter 33):
+
+```tsx
+--8<-- "boxes/src/steps/44-sound/patternInstrument.tsx:9:13"
+```
+
+A step may be fractional, for swing, and a note's `length` is its gate in steps. The package also writes music from
+a mood and a seed ([Generative scoring](reference/08-motion/10-sound.md#generative-scoring)), which the example
+leaves out.
+
+## Space
+
+A voice given a `position` is placed against a **listener** the engine holds, set with `engine.setListener(point)`.
+A point is `{ x, y, z? }` in the scene's own units, with `z` read as 0 when absent, so a 2D scene and a 3D one
+place sounds the same way. Gain falls with distance from the listener, and pan follows the offset along the
+listener's right, both computed by `spatialize(source, listener, options)`, a pure function with no Web Audio in
+it. A canvas that wants a box to sound from where it is sets the listener to the view's center as the view moves.
+The example places nothing: a click under the pointer is where the reader is looking anyway.
+[Space](reference/08-motion/10-sound.md#space) has the rolloff options.
+
+## Effects and analysis
+
+Each bus holds an ordered **insert chain** between its input and its fader: `engine.bus('music').inserts.add(effect)`.
+The package ships a filter, a reverb with a synthesized impulse, a delay, and a compressor, and any pair of Web Audio
+nodes serves as an effect. Adding, removing, moving, or bypassing an effect crossfades, so an edit while sound plays
+never clicks. `engine.analyser(bus)` taps a bus without changing what it plays, and answers its level, spectrum,
+waveform, or a few averaged bands, the numbers a meter or a pulsing shape reads on each frame. A frame may read
+sound; it never starts it.
+
+The example uses neither, nor the patchable node graph, streamed media, or the worklet voices.
+[Insert effects](reference/08-motion/10-sound.md#insert-effects),
+[The patchable graph](reference/08-motion/10-sound.md#the-patchable-graph), and
+[Analysis](reference/08-motion/10-sound.md#analysis) teach them.
+
+## Sound from an action
+
+A sound for something the reader does belongs at the moment the app knows it happened, read from the part of the
+pipeline that decided it. That place differs by sound:
+
+| The sound marks | Read it from |
+|---|---|
+| A command finishing: a delete, a paste | The action, after its ops apply (Chapter 9). |
+| A drag's snap taking hold | The snap readout's store (Chapter 19). |
+| A moment in an animation | The timeline's event track, booked on the engine's clock. |
+
+The click marks a snap, and the action that runs the drag does not decide snaps: it asks its snap session for a
+point on each frame and takes the answer (Chapter 19). The session writes the marks of what each frame's answer met
+to the **`snapReadout` dep's** store, which the readout layer draws, and clears them when nothing is met and when the
+drag ends. weasel has no snap event, and the canvas's dispatcher hears the drag, not the snap. So the store is the
+one place that knows a snap took hold: its marks going from none to some.
+
+`SnapClick` reads that store from inside the canvas, where the canvas's deps are in scope (Chapter 10), and books a
+click on each such change:
+
+```tsx
+--8<-- "boxes/src/steps/44-sound/SnapClick.tsx:21:35"
+```
+
+The store holds marks from other writers too. The alignment preset's Alt-hover readout writes its distances there,
+so the example turns it off with `readout: false`. A grid offers no marks, which is why the example snaps to the
+other boxes' edges, centers, and gaps and leaves the grid out: a snap to a grid line would be silent.
+
+For an animation, a timeline takes `booking: { clock: engine }`, and an event with a `book` callback is handed its
+true time on the engine's clock, a lookahead ahead of the playhead
+([Booking events ahead](reference/08-motion/04-timelines-and-clips.md#booking-events-ahead)).
+
+## The example
+
+`Sound.tsx` lays out a toolbar, the canvas beside the log, and the lab under them, with a seam between each. The
+toolbar holds the Sound button, the volume slider, the Snap checkbox, and the status, last because its words change.
+The canvas is Boxes' first document from Chapter 40's step, its painters, preset, theme, and glyphs imported by path,
+with snapping on and the alignment preset's readout off:
+
+```tsx
+--8<-- "boxes/src/steps/44-sound/Sound.tsx:38:50"
+```
+
+The canvas and the lab are far apart in the tree, since the lab renders its trial inside its own chrome, so
+`SoundContext` hands the trial the engine and the log's `record`. The lab is a `<Lab>` with one instrument and no
+header, dark as Chapter 33's labs are:
+
+```tsx
+--8<-- "boxes/src/steps/44-sound/PatternLab.tsx:12:25"
+```
+
+The lab keeps its trial and the tempo under the storage key `boxes.lab.44`. The example keeps nothing else: the
+document is new on each visit, and the engine is made again on each press of Sound. The log keeps the six newest
+bookings, each with its time on the audio clock and how far ahead of the clock it was booked. A click is booked 10 ms
+ahead; a pattern step is booked as it comes within the lookahead, so its figure is under 100 ms.
+
+## Testing the step
+
+```tsx
+--8<-- "boxes/src/steps/44-sound/Sound.browser.test.tsx"
+```
+
+The tests read the Booked log, which shows every booking's time on the engine's clock, so they need neither speakers
+nor a wait on the wall clock. The browser project runs Chromium with a fake audio output, so a real `AudioContext`
+runs its clock. Each test presses Sound with `userEvent`, a real press the browser counts as user activation, and
+waits for the status to read On. The first drags a box that snaps before pressing Sound and finds nothing booked, and
+the Play button refusing. The second drags Start into line with the group and finds one click booked
+`CLICK_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing booked. The fourth plays the
+pattern and checks that consecutive notes are booked a whole number of steps apart at the lab's default tempo, the
+step's length worked out from that tempo and `STEPS_PER_BEAT`, with the note names in the pattern's order. They run
+in a real browser because the canvas needs WebGL and the engine needs Web Audio.
