@@ -1,7 +1,6 @@
 /**
  * WeaselDraw's own commands (the grid, snap, rulers, and symmetry toggles, showing and hiding each
- * toolbar, palette, and panel, Release compound
- * path, the command palette) as actions the gesture dispatcher routes and the command
+ * toolbar, palette, and panel, and the command palette) as actions the gesture dispatcher routes and the command
  * bar draws from the registry. Each reads the live `appCommands` dep.
  */
 

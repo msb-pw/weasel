@@ -496,8 +496,8 @@ Each of these was read in the 2026-12-03 survey and kept on purpose; don't re-pr
   the packages' (`@weasel-js/prefs`, editor's session store).
 - `prefs.ts`, `surfaces/`, `constraintKeys.ts`: draw's settings schema, chrome layout, and choice of keys over the
   kit's `ActionTunings`.
-- `useGrid`, `useViewBounds`, `useRulers`, `useRightSidebarWidth`, `useSymmetry`: thin prefs adapters over editor,
-  ui, and `@weasel-js/symmetry/react`.
+- `useGrid`, `useViewBounds`, `useRulers`, `useRightSidebarWidth`, `useSymmetry`: thin prefs adapters over editor's
+  `usePageGrid` and `useEditorRulers`, the canvas's `viewBounds`, ui's `ResizeHandle`, and `@weasel-js/symmetry/react`.
 - `dev/registryProbe.tsx`, `registryData.ts`, `registryEntries.ts`, `dev/detail/`: catalogs of draw's own registries,
   on devtools' `RegistryBrowser`.
 - `opacityScrub/OpacityHud.tsx`: draw's chip over the percent `useOpacityScrubTool` returns.

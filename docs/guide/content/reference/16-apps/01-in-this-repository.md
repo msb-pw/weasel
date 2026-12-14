@@ -97,8 +97,8 @@ links to the dev inspector's callback rows; it rewrites every module on every tr
 `apps/draw/examples/` holds one SVG per feature, to open with File › Open: each lays out the cases the feature acts
 on, labeled with what to try. `apps/draw/tests-e2e/` holds its Playwright specs.
 
-Its source imports `@weasel-js/core`, `devtools`, `editing`, `editor`, `export`, `font`, `forge`, `gestures`,
-`guides`, `history`, `hud`, `icons`, `labkit`, `loupe`, `measure`, `modes`, `paint`, `path-tools`, `pdf`, `prefs`,
+Its source imports `@weasel-js/core`, `devtools`, `editing`, `editor`, `export`, `font`, `gestures`, `guides`,
+`history`, `hud`, `icons`, `labkit`, `loupe`, `measure`, `modes`, `paint`, `path-tools`, `pdf`, `prefs`,
 `prefs-editor`, `quantity`, `react`, `registry`, `replay`, `routing`, `storage`, `svg`, `symmetry`, `text`,
 `text-tools`, `theme`, `ui`, `ui-canvas`, and `ui-input`.
 
