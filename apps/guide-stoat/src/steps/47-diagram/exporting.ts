@@ -21,7 +21,7 @@ export const PNG_SCALE = 2;
 const OWN_OPTIONS: Record<StoatFormat, { scale?: number; title?: string }> = {
   svg: {},
   png: { scale: PNG_SCALE },
-  pdf: { title: 'Boxes' },
+  pdf: { title: 'Stoat' },
 };
 
 /** Every painter a Stoat document is drawn with beyond the kit's built-ins: Stoat's own, and the text preset's, which
