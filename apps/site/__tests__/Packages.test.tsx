@@ -43,7 +43,7 @@ describe('the package pages', () => {
     renderWithIcons(<WeaselDemos />);
     await heading(2, 'Packages');
     expect(main().getAllByRole('listitem')).toHaveLength(PACKAGES.length);
-    expect(main().getByRole('link', { name: '@weasel-js/geom' }).getAttribute('href')).toBe('#pkg/geom');
+    expect(main().getByRole('link', { name: 'geom' }).getAttribute('href')).toBe('#pkg/geom');
   });
 
   it('opens a package on its overview: its entries from the manifest, then its README', async () => {
