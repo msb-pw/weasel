@@ -177,7 +177,7 @@ export const flipAction = defineAction({
     { spec: { kind: 'key', key: 'h', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'flip.x', params: { axis: 'x' } } },
     { spec: { kind: 'key', key: 'v', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'flip.y', params: { axis: 'y' } } },
   ],
-  eligible: { capability: 'transforms-selection' },
+  eligible: { capability: 'selection.transform' },
   requires: [
     'operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'pointer', 'view', 'boundsIncludeStroke', 'drawnBoxes',
     'transformFollowers',

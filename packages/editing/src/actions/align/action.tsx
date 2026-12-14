@@ -82,7 +82,7 @@ function makeAlignAction(edge: AlignEdge): Action {
     label: LABEL_FOR[edge],
     icon: ICON_FOR[edge],
     group: ALIGN_GROUP,
-    eligible: { capability: 'transforms-selection' },
+    eligible: { capability: 'selection.transform' },
     requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'pointer', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'transformFollowers'],
     // No default keybindings — six edges/centers don't fit a clean default
     // chord set. Wire bindings explicitly via the actions registry override map.

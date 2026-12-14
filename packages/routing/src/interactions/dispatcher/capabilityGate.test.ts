@@ -23,7 +23,7 @@ const slice = (onStart: () => void): Action => ({
 
 const sliceTool = {
   id: 'slice',
-  eligibility: { focus: true, capabilities: ['edits-page'] },
+  eligibility: { focus: true, capabilities: ['scene.edit'] },
   bindings: [{ spec: { kind: 'drag' }, actionId: 'slice' }],
 } as unknown as Tool;
 
@@ -69,7 +69,7 @@ describe('a tool capability the active mode forbids takes its bindings out', () 
     const onStart = vi.fn();
     const action = slice(onStart);
     const d = createDispatcher({ getAction: (id) => (id === 'slice' ? action : undefined) });
-    d.handleInput(down, ctxOf(action, ['navigate', 'edits-page']));
+    d.handleInput(down, ctxOf(action, ['navigate', 'scene.edit']));
     expect(onStart).toHaveBeenCalledOnce();
   });
 

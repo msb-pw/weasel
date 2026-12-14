@@ -106,7 +106,7 @@ function step(m: Model, r: Real, changed: readonly Surface[], act: () => void): 
   for (const tag of TAGS) {
     const ok = active.allowedCapabilities.has(tag);
     expect(isToolEligible(r.reg, { id: 't', capabilities: [tag] })).toBe(ok);
-    expect(isContributionEligible(r.reg, { id: 'c', eligibility: { capabilities: ['navigation', tag] } })).toBe(ok);
+    expect(isContributionEligible(r.reg, { id: 'c', eligibility: { capabilities: ['view.navigate', tag] } })).toBe(ok);
   }
 
   for (const id of NODE_IDS) {

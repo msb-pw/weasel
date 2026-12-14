@@ -43,7 +43,7 @@ export const bendSegmentAction: Action & { requires: string[] } = inPlane({
   tags: pathOperationTags('drag'),
   defaultBinding: [{ spec: { kind: 'drag', target: { kindOf: isSegment } }, opts: { id: 'bendSegment.drag' } }],
   cursor: BEND_CURSOR,
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'view', 'kitSettings', 'pathSymmetry'],
   invoker: {
     timing: 'ongoing',

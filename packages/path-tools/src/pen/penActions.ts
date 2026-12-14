@@ -69,7 +69,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
   return defineAction({
     id: 'pen.placeAnchor',
     label: 'Pen — place anchor',
-    eligible: { capability: 'creates-paths' },
+    eligible: { capability: 'path.create' },
     requires: ['view', 'rootView', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
     invoker: {
       timing: 'immediate',
@@ -109,7 +109,7 @@ function createFinishOpenAction(env: PenActionEnv): Action {
   return defineAction({
     id: 'pen.finishOpen',
     label: 'Pen — finish open path',
-    eligible: { capability: 'creates-paths' },
+    eligible: { capability: 'path.create' },
     requires: ['view', 'editAnchors', 'insert', 'operands', 'toolOptionValues'],
     // Needs a path, or a double click's own lone anchor, to take back. Declining lets a
     // ⌘-click with fewer than two anchors reach the plain-click binding.
@@ -160,7 +160,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
   return {
     id: 'pen.dragHandle',
     label: 'Pen — drag out a bezier handle',
-    eligible: { capability: 'creates-paths' },
+    eligible: { capability: 'path.create' },
     modifierRoles: PEN_HANDLE_ROLES,
     requires: ['view', 'rootView', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
     invoker: {
@@ -240,7 +240,7 @@ function createFinishAction({ scratch, trail, settings }: PenActionEnv): Action 
   return {
     id: 'pen.finish',
     label: 'Pen — finish path',
-    eligible: { capability: 'creates-paths' },
+    eligible: { capability: 'path.create' },
     requires: ['editAnchors', 'insert', 'operands', 'toolOptionValues'],
     enabled: () => (anchorCount(scratch) > 0 ? true : ActionDisabledReason.NotApplicable),
     invoker: {
@@ -257,7 +257,7 @@ function createCancelAction({ scratch, trail }: PenActionEnv): Action {
   return {
     id: 'pen.cancel',
     label: 'Pen — discard path',
-    eligible: { capability: 'creates-paths' },
+    eligible: { capability: 'path.create' },
     // Declining with nothing drawn is what keeps Escape's first-match
     // ladder intact: an empty pen passes the key to `escape`, which goes
     // on to clear the selection / return to the default tool.

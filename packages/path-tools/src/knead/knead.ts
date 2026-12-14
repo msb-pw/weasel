@@ -154,7 +154,7 @@ export const kneadAction = defineAction({
   icon: icon('knead'),
   tags: pathOperationTags('brush'),
   group: groups.path,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   cursor: (params) => brushRing(radiusOf(params)),
   requires: ['operands', 'scene', 'view', 'applyOps', 'history', 'createOutlinesAdapter', 'notices'],
   params: KNEAD_PARAMS,

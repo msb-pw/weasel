@@ -18,7 +18,7 @@ export const ANCHORS_TOOL_ID = 'anchors';
 export const anchorsTool: Tool = defineTool({
   id: ANCHORS_TOOL_ID,
   keybinding: { key: 'A' },
-  capabilities: ['edits-anchors'],
+  capabilities: ['anchors.edit'],
   hookName: 'anchorsTool',
   // The anchor and handle cursors are the actions'; between them it is the plain pointer.
   cursor: 'default',

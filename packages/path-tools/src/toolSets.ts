@@ -30,7 +30,7 @@ export const WARP_TOOLS: ToolSet<PathToolId> = toolSet('warp', ['plane', 'cloth'
 /** The tools that reshape paths already drawn: girth, the stroke tools, Knead, and the warps. */
 export const RESHAPE_TOOLS: ToolSet<PathToolId> = toolSet('reshape', ['girth', 'snip', 'reach', 'knead', WARP_TOOLS], { label: 'Reshape' });
 
-/** The path-edit tools: each changes what a drag in path edit does, and carries `edits-anchors`. The
+/** The path-edit tools: each changes what a drag in path edit does, and carries `anchors.edit`. The
  *  `anchors` tool, which binds nothing, is the one path edit starts on. */
 export const PATH_EDIT_TOOLS: ToolSet<PathToolId> = toolSet('path-edit', ['anchors', 'sand', 'tug'], { label: 'Path edit' });
 

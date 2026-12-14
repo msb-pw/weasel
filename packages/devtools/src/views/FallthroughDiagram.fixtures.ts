@@ -34,14 +34,14 @@ const selectAreaSelect = candidate({
   scope: 'active',
   ownerId: 'select',
   specificity: [1, 0, 0, 1],
-  eligible: 'capability: creates-selection',
+  eligible: 'capability: node.select',
 });
 const ambientAreaSelect = candidate({
   actionId: 'areaSelect',
   routes: ['[*:*] drag => predicate'],
   ownerId: 'selection.areaSelect',
   specificity: [1, 0, 0, 1],
-  eligible: 'capability: creates-selection',
+  eligible: 'capability: node.select',
 });
 const dragPan = candidate({ actionId: 'viewport.dragPan', routes: ['[*:*] drag'], ownerId: 'viewport.dragPanBinding' });
 

@@ -48,7 +48,7 @@ export const setTweenSpineAction: Action & { requires: string[] } = {
   label: SET_LABEL,
   icon: icon('setTweenSpine'),
   group: PATH_EFFECTS_GROUP,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['operands', 'scene', 'applyOps'],
   invoker: {
     timing: 'immediate',

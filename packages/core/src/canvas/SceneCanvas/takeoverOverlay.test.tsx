@@ -34,10 +34,10 @@ const frames = async (n: number) => {
 
 const MODES: ModeDefinition[] = [
   { id: 'view', kind: 'soft', allows: [], scoping: false },
-  { id: 'edit', kind: 'soft', allows: ['edits-anchors'], scoping: false },
+  { id: 'edit', kind: 'soft', allows: ['anchors.edit'], scoping: false },
 ];
 
-/** An always-on entry needing `edits-anchors`, whose overlay counts its paints. No `deps`, so the command
+/** An always-on entry needing `anchors.edit`, whose overlay counts its paints. No `deps`, so the command
  *  cache cannot serve it and every paint calls its draw. */
 function gatedEntry(): { entry: SurfaceContribution; paints: () => number } {
   let count = 0;
@@ -45,7 +45,7 @@ function gatedEntry(): { entry: SurfaceContribution; paints: () => number } {
     id: 'gated-overlay', label: 'gated', space: 'screen',
     draw: () => { count++; return []; },
   };
-  const entry: SurfaceContribution = { id: 'gated', eligibility: { capabilities: ['edits-anchors'] }, overlay };
+  const entry: SurfaceContribution = { id: 'gated', eligibility: { capabilities: ['anchors.edit'] }, overlay };
   return { entry, paints: () => count };
 }
 

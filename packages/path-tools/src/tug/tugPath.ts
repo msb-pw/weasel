@@ -84,7 +84,7 @@ export const tugPathAction = inPlane(defineAction({
   label: LABEL,
   tags: pathOperationTags('drag'),
   cursor: TUG_CURSOR,
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'view'],
   params: TUG_PATH_PARAMS,
   invoker: {

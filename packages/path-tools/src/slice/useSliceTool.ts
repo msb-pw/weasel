@@ -78,7 +78,7 @@ export function useSliceTool(options: UseSliceToolOptions = {}): Tool {
   const { keybinding } = options;
   return useMemo(() => defineTool({
     id: 'slice',
-    capabilities: ['edits-page'],
+    capabilities: ['path.edit'],
     hookName: 'useSliceTool',
     cursor: 'crosshair',
     presentation: { label: 'Slice', icon: icon('core:slice'), group: 'slice' },

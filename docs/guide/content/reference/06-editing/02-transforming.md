@@ -119,7 +119,7 @@ params, resize from the `resizePolicy` dep.
 | Field | Value |
 |---|---|
 | `id`, label | `move`, `Move` |
-| `eligible` | capability `transforms-selection` |
+| `eligible` | capability `selection.transform` |
 | `activeCursor` | `'move'`; no hover cursor |
 | `modifierRoles` | `SNAP_ROLES` |
 | Handle | `kind: 'move'`, `autoPan: true`, previews, `previewOpaqueIds`, overlays, a cursor from the behaviors |
@@ -207,7 +207,7 @@ become the selection, as one undo entry labeled `'Clone'`.
 | Field | Value |
 |---|---|
 | `id`, label | `clone`, `Clone` |
-| `eligible` | capabilities `edits-page` and `creates-selection` |
+| `eligible` | capabilities `scene.edit` and `node.select` |
 | `cursor`, `activeCursor` | `'copy'` |
 | Handle | `kind: 'clone'`, `autoPan: true`, `previewHidesSource: false` |
 
@@ -232,7 +232,7 @@ constraints' `onEnd` is not asked, and transform again forgets.
 | Field | Value |
 |---|---|
 | `id`, label | `resize`, `Resize` |
-| `eligible` | capability `transforms-selection` |
+| `eligible` | capability `selection.transform` |
 | `modifierRoles` | `SNAP_ROLES` |
 | Handle | `kind: 'resize'`, `autoPan: true`, previews |
 
@@ -293,7 +293,7 @@ as a constraint for the whole box ([§5.8](../05-input/08-behaviors.md#clampmins
 | Field | Value |
 |---|---|
 | `id`, label | `rotate`, `Rotate` |
-| `eligible` | capability `transforms-selection` |
+| `eligible` | capability `selection.transform` |
 | `modifierRoles` | `SNAP_ROLES` |
 | Handle | `kind: 'rotate'`; its cursor is the rotate glyph turned from the pivot toward the pointer |
 

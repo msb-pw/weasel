@@ -27,7 +27,7 @@ export function useSceneCanvasPathEdit<TData, TLayer extends string, TPose>(args
   const pathEditState = usePathEditState({
     host: args.host, opening: args.opening,
     isAllowed: getActiveMode
-      ? () => getActiveMode().allowedCapabilities.has('edits-anchors')
+      ? () => getActiveMode().allowedCapabilities.has('anchors.edit')
       : undefined,
     isSelectedNode: (id) => isSelectedNode(scene, selection, id),
     extensions: args.extensions,

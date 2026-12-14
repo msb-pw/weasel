@@ -208,7 +208,7 @@ export const linkAnchorAction = defineAction({
     spec: { kind: 'drag', target: { kindOf: isAnchor }, mods: { alt: true, shift: 'optional', ctrl: 'optional' } },
     opts: { id: 'linkAnchor.drag' },
   }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   // `editAnchors` runs the drag, its plane mapping included.
   requires: [...new Set([...editAnchorsAction.requires, 'scene', 'applyOps', 'view'])] as Action['requires'] & string[],
   params: LINK_ANCHOR_PARAMS,

@@ -18,7 +18,7 @@ export const insertRotateAction = defineAction({
   id: 'insert.rotate',
   label: 'Insert — rotate',
   group: INSERT_GROUP,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   invoker: {
     timing: 'immediate',
     run: (deps, params) => {

@@ -183,8 +183,8 @@ describe('useRigTools', () => {
 
   it('declares both tools as editing the page', () => {
     const t = setup();
-    expect(t.tools().bone.eligibility?.capabilities).toEqual(['edits-page']);
-    expect(t.tools().weight.eligibility?.capabilities).toEqual(['edits-page']);
+    expect(t.tools().bone.eligibility?.capabilities).toEqual(['rig.edit']);
+    expect(t.tools().weight.eligibility?.capabilities).toEqual(['rig.edit']);
   });
 
   it("reads the scene's own selection when given none", () => {

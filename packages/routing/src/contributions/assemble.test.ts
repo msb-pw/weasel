@@ -23,15 +23,15 @@ describe('assembleEntries', () => {
   });
 
   it('bars an entry whose capabilities the mode does not all allow', () => {
-    const pen = tool('pen', { capabilities: ['creates-shapes'] });
+    const pen = tool('pen', { capabilities: ['shape.create'] });
     const live = (allowed: string[]) => {
       const { ordered, state } = assembleEntries([pen], {
         focusedId: 'pen', hotkeyStack: [], allowedCapabilities: new Set(allowed),
       });
       return scopeBindings(ordered, state).length;
     };
-    expect(live(['creates-shapes'])).toBe(1);
-    expect(live(['navigation'])).toBe(0);
+    expect(live(['shape.create'])).toBe(1);
+    expect(live(['view.navigate'])).toBe(0);
   });
 
   it('opens a keymap whose id is the empty string', () => {

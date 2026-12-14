@@ -37,7 +37,7 @@ export function useImageTool(options: UseImageToolOptions): Tool {
     () =>
       defineTool({
         id: 'image',
-        capabilities: ['creates-shapes'],
+        capabilities: ['shape.create'],
         hookName: 'useImageTool',
         cursor: 'crosshair',
         presentation: {

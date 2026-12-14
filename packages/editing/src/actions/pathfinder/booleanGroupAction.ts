@@ -84,7 +84,7 @@ export const makeBooleanGroupAction: Action & { requires: string[] } = {
   label: 'Make Boolean Group',
   icon: icon('booleanGroup'),
   group: PATHFINDER_GROUP,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['scene', 'operands', 'applyOps'],
   invoker: {
     timing: 'immediate',

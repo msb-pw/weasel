@@ -17,9 +17,9 @@ describe('Tool.bindings (additive)', () => {
 
 describe('Tool.eligibility.capabilities', () => {
   it('accepts CapabilityTag[] and is optional', () => {
-    const tagged: Tool = { id: 'a', eligibility: { focus: true, capabilities: ['creates-selection'] as CapabilityTag[] } };
+    const tagged: Tool = { id: 'a', eligibility: { focus: true, capabilities: ['node.select'] as CapabilityTag[] } };
     const untagged: Tool = { id: 'b', eligibility: { focus: true } };
-    expect(tagged.eligibility.capabilities).toEqual(['creates-selection']);
+    expect(tagged.eligibility.capabilities).toEqual(['node.select']);
     expect(untagged.eligibility.capabilities).toBeUndefined();
   });
 });
@@ -28,7 +28,7 @@ describe('Tool is a Contribution', () => {
   it('accepts a focus-declaring tool wherever a contribution is wanted', () => {
     const t: Tool = {
       id: 'rect',
-      eligibility: { focus: true, capabilities: ['creates-shapes'] },
+      eligibility: { focus: true, capabilities: ['shape.create'] },
       bindings: [],
     };
     const c: Contribution = t;

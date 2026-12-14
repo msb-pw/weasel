@@ -17,7 +17,7 @@ export const outlineStrokeAction: Action = {
   label: 'Outline Stroke',
   icon: icon('core:outlineStroke'),
   group: groups.pathfinder,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['operands', 'createOutlinesAdapter', 'view', 'notices'],
   invoker: {
     timing: 'immediate',

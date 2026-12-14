@@ -13,7 +13,7 @@ import { icon } from '../../src/icons.gen';
 export function useBoxTool(): Tool {
   return useMemo(() => defineTool({
     id: 'box',
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     hookName: 'useBoxTool',
     cursor: 'crosshair',
     presentation: { label: 'Box', icon: icon('ui:cube'), group: 'shape' },

@@ -133,7 +133,7 @@ export const reorderForwardAction = defineAction({
       opts: { id: 'reorder.forward.extremeAlt', params: { distance: 'extreme' } },
     },
   ],
-  eligible: { capability: 'edits-page' },
+  eligible: { capability: 'scene.edit' },
   requires: ['operands', 'scene', 'applyOps'],
   invoker: {
     timing: 'immediate',
@@ -180,7 +180,7 @@ export const reorderBackwardAction = defineAction({
       opts: { id: 'reorder.backward.extremeAlt', params: { distance: 'extreme' } },
     },
   ],
-  eligible: { capability: 'edits-page' },
+  eligible: { capability: 'scene.edit' },
   requires: ['operands', 'scene', 'applyOps'],
   invoker: {
     timing: 'immediate',

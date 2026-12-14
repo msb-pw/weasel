@@ -25,7 +25,7 @@ export interface PathEditSource {
   host?(): PathEditHost | undefined;
   /**
    * Whether anchor editing is permitted right now — whether the active mode
-   * allows the `edits-anchors` capability.
+   * allows the `anchors.edit` capability.
    *
    * **Omit this when no mode registry is wired.** Absent means "no modality,
    * so nothing revokes edit mode"; a predicate built from an empty capability

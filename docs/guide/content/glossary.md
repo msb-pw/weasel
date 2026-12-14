@@ -108,8 +108,8 @@ and not the [workspace](#workspace) around the page.
 
 ### Capability
 
-In modes, a tag saying what a tool or contribution does (`edits-page`, `navigation`); a [mode](#mode) allows or
-bars tools by tag. In labkit, a facility an [instrument](#instrument) asks for (`canvas`, `clock`, `undo`).
+In modes, a tag saying what a tool or contribution does, as `noun.verb` (`scene.edit`, `view.navigate`); a
+[mode](#mode) allows or bars tools by tag, or by a pattern over tags (`path.*`, `*.create`). In labkit, a facility an [instrument](#instrument) asks for (`canvas`, `clock`, `undo`).
 
 [§5.19](ontology.md#519-modes-and-capabilities-modes), [§13.2](ontology.md#132-labs-labkit) · Chapters [29](29-modes-and-capabilities.md), [33](33-instruments-and-trials.md)
 

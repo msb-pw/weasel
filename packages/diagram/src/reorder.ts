@@ -269,7 +269,7 @@ export function createReorderPreset(opts: ReorderOptions & { on?: TargetPredicat
     label: opts.label ?? 'Reorder',
     refines: ['move'],
     // The move's own rule: an action with one is ranked ahead of one without, whatever order they register in.
-    actions: actions.map((a) => (a.id === (opts.id ?? REORDER_ACTION_ID) ? { ...a, eligible: { capability: 'transforms-selection' } } : a)),
+    actions: actions.map((a) => (a.id === (opts.id ?? REORDER_ACTION_ID) ? { ...a, eligible: { capability: 'selection.transform' } } : a)),
     ambient: () => entry,
   };
 }

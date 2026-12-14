@@ -143,7 +143,7 @@ export const reachToMeetAction = defineAction({
   label: REACH_LABEL,
   tags: pathOperationTags('click'),
   group: groups.path,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['operands', 'scene', 'applyOps', 'editAnchors', 'view'],
   params: REACH_TO_MEET_PARAMS,
   invoker: {

@@ -52,7 +52,7 @@ export function createLassoTool(
   };
   return defineTool({
     id: 'lasso',
-    capabilities: ['creates-selection'],
+    capabilities: ['node.select'],
     hookName: 'useLassoTool',
     options: withToolOptionDefault(LASSO_TOOL_OPTIONS, 'mode', mode),
     ...(keybinding === null ? {} : { keybinding: keybinding ?? { key: 'L' } }),

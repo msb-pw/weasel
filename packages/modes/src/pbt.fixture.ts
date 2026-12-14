@@ -3,7 +3,7 @@
  * of ids and tags, ids named like `Object.prototype` members included. Test-only: nothing in the package imports it.
  */
 import fc from 'fast-check';
-import { IMPLICIT_TAGS } from './capabilities';
+
 import type { ModeDefinition } from './modeDefinition';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a positive whole number: a deep run on the fleet raises every property's at once. */
@@ -30,16 +30,21 @@ export function tally(): { count(what: string): void; atLeast(what: string, n: n
 }
 
 export const MODE_IDS = ['normal', 'path-edit', 'crop', '__proto__', 'constructor', ''] as const;
-export const TAGS = ['navigation', 'creates-paths', 'edits-anchors', 'applies-fill', 'app:custom', 'toString'] as const;
+export const TAGS = ['view.navigate', 'path.create', 'path.edit', 'anchors.edit', 'fill.apply', 'app:custom.edit', 'toString.edit'] as const;
+/** What a mode's `allows` draws from: the tags, and patterns with a wildcard on either side or both. */
+export const PATTERNS = [...TAGS, 'path.*', '*.edit', '*.*', 'toString.*'] as const;
 export const NODE_IDS = ['a', 'b', 'c', '__proto__'] as const;
 
 export const tag = fc.constantFrom(...TAGS);
+const pattern = fc.constantFrom(...PATTERNS);
 export const tags = fc.array(tag, { maxLength: 3 });
 
 /** Whether `mode` allows `tag`, written out from the definition: the oracle the properties check readers against. */
 export function allowsTag(mode: ModeDefinition, tag: string): boolean {
-  if (IMPLICIT_TAGS.includes(tag)) return true;
-  return Array.isArray(mode.allows) ? mode.allows.includes(tag) : !mode.allows.except.includes(tag);
+  if (tag.endsWith('.navigate')) return true;
+  const [noun, verb] = tag.split('.');
+  const matches = (p: string) => { const [n, v] = p.split('.'); return (n === '*' || n === noun) && (v === '*' || v === verb); };
+  return Array.isArray(mode.allows) ? mode.allows.some(matches) : !mode.allows.except.some(matches);
 }
 
 /** One to four modes with distinct ids, each allowing a few tags or all but a few, some scoping. */
@@ -47,6 +52,6 @@ export const modes: fc.Arbitrary<ModeDefinition[]> = fc.uniqueArray(fc.constantF
   .chain((ids) => fc.tuple(...ids.map((id) => fc.record({
     id: fc.constant(id),
     kind: fc.constantFrom<'soft' | 'strict'>('soft', 'strict'),
-    allows: fc.oneof(fc.uniqueArray(tag, { maxLength: 3 }), fc.record({ except: fc.uniqueArray(tag, { maxLength: 3 }) })),
+    allows: fc.oneof(fc.uniqueArray(pattern, { maxLength: 3 }), fc.record({ except: fc.uniqueArray(pattern, { maxLength: 3 }) })),
     scoping: fc.boolean(),
   }))));

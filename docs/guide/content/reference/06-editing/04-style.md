@@ -61,7 +61,7 @@ alike apart from the field they own and how they read their params.
 | `setStrokeWidth` | `setStrokeWidthAction` | `Set stroke width` | `data.stroke` | `{ width?, vertexWidths? }` |
 | `setVertexColor` | `setVertexColorAction` | `Set vertex color` | `data.vertexColors` | `{ index?, rgba? }` |
 
-Every one is `eligible` under the capability `applies-fill` (the default mode allows it,
+Every one is `eligible` under the capability `fill.apply` (the default mode allows it,
 [§5.19](../05-input/19-modes-and-capabilities.md)), `requires` `operands`, `scene`, and `applyOps`, and belongs
 to no action group. The param types are core's (`PaintParams`, `OpacityParams`) and are declared on
 `ActionParamSchema`, so `begin` and `useOngoingAction` type them by id.
@@ -217,7 +217,7 @@ actions with the two deps as one contribution with id `'color'`, always eligible
 
 ## The eyedropper { .react }
 
-`useEyedropperTool(opts)` returns a tool (`id` `'eyedropper'`, capability `samples-color`) that samples a color on
+`useEyedropperTool(opts)` returns a tool (`id` `'eyedropper'`, capability `color.sample`) that samples a color on
 a click and hands it to `onPick`. It never writes to the scene: where the color goes is the caller's.
 
 | `UseEyedropperToolOptions` field | Default | Meaning |
@@ -228,7 +228,7 @@ a click and hands it to `onPick`. It never writes to the scene: where the color 
 | `hotkey` | none | A modifier that engages it while held (`'alt'`). None by default, since a held Alt would shadow every other tool's Alt-click. |
 
 - **One binding**: a `click` on any target, chrome included (`THROUGH_CHROME`), to its own action
-  `eyedropper.pick`, eligible under `samples-color` too, which `requires` `nodeAtPoint`, `colorAt`, and `view`. No
+  `eyedropper.pick`, eligible under `color.sample` too, which `requires` `nodeAtPoint`, `colorAt`, and `view`. No
   drag is bound.
 - **It samples at the press**, not the release, so a few pixels of drift cannot land on another node.
 - **Without `colorOf`, it reads pixels** through the `colorAt` dep at the press's screen point: the `view` dep

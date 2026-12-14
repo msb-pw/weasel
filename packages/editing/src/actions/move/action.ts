@@ -36,7 +36,7 @@ export const moveAction: Action = inPlane(defineAction({
   // drawing-tool gestures wherever the higher-priority active match falls
   // through.
   defaultBinding: [{ spec: { kind: 'drag', target: 'selected-body' }, opts: { id: 'move.drag' } }],
-  eligible: { capability: 'transforms-selection' },
+  eligible: { capability: 'selection.transform' },
   modifierRoles: SNAP_ROLES,
   requires: ['operands', 'scene', 'poseDescriptor', 'layout', 'applyOps', 'geometryProjection', 'nodeAtPoint', 'canDropInto', 'canSwap', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'transformFollowers', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {

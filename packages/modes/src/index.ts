@@ -1,5 +1,10 @@
-export { SHIPPED_TAGS, IMPLICIT_TAGS, capabilitiesAllowed, isShippedTag } from './capabilities';
-export type { AllowedCapabilities, CapabilityTag, ShippedTag } from './capabilities';
+export {
+  CAPABILITY_VERBS, SHIPPED_TAGS, IMPLICIT_CAPABILITIES, capabilitiesAllowed, capabilitiesAllowing, capabilitiesBarring,
+  checkCapabilities, isCapabilityPattern, isCapabilityTag, isShippedTag, nounOf, verbOf,
+} from './capabilities';
+export type { AllowedCapabilities, CapabilityPattern, CapabilityTag, CapabilityVerb, ShippedTag } from './capabilities';
+export { capabilityNounOf, capabilityNounRegistry, registerCapabilityNoun } from './nouns';
+export type { CapabilityNoun } from './nouns';
 export { defaultToolOf, eligibleForMode, modeLabel, shortcutOn } from './modeDefinition';
 export type { ModeDefinition, ModeEntry, ModeShortcut, WorkspaceVisual } from './modeDefinition';
 export { DEFAULT_MODES, defaultModeById, NORMAL, PATH_EDIT, FREE_TRANSFORM, TEXT_EDIT, CROP } from './presets/default';

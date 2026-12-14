@@ -1292,8 +1292,13 @@ Written up: [Snapping](reference/05-input/18-snapping.md).
 
 Written up: [Modes and capabilities](reference/05-input/19-modes-and-capabilities.md).
 
-- **Capability tags.** What a tool or contribution does (`edits-page`, `edits-anchors`, `navigation`):
-  `SHIPPED_TAGS`, `IMPLICIT_TAGS`, `capabilitiesAllowed`, `isShippedTag`.
+- **Capability tags.** What a tool or contribution does, as `noun.verb` (`scene.edit`, `anchors.edit`,
+  `view.navigate`): `CAPABILITY_VERBS`, `SHIPPED_TAGS`, `IMPLICIT_CAPABILITIES`, `capabilitiesAllowed`, `nounOf`,
+  `verbOf`, `isShippedTag`.
+- **Capability patterns.** What a mode's `allows` names: a tag with `*` for either half (`path.*`, `*.create`):
+  `capabilitiesAllowing`, `capabilitiesBarring`, `checkCapabilities`.
+- **Capability nouns.** The registry naming each noun for chrome: `registerCapabilityNoun`,
+  `capabilityNounRegistry`, `capabilityNounOf`.
 - **A mode.** `ModeDefinition`: what it allows, soft or strict, its scoping, its entry and exit
   (`ModeShortcut`, `shortcutOn`), its default tool (`defaultToolOf`), its label (`modeLabel`), and its
   workspace visual (`WorkspaceVisual`).
@@ -1583,7 +1588,7 @@ Written up: [Symmetry](reference/06-editing/13-symmetry.md).
 Written up: [Rigging](reference/06-editing/14-rigging.md).
 
 - **The bone tool and the weight tool.** Editing `data.skeleton` and `data.skin`, one undo entry per edit, which
-  may hold several ops (§8.7). `useRigTools`, `RIG_TOOLS`, keys J and W; both carry `edits-page`.
+  may hold several ops (§8.7). `useRigTools`, `RIG_TOOLS`, keys J and W; both carry `rig.edit`.
 - **Which node is the rig.** `rigOfSelection`, `placedRig`, and the state the tools share (`RigEditState`,
   `createRigEditState`).
 - **Actions.** `bone.shape`, `bone.pick`, `bone.remove`, `bone.deselect`, `weight.paint`, `weight.dab`;

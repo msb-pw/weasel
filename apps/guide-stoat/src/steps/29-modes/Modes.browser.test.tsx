@@ -109,7 +109,7 @@ it('opens a path into path edit, where the palette bars the select tool and the 
   click(MIDWAY);
   click(MIDWAY);
   await expect.poll(() => status('Mode')).toBe('Path Edit');
-  expect(status('Allows')).toBe('edits-anchors');
+  expect(status('Allows')).toBe('anchors.edit');
   // The mode starts on its own tool, and bars every tool that does something it does not allow.
   await expect.poll(() => current('Anchors')).toBe(true);
   expect(barred('Select')).toBe(true);
@@ -136,7 +136,7 @@ it('dims what has no ports in connect mode, and lands a session of two connector
 
   await press('Enter Connect');
   await expect.poll(() => status('Mode')).toBe('Connect');
-  expect(status('Allows')).toBe('connects-ports');
+  expect(status('Allows')).toBe('stoat:link.create');
   await expect.poll(() => current('Connector')).toBe(true);
   expect(barred('Select')).toBe(true);
   expect(barred('Pen')).toBe(true);

@@ -29,7 +29,7 @@ export function createTextTool(options: InsertToolOptions = {}): Tool {
   return defineTool({
     id: 'text',
     keybinding: { key: 'T' },
-    capabilities: ['creates-text'],
+    capabilities: ['text.create'],
     hookName: 'useTextTool',
     options: shareToolOptions(TEXT_TOOL_OPTIONS, share),
     cursor: 'text',

@@ -23,7 +23,7 @@ const SURFACE: SurfaceRuleInputs = {
 const view = (over: Partial<ViewRuleInputs> = {}): ViewRuleInputs => ({
   selection: [], view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, action: { kind: null, id: null }, ...over,
 });
-const EDIT: ActiveMode = { id: 'edit', allowedCapabilities: new Set(['edits-anchors']) as ActiveMode['allowedCapabilities'] };
+const EDIT: ActiveMode = { id: 'edit', allowedCapabilities: new Set(['anchors.edit']) as ActiveMode['allowedCapabilities'] };
 
 describe('surfaceRuleCtx', () => {
   it('takes selection, action and zoom from the view', () => {

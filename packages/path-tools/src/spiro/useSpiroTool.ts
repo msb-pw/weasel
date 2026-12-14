@@ -82,7 +82,7 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     defineAction<'spiro.placePoint'>({
       id: 'spiro.placePoint',
       label: 'Spiro — place point',
-      eligible: { capability: 'creates-paths' },
+      eligible: { capability: 'path.create' },
       requires: ['view', 'pointer', 'insert', 'operands', 'snap'],
       invoker: {
         timing: 'immediate',
@@ -103,7 +103,7 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     defineAction<'spiro.finish'>({
       id: 'spiro.finish',
       label: 'Spiro — finish open curve',
-      eligible: { capability: 'creates-paths' },
+      eligible: { capability: 'path.create' },
       requires: ['insert', 'operands'],
       enabled: placing,
       invoker: {
@@ -118,14 +118,14 @@ function spiroActions(host: SpiroActionsHost): { actions: Action[]; discard(): v
     {
       id: 'spiro.removeLast',
       label: 'Spiro — take back the last point',
-      eligible: { capability: 'creates-paths' },
+      eligible: { capability: 'path.create' },
       enabled: placing,
       invoker: { timing: 'immediate', run: () => { s().points.pop(); track(); } },
     },
     {
       id: 'spiro.cancel',
       label: 'Spiro — discard curve',
-      eligible: { capability: 'creates-paths' },
+      eligible: { capability: 'path.create' },
       // Declining with nothing placed passes Escape on to `escape`.
       enabled: placing,
       invoker: { timing: 'immediate', run: discard },
@@ -170,7 +170,7 @@ export function useSpiroTool(options: UseSpiroToolOptions = {}): Tool {
   return useMemo(() => defineTool({
     id: 'spiro',
     keybinding: { key: 'P', shift: true },
-    capabilities: ['creates-paths'],
+    capabilities: ['path.create'],
     hookName: 'useSpiroTool',
     cursor: () => (scratchRef.current?.closeHint ? 'pointer' : cursorFor('pen', { fallback: 'crosshair' })),
     presentation: { label: 'Spiro', icon: icon('spiro'), group: 'draw' },

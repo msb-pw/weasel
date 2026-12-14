@@ -324,17 +324,17 @@ describe('ToolPalette — keyboard nav', () => {
 describe('ToolPalette — mode eligibility', () => {
   /**
    * Builds a fake Tool with capability tags so eligibility works.
-   * The 'creates-selection' tag is allowed in NORMAL but not PATH_EDIT;
-   * 'edits-anchors' is allowed in PATH_EDIT.
-   * 'navigation' (the hand tool) is always allowed.
+   * The 'node.select' tag is allowed in NORMAL but not PATH_EDIT;
+   * 'anchors.edit' is allowed in PATH_EDIT.
+   * 'view.navigate' (the hand tool) is always allowed.
    */
   function toolWithCaps(id: string, capabilities: string[], group = 'select'): Tool {
     return { id, eligibility: { focus: true, capabilities }, presentation: { label: id, group } } as Tool;
   }
 
-  const selectTool = toolWithCaps('select', ['creates-selection']);
-  const anchorTool = toolWithCaps('anchor-edit', ['edits-anchors'], 'draw');
-  const handTool   = toolWithCaps('hand', ['navigation'], 'view');
+  const selectTool = toolWithCaps('select', ['node.select']);
+  const anchorTool = toolWithCaps('anchor-edit', ['anchors.edit'], 'draw');
+  const handTool   = toolWithCaps('hand', ['view.navigate'], 'view');
 
   function makeTools(...list: Tool[]): ToolsApi {
     const registry: Record<string, Tool> = {};
@@ -344,7 +344,7 @@ describe('ToolPalette — mode eligibility', () => {
 
   it('when mode is "normal", select and hand tools are not aria-disabled', () => {
     const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'normal' });
-    // selectTool ('creates-selection') and handTool ('navigation') are both eligible in normal mode.
+    // selectTool ('node.select') and handTool ('view.navigate') are both eligible in normal mode.
     const tools = makeTools(selectTool, handTool);
     renderWithIcons(<ToolPalette tools={tools} modeRegistry={reg} />);
     const buttons = screen.getAllByRole('button');

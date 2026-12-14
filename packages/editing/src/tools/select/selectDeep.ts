@@ -24,7 +24,7 @@ export function createSelectDeepAction(opts: SelectDeepOptions): Action {
   return defineAction({
     id: 'select.deep',
     label: 'Select — pick past groups',
-    eligible: { capability: 'creates-selection' },
+    eligible: { capability: 'node.select' },
     requires: ['selection'],
     invoker: {
       timing: 'immediate',

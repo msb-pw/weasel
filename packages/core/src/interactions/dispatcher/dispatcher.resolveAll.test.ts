@@ -210,7 +210,7 @@ describe('resolveAll', () => {
     const d = createDispatcher();
     const ctx = makeCtx({
       actions: makeRegistry([
-        action('gated', { eligible: { capability: 'edits-page' } }),
+        action('gated', { eligible: { capability: 'scene.edit' } }),
         action('open'),
       ]),
       activeToolId: 't',
@@ -224,7 +224,7 @@ describe('resolveAll', () => {
     expect(out[0].verdict.kind).toBe('ineligible');
     // The rule itself, rendered by chrome-caps' `describeRule` — `evaluate()`
     // yields a bare boolean, so there is no reason string to carry.
-    expect((out[0].verdict as { reason: string }).reason).toBe('capability:edits-page');
+    expect((out[0].verdict as { reason: string }).reason).toBe('capability:scene.edit');
     expect(out[1].verdict).toEqual({ kind: 'would-fire' });
   });
 
@@ -233,7 +233,7 @@ describe('resolveAll', () => {
     const ctx = makeCtx({
       actions: makeRegistry([
         action('win'),
-        action('gated', { eligible: { capability: 'edits-page' } }),
+        action('gated', { eligible: { capability: 'scene.edit' } }),
       ]),
       activeToolId: 't',
       getRuleCtx: () => makeRuleCtx({ allowedCapabilities: new Set() }),
@@ -286,7 +286,7 @@ describe('resolveAll({ evaluateShadowed })', () => {
    *
    *   1. `win`      — bare-drag + target + shift  → wins
    *   2. `offBelow` — bare-drag + target          → enabled() says no
-   *   3. `gatedBelow` — bare-drag, `capability: 'edits-page'` (not granted)
+   *   3. `gatedBelow` — bare-drag, `capability: 'scene.edit'` (not granted)
    *   4. `okBelow`  — bare-drag                   → nothing wrong with it
    *
    * Default walk calls everything below `win` `shadowed`. With the flag on,
@@ -301,7 +301,7 @@ describe('resolveAll({ evaluateShadowed })', () => {
         action('win'),
         action('offBelow', { enabled: offBelowEnabled as never }),
         action('gatedBelow', {
-          eligible: { capability: 'edits-page' },
+          eligible: { capability: 'scene.edit' },
           enabled: gatedBelowEnabled as never,
         }),
         action('okBelow', { enabled: okBelowEnabled as never }),
@@ -338,7 +338,7 @@ describe('resolveAll({ evaluateShadowed })', () => {
     const d = createDispatcher();
     const out = d.resolveAll(event, fixture().ctx, { evaluateShadowed: true });
     const gated = out.find((c) => c.actionId === 'gatedBelow');
-    expect(gated!.verdict).toEqual({ kind: 'ineligible', reason: 'capability:edits-page' });
+    expect(gated!.verdict).toEqual({ kind: 'ineligible', reason: 'capability:scene.edit' });
   });
 
   it('keeps shadowed for a candidate below the winner that would have passed', () => {
@@ -501,7 +501,7 @@ describe('resolveOnly agrees with resolveAll', () => {
       name: 'first candidate ineligible, second fires',
       ctx: () => makeCtx({
         actions: makeRegistry([
-          action('gated', { eligible: { capability: 'edits-page' } }),
+          action('gated', { eligible: { capability: 'scene.edit' } }),
           action('open'),
         ]),
         activeToolId: 't',

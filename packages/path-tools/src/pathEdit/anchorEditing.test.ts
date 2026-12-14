@@ -300,7 +300,7 @@ describe('enabled gates (the non-modal fall-through)', () => {
 });
 
 describe('capability eligibility', () => {
-  it('every anchor action gates on edits-anchors', () => {
+  it('every anchor action gates on anchors.edit', () => {
     for (const a of [
       nudgeAnchorsUpAction,
       nudgeAnchorsRightAction,
@@ -308,7 +308,7 @@ describe('capability eligibility', () => {
       cutPathAtAnchorAction,
       areaSelectAnchorsAction,
     ]) {
-      expect(a.eligible, a.id).toEqual({ capability: 'edits-anchors' });
+      expect(a.eligible, a.id).toEqual({ capability: 'anchors.edit' });
     }
   });
 });

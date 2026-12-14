@@ -24,7 +24,7 @@ export const rotateAction: Action = inPlane(defineAction({
   // No default binding: a bare `{ kind: 'drag' }` makes any drag no active
   // tool claimed rotate a non-empty selection. The rotation handle binds it
   // (`selectionRotateBindings`).
-  eligible: { capability: 'transforms-selection' },
+  eligible: { capability: 'selection.transform' },
   modifierRoles: SNAP_ROLES,
   requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'transformFollowers'],
   invoker: {

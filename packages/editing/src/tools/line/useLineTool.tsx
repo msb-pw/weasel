@@ -31,7 +31,7 @@ export function createLineTool(options: InsertToolOptions = {}): Tool {
   return defineTool({
     id: 'line',
     keybinding: { key: '\\' },
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     hookName: 'useLineTool',
     options: shareToolOptions(LINE_TOOL_OPTIONS, share),
     cursor: cursorFor('crosshair', { mark: 'line', fallback: 'crosshair' }),

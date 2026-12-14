@@ -17,15 +17,15 @@ const builtins = { ...editing, useHandTool, useSelectTool };
 
 describe('built-in tool capabilities', () => {
   const cases: Array<[string, () => { eligibility?: { capabilities?: readonly string[] } } | null, readonly string[]]> = [
-    ['hand', () => builtins.useHandTool({}), ['navigation']],
-    ['select', () => builtins.useSelectTool({} as never, {} as never), ['creates-selection']],
-    ['lasso', () => builtins.useLassoTool(), ['creates-selection']],
-    ['rect', () => builtins.useRectTool(), ['creates-shapes']],
-    ['ellipse', () => builtins.useEllipseTool(), ['creates-shapes']],
-    ['line', () => builtins.useLineTool(), ['creates-shapes']],
-    ['star', () => builtins.useStarTool({} as never), ['creates-shapes']],
-    ['polygon', () => builtins.usePolygonTool({} as never), ['creates-shapes']],
-    ['eyedropper', () => builtins.useEyedropperTool({} as never), ['samples-color']],
+    ['hand', () => builtins.useHandTool({}), ['view.navigate']],
+    ['select', () => builtins.useSelectTool({} as never, {} as never), ['node.select']],
+    ['lasso', () => builtins.useLassoTool(), ['node.select']],
+    ['rect', () => builtins.useRectTool(), ['shape.create']],
+    ['ellipse', () => builtins.useEllipseTool(), ['shape.create']],
+    ['line', () => builtins.useLineTool(), ['shape.create']],
+    ['star', () => builtins.useStarTool({} as never), ['shape.create']],
+    ['polygon', () => builtins.usePolygonTool({} as never), ['shape.create']],
+    ['eyedropper', () => builtins.useEyedropperTool({} as never), ['color.sample']],
   ];
 
   for (const [name, hook, expected] of cases) {

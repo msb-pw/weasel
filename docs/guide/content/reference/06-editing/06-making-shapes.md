@@ -48,7 +48,7 @@ ops and batches [§3.12](../03-the-scene/12-changing-a-scene.md), and an image o
 | `insert.rotate` | `Insert — rotate` | immediate | `insertLive` |
 | `insert.reposition` | `Insert — reposition` | ongoing | `insertLive` |
 
-All four sit in the action group `insert`, are eligible under the `creates-shapes` capability, and are always
+All four sit in the action group `insert`, are eligible under the `shape.create` capability, and are always
 `enabled`: none needs a selection. `insert` and `place` take the snap roles (`snap.suspend`, Ctrl;
 `snap.constrain`, Shift) as modifier roles, and are wrapped with `inPlane(…, insertLayer)`, so on a layer with
 `parallax` their points are carried into the plane of the layer the `insert` dep's `layer()` names.
@@ -267,7 +267,7 @@ without `peek` the preview shows no quantized landing.
 | Star | `star`, none | `createStarTool`, `useStarTool` | `{ kind: 'star' }` | `STAR_TOOL_OPTIONS`: as the polygon's, with `points` and `innerRadiusRatio` | wheel and ArrowUp/Down step `points`; Shift+wheel, `insert.rotate` |
 | Image | `image`, none | `useImageTool` | `{ kind: 'image', src, preview }` | none | |
 
-Every one has `capabilities: ['creates-shapes']`, `presentation.group: 'shape'`, a crosshair cursor (marked with
+Every one has `capabilities: ['shape.create']`, `presentation.group: 'shape'`, a crosshair cursor (marked with
 its kind, but for the image), a `drag` binding with `mods: INSERT_DRAG_MODS` to `insert` (id `<tool>.drag`),
 and `INSERT_REPOSITION_BINDING`. A drag binding's params name only the kind: the style and counts reach `insert`
 as tool options, which tune the action while the tool is live ([§5.12](../05-input/12-tools.md#tool-options)).

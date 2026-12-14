@@ -54,7 +54,7 @@ export function weighedPaths(env: Pick<WeightEnv, 'scene' | 'placed' | 'painted'
   return out;
 }
 
-const eligible = { capability: 'edits-page' } as const;
+const eligible = { capability: 'rig.edit' } as const;
 
 /** The brush's radius in screen px when no option gives one. */
 export const DEFAULT_WEIGHT_RADIUS_PX = 24;

@@ -69,7 +69,7 @@ export const duplicateAction: Action & { requires: string[] } = {
   // Cmd/Ctrl+D is `transformAgain`, which duplicates when nothing else is
   // there to repeat.
   defaultBinding: [{ spec: { kind: 'key', key: 'd', mods: { mod: true, shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'duplicate.key' } }],
-  eligible: { capability: ['edits-page', 'creates-selection'] },
+  eligible: { capability: ['scene.edit', 'node.select'] },
   // `operands` is read by the `enabled` gate as well as the invoker. An
   // undeclared read throws inside the dev-build deps Proxy before the gate can
   // answer, which is how this action spent a while doing nothing at all.

@@ -1,4 +1,7 @@
-import { capabilitiesAllowed, IMPLICIT_TAGS, type AllowedCapabilities, type CapabilityTag } from './capabilities';
+import {
+  capabilitiesAllowed, capabilitiesAllowing, capabilitiesBarring,
+  type AllowedCapabilities, type CapabilityPattern, type CapabilityTag,
+} from './capabilities';
 
 /** How a mode tints the workspace — the area around the page — so the user
  *  can see at a glance which mode is active. */
@@ -55,9 +58,10 @@ export interface ModeDefinition {
   /** One sentence on what the mode is for, for a tooltip or a hint line. */
   description?: string;
   kind: 'soft' | 'strict';
-  /** The capability tags this mode allows beyond IMPLICIT_TAGS: a list, which refuses every tag it leaves out, or
-   *  `{ except }`, which allows every tag but those, an app's own included. */
-  allows: CapabilityTag[] | { except: CapabilityTag[] };
+  /** What this mode allows beyond `IMPLICIT_CAPABILITIES`, as tags or patterns (`path.*`, `*.create`): a
+   *  list, which refuses every tag it matches none of, or `{ except }`, which allows every tag but those it
+   *  matches, an app's own included. */
+  allows: CapabilityPattern[] | { except: CapabilityPattern[] };
   /** When true, out-of-target objects dim at the renderer layer. */
   scoping: boolean;
   workspace?: WorkspaceVisual;
@@ -93,11 +97,8 @@ export function eligibleForMode(mode: ModeDefinition, toolTags: readonly Capabil
   return capabilitiesAllowed(allowedCapabilitiesOf(mode), toolTags);
 }
 
-/** What `mode` permits: its `allows` plus `IMPLICIT_TAGS`. A list gives a `Set`; `{ except }` gives every tag but
- *  those it names, and never refuses an implicit one. */
+/** What `mode` permits: what its `allows` matches, plus `IMPLICIT_CAPABILITIES`, which `{ except }` never bars. */
 export function allowedCapabilitiesOf(mode: ModeDefinition): AllowedCapabilities {
   const { allows } = mode;
-  if (Array.isArray(allows)) return new Set<string>([...allows, ...IMPLICIT_TAGS]);
-  const barred = new Set<string>(allows.except.filter((tag) => !IMPLICIT_TAGS.includes(tag)));
-  return { has: (tag) => !barred.has(tag) };
+  return Array.isArray(allows) ? capabilitiesAllowing(allows) : capabilitiesBarring(allows.except);
 }

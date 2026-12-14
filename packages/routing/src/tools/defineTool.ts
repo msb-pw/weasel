@@ -6,6 +6,7 @@ import type { CursorSpec } from '@weasel-js/cursor';
 import type { KernelOverlay } from '../index';
 import { toolOptionSteps } from './toolOptionSteps';
 import { checkToolOptionOwner } from './toolOptions';
+import { checkCapabilities } from '@weasel-js/modes';
 
 /** Validate that `id` is usable as a tool / channel id in the route
  *  grammar. Rejects ids that start with a reserved sigil (would shadow
@@ -40,13 +41,14 @@ function validateId(id: string, kind: 'tool' | 'action'): void {
 }
 
 /**
- * Build a `Tool` from a declarative `ToolDef`: validates the id, applies the
+ * Build a `Tool` from a declarative `ToolDef`: validates the id and capability tags, applies the
  * `cursor` default, and keeps the authored form on `Tool.def` for reflection.
  */
 export function defineTool<TOverlay = KernelOverlay>(
   def: ToolDef<TOverlay>,
 ): Tool<TOverlay> {
   validateId(def.id, 'tool');
+  if (def.capabilities) checkCapabilities(def.capabilities, `tool "${def.id}"`);
   if (def.options) checkToolOptionOwner(def.id);
 
   const resolveCursor = (): CursorSpec => {

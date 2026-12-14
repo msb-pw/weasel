@@ -74,7 +74,7 @@ export const addExtremeAnchorsAction = defineAction({
   tags: pathOperationTags('command'),
   // `code` too: with Alt held on a Mac the key reads as another glyph.
   defaultBinding: [{ spec: { kind: 'key', key: 'x', code: 'KeyX', mods: { alt: true }, phase: BETWEEN_GESTURES }, opts: { id: 'addExtremeAnchors.key' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   params: ADD_EXTREMES_PARAMS,
   invoker: {

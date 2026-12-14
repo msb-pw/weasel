@@ -16,7 +16,7 @@ export const selectAllAction: Action & { requires: string[] } = {
   id: 'selectAll',
   label: 'Select All',
   defaultBinding: [{ spec: { kind: 'key', key: 'a', mods: { mod: true }, phase: BETWEEN_GESTURES }, opts: { id: 'selectAll.key' } }],
-  eligible: { capability: 'creates-selection' },
+  eligible: { capability: 'node.select' },
   requires: ['scene', 'selection', 'view', 'enteredGroup'],
   invoker: {
     timing: 'immediate',

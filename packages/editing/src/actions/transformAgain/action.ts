@@ -47,7 +47,7 @@ export const transformAgainAction: Action & { requires: string[] } = {
   icon: icon('transformAgain'),
   group: EDIT_GROUP,
   defaultBinding: [{ spec: { kind: 'key', key: 'd', mods: { mod: true }, phase: BETWEEN_GESTURES }, opts: { id: 'transformAgain.key' } }],
-  eligible: { capability: 'transforms-selection' },
+  eligible: { capability: 'selection.transform' },
   requires: [
     'scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection', 'resizePolicy', 'view',
     'boundsIncludeStroke', 'drawnBoxes', 'transformFollowers', 'ruleCtx',

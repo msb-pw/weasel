@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createModeRegistry, createActiveModeReader } from './registry';
-import { IMPLICIT_TAGS } from './capabilities';
 import { DEFAULT_MODES, NORMAL, PATH_EDIT } from './presets/default';
+import type { CapabilityPattern } from './capabilities';
 
 describe('createModeRegistry', () => {
   it('starts in the initial mode', () => {
@@ -15,10 +15,10 @@ describe('createModeRegistry', () => {
   });
 
   it('freezes each definition it registers, so its allowed tags cannot drift from a reader that cached them', () => {
-    const mine = { id: 'mine', kind: 'soft' as const, allows: ['creates-paths'], scoping: false };
+    const mine = { id: 'mine', kind: 'soft' as const, allows: ['path.create'] as CapabilityPattern[], scoping: false };
     const r = createModeRegistry({ modes: [NORMAL, mine], initial: 'mine' });
     expect(r.byId('mine')).toBe(mine);
-    expect(() => mine.allows.push('edits-text')).toThrow(TypeError);
+    expect(() => mine.allows.push('text.edit')).toThrow(TypeError);
   });
 
   it('lists every registered mode in order', () => {
@@ -81,7 +81,8 @@ describe('createActiveModeReader', () => {
     const r = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     const active = createActiveModeReader(r)();
     expect(active.id).toBe('path-edit');
-    expect(active.allowedCapabilities).toEqual(new Set(['edits-anchors', ...IMPLICIT_TAGS]));
+    expect(['anchors.edit', 'view.navigate'].map((t) => active.allowedCapabilities.has(t))).toEqual([true, true]);
+    expect(active.allowedCapabilities.has('path.create')).toBe(false);
   });
 
   it('follows a mode switch', () => {

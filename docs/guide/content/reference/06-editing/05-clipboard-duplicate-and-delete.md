@@ -42,12 +42,12 @@ registers, carries duplicate and delete and none of the clipboard actions.
 
 | Action (`id`) | Label | Default binding (binding id) | `eligible` capability | `enabled` |
 |---|---|---|---|---|
-| `clipboard.copy` | `Copy` | Mod+C, `key` (`clipboard.copy.key`) | `edits-page` or `creates-selection` | A `clipboard` dep and at least one operand |
-| `clipboard.cut` | `Cut` | Mod+X, `key` (`clipboard.cut.key`) | `edits-page` | A `clipboard` dep, and Delete's `enabled` |
-| `clipboard.paste` | `Paste` | none | `edits-page` | A `clipboard` dep that is not empty |
+| `clipboard.copy` | `Copy` | Mod+C, `key` (`clipboard.copy.key`) | `scene.edit` or `node.select` | A `clipboard` dep and at least one operand |
+| `clipboard.cut` | `Cut` | Mod+X, `key` (`clipboard.cut.key`) | `scene.edit` | A `clipboard` dep, and Delete's `enabled` |
+| `clipboard.paste` | `Paste` | none | `scene.edit` | A `clipboard` dep that is not empty |
 | `clipboard.pasteEvent` | `Paste copied nodes` | the `paste` gesture with `types: ['text/plain']`, any modifiers (`clipboard.pasteEvent.paste`) | none | Some item the weasel-JSON handler could claim |
-| `duplicate` | `Duplicate` | Mod+Shift+D, `key` (`duplicate.key`) | `edits-page` or `creates-selection` | At least one operand that is not page structure |
-| `delete` | `Delete` | Delete or Backspace, `key` (`delete.key`) | `edits-page` | [Below](#delete) |
+| `duplicate` | `Duplicate` | Mod+Shift+D, `key` (`duplicate.key`) | `scene.edit` or `node.select` | At least one operand that is not page structure |
+| `delete` | `Delete` | Delete or Backspace, `key` (`delete.key`) | `scene.edit` | [Below](#delete) |
 
 Every key binding has `phase: BETWEEN_GESTURES`, so none fires while a gesture is in flight: a Delete pressed
 mid-drag does not remove the nodes under the handle. Every action is immediate. The clipboard actions belong to

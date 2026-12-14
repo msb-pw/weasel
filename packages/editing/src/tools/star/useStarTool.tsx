@@ -69,7 +69,7 @@ export function createStarTool(options: CreateStarToolOptions = {}): Tool {
   });
   return defineTool({
     id: 'star',
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     hookName: 'useStarTool',
     options: toolOptions,
     cursor: cursorFor('crosshair', { mark: 'star', fallback: 'crosshair' }),

@@ -12,7 +12,7 @@ export const insertRepositionAction: Action = {
   id: 'insert.reposition',
   label: 'Insert — reposition',
   group: INSERT_GROUP,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   invoker: {
     timing: 'ongoing',
     start: (ctx) => {

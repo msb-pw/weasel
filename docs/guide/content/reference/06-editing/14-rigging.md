@@ -96,7 +96,7 @@ inactive there and active again on return.
 | `defineTool` field | Value |
 |---|---|
 | `id` | `'bone'` |
-| `capabilities` | `['edits-page']`, which crop mode allows |
+| `capabilities` | `['rig.edit']` |
 | `presentation` | `{ label: 'Bone', icon: icon('bone'), group: 'shape' }` |
 | `cursor` | `'crosshair'` |
 | `keybinding` | `{ key: 'J' }` |
@@ -119,7 +119,7 @@ inactive there and active again on return.
 | `bone.remove` | `key` Delete or Backspace | `bone.remove` |
 | `bone.deselect` | `key` Escape | `bone.deselect` |
 
-Every action is `eligible: { capability: 'edits-page' }`.
+Every action is `eligible: { capability: 'rig.edit' }`.
 
 | Action | Timing | Requires | Enabled | Does | Undo label |
 |---|---|---|---|---|---|
@@ -160,7 +160,7 @@ anchors and curve handles alike, and a rect's four corners.
 | `defineTool` field | Value |
 |---|---|
 | `id` | `'weight'` |
-| `capabilities` | `['edits-page']` |
+| `capabilities` | `['rig.edit']` |
 | `presentation` | `{ label: 'Weight', icon: icon('weight'), group: 'shape' }` |
 | `cursor` | `'crosshair'`; where a drag would paint (a joint is active), `weight.paint`'s cursor, the brush ring |
 | `keybinding` | `{ key: 'W' }` |

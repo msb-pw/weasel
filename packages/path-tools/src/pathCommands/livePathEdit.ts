@@ -61,7 +61,7 @@ export function createLivePathEditAction<P = Record<string, unknown>>(spec: Live
     label: spec.label,
     icon: spec.icon,
     tags: pathOperationTags('command'),
-    eligible: { capability: 'creates-shapes' },
+    eligible: { capability: 'shape.create' },
     requires: ['operands', 'scene', 'applyOps'],
     params: spec.params,
     invoker: {

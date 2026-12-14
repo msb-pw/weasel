@@ -91,7 +91,7 @@ export function useWeightTool(options: UseWeightToolOptions): Tool {
   const { keybinding, share } = options;
   return useMemo(() => defineTool({
     id: 'weight',
-    capabilities: ['edits-page'],
+    capabilities: ['rig.edit'],
     hookName: 'useWeightTool',
     cursor: 'crosshair',
     presentation: { label: 'Weight', icon: icon('weight'), group: 'shape' },

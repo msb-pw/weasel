@@ -78,7 +78,7 @@ export const createOutlinesAction: Action = {
   group: TEXT_GROUP,
   // Mod+Enter, since Mod+Shift+O is Chrome's bookmark manager.
   defaultBinding: [{ spec: { kind: 'key', key: 'Enter', mods: { mod: true }, phase: BETWEEN_GESTURES }, opts: { id: 'createOutlines.key' } }],
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['operands', 'createOutlinesAdapter', 'notices'],
   invoker: {
     timing: 'immediate',

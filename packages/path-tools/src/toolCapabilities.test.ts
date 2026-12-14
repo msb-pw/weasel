@@ -8,10 +8,10 @@ import { useSliceTool } from './slice/useSliceTool';
 
 describe('path-tools tool capabilities', () => {
   const cases: Array<[string, () => Tool, readonly string[]]> = [
-    ['anchors', () => anchorsTool, ['edits-anchors']],
-    ['pen', () => usePenTool(), ['creates-paths']],
-    ['pencil', () => usePencilTool(), ['creates-paths']],
-    ['slice', () => useSliceTool(), ['edits-page']],
+    ['anchors', () => anchorsTool, ['anchors.edit']],
+    ['pen', () => usePenTool(), ['path.create']],
+    ['pencil', () => usePencilTool(), ['path.create']],
+    ['slice', () => useSliceTool(), ['path.edit']],
   ];
 
   for (const [name, hook, expected] of cases) {

@@ -34,7 +34,7 @@ const box = (x: number, color: string) => ({
 /** A tool whose click runs `pathfinder.union`, which reads the `booleansAdapter` dep. */
 const unionOnClick = defineTool({
   id: 'unionOnClick',
-  capabilities: ['creates-shapes'],
+  capabilities: ['shape.create'],
   keybinding: { key: 'U', shift: true },
   bindings: [{ spec: { kind: 'click' }, actionId: 'pathfinder.union' }],
 });

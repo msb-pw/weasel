@@ -121,7 +121,7 @@ function dragScenario(allowed: string[]) {
   const areaSelect: Action = {
     id: 'areaSelect', label: 'area',
     defaultBinding: { kind: 'drag' },
-    eligible: { capability: 'creates-selection' },
+    eligible: { capability: 'node.select' },
     invoker: { timing: 'ongoing', start: start.area },
   };
   const dragPan: Action = {
@@ -176,7 +176,7 @@ describe('the dispatch record', () => {
   });
 
   it('records a bare drag with the select tool as the static diagram draws it', () => {
-    const { start, ctx } = dragScenario(['creates-selection']);
+    const { start, ctx } = dragScenario(['node.select']);
     expect(createDispatcher().handleInput(press(), ctx)).toBe('handled');
     expect(start.area).toHaveBeenCalledOnce();
 
@@ -204,8 +204,8 @@ describe('the dispatch record', () => {
 
     const r = lastRecord();
     expect(r.dropped.map((d) => [d.candidate.actionId, d.filter, d.filter === 'ineligible' ? d.rule : ''])).toEqual([
-      ['areaSelect', 'ineligible', 'capability:creates-selection'],
-      ['areaSelect', 'ineligible', 'capability:creates-selection'],
+      ['areaSelect', 'ineligible', 'capability:node.select'],
+      ['areaSelect', 'ineligible', 'capability:node.select'],
     ]);
     expect(rows(r)).toEqual(['viewport.dragPan first fired']);
   });
@@ -296,7 +296,7 @@ describe('the dispatch record', () => {
 describe('a record, a dispatch and resolveAll agree', () => {
   const scenarios: Array<[string, () => { ctx: DispatcherContext; event: InputEvent }]> = [
     ['Escape in path edit', () => ({ ctx: escapeScenario().ctx, event: escapeKey })],
-    ['drag, select tool, selection allowed', () => ({ ctx: dragScenario(['creates-selection']).ctx, event: press() })],
+    ['drag, select tool, selection allowed', () => ({ ctx: dragScenario(['node.select']).ctx, event: press() })],
     ['drag, select tool, selection forbidden', () => ({ ctx: dragScenario([]).ctx, event: press() })],
   ];
 

@@ -111,7 +111,7 @@ export const setFilletsAction = defineAction({
   icon: icon('cornerRadius'),
   label: 'Set fillets',
   tags: pathOperationTags('command'),
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',
@@ -158,7 +158,7 @@ export const cycleFilletAction = defineAction({
   label: CYCLE_LABEL,
   tags: pathOperationTags('command'),
   group: groups.anchors,
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   params: CYCLE_FILLET_PARAMS,
   invoker: {

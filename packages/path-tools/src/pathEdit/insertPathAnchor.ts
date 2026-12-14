@@ -29,7 +29,7 @@ export const insertPathAnchorAction: Action = inPlane(defineAction({
   tags: pathOperationTags('click'),
   defaultBinding: [{ spec: { kind: 'click', mods: { alt: true } }, opts: { id: 'insertPathAnchor.click' } }],
   cursor: INSERT_CURSOR,
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'view', 'kitSettings'],
   invoker: {
     timing: 'immediate',

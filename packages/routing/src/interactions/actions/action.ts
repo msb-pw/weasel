@@ -219,7 +219,7 @@ export interface ActionDispatch extends BindingSource {
    * Accepts either a fluent `Condition` (callable with `.rule`) or a
    * raw `Rule` tree; the dispatcher normalizes via `.rule` unwrap.
    *
-   * Prefer `capability:`-based rules (e.g. `{ capability: 'transforms-selection' }`)
+   * Prefer `capability:`-based rules (e.g. `{ capability: 'selection.transform' }`)
    * over `mode:` rules — capability rules survive new modes being added
    * that allow the same capability.
    */

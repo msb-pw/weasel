@@ -1,6 +1,6 @@
 import { createReflectable, type Reflection } from '@weasel-js/registry';
 import { frozen } from './frozen';
-import type { AllowedCapabilities } from './capabilities';
+import { checkCapabilities, type AllowedCapabilities } from './capabilities';
 import { allowedCapabilitiesOf, type ModeDefinition } from './modeDefinition';
 
 /** Options for `createModeRegistry`: the modes to register and which one is
@@ -27,7 +27,7 @@ export interface ModeRegistry {
   readonly reflection: Reflection<ModeDefinition>;
 }
 
-/** Build a mode registry. Throws if two of `modes` share an id, or if
+/** Build a mode registry. Throws if two of `modes` share an id, if a mode's `allows` holds a malformed pattern, or if
  *  `initial` does not name one of them. Each definition is frozen, deeply and
  *  in place, as it is registered: what a mode allows changes only by
  *  registering a changed copy. */
@@ -35,6 +35,7 @@ export function createModeRegistry(opts: CreateModeRegistryOptions): ModeRegistr
   const modes = createReflectable<ModeDefinition>({ name: 'modes' });
   const list: readonly ModeDefinition[] = Object.freeze(opts.modes.map(frozen));
   for (const m of list) {
+    checkCapabilities(Array.isArray(m.allows) ? m.allows : m.allows.except, `mode "${m.id}"`, true);
     if (modes.get(m.id)) throw new Error(`createModeRegistry: duplicate mode id "${m.id}"`);
     modes.set(m.id, m);
   }
@@ -66,7 +67,7 @@ export function createModeRegistry(opts: CreateModeRegistryOptions): ModeRegistr
 
 /** The active mode as a canvas gates on it: its id, and the capability tags
  *  a tool may carry to be usable in it — the mode's `allows` plus
- *  `IMPLICIT_TAGS`. The shape `<SceneCanvas modes>` gates on. */
+ *  `IMPLICIT_CAPABILITIES`. The shape `<SceneCanvas modes>` gates on. */
 export interface ActiveMode {
   id: string;
   allowedCapabilities: AllowedCapabilities;

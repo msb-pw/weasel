@@ -80,7 +80,7 @@ interface LassoScratch {
 export const lassoSelectAction = defineAction({
   id: 'lassoSelect',
   label: 'Lasso Select',
-  eligible: { capability: 'creates-selection' },
+  eligible: { capability: 'node.select' },
   requires: ['lassoSelect', 'view', 'kitSettings'],
   invoker: {
     timing: 'ongoing',

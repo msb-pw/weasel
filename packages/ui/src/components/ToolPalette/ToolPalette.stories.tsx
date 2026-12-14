@@ -95,11 +95,11 @@ function modalList(): Tool[] {
   const withCaps = (id: string, label: string, glyph: ReturnType<typeof icon>, group: string, capabilities: string[]) =>
     ({ id, eligibility: { focus: true, capabilities }, presentation: { label, icon: glyph, group } }) as Tool;
   return [
-    withCaps('select', 'Select', icon('editing:select'), 'select', ['creates-selection']),
-    withCaps('anchors', 'Anchors', icon('core:anchors'), 'path-edit', ['edits-anchors']),
-    withCaps('sand', 'Sand', icon('core:sand'), 'path-edit', ['edits-anchors']),
-    withCaps('hand', 'Hand', icon('core:hand'), 'view', ['navigation']),
-    withCaps('rect', 'Rect', icon('editing:rect'), 'shape', ['creates-shapes']),
+    withCaps('select', 'Select', icon('editing:select'), 'select', ['node.select']),
+    withCaps('anchors', 'Anchors', icon('core:anchors'), 'path-edit', ['anchors.edit']),
+    withCaps('sand', 'Sand', icon('core:sand'), 'path-edit', ['anchors.edit']),
+    withCaps('hand', 'Hand', icon('core:hand'), 'view', ['view.navigate']),
+    withCaps('rect', 'Rect', icon('editing:rect'), 'shape', ['shape.create']),
   ];
 }
 

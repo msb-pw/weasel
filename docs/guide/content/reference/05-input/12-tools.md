@@ -193,7 +193,7 @@ The three tools to read first when writing one.
 | Built by | `useHandTool(opts?)`, core | `createRectTool(opts?)`, `useRectTool(opts?)`, editing | `createPolygonTool(opts?)`, `usePolygonTool(opts?)`, editing |
 | `id`, key | `hand`, H | `rect`, R | `polygon`, G |
 | `hotkey` | `'space'` | none | none |
-| `capabilities` | `['navigation']` | `['creates-shapes']` | `['creates-shapes']` |
+| `capabilities` | `['view.navigate']` | `['shape.create']` | `['shape.create']` |
 | `presentation.group` | `view` | `shape` | `shape` |
 | `cursor` | `'grab'` | crosshair with a `rect` mark | crosshair with a `polygon` mark |
 | `options` | none | `RECT_TOOL_OPTIONS`: fill, stroke, stroke width | `POLYGON_TOOL_OPTIONS`: the same, fill rule, and its insert params (`sides`) |

@@ -27,7 +27,7 @@ export const clipboardCopyAction: Action & { requires: string[] } = {
   // Same gate as `duplicate`: a mode that can neither edit the page nor own a
   // selection has nothing to copy. Notably excludes `text-edit`, where Cmd+C
   // must stay the browser's own copy of the caret range.
-  eligible: { capability: ['edits-page', 'creates-selection'] },
+  eligible: { capability: ['scene.edit', 'node.select'] },
   // `operands` is read by the `enabled` gate, not the invoker — the
   // dispatcher builds deps for both, and an undeclared read is undefined.
   requires: ['clipboard', 'operands'],
@@ -56,7 +56,7 @@ export function createClipboardCutAction(opts: DeleteActionOptions = {}): Action
       spec: { kind: 'key', key: 'x', mods: { mod: true }, phase: BETWEEN_GESTURES },
       opts: { id: 'clipboard.cut.key' },
     }],
-    eligible: { capability: 'edits-page' },
+    eligible: { capability: 'scene.edit' },
     requires: ['clipboard', 'scene', 'operands', 'applyOps'],
     invoker: {
       timing: 'immediate',
@@ -90,7 +90,7 @@ export const clipboardPasteAction = defineAction({
   label: 'Paste',
   icon: icon('core:paste'),
   group: CLIPBOARD_GROUP,
-  eligible: { capability: 'edits-page' },
+  eligible: { capability: 'scene.edit' },
   requires: ['clipboard'],
   invoker: {
     timing: 'immediate',

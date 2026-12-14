@@ -94,7 +94,7 @@ export const releaseCompoundAction: Action & { requires: string[] } = {
   icon: icon('releaseCompound'),
   group: groups.path,
   tags: pathOperationTags('command'),
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   defaultBinding: [{
     spec: { kind: 'key', key: '|', code: 'Backslash', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'releaseCompound.key' },
   }],

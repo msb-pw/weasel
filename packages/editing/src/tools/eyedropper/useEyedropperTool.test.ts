@@ -58,11 +58,11 @@ describe('useEyedropperTool', () => {
     expect(result.current.bindings?.some((b) => b.spec.kind === 'pointerDown')).toBe(false);
   });
 
-  it('the pick action is eligibility-gated on samples-color', () => {
+  it('the pick action is eligibility-gated on color.sample', () => {
     const { result } = renderHook(() =>
       useEyedropperTool({ onPick: () => {}, colorOf: () => null }),
     );
-    expect(pickActionOf(result.current).eligible).toEqual({ capability: 'samples-color' });
+    expect(pickActionOf(result.current).eligible).toEqual({ capability: 'color.sample' });
   });
 
   it('click on a node calls onPick with colorOf(id)', () => {

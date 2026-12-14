@@ -6,7 +6,7 @@ import { icon } from '../../icons.gen';
 export const BOX_TOOL = defineTool({
   id: 'box',
   keybinding: { key: 'R' },
-  capabilities: ['creates-shapes'],
+  capabilities: ['shape.create'],
   cursor: 'crosshair',
   presentation: { label: 'Box', icon: icon('editing:rect'), group: 'shape' },
   bindings: [

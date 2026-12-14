@@ -39,8 +39,8 @@ const INITIAL: Dot[] = [
 const CURVE_IDS = ['p0', 'p1', 'p2', 'p3'] as const;
 
 // The curve is these five dots, so the one mode allows picking and moving them but not
-// `edits-page`, which the move preset's Alt-drag clone needs.
-const ADJUST: ModeDefinition = { id: 'adjust', kind: 'soft', allows: ['creates-selection', 'transforms-selection'], scoping: false };
+// `scene.edit`, which the move preset's Alt-drag clone needs.
+const ADJUST: ModeDefinition = { id: 'adjust', kind: 'soft', allows: ['node.select', 'selection.transform'], scoping: false };
 
 const INK = { color: '#1a1a1a' };
 const MUTED = { color: '#9a9a9a' };

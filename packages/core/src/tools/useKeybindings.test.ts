@@ -12,10 +12,10 @@ import { DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { useEffect, useRef } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
-import { createModeRegistry, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
+import { createModeRegistry, type CapabilityPattern, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
 
-const mode = (id: string, allows: string[]): ModeDefinition => ({ id, kind: 'soft', allows, scoping: false });
-const modesAllowing = (allows: string[]): ModeRegistry =>
+const mode = (id: string, allows: CapabilityPattern[]): ModeDefinition => ({ id, kind: 'soft', allows, scoping: false });
+const modesAllowing = (allows: CapabilityPattern[]): ModeRegistry =>
   createModeRegistry({ modes: [mode('only', allows)], initial: 'only' });
 
 function press(key: string, type: 'keydown' | 'keyup' = 'keydown'): void {
@@ -377,7 +377,7 @@ describe('useKeybindings', () => {
     // unfiltered (audit 3.10). Activation now consults the same predicate.
     function setup(modes?: ModeRegistry) {
       const select = defineTool({ id: 'select', keybinding: { key: 'v' } });
-      const pen    = defineTool({ id: 'pen',    keybinding: { key: 'p' }, capabilities: ['creates-paths'] });
+      const pen    = defineTool({ id: 'pen',    keybinding: { key: 'p' }, capabilities: ['path.create'] });
       return renderHook(() => {
         const tools = useTools({ active: 'select', registry: { select, pen } });
         useKeybindings(tools, modes ? { modes } : {});
@@ -392,7 +392,7 @@ describe('useKeybindings', () => {
     });
 
     it('allows activation when the tool is eligible', () => {
-      const { result } = setup(modesAllowing(['creates-paths']));
+      const { result } = setup(modesAllowing(['path.create']));
       act(() => press('p'));
       expect(result.current.active).toBe('pen');
     });
@@ -400,7 +400,7 @@ describe('useKeybindings', () => {
     it('passes a barred tool\'s key on to the next binding, rather than swallowing it', () => {
       const ran = vi.fn();
       const select = defineTool({ id: 'select', keybinding: { key: 'v' } });
-      const pen    = defineTool({ id: 'pen',    keybinding: { key: 'p' }, capabilities: ['creates-paths'] });
+      const pen    = defineTool({ id: 'pen',    keybinding: { key: 'p' }, capabilities: ['path.create'] });
       const modes = modesAllowing([]);
       renderHook(() => {
         const tools = useTools({ active: 'select', registry: { select, pen } });
@@ -418,7 +418,7 @@ describe('useKeybindings', () => {
 
     it('refuses Escape a default tool the mode bars, as it refuses that tool\'s key', () => {
       const select = defineTool({ id: 'select', keybinding: { key: 'v' } });
-      const pen    = defineTool({ id: 'pen',    keybinding: { key: 'p' }, capabilities: ['creates-paths'] });
+      const pen    = defineTool({ id: 'pen',    keybinding: { key: 'p' }, capabilities: ['path.create'] });
       const { result } = renderHook(() => {
         const tools = useTools({ active: 'select', registry: { select, pen } });
         useKeybindings(tools, { modes: modesAllowing([]), defaultTool: 'pen' });
@@ -430,7 +430,7 @@ describe('useKeybindings', () => {
 
     it('reads the mode at the keypress, not at mount', () => {
       const modes = createModeRegistry({
-        modes: [mode('look', []), mode('draw', ['creates-paths'])], initial: 'look',
+        modes: [mode('look', []), mode('draw', ['path.create'])], initial: 'look',
       });
       const { result } = setup(modes);
       act(() => press('p'));

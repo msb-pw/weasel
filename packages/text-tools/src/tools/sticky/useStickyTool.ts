@@ -65,7 +65,7 @@ export function createStickyTool(options: UseStickyToolOptions = {}): Tool {
     return defineTool({
       id: 'sticky',
       keybinding: { key: 'S' },
-      capabilities: ['creates-text'],
+      capabilities: ['text.create'],
       hookName: 'useStickyTool',
       options: toolOptions,
       cursor: cursorFor('crosshair', { mark: 'rect', fallback: 'crosshair' }),

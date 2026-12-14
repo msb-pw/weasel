@@ -34,7 +34,7 @@ export const convertSegmentsAction = defineAction({
     { key: 'curve', label: 'Make segments curved', icon: icon('curveSegment'), params: { to: 'curve' } },
   ],
   defaultBinding: [{ spec: { kind: 'key', key: 'c', mods: { shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'convertSegments.key' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',
@@ -69,7 +69,7 @@ export const convertSegmentAtAction = inPlane(defineAction({
   label: 'Convert segment',
   tags: pathOperationTags('click'),
   defaultBinding: [{ spec: { kind: 'doubleClick', mods: { shift: true } }, opts: { id: 'convertSegmentAt.doubleClick' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'view', 'kitSettings'],
   invoker: {
     timing: 'immediate',

@@ -72,7 +72,7 @@ From `@weasel-js/editing/presets`; every preset here includes `selection`.
 |---|---|---|
 | `id`, label | `group`, `Group` | `ungroup`, `Ungroup` |
 | `group` (action group) | `'structure'` | `'structure'` |
-| `eligible` | capability `edits-page` | capability `edits-page` |
+| `eligible` | capability `scene.edit` | capability `scene.edit` |
 | `requires` | `scene`, `operands`, `applyOps`, `poseDescriptor` | `scene`, `operands`, `applyOps` |
 | Acts on | `rootsAmong` the operands: the selected nodes no other selected node holds, pages and the page run left out | each selected `kind: 'group'` node, and each that consumes its children (a boolean group) |
 | Selects after | the new group | the freed children |
@@ -100,7 +100,7 @@ The batch each commits, where the new group lands, and the rules for layers, nes
 | Label | `Bring` | `Send` |
 | Variants | `adjacent`, "Bring Forward"; `extreme`, "Bring to Front" | `adjacent`, "Send Backward"; `extreme`, "Send to Back" |
 | `group` (action group) | `'reorder'` | `'reorder'` |
-| `eligible` | capability `edits-page` | capability `edits-page` |
+| `eligible` | capability `scene.edit` | capability `scene.edit` |
 | `requires` | `operands`, `scene`, `applyOps` | `operands`, `scene`, `applyOps` |
 
 `ReorderParams` has one field, `distance`: `'adjacent'` (the default) moves one step, `'extreme'` all the way.
@@ -169,7 +169,7 @@ way:
   one undo entry. Nothing commits when the followers refuse it or it would write a locked node; `enabled`
   answers `NotApplicable` and `Locked` for those, and `NotApplicable` when nothing would move.
 
-Both declare `eligible: { capability: 'transforms-selection' }`, and both require `operands`, `scene`,
+Both declare `eligible: { capability: 'selection.transform' }`, and both require `operands`, `scene`,
 `applyOps`, `geometryProjection`, `poseDescriptor`, `view`, `boundsIncludeStroke`, `drawnBoxes`, and
 `transformFollowers`; align also requires `pointer`.
 
@@ -258,7 +258,7 @@ node in a singular frame, where no stored pose reaches the edge or the spacing, 
 
 `swapAction` (`id` and label `swap`, `Swap`; action group `'swap'`; `tags: ['exchange', 'trade places']`) trades
 the places of the two selected nodes as one undo step labeled `'Swap'`. It declares `eligible: { capability:
-'transforms-selection' }` and requires `operands`, `scene`, `applyOps`, `geometryProjection`, `poseDescriptor`,
+'selection.transform' }` and requires `operands`, `scene`, `applyOps`, `geometryProjection`, `poseDescriptor`,
 `canSwap`, `canDropInto`, and `transformFollowers`.
 
 - **Exactly two nodes**, page structure left out, that `swappable(scene, a, b, deps)` lets trade places. The rule,

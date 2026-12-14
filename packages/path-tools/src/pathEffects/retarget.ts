@@ -50,7 +50,7 @@ export const setEffectPathAction: Action & { requires: string[] } = {
   id: 'setEffectPath',
   label: SET_LABEL,
   group: PATH_EFFECTS_GROUP,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['operands', 'scene', 'applyOps'],
   invoker: {
     timing: 'immediate',

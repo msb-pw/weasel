@@ -27,7 +27,7 @@ export function createRectTool(options: InsertToolOptions = {}): Tool {
   return defineTool({
     id: 'rect',
     keybinding: { key: 'R' },
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     hookName: 'useRectTool',
     options: shareToolOptions(RECT_TOOL_OPTIONS, share),
     cursor: cursorFor('crosshair', { mark: 'rect', fallback: 'crosshair' }),

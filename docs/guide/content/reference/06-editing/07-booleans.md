@@ -59,7 +59,7 @@ what a host rebinds it by. The keymap carries only the holds; the actions come f
 | `'trim'` | `pathfinderTrimAction` | `pathfinder.trim` | Trim | `Trim` | T | Each operand less what the operands in front of it cover; one wholly hidden is dropped. | Its own operand. |
 | `'merge'` | `pathfinderMergeAction` | `pathfinder.merge` | Merge | `Merge` | R | Trim, then the pieces whose operands wear the same fill united into one path, of several contours where they do not touch. | The topmost operand in it. |
 
-Every Pathfinder action has `group: 'pathfinder'`, `eligible: { capability: 'creates-shapes' }`, an immediate
+Every Pathfinder action has `group: 'pathfinder'`, `eligible: { capability: 'shape.create' }`, an immediate
 invoker, a `preview`, and `requires: ['operands', 'scene', 'booleansAdapter', 'view', 'previewPaths', 'notices']`.
 None takes params.
 
@@ -196,7 +196,7 @@ logs a `console.warn`.
 ### Make
 
 `makeBooleanGroupAction` (`id` `pathfinder.booleanGroup`, label "Make Boolean Group", `group: 'pathfinder'`,
-`eligible: { capability: 'creates-shapes' }`, `requires: ['scene', 'operands', 'applyOps']`) puts the selection
+`eligible: { capability: 'shape.create' }`, `requires: ['scene', 'operands', 'applyOps']`) puts the selection
 under a new boolean group set to union, commits through `commitOps` as one undo entry labeled "Make Boolean
 Group", and selects the group. It has no key, and is not in `PATHFINDER_KEYMAP`.
 
@@ -252,7 +252,7 @@ from the group drops it from its `dependsOn`, so the batch removes the group and
 
 ## The Shape Builder tool
 
-`useShapeBuilderTool(options?)` answers the Shape Builder `Tool` (`id` `shapeBuilder`, capability `edits-page`,
+`useShapeBuilderTool(options?)` answers the Shape Builder `Tool` (`id` `shapeBuilder`, capability `path.edit`,
 cursor `crosshair`, label "Shape Builder", palette group `'shape'`). With two or more operands, the **faces** their
 outlines cut each other into are what it works on: a face is one connected region no outline crosses. It reads the
 `booleansAdapter` dep and acts on the `operands` dep.

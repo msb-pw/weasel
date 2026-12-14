@@ -185,7 +185,7 @@ class Page:
 
     def _whole(self, text: str, span: int) -> "list[tuple[int, int, Target]] | Tok | None":
         """The links of a span that is not an expression; None when it is one; and for an id nothing declares by
-        `id:` (`edits-page`, `kit:setData`), a string to look for in the types around it."""
+        `id:` (`scene.edit`, `kit:setData`), a string to look for in the types around it."""
         package = PACKAGE.match(text)
         if package:
             name, sub = package.groups()

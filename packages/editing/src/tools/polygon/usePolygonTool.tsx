@@ -66,7 +66,7 @@ export function createPolygonTool(options: CreatePolygonToolOptions = {}): Tool 
   return defineTool({
     id: 'polygon',
     keybinding: { key: 'G' },
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     hookName: 'usePolygonTool',
     options: toolOptions,
     cursor: cursorFor('crosshair', { mark: 'polygon', fallback: 'crosshair' }),

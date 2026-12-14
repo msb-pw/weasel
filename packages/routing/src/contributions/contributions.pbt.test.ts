@@ -21,7 +21,7 @@ const eligibility: fc.Arbitrary<Eligibility> = fc.record({
   focus: fc.boolean(), always: fc.boolean(),
   claimed: fc.constantFrom<true | readonly string[]>(true, ['x'], ['x', 'y']),
   offhand: fc.constantFrom('space', 'alt', 'ctrl', 'meta', 'shift', 'Shift', 'z'),
-  capabilities: fc.subarray(['c1', 'c2']),
+  capabilities: fc.subarray(['c1.edit', 'c2.edit']),
   keymap: fc.constantFrom<true | { unbound?: 'modal' | 'cascade' }>(true, { unbound: 'modal' }),
 }, { requiredKeys: [] });
 
@@ -54,7 +54,7 @@ const distinct = fc.uniqueArray(contribution, { selector: (e) => e.id, maxLength
 const inputs = fc.record({
   focusedId: fc.option(fc.constantFrom(...IDS), { nil: null }),
   hotkeyStack: fc.array(fc.constantFrom(...IDS, 'gone'), { maxLength: 4 }),
-  allowedCapabilities: fc.option(fc.subarray(['c1', 'c2']).map((c) => new Set(c)), { nil: undefined }),
+  allowedCapabilities: fc.option(fc.subarray(['c1.edit', 'c2.edit']).map((c) => new Set(c)), { nil: undefined }),
   openKeymap: fc.option(fc.constantFrom(...IDS, ''), { nil: undefined }),
   inputOwner: fc.option(fc.option(fc.constantFrom(...IDS, 'x', 'y', 'z'), { nil: null }), { nil: undefined }),
 });

@@ -268,7 +268,7 @@ export const editAnchorsAction: Action & { requires: string[] } = inPlane({
     opts: { id: 'editAnchors.drag' },
   }],
   cursor: 'pointer',
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   modifierRoles: EDIT_ANCHORS_ROLES,
   requires: ['operands', 'editAnchors', 'pathSymmetry', 'snap'],
   invoker: {

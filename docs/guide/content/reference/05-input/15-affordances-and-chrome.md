@@ -342,9 +342,9 @@ under the same precedence), and a container with no leaves to null.
 
 | Id | Kit default rule |
 |---|---|
-| `'selection.outline'` | At least one selected, and the mode does not allow `'edits-anchors'`. |
-| `'selection.resize-handles'` | At least one selected, not gesturing, `'transforms-selection'` allowed, and the selection resizable. |
-| `'selection.rotation-handle'` | At least one selected, the canvas focused, not gesturing, and `'transforms-selection'` allowed. |
+| `'selection.outline'` | At least one selected, and the mode does not allow `'anchors.edit'`. |
+| `'selection.resize-handles'` | At least one selected, not gesturing, `'selection.transform'` allowed, and the selection resizable. |
+| `'selection.rotation-handle'` | At least one selected, the canvas focused, not gesturing, and `'selection.transform'` allowed. |
 | `'action.marquee'`, `'action.lasso'`, `'action.move-ghosts'` | While the action in flight is `marquee`, `lasso`, `move`. |
 | `'path-edit.anchors'`, `'path-edit.overlay'` | While a path is in anchor edit. |
 | `'snap.guides'` | While gesturing. |
