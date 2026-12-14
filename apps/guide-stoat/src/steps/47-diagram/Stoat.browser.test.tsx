@@ -12,7 +12,7 @@ import { ID, createFirstScene, createStoatScene } from './document';
 type At = { x: number; y: number };
 
 /** The preferences a mounted Stoat writes: the theme's two and the shell's. */
-const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab', 'shell.history'];
+const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** The frame saves 300 ms after the last change, so a poll on what it stored is given longer than the default. */
 const SOON = { timeout: 4000 };
@@ -105,9 +105,9 @@ function atHome() {
     }
     pointer('pointerup', to);
   };
-  // The history floats over the workspace, in the kit's floating panel. Its first row is the start of history.
-  const float = view.container.querySelector<HTMLElement>('.stoat-float')!;
-  const entries = () => within(float).queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
+  // The history is the sidebar's last panel, under the tabs. Its first row is the start of history.
+  const history = () => within(view.getByRole('listbox', { name: 'History', hidden: true }));
+  const entries = () => history().queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
   const color = (at: At) => colorAt(canvas, at);
   const near = (at: At) => edgeNear(canvas, at);
   return { view, toolbar, choose, drag, entries, color, near };

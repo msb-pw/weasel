@@ -21,7 +21,7 @@ type At = { x: number; y: number };
 type Box = At & { width: number; height: number };
 
 /** The preferences a test here may write: the two this step adds, and the shell's, which a mounted Stoat writes. */
-const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab', 'shell.history'];
+const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** What `localStorage` holds for a leaf: the value the store wrote, stamped with its schema version. */
@@ -142,9 +142,9 @@ function controls(view: ReturnType<typeof render>) {
     await expect.poll(() => view.queryByRole('menu')).toBeNull();
     return disk.file!.text();
   };
-  // The history floats over the workspace, in the kit's floating panel.
-  const float = view.container.querySelector<HTMLElement>('.stoat-float')!;
-  const entries = () => within(float).queryAllByRole('option').map((option) => option.textContent);
+  // The history is the sidebar's last panel, under the tabs.
+  const history = () => within(view.getByRole('listbox', { name: 'History' }));
+  const entries = () => history().queryAllByRole('option').map((option) => option.textContent);
   /** Selects Start from the list of boxes, then waits for the canvas to paint its handle in `color`. */
   const selectStart = async (color: string) => {
     fireEvent.click(view.getByRole('tab', { name: 'Boxes' }));

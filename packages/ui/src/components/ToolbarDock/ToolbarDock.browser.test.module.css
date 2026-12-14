@@ -11,3 +11,9 @@
 .narrow {
   inline-size: 420px;
 }
+
+/* A bar's content of a fixed length, so two fit the narrow frame's row and a third does not. */
+.wide {
+  display: block;
+  inline-size: 180px;
+}

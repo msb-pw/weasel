@@ -32,7 +32,7 @@ paints, and the sink clears its records as each frame begins. `fps` adds the fra
 the last paint and its draw calls, in total and per layer. GPU time is not in it, since the GPU runs on its own.
 
 ```tsx
---8<-- "stoat/src/steps/36-large/Stoat.tsx:285:286"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:284:285"
 ```
 
 The readout reads the sink after each paint, through the canvas handle's `subscribeFrame` and `getDebug`. It costs
@@ -56,7 +56,7 @@ once and shows it under another view would show the first view's cull. The scene
 Stoat builds its slot for both canvases from the preferences:
 
 ```tsx
---8<-- "stoat/src/steps/36-large/Stoat.tsx:167:172"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:166:171"
 ```
 
 The index has to know where each node paints: the slot's `paintBounds`. With the default painter, `<SceneCanvas>`
@@ -107,7 +107,7 @@ collapsed group of 100 boxes costs one node. It fills with the group's `backgrou
 and the panel under its boxes and the collapsed group are the same color:
 
 ```ts
---8<-- "stoat/src/steps/36-large/Stoat.tsx:83:84"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:82:83"
 ```
 
 ```ts
@@ -216,7 +216,7 @@ change, only the one the frame makes as the page is hidden or closed, and a toas
 then opens the last document Stoat could keep, and Save writes the large one to a file:
 
 ```tsx
---8<-- "stoat/src/steps/36-large/Stoat.tsx:72:82"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:71:81"
 ```
 
 The Boxes and Paint order tabs draw a row per node, and the kit's lists draw every row they are given, so past

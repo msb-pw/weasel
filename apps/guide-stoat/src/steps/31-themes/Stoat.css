@@ -66,10 +66,8 @@
   --wzl-dock-gap: var(--wzl-space-4);
 }
 
-/* The dock's workspace: the canvas, the seam, and the sidebar, side by side. Positioned, so it is the box the
-   floating panel is placed in and kept inside. */
+/* The dock's workspace: the canvas, the seam, and the sidebar, side by side. */
 .stoat-body {
-  position: relative;
   display: flex;
   align-items: stretch;
   height: 100%;
@@ -85,22 +83,6 @@
 /* The tabs under the overview. A tab's panel runs edge to edge, so what it holds keeps the sidebar's inset. */
 .stoat-tabs [role='tabpanel'] {
   padding-inline: var(--wzl-space-4);
-}
-
-/* The floating history: one width wherever it is dragged, over everything else in the workspace. */
-.stoat-float {
-  z-index: 1;
-  width: calc(var(--wzl-space-8) * 14);
-}
-
-.stoat-float-body {
-  padding-inline: var(--wzl-space-4);
-}
-
-/* A long history scrolls in the panel, which stays short enough to keep clear of the canvas. */
-.stoat-float-list {
-  max-height: calc(var(--wzl-control-h) * 6);
-  overflow-y: auto;
 }
 
 /* The color slider's track, a fixed length on its toolbar row. */

@@ -7,6 +7,7 @@ import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Tab, TabList, TabPanel, Tabs } from '@weasel-js/ui/components/Tabs';
 import type { StoatData } from './drawBox';
 import type { StoatLayer } from './Stoat';
+import { HistoryPanel } from './HistoryPanel';
 import { Inspector } from './Inspector';
 import { LIST_NODE_LIMIT } from './large';
 import { useSideWidth, type StoatPrefs } from './prefs';
@@ -27,7 +28,7 @@ interface PanelsProps {
 }
 
 /** The sidebar and the seam that sizes it. The overview stays in view, and the panels on the selection and the tree
- *  share the room under it as tabs: one is drawn at a time, and which one is a preference. */
+ *  share the room under it as tabs: one is drawn at a time, and which one is a preference. The history is last. */
 export function Panels({ prefs, scene, selection, pages, features, overview }: PanelsProps) {
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
   const side = useSideWidth(prefs);
@@ -62,6 +63,10 @@ export function Panels({ prefs, scene, selection, pages, features, overview }: P
             {listed ? <TreePanel scene={scene} /> : unlisted}
           </TabPanel>
         </Tabs>
+        {/* The scene's undo history, under the tabs whichever one is open. */}
+        <SidebarPanel title="History">
+          <HistoryPanel scene={scene} />
+        </SidebarPanel>
       </Sidebar>
     </>
   );

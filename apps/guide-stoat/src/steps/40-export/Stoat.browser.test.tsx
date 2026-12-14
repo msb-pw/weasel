@@ -11,7 +11,7 @@ type At = { x: number; y: number };
 type StoatScene = ReturnType<typeof createFirstScene>;
 
 /** The preferences a mounted Stoat writes: the theme's two and the shell's. */
-const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab', 'shell.history'];
+const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Every test shares the page's `localStorage`, so the records Stoat writes are removed around each one: its

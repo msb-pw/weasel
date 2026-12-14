@@ -24,7 +24,7 @@ const MOD: Chord = isApplePlatform() ? { metaKey: true } : { ctrlKey: true };
 /** A click that adds to the selection, on either platform. */
 const EXTEND: Chord = { metaKey: true, ctrlKey: true };
 /** The preferences a test here may write: the theme's two, and the shell's, which a mounted Stoat writes. */
-const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab', 'shell.history'];
+const LEAVES = ['appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab'];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** The frame saves 300 ms after the last change, so a poll on what it stored is given longer than the default. */
 const SOON = { timeout: 4000 };
@@ -130,9 +130,9 @@ function controls(view: ReturnType<typeof render>) {
     await noMenu();
     return disk.file!.text();
   };
-  // The history floats over the workspace, in the kit's floating panel. Its first row is the start of history.
-  const float = view.container.querySelector<HTMLElement>('.stoat-float')!;
-  const entries = () => within(float).queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
+  // The history is the sidebar's last panel, under the tabs. Its first row is the start of history.
+  const history = () => within(view.getByRole('listbox', { name: 'History', hidden: true }));
+  const entries = () => history().queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
   const status = () => view.getByLabelText('File status').textContent;
   /** Opens the sidebar's list of boxes, whose rows say what the scene holds. */
   const openList = async () => {

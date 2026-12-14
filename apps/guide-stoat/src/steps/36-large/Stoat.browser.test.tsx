@@ -16,7 +16,7 @@ type At = { x: number; y: number };
 /** The preferences a test here may write: the theme's two, the shell's, which a mounted Stoat writes, and the three
  *  that say how a large document is drawn. */
 const LEAVES = [
-  'appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab', 'shell.history',
+  'appearance.mode', 'appearance.density', 'shell.toolbars', 'shell.tab',
   'large.cull', 'large.collapse', 'large.readout',
 ];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));

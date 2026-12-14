@@ -24,7 +24,7 @@ The **editor frame** is the package, and `<EditorShell>` is the one component an
 replaces Stoat's `WeaselProvider`, and with it the pieces Stoat mounted by hand in Chapters 21 and 28:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:98:129"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:97:128"
 ```
 
 | Mounting `EditorShell` gives Stoat | Stoat still supplies |
@@ -67,7 +67,7 @@ Bottom. A root action's key now runs before the canvas holding the open keymap h
 where its key belongs, on each canvas, as a preset:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:159:174"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:158:173"
 ```
 
 A preset's `actions` are registered in the canvas's own scope, beside its tools (Chapter 17), and the button, the
@@ -137,7 +137,7 @@ the document's durable form, and a session never goes into one. `useSessionPersi
 it, called once beside the scene with these options:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:65:74"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:64:73"
 ```
 
 The hook saves 300 milliseconds after a change, and at once when the component unmounts or the page is hidden or
@@ -200,7 +200,7 @@ Chapter 23 kept the page bookkeeping in a file of Stoat's own: which page the vi
 main canvas's view as state and passes it to the canvas as `view` and `onViewChange`:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:146:158"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:145:157"
 ```
 
 The hook answers a `DocPages`: the pages as `placed`; the page the view shows most of as `current`; `goTo(id)`
@@ -213,7 +213,7 @@ for Fit page. Its Next page and Add page commands are gone, with their glyphs an
 both:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:281:283"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:280:282"
 ```
 
 `<PageStrip>` draws a tab for each page. A press goes to the page, a double press renames it, a drag reorders,
@@ -231,7 +231,7 @@ single-page paging, which Stoat does not use.
 ## What the frame leaves to the app
 
 The frame stops at what differs between editors. The layout is Stoat's: the dock and its toolbars, the sidebar
-and its seam, the floating history, the stencils, and where the page strip sits. So are the canvases, their
+with its seam and its history, the stencils, and where the page strip sits. So are the canvases, their
 presets, and the tool palette. So is the document: how the scene is made, the first document, the file's format,
 and what Save and Open do with it. The shell mounts no command palette and no toast region, so Chapter 28's and
 Chapter 30's stay.
