@@ -18,7 +18,11 @@ import type { CoordTraceEntry } from '../SceneCanvas/coordTrace';
 import { inferredNodeRouting } from '../SceneCanvas/defaultNodeRouting';
 import { useDevtoolsLabel } from '../devtoolsLabel';
 
-/** What moved, as {@link CanvasInspection.subscribe} reports it. A view change is the canvas api's `subscribeView`. */
+/**
+ * What moved, as {@link CanvasInspection.subscribe} reports it. `registry` covers the tools, the presets' entries,
+ * routing, and the actions registry's own changes: an action registering, leaving, or tuned. A view change is the
+ * canvas api's `subscribeView`.
+ */
 export type CanvasInspectionChange = 'scene' | 'selection' | 'tool' | 'registry' | 'label';
 
 /** One canvas as an inspector reads it. Every getter reads the latest render. */
@@ -103,6 +107,7 @@ export function useCanvasInspection(inputs: CanvasInspectionInputs): {
   useEffect(() => { changes.emit('selection'); }, [changes, selection]);
   useEffect(() => { changes.emit('tool'); }, [changes, active]);
   useEffect(() => { changes.emit('registry'); }, [changes, registry, ambient, contributions, routing]);
+  useEffect(() => actions?.subscribe(() => changes.emit('registry')), [changes, actions]);
   useEffect(() => { changes.emit('label'); }, [changes, label]);
   return { probes, coords: readCoords };
 }
