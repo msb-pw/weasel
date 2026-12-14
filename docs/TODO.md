@@ -584,6 +584,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [agent] devtools' `useToolReflection` misses every binding a preset brings** (2026-12-13, seen in the
+  guide's Chapter 49 example). It reflects a canvas's two tool slots, and its comment says resize and rotate live in
+  the ambient one, but a preset's move, resize, and rotate bindings reach the dispatcher as the canvas's
+  contributions (`useFeatureBindings` in `SceneCanvas/useSceneCanvasTools.ts`), which only the inspection dep's
+  `contributions()` lists. The devtools panel reads that (`page/attach.ts`); the hook, `ToolTable`, and `RouteTable`
+  don't. Closes when the hook's routes include the contributions' bindings, pinned by a test with `presets.draw`.
 - **(P3) [design] A preset has no role for resize behavior, and the `resizePolicy` dep can't be written without a
   cast** (2026-12-13, seen in the guide's Chapter 48 example). `FeaturePreset` folds `moveBehaviors` into every move
   (`SceneCanvas/features.ts`), but a resize reads its constraints only from the `resizePolicy` dep, so a packaged
