@@ -100,6 +100,7 @@ function paletteStacks(stacks: ToolPaletteProps['stacks'], include: ToolPaletteP
  *
  * Given a `modeRegistry`, tools whose capabilities the current mode does not
  * allow render greyed out and inert, or with `ineligible="hide"` not at all.
+ * With no tool to show, it draws nothing.
  */
 export function ToolPalette(props: ToolPaletteProps) {
   const scoped = useScopedTools();
@@ -151,6 +152,7 @@ function ToolPaletteRail(props: ToolPaletteProps & { tools: ToolsApi }) {
     placeSlots(group, shown, stackOf, placed).map((slot): ToolRailItem => (slot.kind === 'tool'
       ? button(slot.tool, key)
       : { id: slot.key, group: key, members: slot.members.map((t) => button(t, key)) })));
+  if (items.length === 0) return <>{carry.ghost}</>;
 
   return (
     <>

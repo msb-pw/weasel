@@ -30,4 +30,15 @@ describe('ToolPalette with no tools prop', () => {
     renderWithIcons(<WeaselProvider><ToolPalette /></WeaselProvider>);
     expect(screen.queryByRole('toolbar')).toBeNull();
   });
+
+  it('draws nothing when the canvas mounts no tool it shows', () => {
+    const scene = createScene({ systemLayers: [{ id: 'main' }] });
+    renderWithIcons(
+      <WeaselProvider>
+        <ToolPalette include={() => false} />
+        <SceneCanvas features={[presets.draw]} scene={scene} width={64} height={64} defaultTools={['select']} />
+      </WeaselProvider>,
+    );
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
 });
