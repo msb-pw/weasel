@@ -9,7 +9,7 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 52 | 58 | 90% |
+| Guide chapters drafted | 53 | 58 | 91% |
 | Ontology sections covered by a drafted chapter | 134 | 137 | 98% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
@@ -198,8 +198,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§10.1 3D](ontology.md#101-3d-kernel3d-geom3d) | 18 | [written](reference/10-other-spaces/01-3d.md) | 437 | 10 | kernel3d, geom | [45](45-3d.md) ✓ |
-| [§10.2 Scales and charts](ontology.md#102-scales-and-charts-scale-plot) | 9 | [written](reference/10-other-spaces/02-scales-and-charts.md) | 351 | 4 | scale, plot | [46](46-scales-charts-and-simulations.md) ✓ · [53](53-weaselchart.md) ○ |
-| [§10.3 Diagrams](ontology.md#103-diagrams-diagram-diagram-elk) | 16 | [written](reference/10-other-spaces/03-diagrams.md) | 460 | 13 | diagram, diagram-elk | [47](47-diagrams.md) ✓ · [53](53-weaselchart.md) ○ |
+| [§10.2 Scales and charts](ontology.md#102-scales-and-charts-scale-plot) | 9 | [written](reference/10-other-spaces/02-scales-and-charts.md) | 351 | 4 | scale, plot | [46](46-scales-charts-and-simulations.md) ✓ · [53](53-weaselchart.md) ✓ |
+| [§10.3 Diagrams](ontology.md#103-diagrams-diagram-diagram-elk) | 16 | [written](reference/10-other-spaces/03-diagrams.md) | 460 | 13 | diagram, diagram-elk | [47](47-diagrams.md) ✓ · [53](53-weaselchart.md) ✓ |
 
 ## 11. App chrome
 
@@ -253,6 +253,6 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§16.1 In this repository](ontology.md#161-in-this-repository) | 8 | [written](reference/16-apps/01-in-this-repository.md) | 297 | 4 | editor, labkit, forge, devtools | [52](52-weaseldraw.md) ✓ · [53](53-weaselchart.md) ○ |
+| [§16.1 In this repository](ontology.md#161-in-this-repository) | 8 | [written](reference/16-apps/01-in-this-repository.md) | 297 | 4 | editor, labkit, forge, devtools | [52](52-weaseldraw.md) ✓ · [53](53-weaselchart.md) ✓ |
 | [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 302 | 7 | labkit, ui | [54](54-segmento.md) ○ · [55](55-agnew.md) ○ · [56](56-lbx-editor.md) ○ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
 | [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 3 | [written](reference/16-apps/03-shapes-of-app.md) | 234 | 5 | core, renderer | [51](51-composer-and-player.md) ✓ · [57](57-tracey.md) ○ |
