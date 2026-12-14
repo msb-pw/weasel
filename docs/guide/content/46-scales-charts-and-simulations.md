@@ -74,8 +74,9 @@ passes them by:
 ## A chart is a node
 
 A **chart** is a group whose data holds its spec, `PlotData`, with its marks as plain nodes under it, in its frame.
-`plotSpecs(data, { id, box, layer, theme, measure })` compiles a spec into those nodes: the root, a group filling
-`box`, then each mark in drawing order, each with the id `<root>/<key>`. Stoat adds them to a page in one batch, so
+`plotSpecs(data, { id, box, parent, layer, theme, measure })` compiles a spec into those nodes: the root, a group
+filling `box` in `parent`'s frame, then each mark in drawing order, each with the id `<root>/<key>`. Stoat puts the
+root under a page and adds every node in one batch, so
 "Add chart" is one undo entry (Chapter 7):
 
 ```ts
