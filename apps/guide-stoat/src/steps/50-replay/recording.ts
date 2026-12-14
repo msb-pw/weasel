@@ -1,6 +1,6 @@
 import { defineAction, type SceneCanvasApi, type View } from '@weasel-js/core';
-import { createInputRecorder, type Recording } from '@weasel-js/replay';
 import { createEmitter } from '@weasel-js/registry';
+import { createInputRecorder, type Recording } from '@weasel-js/replay';
 import { baselineOf, playBack, type ReplayMode, type StoatScene } from './baseline';
 
 /** What the example is doing with input: nothing, recording it, or replaying it. */
@@ -43,7 +43,9 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
   };
   return {
     state: () => state,
-    subscribe: changed.subscribe,
+    subscribe(listener) {
+      return changed.subscribe(listener);
+    },
     record() {
       if (replay) return;
       if (input.isRecording()) {
