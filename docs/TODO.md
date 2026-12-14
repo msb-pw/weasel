@@ -584,6 +584,13 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
+- **(P3) [design] A preset has no role for resize behavior, and the `resizePolicy` dep can't be written without a
+  cast** (2026-12-13, seen in the guide's Chapter 48 example). `FeaturePreset` folds `moveBehaviors` into every move
+  (`SceneCanvas/features.ts`), but a resize reads its constraints only from the `resizePolicy` dep, so a packaged
+  feature publishes it from a preset component calling `useResizePolicyDepSource`; and that dep is typed
+  `ResizePolicy<unknown>` (`engineDeps.ts`), whose `constraints` resolve to `never[]`, so a contribution's `deps`
+  can't hold one. Closes when a preset carries resize constraints in a role of its own, merged across presets as
+  `moveBehaviors` are, and Chapter 48's `MinSize` component is deleted for it.
 - **(P3) [agent] `Field` labels a `Slider` with `<label for>`, which HTML forbids** (2026-12-13, seen in the guide's
   Chapter 44 example). `Field.tsx:64` renders `<label htmlFor={target}>` whenever a control claims the target, and
   `Slider` claims it with a `div role="slider"`; a label may point only at a labelable element, so Chrome reports
@@ -1404,6 +1411,12 @@ only story runner in the repo.
 
 ## Text & fonts
 
+- **(P3) [design] A player that draws text nodes installs editing: `TEXT_PAINTER` ships only from
+  `@weasel-js/text-tools`** (2026-12-13, seen in the guide's Chapter 48 example). The painter imports nothing from
+  editing (`text-tools/src/node/textPainter.ts`), but the package depends on `@weasel-js/editing` and exports it from
+  its root, so a viewer showing a document with labels installs the authoring side (CLAUDE.md, "Plan for two
+  consumers"). The same split as plot's entry under "Release-gate & build hygiene". Closes when the text painter and
+  what it reads come from a package with no editing dependency, and Chapter 48's runtime half imports it from there.
 - **(P2) The debug overlay's text is set in a font nothing registers** (2026-12-13, seen in the guide's step 36
   test log on the fleet). `createDebugOverlayLayer.ts` (id labels) and `overlayPanels.ts` (`MONO`) in core's `debug/`
   ask for `ui-monospace, Menlo, monospace`, and an app that has not registered that family gets "weasel: no metrics
