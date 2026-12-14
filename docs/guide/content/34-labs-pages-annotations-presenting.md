@@ -107,8 +107,10 @@ without anyone drawing it again.
 one of them changes, the mark draws dashed, the Marks panel says "stale", and
 `useAnnotations().isStale(mark, config)` answers true. labkit compares the values without knowing what they mean,
 so choosing the paths is the instrument's judgment. The corner radius is left out: it rounds an elbow's corners,
-which stay where they were, so a mark on a corner still marks it. Only config can be named, though: dragging a box
-moves the route too, and leaves the mark solid.
+which stay where they were, so a mark on a corner still marks it. An auto lever counts at the value the instrument
+reported for it, so dragging a box sideways, which changes the Stub the route works out, makes the mark stale too.
+Only config can be named, though: dragging a box straight up moves the route without changing a lever, and leaves
+the mark solid.
 
 **Undo.** A mark's drawing, moving, restyling, and removal are each an undo step, kept on a weasel history per
 target. The trial's Undo takes back the most recent change, mark or setting, so the two histories read as one, and

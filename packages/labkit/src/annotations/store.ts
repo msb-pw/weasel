@@ -1,25 +1,20 @@
-import { asNodeId } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
-import { setOwn } from '../config/path';
-import { captureTarget } from './capture';
-import { type MarkDrawOptions, resolveMarkStyle } from './drawOne';
+import { isRecord, setOwn } from '../config/path';
 import { fracContains, fracEncloses } from './frac';
 import { MarkHistory, markHistoryOf, markUndo } from './history';
-import { fitMarksToContent, rescaledPose, sceneBoxOf } from './markContent';
+import { fitMarksToContent } from './markContent';
 import { splitMarkId } from './markId';
+import { createMarkPictures } from './markPictures';
 import { createMarkReads } from './markReads';
-import { createMarkScenes, type MarkPose, type MarkScene } from './markScenes';
-import { settledMarkData } from './markShape';
+import { createMarkScenes, type MarkScene } from './markScenes';
 import { createMarkWrites } from './markWrites';
 import { matchesQuery } from './query';
 import { isStale as isStaleAgainst } from './staleness';
 import type {
-  AnnotationData,
   AnnotationMeaning,
   AnnotationSelectionMode,
   AnnotationsApi,
   AnnotationTargetInfo,
-  CaptureOptions,
   CaptureResult,
   FracPoint,
   FracRect,
@@ -44,6 +39,10 @@ export interface AnnotationStoreOptions {
   /** The trial's live config. A getter for the same reason `targets` is: the
    *  store is built once and the config changes under it. */
   config?: () => unknown;
+  /** Lays what the trial's instrument reported for its auto paths over a config: every config a mark is made or
+   *  judged against goes through it, the caller's included, so a lever the instrument works out itself is snapshotted
+   *  and compared at the value it used. Read at each call. */
+  asRun?: (config: unknown) => unknown;
   /** Notified after every finished export. */
   onCapture?: (result: CaptureResult) => void;
   /** Whether a selection can stand in several targets at once. `'exclusive'`
@@ -113,6 +112,9 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
   const targetOf = (id: string): AnnotationTargetInfo | undefined =>
     targets().find((t) => t.id === id);
   const contentOf = lastKnownContent(targetOf);
+  // A call made with no config, which snapshots nothing, is left with nothing.
+  const asRun = (config: unknown): unknown =>
+    opts.asRun && isRecord(config) ? opts.asRun(config) : config;
 
   const { scenes, openScene, hold } = createMarkScenes({
     restore: opts.restore,
@@ -132,15 +134,6 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
     return content;
   };
   const { project, marksOn, all } = reads;
-
-  /** How a target's marks are drawn right now — one answer for the pane, an
-   *  export and an overview, so none can disagree on a color or a dash. */
-  const drawOptionsFor = (info: AnnotationTargetInfo): MarkDrawOptions => ({
-    content: info.content,
-    positionDependsOn: info.positionDependsOn,
-    config: opts.config?.(),
-    meaning: typeof opts.meaning === 'function' ? opts.meaning() : opts.meaning,
-  });
 
   return {
     openScene,
@@ -168,7 +161,7 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
 
     isStale(a, config) {
       const keys = targetOf(a.target)?.positionDependsOn ?? [];
-      return isStaleAgainst(a.seen, config, keys);
+      return isStaleAgainst(a.seen, asRun(config), keys);
     },
 
     // Only scenes that exist: asking for one would create it, and the
@@ -193,45 +186,17 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
       targetOf,
       contentOf: fitted,
       exclusive,
+      asRun,
     }),
 
-    paintedMarks(target) {
-      const info = targetOf(target);
-      const scene = scenes.get(target);
-      if (!info || !scene) return [];
-      const draw = drawOptionsFor(info);
-      const box = sceneBoxOf(scene);
-      return [...scene.renderOrder()].flatMap((id) => {
-        const node = scene.get(asNodeId(String(id)));
-        if (!node) return [];
-        // Read, not fitted: an overview may paint while it renders.
-        const pose =
-          box && info.content.width > 0 && info.content.height > 0
-            ? rescaledPose(node.pose as MarkPose, box, info.content)
-            : (node.pose as MarkPose);
-        const data = settledMarkData(node.data as AnnotationData, pose, info.content);
-        return [{ mark: { pose, data }, style: resolveMarkStyle(data, draw) }];
-      });
-    },
-
-    async capture(target: string, captureOpts?: CaptureOptions) {
-      const info = targetOf(target);
-      if (!info) throw new Error(`[labkit] no annotation target called '${target}'`);
-      const scene = openScene(target);
-      fitMarksToContent(scene, info.content);
-      const result = await captureTarget(
-        {
-          target,
-          scene,
-          draw: drawOptionsFor(info),
-          base: info.base,
-          onWarn: (message) => console.warn(`[labkit] capture: ${message}`),
-        },
-        captureOpts,
-      );
-      opts.onCapture?.(result);
-      return result;
-    },
+    ...createMarkPictures({
+      scenes,
+      openScene,
+      targetOf,
+      config: () => asRun(opts.config?.()),
+      meaning: () => (typeof opts.meaning === 'function' ? opts.meaning() : opts.meaning),
+      onCapture: opts.onCapture,
+    }),
 
     toJSON(): SerializedMarkStore {
       const out: Record<string, unknown> = {};

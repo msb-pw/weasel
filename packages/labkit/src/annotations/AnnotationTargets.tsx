@@ -8,6 +8,7 @@ import type { AnnotationsApi, AnnotationsCapability } from './types';
 export interface AnnotationTargetsProps {
   capability: AnnotationsCapability;
   state: unknown;
+  /** What `capability.targets` is given and a mark snapshots. In a trial, its config as it ran, reports laid over. */
   config: unknown;
   /** The trial these targets belong to. `capability.targets` is told it, so a
    *  consumer holding per-trial refs can hand back this trial's. */

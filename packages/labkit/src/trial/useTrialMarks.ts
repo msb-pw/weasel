@@ -20,8 +20,10 @@ export interface TrialMarksOptions {
   /** The lab store, whose restarts of this trial start its mark history afresh. */
   lab: object;
   record: TrialRecord;
-  /** The trial's resolved config, which `targets` and an export read. */
+  /** The trial's config as it ran, which `targets` and an export read. */
   config: unknown;
+  /** Lays the trial's reports over a config handed to the store (`AnnotationStoreOptions.asRun`). */
+  asRun?: (config: unknown) => unknown;
   capability: AnnotationsCapability | undefined;
   /** The marks an instrument's own `AnnotationStorage` loaded. */
   keptMarks: unknown;
@@ -53,6 +55,7 @@ export function useTrialMarks({
   lab,
   record,
   config,
+  asRun,
   capability: annotationsCap,
   keptMarks,
   save,
@@ -74,6 +77,7 @@ export function useTrialMarks({
     loadAnnotations(doc, () => targetsRef.current(), {
       meaning: () => capRef.current?.meaning,
       config: () => configRef.current,
+      asRun,
       onCapture: (result) => capRef.current?.onCapture?.(result),
       selection: () => capRef.current?.selection,
     });
@@ -150,23 +154,30 @@ export function useTrialMarks({
     [lab, record.id, restart],
   );
 
-  // Only when the pair flips, which is rare: bumping React state on every
-  // scene notification would re-render the trial on every frame of a drag,
-  // which is the thing the debounce below exists to avoid.
-  const [markMoves, setMarkMoves] = useState({ undo: false, redo: false });
-  useEffect(() => {
-    if (!annotationsCap) return;
-    const read = (): void => {
-      const next = { undo: annotations.canUndo(), redo: annotations.canRedo() };
-      setMarkMoves((prev) => (prev.undo === next.undo && prev.redo === next.redo ? prev : next));
-    };
-    read();
-    return annotations.subscribe(read);
-  }, [annotations, annotationsCap]);
+  const markMoves = useMarkMoves(annotations, annotationsCap !== undefined);
 
   const meaning = useCallback(() => capRef.current?.meaning, [capRef]);
   useRegisterTrialMarks(record.id, annotationsCap ? provided : null, meaning);
   return { annotations, provided, moves: markMoves, targetsChanged };
+}
+
+/**
+ * Whether `annotations`' history can step each way, while `shown`. Set only when the pair flips, which is rare:
+ * bumping React state on every scene notification would re-render the trial on every frame of a drag, which is the
+ * thing the save debounce exists to avoid.
+ */
+function useMarkMoves(annotations: MarkStore, shown: boolean): { undo: boolean; redo: boolean } {
+  const [moves, setMoves] = useState({ undo: false, redo: false });
+  useEffect(() => {
+    if (!shown) return;
+    const read = (): void => {
+      const next = { undo: annotations.canUndo(), redo: annotations.canRedo() };
+      setMoves((prev) => (prev.undo === next.undo && prev.redo === next.redo ? prev : next));
+    };
+    read();
+    return annotations.subscribe(read);
+  }, [annotations, shown]);
+  return moves;
 }
 
 /**

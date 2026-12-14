@@ -94,7 +94,7 @@ function TrialRuntime({
   const updateTrialState = useStore(store, (s) => s.updateTrialState);
   const updateTrialView = useStore(store, (s) => s.updateTrialView);
 
-  const { schema, config, reports, reportAuto, over } = useTrialConfig(instrument, record);
+  const { schema, config, marked, reports, reportAuto, over } = useTrialConfig(instrument, record);
   const { loupeSwitch, loupeBindings } = useLoupeSwitch();
 
   const clock = useTrialClock({ instrument, config, record, store });
@@ -115,7 +115,7 @@ function TrialRuntime({
     record,
     instrument,
     schema,
-    config,
+    ...marked,
     keptMarks,
     shownMarks: annotationsCap,
   });
@@ -182,7 +182,7 @@ function TrialRuntime({
     <AnnotationTargets
       capability={annotationsCap}
       state={record.state}
-      config={config}
+      config={marked.config}
       trial={{ id: record.id, view: record.view }}
       annotations={annotations}
       activeToolId={tool.labTool}

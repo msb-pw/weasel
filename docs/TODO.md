@@ -957,16 +957,8 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   palette restyles only the focused trial's marks (scour labkit.annotations.panels D15, ruled fix). Closes when a lab
   can declare one shared history and a cross-trial edit undoes in one step.
 
-- **(P2) [agent] A mark never goes stale on an auto lever that has no resolver.** `resolveAutoConfig` drops an
-  unpinned path and puts back only what a resolver or the leaf's `auto.value` gives (`config/autoConfig.ts`), so a
-  lever the instrument works out in `render` and reports with `reportAuto` reads as absent; `seenValues` then stores
-  nothing for it and `isStale` skips it (`annotations/staleness.ts`). Seen in the guide's step 34, whose Stub is
-  such a lever (read from source, not run). The four readers of a mark's config (`markTools.ts`, `markWrites.ts`,
-  `drawOne.ts`, `store.ts`'s `isStale`) want the config with the trial's reported auto values laid over it. Closes
-  when moving an auto Stub's computed value makes a mark pinned before it stale.
-
 - **(P3) [agent] A mark target's `positionDependsOn` names config paths only.** A target whose picture moves with
-  the instrument's state (a dragged box in the guide's step 34) cannot say so, so a mark there never goes stale
+  the instrument's state (a box in the guide's step 34 dragged straight up, which moves no lever) cannot say so, so a mark there never goes stale
   (`annotations/types.ts`). Wants a state-path or a function form beside the config keys. Closes when a target can
   make its marks stale on a state change.
 
