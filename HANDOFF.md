@@ -69,12 +69,12 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 43 are drafted and their steps verified (2026-12-13).
-  **In flight: Chapter 44** ("Sound"), a side example, `44-sound/`, drafted by a background agent from
-  `/private/tmp/claude-501/s/854414730625/scratchpad/agent-prompt-44.txt` (brief `chapter-44.md` beside it; the
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 44 are drafted and their steps verified (2026-12-13).
+  **In flight: Chapter 45** ("3D"), a side example, `45-3d/`, drafted by a background agent from
+  `/private/tmp/claude-501/s/854414730625/scratchpad/agent-prompt-45.txt` (brief `chapter-45.md` beside it; the
   tools `mkch.py`, `ranges.py`, `commit.sh`, and `mk4N.py` are in that directory too). When it reports: add its
-  row to `steps/index.ts` (`{ chapter: 44, title: 'Sound', side: true, load: … }`), run the fleet job, commit the
-  step and row, then the chapter with the outline bump to 44 and `status.md`.
+  row to `steps/index.ts` (`{ chapter: 45, title: '3D', side: true, load: … }`), run the fleet job, commit the
+  step and row, then the chapter with the outline bump to 45 and `status.md`.
   Chapter 45 (3D) leaves Boxes; Chapter 46 is the next Boxes step, a copy of step 40. A branch `rename-stoat`
   (session "Chapter 20 changes") renames Boxes to Stoat (`apps/guide-stoat`, `Stoat.tsx`, includes
   `stoat/src/steps/…`); it rebases over new steps by rerunning its script, so keep the old names until it lands.
@@ -82,6 +82,12 @@ Where things are, all on `main`:
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 44 (step 56bdf021b5, 2026-12-13):** a side example, `44-sound/Sound.tsx`, width 832, height 600: a
+  drag that snaps books a synth click ahead on the audio clock, read from the snap readout's store in `SnapClick`
+  (no snap event exists), beside a labkit lab playing a pattern at a tempo lever (stored under `boxes.lab.44`).
+  Sound starts only from a press; volume opens at 25%. Filed (TODO P3): no snap event; whether audio's scheduler
+  runs on blits (it does not, [maintainer]); `Field` puts `<label for>` on a `Slider`'s div. Fleet: 4 of 4,
+  typecheck, eslint, checks clean; seen in the headless browser.
   **Chapter 43 (step 7ca0f1f602, 2026-12-13):** a side example, `43-rig/Walk.tsx`, fits 688 at 540: a skeleton
   posed by `walk-cycle.json` through the animator, bound to `AnimatedTimeline`, with a shown-and-committed readout.
   The timeline's scrub control is its ruler, a slider named "Playhead"; `AnimatedTimeline` gives its transport no
