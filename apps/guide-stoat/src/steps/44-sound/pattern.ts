@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import {
+  createPatternPlayer, type AudioEngine, type PatternNote, type PatternPlayer, type SynthPatch,
+} from '@weasel-js/audio';
+import { useLatest } from '@weasel-js/core';
+
+/** Two steps to a beat, so a step is an eighth note. */
+export const STEPS_PER_BEAT = 2;
+/** The notes the pattern plays, one on each step, in order. */
+export const NOTES = ['C4', 'E4', 'G4', 'C5', 'B4', 'G4', 'E4', 'D4'] as const;
+
+/** A plucked timbre: three harmonics under an envelope that falls to a third of its peak while the note is held. */
+const PLUCK: SynthPatch = {
+  wave: [1, 0.5, 0.33],
+  envelope: { attack: 4, decay: 120, sustain: 0.3, release: 80 },
+};
+
+/** The pattern: each note on its own step, gated for the one step, on the `music` bus. */
+export const PATTERN: readonly PatternNote[] = NOTES.map((pitch, step) => ({
+  ...PLUCK, step, pitch, gain: 0.4, bus: 'music',
+}));
+
+/**
+ * Plays `PATTERN` on `engine` at `tempo`, from a press. `onStep` hears each step as it is booked: its index, the time
+ * it sounds, and how far ahead of the audio clock that is. Answers whether it is playing and the press that starts or
+ * stops it. The player stops when the component unmounts, and falls silent for good when its engine is disposed.
+ */
+export function usePattern(
+  engine: AudioEngine | null,
+  tempo: number,
+  onStep: (step: number, when: number, ahead: number) => void,
+) {
+  const heard = useLatest(onStep);
+  // The player with the engine it books on: one made on an engine since turned off is no player of this engine's.
+  const [held, setHeld] = useState<{ player: PatternPlayer; engine: AudioEngine } | null>(null);
+  const player = held && held.engine === engine ? held.player : null;
+  // A tempo changed while it plays reaches the next step not yet booked.
+  useEffect(() => {
+    player?.setTempo(tempo);
+  }, [player, tempo]);
+  // Disposing an engine already silenced its player for good.
+  useEffect(() => (held ? () => {
+    if (!held.engine.disposed()) held.player.stop();
+  } : undefined), [held]);
+  const playing = player !== null && player.isPlaying();
+  const toggle = () => {
+    if (playing) {
+      setHeld(null);
+      return;
+    }
+    if (!engine) return;
+    const made = createPatternPlayer(engine, {
+      tempo,
+      stepsPerBeat: STEPS_PER_BEAT,
+      events: PATTERN,
+      onStep: (step, when) => heard.current(step, when, when - engine.now()),
+    });
+    made.start();
+    setHeld({ player: made, engine });
+  };
+  return { playing, toggle };
+}

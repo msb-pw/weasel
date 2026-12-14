@@ -1,0 +1,47 @@
+/* The column seam (seam.js): a strip in the gutter between the body and the right sidebar. */
+.md-sidebar--secondary .guide-seam {
+  position: absolute;
+  top: 0;
+  /* The sidebar is as tall as its contents, often a few lines; the seam runs to the window's foot. */
+  height: calc(100vh - 2.4rem);
+  left: -0.9rem;
+  width: 0.6rem;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 1;
+}
+
+.guide-seam::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--md-default-fg-color--lightest);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.guide-seam:hover::after,
+.guide-seam:focus-visible::after,
+.guide-seam-dragging .guide-seam::after {
+  opacity: 1;
+  background: var(--md-accent-fg-color);
+}
+
+.guide-seam:focus-visible {
+  outline: none;
+}
+
+/* While dragging, the pointer keeps the resize cursor and the page does not select text or hand the
+   pointer to an embed's iframe. */
+.guide-seam-dragging,
+.guide-seam-dragging * {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.guide-seam-dragging iframe {
+  pointer-events: none;
+}

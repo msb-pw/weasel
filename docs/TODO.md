@@ -121,6 +121,14 @@ Owner tags, after the priority (2026-10-26):
   asking view on `SnapBegin` and have `createSnap3dDep` cast through it when no `viewId` is pinned, as
   `createAreaSelect3dDep` does. Spans core and kernel3d. Closes when the scour defects' scenarios pass, with tests.
 
+- **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
+  session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only
+  the action that asked hears it; anything else infers a snap from the readout store's marks going from none to
+  some. A candidate with no mark, such as a grid's, is never heard, and every other writer of that store (the
+  alignment preset's Alt-hover distances) reads as a snap. Chapter 44's `SnapClick` turns the alignment readout off
+  for this reason. Closes when a subscriber can hear a snap take and let go, a grid's included, and `SnapClick`
+  uses it.
+
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
@@ -527,6 +535,12 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Audio
 
+- **(P3) [maintainer] Decide whether audio's scheduling runs on blits** (2026-12-13, from the guide's Chapter 44).
+  CLAUDE.md makes blits the kernel for voices, clocks, and mixing, and says a timing capability is built there
+  first. `packages/audio` imports neither blits nor `@weasel-js/clock`: its own lookahead scheduler wakes on a
+  Worker timer and books onto `AudioContext.currentTime`, with its own voice pool. Closes when it runs on blits, or
+  when CLAUDE.md says audio's clock stands apart and why.
+
 - **(P3) [agent] Enforce the worklet bus voice limit on the audio thread during main-thread stalls** (2026-12-05).
   Scour audio_4 D11, ruled filed: Real: `synthVoices: 'worklet'` is documented (types.ts) to keep the bus pool and
   stealing as a node voice does, but the processor starts booked notes on its own clock and only the main-thread
@@ -555,6 +569,13 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 ---
 
 ## Selection, actions & UI panels
+
+- **(P3) [agent] `Field` labels a `Slider` with `<label for>`, which HTML forbids** (2026-12-13, seen in the guide's
+  Chapter 44 example). `Field.tsx:64` renders `<label htmlFor={target}>` whenever a control claims the target, and
+  `Slider` claims it with a `div role="slider"`; a label may point only at a labelable element, so Chrome reports
+  "Incorrect use of <label for=FORM_ELEMENT>" and the label names nothing. `Field`'s own doc example is this pair.
+  Closes when a non-labelable target gets a `span` and `aria-labelledby` (clicking the label still focusing it), and
+  Chrome reports no issue for `<Field label><Slider/></Field>`.
 
 - **(P3) A viewer cannot be made from a `SceneCanvas`** (2026-12-13, read from source; the guide's Chapter 38).
   Every canvas registers undo and redo with their keys whatever its presets (`BASELINE_ACTIONS`,

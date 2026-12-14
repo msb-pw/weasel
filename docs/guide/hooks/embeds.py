@@ -8,7 +8,8 @@ A ```weasel-embed fence becomes a live embed of the Stoat app (apps/guide-stoat)
     ```
 
 `query` adds parameters to the step's URL (`query: present` shows a lab presented). `width` is the width the step is laid out at, in CSS pixels, when it needs more than the text column's 688. The page
-draws an embed wider than its column scaled down to fit, with a button that opens it at its own size over the page;
+draws an embed scaled to its column's width, and one drawn smaller than it is with a button that opens it at its own
+size over the page;
 assets/embeds.js does both, and sets the iframe's src: the built app beside the site, or the dev server under
 dev:guide.
 

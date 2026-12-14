@@ -47,3 +47,8 @@ it('steps through the stack on a real alt-click', async () => {
   expect(stack().textContent).toContain('ellipse');
   expect(stack().getAttribute('aria-current')).toBe('true');
 });
+
+it('shows the pointer cursor over a tool', () => {
+  render(<Palette />);
+  expect(getComputedStyle(screen.getByRole('button', { name: /select/ })).cursor).toBe('pointer');
+});

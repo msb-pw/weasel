@@ -102,7 +102,7 @@
   border: 1px solid transparent;
   border-radius: var(--wzl-radius-sm);
   color: var(--wzl-fg);
-  cursor: default;
+  cursor: pointer;
   font-family: inherit;
   font-size: var(--wzl-font-size-xs);
   line-height: 1.1;

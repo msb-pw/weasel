@@ -198,6 +198,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let disposed = false;
   let armed = false;
   let hoverPanel: number | null = null;
+  // The row the pointer is over, if any: a disabled one keeps its highlight there but does not paint it.
+  let overRow: { level: number; index: number } | null = null;
   const typing = createTextEditor(texts, rev.changed);
   const measureRun = (s: string) => measure(s, metricsIn(tokens).font.size, family ?? '');
   const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y, measureRun), opts.repeat);
@@ -210,8 +212,15 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     hoverPanel = level;
   };
 
+  /** The pointer is now over row `at`; a move onto the row the keys highlighted redraws it with no change to the menu. */
+  const point = (at: { level: number; index: number } | null) => {
+    if (at?.level === overRow?.level && at?.index === overRow?.index) return;
+    overRow = at;
+    rev.changed();
+  };
+
   const pointer = (evt: HudPointerEvent) => {
-    if (evt.type === 'hoverleave') { enter(null); return; }
+    if (evt.type === 'hoverleave') { point(null); enter(null); return; }
     if (evt.type === 'cancel') { armed = false; chips.stop(); return; }
     if (evt.type === 'down') {
       // A number row's chips step it, since this menu has no field to type in: once on the press, then
@@ -227,10 +236,11 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     const choose = evt.type === 'up' && armed;
     if (evt.type === 'up') armed = false;
     if (!choose) enter(level < 0 ? null : level);
-    if (level < 0) return;
+    if (level < 0) { point(null); return; }
     const entries = c.entriesAt(level);
     const m = metricsIn(tokens);
     const index = rowAt(entries, m, evt.y - panels[level]!.y);
+    point(index === null ? null : { level, index });
     if (!choose) c.hover(level, index, { x: evt.x, y: evt.y });
     else if (index !== null) {
       pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, measureRun);
@@ -272,7 +282,7 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
         measure, locale,
       };
       return placed.flatMap(({ rect, layout }, level) =>
-        panelCommands(ctx, rect, c.entriesAt(level), c.stack()[level] ?? null, opts.icons, values, layout));
+        panelCommands(ctx, rect, c.entriesAt(level), paintedHighlight(c, level, overRow), opts.icons, values, layout));
     },
     hitTest: (x, y) => levelAt(panels, x, y) >= 0,
     cursorAt: (x, y) => {
@@ -293,4 +303,13 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
       try { typing.leave(); } finally { c.dispose(); }
     },
   };
+}
+
+/** The row of `level` drawn highlighted: the menu's, unless it is a disabled row the pointer is `under`, which the
+ *  DOM menu leaves unpainted too. One the keys moved to is drawn: it is the only mark of where they are. */
+function paintedHighlight(c: MenuController, level: number, under: { level: number; index: number } | null): number | null {
+  const index = c.stack()[level] ?? null;
+  if (index === null || under?.level !== level || under.index !== index) return index;
+  const entry = c.entriesAt(level)[index];
+  return entry && !isChoosable(entry) ? null : index;
 }

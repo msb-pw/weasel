@@ -4,24 +4,24 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Kit menus: disabled rows, and the guide's column width (2026-12-13, its own session)
+## In flight: guide examples' toolbars and history (2026-12-13 20:20)
 
-Mike's words, in order (2026-12-13, evening): "hovering over a disabled menu item makes the callout flicker twice.
-also, disabled menu items shouldn't get a hover highlight" / "also can we change the guide layout to have a central
-column the same width as the old api reference's main content?" / "or at least to support scaling up that high (or
-maybe higher) when the space is available" (kouhai t-1216 #guide-central-column-width).
-- Measured in headless Chromium on Stoat's Edit menu (`?chapter=40&embed`, no selection, so Cut, Copy, Delete, and
-  Duplicate are disabled with "Selection required"): moving the pointer from one disabled row to the next removes the
-  callout and shows it again 400 ms later, same text. The callout is `RowTip` in
-  `packages/ui/src/components/Menu/MenuPanel.tsx`, keyed on the highlighted row (`useRowTip`'s rest restarts on
-  every row change). The "twice" was not reproduced as such: look at what a pointer crossing a row edge does
-  (React Aria's `Tooltip` given `triggerRef` may run its own hover handling over the row).
-- Disabled rows take the hover highlight because `.row[data-highlighted]` in `Menu.module.css` does not exclude
-  `[aria-disabled='true']`. The catch: the callout saying why a row is disabled hangs off the highlight, so dropping
-  the highlight on hover must keep the callout (decouple the tip from the highlight, or keep the highlight state and
-  only not paint it). Decide what keyboard arrowing onto a disabled row shows; nothing has been changed yet.
-- The guide's column: nothing done yet. "The old api reference" is the site's API reference pages (find its
-  main-content width in `apps/site`), and the guide's theme is under `docs/guide/` (properdocs).
+Mike, 2026-12-13 ~20:00: "a lot of the guide examples have multiple toolbars. those should all be laid out inline
+when possible (but wrap when needed)"; then "is history supposed to be a floating panel? it should be part of the
+right sidebar in the examples"; then "the examples should also scale horizontally to fit" and "the examples still
+have capped width".
+
+- **Branch `guide-toolbars`, worktree `.claude/worktrees/guide-toolbars`**, ready, waiting for a batch run. It adds
+  `DockSpec.wrap` to `ToolbarDock` (a row too long for the dock carries onto further lines; drops resolve per line;
+  changeset `ui-dock-wrap`), and in steps 30, 31, 32, 35, 36, and 40 puts the four toolbars on one wrapping row and
+  History back in the sidebar under the tabs (FloatingHistory and `shell.history` deleted, Chapter 30/32 prose and
+  snippet ranges updated). Fleet (2026-12-13): its 20 touched test files passed, root and ui typecheck passed. The
+  fleet was busy, so it had no `test:fleet` of its own: merge it through the next batch.
+- **On main already:** the embed-scaling commit ("scale the guide's embeds up to fill the column"), cherry-picked
+  as a side change; an embed is now scaled to the column's width either way.
+- **Not done, offered only:** the tool palette and the stencil palette still sit on rows of their own in every step;
+  Mike has not said whether they count as toolbars to put inline.
+- The worktree's Boxes server is `emilia` `weasel@guide-toolbars/dev:stoat` on :33478; `emilia down` it after merge.
 
 ## The guide: ontology, glossary, 58 chapter outlines, and the reference's Parts 1 and 2 (2026-12-12)
 
@@ -53,12 +53,12 @@ labels just piled up like rocks" / "actually let's do chapter 9 first WITH the m
   line too; the chapter session was told. Not exercised: a drag inside the scaled frame.
 - Done, 21a12aa4b6 and branch `guide-toolbars`: Mike kept Chapter 9's menu bar over one glyph toolbar (2026-12-13:
   "let's keep the changes we made to chapter 9 and propagate them to future chapters"), and steps 10 to 32 carry
-  it. Every command is an action (`commands.ts`; Stoat keeps its own zoom, Fit page, and 100% rather than
+  it. Every command is an action (`commands.ts`; Boxes keeps its own zoom, Fit page, and 100% rather than
   `viewport.zoom`), Recolor, Move group, Turn group, align, reorder, flip, and distribute are menu rows only,
   Preferences is a gear action from step 21, and `Commands.tsx` became `CommandDialogs.tsx` (it clashed with
   `commands.ts` on a case-insensitive disk). Chapter 28 now extends the bar rather than introducing it. Steps 30 to 32
   keep their docked toolbars, drawn as glyphs. Embed heights for 20 to 28 were measured in headless Chromium.
-  A new Stoat step copies the previous one, so it inherits all of this.
+  A new Boxes step copies the previous one, so it inherits all of this.
 - Open, none decided by him: "100%" wears the kit's `reset` glyph, for want of an actual-size one; the menu schema
   is written with `pref.group` and `pref.action`, which Chapter 20 teaches, so Chapter 9 points ahead.
 - The fleet job for one step needs `--task` and `--about` now, beside the command above under "The controller
@@ -72,7 +72,7 @@ Where things are, all on `main`:
   list); chapters `01-what-weasel-is.md`, `02-a-scene-and-a-canvas.md` are drafted, and Chapters 3–58 are skeleton
   pages ("Not written yet", a nested list of planned sections, each citing its ontology sections), grouped by part in
   the `nav` of `docs/guide/properdocs.yml`. Next is Chapter 3 ("Where things are: poses, world, and view") and its
-  Stoat step, or writing the ontology out as the reference, whichever he picks.
+  Boxes step, or writing the ontology out as the reference, whichever he picks.
 - `docs/guide/content/glossary.md`: each term linked to its ontology section and chapter. Hand-maintained.
 - **The reference is being written, section by section, until every one is done.** Mike (2026-12-12): "then start
   writing the ontology out", and later "pass the baton when convenient. keep doing this until we've gone through
@@ -88,26 +88,32 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 43 are drafted and their steps verified (2026-12-13).
-  **In flight: Chapter 44** ("Sound"), a side example, `44-sound/`, drafted by a background agent from
-  `/private/tmp/claude-501/s/854414730625/scratchpad/agent-prompt-44.txt` (brief `chapter-44.md` beside it; the
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 44 are drafted and their steps verified (2026-12-13).
+  **In flight: Chapter 45** ("3D"), a side example, `45-3d/`, drafted by a background agent from
+  `/private/tmp/claude-501/s/854414730625/scratchpad/agent-prompt-45.txt` (brief `chapter-45.md` beside it; the
   tools `mkch.py`, `ranges.py`, `commit.sh`, and `mk4N.py` are in that directory too). When it reports: add its
-  row to `steps/index.ts` (`{ chapter: 44, title: 'Sound', side: true, load: … }`), run the fleet job, commit the
-  step and row, then the chapter with the outline bump to 44 and `status.md`.
-  Chapter 45 (3D) leaves Stoat; Chapter 46 is the next Stoat step, a copy of step 40. A branch `rename-stoat`
-  (session "Chapter 20 changes") renames Stoat to Stoat (`apps/guide-stoat`, `Stoat.tsx`, includes
+  row to `steps/index.ts` (`{ chapter: 45, title: '3D', side: true, load: … }`), run the fleet job, commit the
+  step and row, then the chapter with the outline bump to 45 and `status.md`.
+  Chapter 45 (3D) leaves Boxes; Chapter 46 is the next Boxes step, a copy of step 40. A branch `rename-stoat`
+  (session "Chapter 20 changes") renames Boxes to Stoat (`apps/guide-stoat`, `Stoat.tsx`, includes
   `stoat/src/steps/…`); it rebases over new steps by rerunning its script, so keep the old names until it lands.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 44 (step 56bdf021b5, 2026-12-13):** a side example, `44-sound/Sound.tsx`, width 832, height 600: a
+  drag that snaps books a synth click ahead on the audio clock, read from the snap readout's store in `SnapClick`
+  (no snap event exists), beside a labkit lab playing a pattern at a tempo lever (stored under `boxes.lab.44`).
+  Sound starts only from a press; volume opens at 25%. Filed (TODO P3): no snap event; whether audio's scheduler
+  runs on blits (it does not, [maintainer]); `Field` puts `<label for>` on a `Slider`'s div. Fleet: 4 of 4,
+  typecheck, eslint, checks clean; seen in the headless browser.
   **Chapter 43 (step 7ca0f1f602, 2026-12-13):** a side example, `43-rig/Walk.tsx`, fits 688 at 540: a skeleton
   posed by `walk-cycle.json` through the animator, bound to `AnimatedTimeline`, with a shown-and-committed readout.
   The timeline's scrub control is its ruler, a slider named "Playhead"; `AnimatedTimeline` gives its transport no
   `onSeek`, so there is no Position slider (the agent's test assumed one). Filed: the timeline has no accessible
   name (TODO P3); exported `checkClip` (657b153003). Fleet: 3 of 3, typecheck, eslint, checks clean; seen in the
   headless browser, no console message.
-  **Chapter 42 (2026-12-13):** a side example, `42-scene-motion/SceneMotion.tsx`, width 832: Stoat's first document
+  **Chapter 42 (2026-12-13):** a side example, `42-scene-motion/SceneMotion.tsx`, width 832: Boxes' first document
   (modules imported unchanged from `40-export`) whose content eases in by `tweenPose` with `from`, whose lane glides
   on Add box and Undo through `useAnimatedReflow` as the canvas's `reflowTransition`, and whose camera eases to a box
   picked from a list (`animateView` with `fitViewToBounds`); a Committed and Shown readout. Filed (TODO P3): Strict
@@ -123,7 +129,7 @@ Where things are, all on `main`:
   `useAnimator`'s doc no longer says "for a canvas". Fleet: 4 of 4, typecheck, eslint, checks clean.
   **Chapter 40 (step 595d85e3a8, 2026-12-13):** step `40-export`, a copy of 36: File > Export > Page as SVG, Page as
   PNG, Pages as PDF, each a command (`commands.ts`) writing through `exportPages` (`exporting.ts`), with SVG and PDF
-  registered while Stoat is mounted and the scene's own painters (`STOAT_PAINTERS` in `drawBox.ts`) registered for
+  registered while Boxes is mounted and the scene's own painters (`BOXES_PAINTERS` in `drawBox.ts`) registered for
   the export; what a format leaves out is a toast. SVG loses the lane title (a painter's text command), PDF every
   label (Arial at the canvas tier has no file or outlines); both filed in docs/TODO.md (P3), and region renders not
   culling in docs/PERF.md (P3). `renderSceneToPixels`, headless, and dither are taught, not used. Fixed on the way:
@@ -131,7 +137,7 @@ Where things are, all on `main`:
   3, typecheck, eslint, checks clean. Steps 37, 38, and 39 were looked at in the headless browser: all draw, no
   console message, and so was step 40 (File > Export present, no scroll at 756).
   **Chapter 39 (step c9c37aeacc, 2026-12-13):** a side example, `39-renderer/Shading.tsx`, fits 688 (no
-  `width`): Stoat's first document with a page shadow, a single-pass effect `stoat:page-shadow` (GLSL and WGSL,
+  `width`): Boxes' first document with a page shadow, a single-pass effect `boxes:page-shadow` (GLSL and WGSL,
   `registerEffect` with `replace: true`) on a group wrapping `createPagesLayer`'s layer, and a world-anchored dot
   grid, program `boxes:dots` (`registerProgram`, fragment only), drawn by a layer returning a `kind: 'shader'`
   command; two kit `Slider`s set softness and spacing. Only WebGL 2 runs (the WGSL is unexercised). Core has no
@@ -149,7 +155,7 @@ Where things are, all on `main`:
   whatever its presets, so only `<SceneViewCanvas>` never writes (filed, P3; `SceneCanvas`'s presets doc now
   says so, 2ea1fa7849). Chapter 51's planned viewer would undo. Fleet: 3 of 3, typecheck, eslint, checks clean.
   **Chapter 37 (step f9b587764d, 2026-12-13):** a side example, `37-views/Views.tsx`: two editable
-  `SceneCanvas` panes on Stoat's first document (modules imported unchanged from `36-large`), one shared selection,
+  `SceneCanvas` panes on Boxes' first document (modules imported unchanged from `36-large`), one shared selection,
   one yoke, a `ResizeHandle` seam, and a minimap that is a third preset-less canvas carrying a `ViewMarker` per pane
   (read and written through each pane's `aimOf(null)`/`setAim`), because the minimap package marks and moves only
   `rootView` (filed in docs/TODO.md, P3). `<SceneViewCanvas>`, `<CanvasView>`, `views` on bindings, parallax,
@@ -213,9 +219,9 @@ Where things are, all on `main`:
   headless browser at 832 by 756: nothing scrolls, the strip sits under the canvas, the frame's dialog and sheet
   follow light mode, a reload keeps an added box and its undo entry, and the console is empty. Found there and
   fixed in the kit (4d1cd09eca, changeset `ui-page-tabs-no-vertical-scroll.md`): the strip's tab list scrolled 8
-  pixels vertically and drew a scrollbar. The agent's calls stand, each said in the chapter: Stoat draws the
+  pixels vertically and drew a scrollbar. The agent's calls stand, each said in the chapter: Boxes draws the
   kit's `MenuBar` itself through the shell's `topbar` (the shell's own bar cannot show a value row; filed);
-  `contextMenus={false}` with Stoat's own `useMenus`; `stoat.addBox` moved from the root onto each canvas,
+  `contextMenus={false}` with Boxes' own `useMenus`; `boxes.addBox` moved from the root onto each canvas,
   because the frame's root dispatcher would take B ahead of the Arrange keymap (filed; still read from source
   and not run); the main canvas's view is controlled; the bar's order is File, Edit, View, Arrange, Page, Help;
   the step is not smaller than step 31 and the chapter says so. The chapter is 283 lines, 33 over the aim, and
@@ -223,8 +229,8 @@ Where things are, all on `main`:
   session is `localStorage` under `boxes.session.32.scene` and `.history` (`SESSION` in `document.ts`), **so
   each later copy of the step must change the number in those keys**, and a test clears every key starting
   `boxes.session.`; New loads a fresh first document and clears the history, as Open does;
-  `createFirstScene()` is the pure first document and `createStoatScene()` reads the session; the provider
-  order is `IconRegistryProvider`, `ThemeProvider` (`.boxes`), `EditorShell`, `StoatEditor`. Not done: the
+  `createFirstScene()` is the pure first document and `createBoxesScene()` reads the session; the provider
+  order is `IconRegistryProvider`, `ThemeProvider` (`.boxes`), `EditorShell`, `BoxesEditor`. Not done: the
   agent's suggested clause for Chapter 15 (that Chapter 32 moves "Add box" onto the canvases), since Chapter 15
   is true of its own step. §13.1's page was corrected in two sentences (the scene an app supplies; what a menu
   run may hold).
@@ -232,22 +238,22 @@ Where things are, all on `main`:
   checked against the theme, icons, and cursor packages (the applied rule and its adopted sheet, the axes and
   their defaults, `defineTheme`'s base, the grades and stances, the dock's hook, the registry's one owner per
   namespace, the cursor glyph's roles and path dialect, the rectangle tool's own cursor) and holds. One change:
-  `ThemedStoat` no longer calls `useResolvedColorMode`, since `ThemeProvider` follows a mode of `auto` itself, so
+  `ThemedBoxes` no longer calls `useResolvedColorMode`, since `ThemeProvider` follows a mode of `auto` itself, so
   the leaf goes to `selection` as stored; the step's test passed on the fleet after it. Chapter 18's pointer now
-  reads "Chapter 31 authors a cursor of Stoat's own". Step 31 was looked at in the headless browser in light mode
+  reads "Chapter 31 authors a cursor of Boxes' own". Step 31 was looked at in the headless browser in light mode
   at 832 by 720: the chrome, the stencil rows, a menu, and the connection handle follow the mode, with no console
   message. On the full page the picker strip above the app stays dark, since it is the page shell's and outside
   the provider; left as it is, since the embed never shows it. Left as the agent built them, each said in the
   chapter: the override hook (`--wzl-dock-gap`) shows only once two bars share a row; the cursor is a mark of
-  Stoat's own set in the shipped crosshair; the mode defaults to `dark`. The chapter is 270 lines against an aim
+  Boxes' own set in the shipped crosshair; the mode defaults to `dark`. The chapter is 270 lines against an aim
   of 250 and was not cut. The Box glyph was proofed at 240 pixels beside its palette neighbors (it could be read
   as a "remove" badge, and Mike has not seen it). Settled in Chapter 31: the paper
-  and everything saved in the file never follow the theme; the only chrome Stoat paints itself is the
+  and everything saved in the file never follow the theme; the only chrome Boxes paints itself is the
   connection handle, whose colors `HandleTheme` (a component of the connect preset) reads with `useColorHex`
   and keeps per canvas in a `WeakMap`, asking for a frame with `requestRedraw`; the kit's own canvas chrome
   (selection outline, handles, grid) is literal colors and does not follow the mode, which the chapter says and
-  docs/TODO.md now carries as a P2 ("Canvas chrome follows the theme"); Stoat's icon root draws one glyph, so
-  `gen:icons` writes `apps/guide-stoat/src/icons.table.*` and docs/icons.md lists the namespace; Stoat's build
+  docs/TODO.md now carries as a P2 ("Canvas chrome follows the theme"); Boxes' icon root draws one glyph, so
+  `gen:icons` writes `apps/guide-stoat/src/icons.table.*` and docs/icons.md lists the namespace; Boxes' build
   mounts no icon plugin (every step shares one build and passes `kitIcons` directly).
   **Chapter 30 has been read (bfd706115e, 2026-12-13; step 1a9776e9d9, chapter ca1871cd8d):** its prose and
   the step's new files were checked against the kit's source (a dock bar's fields and its redraw rule, `Bar`'s
@@ -265,14 +271,14 @@ Where things are, all on `main`:
   drawn scaled down with a "Full size" button, and every chapter with a sidebar carries `width: 832` between
   `chapter:` and `height:` (CHAPTER-BRIEF.md's template shows it), so a new chapter's fence needs that line.
   **Pending Mike's call, not started:** he wants the steps' text buttons replaced by icon toolbars, and perhaps
-  the menu bar brought in early, which would rewrite `Stoat.tsx`, the toolbars, and `ActionButton` in steps 3
+  the menu bar brought in early, which would rewrite `Boxes.tsx`, the toolbars, and `ActionButton` in steps 3
   to 30 and move chapter line ranges; that session says it will tell the chapter session before touching a step.
   Settled in Chapter 30: the step mounts neither the HUD nor the loupe (both
   are taught from the reference pages); the stencil palette is the one control built by hand, on ui-input's
   row keys and typeahead; a key it does not handle reaches the canvas, so Down on the strip raises a refusal
   toast ("Nudge Down: Selection required"), which the test dismisses because the toast queue outlives the app
   that mounted its region. `steps/index.ts` loads each step lazily since 1203cc82fd: a row is `{ chapter, title,
-  load: () => import('./NN-step/Stoat's).then((m) => m.Stoat) }`, with no import line, and the page holds one
+  load: () => import('./NN-step/Boxes').then((m) => m.Boxes) }`, with no import line, and the page holds one
   step's stylesheet. The retrofit is done through step 28 and found nothing to convert in 30-kit.
   The seventh session took the count from 28 to 29 and settled, in Chapter 29 (step e04bbd29b4, chapter
   a3f1047ab1): the example is Chapter 24's two shapes and connector under a mode machine (`useModeMachine`,
@@ -286,9 +292,9 @@ Where things are, all on `main`:
   (ports, tint, grayed palette, no console errors). Not fixed, an observation only: a node selected when
   connect mode is entered keeps its selection outline, since the kit's chrome rule hides the outline only
   in a mode that allows `edits-anchors`. Two files in a step directory must never differ only by case
-  (`modes.ts` beside `Modes.tsx` broke the Stoat dev page for every chapter on this disk). The sixth session of
-  2026-12-13 took the count from 27 to 28 and settled, in Chapter 28: Stoat's context menus are three `MenuDef`s
-  declared by `useMenus` in the app, not in `stoatPreset`, because a preset's `menus` on two canvases under one
+  (`modes.ts` beside `Modes.tsx` broke the Boxes dev page for every chapter on this disk). The sixth session of
+  2026-12-13 took the count from 27 to 28 and settled, in Chapter 28: Boxes' context menus are three `MenuDef`s
+  declared by `useMenus` in the app, not in `boxesPreset`, because a preset's `menus` on two canvases under one
   provider would declare every key twice and `mergeMenuDefs` throws on that (read from source, not run; filed
   in docs/TODO.md under "Selection, actions & UI panels", with the move back into the preset as its close);
   Save and Open are commands (`boxes.save`, `boxes.open`, `useCommand`) that the File menu and the two buttons
@@ -312,15 +318,15 @@ Where things are, all on `main`:
   prevstep "drafted, files"` fills a brief, `ranges.py <chapter.md>` prints each `--8<--` range's first, last,
   and next line, and `commit.sh` commits by path. The session of 2026-12-13 (fifth) took the count from 24 to
   26 and settled: Chapter 25's link is a derived node placed at `followerHome` and drawn by the kit's
-  `kit:derived` painter (Stoat's own link painter is gone; links paint over boxes and run edge to edge);
+  `kit:derived` painter (Boxes' own link painter is gone; links paint over boxes and run edge to edge);
   Chapter 26's labels are the kit's text nodes in a family the step registers with the canvas tier (`fonts.ts`,
   Arial), so labels change face at step 26 and a step's run no longer warns "no metrics for sans-serif"; the
   overview canvas gets a text editor too (a double-click there opens a small overlay); pasted plain text makes
   a loose text node since `presets.draw` includes `ingest`.
-  **The Stoat kit retrofit (kouhai t-1191, settled 2026-12-13: done; its own session, "Boxes kit retrofit" and
+  **The Boxes kit retrofit (kouhai t-1191, settled 2026-12-13: done; its own session, "Boxes kit retrofit" and
   successors).** Mike: "do the retrofit in a third tab". Every step's own controls are rebuilt on the UI
   kit, each step committed with its chapter once its test passed on the fleet. **The retrofit has caught up: a new
-  step copies the newest converted one (28-menus for the Stoat line) and needs no conversion.** **Converted and
+  step copies the newest converted one (28-menus for the Boxes line) and needs no conversion.** **Converted and
   committed: steps 03 to 28** (37e10805a8, 8113f48f64, 9cd20fcb69, 3bd20db165, b9b2615396, 831a126ff8,
   44d1b52eee, cd164b6131, then 12 to 15 on 2026-12-13: 19c0f24de4, 52d0187f0e, bed456403b, 55f09387c7, then 16
   to 18 the same day: 67ba9938fb, 69f5041409, 73c501059d, then 19 and 20: 1c63f7c442, 872a43903a,
@@ -328,7 +334,7 @@ Where things are, all on `main`:
   then 24 to 27 (the eighth session): e67a68ccf4, d11eac9b92, 2123fc76f4, 8cb2754c2a, then 28 (the ninth):
   9b35aa02b9) and the page shell (`main.tsx`'s picker is the kit's `Select`, `page.css` reads
   tokens). Steps 23 to 28 have been looked at in the browser at their embed sizes: nothing
-  overflows, the Paint order rows fit, and each Stoat row shows its page. 29-modes (e04bbd29b4), which the chapter
+  overflows, the Paint order rows fit, and each Boxes row shows its page. 29-modes (e04bbd29b4), which the chapter
   session built on kit components, was read against the mapping on 2026-12-13 and is clean: no raw control, no
   root `@weasel-js/ui` import, no inline style, and a sheet that reads only tokens. The chapter session was sent
   28's sha the moment it landed: its agent copies the converted 28-menus for Chapter 30's step (`30-kit`) and
@@ -363,7 +369,7 @@ Where things are, all on `main`:
     (`onInput` calls `setBoxColor`, which folds; `onChange` seals; class `boxes-color` gives the track its
     length), and `HistoryPanel` is `HistoryList` (a `listbox` named History, rows are `option`s) over the "Last
     step" `<output>`. Step 08's `SelectionList` is `ItemList` (`selectionMode="multiple"`, a `listbox` named
-    Stoat, `aria-selected` rows, `rowProps` carrying `data-depth` for the indent, `onAction` to
+    Boxes, `aria-selected` rows, `rowProps` carrying `data-depth` for the indent, `onAction` to
     `selection.applyClick`). Sidebar panels, top first: Boxes, Paint order, History.
   - Built in steps 09 to 11. **Step 09's `ActionButton.tsx` draws the kit's `Button`, not the kit's
     `ActionButton` (decided 2026-12-13 by the retrofit's third session, not by Mike):** in a `Bar` the kit's
@@ -376,7 +382,7 @@ Where things are, all on `main`:
     `aria-label="Paint color"` and `onChange` alone, after the Paint button on the Edit bar (a `Field` does not
     name a `ColorField`); its test picks with `fireEvent.input` then a native `change` event, which is the
     picker closing. Step 11's File bar holds `Button`s, a `Field orientation="row" label="Grid"` around a
-    `Select width="fit"`, and a `Bar.Readout muted` around the status `<output>`, with no rule in `Stoat.css`;
+    `Select width="fit"`, and a `Bar.Readout muted` around the status `<output>`, with no rule in `Boxes.css`;
     in a test the select's trigger is the button named "<value> Grid" and its options are in `document.body`.
     Chapter 11's embed came down from 640 to 600.
   - Built in steps 12 to 15. Step 12's `GestureLog` field is the kit's `Input` (`label`, `orientation="row"`,
@@ -400,14 +406,14 @@ Where things are, all on `main`:
     `<ToolPalette include={BOXES_TOOLS} orientation="horizontal" />`, which reads the canvases' tools through
     `useScopedTools` itself. It lays groups out in the order of the sets inside the `include` set (a bare id in
     the top set sorts after every set), so `BOXES_TOOLS` is a set of sets, each named for its presentation group:
-    `toolSet<string>('stoat', [SELECT_TOOLS, toolSet('shape', ['box']), VIEW_TOOLS])` from step 17. Each of Stoat's
+    `toolSet<string>('boxes', [SELECT_TOOLS, toolSet('shape', ['box']), VIEW_TOOLS])` from step 17. Each of Boxes'
     own tools names a glyph, `icon: icon('editing:rect')`, through the app's own `icon()`: `src/icons.gen.ts`
     (written by hand in `gen:icons`' output shape, with `apps/guide-stoat/icons/index.mjs` declaring the
     namespace `guide-stoat`, so the next `npm run gen:icons` rewrites it the same), imported as
     `'../../icons.gen'`. Never `toIconRef('literal')` or a `scopedIcon` call outside that file: packages/icons'
     test fails on both. Chapter 16 says what an `IconRef` is. In a test the active tool is
     `button(name).getAttribute('aria-current') === 'true'` (a `current(name)` helper), and a tool's button is named
-    by its label alone. Steps 17 and 18 needed nothing else: 18's `Stoat.tsx` merged clean.
+    by its label alone. Steps 17 and 18 needed nothing else: 18's `Boxes.tsx` merged clean.
   - Built in steps 19 and 20 (the retrofit's sixth session). Step 19's Snap toggle is the kit's `Checkbox`
     (`isSelected`, `onChange`) on the File bar, and the overview's page layer is `before: 'grid'`, as the main
     canvas's is, since both canvases take the grid preset from this step (with `before: 'scene'` the page covered
@@ -448,9 +454,9 @@ Where things are, all on `main`:
     (converted previous step, old previous step, old step) into the working tree, copies files the step did not
     change, and skips tests; `old/` there is the steps as of cafeead7c3, before the retrofit (rebuild it with
     `git archive cafeead7c3 apps/guide-stoat/src/steps | tar -x -C <scratchpad>/old`, and add each newer step
-    from the commit that drafted it). Resolve `Stoat.tsx` conflicts by taking the converted side and patching in
-    what the step changed (`diff old/<prev>/Stoat.tsx old/<step>/Stoat.tsx` shows it; `kr.resolve` and `kr.edit`
-    do the edits); write `Stoat.css` as the previous converted sheet plus the step's new rules on tokens, never
+    from the commit that drafted it). Resolve `Boxes.tsx` conflicts by taking the converted side and patching in
+    what the step changed (`diff old/<prev>/Boxes.tsx old/<step>/Boxes.tsx` shows it; `kr.resolve` and `kr.edit`
+    do the edits); write `Boxes.css` as the previous converted sheet plus the step's new rules on tokens, never
     from the merge.
   - Built in steps 21 to 23 (the retrofit's seventh session; none of these choices is Mike's, and the chapter
     session had written no choices of its own here). Kit imports are all subpaths now: `PrefsDialog` from
@@ -487,24 +493,24 @@ Where things are, all on `main`:
     face as `leadingIcon` (the slot draws it 14 pixels wide) and the same `onPointerDown` and `onClick`; `DragGhost`
     comes from `@weasel-js/ui/components/DragGhost`; **Cut, Copy, and Paste sit on the Edit bar after Duplicate**
     (the unconverted step had them beside Undo and Redo, on what is now the bar named History); the drop outline is
-    `--wzl-accent`; embed 704. From step 26 a test finds a row of the Stoat list by its node's name exactly
+    `--wzl-accent`; embed 704. From step 26 a test finds a row of the Boxes list by its node's name exactly
     (`option.querySelector('.boxes-list-row')?.firstElementChild?.textContent === name`), since a `^name` pattern
     takes "Started" for "Start" and reads the parentheses of "Group (Work, Done)" as a group. Step 27's test reads
     a refused button with `refused(name)` (natively `disabled`, or `aria-disabled`), and checks a dropped picture's
     pose to half a unit: a drag event's client point is whole pixels and the kit's bars leave the canvas at a
     fractional one. `s26.py`, `s27.py`, and `t25.py` to `t27.py` in the scratchpad are those edits.
-  - Built in step 28 (the retrofit's ninth session). `StoatMenuBar.tsx`, `Commands.tsx`, and `menus.ts` were new
-    in the step, used kit components by subpath already, and are unchanged. `Stoat.tsx` is step 27's converted one
-    plus what the step adds: `<Commands>`, `<StoatMenuBar>`, and `<ContextMenuHost />` are the first children of
+  - Built in step 28 (the retrofit's ninth session). `BoxesMenuBar.tsx`, `Commands.tsx`, and `menus.ts` were new
+    in the step, used kit components by subpath already, and are unchanged. `Boxes.tsx` is step 27's converted one
+    plus what the step adds: `<Commands>`, `<BoxesMenuBar>`, and `<ContextMenuHost />` are the first children of
     `.boxes` (the portal anchors they render are zero-size and take no gap), Save and Open are
     `<ActionButton id={COMMANDS.save} />` and `<ActionButton id={COMMANDS.open} />` on the File bar, and the Edit
     bar's `<PrefsBar schema={ARRANGE_MENU} />` is gone (`arrange.ts` exports `ARRANGE_ROWS`, which the menu bar
-    draws). `Stoat.css` is 27's sheet plus `.stoat-menubar` (padding, a bottom border, surface, and ink, all
+    draws). `Boxes.css` is 27's sheet plus `.boxes-menubar` (padding, a bottom border, surface, and ink, all
     tokens). The shortcut sheet lists the tools under one heading, "Boxes", since the palette's set of sets
     flattens. Embed 728: 704 plus the menu bar's row. `s28.py` and `t28.py` are the edits.
   - **The page loads one step, and so one step's stylesheet (1203cc82fd, 2026-12-13).** `steps/index.ts` used to
     import every step statically, so a later step's rules won for a shared class name. A row of `STEPS` is now
-    `{ chapter, title, load: () => import('./NN-step/Stoat').then((m) => m.Stoat) }`, `main.tsx` shows the one
+    `{ chapter, title, load: () => import('./NN-step/Boxes').then((m) => m.Boxes) }`, `main.tsx` shows the one
     step `?chapter=` names through `React.lazy`, and the picker changes `?chapter=` and reloads. Looking at a step
     needs no `initScript` any more. Seen once and not chased: in the 728-pixel headless window a devtools `click`
     on the chapter picker chose the list's first chapter. The kit keeps a click's release from the row under it
@@ -582,7 +588,7 @@ Where things are, all on `main`:
   **side examples** (Chapter 24 is the first; 29, 37, 38, 39, 41 to 44, and 46 to 51 follow, per the outline) are
   a small app of their own in `steps/<NN-slug>/`, named for the subject (`Paths.tsx`, `Paths.browser.test.tsx`,
   class prefix `paths-`), entered in `steps/index.ts` with `side: true`; the picker's default skips them, the
-  chapter says in its opening that it leaves Stoat, and the next Stoat step copies the last step that is not a
+  chapter says in its opening that it leaves Boxes, and the next Boxes step copies the last step that is not a
   side one. Chapter 24's agent suggested Chapter 29's example be Chapter 24's with a mode registry added (then
   it can take `presets.draw`, and the handles give way during path edit), and a shared `ToolPalette` for side
   examples. **Icons:** since step 21 the step's `WeaselProvider` takes `icons={kitIcons}`
@@ -590,7 +596,7 @@ Where things are, all on `main`:
   kinds, and ui needs its table added, or the fleet log shows "no icon … is registered" while the test still
   passes: grep the log for it. **Kit components** are in use since Chapter 21 (`PrefsDialog`, `SelectionPanel`,
   `ActiveToolOptionsBar`, `LastOperationPanel`, `PrefsBar`, `PaintField`), so tell each agent the brief's "plain
-  React until Chapter 30" covers only the app's own buttons. Stoat gets the kit's CSS through the repo's source
+  React until Chapter 30" covers only the app's own buttons. Boxes gets the kit's CSS through the repo's source
   aliases; a published consumer imports the stylesheets, which Chapter 30 should say. **Rulers** are off by
   default since step 21 (a preference). **Step 23** builds its scene with `createScene` and its own
   `useSyncExternalStore`, because `useScene` cannot make pages (filed in docs/TODO.md, P3); its links sit at the
@@ -616,8 +622,8 @@ Where things are, all on `main`:
   to 20; the one before it
   took the count from 5 to 13. Chapters 3 onward are drafted in order, one agent at a time, from
   `docs/guide/CHAPTER-BRIEF.md` (fill its slots; a chapter brief goes in the session's scratchpad). An agent
-  writes the chapter and its step of Stoat (`apps/guide-stoat/src/steps/<NN-step>/`, a copy of the previous
-  step changed only where the chapter teaches, with a `Stoat.browser.test.tsx`, and an entry in
+  writes the chapter and its step of Boxes (`apps/guide-stoat/src/steps/<NN-step>/`, a copy of the previous
+  step changed only where the chapter teaches, with a `Boxes.browser.test.tsx`, and an entry in
   `steps/index.ts`). The controller verifies the step on the fleet before committing, as one job:
   `onto do --kind test --expect 10m -- sh -c 'npx vitest run --project=browser <test> && node
   node_modules/typescript-7/bin/tsc -p apps/guide-stoat/tsconfig.json --rootDir . --types vite/client,node --singleThreaded'`
@@ -796,7 +802,7 @@ Where things are, all on `main`:
   `dist-demo/reference/` dates from 2026-10-17, so it is stale; a fresh one is a fleet job. Not yet used.
 - Renumbering a chapter means updating: its page's filename and title, the nav, the outline's tables, and the
   "Chapter N" references in other pages (`grep -rn 'Chapter [0-9]' docs/guide/content`).
-- Stoat is `apps/guide-stoat` (symlinked as `docs/guide/stoat`), one complete step per chapter in
+- Boxes is `apps/guide-stoat` (symlinked as `docs/guide/stoat`), one complete step per chapter in
   `src/steps/NN-name/`, registered in `src/steps/index.ts`, each with a `*.browser.test.tsx` beside it.
   `npm run dev:stoat` (port 33458, through emilia). Chapters quote step files with `--8<-- "stoat/src/steps/..."`.
 - A ```` ```weasel-embed ```` fence (`chapter:`, `height:`, `caption:`) embeds a live step; a ```` ```weasel-figure "caption" ````
@@ -805,9 +811,9 @@ Where things are, all on `main`:
   `build:guide` draw figures first, and `dev:guide` redraws them as chapters change (`guide-figures.mjs --watch`).
 
 **Decided in conversation (2026-12-12), beyond the list below:**
-- Stoat converges literally on WeaselChart: its last step *is* `apps/chart` (Chapter 53). WeaselChart leads and the
+- Boxes converges literally on WeaselChart: its last step *is* `apps/chart` (Chapter 53). WeaselChart leads and the
   book follows; steps chart lacks (listed in the outline's running-example paragraph) get side examples.
-- Stoat's code lives in `apps/guide-stoat` with a symlink in `docs/guide/stoat`.
+- Boxes' code lives in `apps/guide-stoat` with a symlink in `docs/guide/stoat`.
 - Figures are static SVG drawn at build time, not live; demos are live embeds.
 
 Figures follow the guide's color scheme (decided 2026-12-12): each is drawn in paper and in night's colors on paper's

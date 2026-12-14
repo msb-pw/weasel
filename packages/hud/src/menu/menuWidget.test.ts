@@ -5,6 +5,8 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createMenuWidget } from './menuWidget';
 import { menuTokens } from './menu.fixture';
+import { menuMeasureEnv } from './menuEnv';
+import { menuPanelMetrics, menuRowSpans } from '@weasel-js/ui-logic';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
 
 const run = vi.fn();
@@ -92,6 +94,19 @@ describe('createMenuWidget', () => {
     const before = w.draw(ctx).length;
     w.onPointer({ type: 'hovermove', x: 110, y: 110, native: null });
     expect(w.draw(ctx).length).toBe(before + 1);
+  });
+
+  it('paints no highlight behind a disabled row the pointer is over, and paints one the keys moved to', () => {
+    const { w } = widget();
+    const painted = () => w.draw(ctx).filter((c) => c.kind === 'path' && c.fill?.paint?.kind === 'solid'
+      && c.fill.paint.color === '#333').length;
+    const del = menuRowSpans(entries, menuPanelMetrics(menuMeasureEnv(ctx.tokens, '', () => 0)))[2]!;
+    const y = w.bounds.y + del.y + del.h / 2;
+    w.onPointer({ type: 'hovermove', x: 110, y, native: null });
+    expect(painted()).toBe(0);
+    w.onPointer({ type: 'hoverleave', native: null });
+    w.onKey!(keydown('End'));
+    expect(painted()).toBe(1);
   });
 
   it('runs a pressed item through the controller', () => {
