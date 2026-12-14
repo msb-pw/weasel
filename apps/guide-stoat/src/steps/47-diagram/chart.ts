@@ -1,0 +1,81 @@
+import {
+  type AddNodeSpec, type FeaturePreset, type Fill, type NodeId, type PlacedPage, type Scene, type Stroke,
+} from '@weasel-js/core';
+import {
+  createPlotEditingContribution, plotRootOf, plotSpecs, plotThemeFrom,
+  type PlotMarkData, type PlotRootData, type PlotSpec, type XyChartData,
+} from '@weasel-js/plot';
+import { THEMES } from '@weasel-js/theme';
+import type { StoatLayer } from './Stoat';
+import { PAPER } from './document';
+import type { StoatData } from './drawBox';
+import { STOAT_FONT } from './fonts';
+
+type StoatScene = Scene<StoatData, StoatLayer>;
+
+/** A chart's root: the spec and the theme the plot package keeps, and the panel and border the kit's group painter
+ *  draws under the marks. It has no role of Stoat's: `plotRootOf` is what knows it. */
+export type ChartRootData = PlotRootData & { role?: undefined; background?: Fill; border?: Stroke };
+/** One mark of a chart: what the kit's painters draw it from, and the datum it stands for. */
+export type ChartMarkData = PlotMarkData & { role?: undefined };
+/** What any node of a chart holds. */
+export type ChartData = ChartRootData | ChartMarkData;
+
+/** The colors and face a chart is drawn in: the weasel theme's light mode, since the paper is white in either mode,
+ *  and Stoat's family, which is registered. The root keeps it, so it is the document's, as a box's fill is. */
+export const CHART_THEME = plotThemeFrom(
+  THEMES.weasel.selections['mode=light,density=comfortable'], { fontFamily: STOAT_FONT, fontSize: 11 },
+);
+
+/** The chart "Add chart" puts on a page: one series of bars over five days, its value axis fixed from 0 to 10. */
+export const FIRST_CHART: XyChartData = {
+  kind: 'xychart',
+  title: 'Boxes made',
+  x: { kind: 'band', categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] },
+  y: { min: 0, max: 10 },
+  series: [{ kind: 'bar', name: 'Boxes', values: [3, 5, 4, 7, 2] }],
+};
+
+/** A new chart's size, in world units. */
+export const CHART_SIZE = { width: 240, height: 160 };
+
+/** Where a new chart sits on `page`: in its middle, in the page's frame. */
+export function chartBoxFor(page: PlacedPage) {
+  return { x: (page.width - CHART_SIZE.width) / 2, y: (page.height - CHART_SIZE.height) / 2, ...CHART_SIZE };
+}
+
+/** A node of the chart as Stoat's scene takes it: the same fields, typed with Stoat's data. */
+function stoatSpecOf(spec: PlotSpec<StoatLayer>): AddNodeSpec<StoatData, StoatLayer> {
+  const { id, kind, layer, parent, pose, data } = spec;
+  return { id, kind, layer, parent, pose, data };
+}
+
+/**
+ * Adds a chart to the middle of `page`, as one undo entry, and answers its root's id. `plotSpecs` compiles the spec
+ * into the nodes a chart is: a group holding the spec, then a mark for each part, under it in its frame. The group
+ * goes under the page, in its frame, with a panel in the paper's color so the boxes it covers do not show through.
+ */
+export function addChart(scene: StoatScene, page: PlacedPage): NodeId {
+  const id = scene.mintId();
+  const [root, ...marks] = plotSpecs<StoatLayer>(FIRST_CHART, {
+    id, box: chartBoxFor(page), parent: page.id, layer: 'boxes', theme: CHART_THEME,
+  });
+  const rootData: ChartRootData = {
+    plot: plotRootOf(root)!,
+    background: { paint: { color: PAPER } },
+    border: { paint: { color: CHART_THEME.grid }, width: 1 },
+  };
+  scene.batch('Add chart', () => {
+    scene.add({ ...stoatSpecOf(root), data: rootData });
+    for (const mark of marks) scene.add(stoatSpecOf(mark));
+  });
+  return id;
+}
+
+/** Editing charts by dragging their marks, on every canvas the preset is on. The plot package's contribution reads
+ *  the scene it edits, so it is made in `build`, from the canvas it runs on. */
+export const chartPreset: FeaturePreset = {
+  id: 'stoat.charts',
+  label: 'Charts',
+  build: (canvas) => ({ contributions: [createPlotEditingContribution({ scene: canvas.scene() })] }),
+};
