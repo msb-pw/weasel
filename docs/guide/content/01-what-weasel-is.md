@@ -27,7 +27,7 @@ What weasel owns:
 - **Changes**: every edit as an invertible op, recorded in an undo history.
 - **Rendering**: layers drawn in order from draw commands, on WebGL 2 or WebGPU.
 - **Settings**: a preferences schema that declares each setting once (its type, default, units, and when it
-  applies). The same schema drives an app's stored preferences, the parameters a user can change after an
+  applies), after which the setting works everywhere with no code of its own. The same schema drives an app's stored preferences, the parameters a user can change after an
   action, and every panel that edits them.
 
 Input and changes meet in one pipeline. Later chapters take it a stage at a time:

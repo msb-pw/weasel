@@ -14,11 +14,16 @@ width: 832
 height: 628
 ```
 
-The settings are declared once, as a **schema**, in `prefs.ts`. A **store** holds their values and writes them to
-`localStorage`. The row of controls is `PrefsBar.tsx`, and the rest of Stoat reads the store through React hooks.
-The grid's spacing stays a document value, as Chapter 11 made it, because whoever opens the file should see the
-grid it was drawn on; how that grid is shown, the colors new boxes get, and whether drags snap belong to the
-person at the keyboard, whatever file is open.
+The settings are declared once, as a **schema**, in `prefs.ts`, and that is the point of a schema: a setting
+declared once works everywhere, with no code of its own. The schema says what each setting is: its kind, its
+default, its range, and when it applies. Everything that handles settings reads it, so the behavior above comes
+from the declarations. "To other boxes" grays out because its group declares a condition. "Reset preferences" knows
+what to go back to because each leaf declares a default. "Major line every" stops at 10 because its leaf declares a
+range. Chapter 21 draws the same schema as a preferences dialog, again with no code per setting. A **store** holds the
+settings' values and writes them to `localStorage`. The row of controls is `PrefsBar.tsx`, and the rest of Stoat reads
+the store through React hooks. The grid's spacing stays a document value, as Chapter 11 made it, because whoever
+opens the file should see the grid it was drawn on; how that grid is shown, the colors new boxes get, and whether
+drags snap belong to the person at the keyboard, whatever file is open.
 
 ## A schema is data
 
