@@ -29,10 +29,10 @@ name, and a default:
 --8<-- "boxes/src/steps/20-schemas/prefs.ts:6:32"
 ```
 
-The `pref` builders from `@weasel-js/prefs` write the literal a hand would: `pref.boolean('Snap', true)` is
-`{ kind: 'boolean', name: 'Snap', description: '', default: true }`. Nothing reads a schema differently for how
-it was written, and nothing in it is code, so a whole schema survives `JSON.stringify`. That is what lets one
-schema be stored, sent, edited by a tool, and drawn by any surface that reads the format.
+The `pref` builders from `@weasel-js/prefs` only save typing: `pref.boolean('Snap', true)` returns
+`{ kind: 'boolean', name: 'Snap', description: '', default: true }`, and a schema written out by hand works the
+same. Nothing in a schema is code, so it survives `JSON.stringify`, which lets one schema be stored, sent, edited by
+a tool, and drawn by any surface that reads the format.
 
 The kinds a leaf can be:
 
@@ -59,16 +59,16 @@ the leaf rather than repeating them:
 --8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:11:24"
 ```
 
-The field holds what is typed to that range before it writes. The range is enforced again where a value is read,
-as the store section below shows.
+The field clamps what is typed to that range before writing it. The store clamps it again when it reads it (see
+"A store" below).
 
 ## Shape
 
 The branches of a schema are **groups**. A group's key is a segment of its leaves' paths, so the leaf `accentEvery`
 in the group `grid` lives at the **path** `grid.accentEvery`, and its value nests the same way. The root is a group
 too, named `''` here because it needs no heading. A **section** is the other kind of branch: a heading over leaves
-whose key adds nothing to their paths, which a node's property schema uses, since there the keys are whole paths
-already.
+that adds nothing to their paths. Boxes' preferences have none; Chapter 21's property schemas use them, because a
+property's key is already a whole path.
 
 Paths and values are typed from the schema. Because `pref.group` keeps its children's literal keys,
 `PrefPath<typeof BOXES_PREFS>` is the union of its leaves' paths, `PrefValueAt<S, 'snap.on'>` is `boolean`, and
@@ -86,9 +86,9 @@ its tooltip shows.
 A condition on a group would disable the leaf it reads, which could then never be turned back on. So that leaf is
 the group's **switch**, spared by its own group's condition: "Snap" stays live while "To other boxes" grays.
 
-What a node ends up as, with every group above it counted, is its **status**, `{ shown, enabled }`.
-`prefStatusAt(schema, path, judge)` answers it, where the judge answers conditions from a set of values.
-`PrefsBar` asks it for each of the kit's `Checkbox`es, reading the values the store holds now:
+A node's **status**, `{ shown, enabled }`, takes the conditions of every group above it into account.
+`prefStatusAt(schema, path, judge)` computes it, and the judge evaluates conditions against a set of values.
+`PrefsBar` calls it for each of the kit's `Checkbox`es, judging against the store's current values:
 
 ```tsx
 --8<-- "boxes/src/steps/20-schemas/PrefsBar.tsx:26:33"
@@ -106,9 +106,9 @@ through its `display`, reads what is typed back through it, and hands `onChange`
 
 A unit display's `accepts` says what may be typed: each unit mapped to how many of the shown unit it holds.
 `CSS_LENGTH_UNITS` is that table for CSS's absolute lengths in pixels, so the field reads `0.25in` as 24 and `5mm`
-as 18.9. A world unit is a pixel at 100%, so the pixels are world units, and the field writes them to the document
-through the same batch Chapter 11's select used. A `UnitField` writes on Enter and on leaving the field, and by
-default also once typing rests; `settleWhenIdle={false}` turns the last off, so that one edit is one history entry:
+as 18.9. At 100% zoom a world unit is a pixel, so the field's value is already in world units, and it writes to the
+document through the same batch Chapter 11's select used. A `UnitField` writes on Enter and on leaving the field,
+and by default also when typing pauses; `settleWhenIdle={false}` turns that off, so one edit is one history entry:
 
 ```tsx
 --8<-- "boxes/src/steps/20-schemas/GridField.tsx"
@@ -118,12 +118,11 @@ default also once typing rests; `settleWhenIdle={false}` turns the last off, so 
 --8<-- "boxes/src/steps/20-schemas/Boxes.tsx:133:135"
 ```
 
-A unit display also reads compound text, such as `1in 4px`. Arithmetic and mixed fractions (`1 1/2in`) are the
-grammar of `parseUnitExpr`, which resolves `+`, `-`, `*`, `/`, and parentheses over tagged numbers. A schema's
-number leaf takes a unit of the same kind, `prefUnit(system, display)`, which keeps the stored value in one unit
-while a form shows and reads another. [Numbers with units](reference/02-foundations/05-numbers-with-units.md) lists
-every display and system. A document's own units, a container measured in millimeters inside a page measured in
-inches, come in Chapter 23.
+A unit display also reads compound text, such as `1in 4px`. For arithmetic and mixed fractions (`1 1/2in`),
+`parseUnitExpr` resolves `+`, `-`, `*`, `/`, and parentheses over tagged numbers. A schema's number leaf can take a
+unit too, `prefUnit(system, display)`, which keeps the stored value in one unit while a form shows and reads
+another. [Numbers with units](reference/02-foundations/05-numbers-with-units.md) lists every display and system. A
+document's own units, a container measured in millimeters inside a page measured in inches, come in Chapter 23.
 
 ## A store
 
@@ -147,7 +146,7 @@ the origin `'remote'` when another tab wrote it.
 
 **Reads repair, and never write the repair back.** A record can hold a value its leaf does not allow: an earlier
 build with a wider range wrote it, or another tab running one did. Say the record for "Major line every" holds 50.
-The field shows 10, because a stored value is read through its leaf and held to its range. A value of the wrong
+The field shows 10, because a stored value is read through its leaf and clamped to its range. A value of the wrong
 type reads as the default. The record is left as it was, so a later build that raises the maximum finds 50 still
 there.
 
@@ -163,10 +162,10 @@ that declares `auto: { on: true }` starts **auto**, reading what its owner compu
 pins it at the value it shows, and writing the symbol `AUTO` through a surface unpins it again. A leaf without
 `auto` is always pinned; none of Boxes' leaves declares it.
 
-`store.reset(path?)` stores nothing for every leaf at or under `path`, so each reads as its schema starts it:
+`store.reset(path?)` clears the record of every leaf at or under `path`, so each reads as if nothing were stored:
 auto where it says `auto.on`, else its default. With no path it resets everything, which is what "Reset
 preferences" calls. A surface that keeps its values somewhere other than a store asks `resetPlan(node, path,
-read)` for the writes that put a node back. A store, a form, and a lab's controls all answer reset and auto through
+read)` for the writes that put a node back. A store, a form, and a lab's controls all reset and unpin through
 these functions, so "reset" means the same on every surface.
 
 ## Reading in React
@@ -187,10 +186,10 @@ leaf and the snap settings as a group, beside the spacing it reads from the docu
 --8<-- "boxes/src/steps/20-schemas/Boxes.tsx:136:148"
 ```
 
-The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset joins or
-leaves `features` with "To other boxes". `snap.on` sets the canvas's `snap` prop, as the "Snap" checkbox's React
-state did in Chapter 19. The insert dep reads the colors with `prefs.get` inside `commit`, so a box takes the
-colors set when it is drawn, with no re-render involved:
+The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset is added to
+or removed from `features` as "To other boxes" is ticked or unticked. `snap.on` sets the canvas's `snap` prop, as
+the "Snap" checkbox's React state did in Chapter 19. The insert dep reads the colors with `prefs.get` inside
+`commit`, so a box takes the colors set when it is drawn, with no re-render involved:
 
 ```tsx
 --8<-- "boxes/src/steps/20-schemas/BoxInsert.tsx:18:23"
@@ -214,7 +213,7 @@ store over.
 
 A write waiting on the debounce when the page goes away would be lost. `onLeave(fn)` runs `fn` when the page is
 hidden or unloaded, the last moment a browser reliably allows, and the record cache registers one itself to send
-what is pending. An app writing through a cache of its own registers the same.
+what is pending. An app with a write cache of its own registers one too.
 [Storage](reference/02-foundations/06-storage.md) covers every adapter and the cache's rules.
 
 ## The example
@@ -242,10 +241,14 @@ the drag is held in state and the leaf is written once, when the drag ends:
 ```
 
 Each test starts by pressing "Reset preferences", since every test shares the page's `localStorage`. The tests
-pin that a spacing typed in inches is one "Grid" entry and moves the grid a box snaps to, that a major-line count
-typed past its leaf's range is written held to it, that a record past the range reads held to it and is left as
-it was, that turning "Snap" off disables the setting under it and survives a second rendering, and that the box
-tool paints in the preferred fill until a reset. `storedAt` reads the records themselves, which is where a reload
-would find them. The record past the range arrives as another tab's write: the test sets it in `localStorage` and
-dispatches the `storage` event a browser sends the other tabs. They run in a real browser because the canvas
-needs WebGL.
+pin that:
+
+- a spacing typed in inches is one "Grid" entry, and moves the grid a box snaps to;
+- a major-line count typed past its leaf's range is written clamped;
+- a record past the range reads clamped, and is left as it was;
+- turning "Snap" off disables the setting under it, and survives a second render;
+- the box tool paints in the preferred fill until a reset.
+
+`storedAt` reads the records themselves, which is where a reload would find them. The record past the range
+arrives as another tab's write: the test sets it in `localStorage` and dispatches the `storage` event a browser
+sends the other tabs. They run in a real browser because the canvas needs WebGL.
