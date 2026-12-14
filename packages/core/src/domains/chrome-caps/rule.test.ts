@@ -159,7 +159,7 @@ describe('describeRule', () => {
 
   it('renders a capability array, which ANDs, as a join', () => {
     expect(describeRule({ capability: ['scene.edit', 'view.navigate'] }))
-      .toBe('capability:scene.edit+navigation');
+      .toBe('capability:scene.edit+view.navigate');
   });
 
   it('joins an in list, which matches any one, apart from an array, which needs all', () => {

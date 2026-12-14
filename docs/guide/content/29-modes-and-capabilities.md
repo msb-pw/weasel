@@ -85,7 +85,7 @@ such as `'Escape'` or `'Mod+Alt+T'`, or a chord for each platform as `{ apple, o
 | `PATH_EDIT`, id `path-edit` | soft | `anchors.edit` | Yes | Enter, or a double-click on a path | Escape. On a Mac, Cmd+Escape discards. |
 | `FREE_TRANSFORM`, id `free-transform` | strict | `selection.transform` | No | Mod+Alt+T | Enter commits, and Escape cancels. |
 | `TEXT_EDIT`, id `text-edit` | soft | `text.edit` | No | A text edit opening | Escape. On a Mac, Cmd+Escape discards. |
-| `CROP`, id `crop` | strict | `page.edit` | No | C | Enter commits, and Escape cancels. |
+| `CROP`, id `crop` | strict | `page.edit`, `path.edit` | No | C | Enter commits, and Escape cancels. |
 
 `DEFAULT_MODES` holds all of them, and an app takes the ones it runs: the example takes path edit and a copy of normal.
 [Shipped modes](reference/05-input/19-modes-and-capabilities.md#shipped-modes) has each one's tint and keys.

@@ -16,7 +16,9 @@ benefit to this being different from every other property accessor notation, it'
   and routing's `kind:text` targets read as the same grammar), and `create(text)` (reads as a call and invites lists).
 - **The verb list is closed**: create, select, edit, transform, sample, apply, navigate. `select` was added to Mike's
   six so that `*.create` doesn't take selecting with it. There is no `delete` verb: delete is `scene.edit`.
-- **`CROP` allows only `page.edit`**: a call without a ruling, listed in `docs/unruled.md`.
+- **`CROP` allows `page.edit` and `path.edit`, and bars `scene.edit`**: a call without a ruling, listed in
+  `docs/unruled.md`. `path.edit` stays because draw slices during a crop (5c69cbb108, 2026-11-09, made Enter finish
+  a cut in progress there before it commits the crop).
 - **The noun registry is separate from `NodeRouting`.** Routing is per canvas, classifies one node differently under
   different tables, and lives in core above modes. The `rig` noun is registered by modes with the other shipped
   nouns, not by `@weasel-js/rig`.

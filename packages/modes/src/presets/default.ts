@@ -66,13 +66,13 @@ export const TEXT_EDIT: ModeDefinition = frozen({
 });
 
 /** A transaction that changes the page extents, committed with Enter or
- *  discarded with Escape. */
+ *  discarded with Escape. Slicing and shape building stay open in it. */
 export const CROP: ModeDefinition = frozen({
   id: 'crop',
   label: 'Crop',
   description: 'Change the page extents as one undoable step.',
   kind: 'strict',
-  allows: ['page.edit'],
+  allows: ['page.edit', 'path.edit'],
   scoping: false,
   workspace: { tint: '#ef4444', gradient: 'bottom-up', intensity: 0.12 },
   entry: { shortcut: 'C' },

@@ -166,7 +166,7 @@ Each is a frozen `ModeDefinition`. `DEFAULT_MODES` lists them in this order, rea
 | `PATH_EDIT` | `'path-edit'` | soft | `anchors.edit` | yes | `#3b82f6` | Enter, or a double-click on a `path`; exit Escape; discard Cmd+Escape on Apple | `'anchors'` |
 | `FREE_TRANSFORM` | `'free-transform'` | strict | `selection.transform` | no | `#f59e0b` | `Mod+Alt+T`; commit Enter; cancel Escape | none |
 | `TEXT_EDIT` | `'text-edit'` | soft | `text.edit` | no | `#10b981` | `'double-click-target'` with no targets; exit Escape; discard Cmd+Escape on Apple | none |
-| `CROP` | `'crop'` | strict | `page.edit` | no | `#ef4444` | `C`; commit Enter; cancel Escape | none |
+| `CROP` | `'crop'` | strict | `page.edit`, `path.edit` | no | `#ef4444` | `C`; commit Enter; cancel Escape | none |
 
 Every tint is `bottom-up` at intensity `0.12`. Discard is `{ apple: 'Meta+Escape' }` and has no key off Apple,
 where Ctrl+Escape opens the Windows Start menu. Free transform avoids Cmd+T and Mod+Shift+T, which a browser keeps
