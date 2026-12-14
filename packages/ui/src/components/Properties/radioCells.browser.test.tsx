@@ -24,7 +24,7 @@ it('puts each radio of a spanning set in a column of the list, from the left, un
     </div>,
   );
   const list = screen.getByRole('radiogroup').closest('[class*="list"]')!.getBoundingClientRect();
-  const label = screen.getByText('Style').getBoundingClientRect();
+  const label = screen.getByRole('radiogroup').previousElementSibling!.getBoundingClientRect();
   const [straight, elbow, curved] = screen.getAllByRole('radio').map((r) => r.closest('label')!.getBoundingClientRect());
   const column = (list.width - Number.parseFloat(getComputedStyle(screen.getByRole('radiogroup').closest('[class*="list"]')!).columnGap)) / 2;
 

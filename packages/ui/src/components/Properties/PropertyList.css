@@ -48,24 +48,24 @@
 
 /* A radio set across the row takes the list's own columns: its label heads it,
    and its radios fill the columns from the left, a cell each. */
-.span.rowInline:has(> [role='radiogroup']) {
+.span:has(> [role='radiogroup']) {
   display: grid;
   grid-template-columns: subgrid;
   row-gap: var(--wzl-space-2);
   align-items: start;
 }
 
-.span.rowInline:has(> [role='radiogroup']) > * {
+.span:has(> [role='radiogroup']) > * {
   grid-column: 1 / -1;
 }
 
-.span.rowInline > [role='radiogroup'] {
+.span > [role='radiogroup'] {
   display: grid;
   grid-template-columns: subgrid;
   row-gap: var(--wzl-space-3);
 }
 
-.span.rowInline > [role='radiogroup'] > * {
+.span > [role='radiogroup'] > * {
   grid-column: auto;
 }
 
