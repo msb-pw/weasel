@@ -111,11 +111,11 @@ function StoatEditor() {
   // One write to the group's pose moves or turns everything in it.
   const moveGroup = () => {
     const pose = scene.get(ID.group)!.pose;
-    scene.setPose(ID.group, { ...pose, y: pose.y + 40 });
+    scene.batch('Move group', () => scene.setPose(ID.group, { ...pose, y: pose.y + 40 }));
   };
   const turnGroup = () => {
     const pose = scene.get(ID.group)!.pose;
-    scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN });
+    scene.batch('Turn group', () => scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN }));
   };
   const added = addedBoxesOf(scene).length;
   // Ungrouping it removes the group these two buttons move.

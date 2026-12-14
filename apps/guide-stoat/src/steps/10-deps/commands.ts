@@ -30,9 +30,9 @@ function commandsOf({ scene, canvas, group }: CommandsOf): Action[] {
   ));
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group, and these refuse.
   const hasGroup = () => scene.get(group) !== undefined || 'The group is gone';
-  const poseGroup = (change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
+  const poseGroup = (label: string, change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
     const pose = scene.get(group)!.pose;
-    scene.setPose(group, { ...pose, ...change(pose) });
+    scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
   return [
     defineAction({
@@ -57,12 +57,12 @@ function commandsOf({ scene, canvas, group }: CommandsOf): Action[] {
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
-      invoker: { timing: 'immediate', run: () => poseGroup((pose) => ({ y: pose.y + 40 })) },
+      invoker: { timing: 'immediate', run: () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })) },
       enabled: hasGroup,
     }),
     defineAction({
       id: 'stoat.turnGroup', label: 'Turn group',
-      invoker: { timing: 'immediate', run: () => poseGroup((pose) => ({ rotation: (pose.rotation ?? 0) + TURN })) },
+      invoker: { timing: 'immediate', run: () => poseGroup('Turn group', (pose) => ({ rotation: (pose.rotation ?? 0) + TURN })) },
       enabled: hasGroup,
     }),
   ];

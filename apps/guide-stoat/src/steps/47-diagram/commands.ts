@@ -95,14 +95,14 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   useCommand('stoat.recolor', 'Recolor', () => recolor(scene));
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group, and these refuse.
   const hasGroup = () => scene.get(group) !== undefined || 'The group is gone';
-  const poseGroup = (change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
+  const poseGroup = (label: string, change: (pose: NonNullable<ReturnType<typeof scene.get>>['pose']) => object) => {
     const pose = scene.get(group)!.pose;
-    scene.setPose(group, { ...pose, ...change(pose) });
+    scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
-  useCommand('stoat.moveGroup', 'Move group', () => poseGroup((pose) => ({ y: pose.y + 40 })), { enabled: hasGroup });
+  useCommand('stoat.moveGroup', 'Move group', () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })), { enabled: hasGroup });
   useCommand(
     'stoat.turnGroup', 'Turn group',
-    () => poseGroup((pose) => ({ rotation: (pose.rotation ?? 0) + TURN })),
+    () => poseGroup('Turn group', (pose) => ({ rotation: (pose.rotation ?? 0) + TURN })),
     { enabled: hasGroup },
   );
 }
