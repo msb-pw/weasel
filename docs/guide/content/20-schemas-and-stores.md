@@ -1,7 +1,8 @@
 # 20. Schemas and stores
 
-So far, Boxes sessions are transient, and disappear with the browser tab they're running in. If you turn snapping on and change the paint color, refreshing will clobber your changes. This chapter gives Boxes **preferences**, a user's own settings,
-kept across reloads. Set "Major line every" to 4 and the darker grid lines close up. Untick
+So far, Boxes sessions are transient, and disappear with the browser tab they're running in. If you turn snapping
+on and change the paint color, refreshing will clobber your changes. This chapter gives Boxes **preferences**, a
+user's own settings, kept across reloads. Set "Major line every" to 4 and the darker grid lines close up. Untick
 "Snap" and "To other boxes" goes gray beneath it. Pick a "New box fill" and the next box drawn with the box tool
 takes it. Drag the seam beside the panels and their width is a preference too. Reload, and all of it is as you
 left it; "Reset preferences" puts it back. The "Grid" select becomes a field that reads a typed length: `0.25in` sets
@@ -75,7 +76,7 @@ Paths and values are typed from the schema. Because `pref.group` keeps its child
 
 ## Conditions
 
-A condition is plain data too. The `snap` group carries `enableIf: { path: 'snap.on' }`: everything in it is
+Schema items can also carry **conditions**. For instance, the `snap` group carries `enableIf: { path: 'snap.on' }`: everything in it is
 disabled while that leaf is off. A **test** names a path and compares what is there: `is` and `isNot` for a
 value, `in` for any of several, `above`, `below`, `atLeast`, and `atMost` for a number, and no operator at all
 for "is set". `{ all: [...] }`, `{ any: [...] }`, and `{ not: c }` combine tests. `showIf` takes the same data and
