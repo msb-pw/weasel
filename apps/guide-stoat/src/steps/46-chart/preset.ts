@@ -1,0 +1,44 @@
+import type { FeaturePreset } from '@weasel-js/core';
+import { insert } from '@weasel-js/editing/presets';
+import { plotMarkOf } from '@weasel-js/plot';
+import { isTextData } from '@weasel-js/text';
+import { createTextPreset } from '@weasel-js/text-tools';
+import { BoxInsert } from './BoxInsert';
+import { chartPreset } from './chart';
+import { connectPreset } from './connect';
+import { STOAT_PAINTERS } from './drawBox';
+import { LaneDrops } from './lane';
+import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
+import { dropStencilAction } from './stencilDrop';
+import { STENCIL_HANDLER } from './stencilHandler';
+import { BOX_TOOL } from './tools';
+
+/** The kit's text preset, opening only text that is not a chart's. A chart's text is compiled from its spec, so an
+ *  edit to a mark's own text would be lost at the chart's next edit. */
+const text = createTextPreset({ editor: { isText: (data) => isTextData(data) && plotMarkOf({ data }) === null } });
+
+/** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */
+export const stoatPreset: FeaturePreset = {
+  id: 'boxes',
+  label: 'Boxes',
+  // Painters for a box and a lane, installed in the scene's registry while the canvas runs the preset. A label is a
+  // text node, which the kit's text preset paints.
+  shapes: STOAT_PAINTERS,
+  // A box routes as the kind `box`, and the inspector edits that kind with its property schema.
+  routing: [BOX_ROUTING],
+  properties: [BOX_PROPERTIES],
+  // The box tool, mounted on every canvas the preset is on.
+  tools: [BOX_TOOL],
+  // The kinds Stoat's `insert` dep builds. Without `box` here, the canvas leaves the box tool off.
+  insertKinds: ['box'],
+  // Registered on every canvas the preset is on, with its binding: a stencil carried over the canvas lands a box.
+  actions: [dropStencilAction],
+  // Tried beside the kit's content handlers when anything arrives on the canvas: a stencil handed over as content.
+  contentHandlers: [STENCIL_HANDLER],
+  // Rendered inside the canvas. `BoxInsert` covers the `insert` dep the kit's `insert` preset sources, and
+  // `LaneDrops` publishes which containers take a drop.
+  components: [BoxInsert, LaneDrops],
+  // The box tool binds the `insert` action, which this preset registers. Connecting comes with Stoat. The kit's text
+  // preset paints the labels, and opens one in place on a double-click. Charts are edited by dragging their marks.
+  includes: [insert, connectPreset, text, chartPreset],
+};
