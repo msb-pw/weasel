@@ -1543,6 +1543,13 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
+- **(P2) [agent] The guide quotes Stoat's code by line number, and nothing notices when the numbers go stale**
+  (2026-12-14). 297 of the guide's 395 `--8<--` includes name a line range (`Stoat.tsx:182:188`), so an edit
+  above a quoted block shifts what the chapter shows, silently: moving Stoat's context menus into its preset
+  meant re-aiming 15 ranges across seven chapters by hand. Closes when every include names a section marked in
+  the step's source (pymdownx snippets' `--8<-- [start:name]` / `[end:name]`), and a check fails an include
+  that names a line range or a section the file lacks.
+
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
