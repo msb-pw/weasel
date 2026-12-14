@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 49 | 58 | 84% |
-| Ontology sections covered by a drafted chapter | 126 | 137 | 92% |
+| Guide chapters drafted | 50 | 58 | 86% |
+| Ontology sections covered by a drafted chapter | 132 | 137 | 96% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -22,17 +22,17 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [1. Orientation](#1-orientation) | 5 | 5 | 3 |
 | [2. Foundations](#2-foundations) | 8 | 8 | 8 |
 | [3. The scene](#3-the-scene) | 20 | 20 | 20 |
-| [4. Drawing](#4-drawing) | 13 | 13 | 12 |
+| [4. Drawing](#4-drawing) | 13 | 13 | 13 |
 | [5. Input](#5-input) | 21 | 21 | 21 |
 | [6. Editing](#6-editing) | 16 | 16 | 16 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
 | [8. Motion](#8-motion) | 11 | 11 | 11 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 8 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 9 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 3 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 3 |
-| [14. Tooling](#14-tooling) | 4 | 4 | 0 |
+| [14. Tooling](#14-tooling) | 4 | 4 | 4 |
 | [15. Extending](#15-extending) | 3 | 3 | 3 |
 | [16. Apps](#16-apps) | 3 | 3 | 0 |
 
@@ -104,7 +104,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§4.10 Rendering off screen](ontology.md#410-rendering-off-screen) | 5 | [written](reference/04-drawing/10-rendering-off-screen.md) | 271 | 9 | core, headless | [40](40-export-and-rendering-off-screen.md) ✓ |
 | [§4.11 Devices](ontology.md#411-devices) | 4 | [written](reference/04-drawing/11-devices.md) | 205 | 2 | core, routing, react | [18](18-picking-affordances-and-cursors.md) ✓ |
 | [§4.12 Large scenes](ontology.md#412-large-scenes) | 6 | [written](reference/04-drawing/12-large-scenes.md) | 504 | 10 | core, tiles, renderer | [36](36-large-scenes.md) ✓ |
-| [§4.13 The debug overlay](ontology.md#413-the-debug-overlay) | 6 | [written](reference/04-drawing/13-the-debug-overlay.md) | 235 | 8 | core, routing | [50](50-devtools-debugging-and-tests.md) ○ |
+| [§4.13 The debug overlay](ontology.md#413-the-debug-overlay) | 6 | [written](reference/04-drawing/13-the-debug-overlay.md) | 235 | 8 | core, routing | [50](50-devtools-debugging-and-tests.md) ✓ |
 
 ## 5. Input
 
@@ -191,7 +191,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ✓ · [56](56-lbx-editor.md) ○ |
 | [§9.7 Lottie](ontology.md#97-lottie-lottie) | 3 | [written](reference/09-data-in-and-out/07-lottie.md) | 352 | 4 | lottie | [43](43-clips-rigs-and-skins.md) ✓ |
 | [§9.8 Diagram files](ontology.md#98-diagram-files-diagram-formats) | 4 | [written](reference/09-data-in-and-out/08-diagram-files.md) | 415 | 10 | diagram-formats | [47](47-diagrams.md) ✓ |
-| [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 5 | [written](reference/09-data-in-and-out/09-recorded-input.md) | 332 |  | replay | [50](50-devtools-debugging-and-tests.md) ○ |
+| [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 5 | [written](reference/09-data-in-and-out/09-recorded-input.md) | 332 |  | replay | [50](50-devtools-debugging-and-tests.md) ✓ |
 
 ## 10. Other spaces
 
@@ -236,10 +236,10 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§14.1 Devtools](ontology.md#141-devtools-devtools) | 4 | [written](reference/14-tooling/01-devtools.md) | 353 | 12 | devtools | [50](50-devtools-debugging-and-tests.md) ○ |
-| [§14.2 Traces](ontology.md#142-traces) | 4 | [written](reference/14-tooling/02-traces.md) | 303 | 5 | routing, core, devtools, history | [50](50-devtools-debugging-and-tests.md) ○ |
-| [§14.3 Debugging aids](ontology.md#143-debugging-aids) | 5 | [written](reference/14-tooling/03-debugging-aids.md) | 206 |  | core | [50](50-devtools-debugging-and-tests.md) ○ |
-| [§14.4 Testing](ontology.md#144-testing) | 7 | [written](reference/14-tooling/04-testing.md) | 309 | 11 | core, routing, forge | [50](50-devtools-debugging-and-tests.md) ○ |
+| [§14.1 Devtools](ontology.md#141-devtools-devtools) | 4 | [written](reference/14-tooling/01-devtools.md) | 353 | 12 | devtools | [50](50-devtools-debugging-and-tests.md) ✓ |
+| [§14.2 Traces](ontology.md#142-traces) | 4 | [written](reference/14-tooling/02-traces.md) | 303 | 5 | routing, core, devtools, history | [50](50-devtools-debugging-and-tests.md) ✓ |
+| [§14.3 Debugging aids](ontology.md#143-debugging-aids) | 5 | [written](reference/14-tooling/03-debugging-aids.md) | 206 |  | core | [50](50-devtools-debugging-and-tests.md) ✓ |
+| [§14.4 Testing](ontology.md#144-testing) | 7 | [written](reference/14-tooling/04-testing.md) | 309 | 11 | core, routing, forge | [50](50-devtools-debugging-and-tests.md) ✓ |
 
 ## 15. Extending
 
