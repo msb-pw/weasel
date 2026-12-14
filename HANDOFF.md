@@ -4,6 +4,25 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: guide examples' toolbars and history (2026-12-13 20:20)
+
+Mike, 2026-12-13 ~20:00: "a lot of the guide examples have multiple toolbars. those should all be laid out inline
+when possible (but wrap when needed)"; then "is history supposed to be a floating panel? it should be part of the
+right sidebar in the examples"; then "the examples should also scale horizontally to fit" and "the examples still
+have capped width".
+
+- **Branch `guide-toolbars`, worktree `.claude/worktrees/guide-toolbars`**, ready, waiting for a batch run. It adds
+  `DockSpec.wrap` to `ToolbarDock` (a row too long for the dock carries onto further lines; drops resolve per line;
+  changeset `ui-dock-wrap`), and in steps 30, 31, 32, 35, 36, and 40 puts the four toolbars on one wrapping row and
+  History back in the sidebar under the tabs (FloatingHistory and `shell.history` deleted, Chapter 30/32 prose and
+  snippet ranges updated). Fleet (2026-12-13): its 20 touched test files passed, root and ui typecheck passed. The
+  fleet was busy, so it had no `test:fleet` of its own: merge it through the next batch.
+- **On main already:** the embed-scaling commit ("scale the guide's embeds up to fill the column"), cherry-picked
+  as a side change; an embed is now scaled to the column's width either way.
+- **Not done, offered only:** the tool palette and the stencil palette still sit on rows of their own in every step;
+  Mike has not said whether they count as toolbars to put inline.
+- The worktree's Boxes server is `emilia` `weasel@guide-toolbars/dev:boxes` on :33478; `emilia down` it after merge.
+
 ## The guide: ontology, glossary, 58 chapter outlines, and the reference's Parts 1 and 2 (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
