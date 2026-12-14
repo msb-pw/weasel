@@ -51,6 +51,7 @@
 .span:has(> [role='radiogroup']) {
   display: grid;
   grid-template-columns: subgrid;
+  column-gap: normal;
   row-gap: var(--wzl-space-2);
   align-items: start;
 }
@@ -62,6 +63,8 @@
 .span > [role='radiogroup'] {
   display: grid;
   grid-template-columns: subgrid;
+  /* `normal` in a subgrid is the list's own gap, which the group's `gap` would replace. */
+  column-gap: normal;
   row-gap: var(--wzl-space-3);
 }
 
