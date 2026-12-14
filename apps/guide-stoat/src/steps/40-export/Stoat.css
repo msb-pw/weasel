@@ -42,7 +42,7 @@
 /* While a file dragged in from outside hovers and some content handler would take it, the canvas wears this class.
    The outline is in a token of Stoat's own theme, the one the canvas paints its connection handles in. */
 .stoat-workspace.weasel-dropover {
-  outline: calc(2 * var(--wzl-border-w)) solid var(--wzl-boxes-chrome);
+  outline: calc(2 * var(--wzl-border-w)) solid var(--wzl-stoat-chrome);
   outline-offset: calc(-2 * var(--wzl-border-w));
 }
 
