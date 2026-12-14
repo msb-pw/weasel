@@ -1,6 +1,6 @@
 // Points each embed at the Boxes app and fits it to the page. An embed is laid out at the width its fence gives
-// (hooks/embeds.py); where the column is narrower it is drawn scaled down, and its button opens it at its own size
-// over the page. The iframe never moves in the document, so what a reader did in it is still there either way.
+// (hooks/embeds.py) and drawn scaled to the column's width; where that draws it smaller than it is, its button opens
+// it at its own size over the page. The iframe never moves in the document, so what a reader did in it is still there either way.
 (() => {
   const DEV_GUIDE_PORT = '33457';
   const DEV_BOXES = `${location.protocol}//${location.hostname}:33458/weasel/boxes/`;
@@ -17,19 +17,19 @@
     toggle: figure.querySelector('.guide-embed__toggle'),
   });
 
-  /** Draws the embed as large as its place allows, never past its own size: the column, or the window when open. */
+  /** Draws the embed across the column's width, or opened, as large as the window allows up to its own size. */
   function fit(figure) {
     const width = Number(figure.dataset.width);
     const height = Number(figure.dataset.height);
     const { slot, toggle } = parts(figure);
-    const inline = Math.min(1, (slot.clientWidth - 2 * BORDER) / width);
+    const inline = (slot.clientWidth - 2 * BORDER) / width;
     const open = figure === opened;
     const scale = open
       ? Math.min(1, (innerWidth - 2 * MARGIN) / width, (innerHeight - 3 * MARGIN - toggle.offsetHeight) / height)
       : inline;
     figure.style.setProperty('--embed-scale', String(scale));
     // The button offers a larger drawing, so it shows only where the column draws the embed smaller than it is.
-    toggle.hidden = !open && inline === 1;
+    toggle.hidden = !open && inline >= 1;
   }
 
   function setOpen(figure, open) {
