@@ -4,6 +4,41 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: capability tags as `noun.verb` (2026-12-13), branch `capability-verb-noun`
+
+Worktree `/Users/mike/src/weasel-captags` (its `node_modules` is a symlink to the main checkout's, which is
+gitignored). Task t-1208. Mike's request, 2026-12-13: "give capability tags a structure, verb then noun … A mode
+should be able to allow or bar by pattern, either part a wildcard." Then, the same evening, he changed the order and
+separator: "i think i'm changing my mind, obj.verb" and "unless there's actual benefit to this being different from
+every other property accessor notation, it's not worth the complexity".
+
+**Done on the branch** (`git log main..capability-verb-noun`): the code, the docs (Chapter 29, §5.19, glossary,
+ontology, the registry catalog, the editing references), and three changesets. Typecheck passed on the fleet.
+
+**Next:** read the `npm run test:fleet -- HEAD` run (log at the path the session gave, or rerun it), fix every
+failure locally per CLAUDE.md, then report the branch ready for a batch. Not seen in a browser: the guide pages, and
+the Modes demo's tag list.
+
+Decisions from conversation, none of which the code records:
+
+- **`noun.verb` with a dot**, like any property access. Rejected: `/` (MIME style), `:` (it already namespaces
+  ids, and routing's `kind:text` targets read as the same grammar), and `create(text)` (reads as a call and invites
+  lists).
+- **The verb list is closed**: create, select, edit, transform, sample, apply, navigate. `select` was added to
+  Mike's six so that `*.create` doesn't take selecting with it. There's no `delete` verb: delete is `scene.edit`.
+- **`edits-page` split five ways**, and `CROP` allows only `page.edit`, so delete, group, and paste no longer work
+  in crop. That's my call, reversible by adding `scene.edit` to `CROP.allows`.
+- **The noun registry is separate from `NodeRouting`.** Routing is per canvas, classifies one node differently
+  under different tables, and lives in core above modes. The `rig` noun is registered by modes with the other
+  shipped nouns, not by `@weasel-js/rig`.
+- **Selection count stays out of tags.** It's live state, and the `selection:` selector already covers it.
+- **Tags stay strings**, with no object form. Patterns are compiled once in `capabilitiesAllowing` and
+  `capabilitiesBarring`.
+- **Left out:** a devtools view flagging tags whose noun nobody registered. Devtools has no registry browser to
+  put it in.
+
+Queued after this: t-1211, sortable tables in the guide.
+
 ## The guide: ontology, glossary, 58 chapter outlines, and the reference's Parts 1 and 2 (2026-12-12)
 
 Mike's words (2026-12-12): "we're missing documentation in guide form, afaik. like, a book-length introduction to
