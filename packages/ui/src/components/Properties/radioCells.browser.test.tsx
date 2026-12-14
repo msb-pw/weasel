@@ -19,7 +19,7 @@ it('puts each radio of a spanning set in a column of the list, from the left, un
   renderWithIcons(
     <div style={{ width: 304 }}>
       <PropertyList pack="pairs">
-        <PropertyField kind="enum" control="radio" name="Style" value="elbow" options={OPTIONS} onChange={() => {}} span />
+        <PropertyField kind="enum" control="radio" label="Style" name="Style" value="elbow" options={OPTIONS} onChange={() => {}} span />
       </PropertyList>
     </div>,
   );
