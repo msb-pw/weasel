@@ -1,0 +1,95 @@
+/* The example: the palette and its switches over the canvas and the inspector, in one column spaced on the kit's
+   scale. This is the element the theme is applied to, so the surface, the ink, and the text size are set here from
+   the theme's tokens. */
+.registry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The palette, then the bar holding the switches and the Paint button, in one row. */
+.registry-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-space-3);
+}
+
+/* The canvas and the inspector side by side, with the seam between them. */
+.registry-body {
+  display: flex;
+  flex-shrink: 0;
+  border: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The canvas's pane takes what the inspector leaves. The text editor places its overlay against it. */
+.registry-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The example has no host around its canvas, so the canvas is the workspace. */
+.registry-workspace {
+  display: block;
+  background: var(--wzl-workspace);
+}
+
+/* The inspector is as wide as its seam was last dragged, and as tall as the canvas: sized as though empty, it takes
+   the row's height from the canvas. Its panel fills it, and the open tab's list scrolls inside. */
+.registry-side {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--registry-side-width);
+  contain: size;
+  border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+.registry-side .registry-tabs {
+  flex: 1;
+  min-height: 0;
+}
+
+.registry-tabs .registry-tab {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-block: var(--wzl-space-2);
+}
+
+/* A row: the name in code, the label after it, and the note pushed to the far end in a quieter voice. A long name
+   is cut short rather than wrapped, so every row keeps one line. */
+.registry-row {
+  display: flex;
+  gap: var(--wzl-space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.registry-row code {
+  overflow: hidden;
+  font-family: var(--wzl-font-mono);
+  font-size: var(--wzl-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.registry-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.registry-note {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-xs);
+}
