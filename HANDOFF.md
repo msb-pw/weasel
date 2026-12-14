@@ -94,23 +94,12 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 51 are drafted and their steps verified on the fleet
-  (2026-12-13). **The example app is Stoat now** (80a862246a): `apps/guide-stoat`, step files `Stoat.tsx`,
-  `Stoat.css`, `Stoat.browser.test.tsx`, includes `stoat/src/steps/…`, keys `stoat.session.N.*` and
-  `stoat.lab.N`, dev server `emilia up dev:stoat` at http://localhost:33458/weasel/stoat/ (`?chapter=N&embed`).
-  **Next: Chapters 52 to 58**, case studies with no step. Their prompts are built in
-  `/private/tmp/claude-501/s/275642851044/scratchpad/agent-prompt-5{2..8}.txt` (by `mkcase.py N slug title
-  appdesc include_root drafted`; 54 to 58 name the clone and revision read, with `-` as the include root: no code
-  blocks). 52 and 53 are drafted; 54's agent was dispatched 2026-12-13. 52 and 53 quote `apps/draw` and `apps/chart` through the
-  `docs/guide/draw` and `docs/guide/chart` links (d7f4f5f3a5). Revisions the prompts name: segmento 5dcbf43 and
-  lbx-editor fcec91b (pulled, clean on main); agnew 1719fbb, tracey a5ee4de (both with extra worktrees, read main);
-  skulkr 6909233 with two uncommitted dashboard edits the chapter must not lean on.
-  Per case study: review the prose and its links, `commit.sh` prints any "not found" from the guide build, commit
-  with the outline's status bump and `node scripts/guide-status.mjs --write` (`docs/guide/content/status.md`).
-  Also landed (1631a261eb): Move group and Turn group are batches named for the command in steps 6 to 47. The tools
-  are in that scratchpad: `mkch.py`, `ranges.py`, `commit.sh` (put your own session URL in its trailer),
-  `fleet.sh <N> <step-dir> <TestFile> "<about>"` (run it in a background Bash call). A side example's row carries
-  `side: true`.
+  **The chapters (kouhai t-1190): all 58 are drafted (2026-12-13, Chapter 58 f9d69f657d).** Steps through 51 were
+  verified on the fleet and seen in the headless browser; 52 to 58 are case studies with no step (52 draw, 53 chart,
+  54 segmento, 55 agnew, 56 lbx-editor, 57 tracey, 58 skulkr's dashboard). Each case study names the revision it read.
+  The example app is Stoat: `apps/guide-stoat`, dev server `emilia up dev:stoat`
+  (http://localhost:33458/weasel/stoat/?chapter=N&embed). Gaps the case studies found in the other repos are filed
+  in each one's TODO (segmento d003c65, agnew b64a93c, lbx-editor f0c73e4, tracey e743399, skulkr 238e119).
   **❓ For Mike: Stoat does not converge on WeaselChart.** The outline records (2026-12-12) "literal convergence:
   its last step *is* `apps/chart`, to be cut back later if it costs too much", and Chapter 1 (lines ~97–98, and its
   row for 53) and reference 16.1's WeaselChart section say Stoat ends as `apps/chart`. As drafted, Stoat's last step
@@ -118,16 +107,6 @@ Where things are, all on `main`:
   decision back (outline paragraph and row 53, Chapter 1, reference 16.1: Chapter 53's agent proposed "heads toward
   WeaselChart; Chapter 53 reads it and maps each part back") or add a last Stoat step that is `apps/chart`. Left
   unedited: the decision is his.
-  **Chapters 52 (296e92ff2d) and 53 (a3b67d04df), 2026-12-13:** case studies. 52 also fixed draw's comments,
-  `docs/retained.md`, and reference 16.1 where they misdescribed the app (Release compound path is path-tools',
-  `defaultTools={[KIT_TOOLS]}`, `useViewBounds`, forge only in a story).
-  **Chapter 51 (step 35d6cd2ec3, chapter 2e4a0f5616, 2026-12-13):** a side example, `51-viewer/Viewer.tsx`: a
-  read-only viewer, `[presets.view, stoatRuntime]` from `@weasel-js/core/presets` and 48's `runtime.ts`, starting on
-  the hand, opening its own `stoat.json` with `decodeSceneDocument` and `loadScene` (step 47's `document.ts` imports
-  `@weasel-js/editor`, so it is not reused). Chapter 1's and the outline's promise reworded: 51 builds a player
-  beside Stoat rather than splitting it. Filed (TODO P3, Release-gate): a player of connectors installs editing
-  (`withDiagramRegistry` only from diagram's root). Fleet: 3 of 3, typecheck, eslint, checks clean; seen in the
-  headless browser.
   **Chapter 50 (step 2961e4bfde, chapter 9e4b8fd319, 2026-12-13):** a side example, `50-replay/Replay.tsx`:
   Record and Replay as actions over `createInputRecorder` and `replayRecording` (a baseline from
   `encodeSnapshot`), a frame-per-event switch, the debug overlay as a switch, an Events readout. Fixed in the step:
