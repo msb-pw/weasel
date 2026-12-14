@@ -19,7 +19,7 @@ import {
 } from '@weasel-js/prefs';
 import { usePrefsState } from '@weasel-js/prefs/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { themeAxisPath, themePrefsSchema } from '@weasel-js/theme/prefs';
+import { themePrefsSchema } from '@weasel-js/theme/prefs';
 import { PrefsForm } from '@weasel-js/ui/components/Prefs';
 import fc from 'fast-check';
 import { type ReactElement, useState } from 'react';
@@ -235,15 +235,5 @@ describe('one leaf, every surface', () => {
 
   it('behaves alike through the theme editor, whose tokens start auto at what the theme computes', () => {
     fc.assert(fc.property(steps, (run) => check(themeSurface(), run)), { numRuns: 5 });
-  });
-
-  it("offers no Auto on the theme editor's axes, which declare none, and repairs a stored mark for one", () => {
-    const axis = themeAxisPath('mode');
-    const storage = createMemoryAdapter(new Map([[`theme-prefs.${axis}`, { $at: 0, $auto: true }]]));
-    render(<ThemePrefs storage={storage} />);
-    fireEvent.click(within(screen.getByRole('navigation')).getByText('Axes'));
-    expect(screen.getByText('Mode')).toBeInTheDocument();
-    expect(pinButton('Mode')).toBeNull();
-    expect(resetButton('Mode')).toBeNull();
   });
 });

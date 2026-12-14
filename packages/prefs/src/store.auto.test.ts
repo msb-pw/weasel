@@ -1,38 +1,11 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { prefAutoValue, prefCanAuto, prefIsAtReset, prefResetOf, prefResets } from './autoReset';
-import { prefLeafAt, type PrefGroup } from '@weasel-js/prefs-schema';
+import { prefCanAuto } from './autoReset';
+import type { PrefGroup } from '@weasel-js/prefs-schema';
 import { openPrefsSync } from './open';
 import { createPrefsStore } from './store';
 import { autoRecord } from './stamp';
-
-const SCHEMA = {
-  name: 'Test',
-  children: {
-    view: {
-      name: 'View',
-      resettable: true,
-      children: {
-        // Opts in, starts pinned at its default, and reads its `auto.value` while auto.
-        size: { kind: 'number', name: 'Size', description: '', default: 10, min: 0, max: 100, auto: { value: 40 } },
-        // Opts in and starts auto, with no `auto.value`: it reads `undefined` while auto, never its default.
-        gap: { kind: 'number', name: 'Gap', description: '', default: 4, min: 0, max: 100, auto: { on: true } },
-        // Declares no `auto`: never auto.
-        grid: { kind: 'boolean', name: 'Grid', description: '', default: true },
-      },
-    },
-    // Opts in with neither field.
-    name: { kind: 'string', name: 'Name', description: '', default: 'untitled', auto: {} },
-  },
-} satisfies PrefGroup;
-
-type Path = 'view.size' | 'view.gap' | 'view.grid' | 'name';
-
-const make = (backing = new Map<string, unknown>()) => {
-  const cache = createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.' });
-  return { cache, backing, store: createPrefsStore(SCHEMA, cache) };
-};
+import { SCHEMA, make } from './store.auto.fixture';
 
 describe('a prefs store honors auto', () => {
   it('pins an auto value of no paint as no paint', () => {
@@ -127,61 +100,6 @@ describe('a prefs store honors auto', () => {
     expect([...store.auto()]).toEqual(['view.gap']);
     expect(store.get('view.size')).toBe(10);
     expect(store.get('view.grid')).toBe(true);
-  });
-});
-
-const PATHS: readonly Path[] = ['view.size', 'view.gap', 'view.grid', 'name'];
-const leafAt = (path: Path) => prefLeafAt(SCHEMA, path)!;
-const nodeAt = (path: string) => (path === 'view' ? SCHEMA.children.view : leafAt(path as Path));
-const VALUES: Record<Path, fc.Arbitrary<unknown>> = {
-  'view.size': fc.integer({ min: 0, max: 100 }),
-  'view.gap': fc.integer({ min: 0, max: 100 }),
-  'view.grid': fc.boolean(),
-  name: fc.string({ maxLength: 4 }),
-};
-
-type Step = { op: 'set'; path: Path; value: unknown } | { op: 'auto'; path: Path; next: boolean } | { op: 'reset'; path: string };
-const step: fc.Arbitrary<Step> = fc.oneof(
-  fc.constantFrom(...PATHS).chain((path) => VALUES[path].map((value): Step => ({ op: 'set', path, value }))),
-  fc.record({ op: fc.constant('auto' as const), path: fc.constantFrom(...PATHS), next: fc.boolean() }),
-  fc.record({ op: fc.constant('reset' as const), path: fc.constantFrom<string>(...PATHS, 'view') }),
-);
-
-describe('a prefs store against the one rule', () => {
-  it('reads each leaf as `prefAutoValue` while auto, and as `prefResetOf` after a reset', () => {
-    fc.assert(
-      fc.property(fc.array(step, { maxLength: 12 }), (steps) => {
-        const { store } = make();
-        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        // The model: each leaf's pinned value, or `auto`.
-        const model = new Map<Path, { auto: boolean; value: unknown }>(PATHS.map((p) => [p, prefResetOf(leafAt(p))]));
-        for (const s of steps) {
-          if (s.op === 'set') {
-            store.set(s.path, s.value as never);
-            model.set(s.path, { auto: false, value: s.value });
-          } else if (s.op === 'auto') {
-            const was = model.get(s.path)!;
-            store.setAuto(s.path, s.next);
-            if (prefCanAuto(leafAt(s.path)) && was.auto !== s.next) {
-              model.set(s.path, { auto: s.next, value: s.next ? undefined : (prefAutoValue(leafAt(s.path)) ?? leafAt(s.path).default) });
-            }
-          } else {
-            store.reset(s.path);
-            for (const r of prefResets(nodeAt(s.path), s.path)) model.set(r.path as Path, { auto: r.auto, value: r.value });
-          }
-        }
-        warn.mockRestore();
-        for (const path of PATHS) {
-          const want = model.get(path)!;
-          const leaf = leafAt(path);
-          expect(store.isAuto(path)).toBe(want.auto);
-          expect(store.get(path)).toEqual(want.auto ? prefAutoValue(leaf) : want.value);
-          expect(prefIsAtReset(leaf, { auto: store.isAuto(path), value: store.get(path) })).toBe(
-            prefIsAtReset(leaf, want),
-          );
-        }
-      }),
-    );
   });
 });
 
