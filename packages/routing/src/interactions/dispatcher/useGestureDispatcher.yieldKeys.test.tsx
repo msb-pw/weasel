@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
-import { DepRegistryProvider, useDepSource } from '../actions/depRegistry';
+import { DepRegistryProvider, useDepRegistry, useDepSource, type DepRegistry } from '../actions/depRegistry';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import type { ActionsRegistry } from '../actions/registry';
 import type { ActionDeps } from '../actions/invoker';
+import type { Contribution } from '../../contributions/types';
 import { useGestureDispatcher } from './useGestureDispatcher';
 
 const NO_ENTRIES = new Map();
@@ -122,4 +123,36 @@ describe('useGestureDispatcher — yieldKeys', () => {
     press();
     expect(run.mock.calls).toEqual([['app']]);
   });
+
+  it('leaves a key to the open keymap of a canvas in a scope below that holds the keys', () => {
+    const run = vi.fn();
+    let deps: DepRegistry | undefined;
+    render(
+      <DepRegistryProvider><ActionsProvider><ActiveToolContextProvider>
+        <AppKeys run={run} yieldKeys />
+        <DepRegistryProvider><ActionsProvider>
+          <KeymapCanvas run={run} reach={(d) => { deps = d; }} />
+        </ActionsProvider></DepRegistryProvider>
+      </ActiveToolContextProvider></ActionsProvider></DepRegistryProvider>,
+    );
+    press();
+    act(() => { deps!.get('keymaps')!.push('arrange', 'Arrange'); });
+    press();
+    expect(run.mock.calls).toEqual([['app'], ['keymap']]);
+  });
 });
+
+const ARRANGE: Contribution = { id: 'arrange', eligibility: { keymap: true }, bindings: [{ spec: { kind: 'key', key: 'q' }, actionId: 'test.inside' }] };
+const KEYMAP_ENTRIES = new Map([[ARRANGE.id, ARRANGE]]);
+
+/** A canvas in its own scope that claims the keys, with a keymap binding the app's key to an action of its own. */
+function KeymapCanvas({ run, reach }: { run: (by: string) => void; reach: (deps: DepRegistry) => void }) {
+  const registry = useActionsRegistry() as ActionsRegistry;
+  const ref = useRef<HTMLDivElement>(null);
+  reach(useDepRegistry());
+  useEffect(() => registry.register({
+    id: 'test.inside', label: 'Inside', invoker: { timing: 'immediate' as const, run: () => run('keymap') },
+  }), [registry, run]);
+  useGestureDispatcher({ canvasRef: ref, actions: registry, entriesById: KEYMAP_ENTRIES, channels: CHANNELS, claimKeys: true });
+  return <div ref={ref} />;
+}

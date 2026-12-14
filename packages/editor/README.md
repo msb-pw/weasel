@@ -49,7 +49,8 @@ It takes `@weasel-js/core`, `editing`, `font`, `guides`, `prefs`, `prefs-schema`
 `EditorShell` mounts the kit's providers where none is in scope, and a
 dispatcher that runs the keys of the commands registered on its registry while
 no canvas holds the keys; once a canvas on that registry does, the canvas runs
-them. Given `prefs`, it registers `editor.preferences` (Mod+,) to open the
+them, and a key a keymap open on the canvas holding the keys binds goes to that
+keymap first. Given `prefs`, it registers `editor.preferences` (Mod+,) to open the
 preferences dialog; it registers `shortcuts.show` (Shift+/) to open the keyboard
 shortcut sheet unless `shortcuts={null}`; and it draws the menu bar from `menus` on its own row, or, with `menuBar="inline"`,
 hands it to a `topbar` function to place. Given `prefs` too, the bar is drawn over

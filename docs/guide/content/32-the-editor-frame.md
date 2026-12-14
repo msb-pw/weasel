@@ -62,17 +62,15 @@ canvas has claimed the keys on mount since Chapter 15, so its keys already worke
 still decides which canvas hears Delete, R, and A. What the frame adds is that the app's commands no longer
 depend on it.
 
-Running first has a consequence. "Add box" was a root action on B, and inside the Arrange keymap B is Align
-Bottom. A root action's key now runs before the canvas holding the open keymap hears it, so "Add box" moves to
-where its key belongs, on each canvas, as a preset:
+Running first has one exception. "Add box" is a root action on B, and inside the Arrange keymap B is Align
+Bottom. While a keymap is open on the canvas holding the keys, the frame leaves that canvas every key the keymap
+keeps: one it binds, the Escape that closes it, and, in a modal keymap, one it swallows. So B is Align Bottom while
+Arrange is open and adds a box otherwise, and "Add box" stays at the root, where Chapter 31 registered it:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:159:174"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:159:171"
 ```
 
-A preset's `actions` are registered in the canvas's own scope, beside its tools (Chapter 17), and the button, the
-menu row, and the palette still find the action by its id. A command of the app goes at the root, and an action
-whose key means something on one canvas goes on the canvas.
 [Command keys before any canvas is pressed](reference/13-app-frames/01-the-editor-frame.md#command-keys-before-any-canvas-is-pressed)
 has the dispatcher's rules.
 
@@ -211,7 +209,7 @@ for Fit page. Its Next page and Add page commands are gone, with their glyphs an
 both:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:281:283"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:278:280"
 ```
 
 `<PageStrip>` draws a tab for each page. A press goes to the page, a double press renames it, a drag reorders,
@@ -243,7 +241,7 @@ what it needs.
 
 | File | Change |
 |---|---|
-| `Stoat.tsx` | `EditorShell` in place of `WeaselProvider`, under the theme. The session hook, the view as state, `usePages`, `usePageFit`, `usePaperLayer`, and the page strip. "Add box" is a preset. |
+| `Stoat.tsx` | `EditorShell` in place of `WeaselProvider`, under the theme. The session hook, the view as state, `usePages`, `usePageFit`, `usePaperLayer`, and the page strip. |
 | `document.ts` | The session's keys, `createStoatScene` reviving the session, and `loadFirstDocument` for New. |
 | `commands.ts` | The frame's three file hooks, with New, and every other command a `useCommand`. Next page and Add page are the strip's. |
 | `CommandDialogs.tsx` | The palette alone. The shortcut sheet and its command are the shell's. |
@@ -254,7 +252,7 @@ what it needs.
 | `Stoat.css` | The page strip's row, and no page captions. |
 | `Preferences.tsx`, `pages.ts`, `PageCaption.tsx`, `StoatMenuBar.tsx` | Deleted: the frame's dialog, page hooks, strip, and menu bar replace them. |
 
-The step is barely smaller. Outside its test it is 2,812 lines against Chapter 31's 2,888: the four deleted
+The step is barely smaller. Outside its test it is 2,809 lines against Chapter 31's 2,888: the four deleted
 files, the sheet, the host, and the provider Stoat no longer mounts, and the two page commands the strip took
 over, come to a little more than what the session, New, the strip, and the view held as state add. What changed is
 who maintains the parts every editor shares.

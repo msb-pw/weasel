@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useMenus, useYoke,
-  type FeaturePreset, type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
+  type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -183,22 +183,19 @@ function StoatEditor() {
     invoker: { timing: 'immediate', run: () => addBox(scene) },
     enabled: () => canAddBox(scene),
   }), [scene]);
-  // It is registered on each canvas, as a preset, and no longer at the root. The frame runs a root command's key
-  // ahead of every canvas, an open keymap included, and B inside the Arrange keymap is Align Bottom.
-  const addBoxPreset = useMemo<FeaturePreset>(
-    () => ({ id: 'stoat.addBox', label: 'Add box', actions: [addBoxAction] }),
-    [addBoxAction],
-  );
+  // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
+  // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
+  useAction(addBoxAction);
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
   // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
   // rulers while the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the
   // labels and has an editor of its own for them.
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, addBoxPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
       createGridPreset({ spacing, accentEvery, bounds: () => run }),
     ],
-    [addBoxPreset, spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run],
   );
   const { rulers, preset: rulersPreset } = useRulers();
   const mainFeatures = useMemo(
