@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 47 | 58 | 81% |
-| Ontology sections covered by a drafted chapter | 122 | 137 | 89% |
+| Guide chapters drafted | 48 | 58 | 83% |
+| Ontology sections covered by a drafted chapter | 124 | 137 | 91% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -33,7 +33,7 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 3 |
 | [14. Tooling](#14-tooling) | 4 | 4 | 0 |
-| [15. Extending](#15-extending) | 3 | 3 | 0 |
+| [15. Extending](#15-extending) | 3 | 3 | 2 |
 | [16. Apps](#16-apps) | 3 | 3 | 0 |
 
 In the tables below, **Entries** counts the top-level entries in the ontology section, **Lines** is the
@@ -245,8 +245,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
-| [§15.1 Extension units](ontology.md#151-extension-units) | 25 | [written](reference/15-extending/01-extension-units.md) | 284 | 5 | core | [48](48-extension-units.md) ○ |
-| [§15.2 Shipping a feature](ontology.md#152-shipping-a-feature) | 5 | [written](reference/15-extending/02-shipping-a-feature.md) | 278 | 3 | core | [48](48-extension-units.md) ○ |
+| [§15.1 Extension units](ontology.md#151-extension-units) | 25 | [written](reference/15-extending/01-extension-units.md) | 284 | 5 | core | [48](48-extension-units.md) ✓ |
+| [§15.2 Shipping a feature](ontology.md#152-shipping-a-feature) | 5 | [written](reference/15-extending/02-shipping-a-feature.md) | 278 | 3 | core | [48](48-extension-units.md) ✓ |
 | [§15.3 The registry catalog](ontology.md#153-the-registry-catalog) | 3 | [written](reference/15-extending/03-the-registry-catalog.md) | 260 | 11 | core, registry | [49](49-registries.md) ○ |
 
 ## 16. Apps

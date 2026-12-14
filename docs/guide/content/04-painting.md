@@ -83,7 +83,7 @@ Arrowheads are stroke style as well. `markerStart` and `markerEnd` put a head at
 point (`markerEnd: 'arrow'`), and the line stops short of the head so its end doesn't poke through the tip.
 Stoat draws no lines yet; Chapter 25 gives it connectors.
 
-Patterns, images, and registered kinds of paint exist too; Chapter 22 edits paint and Chapter 48 adds a kind.
+Patterns, images, and registered kinds of paint exist too; Chapter 22 edits paint, and Chapter 48 says where a new kind registers.
 [Paint and stroke](reference/02-foundations/02-paint-and-stroke.md) has all of them.
 
 ## Registering a painter
