@@ -205,5 +205,5 @@ the same directory; `packages/core/src/canvas/publishPreviews.ts`; and `packages
 `canvas.ts` for the exports (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how a pose from a ply above carries a path
-(`plyStacks.ts`); `withShownData`; `derivedPose` and `derivedDepOf`, which belong to §3.7; and the animation
-targets that write overrides for a moving node (`scenePoseTarget`).
+(`plyStacks.ts`); `withShownData`; `derivedPose` and `derivedDepOf`, which belong to §3.7. The animation
+targets that write overrides for a moving node (`scenePoseTarget`) are in [§8.5](../08-motion/05-animating-a-scene.md).

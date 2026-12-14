@@ -9,10 +9,10 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 41 | 58 | 71% |
-| Ontology sections covered by a drafted chapter | 108 | 137 | 79% |
+| Guide chapters drafted | 42 | 58 | 72% |
+| Ontology sections covered by a drafted chapter | 110 | 137 | 80% |
 
-The written pages run to 44,567 lines; 109 of them still list names under
+The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
 
 ## By part
@@ -26,7 +26,7 @@ The written pages run to 44,567 lines; 109 of them still list names under
 | [5. Input](#5-input) | 21 | 21 | 21 |
 | [6. Editing](#6-editing) | 16 | 16 | 15 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
-| [8. Motion](#8-motion) | 11 | 11 | 3 |
+| [8. Motion](#8-motion) | 11 | 11 | 5 |
 | [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 6 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
@@ -81,7 +81,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§3.12 Changing a scene](ontology.md#312-changing-a-scene) | 8 | [written](reference/03-the-scene/12-changing-a-scene.md) | 381 | 3 | core | [6](06-ops.md) ✓ |
 | [§3.13 History on a scene](ontology.md#313-history-on-a-scene) | 6 | [written](reference/03-the-scene/13-history-on-a-scene.md) | 231 | 3 | core, history | [7](07-history-and-undo.md) ✓ |
 | [§3.14 The change feed](ontology.md#314-the-change-feed) | 5 | [written](reference/03-the-scene/14-the-change-feed.md) | 194 | 1 | core | [25](25-nodes-that-follow-other-nodes.md) ✓ · [36](36-large-scenes.md) ✓ |
-| [§3.15 Overrides](ontology.md#315-overrides) | 7 | [written](reference/03-the-scene/15-overrides.md) | 209 | 5 | core | [14](14-drags-and-previews.md) ✓ · [42](42-animating-a-scene.md) ○ |
+| [§3.15 Overrides](ontology.md#315-overrides) | 7 | [written](reference/03-the-scene/15-overrides.md) | 209 | 5 | core | [14](14-drags-and-previews.md) ✓ · [42](42-animating-a-scene.md) ✓ |
 | [§3.16 Selection](ontology.md#316-selection) | 7 | [written](reference/03-the-scene/16-selection.md) | 183 | 6 | core, editing, routing, select | [8](08-selection-and-groups.md) ✓ · [38](38-documents-and-editing-sessions.md) ✓ |
 | [§3.17 Editing sessions](ontology.md#317-editing-sessions) | 7 | [written](reference/03-the-scene/17-editing-sessions.md) | 117 |  | core | [38](38-documents-and-editing-sessions.md) ✓ |
 | [§3.18 The adapter](ontology.md#318-the-adapter) | 5 | [written](reference/03-the-scene/18-the-adapter.md) | 227 | 10 | core | [10](10-deps-and-the-adapter.md) ✓ |
@@ -128,7 +128,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§5.16 Picking](ontology.md#516-picking) | 9 | [written](reference/05-input/16-picking.md) | 383 | 8 | core, editing, renderer, kernel3d | [18](18-picking-affordances-and-cursors.md) ✓ |
 | [§5.17 Cursors](ontology.md#517-cursors) | 4 | [written](reference/05-input/17-cursors.md) | 233 | 2 | cursor, routing, core | [18](18-picking-affordances-and-cursors.md) ✓ · [31](31-themes-icons-and-cursors.md) ✓ |
 | [§5.18 Snapping](ontology.md#518-snapping) | 8 | [written](reference/05-input/18-snapping.md) | 440 | 6 | core, geom, guides, path-tools, measure, kernel3d | [19](19-snapping-guides-and-measuring.md) ✓ |
-| [§5.19 Modes and capabilities](ontology.md#519-modes-and-capabilities-modes) | 7 | [written](reference/05-input/19-modes-and-capabilities.md) | 442 | 3 | modes, core, path-tools | [29](29-modes-and-capabilities.md) ✓ |
+| [§5.19 Modes and capabilities](ontology.md#519-modes-and-capabilities-modes) | 7 | [written](reference/05-input/19-modes-and-capabilities.md) | 444 | 3 | modes, core, path-tools | [29](29-modes-and-capabilities.md) ✓ |
 | [§5.20 Content arriving](ontology.md#520-content-arriving) | 6 | [written](reference/05-input/20-content-arriving.md) | 349 | 5 | core, routing, gestures, editing | [27](27-clipboard-drop-and-paste.md) ✓ |
 | [§5.21 Menus on a canvas](ontology.md#521-menus-on-a-canvas) | 4 | [written](reference/05-input/21-menus-on-a-canvas.md) | 351 | 7 | routing, core, ui, hud, gestures, editing, editor | [28](28-menus-and-commands.md) ✓ |
 
@@ -171,8 +171,8 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§8.2 The animator](ontology.md#82-the-animator-animator) | 5 | [written](reference/08-motion/02-the-animator.md) | 372 | 9 | animator | [41](41-time-and-the-animator.md) ✓ |
 | [§8.3 Targets and holds](ontology.md#83-targets-and-holds-animator) | 8 | [written](reference/08-motion/03-targets-and-holds.md) | 335 | 8 | animator | [41](41-time-and-the-animator.md) ✓ |
 | [§8.4 Timelines and clips](ontology.md#84-timelines-and-clips-animator) | 5 | [written](reference/08-motion/04-timelines-and-clips.md) | 356 | 5 | animator, core | [43](43-clips-rigs-and-skins.md) ○ |
-| [§8.5 Animating a scene (core)](ontology.md#85-animating-a-scene-core) | 13 | [written](reference/08-motion/05-animating-a-scene.md) | 411 | 8 | core, animator | [42](42-animating-a-scene.md) ○ |
-| [§8.6 Presentation (core)](ontology.md#86-presentation-core) | 2 | [written](reference/08-motion/06-presentation.md) | 189 |  | core | [42](42-animating-a-scene.md) ○ |
+| [§8.5 Animating a scene (core)](ontology.md#85-animating-a-scene-core) | 13 | [written](reference/08-motion/05-animating-a-scene.md) | 411 | 8 | core, animator | [42](42-animating-a-scene.md) ✓ |
+| [§8.6 Presentation (core)](ontology.md#86-presentation-core) | 2 | [written](reference/08-motion/06-presentation.md) | 189 |  | core | [42](42-animating-a-scene.md) ✓ |
 | [§8.7 Rigs and skins](ontology.md#87-rigs-and-skins-animator-core-rig) | 7 | [written](reference/08-motion/07-rigs-and-skins.md) | 304 |  | animator, core, rig | [43](43-clips-rigs-and-skins.md) ○ |
 | [§8.8 Simulation](ontology.md#88-simulation-simulation) | 5 | [written](reference/08-motion/08-simulation.md) | 234 |  | simulation | [46](46-scales-charts-and-simulations.md) ○ |
 | [§8.9 Data joins](ontology.md#89-data-joins-d3) | 3 | [written](reference/08-motion/09-data-joins.md) | 289 |  | d3 | [46](46-scales-charts-and-simulations.md) ○ |

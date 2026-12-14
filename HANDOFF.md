@@ -69,23 +69,29 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 41 are drafted and their steps verified (2026-12-13).
-  **Next is Chapter 42** ("Animating a scene"), a side example, directory `42-scene-motion`; its prompt is built by
-  `mk42.py` from `agent-prompt-41.txt` in `/private/tmp/claude-501/s/453801709591/scratchpad/`, beside `mkch.py`
-  (run it for `chapter-42.md` first, with "the chapters 03 to 41"), `ranges.py`, and `commit.sh`. 43 and 44 are
-  side examples too; Chapter 46 is the next Boxes step, from step 40.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 42 are drafted and their steps verified (2026-12-13).
+  **Next is Chapter 43** ("Clips, rigs, and skins"), a side example (a walk cycle), directory `43-rig`; its prompt is
+  built by `mk43.py` from `agent-prompt-42.txt` in `/private/tmp/claude-501/s/453801709591/scratchpad/`, beside
+  `mkch.py` (run it for `chapter-43.md` first, with "the chapters 03 to 42"), `ranges.py`, and `commit.sh`. 44 is a
+  side example too; Chapter 46 is the next Boxes step, from step 40.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 42 (2026-12-13):** a side example, `42-scene-motion/SceneMotion.tsx`, width 832: Boxes' first document
+  (modules imported unchanged from `40-export`) whose content eases in by `tweenPose` with `from`, whose lane glides
+  on Add box and Undo through `useAnimatedReflow` as the canvas's `reflowTransition`, and whose camera eases to a box
+  picked from a list (`animateView` with `fitViewToBounds`); a Committed and Shown readout. Filed (TODO P3): Strict
+  Mode's remount commits a scene animation's first frame, `SceneCanvasApi` has no `animateToBounds`, and
+  `staggerSpringPose` takes no `from`. Fixed: §3.15's "not yet covered" now points at §8.5. Fleet: 3 of 3, typecheck,
+  eslint, checks clean. Step 41 was looked at in the headless browser (drawer opens, no console message); 42 not.
   **Chapter 41 (2026-12-13):** a side example, `41-motion/Motion.tsx`, fits 688, no scene: one `useAnimator`, a
   drawer whose width is an element target (`--motion-open`) tweened open and shut, a zoom readout (`StatRow`,
   Committed and Shown) springing on a `createTarget` under a `cancelKey`, Stop (`cancelKey`), Slow motion
   (`setTimeScale(0.25)`), and a spring-preset `SegmentedBar`. Its test runs in real time (about 6 s): an app that
   owns its animator gives a test no clock to drive unless it takes one. Filed: `SidebarPanel` cannot ease its fold,
   `createElementTarget` does not show its starting value (TODO P3). Fixed: Chapter 23 now points at 41 and 42, and
-  `useAnimator`'s doc no longer says "for a canvas". Fleet: 4 of 4, typecheck, eslint, checks clean. Not looked at
-  in a browser.
+  `useAnimator`'s doc no longer says "for a canvas". Fleet: 4 of 4, typecheck, eslint, checks clean.
   **Chapter 40 (step 595d85e3a8, 2026-12-13):** step `40-export`, a copy of 36: File > Export > Page as SVG, Page as
   PNG, Pages as PDF, each a command (`commands.ts`) writing through `exportPages` (`exporting.ts`), with SVG and PDF
   registered while Boxes is mounted and the scene's own painters (`BOXES_PAINTERS` in `drawBox.ts`) registered for
