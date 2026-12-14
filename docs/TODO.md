@@ -64,13 +64,6 @@ Owner tags, after the priority (2026-10-26):
   `@weasel-js/gestures` exports one such function, `captureSpec` and the step use it, and the step's `routes.ts`
   is gone.
 
-- **(P2) [agent] routing: an entry declaring `claimed`, installed through `ambient`, is live for all input**
-  (2026-12-13, from writing the reference's §5.13, read from the code, not run). `useTools` passes every `ambient`
-  entry through `alwaysOn`, which sets `always: true` beside the entry's `claimed`, and `liveScope`
-  (`contributions/eligibility.ts`) checks `always` first. The HUD, diagram ports, waypoints and reconnect, the plot
-  handles, and symmetry all declare `claimed`. Closes when a test installs a `claimed` entry through
-  `<SceneCanvas ambient>` and shows input off its affordances does not reach it, or `alwaysOn` leaves a `claimed`
-  entry as declared.
 - **(P3) [agent] core: a canvas nested in another's children may rank its own deps above its presets** (2026-12-13,
   from writing the reference's §5.10, read from the code, not run). `<SceneCanvas>` mounts `children` under
   `<DepRank rank={CHILD_DEP_RANK}>` (2), and `rankedLike` (`routing/.../depNode.ts`) gives a scope mounted there the
@@ -642,16 +635,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `usePageFit` (`packages/editor/src/usePageFit.ts`) passes none through, so a page wider than ten views is
   never fitted whole; step 36 splits its 50,000 boxes over ten pages for it. Closes when `usePageFit` takes
   `minScale` and passes it on.
-
-- **(P2) [agent] routing: a contribution's `menus` on two canvases under one provider declare every key twice**
-  (2026-12-13, read from source, not run). `useContributionRoles` (core) calls `menuHost.define(def, null)` once
-  per canvas for each ambient or surface contribution's menu, the canvases under one `WeaselProvider` share one
-  menu store, and `mergeMenuDefs` (`packages/routing/src/menus/pickMenu.ts`) throws on a key two live defs of one
-  id both declare. So a preset that carries `menus`, on an app with a canvas and an overview, should throw at the
-  first menu opened; `ToolDef.menus` reads the same. The guide's Stoat step 28-menus declares its menus with
-  `useMenus` at app level for this reason, and Chapter 28 says so. Closes when one def declared by several
-  canvases counts once (by the def's identity, or by a canvas owner), with a test over two canvases; then move
-  Stoat's `CONTEXT_MENUS` into `stoatPreset` and reword Chapter 28's paragraph under "Context menus".
 
 - **(P2) [agent] editing: a group made by `groupAction` has empty data, and an app cannot give it any**
   (2026-12-13). `packages/editing/src/actions/edit/group.ts` inserts the container with `data: {}`, and no

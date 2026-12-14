@@ -14,12 +14,14 @@ function matches(when: MenuWhen, hit: MenuHit): boolean {
  *  contributions under a key no contribution authors. A key two contributions to one menu both declare throws,
  *  naming both, since the row's key is the path its value is read and written at. The first def of an id supplies
  *  the schema's name; the first that has a `when` supplies the merged def's, so a tool's `when` makes an ambient
- *  id-only menu open on that hit while the tool is active. */
+ *  id-only menu open on that hit while the tool is active. One def object declared more than once (by each canvas
+ *  under one provider) counts once, where it is first live. */
 export function mergeMenuDefs(defs: readonly OwnedMenuDef[], activeTool: string | null): MenuDef[] {
+  const seen = new Set<MenuDef>();
   const live = [
     ...defs.filter((d) => d.owner === null),
     ...defs.filter((d) => d.owner !== null && d.owner === activeTool),
-  ];
+  ].filter(({ def }) => !seen.has(def) && Boolean(seen.add(def)));
   const authored = new Map<string, Set<string>>();
   for (const { def } of live) {
     const keys = authored.get(def.id) ?? new Set<string>();

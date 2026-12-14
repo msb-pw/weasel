@@ -32,7 +32,7 @@ paints, and the sink clears its records as each frame begins. `fps` adds the fra
 the last paint and its draw calls, in total and per layer. GPU time is not in it, since the GPU runs on its own.
 
 ```tsx
---8<-- "stoat/src/steps/36-large/Stoat.tsx:282:283"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:279:280"
 ```
 
 The readout reads the sink after each paint, through the canvas handle's `subscribeFrame` and `getDebug`. It costs

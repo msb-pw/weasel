@@ -239,8 +239,8 @@ where route-conflict reporting sees both entry bindings and action
 all. See `packages/routing/src/contributions/useContributions.ts`.
 
 `useTools({ active, registry, ambient })` is a shim over it:
-`registry` entries get `focus`, `ambient` entries get `always`, a
-`hotkey` declaration becomes `offhand`. Note it returns shallow copies for those
+`registry` entries get `focus`, `ambient` entries get `always` unless they
+declare `claimed`, a `hotkey` declaration becomes `offhand`. Note it returns shallow copies for those
 last two categories, since it adds the declaration. See
 `packages/routing/src/tools/useTools.ts`.
 

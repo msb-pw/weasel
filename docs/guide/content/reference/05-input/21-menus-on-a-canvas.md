@@ -142,6 +142,9 @@ A def is declared four ways. Each returns or holds a release; a def is live only
   with a separator between contributions under a key no contribution authors.
 - **A key two contributions both declare throws**, naming both owners, since a row's key is the path its value is
   read and written at.
+- **One def object counts once**, however many times it is declared, at the first place it is live. Canvases
+  under one provider share a host, so a preset's, an ambient entry's, or a tool's `menus` on each of them is one
+  contribution, not one per canvas.
 - **The first def of an id supplies the schema's name**; the first that has a `when` supplies the merged def's.
   So a tool's `when` makes an ambient, id-only menu open on that hit while the tool is active.
 - **Order is first match.** Ambient defs come before the active tool's, so an ambient def and a tool def with

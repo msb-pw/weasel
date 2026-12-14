@@ -5,6 +5,7 @@ import { BoxInsert } from './BoxInsert';
 import { connectPreset } from './connect';
 import { STOAT_PAINTERS } from './drawBox';
 import { LaneDrops } from './lane';
+import { CONTEXT_MENUS } from './menus';
 import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
 import { dropStencilAction } from './stencilDrop';
 import { STENCIL_HANDLER } from './stencilHandler';
@@ -28,6 +29,9 @@ export const stoatPreset: FeaturePreset = {
   actions: [dropStencilAction],
   // Tried beside the kit's content handlers when anything arrives on the canvas: a stencil handed over as content.
   contentHandlers: [STENCIL_HANDLER],
+  // Stoat's context menus, declared by every canvas the preset is on. Both canvases share one menu host, which counts
+  // a def they both declare once.
+  contributions: [{ id: 'stoat.menus', eligibility: { always: true }, menus: CONTEXT_MENUS }],
   // Rendered inside the canvas. `BoxInsert` covers the `insert` dep the kit's `insert` preset sources, and
   // `LaneDrops` publishes which containers take a drop.
   components: [BoxInsert, LaneDrops],

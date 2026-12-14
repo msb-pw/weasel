@@ -113,7 +113,7 @@ line of its own, a bar keeps the controls that fit and opens the rest from a but
 bar object, so Stoat builds its bars on every render:
 
 ```tsx
---8<-- "stoat/src/steps/30-kit/Stoat.tsx:169:180"
+--8<-- "stoat/src/steps/30-kit/Stoat.tsx:165:176"
 ```
 
 The menu bar stays out of the dock. The dock moves a bar by the lead a `Bar` draws, and a `MenuBar` draws none; it

@@ -90,18 +90,23 @@ the first def whose `when` matches:
   tool or a preset adds rows to a menu declared elsewhere. A key two of them both declare throws.
 
 A def is live while something declares it: a contribution's `menus` while it is installed on a canvas, a tool's
-`menus` while that tool is active, or `useMenus(defs)` for a component's lifetime. Stoat uses the last, calling
-`useMenus(CONTEXT_MENUS)` once in `StoatEditor`, and mounts one `ContextMenuHost` beside the bar:
+`menus` while that tool is active, or `useMenus(defs)` for a component's lifetime. Chapter 17 put Stoat's own
+pieces in `stoatPreset`, so the context menus go there too, as one contribution carrying `CONTEXT_MENUS`:
 
-```tsx
---8<-- "stoat/src/steps/28-menus/Stoat.tsx:182:188"
+```ts
+--8<-- "stoat/src/steps/28-menus/preset.ts:32:34"
 ```
 
-Chapter 17 put Stoat's own pieces in `stoatPreset`, and a preset's contribution can carry `menus`. That suits an
-app with one canvas. Stoat has two, and their input scopes share one menu host, so a def in the preset would be
-declared once by each canvas, under one id, with every key repeated, which is the case that throws. One host is
-also why one `ContextMenuHost` is enough: it takes no props, draws whichever menu is open in a portal over the
-page, and a row runs in the scope of the canvas that opened it.
+Stoat's two canvases each run the preset, and their input scopes share one menu host, so each declares the same
+defs. The host counts a def once however many canvases declare it, so its rows appear once. The same holds for a
+tool's `menus` on two canvases. Stoat mounts one `ContextMenuHost` beside the bar:
+
+```tsx
+--8<-- "stoat/src/steps/28-menus/Stoat.tsx:178:184"
+```
+
+One host is also why one `ContextMenuHost` is enough: it takes no props, draws whichever menu is open in a portal
+over the page, and a row runs in the scope of the canvas that opened it.
 
 **A row knows where its menu opened.** A row run from a context menu passes its action the world point the menu
 opened at, as the `world` param. Chapter 27's `clipboard.paste` lands at `world` when it is run with one, so
@@ -225,9 +230,10 @@ Three surfaces, and a sheet, over one set of actions:
 
 `menus.ts` gains the context menus and the Help title, and `CommandDialogs.tsx` and `StoatMenuBar.tsx` are new. In
 `arrange.ts`, the Arrange menu's runs become `ARRANGE_ROWS`, a group with an access letter that the bar and the
-context menus both draw. `Stoat.tsx` calls `useMenus`, mounts the dialogs and the context menu host, and draws the
-bar through `StoatMenuBar`, so its value rows reach the preferences. The toolbar stays as it was. `file.ts` did not
-change, and a menu adds nothing to the document: the file this step saves is the file Chapter 27's saved.
+context menus both draw. `preset.ts` carries the context menus. `Stoat.tsx` mounts the dialogs and the context menu
+host, and draws the bar through `StoatMenuBar`, so its value rows reach the preferences. The toolbar stays as it
+was. `file.ts` did not change, and a menu adds nothing to the document: the file this step saves is the file
+Chapter 27's saved.
 
 ## Testing the step
 

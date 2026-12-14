@@ -66,7 +66,7 @@ Stoat names its three, and registers SVG and PDF while it is mounted:
 ```
 
 ```tsx
---8<-- "stoat/src/steps/40-export/Stoat.tsx:238:239"
+--8<-- "stoat/src/steps/40-export/Stoat.tsx:235:236"
 ```
 
 Every format reads three shared options: `background`, the color painted under each region, `onDiagnostic`, and
