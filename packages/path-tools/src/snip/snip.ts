@@ -49,7 +49,7 @@ export const snipPathAction = defineAction({
   label: SNIP_LABEL,
   tags: pathOperationTags('click'),
   group: groups.path,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['scene', 'applyOps', 'operands', 'view'],
   params: SNIP_PATH_PARAMS,
   invoker: {

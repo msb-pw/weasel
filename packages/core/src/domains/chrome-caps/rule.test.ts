@@ -12,7 +12,7 @@ function baseCtx(overrides: Partial<RuleCtx> = {}): RuleCtx {
     hover: null,
     zoom: 1,
     mode: 'normal',
-    allowedCapabilities: new Set(['navigation', 'creates-selection']),
+    allowedCapabilities: new Set(['view.navigate', 'node.select']),
     ...overrides,
   };
 }
@@ -52,20 +52,20 @@ describe('evaluate — Selector keys', () => {
     expect(evaluate({ mode: { not: 'normal' } }, baseCtx())).toBe(false);
   });
   it('capability single', () => {
-    expect(evaluate({ capability: 'creates-selection' }, baseCtx())).toBe(true);
-    expect(evaluate({ capability: 'edits-anchors' }, baseCtx())).toBe(false);
+    expect(evaluate({ capability: 'node.select' }, baseCtx())).toBe(true);
+    expect(evaluate({ capability: 'anchors.edit' }, baseCtx())).toBe(false);
   });
   it('capability array (AND)', () => {
-    expect(evaluate({ capability: ['navigation', 'creates-selection'] }, baseCtx())).toBe(true);
-    expect(evaluate({ capability: ['navigation', 'edits-anchors'] }, baseCtx())).toBe(false);
+    expect(evaluate({ capability: ['view.navigate', 'node.select'] }, baseCtx())).toBe(true);
+    expect(evaluate({ capability: ['view.navigate', 'anchors.edit'] }, baseCtx())).toBe(false);
   });
   it('capability { in: [...] } (OR)', () => {
-    expect(evaluate({ capability: { in: ['edits-anchors', 'creates-selection'] } }, baseCtx())).toBe(true);
-    expect(evaluate({ capability: { in: ['edits-anchors', 'edits-text'] } }, baseCtx())).toBe(false);
+    expect(evaluate({ capability: { in: ['anchors.edit', 'node.select'] } }, baseCtx())).toBe(true);
+    expect(evaluate({ capability: { in: ['anchors.edit', 'text.edit'] } }, baseCtx())).toBe(false);
   });
   it('capability { not: x }', () => {
-    expect(evaluate({ capability: { not: 'edits-anchors' } }, baseCtx())).toBe(true);
-    expect(evaluate({ capability: { not: 'navigation' } }, baseCtx())).toBe(false);
+    expect(evaluate({ capability: { not: 'anchors.edit' } }, baseCtx())).toBe(true);
+    expect(evaluate({ capability: { not: 'view.navigate' } }, baseCtx())).toBe(false);
   });
   it('gesturing true/false', () => {
     expect(evaluate({ gesturing: false }, baseCtx())).toBe(true);
@@ -133,7 +133,7 @@ describe('evaluate — combinators', () => {
 
 describe('describeRule', () => {
   it('renders a single-key selector as key:value', () => {
-    expect(describeRule({ capability: 'edits-page' })).toBe('capability:edits-page');
+    expect(describeRule({ capability: 'scene.edit' })).toBe('capability:scene.edit');
     expect(describeRule({ mode: 'normal' })).toBe('mode:normal');
     expect(describeRule({ focused: true })).toBe('focused:true');
     expect(describeRule({ zoomAtLeast: 2 })).toBe('zoomAtLeast:2');
@@ -153,18 +153,18 @@ describe('describeRule', () => {
     expect(describeRule({ mode: { not: 'path-edit' } })).toBe('mode:not(path-edit)');
     expect(describeRule({ mode: { in: ['normal', 'path-edit'] } }))
       .toBe('mode:in(normal|path-edit)');
-    expect(describeRule({ capability: { not: 'edits-page' } }))
-      .toBe('capability:not(edits-page)');
+    expect(describeRule({ capability: { not: 'scene.edit' } }))
+      .toBe('capability:not(scene.edit)');
   });
 
   it('renders a capability array, which ANDs, as a join', () => {
-    expect(describeRule({ capability: ['edits-page', 'navigation'] }))
-      .toBe('capability:edits-page+navigation');
+    expect(describeRule({ capability: ['scene.edit', 'view.navigate'] }))
+      .toBe('capability:scene.edit+navigation');
   });
 
   it('joins an in list, which matches any one, apart from an array, which needs all', () => {
-    expect(describeRule({ capability: { in: ['edits-page', 'edits-anchors'] } }))
-      .toBe('capability:in(edits-page|edits-anchors)');
+    expect(describeRule({ capability: { in: ['scene.edit', 'anchors.edit'] } }))
+      .toBe('capability:in(scene.edit|anchors.edit)');
   });
 
   it('spells out the fields of a selection selector', () => {

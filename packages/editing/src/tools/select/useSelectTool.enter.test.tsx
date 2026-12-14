@@ -121,7 +121,7 @@ describe('group.enter', () => {
   });
 
   it('is eligible wherever the selection can be set', () => {
-    expect(harness([]).action('group.enter').eligible).toEqual({ capability: 'creates-selection' });
+    expect(harness([]).action('group.enter').eligible).toEqual({ capability: 'node.select' });
   });
 
   it('declares every dep it reads', () => {

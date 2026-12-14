@@ -48,7 +48,7 @@ export function usePencilTool(options: InsertToolOptions = {}): Tool {
       defineTool({
         id: 'pencil',
         keybinding: { key: 'N' },
-        capabilities: ['creates-paths'],
+        capabilities: ['path.create'],
         hookName: 'usePencilTool',
         options: shareToolOptions(PENCIL_TOOL_OPTIONS, share),
         cursor: cursorFor('pencil', { fallback: 'crosshair' }),

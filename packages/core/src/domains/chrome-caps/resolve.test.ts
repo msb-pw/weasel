@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { IMPLICIT_TAGS } from '@weasel-js/modes';
+import { capabilitiesAllowing } from '@weasel-js/modes';
 import type { RuleCtx, VisibilityRules } from './types';
 import { never } from './conditions';
 import { resolveVisibility } from './resolve';
@@ -13,7 +13,7 @@ const CTX: RuleCtx = {
   hover: null,
   zoom: 1,
   mode: 'normal',
-  allowedCapabilities: new Set(IMPLICIT_TAGS),
+  allowedCapabilities: capabilitiesAllowing([]),
 };
 
 describe('resolveVisibility', () => {

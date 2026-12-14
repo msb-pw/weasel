@@ -178,7 +178,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   // `mods: { alt: true }`, so the pump shows this only while Alt is down.
   cursor: 'copy',
   activeCursor: 'copy',
-  eligible: { capability: ['edits-page', 'creates-selection'] },
+  eligible: { capability: ['scene.edit', 'node.select'] },
   modifierRoles: SNAP_ROLES,
   requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {

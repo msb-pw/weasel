@@ -45,7 +45,7 @@ export const insertAction: Action = inPlane(defineAction({
   id: 'insert',
   label: 'Insert',
   group: INSERT_GROUP,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   modifierRoles: SNAP_ROLES,
   requires: ['insert', 'insertLive', 'insertInto', 'canDropInto', 'operands', 'snap', 'scene', 'applyOps', 'view', 'kitSettings', 'poseDescriptor'],
   params: insertParams,

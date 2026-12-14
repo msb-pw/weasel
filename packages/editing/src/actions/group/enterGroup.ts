@@ -52,7 +52,7 @@ export function createEnterGroupAction(opts: EnterGroupOptions): Action {
   return defineAction({
     id: 'group.enter',
     label: 'Enter group',
-    eligible: { capability: 'creates-selection' },
+    eligible: { capability: 'node.select' },
     requires: ['enteredGroup'],
     // A double-click's gate is asked at its press, as the dispatcher hands it, and its run looks there too.
     enabled: (deps, at, _carried, _params, viewId) =>
@@ -78,7 +78,7 @@ export function createLeaveGroupAction(opts: LeaveGroupOptions): Action {
   return defineAction({
     id: 'group.leave',
     label: 'Leave group',
-    eligible: { capability: 'creates-selection' },
+    eligible: { capability: 'node.select' },
     requires: ['enteredGroup', 'editAnchors'],
     enabled: (deps, at) => {
       const here = deps?.enteredGroup?.get() ?? null;

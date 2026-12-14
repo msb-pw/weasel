@@ -206,10 +206,10 @@ describe('the last operation', () => {
       focused: true, selection: [], multiActive: false,
       modifiers: { alt: false, ctrl: false, meta: false, shift: false },
       action: { kind: null, id: null }, hover: null, mode: 'free-transform',
-      allowedCapabilities: new Set(allowed ? ['edits-page'] : []),
+      allowedCapabilities: new Set(allowed ? ['scene.edit'] : []),
     });
     act(() => {
-      actionsNodeOf(registry)!.registry.register({ ...widen(doc, history), eligible: { capability: 'edits-page' } });
+      actionsNodeOf(registry)!.registry.register({ ...widen(doc, history), eligible: { capability: 'scene.edit' } });
     });
     const deps = (actionsNodeOf(registry) as unknown as { deps(): DepRegistry }).deps();
     act(() => { deps.register('ruleCtx', () => ctx); });

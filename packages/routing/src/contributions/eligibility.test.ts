@@ -4,7 +4,7 @@
  * live tier, matching the dispatcher's existing hotkey > active > ambient walk.
  */
 import { describe, expect, it } from 'vitest';
-import { capabilitiesAllowed } from '@weasel-js/modes';
+import { capabilitiesAllowed, type CapabilityTag } from '@weasel-js/modes';
 import { liveScope } from './eligibility';
 import type { Eligibility } from './types';
 
@@ -45,12 +45,12 @@ describe('liveScope honors the capability filter', () => {
   const focused = { focusedId: 'pen' };
 
   it('withholds scope from an entry the active mode disallows', () => {
-    const e: Eligibility = { focus: true, capabilities: ['creates-paths'] };
+    const e: Eligibility = { focus: true, capabilities: ['path.create'] };
     expect(liveScope('pen', e, { ...focused, allows: () => false })).toBeNull();
   });
 
   it('grants scope when the mode allows the entry', () => {
-    const e: Eligibility = { focus: true, capabilities: ['creates-paths'] };
+    const e: Eligibility = { focus: true, capabilities: ['path.create'] };
     expect(liveScope('pen', e, { ...focused, allows: () => true })).toBe('active');
   });
 
@@ -59,9 +59,9 @@ describe('liveScope honors the capability filter', () => {
   });
 
   it('leaves an explicitly empty tag list to the mode, which allows it', () => {
-    const allows = (tags: readonly string[]) => capabilitiesAllowed(new Set<string>(), tags);
+    const allows = (tags: readonly CapabilityTag[]) => capabilitiesAllowed(new Set<string>(), tags);
     expect(liveScope('pen', { focus: true, capabilities: [] }, { ...focused, allows })).toBe('active');
-    expect(liveScope('pen', { focus: true, capabilities: ['creates-paths'] }, { ...focused, allows })).toBeNull();
+    expect(liveScope('pen', { focus: true, capabilities: ['path.create'] }, { ...focused, allows })).toBeNull();
   });
 });
 

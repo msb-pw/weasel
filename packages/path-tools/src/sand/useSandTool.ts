@@ -26,14 +26,14 @@ export interface UseSandToolOptions {
  * routes a drag to the `sand` action, which owns the stroke, its
  * preview, its ring cursor, and its one undo entry. Its radius and tolerance
  * are its options ({@link SAND_TOOL_OPTIONS}), stepped by `[` `]` and
- * `Shift+[` `Shift+]`. It carries `edits-anchors`, so it is usable only
+ * `Shift+[` `Shift+]`. It carries `anchors.edit`, so it is usable only
  * where the mode allows anchor editing.
  */
 export function useSandTool(options: UseSandToolOptions = {}): Tool {
   const { share } = options;
   return useMemo(() => defineTool({
     id: 'sand',
-    capabilities: ['edits-anchors'],
+    capabilities: ['anchors.edit'],
     hookName: 'useSandTool',
     cursor: 'crosshair',
     presentation: { label: 'Sand', group: 'path-edit', icon: icon('core:sand') },

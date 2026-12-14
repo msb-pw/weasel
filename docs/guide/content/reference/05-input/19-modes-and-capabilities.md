@@ -6,14 +6,14 @@ packages: [modes, core, path-tools]
 
 A **mode** is an app-level editing context that narrows which tools and contributions are usable and how the
 workspace looks: normal, path edit, free transform, text edit, crop. A tool is never "in" a mode. Each tool or
-contribution declares **capability tags**, strings naming what it does (`edits-anchors`, `edits-page`,
-`navigation`), and a mode lists the tags it allows. An entry is usable in a mode when the mode allows every one
+contribution declares **capability tags**, strings naming what it does as `noun.verb` (`anchors.edit`,
+`scene.edit`, `view.navigate`), and a mode lists the tags it allows, or patterns over them. An entry is usable in a mode when the mode allows every one
 of its tags. A **mode registry** holds the modes and which one is active; a **mode machine** on top of it enters
 and leaves modes and records each mode's edits on a history.
 
 | Import | Carries | React |
 |---|---|---|
-| `@weasel-js/modes` | The tags (`SHIPPED_TAGS`, `IMPLICIT_TAGS`, `capabilitiesAllowed`, `isShippedTag`), `ModeDefinition` and its helpers, the shipped modes, the registry, eligibility, the machine, `enterModeOn`, decorations, and the scoping dim. | No. |
+| `@weasel-js/modes` | The tags and their patterns, the noun registry, `ModeDefinition` and its helpers, the shipped modes, the registry, eligibility, the machine, `enterModeOn`, decorations, and the scoping dim. | No. |
 | `@weasel-js/modes/presets/default` | The shipped modes alone: `DEFAULT_MODES`, `defaultModeById`, and each mode constant. The root carries them too. | No. |
 | `@weasel-js/modes/react` | `useModeMachine` and `useModeId`. | React is the package's optional peer (`>=18`); only this subpath needs it. |
 | `@weasel-js/core` | `<SceneCanvas modes>`, `createModeTriggersContribution`, `createWorkspaceTintLayer`, `createModeDecorationLayer`, `DEFAULT_ALLOWED_CAPABILITIES`, and, re-exported from `@weasel-js/routing`, `createModeShortcutsContribution`, `createModeMachineShortcuts`, and `modeShortcutSpec`. | A required peer. The layers and contributions need none; `<SceneCanvas>` does. |
@@ -37,37 +37,90 @@ editing is [§6.8](../06-editing/08-paths.md), text editing
 
 ## Capability tags
 
-`CapabilityTag` is `ShippedTag | (string & {})`: any string, so an app can add tags of its own. A mode that lists
-what it allows refuses an app's tag it does not name; `NORMAL` lists what it bars instead, so an app's tag works
-there with nothing registered.
+A tag is `noun.verb`: what the entry acts on, then what it does to it. The verb is one of `CAPABILITY_VERBS`, a
+closed list; the noun is open, and an app writes its own nouns with its namespace (`boxes:link.create`). A noun
+holds no `.`, `*`, `/` or whitespace. `CapabilityTag` is `${string}.${CapabilityVerb}`, so a misspelled
+verb fails to compile, and `defineTool` throws on a tag that does not parse.
+
+| Verb | Means |
+|---|---|
+| `create` | Adds nodes. |
+| `select` | Changes what is selected. |
+| `edit` | Changes a thing's content in place: anchors, text, the scene's structure, the page extents. |
+| `transform` | Changes poses. |
+| `sample` | Reads a value off the canvas. |
+| `apply` | Writes a value onto the selection. |
+| `navigate` | Moves the view. Every `navigate` tag is allowed in every mode. |
 
 | Shipped tag | Carried by the kit's tools, or asked for by its actions |
 |---|---|
-| `navigation` | The hand tool, the measure tool. Implicit in every mode. |
-| `creates-selection` | Select, lasso. Actions ask for it too: select all, clear selection, area select, lasso select, and entering a group. |
-| `creates-paths` | Pen, pencil, spiro. |
-| `creates-shapes` | Rect, ellipse, line, polygon, star, image, the stencil tool, knead, warp. |
-| `creates-text` | Text, sticky. |
-| `edits-anchors` | The `anchors` tool, sand, tug. |
-| `edits-text` | No tool or action. |
-| `transforms-selection` | No tool. Actions ask for it: move, resize, rotate, align, distribute, nudge, flip, swap, transform again, and two of measure's commands. The selection's resize and rotate handles are chrome whose rule asks for it. |
-| `samples-color` | The eyedropper. |
-| `applies-fill` | No tool. The paint actions ask for it. |
-| `edits-page` | Slice, girth, shape builder, the rig's bone and weight tools. Actions ask for it too: delete, group and ungroup, reorder, and the clipboard's cut and paste. |
+| `view.navigate` | The hand tool, the measure tool. Implicit in every mode. |
+| `node.select` | Select, lasso. Actions ask for it too: select all, clear selection, area select, lasso select, and entering a group. |
+| `path.create` | Pen, pencil, spiro. |
+| `shape.create` | Rect, ellipse, line, polygon, star, image, the stencil tool, knead, warp. |
+| `text.create` | Text, sticky. |
+| `anchors.edit` | The `anchors` tool, sand, tug. |
+| `text.edit` | No tool or action. |
+| `page.edit` | No tool or action. Crop mode allows it. |
+| `scene.edit` | No tool. Actions ask for it: delete, group and ungroup, reorder, duplicate, clone, and the clipboard's cut and paste. |
+| `path.edit` | Slice, shape builder. |
+| `stroke.edit` | Girth. |
+| `rig.edit` | The rig's bone and weight tools, and their actions. |
+| `selection.transform` | No tool. Actions ask for it: move, resize, rotate, align, distribute, nudge, flip, swap, transform again, and two of measure's commands. The selection's resize and rotate handles are chrome whose rule asks for it. |
+| `color.sample` | The eyedropper. |
+| `fill.apply` | No tool. The paint actions ask for it. |
+
+### Patterns
+
+A mode's `allows` holds **patterns**: a tag, or a tag with `*` for a whole part. A `*` never stands for part of a
+noun or verb.
+
+| Pattern | Matches |
+|---|---|
+| `path.create` | That tag. |
+| `path.*` | Every verb on `path`. |
+| `*.create` | Every `create` tag, an app's own included. |
+| `*.*` | Every tag. |
+
+Patterns go only in a mode's `allows`. A tool, contribution or action names concrete tags, and the `capability:`
+selector takes concrete tags too. The registry throws on a mode whose `allows` holds a malformed pattern.
 
 | Name | Signature | Rule |
 |---|---|---|
-| `SHIPPED_TAGS` | `readonly ShippedTag[]`, frozen | The tags above, in that order. |
-| `IMPLICIT_TAGS` | `readonly CapabilityTag[]`, frozen | `['navigation']`: allowed in every mode and never listed in one. An entry carrying only these is usable everywhere. |
-| `capabilitiesAllowed(allowed, tags)` | `(AllowedCapabilities, readonly CapabilityTag[] | undefined) => boolean` | True when `tags` is `undefined` or every tag is in `allowed`. One refused tag refuses the entry; an empty list asks for nothing and is allowed. |
+| `CAPABILITY_VERBS` | `readonly CapabilityVerb[]`, frozen | The verbs above, in that order. |
+| `SHIPPED_TAGS` | `readonly ShippedTag[]`, frozen | The shipped tags above, in that order. |
+| `IMPLICIT_CAPABILITIES` | `readonly CapabilityPattern[]`, frozen | `['*.navigate']`: allowed in every mode and never barred. An entry carrying only `navigate` tags is usable everywhere. |
+| `capabilitiesAllowed(allowed, tags)` | `(AllowedCapabilities, readonly CapabilityTag[] \| undefined) => boolean` | True when `tags` is `undefined` or every tag is allowed. One refused tag refuses the entry; an empty list asks for nothing and is allowed. |
+| `capabilitiesAllowing(patterns)` | `(readonly CapabilityPattern[]) => AllowedCapabilities` | What a mode allowing only `patterns` permits, `IMPLICIT_CAPABILITIES` included. `capabilitiesAllowing([])` is what every mode allows. |
+| `capabilitiesBarring(patterns)` | `(readonly CapabilityPattern[]) => AllowedCapabilities` | Every well-formed tag matching none of `patterns`, and the implicit ones always. |
+| `isCapabilityTag(value)`, `isCapabilityPattern(value)` | `(string) => boolean`, narrowing | Whether `value` parses as one. |
+| `nounOf(tag)`, `verbOf(tag)` | `(CapabilityTag) => string`, `CapabilityVerb` | The tag's halves: `boxes:link` and `create` for `boxes:link.create`. |
+| `checkCapabilities(tags, owner, wild?)` | `(readonly string[], string, boolean?) => void` | Throws on the first that is not a tag (with `wild`, a pattern), naming `owner`. `defineTool` and `createModeRegistry` call it. |
 | `isShippedTag(value)` | `(string) => value is ShippedTag` | False for an app's own tag, which is still a valid `CapabilityTag`. |
 
-A tool declares tags as `ToolDef.capabilities`; `defineTool` moves them to `Tool.eligibility.capabilities`, and
-the assembled `Tool` has no `capabilities` field of its own. A contribution declares them as
-`eligibility.capabilities` ([§5.13](13-contributions.md#eligibility)). Every tool and contribution gate reads
-`eligibility.capabilities`. An action asks for a tag through its `eligible` rule's `capability:` selector
-(`eligible: { capability: 'transforms-selection' }`), which reads the active mode's allowed set
+A tool declares tags as `ToolDef.capabilities`; `defineTool` checks them and moves them to
+`Tool.eligibility.capabilities`, and the assembled `Tool` has no `capabilities` field of its own. A contribution
+declares them as `eligibility.capabilities` ([§5.13](13-contributions.md#eligibility)). Every tool and contribution
+gate reads `eligibility.capabilities`. An action asks for a tag through its `eligible` rule's `capability:`
+selector (`eligible: { capability: 'selection.transform' }`), which asks the active mode's `AllowedCapabilities`
 ([§5.13](13-contributions.md#rules-an-actions-eligible)).
+
+### Nouns
+
+The **noun registry** names each noun for chrome that groups tags by noun. Matching never reads it: a tag whose noun
+nobody registered still gates. `@weasel-js/modes` registers the nouns of its shipped tags as fallbacks, which an app
+may override; an app registers its own.
+
+```ts
+registerCapabilityNoun({ name: 'boxes:link', label: 'Links', description: 'Lines joining two ports.' });
+```
+
+| Name | Signature | Rule |
+|---|---|---|
+| `CapabilityNoun` | `{ name, label, description? }` | `name` as tags spell it; `label` for chrome. |
+| `registerCapabilityNoun(noun, options?)` | `(CapabilityNoun, { fallback? }?) => () => void` | Registers or overrides a noun; returns a disposer, which uncovers what it displaced. |
+| `capabilityNounRegistry` | `Reflection<CapabilityNoun>` | Every registered noun, keyed by name, named `'capability nouns'`. |
+| `capabilityNounOf(tag)` | `(CapabilityTag) => CapabilityNoun \| undefined` | The registered noun `tag` names. |
 
 ## A mode: `ModeDefinition`
 
@@ -77,7 +130,7 @@ the assembled `Tool` has no `capabilities` field of its own. A contribution decl
 | `label` | `string` | `id` | The name chrome shows. Read it through `modeLabel(mode)`. |
 | `description` | `string` | none | One sentence, for a tooltip or a hint line. |
 | `kind` | `'soft' | 'strict'` | required | The lifecycle; see [The mode machine](#the-mode-machine). |
-| `allows` | `CapabilityTag[] \| { except: CapabilityTag[] }` | required | The tags allowed beyond `IMPLICIT_TAGS`: a list, which refuses every tag it leaves out, or `{ except }`, which allows every tag but those, an app's own included. An implicit tag is never barred. |
+| `allows` | `CapabilityPattern[] \| { except: CapabilityPattern[] }` | required | What the mode allows beyond `IMPLICIT_CAPABILITIES`, as [patterns](#patterns): a list, which refuses every tag it matches none of, or `{ except }`, which allows every tag but those it matches, an app's own included. An implicit tag is never barred. |
 | `scoping` | `boolean` | required | When true, nodes outside the mode's target dim and stop taking pointer hits ([Scoping](#scoping)). |
 | `workspace` | `WorkspaceVisual` | none | The tint of the workspace around the page: `{ tint?, gradient?: 'top-down' | 'bottom-up', intensity? }`. |
 | `entry` | `ModeEntry` | none | `{ shortcut?, trigger?: 'double-click-target', targets?: readonly string[] }`. |
@@ -99,7 +152,7 @@ something else.
 |---|---|---|
 | `modeLabel(mode)` | `(ModeDefinition) => string` | `label`, else `id`. |
 | `defaultToolOf(mode, has)` | `(ModeDefinition, (toolId) => boolean) => string | null` | `defaultTool` when `has` says the canvas mounts it, else `null`. |
-| `eligibleForMode(mode, toolTags)` | `(ModeDefinition, readonly CapabilityTag[]) => boolean` | `capabilitiesAllowed` over the mode's `allows` plus `IMPLICIT_TAGS`. |
+| `eligibleForMode(mode, toolTags)` | `(ModeDefinition, readonly CapabilityTag[]) => boolean` | `capabilitiesAllowed` over what the mode's `allows` matches, plus `IMPLICIT_CAPABILITIES`. |
 | `shortcutOn(shortcut, apple)` | `(ModeShortcut | undefined, boolean) => string | undefined` | See above. |
 
 ## Shipped modes
@@ -109,11 +162,11 @@ Each is a frozen `ModeDefinition`. `DEFAULT_MODES` lists them in this order, rea
 
 | Constant | `id` | `kind` | `allows` | `scoping` | Tint | Keys and trigger | `defaultTool` |
 |---|---|---|---|---|---|---|---|
-| `NORMAL` | `'normal'` | soft | `{ except: ['edits-anchors', 'edits-text'] }` | no | none | none | none |
-| `PATH_EDIT` | `'path-edit'` | soft | `edits-anchors` | yes | `#3b82f6` | Enter, or a double-click on a `path`; exit Escape; discard Cmd+Escape on Apple | `'anchors'` |
-| `FREE_TRANSFORM` | `'free-transform'` | strict | `transforms-selection` | no | `#f59e0b` | `Mod+Alt+T`; commit Enter; cancel Escape | none |
-| `TEXT_EDIT` | `'text-edit'` | soft | `edits-text` | no | `#10b981` | `'double-click-target'` with no targets; exit Escape; discard Cmd+Escape on Apple | none |
-| `CROP` | `'crop'` | strict | `edits-page` | no | `#ef4444` | `C`; commit Enter; cancel Escape | none |
+| `NORMAL` | `'normal'` | soft | `{ except: ['anchors.edit', 'text.edit'] }` | no | none | none | none |
+| `PATH_EDIT` | `'path-edit'` | soft | `anchors.edit` | yes | `#3b82f6` | Enter, or a double-click on a `path`; exit Escape; discard Cmd+Escape on Apple | `'anchors'` |
+| `FREE_TRANSFORM` | `'free-transform'` | strict | `selection.transform` | no | `#f59e0b` | `Mod+Alt+T`; commit Enter; cancel Escape | none |
+| `TEXT_EDIT` | `'text-edit'` | soft | `text.edit` | no | `#10b981` | `'double-click-target'` with no targets; exit Escape; discard Cmd+Escape on Apple | none |
+| `CROP` | `'crop'` | strict | `page.edit` | no | `#ef4444` | `C`; commit Enter; cancel Escape | none |
 
 Every tint is `bottom-up` at intensity `0.12`. Discard is `{ apple: 'Meta+Escape' }` and has no key off Apple,
 where Ctrl+Escape opens the Windows Start menu. Free transform avoids Cmd+T and Mod+Shift+T, which a browser keeps
@@ -128,7 +181,7 @@ no package under `packages/` refers to the other three by id (read by searching 
 function createModeRegistry(opts: { modes: readonly ModeDefinition[]; initial: string }): ModeRegistry
 ```
 
-Throws when two modes share an id or `initial` names none of them. Each definition is deep-frozen in place as it
+Throws when two modes share an id, a mode's `allows` holds a malformed pattern, or `initial` names none of them. Each definition is deep-frozen in place as it
 is registered: to change what a mode allows, register a changed copy.
 
 | `ModeRegistry` member | Behavior |
@@ -145,7 +198,7 @@ is registered: to change what a mode allows, register a changed copy.
 |---|---|---|
 | `isToolEligible(reg, tool)` | `(ModeRegistry, ToolLike) => boolean` | `eligibleForMode(reg.current(), tool.capabilities ?? [])`. `ToolLike` is `{ id, capabilities? }`: a `ToolDef` satisfies it. |
 | `isContributionEligible(reg, entry)` | `(ModeRegistry, ContributionLike) => boolean` | The same over `entry.eligibility?.capabilities`. `ContributionLike` is `{ id, eligibility?: { capabilities? } }`: an assembled `Tool` satisfies it. |
-| `activeModeOf(mode)` | `(ModeDefinition) => ActiveMode` | `{ id, allowedCapabilities }`, the mode's `allows` plus `IMPLICIT_TAGS`: the shape a canvas gates on. `allowedCapabilities` is an `AllowedCapabilities`, `{ has(tag) }`: a `Set` for a listing mode, and for `{ except }` an object with no list to give. |
+| `activeModeOf(mode)` | `(ModeDefinition) => ActiveMode` | `{ id, allowedCapabilities }`: the shape a canvas gates on. `allowedCapabilities` is an `AllowedCapabilities`, `{ has(tag) }`, compiled once from the mode's patterns, with no list to give. |
 | `createActiveModeReader(registry)` | `(ModeRegistry) => () => ActiveMode` | A reader returning the same object until the registry's version changes. `<SceneCanvas modes>` builds one. |
 
 **Pass an assembled `Tool` to `isContributionEligible`, not `isToolEligible`.** A `Tool` keeps its tags under
@@ -153,7 +206,7 @@ is registered: to change what a mode allows, register a changed copy.
 
 **No registry is not the same answer everywhere.** A contribution or tool gate with no registry allows every
 entry. A rule (an action's `eligible`, or a chrome rule) with no registry sees mode `'normal'` and
-`DEFAULT_ALLOWED_CAPABILITIES`, which is `NORMAL`'s set plus `navigation`, so `capability: 'edits-anchors'` is
+`DEFAULT_ALLOWED_CAPABILITIES`, which is what `NORMAL` allows, so `capability: 'anchors.edit'` is
 false on a canvas with no modes.
 
 ## The mode machine
@@ -304,7 +357,7 @@ Wire it to `<SceneCanvas alphaFor>`, `isPointerInteractive`, and `redrawOn`. It 
 - repaints when the mode changes;
 - hands every registered mode to the dev-time route-conflict check, which otherwise checks against
   `DEFAULT_MODES`;
-- revokes anchor editing in a mode that does not allow `edits-anchors`.
+- revokes anchor editing in a mode that does not allow `anchors.edit`.
 
 Omitted, the canvas behaves as the kit's normal mode, every tag passes the tool gates, and nothing revokes anchor
 editing. The canvas does not enter or leave modes: install the shortcut and trigger contributions below with
@@ -418,7 +471,7 @@ same path. Given `target`, it reads and moves the open path through it instead a
 On the canvas side, path-tools' `enterPathEdit` action (a double-click on a path body, `eligible: { mode: 'normal' }`)
 and `leavePathEdit` (Escape, `eligible: { mode: 'path-edit' }`) call the host's `setEditingId`. `leavePathEdit`
 first returns to the mode's default tool when another is on. With `modes`, the open path is masked, not cleared,
-while the active mode does not allow `edits-anchors`: a machine can leave the mode without running
+while the active mode does not allow `anchors.edit`: a machine can leave the mode without running
 `leavePathEdit`.
 
 ## Read from

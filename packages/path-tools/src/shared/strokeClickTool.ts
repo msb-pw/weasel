@@ -59,7 +59,7 @@ export function useStrokeClickTool(
     return defineTool({
       id,
       ...(keybinding ? { keybinding } : {}),
-      capabilities: ['creates-shapes'],
+      capabilities: ['shape.create'],
       hookName,
       cursor: 'crosshair',
       presentation: { label, ...(description ? { description } : {}), group: groups.path, icon },

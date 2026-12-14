@@ -21,7 +21,7 @@ import type { Action } from '../interactions/actions/action';
 import { heldKeySpec } from '../interactions/actions/toolOffhand';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { hitPredicate } from '@weasel-js/gestures';
-import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
+import { createModeRegistry, type CapabilityPattern, type ModeDefinition } from '@weasel-js/modes';
 import { createKeymapStack } from '../keymaps/keymapStack';
 import { dynamicActionId } from '../interactions/actions/actionIds';
 
@@ -77,10 +77,10 @@ describe('overlays follow the assembly the dispatcher routes by', () => {
   });
 
   it('stops drawing an entry the active mode bars, and draws it again when the mode allows it', () => {
-    const mode = (id: string, allows: string[]): ModeDefinition =>
+    const mode = (id: string, allows: CapabilityPattern[]): ModeDefinition =>
       ({ id, kind: 'soft', allows, scoping: false });
-    const modes = createModeRegistry({ modes: [mode('draw', ['creates-shapes']), mode('view', [])], initial: 'draw' });
-    const pen = withOverlay({ id: 'pen', eligibility: { always: true, capabilities: ['creates-shapes'] } });
+    const modes = createModeRegistry({ modes: [mode('draw', ['shape.create']), mode('view', [])], initial: 'draw' });
+    const pen = withOverlay({ id: 'pen', eligibility: { always: true, capabilities: ['shape.create'] } });
     const { result } = renderHook(() => useContributions({ entries: [pen], focused: null, modes }), { wrapper });
     expect(overlayIds(result.current)).toEqual(['pen']);
     const before = result.current.overlays;

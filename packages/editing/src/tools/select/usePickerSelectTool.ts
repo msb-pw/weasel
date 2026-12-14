@@ -239,7 +239,7 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   return defineTool({
     id: 'select',
     keybinding: { key: 'V' },
-    capabilities: ['creates-selection'],
+    capabilities: ['node.select'],
     hookName: 'useSelectTool',
     // The mid-gesture cursors live on the actions that own those gestures
     // (`moveAction.activeCursor`, `areaSelectAction.activeCursor`).

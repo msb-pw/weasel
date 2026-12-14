@@ -17,7 +17,7 @@ export const BOX_OPTIONS = pref.group('Draw box', {
 export const BOX_TOOL = defineTool({
   id: 'box',
   keybinding: { key: 'R' },
-  capabilities: ['creates-shapes'],
+  capabilities: ['shape.create'],
   cursor: 'crosshair',
   presentation: { label: 'Box', icon: icon('editing:rect'), group: 'shape' },
   options: { actionId: 'insert', prefs: BOX_OPTIONS },

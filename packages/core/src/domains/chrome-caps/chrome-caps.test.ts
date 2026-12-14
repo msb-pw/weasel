@@ -11,7 +11,7 @@ import {
 import { defaultVisibilityRules } from './defaults';
 import { viewZoom } from '../../core/viewport/view';
 import { resolveVisibility } from './resolve';
-import { activeModeOf, defaultModeById, DEFAULT_MODES, IMPLICIT_TAGS, type AllowedCapabilities, type CapabilityTag } from '@weasel-js/modes';
+import { activeModeOf, defaultModeById, DEFAULT_MODES, capabilitiesAllowing, type AllowedCapabilities } from '@weasel-js/modes';
 
 /** Capabilities the named mode actually allows, per the default preset.
  *  The fixture derives these rather than taking a hand-written set: a ctx
@@ -22,7 +22,7 @@ function capsFor(mode: string): AllowedCapabilities {
   // Consumer-defined mode ids aren't in the preset; those tests pass an
   // explicit `allowedCapabilities` and never reach this.
   const known = DEFAULT_MODES.some((m) => m.id === mode);
-  return known ? activeModeOf(defaultModeById(mode)).allowedCapabilities : new Set<CapabilityTag>(IMPLICIT_TAGS);
+  return known ? activeModeOf(defaultModeById(mode)).allowedCapabilities : capabilitiesAllowing([]);
 }
 
 function ctx(over: Partial<RuleCtx> = {}): RuleCtx {
@@ -274,7 +274,7 @@ describe('mode-gated defaults', () => {
     expect(isVisible('selection.rotation-handle')).toBe(true);
   });
 
-  // The point of gating on `transforms-selection` rather than
+  // The point of gating on `selection.transform` rather than
   // `mode: { not: 'path-edit' }`: modes that forbid transforms get the right
   // answer without anyone editing this table. Grabbing a resize handle in
   // crop or text-edit could only ever be a no-op, so it shouldn't be offered.
@@ -292,11 +292,11 @@ describe('mode-gated defaults', () => {
   // The outline is suppressed by *anchor editing owning the visuals*, not by
   // the literal id 'path-edit' — so a future anchor-editing mode inherits the
   // behavior for free.
-  it('selection.outline follows edits-anchors, not the path-edit id', () => {
+  it('selection.outline follows anchors.edit, not the path-edit id', () => {
     const anchorish = baseCtx({
       selection: [NID('n1')],
       mode: 'some-future-anchor-mode',
-      allowedCapabilities: new Set<CapabilityTag>(['edits-anchors']),
+      allowedCapabilities: new Set(['anchors.edit']),
     });
     expect(resolveVisibility(undefined, anchorish)('selection.outline')).toBe(false);
   });

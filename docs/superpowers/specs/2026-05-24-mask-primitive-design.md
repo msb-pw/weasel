@@ -136,7 +136,7 @@ A new mode, `mask-edit`, joins the modality preset:
 
 - **Kind:** soft.
 - **Entry:** double-click on a `MaskedGroup`'s mask region in the layer list, or `M` key with a `MaskedGroup` selected.
-- **Allows:** the same tool set as `path-edit` plus `creates-paths`, `creates-shapes`, `applies-fill`, `samples-color` — masks can be arbitrary, so almost any creation tool is eligible. New capability tag: **`edits-mask`** for the mask-subtree-aware versions of these tools (which mostly degenerate to "the same tool, but its writes target the mask subtree instead of the parent container's normal children").
+- **Allows:** the same tool set as `path-edit` plus `path.create`, `shape.create`, `fill.apply`, `color.sample` — masks can be arbitrary, so almost any creation tool is eligible. New capability tag: **`edits-mask`** for the mask-subtree-aware versions of these tools (which mostly degenerate to "the same tool, but its writes target the mask subtree instead of the parent container's normal children").
 - **Scoping:** yes — target `MaskedGroup`'s content subtree dims to ~30%; the mask subtree is fully visible and editable; everything outside the `MaskedGroup` dims to ~30%.
 - **Tint:** TBD when picked up. Suggest a teal/aqua to differentiate from path-edit's blue.
 - **Exit:** `⎋` suspend / `⌘⎋` discard, matching path-edit semantics.

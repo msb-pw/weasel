@@ -42,7 +42,7 @@ export const placeAction: Action = inPlane(defineAction({
   id: 'place',
   label: 'Place',
   group: INSERT_GROUP,
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   modifierRoles: SNAP_ROLES,
   requires: ['insert', 'insertInto', 'canDropInto', 'operands', 'snap', 'scene'],
   invoker: {

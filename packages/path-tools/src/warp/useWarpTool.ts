@@ -134,7 +134,7 @@ function useWarpTool(kind: WarpKind, options: WarpToolOptions, settings: WarpSet
       id: kind,
       ...(keybinding ? { keybinding } : {}),
       hookName: `use${kind[0].toUpperCase()}${kind.slice(1)}WarpTool`,
-      capabilities: ['creates-shapes'],
+      capabilities: ['shape.create'],
       cursor: kind === 'pin' ? 'crosshair' : 'default',
       actions,
       presentation: { label: label ?? WARP_LABELS[kind], group: 'warp', icon: WARP_ICONS[kind] },

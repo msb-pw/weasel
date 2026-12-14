@@ -302,7 +302,7 @@ describe('ToolsApi.routed', () => {
   const modes = () => createModeRegistry({
     modes: [
       { id: 'look', kind: 'soft', allows: [], scoping: false },
-      { id: 'draw', kind: 'soft', allows: ['creates-paths'], scoping: false },
+      { id: 'draw', kind: 'soft', allows: ['path.create'], scoping: false },
     ],
     initial: 'look',
   });
@@ -318,7 +318,7 @@ describe('ToolsApi.routed', () => {
 
   it('passes over a tool the mode bars, and follows the mode', () => {
     const select = defineTool({ id: 'select' });
-    const pen = defineTool({ id: 'pen', capabilities: ['creates-paths'] });
+    const pen = defineTool({ id: 'pen', capabilities: ['path.create'] });
     const registry = modes();
     const { result } = renderHook(() => useTools({ active: 'pen', registry: { select, pen }, modes: registry }), { wrapper: makeWrapper('pen') });
     expect(result.current.routed).toBeNull();

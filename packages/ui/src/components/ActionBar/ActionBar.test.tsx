@@ -120,13 +120,13 @@ describe('ActionBar', () => {
   });
 
   it('disables a button whose action the ruleCtx dep bars', () => {
-    const barred = makeAction({ id: 'barred', eligible: { capability: 'edits-page' } });
+    const barred = makeAction({ id: 'barred', eligible: { capability: 'scene.edit' } });
     function Mode() {
       useDepSource('ruleCtx', () => () => ({
         focused: true, selection: [], multiActive: false,
         modifiers: { alt: false, ctrl: false, meta: false, shift: false },
         action: { kind: null, id: null }, hover: null, mode: 'free-transform',
-        allowedCapabilities: new Set(['transforms-selection'] as const),
+        allowedCapabilities: new Set(['selection.transform'] as const),
       }));
       return null;
     }

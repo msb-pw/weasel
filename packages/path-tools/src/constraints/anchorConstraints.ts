@@ -163,7 +163,7 @@ function constraintCommand<const Id extends 'constrainAnchors' | 'unconstrainAnc
     group: CONSTRAINTS_GROUP,
     ...(variants ? { variants } : {}),
     tags: pathOperationTags('drag'),
-    eligible: { capability: 'edits-anchors' },
+    eligible: { capability: 'anchors.edit' },
     requires: ['editAnchors'],
     invoker: {
       timing: 'immediate',
@@ -192,7 +192,7 @@ export const deleteConstraintAction: Action & { requires: string[] } = {
   label: 'Delete constraint',
   icon: icon('core:delete'),
   group: CONSTRAINTS_GROUP,
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',

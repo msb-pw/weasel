@@ -326,15 +326,15 @@ describe('useSelectTool', () => {
     });
   });
 
-  it('both selection actions carry the creates-selection capability rule', () => {
+  it('both selection actions carry the node.select capability rule', () => {
     // This replaces the `selectionAllowed` option the audit added as an
     // interim patch: eligibility is now the single gate, evaluated the same
     // way for the classifier as for `clearSelection`.
     const tool = mount();
     expect(actionOf(tool, 'select.pick').eligible)
-      .toEqual({ capability: 'creates-selection' });
+      .toEqual({ capability: 'node.select' });
     expect(actionOf(tool, 'select.collapseDeferred').eligible)
-      .toEqual({ capability: 'creates-selection' });
+      .toEqual({ capability: 'node.select' });
   });
 
   it('does nothing when no selection dep is registered', () => {

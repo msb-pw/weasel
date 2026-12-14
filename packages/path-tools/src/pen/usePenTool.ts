@@ -161,7 +161,7 @@ export function usePenTool(
     return defineTool({
       id: 'pen',
       keybinding: { key: 'P' },
-      capabilities: ['creates-paths'],
+      capabilities: ['path.create'],
       hookName: 'usePenTool',
       options: toolOptions,
       cursor: () =>

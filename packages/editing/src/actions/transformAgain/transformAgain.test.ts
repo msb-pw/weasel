@@ -189,7 +189,7 @@ describe('transformAgain enabled', () => {
     focused: true, selection: [], multiActive: false,
     modifiers: { alt: false, ctrl: false, meta: false, shift: false },
     action: { kind: null, id: null }, hover: null, mode: 'free-transform',
-    allowedCapabilities: new Set(['transforms-selection'] as const),
+    allowedCapabilities: new Set(['selection.transform'] as const),
   });
 
   it('is off, and copies nothing, where the mode bars the duplicate it would repeat', () => {

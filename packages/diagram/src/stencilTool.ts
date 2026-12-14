@@ -21,7 +21,7 @@ export function createStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' |
   return defineTool({
     id: stencilKind(stencil.id),
     hookName: 'useStencilTool',
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     cursor: 'crosshair',
     presentation: {
       label: stencil.label, ...(stencil.description ? { description: stencil.description } : {}), icon: stencil.icon, group: 'stencil',

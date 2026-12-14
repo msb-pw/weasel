@@ -74,17 +74,17 @@ A tool is a declarative shell: it declares bindings to actions and handles nothi
 
 | Tool `id` | Hook | Key | Capability | Binds |
 |---|---|---|---|---|
-| `anchors` | `anchorsTool` (a value) | A | `edits-anchors` | Nothing. Path edit's ambient bindings take every gesture it leaves; it holds the active slot, and is the tool the `path-edit` mode starts on and Escape returns to. |
-| `sand` | `useSandTool({ share? })` | none | `edits-anchors` | A drag to `sand`. |
-| `tug` | `useTugTool()` | none | `edits-anchors` | A drag on an anchor, Shift optional, to `tugPath`. |
-| `pen` | `usePenTool(options?)` | P | `creates-paths` | Its own `pen.*` actions. |
-| `pencil` | `usePencilTool(options?)` | N | `creates-paths` | A drag to `insert` with `{ kind: 'pencil' }`. |
-| `spiro` | `useSpiroTool(options?)` | Shift+P | `creates-paths` | Its own `spiro.*` actions. |
-| `slice` | `useSliceTool(options?)` | K | `edits-page` | `slice` and its own `slice.*` actions. |
-| `snip` | `useSnipTool(options?)` | Y | `creates-shapes` | A click to `snipPath`; a hover previews. |
-| `reach` | `useReachTool(options?)` | Shift+U | `creates-shapes` | A click to `reachToMeet`. |
-| `knead` | `useKneadTool(options?)` | U | `creates-shapes` | A drag to `knead`. |
-| `girth` | `useGirthTool(options?)` | Shift+W | `edits-page` | Its own `girth.*` actions. |
+| `anchors` | `anchorsTool` (a value) | A | `anchors.edit` | Nothing. Path edit's ambient bindings take every gesture it leaves; it holds the active slot, and is the tool the `path-edit` mode starts on and Escape returns to. |
+| `sand` | `useSandTool({ share? })` | none | `anchors.edit` | A drag to `sand`. |
+| `tug` | `useTugTool()` | none | `anchors.edit` | A drag on an anchor, Shift optional, to `tugPath`. |
+| `pen` | `usePenTool(options?)` | P | `path.create` | Its own `pen.*` actions. |
+| `pencil` | `usePencilTool(options?)` | N | `path.create` | A drag to `insert` with `{ kind: 'pencil' }`. |
+| `spiro` | `useSpiroTool(options?)` | Shift+P | `path.create` | Its own `spiro.*` actions. |
+| `slice` | `useSliceTool(options?)` | K | `path.edit` | `slice` and its own `slice.*` actions. |
+| `snip` | `useSnipTool(options?)` | Y | `shape.create` | A click to `snipPath`; a hover previews. |
+| `reach` | `useReachTool(options?)` | Shift+U | `shape.create` | A click to `reachToMeet`. |
+| `knead` | `useKneadTool(options?)` | U | `shape.create` | A drag to `knead`. |
+| `girth` | `useGirthTool(options?)` | Shift+W | `stroke.edit` | Its own `girth.*` actions. |
 
 | Tool set | Holds |
 |---|---|
@@ -110,7 +110,7 @@ hook and lay that tool over the record. The `pathEdit` preset mounts `anchorsToo
 | **The fill rule** is the path's `fillRule`, `'nonzero'` or `'evenodd'`; `openFill` says whether an open subpath fills. The pen's tool options carry `fillRule`. | `PathFillRule`, `PathOpenFill` |
 | **A path drawn from another form** keeps that form on `data.representation` (`PathForm`, named by `kind`). A preset whose extension brings a `PathRepresentation` for the kind makes path edit show and edit the form; without one, path edit edits the drawn path and the edit drops the form. | `representationOf`, `pathEditPathOf` |
 
-`releaseCompound` ("Release Compound Path", Shift+\\, group `path`, `creates-shapes`) splits each selected path with
+`releaseCompound` ("Release Compound Path", Shift+\\, group `path`, `shape.create`) splits each selected path with
 more than one subpath into one path per subpath, as one undo step. The pieces take the path's parent, layer, slot,
 and paint, each with the per-anchor widths and colors of its own anchors, and are selected. An even-odd hole becomes
 a filled path of its own. The path's children are lifted out to its parent above the pieces. A path whose removal

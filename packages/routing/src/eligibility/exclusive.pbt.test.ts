@@ -13,7 +13,7 @@ import { ruleCanHoldIn, rulesExclusive } from './exclusive';
 import type { RuleCtx } from './ruleCtx';
 
 const MODES = ['m1', 'm2', 'm3'] as const;
-const TAGS = ['c1', 'c2', 'c3'] as const;
+const TAGS = ['c1.edit', 'c2.edit', 'c3.edit'] as const;
 const KINDS = ['k1', 'k2'] as const;
 const MOD_KEYS = ['alt', 'ctrl', 'meta', 'shift'] as const;
 

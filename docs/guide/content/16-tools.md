@@ -41,7 +41,7 @@ active tool outranks everything ambient on the same input, and a held tool outra
 | `bindings` | Its whole input surface. | Two clicks; one drag |
 | `keybinding` | The key that makes it the active tool. | V, R |
 | `presentation` | What a palette shows: a label, a group, an icon, a description. | A label, an icon, and a group |
-| `capabilities` | What it does, for a mode to allow or bar (Chapter 29). | The box tool `creates-shapes` |
+| `capabilities` | What it does, for a mode to allow or bar (Chapter 29). | The box tool `shape.create` |
 | `cursor` | The cursor while input goes to it. | The box tool's crosshair |
 
 The select tool is Chapter 13's two click bindings, moved off the actions and onto a tool. Nothing else changed

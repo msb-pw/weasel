@@ -242,7 +242,7 @@ stacked around the trial DOM, and an opaque tenant asks for the one underneath.
 **Mounting tools outside `<SceneCanvas>` is a registration contract nobody states.**
 A tool's own actions ride on its definition and something has to register them, and
 nothing does it for you. The second half of this, as first written, was wrong:
-`select.pick`'s `eligible: { capability: 'creates-selection' }` does not resolve
+`select.pick`'s `eligible: { capability: 'node.select' }` does not resolve
 through the `activeTool` dep. `checkCapability` reads `RuleCtx.allowedCapabilities`,
 which reaches the dispatcher only via `getRuleCtx` — so with `getRuleCtx` unset every
 eligibility rule is skipped and the action fires. `docs/extending.md` now states

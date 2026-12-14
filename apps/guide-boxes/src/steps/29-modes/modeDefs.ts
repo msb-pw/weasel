@@ -1,7 +1,9 @@
-import { NORMAL, PATH_EDIT, type ModeDefinition } from '@weasel-js/modes';
+import { NORMAL, PATH_EDIT, registerCapabilityNoun, type CapabilityTag, type ModeDefinition } from '@weasel-js/modes';
 
-/** What the connector tool and its action do, as a tag of the app's own. A mode allows it by listing it. */
-export const CONNECTS_PORTS = 'connects-ports';
+/** What the connector tool and its action do, as a tag of the app's own: it creates a link, a noun the app
+ *  namespaces and registers so chrome can name it. A mode allows the tag by listing it. */
+export const CONNECTS_PORTS: CapabilityTag = 'boxes:link.create';
+registerCapabilityNoun({ name: 'boxes:link', label: 'Links', description: 'Lines joining two ports.' });
 
 /** The connector tool's id, which the mode names as the tool it starts on. */
 export const CONNECTOR_TOOL_ID = 'connector';
@@ -26,7 +28,7 @@ export const CONNECT: ModeDefinition = {
 
 /** Normal mode as the example runs it: the kit's, barring the app's tag too, so ports are joined only in Connect
  *  mode. The kit's normal allows every tag but anchor and text editing, an app's own included. */
-export const APP_NORMAL: ModeDefinition = { ...NORMAL, allows: { except: ['edits-anchors', 'edits-text', CONNECTS_PORTS] } };
+export const APP_NORMAL: ModeDefinition = { ...NORMAL, allows: { except: ['anchors.edit', 'text.edit', CONNECTS_PORTS] } };
 
 /** The modes the example runs: its normal, the kit's path edit, and its own. A machine needs a mode with the id
  *  `normal`. */

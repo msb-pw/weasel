@@ -44,7 +44,7 @@ export function createCollapseDeferredAction(deferrals: DeferredClicks): Action 
   return defineAction({
     id: 'select.collapseDeferred',
     label: 'Select — collapse deferred click',
-    eligible: { capability: 'creates-selection' },
+    eligible: { capability: 'node.select' },
     requires: ['selection'],
     // Declining when there is nothing deferred is what keeps this binding
     // from swallowing every click on a node. It is bound at ACTIVE scope, so

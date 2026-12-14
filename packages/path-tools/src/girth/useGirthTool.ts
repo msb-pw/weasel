@@ -90,7 +90,7 @@ export function useGirthTool(options: UseGirthToolOptions = {}): Tool {
   const { keybinding } = options;
   return useMemo(() => defineTool({
     id: 'girth',
-    capabilities: ['edits-page'],
+    capabilities: ['stroke.edit'],
     hookName: 'useGirthTool',
     cursor: 'crosshair',
     presentation: { label: 'Girth', group: groups.path, icon: icon('girth') },

@@ -77,7 +77,7 @@ export const sandAction = inPlane(defineAction({
   label: LABEL,
   tags: pathOperationTags('brush'),
   cursor: (params) => brushRing(radiusOf(params)),
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'view'],
   params: SAND_PARAMS,
   invoker: {

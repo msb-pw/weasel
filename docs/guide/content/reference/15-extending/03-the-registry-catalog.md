@@ -49,6 +49,7 @@ One registry per loaded copy of the package, consulted by every canvas, scene, a
 | `defaultOpRegistry` | Op factories, by op name, over the kit's own | Extension | `registerOpFactory(name, build, options?)` | core | [§3.13](../03-the-scene/13-history-on-a-scene.md) |
 | `mountedCanvasRegistry` | Every mounted kit canvas, by the element it measures | Reflectable, `set`: a canvas mounting on an element another holds replaces it | `registerMountedCanvas(entry)`; found with `findMountedCanvas` | core | [§4.3](../04-drawing/03-canvases.md) |
 | `exportFormatRegistry` | Export formats, by id; `png` first | Reflectable, `push` | `registerExportFormat(format, { fallback? })` | export | [§9.2](../09-data-in-and-out/02-export.md) |
+| `capabilityNounRegistry` | The nouns capability tags name, by name; the kit's own first | Reflectable, `push` | `registerCapabilityNoun(noun, { fallback? })` | modes | [§5.19](../05-input/19-modes-and-capabilities.md#nouns) |
 | `outlineRegistry` | Named diagram outlines; the built-ins pushed as fallbacks with source `'kit'` | Reflectable, `push` | `registerOutline(name, def)` | diagram | [§10.3](../10-other-spaces/03-diagrams.md) |
 | `unitRegistry` | Catalog units, under every name, symbol, and alias each gives | Reflectable, `push` | `registerUnit(def)` | quantity | [§2.5](../02-foundations/05-numbers-with-units.md) |
 | `displayKindRegistry` | Display kinds, by `kind` tag; the built-ins pushed as fallbacks | Reflectable, `push` | `registerDisplayKind(kind)` | quantity | [§2.5](../02-foundations/05-numbers-with-units.md) |
@@ -60,8 +61,8 @@ Rules that bite here:
 - **A program registration lasts for the module's lifetime** when made through `registerProgram`. Registering
   a different source with `replace` makes every renderer that compiled the old one recompile on its next
   frame.
-- **`exportFormatRegistry` registers its built-ins on first read**: every member of it, `subscribe` included,
-  calls `ensureBuiltIns` first.
+- **`exportFormatRegistry` and `capabilityNounRegistry` register their built-ins on first read**: every member,
+  `subscribe` included, seeds them first.
 - **Paint kinds come in two halves.** `registerPaintKind` puts the draw half on first and takes it off first;
   `paintKindRegistry` and `paintDrawKindRegistry` each hold their own half.
 
@@ -162,7 +163,7 @@ labkit's runtime holds registries of its own, one per lab page or lab, made in i
 
 | Rule | A second registration under a held key | Reads | Built on | Registries |
 |---|---|---|---|---|
-| **Reflectable store, `push`** | Stacks over the first and goes live; its disposer uncovers what it displaced. A clash at one rank warns once in development, unless the store is `layered` or the first was a `fallback`. | `get(key)`, `entries()` in first-registration order | `createReflectable` | Paint kinds, draw kinds, markers, export formats, outlines, units, display kinds, icons, actions, dep sources, clocks, cameras, mark stores |
+| **Reflectable store, `push`** | Stacks over the first and goes live; its disposer uncovers what it displaced. A clash at one rank warns once in development, unless the store is `layered` or the first was a `fallback`. | `get(key)`, `entries()` in first-registration order | `createReflectable` | Paint kinds, draw kinds, markers, export formats, capability nouns, outlines, units, display kinds, icons, actions, dep sources, clocks, cameras, mark stores |
 | **Reflectable store, `set`** | Replaces in place, as `Map.set` does: a newer version, not an override, and no conflict recorded | As above | `createReflectable` | Fonts, font outlines, textures, mounted canvases, scene op kinds, routing traits, node properties, modes, panel hosts |
 | **Extension registry** | The same value again is no change, held until every release runs. A different value throws `ExtensionConflictError`, in development and production alike, unless `replace` is passed. | `get(id)`; a registry with a `parent` resolves its own ids first | `createExtensionRegistry` | Op factories, shader programs and effects, preset claims |
 | **Priority-ordered predicate list** | Each entry is asked in order, and the first that matches answers | A walk in evaluation order | Its own lists | Node shapes, content handlers, routing traits |
@@ -204,6 +205,7 @@ extension registry's `kind`.
 | `contentHandlerRegistry` | `'content handlers'` | core |
 | `mountedCanvasRegistry` | `'mounted canvases'` | core |
 | `exportFormatRegistry` | `'export formats'` | export |
+| `capabilityNounRegistry` | `'capability nouns'` | modes |
 | `outlineRegistry` | `'outlines'` | diagram |
 | `unitRegistry` | `'units'` | quantity |
 | `displayKindRegistry` | `'display kinds'` | quantity |

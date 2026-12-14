@@ -77,7 +77,7 @@ export function useEyedropperTool(opts: UseEyedropperToolOptions): Tool {
       label: 'Eyedropper — sample color',
       // Same tag the tool declares, so a mode that disallows color sampling
       // can't be reached through the gesture either.
-      eligible: { capability: 'samples-color' },
+      eligible: { capability: 'color.sample' },
       requires: ['nodeAtPoint', 'colorAt', 'view'],
       invoker: {
         timing: 'immediate',
@@ -110,7 +110,7 @@ export function useEyedropperTool(opts: UseEyedropperToolOptions): Tool {
 
     return defineTool({
       id: 'eyedropper',
-      capabilities: ['samples-color'],
+      capabilities: ['color.sample'],
       hookName: 'useEyedropperTool',
       keybinding,
       hotkey,

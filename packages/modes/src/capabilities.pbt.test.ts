@@ -1,7 +1,7 @@
 /**
  * Property tests of capability gating: `capabilitiesAllowed` is true exactly when every tag is allowed, an entry with
  * no tags is allowed everywhere, and a tool or contribution is eligible in the active mode exactly when each of its
- * tags is in the mode's `allows` or `IMPLICIT_TAGS`, through `eligibleForMode`, `isToolEligible`, and
+ * tags matches the mode's `allows` or `IMPLICIT_CAPABILITIES`, through `eligibleForMode`, `isToolEligible`, and
  * `isContributionEligible` alike.
  */
 import { describe, expect, it } from 'vitest';
@@ -28,7 +28,7 @@ describe('capabilitiesAllowed', () => {
 });
 
 describe('eligibility in the active mode', () => {
-  it('admits an entry exactly when each of its tags is in allows or IMPLICIT_TAGS, by every reader', () => {
+  it('admits an entry exactly when each of its tags matches allows or IMPLICIT_CAPABILITIES, by every reader', () => {
     const t = tally();
     fc.assert(fc.property(modes, fc.nat(), fc.option(tags, { nil: undefined }), (ms, pick, want) => {
       const mode = ms[pick % ms.length]!;

@@ -20,7 +20,7 @@ describe('path-tools tool sets, property', () => {
     for (const [key, tool] of Object.entries(result.current.all)) expect(tool.id, key).toBe(key);
     expect(Object.keys(result.current.edit).sort()).toEqual(toolIdsOf([PATH_EDIT_TOOLS]).sort());
     for (const id of toolIdsOf([PATH_EDIT_TOOLS])) {
-      expect(result.current.all[id].eligibility?.capabilities, `${id} edits anchors`).toContain('edits-anchors');
+      expect(result.current.all[id].eligibility?.capabilities, `${id} edits anchors`).toContain('anchors.edit');
     }
   });
 

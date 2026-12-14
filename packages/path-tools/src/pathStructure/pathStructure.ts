@@ -33,7 +33,7 @@ export const setPathStartAction: Action & { requires: string[] } = {
   label: START_LABEL,
   tags: pathOperationTags('command'),
   group: groups.anchors,
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',

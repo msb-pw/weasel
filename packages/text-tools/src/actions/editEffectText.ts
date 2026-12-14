@@ -26,7 +26,7 @@ export const editEffectTextAction = defineAction({
   label: 'Edit text along the path',
   // On the effect's body, so it outranks the untargeted anchor click; an anchor under the pointer gives the click back.
   defaultBinding: [{ spec: { kind: 'click', target: { kindOf: isBody }, mods: {} }, opts: { id: 'editEffectText.click' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['textEdit', 'nodeAtPoint', 'scene', 'editAnchors'],
   invoker: {
     timing: 'immediate',

@@ -14,7 +14,7 @@ export const defaultVisibilityRules: VisibilityRules = {
   'selection.outline': {
     all: [
       { selection: { atLeast: 1 } },
-      { capability: { not: 'edits-anchors' } },
+      { capability: { not: 'anchors.edit' } },
     ],
   } as Rule,
 
@@ -24,7 +24,7 @@ export const defaultVisibilityRules: VisibilityRules = {
     all: [
       { selection: { atLeast: 1 } },
       { not: { gesturing: true } },
-      { capability: 'transforms-selection' },
+      { capability: 'selection.transform' },
       { resizable: true },
     ],
   } as Rule,
@@ -34,7 +34,7 @@ export const defaultVisibilityRules: VisibilityRules = {
       { selection: { atLeast: 1 } },
       { focused: true },
       { not: { gesturing: true } },
-      { capability: 'transforms-selection' },
+      { capability: 'selection.transform' },
     ],
   } as Rule,
 

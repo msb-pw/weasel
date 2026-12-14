@@ -6,28 +6,28 @@ import type { ModeDefinition } from './modeDefinition';
 const PATH_EDIT: ModeDefinition = {
   id: 'path-edit',
   kind: 'soft',
-  allows: ['edits-anchors'],
+  allows: ['anchors.edit'],
   scoping: true,
   workspace: { tint: '#3b82f6', gradient: 'bottom-up', intensity: 0.12 },
 };
 
 describe('eligibleForMode', () => {
   it('allows a tool carrying one of the mode\'s declared tags', () => {
-    expect(eligibleForMode(PATH_EDIT, ['edits-anchors'])).toBe(true);
+    expect(eligibleForMode(PATH_EDIT, ['anchors.edit'])).toBe(true);
   });
 
   it('always allows navigation (implicit tag)', () => {
-    expect(eligibleForMode(PATH_EDIT, ['navigation'])).toBe(true);
+    expect(eligibleForMode(PATH_EDIT, ['view.navigate'])).toBe(true);
   });
 
   it('rejects tools whose tags are neither declared nor implicit', () => {
-    expect(eligibleForMode(PATH_EDIT, ['creates-paths'])).toBe(false);
+    expect(eligibleForMode(PATH_EDIT, ['path.create'])).toBe(false);
   });
 
   it('a tool with several tags is eligible only when every one is allowed', () => {
-    expect(eligibleForMode(PATH_EDIT, ['edits-anchors', 'navigation'])).toBe(true);
-    expect(eligibleForMode(PATH_EDIT, ['edits-anchors', 'creates-paths'])).toBe(false);
-    expect(eligibleForMode(PATH_EDIT, ['navigation', 'creates-paths'])).toBe(false);
+    expect(eligibleForMode(PATH_EDIT, ['anchors.edit', 'view.navigate'])).toBe(true);
+    expect(eligibleForMode(PATH_EDIT, ['anchors.edit', 'path.create'])).toBe(false);
+    expect(eligibleForMode(PATH_EDIT, ['view.navigate', 'path.create'])).toBe(false);
   });
 
   it('a tool with no tags asks for nothing, so every mode allows it', () => {
@@ -46,16 +46,16 @@ describe('modeLabel', () => {
 });
 
 describe('a mode that allows all but some tags', () => {
-  const OPEN: ModeDefinition = { id: 'open', kind: 'soft', allows: { except: ['edits-text', 'navigation'] }, scoping: false };
+  const OPEN: ModeDefinition = { id: 'open', kind: 'soft', allows: { except: ['text.edit', 'view.navigate'] }, scoping: false };
 
   it("allows an app's own tag without naming it", () => {
-    expect(eligibleForMode(OPEN, ['connects-ports'])).toBe(true);
-    expect(eligibleForMode(NORMAL, ['connects-ports', 'creates-shapes'])).toBe(true);
+    expect(eligibleForMode(OPEN, ['boxes:link.create'])).toBe(true);
+    expect(eligibleForMode(NORMAL, ['boxes:link.create', 'shape.create'])).toBe(true);
   });
 
   it('refuses a tag it bars, and never bars an implicit one', () => {
-    expect(eligibleForMode(OPEN, ['edits-text'])).toBe(false);
-    expect(eligibleForMode(NORMAL, ['edits-anchors'])).toBe(false);
-    expect(eligibleForMode(OPEN, ['navigation'])).toBe(true);
+    expect(eligibleForMode(OPEN, ['text.edit'])).toBe(false);
+    expect(eligibleForMode(NORMAL, ['anchors.edit'])).toBe(false);
+    expect(eligibleForMode(OPEN, ['view.navigate'])).toBe(true);
   });
 });

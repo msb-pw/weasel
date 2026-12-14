@@ -168,7 +168,7 @@ function describeAt(rule: Rule, depth: number): string {
  * diagnostics that need to say WHICH rule decided something.
  *
  * ```
- * { capability: 'edits-page' }               → capability:edits-page
+ * { capability: 'scene.edit' }               → capability:scene.edit
  * { all: [{ mode: 'normal' }, { focused: true }] } → all(mode:normal, focused:true)
  * { not: { selection: { empty: true } } }    → not(selection:empty=true)
  * { when: function hasPath() { … } }         → when(hasPath)

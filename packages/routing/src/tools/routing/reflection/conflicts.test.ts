@@ -401,8 +401,8 @@ describe('findScopedConflicts — actions gated by different rules', () => {
     eligible,
     invoker: { timing: 'immediate', run: () => {} },
   } as never);
-  const shapes = dragAction('insert', { capability: 'creates-shapes' });
-  const marquee = dragAction('areaSelect', { capability: 'creates-selection' });
+  const shapes = dragAction('insert', { capability: 'shape.create' });
+  const marquee = dragAction('areaSelect', { capability: 'node.select' });
 
   const exitableMode = (id: string): ModeDefinition => ({ id, kind: 'soft', allows: [], scoping: false });
 
@@ -413,16 +413,16 @@ describe('findScopedConflicts — actions gated by different rules', () => {
 
   it('does not flag them when no mode allows both', () => {
     const modes = [
-      { id: 'draw', allowedCapabilities: new Set(['creates-shapes']) },
-      { id: 'pick', allowedCapabilities: new Set(['creates-selection']) },
+      { id: 'draw', allowedCapabilities: new Set(['shape.create']) },
+      { id: 'pick', allowedCapabilities: new Set(['node.select']) },
     ];
     expect(findScopedConflicts({ registry: [], actions: [shapes, marquee], modes })).toEqual([]);
   });
 
   it('flags them when one of the modes allows both', () => {
     const modes = [
-      { id: 'draw', allowedCapabilities: new Set(['creates-shapes']) },
-      { id: 'both', allowedCapabilities: new Set(['creates-shapes', 'creates-selection']) },
+      { id: 'draw', allowedCapabilities: new Set(['shape.create']) },
+      { id: 'both', allowedCapabilities: new Set(['shape.create', 'node.select']) },
     ];
     expect(findScopedConflicts({ registry: [], actions: [shapes, marquee], modes })).toHaveLength(1);
   });

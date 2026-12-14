@@ -40,7 +40,7 @@ export function useKneadTool(options: UseKneadToolOptions = {}): Tool {
   return useMemo(() => defineTool({
     id: 'knead',
     ...(keybinding ? { keybinding } : {}),
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     hookName: 'useKneadTool',
     cursor: 'crosshair',
     presentation: { label: 'Knead', group: groups.path, icon: icon('knead') },

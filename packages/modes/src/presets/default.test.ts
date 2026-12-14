@@ -13,7 +13,7 @@ describe('default mode preset', () => {
     expect(m.kind).toBe('soft');
     expect(m.scoping).toBe(true);
     expect(m.workspace?.tint).toBe('#3b82f6');
-    expect(m.allows).toContain('edits-anchors');
+    expect(m.allows).toContain('anchors.edit');
   });
 
   it('free-transform is strict, non-scoping, amber, with commit/cancel shortcuts', () => {
@@ -74,7 +74,7 @@ describe('DEFAULT_MODES display', () => {
         if (part !== undefined && typeof part === 'object') expect(Object.isFrozen(part), m.id).toBe(true);
       }
     }
-    expect(() => (defaultModeById('path-edit').allows as string[]).push('edits-text')).toThrow(TypeError);
+    expect(() => (defaultModeById('path-edit').allows as string[]).push('text.edit')).toThrow(TypeError);
     expect(Object.isFrozen((defaultModeById('normal').allows as { except: string[] }).except)).toBe(true);
   });
 });

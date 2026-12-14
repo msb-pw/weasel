@@ -250,7 +250,7 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
  * the pointer.
  */
 export function createGirthActions(env: GirthEnv): Action[] {
-  const eligible = { capability: 'edits-page' } as const;
+  const eligible = { capability: 'stroke.edit' } as const;
   const hasScene = (deps?: ActionDeps) => (deps?.scene ? true : ActionDisabledReason.NotApplicable);
   const base = { eligible, requires: REQUIRES, enabled: hasScene };
   return [

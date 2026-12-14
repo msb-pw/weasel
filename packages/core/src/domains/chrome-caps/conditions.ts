@@ -3,6 +3,7 @@ import type { Rule } from '@weasel-js/routing';
 import type { RuleCtx } from '@weasel-js/routing';
 import { evaluate, ALWAYS, NEVER } from '@weasel-js/routing';
 import type { ModifierState } from '../../interactions/gestures/types';
+import type { CapabilityTag } from '@weasel-js/modes';
 
 /**
  * Promote a Rule tree to a fluent Condition.
@@ -141,16 +142,16 @@ export const modeIn = (modes: readonly string[]): Condition => cond({ mode: { in
 export const modeNot = (m: string): Condition => cond({ mode: { not: m } });
 
 /** Active mode's `allows` includes capability `cap`. */
-export const capabilityIs = (cap: string): Condition => cond({ capability: cap });
+export const capabilityIs = (cap: CapabilityTag): Condition => cond({ capability: cap });
 
 /** Active mode's `allows` includes ANY of `caps` (OR). */
-export const capabilityIn = (caps: readonly string[]): Condition => cond({ capability: { in: caps } });
+export const capabilityIn = (caps: readonly CapabilityTag[]): Condition => cond({ capability: { in: caps } });
 
 /** Active mode's `allows` includes ALL of `caps` (AND). */
-export const capabilityAll = (caps: readonly string[]): Condition => cond({ capability: [...caps] });
+export const capabilityAll = (caps: readonly CapabilityTag[]): Condition => cond({ capability: [...caps] });
 
 /** Active mode's `allows` does NOT include capability `cap`. */
-export const capabilityNot = (cap: string): Condition => cond({ capability: { not: cap } });
+export const capabilityNot = (cap: CapabilityTag): Condition => cond({ capability: { not: cap } });
 
 // ─── Device atoms ───────────────────────────────────────────────────
 

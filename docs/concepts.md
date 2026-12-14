@@ -792,7 +792,7 @@ export const deleteAction: Action & { requires: string[] } = {
     spec: { kind: 'key', key: ['Delete', 'Backspace'], phase: BETWEEN_GESTURES },
     opts: { id: 'delete.key' },
   }],
-  eligible: { capability: 'edits-page' },
+  eligible: { capability: 'scene.edit' },
   requires: ['scene', 'selection', 'applyOps'],
   invoker: { timing: 'immediate', run: (deps) => { /* … */ } },
   enabled: deleteEnabled,

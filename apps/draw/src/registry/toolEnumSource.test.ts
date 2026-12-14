@@ -26,7 +26,7 @@ describe('toolEnumSources', () => {
 
   it('leaves out a tool the mode the app opens in does not allow', () => {
     const withAnchors = {
-      registry: { ...tools.registry, sand: { id: 'sand', eligibility: { capabilities: ['edits-anchors'] } } },
+      registry: { ...tools.registry, sand: { id: 'sand', eligibility: { capabilities: ['anchors.edit'] } } },
     } as unknown as ToolsApi;
     expect(toolEnumSources(withAnchors).tools?.().map((t) => t.value)).toEqual(['rect', 'hand']);
   });

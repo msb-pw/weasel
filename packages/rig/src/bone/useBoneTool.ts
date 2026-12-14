@@ -86,7 +86,7 @@ export function useBoneTool(options: UseBoneToolOptions): Tool {
   const { keybinding } = options;
   return useMemo(() => defineTool({
     id: 'bone',
-    capabilities: ['edits-page'],
+    capabilities: ['rig.edit'],
     hookName: 'useBoneTool',
     cursor: 'crosshair',
     presentation: { label: 'Bone', icon: icon('bone'), group: 'shape' },

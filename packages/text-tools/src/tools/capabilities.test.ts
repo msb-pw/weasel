@@ -10,9 +10,9 @@ describe('text tool capabilities', () => {
   ];
 
   for (const [name, hook] of cases) {
-    it(`${name} declares capabilities: [creates-text]`, () => {
+    it(`${name} declares capabilities: [text.create]`, () => {
       const { result } = renderHook(hook);
-      expect(result.current.eligibility?.capabilities).toEqual(['creates-text']);
+      expect(result.current.eligibility?.capabilities).toEqual(['text.create']);
     });
   }
 });

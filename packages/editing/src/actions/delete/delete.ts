@@ -135,7 +135,7 @@ export function createDeleteAction(opts: DeleteActionOptions = {}): Action & { r
       },
       opts: { id: 'delete.key' },
     }],
-    eligible: { capability: 'edits-page' },
+    eligible: { capability: 'scene.edit' },
     requires: ['scene', 'operands', 'applyOps'],
     invoker: {
       timing: 'immediate',

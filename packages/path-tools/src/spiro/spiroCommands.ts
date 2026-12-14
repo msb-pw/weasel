@@ -63,7 +63,7 @@ export const setSpiroKindAction = defineAction({
   tags: pathOperationTags('command'),
   group: 'spiro',
   variants: SPIRO_KINDS.map((kind) => ({ key: kind, label: KIND_LABELS[kind], icon: icon(KIND_ICONS[kind]), params: { kind } })),
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'scene', 'applyOps'],
   invoker: {
     timing: 'immediate',

@@ -38,7 +38,7 @@ export const gemInsert: InsertNodeFactory = () => ({ data: { gem: { color: GEM_B
 export const gemTool = defineTool({
   id: 'gem',
   keybinding: { key: 'J' },
-  capabilities: ['creates-shapes'],
+  capabilities: ['shape.create'],
   cursor: 'crosshair',
   presentation: { label: 'Gem', group: 'shape' },
   bindings: [

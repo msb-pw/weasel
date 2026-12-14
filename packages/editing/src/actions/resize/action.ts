@@ -35,7 +35,7 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
     label: 'Resize',
     // No default binding: a bare `{ kind: 'drag' }` claims every drag at ambient
     // scope. The resize handles bind it (`selectionResizeBindings`).
-    eligible: { capability: 'transforms-selection' },
+    eligible: { capability: 'selection.transform' },
     modifierRoles: SNAP_ROLES,
     requires: [
       'operands', 'scene', 'resizePolicy', 'poseDescriptor', 'applyOps', 'geometryProjection', 'view',

@@ -3,7 +3,7 @@ import { solid } from '@weasel-js/paint';
 import { asNodeId, effectivePose, SceneCanvas, useScene, createModeDecorationLayer, createWorkspaceTintLayer, type DrawCommand, WeaselProvider, textCommandFromRuns, type PosedNode } from '@weasel-js/core';
 import {
   SHIPPED_TAGS,
-  IMPLICIT_TAGS,
+  capabilitiesAllowing,
   activeModeOf,
   createModeDecorations,
   createModeRegistry,
@@ -38,7 +38,7 @@ const MODES: readonly ModeDefinition[] = [
     label: 'Draw',
     description: 'Draw shapes, select them, move and resize them.',
     kind: 'soft',
-    allows: ['creates-selection', 'transforms-selection', 'creates-shapes'],
+    allows: ['node.select', 'selection.transform', 'shape.create'],
     scoping: false,
     entry: { shortcut: '1' },
   },
@@ -47,7 +47,7 @@ const MODES: readonly ModeDefinition[] = [
     label: 'Focus',
     description: 'Work on the selected shape alone; everything else dims and ignores the pointer.',
     kind: 'soft',
-    allows: ['creates-selection', 'transforms-selection'],
+    allows: ['node.select', 'selection.transform'],
     scoping: true,
     workspace: { tint: '#8b5cf6', gradient: 'bottom-up', intensity: 0.22 },
     entry: { shortcut: '2' },
@@ -70,6 +70,8 @@ type Rect = { x: number; y: number; width: number; height: number };
 
 const ACCENT = '#8b5cf6';
 const INK = '#5a4632';
+/** What every mode allows without listing it, to mark those tags in the list. */
+const IMPLICIT = capabilitiesAllowing([]);
 
 export function ModesDemo() {
   const scene = useScene({ items: SHAPES });
@@ -177,7 +179,7 @@ export function ModesDemo() {
           <dt>Allows</dt>
           <dd className={styles.tags}>
             {SHIPPED_TAGS.map((tag) => {
-              const implicit = IMPLICIT_TAGS.includes(tag);
+              const implicit = IMPLICIT.has(tag);
               const on = implicit || allowed.has(tag);
               return (
                 <span key={tag} className={`${styles.tag} ${on ? styles.on : ''}`}>

@@ -58,7 +58,7 @@ function createAnchorSelectAction<const Id extends PathToolsIconName>(
     group: ANCHOR_SELECTION_GROUP,
     tags: pathOperationTags('command'),
     defaultBinding: [{ spec: { ...key, phase: BETWEEN_GESTURES }, opts: { id: `${id}.key` } }],
-    eligible: { capability: 'edits-anchors' },
+    eligible: { capability: 'anchors.edit' },
     requires: ['editAnchors'],
     ...(params ? { params } : {}),
     invoker: {

@@ -179,7 +179,7 @@ tools>`, and `MEASURE_TOOLS` is the `ToolSet` (id `'measure'`, label `'Measure'`
 | `angleStep` | 15° (`SNAP_ANGLE_STEP`) | Radians. The step Shift holds a measurement to. Read on every pointer move, so a change mid-drag applies at once. |
 | `keybinding` | `{ key: 'M' }` | The tool's activation key. `null` omits it. |
 
-The tool has id `'measure'`, capability `'navigation'`, cursor `crosshair`, and presentation label `'Measure'`,
+The tool has id `'measure'`, capability `'view.navigate'`, cursor `crosshair`, and presentation label `'Measure'`,
 icon `core:measure`, group `'view'`. Activating it sets `measuring`; deactivating clears `measuring` and `draft`.
 Measurements stay when the tool changes.
 
@@ -245,7 +245,7 @@ Move by and Rotate by go through editing's `transformSelection`: one undo entry,
 `transformFollowers` dep as a drag's transform is, and recorded for Transform Again
 ([§6.2](02-transforming.md#transform-again)). Their `enabled` is editing's `selectionTransformAnswer`: not applicable
 when the batch changes nothing, `Locked` when it would rewrite a locked node. Both have `eligible: { capability:
-'transforms-selection' }`. Move by requires `operands`, `scene`, `applyOps`, `geometryProjection`,
+'selection.transform' }`. Move by requires `operands`, `scene`, `applyOps`, `geometryProjection`,
 `poseDescriptor`, and `transformFollowers`; Rotate by requires `operands`, `scene`, `applyOps`, `poseDescriptor`,
 `view`, `boundsIncludeStroke`, `drawnBoxes`, and `transformFollowers`. Every command but `measure.unpick` is in the
 `measure` group.

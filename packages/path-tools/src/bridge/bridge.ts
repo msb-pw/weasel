@@ -74,7 +74,7 @@ export const bridgeAnchorsAction = defineAction({
   group: groups.anchors,
   params: BRIDGE_PARAMS,
   defaultBinding: [{ spec: { kind: 'key', key: 'j', code: 'KeyJ', mods: { alt: true }, phase: BETWEEN_GESTURES }, opts: { id: 'bridgeAnchors.key' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',

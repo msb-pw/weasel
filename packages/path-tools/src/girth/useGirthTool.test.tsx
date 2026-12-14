@@ -24,9 +24,9 @@ function shapeGap(a: Path, b: Path): number {
 }
 
 describe('useGirthTool', () => {
-  it('declares edits-page', () => {
+  it('declares stroke.edit', () => {
     const { result } = renderHook(() => useGirthTool());
-    expect(result.current.eligibility?.capabilities).toEqual(['edits-page']);
+    expect(result.current.eligibility?.capabilities).toEqual(['stroke.edit']);
   });
 
   it('drags an edge along the normal, the other edge mirroring it, as one undo entry', () => {

@@ -538,7 +538,7 @@ export const gemInsert: InsertNodeFactory = () => ({ data: { gem: { color: GEM_B
 export const gemTool = defineTool({
   id: 'gem',
   keybinding: { key: 'J' },
-  capabilities: ['creates-shapes'],
+  capabilities: ['shape.create'],
   cursor: 'crosshair',
   presentation: { label: 'Gem', group: 'shape' },
   bindings: [
@@ -1052,14 +1052,14 @@ sits over the body it resizes). The 3d lab (`packages/labkit/examples/3d-lab/Sol
 adds the move one.
 
 **Capability eligibility is off until you ask for it.** `select.pick` declares
-`eligible: { capability: 'creates-selection' }`. The dispatcher evaluates that
+`eligible: { capability: 'node.select' }`. The dispatcher evaluates that
 rule only when it has a rule context to evaluate against — `getRuleCtx` on
 `useGestureDispatcher`, which answers with the capabilities the current mode
 allows. Leave it unset and every `eligible` rule is skipped and the action
 runs; `<SceneCanvas>` leaves it unset too unless it was given `modes`.
 Supply one and an action whose capability is missing from that set is dropped
 before its `enabled` gate, silently — a rule context that omits
-`creates-selection` is a click that selects nothing. The rule reads that set
+`node.select` is a click that selects nothing. The rule reads that set
 and nothing else: not the active tool, not the tool's own `capabilities` list.
 
 A rule context asks for a `zoom` — one number, `1` at native scale, from

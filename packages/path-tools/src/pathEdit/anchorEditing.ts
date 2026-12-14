@@ -9,8 +9,8 @@
  * empty). Two mechanisms keep them apart, and both are needed:
  *
  *   - **Capability eligibility**, when a mode registry is wired. The
- *     node-level twins gate on `edits-page` / `transforms-selection` /
- *     `creates-selection`, none of which `path-edit` mode allows, so the
+ *     node-level twins gate on `scene.edit` / `selection.transform` /
+ *     `node.select`, none of which `path-edit` mode allows, so the
  *     dispatcher filters them out before matching.
  *   - **`enabled` fall-through**, for the many consumers with no mode
  *     registry at all. There the eligibility filter is skipped entirely,
@@ -132,7 +132,7 @@ export const selectAnchorAction: Action = inPlane(defineAction({
     { spec: { kind: 'click', mods: {} },              opts: { id: 'selectAnchor.click', params: { additive: false } } },
     { spec: { kind: 'click', mods: { shift: true } }, opts: { id: 'selectAnchor.add', params: { additive: true } } },
   ],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'view'],
   invoker: {
     timing: 'immediate',
@@ -184,7 +184,7 @@ export const deleteAnchorsAction: Action & { requires: string[] } = {
     },
     opts: { id: 'deleteAnchors.key' },
   }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',
@@ -224,7 +224,7 @@ export const cutPathAtAnchorAction: Action = inPlane(defineAction({
   label: 'Cut path at anchor',
   tags: pathOperationTags('click'),
   defaultBinding: [{ spec: { kind: 'click', mods: { alt: true, shift: true } }, opts: { id: 'cutPathAtAnchor.click' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',
@@ -274,7 +274,7 @@ export const areaSelectAnchorsAction: Action & { requires: string[] } = inPlane(
   label: 'Marquee-select anchors',
   tags: pathOperationTags('drag'),
   defaultBinding: [{ spec: { kind: 'drag', target: 'empty', mods: roleMods(AREA_SELECT_ANCHORS_ROLES) }, opts: { id: 'areaSelectAnchors.drag' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   modifierRoles: AREA_SELECT_ANCHORS_ROLES,
   requires: ['editAnchors'],
   invoker: {

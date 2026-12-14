@@ -19,30 +19,42 @@ history list under the canvas shows what each way out leaves behind.
 ## Capability tags
 
 A mode does not list tools. It lists **capability tags**, and a tool, a contribution, or an action says which tags
-it carries. A tag is a string that names one thing an entry does, so a mode written today bars a tool written
-later, as long as the tool says what it does. `@weasel-js/modes` ships these:
+it carries. A tag names one thing an entry does, so a mode written today bars a tool written later, as long as the
+tool says what it does.
+
+A tag is written `noun.verb`, as a property is: what the entry acts on, then what it does to it. `path.create`
+draws paths, and `anchors.edit` moves a path's anchors. The verbs are a closed list (`create`, `select`, `edit`,
+`transform`, `sample`, `apply`, `navigate`) and the type checks them, so `path.draw` fails to compile. Nouns are
+open. `@weasel-js/modes` ships these tags, among others:
 
 | Tag | Carried by, for example |
 |---|---|
-| `navigation` | The hand tool. Every mode allows it, and none lists it. |
-| `creates-selection` | The select tool, and select all. |
-| `transforms-selection` | Move, resize, rotate, nudge, and align. |
-| `creates-shapes` | Chapter 16's box tool, and the kit's shape tools. |
-| `creates-paths` | The pen and the pencil. |
-| `creates-text` | The text tool. |
-| `edits-anchors` | The `anchors` tool. |
-| `edits-text` | Nothing the kit ships. |
-| `samples-color` | The eyedropper. |
-| `applies-fill` | The paint actions. |
-| `edits-page` | Delete, group, reorder, and paste. |
+| `view.navigate` | The hand tool. Every mode allows every `navigate` tag, and none lists one. |
+| `node.select` | The select tool, and select all. |
+| `selection.transform` | Move, resize, rotate, nudge, and align. |
+| `shape.create` | Chapter 16's box tool, and the kit's shape tools. |
+| `path.create` | The pen and the pencil. |
+| `text.create` | The text tool. |
+| `anchors.edit` | The `anchors` tool. |
+| `text.edit` | Nothing the kit ships. |
+| `scene.edit` | Delete, group, reorder, and paste. |
+| `page.edit` | Nothing the kit ships. Crop mode allows it. |
+| `color.sample` | The eyedropper. |
+| `fill.apply` | The paint actions. |
 
 An entry may be used while the active mode allows every tag it carries. One refused tag refuses the entry, and an
-entry with no tags asks for nothing and runs in every mode. The type, `CapabilityTag`, takes any string, so an app
-adds a tag by writing one: the example's is `connects-ports`. The kit's normal mode allows it without being told,
-since it bars only the two tags it names, and a mode that lists what it allows, as the example's own does, has to
-list it.
+entry with no tags asks for nothing and runs in every mode.
+
+A mode allows tags by **pattern**: a tag, or one with `*` for a whole half. `path.*` is everything done to paths,
+`*.create` is everything that adds nodes, and `*.*` is every tag. Only a mode's `allows` takes patterns; an entry
+names the tags it carries.
+
+An app adds a tag by writing one, with a noun of its own under its namespace: the example's is
+`boxes:link.create`. Registering the noun with `registerCapabilityNoun` gives it a label for chrome that groups
+tags by noun; matching never needs it. The kit's normal mode allows the app's tag without being told, since it bars
+only the two tags it names, and a mode that lists what it allows, as the example's own does, has to list it.
 [Capability tags](reference/05-input/19-modes-and-capabilities.md#capability-tags) lists what carries each
-shipped tag.
+shipped tag, and has the patterns and the noun registry.
 
 ## A mode
 
@@ -52,7 +64,7 @@ A mode is a `ModeDefinition`: data, with no behavior of its own.
 |---|---|
 | `id`, `label`, `description` | Its name in code, then a name and a sentence for chrome. `modeLabel(mode)` reads the label, or the id when there is none. |
 | `kind` | `'soft'` or `'strict'`: how the mode is left, which decides what its edits become on the history. |
-| `allows` | The tags it allows, beside `navigation`: a list, or `{ except }` for every tag but those. |
+| `allows` | What it allows, beside the `navigate` tags: a list of tags and patterns, or `{ except }` for every tag but those. |
 | `scoping` | Whether the nodes the app says are out of scope are dimmed and out of the pointer's reach. |
 | `workspace` | A tint for the workspace while the mode is on: a color, a gradient, and an intensity. |
 | `entry` | How it is entered: a `shortcut`, and for a mode entered by double-clicking a node, the kinds of node. |
@@ -68,11 +80,11 @@ such as `'Escape'` or `'Mod+Alt+T'`, or a chord for each platform as `{ apple, o
 
 | Mode | Kind | Allows | Scoping | Entered by | Left by |
 |---|---|---|---|---|---|
-| `NORMAL`, id `normal` | soft | Every tag but `edits-anchors` and `edits-text`, an app's own included | No | Leaving any other mode | |
-| `PATH_EDIT`, id `path-edit` | soft | `edits-anchors` | Yes | Enter, or a double-click on a path | Escape. On a Mac, Cmd+Escape discards. |
-| `FREE_TRANSFORM`, id `free-transform` | strict | `transforms-selection` | No | Mod+Alt+T | Enter commits, and Escape cancels. |
-| `TEXT_EDIT`, id `text-edit` | soft | `edits-text` | No | A text edit opening | Escape. On a Mac, Cmd+Escape discards. |
-| `CROP`, id `crop` | strict | `edits-page` | No | C | Enter commits, and Escape cancels. |
+| `NORMAL`, id `normal` | soft | Every tag but `anchors.edit` and `text.edit`, an app's own included | No | Leaving any other mode | |
+| `PATH_EDIT`, id `path-edit` | soft | `anchors.edit` | Yes | Enter, or a double-click on a path | Escape. On a Mac, Cmd+Escape discards. |
+| `FREE_TRANSFORM`, id `free-transform` | strict | `selection.transform` | No | Mod+Alt+T | Enter commits, and Escape cancels. |
+| `TEXT_EDIT`, id `text-edit` | soft | `text.edit` | No | A text edit opening | Escape. On a Mac, Cmd+Escape discards. |
+| `CROP`, id `crop` | strict | `page.edit` | No | C | Enter commits, and Escape cancels. |
 
 `DEFAULT_MODES` holds all of them, and an app takes the ones it runs: the example takes path edit and a copy of normal.
 [Shipped modes](reference/05-input/19-modes-and-capabilities.md#shipped-modes) has each one's tint and keys.
@@ -126,11 +138,11 @@ its own place, and the canvas reads all of them against the active mode:
 |---|---|---|
 | A tool | `capabilities` on its definition (Chapter 16) | Its bindings are dead, its overlay is not drawn, and its activation key does nothing. |
 | A contribution | `eligibility.capabilities` (Chapter 17) | The same. A tool's tags end up here too: `defineTool` moves them. |
-| An action | An `eligible` rule, such as `{ capability: 'edits-page' }` (Chapters 9 and 13) | No binding reaches it, and a button that asks first is disabled. |
+| An action | An `eligible` rule, such as `{ capability: 'scene.edit' }` (Chapters 9 and 13) | No binding reaches it, and a button that asks first is disabled. |
 | Selection chrome | A visibility rule (Chapter 18) | It is neither drawn nor hit. |
 
-The kit's own rules name tags and never mode ids. Move asks for `transforms-selection`, delete for `edits-page`,
-and the selection's resize and rotate handles are chrome whose rule asks for `transforms-selection`. That is why
+The kit's own rules name tags and never mode ids. Move asks for `selection.transform`, delete for `scene.edit`,
+and the selection's resize and rotate handles are chrome whose rule asks for `selection.transform`. That is why
 the handles go while a path is open, and why a mode the kit has never heard of bars all three by leaving their
 tags out. A rule can name a mode where an action belongs to exactly one: the double-click that opens a path is
 `eligible: { mode: 'normal' }`.
@@ -169,10 +181,10 @@ option of all three:
 
 ## Adding a new mode
 
-The example's mode joins ports. Its file holds the app's tag, the tool's id, the mode, its own normal mode, and the machine's modes:
+The example's mode joins ports. Its file holds the app's tag and registers its noun, then the tool's id, the mode, its own normal mode, and the machine's modes:
 
 ```ts
---8<-- "boxes/src/steps/29-modes/modeDefs.ts:3:33"
+--8<-- "boxes/src/steps/29-modes/modeDefs.ts:3:35"
 ```
 
 The mode is strict because a round of connecting is one piece of work, to keep or to throw away. It allows the
@@ -182,7 +194,7 @@ active. A registry freezes each definition as it takes it, and a machine needs a
 
 The kit's normal mode would let the connector tool run too, since it allows every tag it does not bar. The example
 wants ports joined only inside a round of connecting, so its normal is a copy of the kit's that bars
-`connects-ports` beside anchor and text editing. An app whose own tool belongs everywhere leaves normal alone.
+`boxes:link.create` beside anchor and text editing. An app whose own tool belongs everywhere leaves normal alone.
 
 A definition declares keys, and something has to bind them. `createModeMachineShortcuts(machine, { target })`
 returns a contribution for `<SceneCanvas ambient>` with one action for each key the modes declare, named

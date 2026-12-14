@@ -67,7 +67,7 @@ export function createShapeBuilderActions(overlay: PathOverlay, settings: () => 
   const show = (plan: ShapeBuilderPlan, faces: readonly number[], role: string): void => {
     overlay.set(faces.map((i): TransientPath => ({ path: plan.faces[i]!.path, role })));
   };
-  const eligible = { capability: 'edits-page' } as const;
+  const eligible = { capability: 'path.edit' } as const;
   const requires = ['booleansAdapter', 'operands', 'view'] as const;
 
   const hover = defineAction({

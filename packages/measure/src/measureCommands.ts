@@ -41,7 +41,7 @@ function moveBy(ms: Measurements): Action {
     id: MEASURE_ACTION_IDS.moveBy,
     label: MOVE_LABEL,
     group: 'measure',
-    eligible: { capability: 'transforms-selection' },
+    eligible: { capability: 'selection.transform' },
     requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers'],
     enabled: transformable(ms, translation, MOVE_LABEL),
     invoker: {
@@ -60,7 +60,7 @@ function rotateBy(ms: Measurements): Action {
     id: MEASURE_ACTION_IDS.rotateBy,
     label: ROTATE_LABEL,
     group: 'measure',
-    eligible: { capability: 'transforms-selection' },
+    eligible: { capability: 'selection.transform' },
     requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'transformFollowers'],
     enabled: transformable(ms, rotation, ROTATE_LABEL),
     invoker: {

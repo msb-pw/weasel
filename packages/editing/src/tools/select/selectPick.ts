@@ -34,7 +34,7 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
   return defineAction({
     id: 'select.pick',
     label: 'Select — pick under pointer',
-    eligible: { capability: 'creates-selection' },
+    eligible: { capability: 'node.select' },
     requires: ['selection', 'enteredGroup'],
     invoker: {
       timing: 'immediate',

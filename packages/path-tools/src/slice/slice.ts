@@ -23,7 +23,7 @@ export function createSliceAction(options: SliceOptions = {}): Action {
     label: 'Slice',
     tags: pathOperationTags('click'),
     group: groups.edit,
-    eligible: { capability: 'edits-page' },
+    eligible: { capability: 'path.edit' },
     requires: [...requires],
     invoker: {
       timing: 'ongoing',

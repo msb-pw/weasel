@@ -56,13 +56,13 @@ normalizes at lookup time.
   all: [
     { selection: { atLeast: 1 } },
     { not: { gesturing: true } },
-    { capability: 'transforms-selection' },
+    { capability: 'selection.transform' },
     { resizable: true },
   ],
 }
 
 // Fluent — compiles to the same tree.
-selectionAtLeast(1).andNot(gesturing).and(capabilityIs('transforms-selection')).and(resizable)
+selectionAtLeast(1).andNot(gesturing).and(capabilityIs('selection.transform')).and(resizable)
 ```
 
 **Chains are strict left-to-right with no boolean precedence.**
@@ -94,8 +94,8 @@ their own ids and gate their own overlays through the same table.
 - **Prefer `capability:` (or a state selector) over `mode:`.** A capability
   rule keeps working when a new mode is added that allows the same
   capability; a mode rule has to be found and edited. `defaults.ts` follows
-  this: transform chrome gates on `capability: 'transforms-selection'`, and
-  the selection outline on `capability: { not: 'edits-anchors' }`.
+  this: transform chrome gates on `capability: 'selection.transform'`, and
+  the selection outline on `capability: { not: 'anchors.edit' }`.
   **`defaults.ts` no longer contains a single `mode:` rule.** The
   `path-edit.*` ids used to be the exception, on the theory that they're the
   visual signature of one mode; that was wrong twice over. Consumers with no
@@ -106,7 +106,7 @@ their own ids and gate their own overlays through the same table.
   `editingAnchors`, which is what both surfaces actually care about.
 - **Capability answers "may the user", a state selector answers "is it
   happening".** Don't reach for `capability:` when you mean the latter.
-  `edits-anchors` being permitted does not mean a path is currently being
+  `anchors.edit` being permitted does not mean a path is currently being
   edited, and drawing anchor chrome for the former would be wrong. When no
   existing selector fits, add one — it's an additive change that costs
   nothing to existing rules, and it beats the `when` escape hatch, whose

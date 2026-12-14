@@ -59,8 +59,8 @@ items = [
     ], LW - 40, 'amber'), '5'),
     ('elig', Card('Filter: drop ineligible', [
         'An action whose `eligible` rule is false in this mode leaves the list (`filterEligible`). Filtering does not reorder, so it can sit anywhere here.',
-        '▸ In a mode without `edits-anchors`, `deleteAnchors` on `[*:initial] keyDown(Delete)` leaves; `delete` on the '
-        'same route stays while `edits-page` holds.',
+        '▸ In a mode without `anchors.edit`, `deleteAnchors` on `[*:initial] keyDown(Delete)` leaves; `delete` on the '
+        'same route stays while `scene.edit` holds.',
     ], LW - 40, 'red'), 'filter'),
     ('walk', Card('Walk the list; the first action that runs wins', [
         'Each action is tried once. `enabled()` returning anything but `true`, or an ongoing `start()` returning an empty handle, passes the turn to the next candidate. Nothing left: unhandled.',
@@ -150,14 +150,14 @@ ey = example(ey, 'Escape while editing a path',
              ])
 
 ey = example(ey + 16, 'Bare drag on empty canvas, select tool active',
-             'Default mode, which allows `creates-selection`, on a canvas that opted into `createDragPanContribution`.',
+             'Default mode, which allows `node.select`, on a canvas that opted into `createDragPanContribution`.',
              [
-                 ('1', '`areaSelect` from the select tool, `[*:*] drag => predicate` (empty canvas)', 'active', '1 0 0 1', 'step 2, tier', '`creates-selection` holds', 'fires', 'green'),
+                 ('1', '`areaSelect` from the select tool, `[*:*] drag => predicate` (empty canvas)', 'active', '1 0 0 1', 'step 2, tier', '`node.select` holds', 'fires', 'green'),
                  ('2', '`viewport.dragPan` from `createDragPanContribution`, `[*:*] drag`', 'ambient', '0 0 0 1', 'step 2, tier', 'none', 'not asked', 'white'),
              ],
              [
                  'The tier settles this one: the select tool\'s binding sits in the active tier, above the ambient pan.',
-                 'Under a tool that binds no drag, the pan fires. Without the opt-in, nothing would: no kit action binds a plain drag by default. In a mode without `creates-selection`, `areaSelect` is dropped as ineligible and the pan fires.',
+                 'Under a tool that binds no drag, the pan fires. Without the opt-in, nothing would: no kit action binds a plain drag by default. In a mode without `node.select`, `areaSelect` is dropped as ineligible and the pan fires.',
              ])
 
 note = Card('What a route cannot show', [

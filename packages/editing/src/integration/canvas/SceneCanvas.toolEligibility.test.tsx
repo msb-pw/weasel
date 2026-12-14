@@ -23,12 +23,12 @@ type P = { x: number; y: number; width: number; height: number };
 type Tools = ReturnType<typeof useTools>;
 
 const MODES: ModeDefinition[] = [
-  { id: 'look', kind: 'soft', allows: ['selects-objects'], scoping: false },
-  { id: 'draw', kind: 'soft', allows: ['selects-objects', 'creates-paths'], scoping: false },
+  { id: 'look', kind: 'soft', allows: ['node.select'], scoping: false },
+  { id: 'draw', kind: 'soft', allows: ['node.select', 'path.create'], scoping: false },
 ];
 
-const select = defineTool({ id: 'select', keybinding: { key: 'v' }, capabilities: ['selects-objects'] });
-const pen = defineTool({ id: 'pen', keybinding: { key: 'p' }, capabilities: ['creates-paths'] });
+const select = defineTool({ id: 'select', keybinding: { key: 'v' }, capabilities: ['node.select'] });
+const pen = defineTool({ id: 'pen', keybinding: { key: 'p' }, capabilities: ['path.create'] });
 const untagged = defineTool({ id: 'untagged', keybinding: { key: 'u' } });
 
 function press(key: string) {

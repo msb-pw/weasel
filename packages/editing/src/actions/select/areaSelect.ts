@@ -28,7 +28,7 @@ export const areaSelectAction: Action & { requires: string[] } = {
   id: 'areaSelect',
   label: 'Area Select',
   activeCursor: 'crosshair',
-  eligible: { capability: 'creates-selection' },
+  eligible: { capability: 'node.select' },
   requires: ['areaSelect', 'editAnchors', 'view'],
   invoker: {
     timing: 'ongoing',

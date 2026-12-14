@@ -41,7 +41,7 @@ export function useShapeBuilderTool(options: UseShapeBuilderToolOptions = {}): T
   const { keybinding } = options;
   return useMemo(() => defineTool({
     id: 'shapeBuilder',
-    capabilities: ['edits-page'],
+    capabilities: ['path.edit'],
     hookName: 'useShapeBuilderTool',
     cursor: 'crosshair',
     presentation: { label: 'Shape Builder', icon: icon('core:union'), group: 'shape' },

@@ -63,7 +63,7 @@ a command with new params, [§6.16](16-the-last-operation.md).
   sources' parent when they share one and a root otherwise. One batch inserts it, hides the sources it hides,
   and selects what it made, so one undo removes it.
 - **Every key** is Alt+Shift with `code` set too, since with Alt held on a Mac the key reads as another glyph.
-  Each action is `eligible` under the `creates-shapes` capability and runs between gestures.
+  Each action is `eligible` under the `shape.create` capability and runs between gestures.
 - **Params.** Each make action takes `PathEffectParams<E>` for its kind: every field of the effect but `kind` and
   `foundHidden`, each optional, and `hideSources` among them. The tween takes `TweenParams`, whose `reverse` also
   takes `'auto'`, which clears the direction and hands it back to `autoAlign`. A param of the wrong type is
@@ -220,7 +220,7 @@ those paths.
 | `mapping` | cloth | `'bicubic'` | How a new cloth warp interpolates its mesh: `'bicubic'` or `'coons'`. |
 
 Each hook answers a `WarpTool`: a `Tool` with `attach`, which registers on each canvas a layer of controls
-(`warpLayerId(kind)`, `'warp-<kind>'`) reading that canvas's deps. The tool carries `creates-shapes`, sits in the
+(`warpLayerId(kind)`, `'warp-<kind>'`) reading that canvas's deps. The tool carries `shape.create`, sits in the
 palette group `'warp'`, and hides the selection's resize and rotation handles while active.
 
 | Gesture | Target | Action |

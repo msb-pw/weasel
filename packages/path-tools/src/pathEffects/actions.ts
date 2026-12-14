@@ -91,7 +91,7 @@ function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
     // `BROWSER_RESERVED_CHORDS`); `code` too, since with Alt held on a Mac the
     // key reads as another glyph.
     defaultBinding: [{ spec: { kind: 'key', key: spec.key, code: spec.code, mods: { alt: true, shift: true }, phase: BETWEEN_GESTURES }, opts: { id: `${spec.id}.key` } }],
-    eligible: { capability: 'creates-shapes' },
+    eligible: { capability: 'shape.create' },
     requires: ['operands', 'scene', 'applyOps'],
     invoker: {
       timing: 'immediate',
@@ -309,7 +309,7 @@ export const expandPathEffectAction: Action & { requires: string[] } = {
   icon: icon('expand'),
   group: PATH_EFFECTS_GROUP,
   defaultBinding: [{ spec: { kind: 'key', key: 'e', code: 'KeyE', mods: { alt: true, shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'expandPathEffect.key' } }],
-  eligible: { capability: 'creates-shapes' },
+  eligible: { capability: 'shape.create' },
   requires: ['operands', 'scene', 'applyOps'],
   invoker: {
     timing: 'immediate',

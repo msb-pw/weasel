@@ -80,7 +80,7 @@ function makePathfinderAction(op: BooleanOp): Action {
     label: LABEL_FOR[op],
     icon: ICON_FOR[op],
     group: PATHFINDER_GROUP,
-    eligible: { capability: 'creates-shapes' },
+    eligible: { capability: 'shape.create' },
     requires: ['operands', 'scene', 'booleansAdapter', 'view', 'previewPaths', 'notices'],
     // No chord of its own: `PATHFINDER_KEYMAP` binds each operation to a held
     // key behind the leader Alt+P.

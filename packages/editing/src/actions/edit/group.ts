@@ -73,7 +73,7 @@ export const groupAction: Action & { requires: string[] } = {
   icon: icon('group'),
   group: STRUCTURE_GROUP,
   defaultBinding: [{ spec: { kind: 'key', key: 'g', mods: { mod: true }, phase: BETWEEN_GESTURES }, opts: { id: 'group.key' } }],
-  eligible: { capability: 'edits-page' },
+  eligible: { capability: 'scene.edit' },
   requires: ['scene', 'operands', 'applyOps', 'poseDescriptor'],
   invoker: {
     timing: 'immediate',
@@ -229,7 +229,7 @@ export const ungroupAction: Action & { requires: string[] } = {
   icon: icon('ungroup'),
   group: STRUCTURE_GROUP,
   defaultBinding: [{ spec: { kind: 'key', key: 'g', mods: { mod: true, shift: true }, phase: BETWEEN_GESTURES }, opts: { id: 'ungroup.key' } }],
-  eligible: { capability: 'edits-page' },
+  eligible: { capability: 'scene.edit' },
   requires: ['scene', 'operands', 'applyOps'],
   invoker: {
     timing: 'immediate',

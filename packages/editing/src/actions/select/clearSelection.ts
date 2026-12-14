@@ -15,7 +15,7 @@ import { ActionDisabledReason } from '@weasel-js/routing';
 export const clearSelectionAction: Action & { requires: string[] } = {
   id: 'clearSelection',
   label: 'Clear selection',
-  eligible: { capability: 'creates-selection' },
+  eligible: { capability: 'node.select' },
   // `editAnchors` is required for the `enabled` gate below, not for the run.
   requires: ['selection', 'editAnchors'],
   invoker: {

@@ -22,7 +22,7 @@ function scope(ruleCtx: RuleCtx | undefined) {
   const node = new ActionsNode(null, true, () => deps);
   const run = vi.fn();
   const edit: Action = {
-    id: 'test.edit', label: 'Edit', eligible: { capability: 'edits-page' }, invoker: { timing: 'immediate', run },
+    id: 'test.edit', label: 'Edit', eligible: { capability: 'scene.edit' }, invoker: { timing: 'immediate', run },
   };
   node.registry.register(edit);
   return { node, run };
@@ -30,13 +30,13 @@ function scope(ruleCtx: RuleCtx | undefined) {
 
 describe("an action's eligible rule outside dispatch", () => {
   it('stops trigger in a mode that bars it', () => {
-    const { node, run } = scope(ctxAllowing('transforms-selection'));
+    const { node, run } = scope(ctxAllowing('selection.transform'));
     expect(node.registry.trigger('test.edit')).toBe(false);
     expect(run).not.toHaveBeenCalled();
   });
 
   it('lets trigger run where the mode allows it, or no rule context answers', () => {
-    for (const ctx of [ctxAllowing('edits-page'), undefined]) {
+    for (const ctx of [ctxAllowing('scene.edit'), undefined]) {
       const { node, run } = scope(ctx);
       expect(node.registry.trigger('test.edit')).toBe(true);
       expect(run).toHaveBeenCalledTimes(1);
@@ -44,7 +44,7 @@ describe("an action's eligible rule outside dispatch", () => {
   });
 
   it("disables a menu row for it, whose run does nothing", () => {
-    const { node, run } = scope(ctxAllowing('transforms-selection'));
+    const { node, run } = scope(ctxAllowing('selection.transform'));
     const host = node.menuHost();
     host.define({ id: 'm', menu: { name: '', children: { edit: pref.action('test.edit') } } });
     expect(host.open({ menu: 'm', client: { x: 0, y: 0 } })).toBe(true);
@@ -61,7 +61,7 @@ describe("an action's eligible rule outside dispatch", () => {
     node.registry.setDispatcher(createDispatcher({ getAction: (id) => node.registry.list().find((a) => a.id === id) }));
     const start = vi.fn(() => ({ onEnd: () => {} }));
     node.registry.register({
-      id: 'test.fade', label: 'Fade', eligible: { capability: 'edits-page' },
+      id: 'test.fade', label: 'Fade', eligible: { capability: 'scene.edit' },
       enabled: () => (enabled ? true : ActionDisabledReason.SelectionRequired),
       invoker: { timing: 'ongoing', start },
     });
@@ -69,14 +69,14 @@ describe("an action's eligible rule outside dispatch", () => {
   }
 
   it('stops begin where the mode bars it, or its enabled refuses', () => {
-    for (const { node, start } of [fading(ctxAllowing('transforms-selection'), true), fading(ctxAllowing('edits-page'), false)]) {
+    for (const { node, start } of [fading(ctxAllowing('selection.transform'), true), fading(ctxAllowing('scene.edit'), false)]) {
       expect(node.registry.begin('test.fade')).toBeNull();
       expect(start).not.toHaveBeenCalled();
     }
   });
 
   it('lets begin start where the mode allows it and its enabled does', () => {
-    const { node, start } = fading(ctxAllowing('edits-page'), true);
+    const { node, start } = fading(ctxAllowing('scene.edit'), true);
     expect(node.registry.begin('test.fade')).not.toBeNull();
     expect(start).toHaveBeenCalledTimes(1);
   });

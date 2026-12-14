@@ -131,7 +131,7 @@ export function createPaintAction<TState, TValue, K extends string, P>(
   return defineAction<string, P>({
     id: spec.id,
     label: spec.label,
-    eligible: { capability: 'applies-fill' },
+    eligible: { capability: 'fill.apply' },
     requires: ['operands', 'scene', 'applyOps'],
     invoker: {
       timing: 'ongoing',

@@ -46,7 +46,7 @@ export function useHandTool(opts: UseHandToolOptions = {}): Tool {
       defineTool({
         id: 'hand',
         keybinding: { key: 'H' },
-        capabilities: ['navigation'],
+        capabilities: ['view.navigate'],
         hotkey: 'space',
         hookName: 'useHandTool',
         presentation: {

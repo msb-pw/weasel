@@ -88,7 +88,7 @@ export const editFilletAction = inPlane(defineAction({
   // Ties the marquee's `empty` and move's `selected-body` on specificity and
   // registers ahead of the marquee; move turns path-edit presses down itself.
   defaultBinding: [{ spec: { kind: 'drag', target: { kindOf: isFilletWidget } }, opts: { id: 'editFillet.drag' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   params: EDIT_FILLET_PARAMS,
   invoker: {

@@ -65,8 +65,8 @@ function setup(ids: string[] = ['a', 'b'], opts: Parameters<typeof useShapeBuild
 }
 
 describe('useShapeBuilderTool', () => {
-  it('declares capabilities: [edits-page]', () => {
-    expect(setup().tool().eligibility.capabilities).toEqual(['edits-page']);
+  it('declares capabilities: [path.edit]', () => {
+    expect(setup().tool().eligibility.capabilities).toEqual(['path.edit']);
   });
 
   it('shows the face under the pointer, red while Alt is held, and nothing off every face', () => {

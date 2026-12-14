@@ -43,7 +43,7 @@ export interface RuleCtx {
    *  This is deliberately a fact about state, not about permission: the
    *  anchor overlay and the anchor hit-test must agree, and the thing they
    *  must agree on is "is there an edited path right now", which no
-   *  capability or mode id answers. A mode that allows `edits-anchors`
+   *  capability or mode id answers. A mode that allows `anchors.edit`
    *  with nothing being edited should draw no anchors. Absent is treated
    *  as false. */
   readonly editingAnchors?: boolean;

@@ -68,7 +68,7 @@ export function createPendingCutActions(
     live.notify();
   };
 
-  const eligible = { capability: 'edits-page' } as const;
+  const eligible = { capability: 'path.edit' } as const;
   return [
     defineAction({
       id: 'slice.addPoint',

@@ -33,7 +33,7 @@ function makeNudgeAnchorsAction(dir: NudgeDirection): Action & { requires: strin
       { spec: nudgeSpec(dir, false), opts: { id: `nudgeAnchors.${dir}.small`, params: { magnitude: 'small' } } },
       { spec: nudgeSpec(dir, true), opts: { id: `nudgeAnchors.${dir}.big`, params: { magnitude: 'big' } } },
     ],
-    eligible: { capability: 'edits-anchors' },
+    eligible: { capability: 'anchors.edit' },
     requires: ['editAnchors', 'pathSymmetry'],
     invoker: {
       timing: 'immediate',

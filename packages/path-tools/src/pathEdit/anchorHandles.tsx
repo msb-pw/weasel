@@ -34,7 +34,7 @@ export function createHandleEditAction(
     icon,
     group: groups.anchors,
     tags: pathOperationTags('command'),
-    eligible: { capability: 'edits-anchors' },
+    eligible: { capability: 'anchors.edit' },
     requires: ['editAnchors'],
     invoker: {
       timing: 'immediate',

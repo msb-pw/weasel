@@ -58,7 +58,7 @@ uses.
 | Tool field | Value |
 |---|---|
 | `id`, key | `select`, V |
-| `capabilities` | `['creates-selection']` |
+| `capabilities` | `['node.select']` |
 | `cursor` | `'default'`. Mid-gesture cursors are the actions': the marquee's is `'crosshair'`. |
 | `presentation` | label `Select`, icon `select`, group `select` |
 | `actions` | `select.pick`, `select.deep`, `select.collapseDeferred` |
@@ -152,7 +152,7 @@ selection through the dep with no undo entry. Which nodes a region takes (`'inte
 |---|---|---|
 | `id` | `areaSelect` | `lassoSelect` |
 | `requires` | `areaSelect`, `editAnchors`, `view` | `lassoSelect`, `view`, `kitSettings` |
-| `eligible` | capability `creates-selection` | the same |
+| `eligible` | capability `node.select` | the same |
 | `activeCursor` | `'crosshair'` | none |
 | Handle | `kind: 'marquee'`, `autoPan: true` | `kind: 'lasso'`, `autoPan: true` |
 | `overlay()` | `{ kind: 'marquee', start, current, shiftHeld }` | `{ kind: 'lasso', vertices, current, shiftHeld }` |
@@ -216,7 +216,7 @@ function useLassoTool(options?: UseLassoToolOptions): Tool
 | Tool field | Value |
 |---|---|
 | `id`, key | `lasso`, L |
-| `capabilities` | `['creates-selection']` |
+| `capabilities` | `['node.select']` |
 | `cursor` | `'crosshair'` |
 | `presentation` | label `Lasso`, icon `lasso`, group `select` |
 | `options` | `LASSO_TOOL_OPTIONS`, its `mode` default replaced by `options.mode` |
@@ -296,7 +296,7 @@ gets nothing from it.
   goes to `leavePathEdit`. It declares no `eligible`, so it runs in every mode. `group.leave` declines with
   nothing entered, so Escape leaves a group before it clears the selection.
 - **`clearSelection` declines while a path's anchors are being edited,** so a click over empty canvas reaches
-  `selectAnchor` instead. It is eligible under `creates-selection`.
+  `selectAnchor` instead. It is eligible under `node.select`.
 
 ## Presets
 

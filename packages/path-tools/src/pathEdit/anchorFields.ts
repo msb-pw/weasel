@@ -42,7 +42,7 @@ export const setAnchorFieldAction = defineAction({
   id: 'setAnchorField',
   label: 'Set anchor position',
   tags: pathOperationTags('command'),
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'pathSymmetry'],
   invoker: {
     timing: 'immediate',

@@ -45,7 +45,7 @@ export const averageAnchorsAction: Action & { requires: string[] } = {
     spec: { kind: 'key', key: 'j', code: 'KeyJ', mods: { mod: true, alt: true, shift: true }, phase: BETWEEN_GESTURES },
     opts: { id: 'averageAnchors.key', params: { axis: 'both' } },
   }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',
@@ -103,7 +103,7 @@ export const joinAnchorsAction: Action & { requires: string[] } = {
   tags: pathOperationTags('command'),
   group: groups.anchors,
   defaultBinding: [{ spec: { kind: 'key', key: 'j', mods: { mod: true }, phase: BETWEEN_GESTURES }, opts: { id: 'joinAnchors.key' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors'],
   invoker: {
     timing: 'immediate',

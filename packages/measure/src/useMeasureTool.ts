@@ -38,7 +38,7 @@ export function useMeasureTool(options: UseMeasureToolOptions): Tool {
 
   return useMemo(() => defineTool({
     id: 'measure',
-    capabilities: ['navigation'],
+    capabilities: ['view.navigate'],
     hookName: 'useMeasureTool',
     cursor: 'crosshair',
     presentation: { label: 'Measure', icon: icon('core:measure'), group: 'view' },

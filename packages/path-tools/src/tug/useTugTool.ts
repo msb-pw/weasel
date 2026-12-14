@@ -8,13 +8,13 @@ import type {} from '../actionParamSchema';
  * Tug, a path-edit tool: a declarative shell whose one binding routes a
  * drag on an anchor to the `tugPath` action, which grows or trims the
  * path from the open end dragged. A drag that action turns down falls through
- * to anchor editing. It carries `edits-anchors`, so it is usable only where
+ * to anchor editing. It carries `anchors.edit`, so it is usable only where
  * the mode allows anchor editing.
  */
 export function useTugTool(): Tool {
   return useMemo(() => defineTool({
     id: 'tug',
-    capabilities: ['edits-anchors'],
+    capabilities: ['anchors.edit'],
     hookName: 'useTugTool',
     presentation: { label: 'Tug', group: 'path-edit', icon: icon('tug') },
     bindings: [{

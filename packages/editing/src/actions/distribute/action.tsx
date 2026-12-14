@@ -67,7 +67,7 @@ function makeDistributeAction(axis: DistributeAxis): Action {
     label: LABEL_FOR[axis],
     icon: ICON_FOR[axis],
     group: DISTRIBUTE_GROUP,
-    eligible: { capability: 'transforms-selection' },
+    eligible: { capability: 'selection.transform' },
     requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'transformFollowers'],
     // No default keybindings. Wire bindings explicitly via the actions registry.
     invoker: {

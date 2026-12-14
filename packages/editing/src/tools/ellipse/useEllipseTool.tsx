@@ -25,7 +25,7 @@ export function createEllipseTool(options: InsertToolOptions = {}): Tool {
   return defineTool({
     id: 'ellipse',
     keybinding: { key: 'E' },
-    capabilities: ['creates-shapes'],
+    capabilities: ['shape.create'],
     hookName: 'useEllipseTool',
     options: shareToolOptions(ELLIPSE_TOOL_OPTIONS, share),
     cursor: cursorFor('crosshair', { mark: 'ellipse', fallback: 'crosshair' }),

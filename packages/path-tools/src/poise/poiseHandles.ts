@@ -73,7 +73,7 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
   // registers ahead of the marquee; move turns path-edit presses down itself.
   defaultBinding: [{ spec: { kind: 'drag', target: { kindOf: isPoiseGrip }, mods: roleMods(HANDLE_LOCK_ROLES) }, opts: { id: 'poiseHandles.drag' } }],
   cursor: 'grab',
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   modifierRoles: HANDLE_LOCK_ROLES,
   requires: ['editAnchors', 'pathSymmetry'],
   invoker: {
@@ -129,7 +129,7 @@ export const equalizeHandlesAction = defineAction({
   icon: icon('equalizeHandles'),
   tags: pathOperationTags('click'),
   defaultBinding: [{ spec: { kind: 'doubleClick', target: { kindOf: isPoiseGrip } }, opts: { id: 'equalizeHandles.doubleClick' } }],
-  eligible: { capability: 'edits-anchors' },
+  eligible: { capability: 'anchors.edit' },
   requires: ['editAnchors', 'pathSymmetry'],
   invoker: {
     timing: 'immediate',

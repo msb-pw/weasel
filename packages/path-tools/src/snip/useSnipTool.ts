@@ -27,7 +27,7 @@ export function useSnipTool(options: UseSnipToolOptions = {}): Tool {
     const action = defineAction({
       id: SNIP_PREVIEW_ID,
       label: 'Snip: show the piece under the pointer',
-      eligible: { capability: 'creates-shapes' },
+      eligible: { capability: 'shape.create' },
       requires: ['scene', 'view', 'actionParams'],
       invoker: {
         timing: 'immediate',
@@ -43,7 +43,7 @@ export function useSnipTool(options: UseSnipToolOptions = {}): Tool {
     const clear = defineAction({
       id: SNIP_UNPREVIEW_ID,
       label: 'Snip: stop showing the piece',
-      eligible: { capability: 'creates-shapes' },
+      eligible: { capability: 'shape.create' },
       invoker: { timing: 'immediate', run: () => preview.show(null) },
     });
     return {

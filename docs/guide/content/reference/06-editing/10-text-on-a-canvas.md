@@ -140,7 +140,7 @@ wanting its own node overrides `insertNodeFactories.text` or `.sticky`, not the 
 | `editEffectText` | Edit text along the path | Click on a body, no modifiers (`editEffectText.click`) | `textEdit`, `nodeAtPoint`, `scene`, `editAnchors` | In path edit of a path a text-along effect hides, a click on the effect opens its text with the caret at the end. Disabled off the effect, on an anchor, on locked text, and over any path but the one open. |
 
 `enterTextEdit` and `enterTextEditAt` are eligible in mode `'normal'`; `editEffectText` under the
-`edits-anchors` capability. The last two take `world` as a param.
+`anchors.edit` capability. The last two take `world` as a param.
 
 ### The `textEdit` dep
 
@@ -261,7 +261,7 @@ paste and drop as runs, [§7.5](../07-text/05-editing-text-in-the-dom.md).
 | `useTextTool(options?)` | `createTextTool` | `text` | T | `text` |
 | `useStickyTool(options?)` | `createStickyTool` | `sticky` | S | a crosshair marked with a rect |
 
-Both carry the `creates-text` capability and sit in palette group `text`. `TEXT_TOOLS` is the `ToolSet` naming
+Both carry the `text.create` capability and sit in palette group `text`. `TEXT_TOOLS` is the `ToolSet` naming
 them (`'text'`, `'sticky'`, labeled "Text"), and `useTextToolsTools(options?)` builds both, keyed by id, for
 `<SceneCanvas tools>` beside `textTools.text`. Each takes `InsertToolOptions` (`behaviors`, `share`;
 [§6.6](06-making-shapes.md)).

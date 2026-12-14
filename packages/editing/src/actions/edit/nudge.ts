@@ -16,7 +16,7 @@ function makeNudgeAction(dir: NudgeDirection): Action & { requires: string[] } {
       { spec: nudgeSpec(dir, false), opts: { id: `nudge.${dir}.small`, params: { magnitude: 'small' } } },
       { spec: nudgeSpec(dir, true), opts: { id: `nudge.${dir}.big`, params: { magnitude: 'big' } } },
     ],
-    eligible: { capability: 'transforms-selection' },
+    eligible: { capability: 'selection.transform' },
     requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers'],
     invoker: {
       timing: 'immediate',

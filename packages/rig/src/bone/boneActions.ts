@@ -24,7 +24,7 @@ export interface BoneEnv {
   shown(): Skeleton | null;
 }
 
-const eligible = { capability: 'edits-page' } as const;
+const eligible = { capability: 'rig.edit' } as const;
 
 const jointUnder = (env: BoneEnv, deps: ActionDeps, skeleton: Skeleton, p: { x: number; y: number }): string | null =>
   screenJointAt(skeleton, p.x, p.y, env.reachPx(), viewScaleFor(deps));
