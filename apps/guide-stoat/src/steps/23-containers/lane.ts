@@ -1,10 +1,12 @@
 import { asNodeId, useDepSource, type CanDropIntoDep, type PresetComponentProps, type RectPose } from '@weasel-js/core';
 import { rowSlots, slots } from '@weasel-js/guides';
 
+// --8<-- [start:lane-layout-key]
 /** The key the lane's layout is registered under: what a saved file holds in place of the function. */
 export const LANE_LAYOUT_KEY = 'stoat:lane';
 /** A lane's layout: its children in one row of slots, spaced evenly across the lane however many there are. */
 export const LANE_LAYOUT = slots<RectPose>({ arrangement: rowSlots() });
+// --8<-- [end:lane-layout-key]
 /** How many boxes a lane holds. */
 export const LANE_SLOTS = 4;
 /** What a full lane tells a drag held over it, and the button that adds to it. */
@@ -12,6 +14,7 @@ export const LANE_FULL = 'The lane is full';
 
 const roleOf = (node: { data: unknown } | undefined) => (node?.data as { role?: string } | undefined)?.role;
 
+// --8<-- [start:lane-drops]
 /** Which parents take a drop, as a component of Stoat's preset: the canvas renders it, and a move asks the dep it
  *  publishes before it puts anything in a container. Without the dep, a group takes any drop and a mark takes none,
  *  and a lane is a mark. */
@@ -28,3 +31,4 @@ export function LaneDrops({ scene }: PresetComponentProps) {
   });
   return null;
 }
+// --8<-- [end:lane-drops]

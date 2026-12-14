@@ -59,7 +59,7 @@ binder's target lookup over a scene: `pose:<id>` names a node's pose target (Cha
 passed under that name, and `data:<id>.<field>` names a field of a node's data through a lens:
 
 ```ts
---8<-- "stoat/src/steps/43-rig/useWalkCycle.ts:16:27"
+--8<-- "stoat/src/steps/43-rig/useWalkCycle.ts:use-walk-cycle"
 ```
 
 The effect starts the timeline when the walker's rig is bound and cancels it when the example closes. Canceling
@@ -79,7 +79,7 @@ transport row alone, for an app with no lanes to show. The timeline has no landm
 it in a `section` named Timeline, as it puts the canvas in one named Walker:
 
 ```tsx
---8<-- "stoat/src/steps/43-rig/Walk.tsx:36:52"
+--8<-- "stoat/src/steps/43-rig/Walk.tsx:scene-canvas"
 ```
 
 ## Skeletons
@@ -91,7 +91,7 @@ after its parent in the list. A **skeleton pose** is a set of changes from the b
 its root and three joints down each leg, the thigh turned to point down:
 
 ```ts
---8<-- "stoat/src/steps/43-rig/walker.ts:23:37"
+--8<-- "stoat/src/steps/43-rig/walker.ts:joints"
 ```
 
 Resolving a pose walks the list once, composing each joint's matrix onto its parent's, which is **forward
@@ -133,7 +133,7 @@ distance to each **bone** at rest, where a bone runs from a joint to each of its
 it starts at:
 
 ```ts
---8<-- "stoat/src/steps/43-rig/walker.ts:93:106"
+--8<-- "stoat/src/steps/43-rig/walker.ts:bindings"
 ```
 
 Both legs stand in one place at rest, so weighed against the whole skeleton a front leg's point would lie as near
@@ -171,7 +171,7 @@ on the animator's frames. A seam under the canvas resizes it, and the readout co
 on every frame:
 
 ```tsx
---8<-- "stoat/src/steps/43-rig/Walk.tsx:27:35"
+--8<-- "stoat/src/steps/43-rig/Walk.tsx:walk-app"
 ```
 
 Underneath, the clip runs in blits as Chapter 41's tweens do. A sampled track's segment search and easing are a
@@ -183,7 +183,7 @@ The readout reads `documentPose` and `effectivePose` (Chapter 14) for the body a
 overrides, which change what is drawn and never the scene's version, so it renders on both:
 
 ```tsx
---8<-- "stoat/src/steps/43-rig/PoseReadout.tsx:14:32"
+--8<-- "stoat/src/steps/43-rig/PoseReadout.tsx:pose-readout"
 ```
 
 | File | Holds |

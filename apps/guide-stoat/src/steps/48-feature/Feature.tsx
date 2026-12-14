@@ -21,12 +21,14 @@ const CANVAS_HEIGHT = 300;
 /** The history's width before its seam is dragged, and how far the seam may go, in CSS pixels. */
 const HISTORY = { value: 220, min: 180, max: 320 };
 
+// --8<-- [start:composer-and-player]
 /** A composer's canvas: every behavior the kit ships, and Stoat's feature, which brings its runtime half along. */
 const COMPOSER: readonly FeaturePreset[] = [presets.draw, stoatFeature];
 /** A player's canvas: panning and zooming, and the runtime half alone. */
 const PLAYER: readonly FeaturePreset[] = [presets.view, stoatRuntime];
 /** The palette: the kit's select set, then the feature's own. */
 const PALETTE = toolSet<string>('feature', [SELECT_TOOLS, BOX_TOOLS]);
+// --8<-- [end:composer-and-player]
 
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
 export function Feature() {
@@ -45,6 +47,7 @@ function FeatureApp() {
   // Off, the canvas runs what a player would, so the boxes still draw and nothing edits them.
   const [editing, setEditing] = useState(true);
   const [width, setWidth] = useState(HISTORY.value);
+  // --8<-- [start:tool-palette]
   return (
     <>
       <div className="feature-head">
@@ -74,4 +77,5 @@ function FeatureApp() {
       </div>
     </>
   );
+  // --8<-- [end:tool-palette]
 }

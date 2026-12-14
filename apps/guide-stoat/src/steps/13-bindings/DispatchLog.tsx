@@ -66,6 +66,7 @@ const droppedClass = (c: Candidate) => (c.dropped ? 'stoat-dropped' : undefined)
 
 /** Every input the canvas's dispatcher resolved, newest first: each binding that matched it, in rank order, with
  *  why it ranked there and what the walk did with it. */
+// --8<-- [start:dispatch-log]
 export function DispatchLog() {
   const deps = useDepRegistry();
   // The canvas publishes its trace as a dep once its dispatcher mounts; the root registry answers from the canvas.
@@ -90,6 +91,7 @@ export function DispatchLog() {
       release();
     };
   }, [trace]);
+  // --8<-- [end:dispatch-log]
   return (
     <ol className="stoat-dispatches" aria-label="Dispatches">
       {records.map(({ key, record: r }) => (

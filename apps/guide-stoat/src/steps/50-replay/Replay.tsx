@@ -28,8 +28,10 @@ const CANVAS_HEIGHT = 300;
 const HISTORY = { value: 220, min: 180, max: 320 };
 /** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvases do. */
 const FEATURES: readonly FeaturePreset[] = [presets.draw, stoatPreset];
+// --8<-- [start:debug-overlay]
 /** What the debug overlay draws while its switch is on: each region a press tested, and each node's bounds. */
 const OVERLAY: DebugFlags = { hitboxes: true, bounds: true };
+// --8<-- [end:debug-overlay]
 
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
 export function Replay() {
@@ -49,6 +51,7 @@ interface ReplayAppProps {
 }
 
 /** The canvas, the bar that records and replays its input, the history, and the readout. Exported for the test. */
+// --8<-- [start:replay-app]
 export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   const selection = useSelection({ scene, mode: 'multiple' });
@@ -111,3 +114,4 @@ export function ReplayApp({ scene, onCanvas }: ReplayAppProps) {
     </>
   );
 }
+// --8<-- [end:replay-app]

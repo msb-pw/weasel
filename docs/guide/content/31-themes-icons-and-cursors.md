@@ -37,7 +37,7 @@ A mode also sets `color-scheme`, so the browser's own scrollbars and form contro
 shown at belong to the person, so in Stoat they are preferences (Chapter 20), a leaf for each axis:
 
 ```ts
---8<-- "stoat/src/steps/31-themes/prefs.ts:15:27"
+--8<-- "stoat/src/steps/31-themes/prefs.ts:stoat-prefs"
 ```
 
 A `ColorModePreference` adds `auto`, the system's scheme, to the modes. The default is `dark`, the built-in
@@ -62,7 +62,7 @@ follows. A theme reaches the page through `applyTheme(el, theme, selection)`, or
 which calls it on an element of its own:
 
 ```tsx
---8<-- "stoat/src/steps/31-themes/Stoat.tsx:85:104"
+--8<-- "stoat/src/steps/31-themes/Stoat.tsx:themed-stoat"
 ```
 
 The provider's element is a real `<div>` that takes a `className`, so it is Stoat's layout element and no wrapper
@@ -106,7 +106,7 @@ computed style: the record arrives as a render when the selection changes, and a
 it changes. The colors are kept for each canvas by its context:
 
 ```ts
---8<-- "stoat/src/steps/31-themes/handle.ts:24:43"
+--8<-- "stoat/src/steps/31-themes/handle.ts:handle-colors"
 ```
 
 An affordance's regions are asked for at every draw, so the handle's region reads `handleColorsOf` there, and
@@ -126,7 +126,7 @@ only where a stance differs. **Emphasis** is `high` or `low`. A hint is not a st
 to draw from it. Stoat grades the one button whose press cannot be undone:
 
 ```tsx
---8<-- "stoat/src/steps/31-themes/Preferences.tsx:20:22"
+--8<-- "stoat/src/steps/31-themes/Preferences.tsx:reset-button"
 ```
 
 A ghost button with a grade stays quiet until the pointer is on it, then shows the grade's color. [The appearance
@@ -141,7 +141,7 @@ under it and nothing else. The dock reads `--wzl-dock-gap` for the space between
 widens it:
 
 ```css
---8<-- "stoat/src/steps/31-themes/Stoat.css:61:67"
+--8<-- "stoat/src/steps/31-themes/Stoat.css:stoat-dock"
 ```
 
 Drag one toolbar onto another's row to see it. Hooks stay out of `tokens.css` on purpose, since a value on `:root`
@@ -186,7 +186,7 @@ hands `<WeaselProvider icons>` the kit's tables and then its own, in one constan
 them all again. The tool then names its glyph bare:
 
 ```ts
---8<-- "stoat/src/steps/31-themes/tools.ts:17:30"
+--8<-- "stoat/src/steps/31-themes/tools.ts:box-tool"
 ```
 
 A bare name means the caller's own namespace and nothing else, and any other package's glyph is still written
@@ -222,7 +222,7 @@ shown where the image is refused. It reaches the screen through a seam Chapter 1
 `activeCursor`, which is shown while the drag runs:
 
 ```ts
---8<-- "stoat/src/steps/31-themes/connect.ts:49:53"
+--8<-- "stoat/src/steps/31-themes/connect.ts:cursors"
 ```
 
 Ink is one dark color with a white halo around it, and neither follows the theme. A cursor lies over the white

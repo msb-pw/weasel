@@ -12,9 +12,11 @@ export const stoatPreset: FeaturePreset = {
   label: 'Boxes',
   // Painters for a box and its label, installed in the scene's registry while the canvas runs the preset.
   shapes: [BOX_PAINTER, LABEL_PAINTER],
+  // --8<-- [start:routing]
   // A box routes as the kind `box`, and the inspector edits that kind with its property schema.
   routing: [BOX_ROUTING],
   properties: [BOX_PROPERTIES],
+  // --8<-- [end:routing]
   // The box tool, mounted on every canvas the preset is on.
   tools: [BOX_TOOL],
   // The kinds Stoat's `insert` dep builds. Without `box` here, the canvas leaves the box tool off.

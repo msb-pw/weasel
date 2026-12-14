@@ -27,7 +27,7 @@ and `Stoat.tsx` wires them to a second `Bar`, labeled Edit. The readout is the r
 around an `output` element, which a screen reader announces when its text changes:
 
 ```tsx
---8<-- "stoat/src/steps/06-ops/Stoat.tsx:107:128"
+--8<-- "stoat/src/steps/06-ops/Stoat.tsx:edit-bar"
 ```
 
 The rest of `Stoat.tsx`, the painters, and the tree panel are Chapter 5's.
@@ -57,7 +57,7 @@ You rarely write an op by hand. `@weasel-js/core/ops` exports a factory for each
 knows, conventionally imported as a namespace:
 
 ```ts
---8<-- "stoat/src/steps/06-ops/edits.ts:2:2"
+--8<-- "stoat/src/steps/06-ops/edits.ts:ops-import"
 ```
 
 | Factory | Builds the op that |
@@ -117,7 +117,7 @@ is what the ops write through; `defaultCommitAdapter(scene)`, from `@weasel-js/c
 through the scene's own mutators, which is what Stoat passes:
 
 ```ts
---8<-- "stoat/src/steps/06-ops/edits.ts:50:58"
+--8<-- "stoat/src/steps/06-ops/edits.ts:recolor"
 ```
 
 The batch is all or nothing. If any op throws, every write the batch made is taken back, nothing is recorded,
@@ -130,7 +130,7 @@ The other way to make one entry is around mutator calls:
 `fn` returns. That is how "Add box" makes two nodes as one step:
 
 ```ts
---8<-- "stoat/src/steps/06-ops/edits.ts:25:40"
+--8<-- "stoat/src/steps/06-ops/edits.ts:add-box"
 ```
 
 A batch inside another joins it, and only the outermost records. When `fn` throws, every write it made is

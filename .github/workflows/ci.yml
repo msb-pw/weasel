@@ -72,6 +72,9 @@ jobs:
       # Each name a README or doc code block imports from @weasel-js/* is exported
       # where the snippet imports it from; nothing else compiles those examples.
       - run: npm run check:doc-imports
+      # Each guide quote names a section its source marks, never a line range, which an edit
+      # above it shifts in silence.
+      - run: npm run check:guide-snippets
       # Every `var(--wzl-*)` names a theme token or a declared override hook;
       # a read of a name nothing declares drops its declaration silently.
       - run: npm run check:token-reads

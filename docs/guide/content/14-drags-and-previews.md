@@ -175,7 +175,7 @@ at. The kit ships several, from `@weasel-js/editing`:
 Stoat holds its boxes to at least 60 by 40:
 
 ```tsx
---8<-- "stoat/src/steps/14-drags/Stoat.tsx:77:80"
+--8<-- "stoat/src/steps/14-drags/Stoat.tsx:drag-options"
 ```
 
 A move takes its behaviors from the binding, in `opts.behaviors`, or from `<SceneCanvas selectTool.move>`.
@@ -215,11 +215,11 @@ snaps once the canvas has something to snap to (Chapter 19); and it runs behavio
 Stoat turns them on as presets, and registers its own move when the select asks for it:
 
 ```tsx
---8<-- "stoat/src/steps/14-drags/Stoat.tsx:66:76"
+--8<-- "stoat/src/steps/14-drags/Stoat.tsx:mover"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/14-drags/Stoat.tsx:235:252"
+--8<-- "stoat/src/steps/14-drags/Stoat.tsx:scene-canvas"
 ```
 
 The `move` preset registers the action and binds a drag on a box's body to it. The `resize` preset registers

@@ -59,7 +59,7 @@ that many slots. `rowSlots()` answers a line across the container, `gridSlots({ 
 `ringSlots()` points around an ellipse. A lane is a row:
 
 ```ts
---8<-- "stoat/src/steps/23-containers/lane.ts:4:7"
+--8<-- "stoat/src/steps/23-containers/lane.ts:lane-layout-key"
 ```
 
 The lane is a mark that names the layout in its spec, drawn by a painter of Stoat's own. A press goes to the
@@ -72,7 +72,7 @@ function. `toJSON` throws on a layout the registry does not hold. Stoat's `file.
 scene, so it is unchanged. The end of `document.ts` has the lane, a box for the second page, and the scene:
 
 ```ts
---8<-- "stoat/src/steps/23-containers/document.ts:61:90"
+--8<-- "stoat/src/steps/23-containers/document.ts:create-stoat-scene"
 ```
 
 `scene.setLayout(id, layout)` changes a container's layout as one undo step. It takes a strategy, a registry key,
@@ -86,7 +86,7 @@ poses it writes land in the edit's own undo entry, and a subscriber hears of the
 already arranged.
 
 ```ts
---8<-- "stoat/src/steps/23-containers/edits.ts:37:55"
+--8<-- "stoat/src/steps/23-containers/edits.ts:add-box"
 ```
 
 "Add box" poses the new box past the lane's right edge. By the time the batch closes, `slots` has put it in the
@@ -111,7 +111,7 @@ Whether a container takes a drop at all is a separate question, answered by the 
 dep, a group takes any drop and a mark takes none, so the lane needs one:
 
 ```ts
---8<-- "stoat/src/steps/23-containers/lane.ts:15:30"
+--8<-- "stoat/src/steps/23-containers/lane.ts:lane-drops"
 ```
 
 `false` is a silent no: the drag carries on as though the lane were not there, which is what happens to the group
@@ -151,7 +151,7 @@ children and not the container, and scopes nest.
 A property says which of its numbers are lengths:
 
 ```ts
---8<-- "stoat/src/steps/23-containers/properties.ts:16:19"
+--8<-- "stoat/src/steps/23-containers/properties.ts:place"
 ```
 
 Given the document's scope, as in `<SelectionPanel units={DOCUMENT_UNITS}>`, the inspector shows each
@@ -187,7 +187,7 @@ order, `placedPagesOf(scene)`, each page with its world position and `index`, an
 page a node is on or `null`:
 
 ```ts
---8<-- "stoat/src/steps/23-containers/SelectionList.tsx:34:38"
+--8<-- "stoat/src/steps/23-containers/SelectionList.tsx:page-of"
 ```
 
 The run and its pages are **page structure** (`isPageStructure(node)`): drawn, and holding content, but never
@@ -212,14 +212,14 @@ A page node paints nothing. The white sheet is a render layer under the scene, a
 now built from the scene's own pages:
 
 ```tsx
---8<-- "stoat/src/steps/23-containers/Stoat.tsx:108:114"
+--8<-- "stoat/src/steps/23-containers/Stoat.tsx:pages"
 ```
 
 `createPagesLayer(pages, { fill })` caches what it draws on the identity of `pages`, and `placedPagesOf` answers
 a new array each call, so `usePlacedPages` hands back the same one until a page changes:
 
 ```ts
---8<-- "stoat/src/steps/23-containers/pages.ts:10:26"
+--8<-- "stoat/src/steps/23-containers/pages.ts:use-placed-pages"
 ```
 
 `pageInView(pages, view, size)` is the page a view shows most of, `adjacentPage(pages, id, step, { wrap })` the

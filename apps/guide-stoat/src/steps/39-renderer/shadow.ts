@@ -11,6 +11,7 @@ export interface PageShadow {
 /** Where the shadow falls before the slider moves it. */
 export const SHADOW: PageShadow = { x: 4, y: 6, softness: 10 };
 
+// --8<-- [start:shadow-glsl]
 // Each tap reads the group's coverage at the shifted point, weighted by a binomial row in each direction, as the
 // kit's blur weights its nine taps. GLSL's v runs up the buffer, so a shadow falling down the screen reads from
 // higher v. The shadow goes under what the group drew: premultiplied, so it adds only where the source is not opaque.
@@ -39,6 +40,7 @@ void main() {
   outColor = src + u_color * cover * (1.0 - src.a);
 }
 `;
+// --8<-- [end:shadow-glsl]
 
 // The same pass for WebGPU: a function the kit's prelude calls, its uniforms a struct at group 1. Every WGSL
 // coordinate runs top-down, so the offset needs no flip.
@@ -66,6 +68,7 @@ fn effect(in: EffectVaryings) -> vec4f {
 }
 `;
 
+// --8<-- [start:shadow-effect]
 /** Registered once, when the module loads. The example owns the id, so a hot reload that runs the module again with
  *  edited source replaces it rather than throwing. */
 const SHADOW_EFFECT = registerEffect('stoat:page-shadow', { glsl: SHADOW_GLSL, wgsl: SHADOW_WGSL }, { replace: true });
@@ -103,3 +106,4 @@ export function createShadowedPaperLayer(
     ],
   };
 }
+// --8<-- [end:shadow-effect]

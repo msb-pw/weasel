@@ -22,6 +22,7 @@ export const ID = { floor: asNodeId('floor'), red: asNodeId('red'), blue: asNode
 /** The world's up, which the kernel takes as +y unless told otherwise. */
 const UP = { x: 0, y: 1, z: 0 };
 
+// --8<-- [start:room]
 /** What the room holds. Each pose scales a unit cube centered on its position, so a box of height 1 standing on the
  *  floor has its center half a unit up. The floor is a thin slab whose top is at height 0; like Stoat's labels, it
  *  takes no press, so a click on it reaches nothing and clears the selection. */
@@ -48,7 +49,9 @@ const ROOM: AddNodeSpec<RoomData, RoomLayer, Pose3>[] = [
     data: { role: 'box', name: 'Green', rgb: [111, 191, 115] },
   },
 ];
+// --8<-- [end:room]
 
+// --8<-- [start:create-room]
 /** A new room. `POSE3_COMPOSITION` is how a `Pose3` folds into a container's frame: position, rotation, and scale
  *  all reach the children. A scene of any pose but a rect has to name its composition. */
 export function createRoom(): RoomScene {
@@ -58,7 +61,9 @@ export function createRoom(): RoomScene {
     initial: ROOM,
   });
 }
+// --8<-- [end:create-room]
 
+// --8<-- [start:camera-home]
 /** Where the camera opens, and where a double click takes it back to: looking down at the room's middle from its
  *  front right. Angles are in radians. */
 export const HOME: Camera3d = createCamera({ target: { x: 0, y: 0.5, z: 0 }, yaw: 0.6, pitch: 0.5, distance: 11 });
@@ -66,3 +71,4 @@ export const HOME: Camera3d = createCamera({ target: { x: 0, y: 0.5, z: 0 }, yaw
 /** How far the camera may go: no nearer than 4 units to its target or further than 30, and always a little above
  *  its target, looking down. */
 export const LIMITS: Partial<OrbitLimits> = { minDistance: 4, maxDistance: 30, minPitch: 0.05 };
+// --8<-- [end:camera-home]

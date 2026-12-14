@@ -75,9 +75,11 @@ export function Stoat() {
 }
 
 function StoatEditor() {
+  // --8<-- [start:history-limit]
   const scene = useScene<StoatData, StoatLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
     historyLimit: HISTORY_LIMIT,
+    // --8<-- [end:history-limit]
     initial: [
       { id: ID.backdrop, kind: 'mark', layer: 'backdrop', pose: { x: 20, y: 20, width: 560, height: 140 }, data: { role: 'backdrop', fill: { paint: { color: BACKDROP } } } },
       { id: ID.start, kind: 'mark', layer: 'boxes', pose: { x: 40, y: 40, width: 120, height: 80 }, data: { role: 'box', fill: { paint: { color: '#9ecae1' } }, stroke: { paint: { color: '#3182bd' }, width: 2 } } },
@@ -126,6 +128,7 @@ function StoatEditor() {
         <Button disabled={added === 0} onClick={() => deleteBox(scene)}>Delete box</Button>
         <Button onClick={() => recolor(scene)}>Recolor</Button>
       </Bar>
+      {/* --8<-- [start:bar] */}
       <Bar label="History" wrap>
         <Button disabled={!scene.canUndo()} onClick={() => scene.undo()}>Undo</Button>
         <Button disabled={!scene.canRedo()} onClick={() => scene.redo()}>Redo</Button>
@@ -140,6 +143,7 @@ function StoatEditor() {
           />
         </Field>
       </Bar>
+      {/* --8<-- [end:bar] */}
       <div className="stoat-body">
         <div className="stoat-stage">
           <SceneCanvas

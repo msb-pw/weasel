@@ -51,6 +51,7 @@ export function Shading() {
   );
 }
 
+// --8<-- [start:shading-canvas]
 function ShadingCanvas() {
   // Stoat's first document, made new on each visit: the example keeps no session.
   const [scene] = useState(createFirstScene);
@@ -68,6 +69,7 @@ function ShadingCanvas() {
     () => createBackgroundLayer(backgroundUniforms(ground, dot, { ...DOTS, spacing })),
     [ground, dot, spacing],
   );
+  // --8<-- [end:shading-canvas]
   return (
     <>
       <Bar label="Shading" wrap>
@@ -94,6 +96,7 @@ function ShadingCanvas() {
       <section className="shading-stage" aria-label="Document">
         {/* No width: the canvas fills the example. The background goes under the paper, and the paper under the
             scene. */}
+        {/* --8<-- [start:scene-canvas] */}
         <SceneCanvas
           className="shading-canvas"
           height={CANVAS_HEIGHT}
@@ -106,6 +109,7 @@ function ShadingCanvas() {
           }}
           defaultView={START}
         />
+        {/* --8<-- [end:scene-canvas] */}
       </section>
     </>
   );

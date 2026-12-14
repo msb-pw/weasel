@@ -147,6 +147,7 @@ function StoatEditor() {
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.
+  // --8<-- [start:add-box-action]
   const addBoxAction = useMemo(() => defineAction({
     id: 'stoat.addBox',
     label: 'Add box',
@@ -157,6 +158,7 @@ function StoatEditor() {
     enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
   }), [scene]);
   useAction(addBoxAction);
+  // --8<-- [end:add-box-action]
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
@@ -239,6 +241,7 @@ function StoatEditor() {
       <div className="stoat-body">
         <div className="stoat-main">
           <div className="stoat-stage">
+            {/* --8<-- [start:scene-canvas] */}
             {/* Stoat is the page's canvas, so it takes the keys on mount, and only it has the Arrange keymap. */}
             <SceneCanvas
               ref={setCanvas}
@@ -263,6 +266,7 @@ function StoatEditor() {
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
             </SceneCanvas>
+            {/* --8<-- [end:scene-canvas] */}
             <PageCaption canvas={canvas} page={PAGE} />
           </div>
           <DispatchLog />
@@ -270,6 +274,7 @@ function StoatEditor() {
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
         <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>
+          {/* --8<-- [start:sidebar-panel] */}
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, and history shared. */}
             <div aria-label="Overview" role="group">
@@ -287,6 +292,7 @@ function StoatEditor() {
               />
             </div>
           </SidebarPanel>
+          {/* --8<-- [end:sidebar-panel] */}
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />
           </SidebarPanel>

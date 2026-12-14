@@ -10,6 +10,7 @@ import { createRoutingScene, routeLinksWith, type RoutingData } from './routingS
 
 type State = SceneTrialState<RoutingData, 'main', RectPose>;
 
+// --8<-- [start:scene-body]
 /** The trial's scene on a canvas. A settings write routes every link again, inside the write's own undo step. */
 function SceneBody({ ctx }: { ctx: RenderContext<State, RoutingConfig> }) {
   // Called again on Reset, so a fresh scene's links take the settings the trial has then.
@@ -19,6 +20,7 @@ function SceneBody({ ctx }: { ctx: RenderContext<State, RoutingConfig> }) {
     <TrialSceneCanvas scene={scene} trial={ctx.trial} features={[draw]} defaultTools={['select']} />
   );
 }
+// --8<-- [end:scene-body]
 
 /** Three boxes and two links in a weasel scene. A link derives its path from `route()`, as a link in an app would. */
 export const sceneInstrument = defineInstrument<State, RoutingConfig>({

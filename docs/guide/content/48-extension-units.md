@@ -21,7 +21,7 @@ the boxes still draw, and the wheel still pans. That is what a player gets.
 A composer's canvas takes the feature beside the kit's presets, and a player's takes only its runtime half:
 
 ```tsx
---8<-- "stoat/src/steps/48-feature/Feature.tsx:24:29"
+--8<-- "stoat/src/steps/48-feature/Feature.tsx:composer-and-player"
 ```
 
 ## The units
@@ -70,7 +70,7 @@ inspector edits under that name. Its insert (Chapter 16) is what a tool's drag m
 the routing and properties entries as preset roles, and names the kind its insert builds:
 
 ```ts
---8<-- "stoat/src/steps/48-feature/authoring.ts:31:35"
+--8<-- "stoat/src/steps/48-feature/authoring.ts:box-kind"
 ```
 
 A preset's painter is registered in the scene's own registry, `nodeShapesOf(scene)`, while a canvas runs the preset;
@@ -113,7 +113,7 @@ the feature publishes the dep itself, from a component the canvas renders while 
 publishes `insert`:
 
 ```ts
---8<-- "stoat/src/steps/48-feature/authoring.ts:10:19"
+--8<-- "stoat/src/steps/48-feature/authoring.ts:min-size"
 ```
 
 A preset's components publish one rank above the canvas's own sources (Chapter 17).
@@ -123,7 +123,7 @@ an app's palette can include them by one value, as editing ships `SELECT_TOOLS` 
 ships `RESHAPE_TOOLS`. The set is named for the palette group its tools sit in:
 
 ```ts
---8<-- "stoat/src/steps/48-feature/authoring.ts:21:22"
+--8<-- "stoat/src/steps/48-feature/authoring.ts:box-tools"
 ```
 
 A set names ids, not tools. Tools built by hooks come with a hook that builds them all, as path-tools'
@@ -205,7 +205,7 @@ painting and nothing else:
 The authoring half is the rest, and it includes the runtime half, so a composer still turns on one preset:
 
 ```ts
---8<-- "stoat/src/steps/48-feature/authoring.ts:24:42"
+--8<-- "stoat/src/steps/48-feature/authoring.ts:stoat-feature"
 ```
 
 | Half | Module | Brings in |
@@ -225,7 +225,7 @@ a player on `stoatRuntime` installs editing too. Chapter 51 builds a player on t
 The example's app is a palette, a switch, a canvas, and the history beside it:
 
 ```tsx
---8<-- "stoat/src/steps/48-feature/Feature.tsx:48:76"
+--8<-- "stoat/src/steps/48-feature/Feature.tsx:tool-palette"
 ```
 
 With Editing on, the palette lists the kit's Select and Lasso from `SELECT_TOOLS` and the feature's Box from

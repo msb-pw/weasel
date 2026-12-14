@@ -47,11 +47,13 @@ const DONE_FILL: Paint = {
 const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
+// --8<-- [start:grid-key]
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
 const GRID_KEY = 'stoat:grid';
 /** The spacings the Grid select offers, and the one a new document starts with. */
 const GRID_SPACINGS = [10, 20, 50];
 const FIRST_GRID = 20;
+// --8<-- [end:grid-key]
 /** What the canvas does beyond drawing: outline the selection, and register the kit's actions for deleting,
  *  duplicating, grouping, and nudging it. */
 const FEATURES = [outline, del, duplicate, group, nudge];
@@ -90,7 +92,9 @@ function StoatEditor() {
   const scene = useScene<StoatData, StoatLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
     historyLimit: HISTORY_LIMIT,
+    // --8<-- [start:doc-grid]
     doc: { [GRID_KEY]: FIRST_GRID },
+    // --8<-- [end:doc-grid]
     initial: [
       { id: ID.backdrop, kind: 'mark', layer: 'backdrop', pose: { x: 20, y: 20, width: 560, height: 140 }, data: { role: 'backdrop', fill: { paint: { color: BACKDROP } } } },
       { id: ID.start, kind: 'mark', layer: 'boxes', pose: { x: 40, y: 40, width: 120, height: 80 }, data: { role: 'box', fill: { paint: { color: '#9ecae1' } }, stroke: { paint: { color: '#3182bd' }, width: 2 } } },
@@ -108,16 +112,20 @@ function StoatEditor() {
     const disposers = [shapes.register(BOX_PAINTER), shapes.register(LABEL_PAINTER)];
     return () => disposers.forEach((dispose) => dispose());
   }, [scene]);
+  // --8<-- [start:history-adapter]
   // A restored entry's ops that wrote no scene state, such as a selection change, apply through this adapter.
   useEffect(() => {
     const adapter = defaultCommitAdapter(scene);
     scene.setHistoryAdapter(() => adapter);
     return () => scene.setHistoryAdapter(null);
   }, [scene]);
+  // --8<-- [end:history-adapter]
+  // --8<-- [start:grid-spacing]
   // The grid reads its spacing from the document: a line every `spacing` world units, a darker one every fifth.
   const spacing = scene.doc.get<number>(GRID_KEY) ?? FIRST_GRID;
   const gridLayer = useMemo(() => createGridLayer({ spacing, accentEvery: 5, bounds: () => PAGE }), [spacing]);
   const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
+  // --8<-- [end:grid-spacing]
   const [fileStatus, setFileStatus] = useState('');
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
@@ -187,6 +195,7 @@ function StoatEditor() {
             onChange={() => scene.history.seal()}
           />
         </Field>
+        {/* --8<-- [start:grid-select] */}
         <Field orientation="row" label="Grid">
           <Select
             width="fit"
@@ -199,6 +208,7 @@ function StoatEditor() {
         <Bar.Readout muted>
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
+        {/* --8<-- [end:grid-select] */}
       </Bar>
       <div className="stoat-body">
         <div className="stoat-stage">

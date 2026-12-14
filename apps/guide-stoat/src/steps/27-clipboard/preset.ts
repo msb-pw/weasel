@@ -26,10 +26,12 @@ export const stoatPreset: FeaturePreset = {
   insertKinds: ['box'],
   // The data the kit's Group action gives a group it makes.
   insertNodeFactories: GROUP_FACTORIES,
+  // --8<-- [start:actions]
   // Registered on every canvas the preset is on, with its binding: a stencil carried over the canvas lands a box.
   actions: [dropStencilAction],
   // Tried beside the kit's content handlers when anything arrives on the canvas: a stencil handed over as content.
   contentHandlers: [STENCIL_HANDLER],
+  // --8<-- [end:actions]
   // Rendered inside the canvas. `BoxInsert` covers the `insert` dep the kit's `insert` preset sources, and
   // `LaneDrops` publishes which containers take a drop.
   components: [BoxInsert, LaneDrops],

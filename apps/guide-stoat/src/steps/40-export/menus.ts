@@ -53,6 +53,7 @@ export const TITLES: readonly MenuTitle[] = [...EDITOR_MENU_TITLES, { key: 'help
  *  menu's last runs are aliases into Stoat's preferences, so a row there edits the value the preferences dialog edits.
  *  An alias of a choice draws one row for each of its options, the chosen one checked. */
 export const MENUS: MenuContributions = {
+  // --8<-- [start:file-menu]
   file: {
     document: menuRun({ new: 'stoat.new', open: 'stoat.open', openLarge: 'stoat.openLarge', save: 'stoat.save' }),
     // A run holding one row, Export, which opens a submenu of the three export commands.
@@ -64,6 +65,7 @@ export const MENUS: MenuContributions = {
     // The frame's own command, which opens the frame's dialog.
     app: menuRun({ preferences: EDITOR_ACTIONS.preferences }),
   },
+  // --8<-- [end:file-menu]
   edit: {
     history: HISTORY,
     clipboard: CLIPBOARD,

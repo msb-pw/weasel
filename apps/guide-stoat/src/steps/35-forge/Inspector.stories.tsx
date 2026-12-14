@@ -11,6 +11,7 @@ import { Inspector } from './Inspector';
 import { stoatPreset } from './preset';
 import './Inspector.stories.css';
 
+// --8<-- [start:inspector-args]
 /** What a story sets: which of the first document's nodes are selected, and the fill Start is given. */
 interface InspectorArgs {
   /** The selected nodes' ids, as the first document names them. */
@@ -46,7 +47,9 @@ function InspectorStory({ selected, startFill }: InspectorArgs) {
     </div>
   );
 }
+// --8<-- [end:inspector-args]
 
+// --8<-- [start:meta]
 const meta: Meta<typeof InspectorStory> = {
   title: 'boxes/Inspector',
   component: InspectorStory,
@@ -60,7 +63,9 @@ const meta: Meta<typeof InspectorStory> = {
   },
 };
 export default meta;
+// --8<-- [end:meta]
 
+// --8<-- [start:stories]
 type Story = StoryObj<typeof InspectorStory>;
 
 /** With nothing selected, each half of the inspector says so. */
@@ -100,3 +105,4 @@ export const MixedSelection: Story = {
     expect(style.getByRole('button', { name: 'Stroke' }).textContent).toContain('Mixed');
   },
 };
+// --8<-- [end:stories]

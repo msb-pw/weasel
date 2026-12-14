@@ -10,10 +10,12 @@ import { stoatRuntime } from '../48-feature/runtime';
 import { openSavedDocument, type ViewerScene } from './document';
 import './Viewer.css';
 
+// --8<-- [start:canvas-height]
 /** The canvas's height in CSS pixels. Its width is the example's. */
 const CANVAS_HEIGHT = 300;
 /** What the canvas runs: core's panning and zooming, and the runtime half of Stoat's feature. Nothing that edits. */
 const FEATURES: readonly FeaturePreset[] = [presets.view, stoatRuntime];
+// --8<-- [end:canvas-height]
 
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
 export function Viewer() {
@@ -30,6 +32,7 @@ interface ViewerAppProps {
   scene: ViewerScene;
 }
 
+// --8<-- [start:viewer-app]
 /** The note naming the viewer, the tools its canvas mounts, and the canvas. Exported for the test. */
 export function ViewerApp({ scene }: ViewerAppProps) {
   return (
@@ -55,3 +58,4 @@ export function ViewerApp({ scene }: ViewerAppProps) {
     </>
   );
 }
+// --8<-- [end:viewer-app]

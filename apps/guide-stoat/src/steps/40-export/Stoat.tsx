@@ -232,8 +232,10 @@ function StoatEditor() {
     scene, onView: setView, pages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1),
   });
+  // --8<-- [start:register-exports]
   // The formats the Export commands write that `@weasel-js/export` does not build in, for as long as Stoat is mounted.
   useEffect(() => registerStoatExports(), []);
+  // --8<-- [end:register-exports]
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
   // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the

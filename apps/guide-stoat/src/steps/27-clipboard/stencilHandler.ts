@@ -4,6 +4,7 @@ import { STENCIL_SIZE, STENCIL_TYPE, insertStencil, stencilNamed } from './stenc
 /** Stoat's own content handler: a string in the stencil type names a stencil, and becomes its box. A click on the
  *  palette hands the canvas such a string, which is the palette's way in for a keyboard, where a carry needs a
  *  pointer. */
+// --8<-- [start:stencil-handler]
 export const STENCIL_HANDLER: ContentHandlerEntry = {
   id: 'stoat:stencil',
   // One exact MIME type. Naming it also has drops and pastes keep a string of this type, where one of a type no
@@ -19,3 +20,4 @@ export const STENCIL_HANDLER: ContentHandlerEntry = {
     });
   },
 };
+// --8<-- [end:stencil-handler]

@@ -9,6 +9,7 @@ import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch
 type LinkedScene = Scene<StoatData, string, RectPose>;
 type At = { x: number; y: number };
 
+// --8<-- [start:center-of]
 /** The center of a node as it is drawn, in world coordinates, inside a group or not. */
 function centerOf(scene: LinkedScene, id: NodeId): At | null {
   const pose = worldPoseOf(scene, id);
@@ -23,17 +24,21 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): vo
     data: { role: 'link', from, to, rising: (b.x - a.x) * (b.y - a.y) < 0 },
   }));
 }
+// --8<-- [end:center-of]
 
+// --8<-- [start:connect-action]
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
  *  shows the line as an overlay; nothing is written until the end. */
 export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
   requires: ['scene', 'nodeAtPoint'],
+  // --8<-- [start:cursor]
   // Shown for the whole drag. Over the handle itself, the handle's own cursor is shown first.
   cursor: CONNECT_CURSOR,
   // `start` declines without these, so the action says it is unavailable rather than predict a drag it would refuse.
   enabled: (deps) => (deps?.scene && deps.nodeAtPoint ? true : ActionDisabledReason.NotApplicable),
+  // --8<-- [end:cursor]
   invoker: {
     timing: 'ongoing',
     start(ctx) {
@@ -64,6 +69,7 @@ export const connectAction = defineAction({
     },
   },
 });
+// --8<-- [end:connect-action]
 
 /** Absorbs a click on a handle. The handle claims the whole press, so a click no binding takes would be dropped
  *  with a warning in development. */
@@ -73,6 +79,7 @@ const grabHandleAction = defineAction({
   invoker: { timing: 'immediate', run: () => {} },
 });
 
+// --8<-- [start:connect-contribution]
 /** The handles' layer, the actions, and the bindings that reach them from a press on a handle, as one entry. */
 function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): SurfaceContribution {
   const target = `affordance:layer:${CONNECT_HANDLE}` as const;
@@ -89,9 +96,11 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     ],
   };
 }
+// --8<-- [end:connect-contribution]
 
 /** Connecting boxes, as a preset: the link painter, the handles' visibility rule, and the entry that carries the
  *  rest. The entry is made in `build`, because the handles ask the canvas's scene which selected nodes are boxes. */
+// --8<-- [start:connect-preset]
 export const connectPreset: FeaturePreset = {
   id: 'stoat.connect',
   label: 'Connect boxes',
@@ -100,3 +109,4 @@ export const connectPreset: FeaturePreset = {
   chromeRules: { [CONNECT_HANDLE]: not(gesturing) },
   build: (ctx) => ({ contributions: [connectContribution(() => ctx.scene())] }),
 };
+// --8<-- [end:connect-preset]

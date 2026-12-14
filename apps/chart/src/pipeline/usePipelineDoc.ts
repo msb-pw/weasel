@@ -68,6 +68,7 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
   }, [show]);
   useAutosave(() => ({ primary: [storageKey, encodeSnapshot(committed)] }), { revision: committed, onSaved: reportPipelineSave });
 
+  // --8<-- [start:change]
   const change = useCallback((next: EffectDoc, label: string) => {
     const before = base.current ?? current.current;
     base.current = null;
@@ -77,6 +78,7 @@ export function usePipelineDoc(storageKey: string = PIPELINE_STORAGE_KEY): Pipel
     }
     history.apply(createSwapOp({ name: 'pipeline.set', label, before, after: next, emit }), label);
   }, [history, emit]);
+  // --8<-- [end:change]
   const preview = useCallback((next: EffectDoc) => {
     base.current ??= current.current;
     show(next);

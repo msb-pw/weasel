@@ -17,7 +17,7 @@ height: 600
 `connectPreset`, that Stoat's own preset includes:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/preset.ts:22:23"
+--8<-- "stoat/src/steps/18-picking/preset.ts:includes"
 ```
 
 It lives in `connect.ts`, which this chapter builds up a part at a time, with the handle in `handle.ts` beside
@@ -36,7 +36,7 @@ side. Stoat's link is a line across its pose box, from one corner to the opposit
 both:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/drawBox.ts:93:104"
+--8<-- "stoat/src/steps/18-picking/drawBox.ts:link-painter"
 ```
 
 Without `ink`, the painter would be read as filled, and a press anywhere in the rectangle the line spans would
@@ -80,7 +80,7 @@ shape, an optional paint, and what a press on it reports, so the square you see 
 one declaration and cannot drift apart. Stoat's connection handle is one region per selected box:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/handle.ts:23:53"
+--8<-- "stoat/src/steps/18-picking/handle.ts:connect-affordance"
 ```
 
 **A region lives in its target's frame.** `targetId` names the node whose bounds the region is placed in, and
@@ -135,7 +135,7 @@ Space-drag over the handle still pans.
 The handle's bindings come in one contribution:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/connect.ts:76:91"
+--8<-- "stoat/src/steps/18-picking/connect.ts:connect-contribution"
 ```
 
 **`claimed` eligibility** makes an entry live only for input that hit its own affordance: input whose owner is the
@@ -160,7 +160,7 @@ resize handles, for one, show while something is selected and no gesture runs. T
 same rule, through the preset's `chromeRules`:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/connect.ts:95:102"
+--8<-- "stoat/src/steps/18-picking/connect.ts:connect-preset"
 ```
 
 So the handle disappears while a box is moved or resized, and while its own connect drag runs. Rules come from four
@@ -196,7 +196,7 @@ matches and then declines in `start` would still show its cursor. The connect ac
 or the `nodeAtPoint` dep, so its `enabled` refuses in the same case:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/connect.ts:33:36"
+--8<-- "stoat/src/steps/18-picking/connect.ts:cursor"
 ```
 
 Over the handle the region's cursor is shown first. Once the drag starts, the action's `cursor` keeps the
@@ -207,7 +207,7 @@ crosshair until the release.
 the glyph's corner naming the operation:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/handle.ts:15:16"
+--8<-- "stoat/src/steps/18-picking/handle.ts:connect-cursor"
 ```
 
 A glyph is baked into an SVG image the browser shows as its cursor, with `fallback` as the keyword shown where
@@ -221,7 +221,7 @@ painted on the canvas at the pointer instead; the spec decides, and the tool nev
 The connect action is an ongoing action, in Chapter 14's form, that reads the press it was started by:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/connect.ts:27:66"
+--8<-- "stoat/src/steps/18-picking/connect.ts:connect-action"
 ```
 
 `ctx.drag.affordance` is the hit the press carried, and its `payload` is the scratch the handle's `bind` returned.
@@ -232,7 +232,7 @@ border, or the source itself, and nothing is written. The link is added in one b
 paints over it:
 
 ```ts
---8<-- "stoat/src/steps/18-picking/connect.ts:12:25"
+--8<-- "stoat/src/steps/18-picking/connect.ts:center-of"
 ```
 
 `worldPoseOf` gives a node's pose in world coordinates, so a link to Work, whose pose is in its group's frame,

@@ -26,11 +26,11 @@ The lab's subject is one function. `route(from, to, settings)` answers the path 
 handful of levers, and it knows nothing of React, of labkit, or of the lab:
 
 ```ts
---8<-- "stoat/src/steps/33-routing-lab/route.ts:9:22"
+--8<-- "stoat/src/steps/33-routing-lab/route.ts:route-settings"
 ```
 
 ```ts
---8<-- "stoat/src/steps/33-routing-lab/route.ts:85:111"
+--8<-- "stoat/src/steps/33-routing-lab/route.ts:route"
 ```
 
 The geometry is the engine's: a `PathBuilder` for the lines and the curve, and `withCorner` for an elbow's
@@ -74,7 +74,7 @@ types, conditions, and auto rules apply, and the trial draws them in its sidebar
 lab row of Chapter 21's table. A number with both bounds is a slider, and a slider writes as it moves:
 
 ```ts
---8<-- "stoat/src/steps/33-routing-lab/config.ts:4:25"
+--8<-- "stoat/src/steps/33-routing-lab/config.ts:routing-config"
 ```
 
 `.radio()` draws Style as segments. `showIf` hides Stub and Corner radius unless the style is an elbow, and Tension
@@ -87,7 +87,7 @@ number. `.auto(fn)` would add a resolver, but a resolver is handed only the conf
 the boxes are. So the instrument says what each came to, with `reportAuto`, from an effect:
 
 ```tsx
---8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:79:93"
+--8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:box-handles"
 ```
 
 `.quote()` has the row read `auto · 75`. An auto row keeps its slider live at that value, and any edit pins it;
@@ -109,7 +109,7 @@ they compose. The ones this lab declares:
 | `tools` | A palette and a tool slot of the trial's own. | The scene trial's Select. |
 
 ```ts
---8<-- "stoat/src/steps/33-routing-lab/layers.ts:68:82"
+--8<-- "stoat/src/steps/33-routing-lab/layers.ts:route-layers"
 ```
 
 The marker's layer reads `phase`, how far the clock is through its pass, and puts a dot that far along the route,
@@ -135,7 +135,7 @@ is a state an edit passes through: every draft up to the `setState` that settles
 the edit ends where it began. A handle's drag is the case it exists for:
 
 ```tsx
---8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:35:57"
+--8<-- "stoat/src/steps/33-routing-lab/BoxHandles.tsx:handle-drag"
 ```
 
 A canceled drag settles too, on the state it began with, which records nothing.
@@ -169,7 +169,7 @@ it stores no geometry, `dependsOn` names its two boxes, and the scene derives it
 moves. The scene instrument puts that in a trial, with `route` as the link's `derivePath`:
 
 ```ts
---8<-- "stoat/src/steps/33-routing-lab/routingScene.ts:9:36"
+--8<-- "stoat/src/steps/33-routing-lab/routingScene.ts:routing-data"
 ```
 
 The scene derives a link's path again when a box it depends on moves or when the link's own `data` changes, and not
@@ -184,11 +184,11 @@ every settings write, after the value lands and before anything renders, so what
 write's own undo entry:
 
 ```tsx
---8<-- "stoat/src/steps/33-routing-lab/sceneInstrument.tsx:13:21"
+--8<-- "stoat/src/steps/33-routing-lab/sceneInstrument.tsx:scene-body"
 ```
 
 ```ts
---8<-- "stoat/src/steps/33-routing-lab/routingScene.ts:72:78"
+--8<-- "stoat/src/steps/33-routing-lab/routingScene.ts:route-links-with"
 ```
 
 A slider's drag in the scene trial is then one entry that puts back both the setting and the links, and a box's

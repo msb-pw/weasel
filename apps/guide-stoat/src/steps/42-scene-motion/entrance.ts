@@ -18,6 +18,7 @@ const STEP_MS = 150;
  * destination is the pose the document holds and whose `from` is only shown, so nothing is written to the document or
  * recorded. A destination is a place, not a distance, so a tween started again lands where the first would have.
  */
+// --8<-- [start:use-entrance]
 export function useEntrance(scene: Scene<StoatData, StoatLayer>, animator: Animator): void {
   const adapter = useSceneAdapter(scene);
   // Where each node belongs, read from the document once, as it opens.
@@ -34,3 +35,4 @@ export function useEntrance(scene: Scene<StoatData, StoatLayer>, animator: Anima
     });
   }, [animator, adapter, homes]);
 }
+// --8<-- [end:use-entrance]

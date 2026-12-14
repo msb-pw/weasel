@@ -27,7 +27,7 @@ A menu is a prefs schema: Chapter 20's `pref.group`, holding the two leaves Chap
 `pref.action(id)` and `pref.actions(group)`. Stoat's menus share three runs of rows:
 
 ```ts
---8<-- "stoat/src/steps/28-menus/menus.ts:9:18"
+--8<-- "stoat/src/steps/28-menus/menus.ts:shared-runs"
 ```
 
 Nothing here is a label, a key, or a callback. Each time a menu opens, its schema is **resolved** against the
@@ -65,7 +65,7 @@ dispatcher suppresses the browser's own menu on a canvas either way.
 What the host holds is a list of `MenuDef`s: an id, a schema, and a `when` that says what the menu is for.
 
 ```ts
---8<-- "stoat/src/steps/28-menus/menus.ts:20:42"
+--8<-- "stoat/src/steps/28-menus/menus.ts:context-menus"
 ```
 
 **What was under the pointer.** The action classifies the point as Chapter 12's targets do, and the host opens
@@ -94,7 +94,7 @@ A def is live while something declares it: a contribution's `menus` while it is 
 pieces in `stoatPreset`, so the context menus go there too, as one contribution carrying `CONTEXT_MENUS`:
 
 ```ts
---8<-- "stoat/src/steps/28-menus/preset.ts:34:36"
+--8<-- "stoat/src/steps/28-menus/preset.ts:contributions"
 ```
 
 Stoat's two canvases each run the preset, and their input scopes share one menu host, so each declares the same
@@ -102,7 +102,7 @@ defs. The host counts a def once however many canvases declare it, so its rows a
 tool's `menus` on two canvases. Stoat mounts one `ContextMenuHost` beside the bar:
 
 ```tsx
---8<-- "stoat/src/steps/28-menus/Stoat.tsx:178:184"
+--8<-- "stoat/src/steps/28-menus/Stoat.tsx:menu-hosts"
 ```
 
 One host is also why one `ContextMenuHost` is enough: it takes no props, draws whichever menu is open in a portal
@@ -128,7 +128,7 @@ opens a def by id from a DOM element.
 gains a Help title, and ends View with rows that hold values:
 
 ```ts
---8<-- "stoat/src/steps/28-menus/menus.ts:44:80"
+--8<-- "stoat/src/steps/28-menus/menus.ts:menu-bar-schema"
 ```
 
 Edit reuses the runs the context menus use, so Undo in the page's menu and Undo under Edit are one leaf. Arrange's
@@ -137,7 +137,7 @@ runs are `ARRANGE_ROWS`, which `arrange.ts` now holds: a context menu draws that
 View keeps Stoat's own zoom commands, which the toolbar's glyphs run too, so a glyph and its row run one action.
 
 ```tsx
---8<-- "stoat/src/steps/28-menus/StoatMenuBar.tsx:6:12"
+--8<-- "stoat/src/steps/28-menus/StoatMenuBar.tsx:stoat-menu-bar"
 ```
 
 - **Rows are resolved as a title opens**, against the registry around the bar, and run in the canvas last pressed,
@@ -170,7 +170,7 @@ The component is given `open` and `onOpenChange`: the app owns whether it is ope
 action, so a key, a row under Help, and the palette's own list all name it.
 
 ```tsx
---8<-- "stoat/src/steps/28-menus/CommandDialogs.tsx:19:31"
+--8<-- "stoat/src/steps/28-menus/CommandDialogs.tsx:palette-and-sheet"
 ```
 
 `keys` takes bindings in the form `defaultBinding` does, here Mod+K between gestures. The lines after it are the

@@ -16,7 +16,7 @@ The new row, in `Stoat.tsx`, is a third `Bar`. Its slider is the kit's `Slider`,
 here one, and a `Field` beside it supplies the label that names it:
 
 ```tsx
---8<-- "stoat/src/steps/07-history/Stoat.tsx:129:142"
+--8<-- "stoat/src/steps/07-history/Stoat.tsx:bar"
 ```
 
 The list is a component of its own, `HistoryPanel`, and the slider's edit joins Chapter 6's in `edits.ts`. The
@@ -79,7 +79,7 @@ A history keeps every entry unless it is given a limit. `historyLimit`, a scene 
 and Stoat sets it to 20:
 
 ```tsx
---8<-- "stoat/src/steps/07-history/Stoat.tsx:78:80"
+--8<-- "stoat/src/steps/07-history/Stoat.tsx:history-limit"
 ```
 
 A push past the limit drops the oldest entry, and the state before that entry can no longer be reached: the
@@ -105,7 +105,7 @@ Stoat uses the second. The slider's `onInput` hands over each value as the thumb
 `setBoxColor`, which writes the box's new fill inside a batch keyed by the box's id:
 
 ```ts
---8<-- "stoat/src/steps/07-history/edits.ts:60:75"
+--8<-- "stoat/src/steps/07-history/edits.ts:box-colors"
 ```
 
 A key alone would merge too much: two drags made one after the other, with nothing in between, would be one

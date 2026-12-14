@@ -45,7 +45,7 @@ packages: measure's `useMeasureTool`, and editing's `useEyedropperTool` and `use
 show all of it, with the overrides the next section reads:
 
 ```tsx
---8<-- "draw/src/Workspace.tsx:194:215"
+--8<-- "draw/src/Workspace.tsx:scene-canvas"
 ```
 
 `defaultTools` asks for built-ins by set, and `tools` adds the tools built by hooks ([Chapter 16](16-tools.md)).
@@ -74,7 +74,7 @@ and makes its other changes through props the canvas offers for them.
 publishes it:
 
 ```tsx
---8<-- "draw/src/Toolbar.tsx:78:90"
+--8<-- "draw/src/Toolbar.tsx:clipboard-dep"
 ```
 
 Its options are where the app differs: `produceFlavors` adds the copy as SVG, under `image/svg+xml` and as
@@ -87,7 +87,7 @@ widgets, are each a piece of chrome whose rule the `chromeRules` dep holds; the 
 The app makes those toggles preferences by sourcing the dep from a contribution:
 
 ```ts
---8<-- "draw/src/usePathOverlays.ts:13:27"
+--8<-- "draw/src/usePathOverlays.ts:prefs-chrome-rules"
 ```
 
 An id that is one of path edit's aids reads and writes the View preferences' Path editing group; any other id goes
@@ -115,7 +115,7 @@ leaves the session in `localStorage` where IndexedDB will not open. The scene is
 synchronously only once they are open, so the entry waits on them before the app renders at all:
 
 ```tsx
---8<-- "draw/src/main.tsx:40:47"
+--8<-- "draw/src/main.tsx:session-opened"
 ```
 
 `useSessionPersistence` is the frame's hook under the app's keys, handed the records as `records`. `loadInitial` reads
@@ -129,7 +129,7 @@ first page's paper size there for readers from before pages. New is an undoable 
 paper size:
 
 ```ts
---8<-- "draw/src/fileCommands.ts:61:75"
+--8<-- "draw/src/fileCommands.ts:new-command"
 ```
 
 Replacing the pages and the background runs in one batch named "New document", so Undo brings the old drawing back.
@@ -147,7 +147,7 @@ one dep the app defines, `appCommands` ([Chapter 10](10-deps-and-the-adapter.md)
 actions, the dep's source, and the app's context menus:
 
 ```ts
---8<-- "draw/src/appCommands/index.ts:10:22"
+--8<-- "draw/src/appCommands/index.ts:app-commands-contribution"
 ```
 
 `watch` tells the canvas when the state `read` returns has changed, so a toggle's button redraws. The file commands
@@ -160,7 +160,7 @@ hands it to the app's `topbar` function, which puts it first in the toolbar's ro
 shell's two, with one addition:
 
 ```ts
---8<-- "draw/src/menus.ts:5:17"
+--8<-- "draw/src/menus.ts:selection-menu"
 ```
 
 A menu filed under the id of the shell's selection menu adds its sections after the shell's rather than replacing
@@ -188,7 +188,7 @@ toolbars and panels. Each of them but the tool palette and the status bar is a *
 with the surfaces it may be drawn on.
 
 ```ts
---8<-- "draw/src/surfaces/types.ts:72:90"
+--8<-- "draw/src/surfaces/types.ts:surface-asset"
 ```
 
 The Arrange asset, for one, is a group of `pref.actions` runs, by registry group. Drawn as a bar it goes through the
@@ -216,7 +216,7 @@ mechanism a package already owns:
 layer, the snap source, and the toggles the app's commands call:
 
 ```ts
---8<-- "draw/src/useGrid.ts:13:33"
+--8<-- "draw/src/useGrid.ts:use-grid"
 ```
 
 Drawing the grid and snapping to it are `usePageGrid`'s, and the settings' schema is the frame's `pageGridSchema`;

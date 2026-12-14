@@ -4,6 +4,7 @@ import { LINK_STROKE, type PathPaint } from './document';
 import { CONNECTOR_TOOL_ID, CONNECTS_PORTS } from './modeDefs';
 import { portNear, type PortsScene } from './ports';
 
+// --8<-- [start:connect-action]
 /** Drags a line from one shape's port and, let go on a port of another shape, joins the two with a path. While the
  *  drag runs, the line is an overlay that takes the port under the pointer; nothing is written until the end. */
 export const connectAction = defineAction({
@@ -40,7 +41,9 @@ export const connectAction = defineAction({
     },
   },
 });
+// --8<-- [end:connect-action]
 
+// --8<-- [start:connector-tool]
 /** The connector tool: a shell of one binding over the action, tagged with what it does. The palette and the
  *  tool's activation read the tag, so the tool is barred in every mode that does not allow it. */
 export const CONNECTOR_TOOL = defineTool({
@@ -51,6 +54,7 @@ export const CONNECTOR_TOOL = defineTool({
   presentation: { label: 'Connector', icon: icon('core:bridge'), group: 'connect' },
   bindings: [{ spec: { kind: 'drag' }, actionId: 'modes.connect', opts: { id: 'connector.drag' } }],
 });
+// --8<-- [end:connector-tool]
 
 /** Connecting, as a preset: the action and the tool that binds it. */
 export const connectPreset: FeaturePreset = {

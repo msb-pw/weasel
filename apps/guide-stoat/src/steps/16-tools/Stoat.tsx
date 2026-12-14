@@ -165,8 +165,10 @@ function StoatEditor() {
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
+  // --8<-- [start:yoke]
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
+  // --8<-- [end:yoke]
   const [mover, setMover] = useState<Mover>('kit');
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
@@ -243,8 +245,10 @@ function StoatEditor() {
       </Bar>
       <div className="stoat-body">
         <div className="stoat-main">
+          {/* --8<-- [start:tool-palette] */}
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
           <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
+          {/* --8<-- [end:tool-palette] */}
           <div className="stoat-stage">
             {/* Stoat is the page's canvas, so it takes the keys on mount, and only it has the Arrange keymap. Its child
                 covers the kit's `insert` dep with Stoat's own. */}
@@ -265,6 +269,7 @@ function StoatEditor() {
                 grid: { layer: gridLayer },
                 page: { layer: pageLayer, before: 'grid' },
               }}
+              // --8<-- [start:keymap-hint]
               claimKeys
               ambient={ARRANGE}
               yoke={yoke}
@@ -275,6 +280,7 @@ function StoatEditor() {
               <KeymapHint className="stoat-keymap" />
               <BoxInsert scene={scene} />
             </SceneCanvas>
+            {/* --8<-- [end:keymap-hint] */}
             <PageCaption canvas={canvas} page={PAGE} />
           </div>
           <DispatchLog />
@@ -285,6 +291,7 @@ function StoatEditor() {
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">
+              {/* --8<-- [start:scene-canvas] */}
               <SceneCanvas
                 className="stoat-workspace"
                 width={OVERVIEW.width}
@@ -302,6 +309,7 @@ function StoatEditor() {
               >
                 <BoxInsert scene={scene} />
               </SceneCanvas>
+              {/* --8<-- [end:scene-canvas] */}
             </div>
           </SidebarPanel>
           <SidebarPanel title="Boxes">

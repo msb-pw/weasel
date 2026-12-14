@@ -14,9 +14,11 @@ import { dropStencilAction } from './stencilDrop';
 import { STENCIL_HANDLER } from './stencilHandler';
 import { BOX_TOOL } from './tools';
 
+// --8<-- [start:text-preset]
 /** The kit's text preset, opening only text that is not a chart's. A chart's text is compiled from its spec, so an
  *  edit to a mark's own text would be lost at the chart's next edit. */
 const text = createTextPreset({ editor: { isText: (data) => isTextData(data) && plotMarkOf({ data }) === null } });
+// --8<-- [end:text-preset]
 
 /** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */
 export const stoatPreset: FeaturePreset = {
@@ -44,7 +46,9 @@ export const stoatPreset: FeaturePreset = {
   // Rendered inside the canvas. `BoxInsert` covers the `insert` dep the kit's `insert` preset sources, and
   // `LaneDrops` publishes which containers take a drop.
   components: [BoxInsert, LaneDrops],
+  // --8<-- [start:includes]
   // The box tool binds the `insert` action, which this preset registers. Connecting comes with Stoat. The kit's text
   // preset paints the labels, and opens one in place on a double-click. Charts are edited by dragging their marks.
   includes: [insert, connectPreset, text, chartPreset],
+  // --8<-- [end:includes]
 };

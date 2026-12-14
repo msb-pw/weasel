@@ -17,6 +17,7 @@ interface PoseReadoutProps {
  * Where the document holds a node, and where it is drawn. It renders again on every change to the scene, and on every
  * frame something shows through the overrides, which change the drawing and never the scene's version.
  */
+// --8<-- [start:pose-readout]
 export function PoseReadout({ scene, id }: PoseReadoutProps) {
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration, scene.overrides.getGeneration);
@@ -33,3 +34,4 @@ export function PoseReadout({ scene, id }: PoseReadoutProps) {
     />
   );
 }
+// --8<-- [end:pose-readout]

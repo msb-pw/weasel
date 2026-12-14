@@ -8,6 +8,7 @@ import { Field } from '@weasel-js/ui/components/Field';
 import { NumberField } from '@weasel-js/ui/components/NumberField';
 import { STOAT_PREFS, type StoatPrefs } from './prefs';
 
+// --8<-- [start:accent-field]
 /** The kit's number field over the major-line count. Its label, range, and step are the leaf's, so the schema says
  *  each once. The field holds what is typed to the range before it writes. */
 function AccentField({ prefs }: { prefs: StoatPrefs }) {
@@ -22,7 +23,9 @@ function AccentField({ prefs }: { prefs: StoatPrefs }) {
     />
   );
 }
+// --8<-- [end:accent-field]
 
+// --8<-- [start:pref-checkbox]
 /** The kit's checkbox over a boolean leaf, disabled while a condition in the schema disables the leaf. The status
  *  reads every value, since a condition may name any leaf. */
 function PrefCheckbox({ prefs, path, label }: { prefs: StoatPrefs; path: 'snap.on' | 'snap.toBoxes'; label: string }) {
@@ -31,6 +34,7 @@ function PrefCheckbox({ prefs, path, label }: { prefs: StoatPrefs; path: 'snap.o
   const status = prefStatusAt(STOAT_PREFS, path, prefJudge(STOAT_PREFS, prefReader(STOAT_PREFS, values)));
   return <Checkbox {...toggle} disabled={!status.enabled}>{label}</Checkbox>;
 }
+// --8<-- [end:pref-checkbox]
 
 /** The kit's color field over a color leaf. A color field names itself, so the field around it is a group that
  *  shows the label. */

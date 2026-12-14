@@ -13,6 +13,7 @@ export type ToolbarId = keyof typeof TOOLBARS;
 export const TABS = { inspector: 'Inspector', boxes: 'Boxes', order: 'Paint order' } as const;
 export type TabId = keyof typeof TABS;
 
+// --8<-- [start:toolbar-layout]
 // The schema has no kind for a toolbar layout, so it is a leaf of a kind of Stoat's own: its value is read and
 // written whole, as stored, and `hidden` keeps it out of the preferences dialog.
 const TOOLBAR_LAYOUT = {
@@ -29,3 +30,4 @@ export const SHELL_PREFS = pref.group('Shell', {
   toolbars: TOOLBAR_LAYOUT,
   tab: pref.enum('Open tab', 'inspector', ['inspector', 'boxes', 'order'], { hidden: true }),
 });
+// --8<-- [end:toolbar-layout]

@@ -69,6 +69,7 @@ export interface AssetRenderers {
   bar?: Readonly<Record<string, AssetLeafRenderer>>;
 }
 
+// --8<-- [start:surface-asset]
 /** Something WeaselDraw can show as a toolbar, a panel, or a menu, drawn from a prefs schema on any surface it
  *  allows. */
 export interface SurfaceAsset {
@@ -88,3 +89,4 @@ export interface SurfaceAsset {
   /** How the schema's app-defined leaves draw. */
   renderers?: AssetRenderers;
 }
+// --8<-- [end:surface-asset]

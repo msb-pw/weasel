@@ -45,6 +45,7 @@ export const CONTEXT_MENUS: MenuDef[] = [
  *  the leaf's own path. A `name` left empty is the leaf's. */
 const alias = (of: string, name = ''): PrefAlias => ({ kind: 'alias', name, description: '', default: undefined, of });
 
+// --8<-- [start:menu-titles]
 /** The bar's titles: the frame's, in the frame's order, then Help, which the frame has no title for. A title nothing
  *  is filed under is left off, as Format is here. */
 export const TITLES: readonly MenuTitle[] = [...EDITOR_MENU_TITLES, { key: 'help', title: 'Help', access: 'h' }];
@@ -79,3 +80,4 @@ export const MENUS: MenuContributions = {
   page: pageMenuFor(),
   help: { all: menuRun({ commands: PALETTE_ID, shortcuts: EDITOR_ACTIONS.shortcuts }) },
 };
+// --8<-- [end:menu-titles]

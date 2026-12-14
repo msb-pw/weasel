@@ -36,8 +36,10 @@ const LIST = { value: 200, min: 160, max: 320 };
 /** How a sibling a layout moves travels to its new place. */
 const GLIDE: ReflowTransitionOptions<RectPose> = { ms: 320, easing: 'easeOutCubic' };
 
+// --8<-- [start:leave-right]
 /** A removed box's ghost leaves to the right, the way an added one arrives, fading as it goes. */
 const leaveRight = (pose: RectPose): RectPose => ({ ...pose, x: pose.x + pose.width });
+// --8<-- [end:leave-right]
 
 /** "Add box", registered on the canvas as a preset of one action, as Stoat registers it. */
 function createAddBoxPreset(scene: Scene<StoatData, StoatLayer>): FeaturePreset {
@@ -66,6 +68,7 @@ function SceneMotionApp() {
   const [scene] = useState(createFirstScene);
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   const selection = useSelection({ scene, mode: 'multiple' });
+  // --8<-- [start:animator]
   // One animator for the entrance and the glides. The camera runs on the canvas's own.
   const animator = useAnimator();
   useEntrance(scene, animator);
@@ -75,12 +78,14 @@ function SceneMotionApp() {
     () => reflow && { transition: reflow, exit: leaveRight },
     [reflow],
   );
+  // --8<-- [end:animator]
   const [features] = useState<FeaturePreset[]>(() => [presets.draw, stoatPreset, createAddBoxPreset(scene)]);
   // Read once: nothing in the example adds, removes, or moves a page.
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const [width, setWidth] = useState(LIST.value);
+  // --8<-- [start:pick]
   // A pick in the list selects the box and takes the camera to it. A click on the canvas only selects.
   const pick = (id: NodeId) => {
     selection.set([id]);
@@ -121,3 +126,4 @@ function SceneMotionApp() {
     </>
   );
 }
+// --8<-- [end:pick]

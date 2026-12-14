@@ -56,7 +56,7 @@ Nothing closes a session. The scene holds it weakly, so once no reference to it 
 opens its documents and the right pane's session together:
 
 ```ts
---8<-- "stoat/src/steps/38-sessions/documents.ts:30:37"
+--8<-- "stoat/src/steps/38-sessions/documents.ts:open-documents"
 ```
 
 What a canvas takes from a session is whatever it would take from a scene. It draws the session's selection, its
@@ -64,7 +64,7 @@ dispatcher writes the session's, and its drags preview through the session's `ov
 selection on the session it is handed, with Chapter 37's `useSelection({ scene })`:
 
 ```tsx
---8<-- "stoat/src/steps/38-sessions/Pane.tsx:30:61"
+--8<-- "stoat/src/steps/38-sessions/Pane.tsx:pane"
 ```
 
 `useEditingSession(scene)` is the hook form: one session per component and per document, which does not re-render
@@ -77,7 +77,7 @@ A document is a scene, with its own history, so an app with tabs holds one scene
 documents, the session over the first, and each pane's view above the tab strip:
 
 ```tsx
---8<-- "stoat/src/steps/38-sessions/Sessions.tsx:34:45"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:sessions-editor"
 ```
 
 Switching tabs then switches which canvases are mounted, and nothing else. The kit's `Tabs` mounts only the chosen
@@ -86,7 +86,7 @@ mounted, which is why the views are held here, as Chapter 32 held the main canva
 `onViewChange`. The documents, their histories, and the sessions outlive the canvases because the app holds them.
 
 ```tsx
---8<-- "stoat/src/steps/38-sessions/Sessions.tsx:49:81"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:panes"
 ```
 
 Each tab shows its own document's history with Chapter 7's `HistoryPanel`, imported from step 36. Undo is a step
@@ -120,7 +120,7 @@ back into the session that steps it, whichever session made the entry. Mod+Z in 
 pane's selection back. The history list steps through the scene:
 
 ```tsx
---8<-- "stoat/src/steps/38-sessions/Sessions.tsx:27:32"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:document-history"
 ```
 
 so an undo picked there restores into the scene's own session, the left pane's.
@@ -159,7 +159,7 @@ entries: what each pane was looking at, and what it had selected. Previews belon
 never worth keeping. The example keeps its panes under one key of its own:
 
 ```ts
---8<-- "stoat/src/steps/38-sessions/saved.ts:48:71"
+--8<-- "stoat/src/steps/38-sessions/saved.ts:read-panes"
 ```
 
 `readStored` is Chapter 32's: it answers the fallback when nothing was kept, and sets aside an entry `read` throws
@@ -169,7 +169,7 @@ unmounts or the page is hidden or left: session state changes on every click and
 matters.
 
 ```tsx
---8<-- "stoat/src/steps/38-sessions/Sessions.tsx:46:47"
+--8<-- "stoat/src/steps/38-sessions/Sessions.tsx:use-autosave"
 ```
 
 The example keeps no document between visits, so each reload opens fresh copies under the restored panes. An app

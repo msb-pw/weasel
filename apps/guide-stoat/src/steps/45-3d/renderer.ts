@@ -71,6 +71,7 @@ function solidCommands(
   });
 }
 
+// --8<-- [start:create-room-layer]
 /**
  * The room's renderer, as the layer the canvas paints in the scene's place. Each node's world pose comes from the
  * scene, a move's preview included; its box goes through the camera onto the screen; and the canvas's own renderer
@@ -96,3 +97,4 @@ export function createRoomLayer(scene: RoomScene, camera: Camera3d): RenderLayer
     },
   };
 }
+// --8<-- [end:create-room-layer]

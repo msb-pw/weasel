@@ -17,6 +17,7 @@ function centerOf(scene: LinkedScene, id: NodeId): At | null {
   return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
 }
 
+// --8<-- [start:add-link]
 /** Adds a link between two boxes as one undo entry. The link stores no geometry: `dependsOn` names the boxes, and
  *  the scene computes its path and its pose from them whenever either changes or is shown somewhere else. */
 function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
@@ -31,6 +32,7 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
     data: { role: 'link', stroke: LINK_STROKE },
   }));
 }
+// --8<-- [end:add-link]
 
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
  *  shows the line as an overlay, its end snapped onto a box's center when one is near; nothing is written until the

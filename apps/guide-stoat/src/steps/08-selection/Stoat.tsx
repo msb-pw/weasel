@@ -101,8 +101,10 @@ function StoatEditor() {
     const disposers = [shapes.register(BOX_PAINTER), shapes.register(LABEL_PAINTER)];
     return () => disposers.forEach((dispose) => dispose());
   }, [scene]);
+  // --8<-- [start:use-selection]
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  // --8<-- [end:use-selection]
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
@@ -154,6 +156,7 @@ function StoatEditor() {
       </Bar>
       <div className="stoat-body">
         <div className="stoat-stage">
+          {/* --8<-- [start:scene-canvas] */}
           <SceneCanvas
             ref={setCanvas}
             className="stoat-workspace"
@@ -169,6 +172,7 @@ function StoatEditor() {
               page: { layer: pageLayer, before: 'grid' },
             }}
           />
+          {/* --8<-- [end:scene-canvas] */}
           <PageCaption canvas={canvas} page={PAGE} />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}

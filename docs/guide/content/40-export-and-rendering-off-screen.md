@@ -62,11 +62,11 @@ returns a disposer. `exportFormats()` lists what is registered, PNG first, for a
 Stoat names its three, and registers SVG and PDF while it is mounted:
 
 ```ts
---8<-- "stoat/src/steps/40-export/exporting.ts:13:40"
+--8<-- "stoat/src/steps/40-export/exporting.ts:stoat-format"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/40-export/Stoat.tsx:235:236"
+--8<-- "stoat/src/steps/40-export/Stoat.tsx:register-exports"
 ```
 
 Every format reads three shared options: `background`, the color painted under each region, `onDiagnostic`, and
@@ -155,7 +155,7 @@ added for every scene. A canvas installs its presets' painters in the scene's re
 claims it. Stoat's export registers its painters there for the length of each export, the text preset's included:
 
 ```ts
---8<-- "stoat/src/steps/40-export/exporting.ts:49:71"
+--8<-- "stoat/src/steps/40-export/exporting.ts:export-boxes"
 ```
 
 With the canvas mounted they are registered twice, which costs nothing: a painter registered twice stays until both
@@ -193,14 +193,14 @@ output](reference/09-data-in-and-out/06-print-and-one-bit-output.md).
 File gains an Export submenu, a run of its own between Save and Preferences:
 
 ```ts
---8<-- "stoat/src/steps/40-export/menus.ts:56:66"
+--8<-- "stoat/src/steps/40-export/menus.ts:file-menu"
 ```
 
 Each command is a `useCommand` (Chapter 28). SVG and PNG write the page in view, `pages.shown` from Chapter 32, and
 refuse while there is none; PDF writes every page:
 
 ```ts
---8<-- "stoat/src/steps/40-export/commands.ts:54:68"
+--8<-- "stoat/src/steps/40-export/commands.ts:download"
 ```
 
 Writing a file and saving it are separate. `exportBoxes` answers the file and its name and saves nothing, so a test

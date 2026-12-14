@@ -45,7 +45,7 @@ counts them. The example's readout runs these functions on the selected node's p
 kit's `DetailList`, a list of names and values:
 
 ```tsx
---8<-- "stoat/src/steps/24-paths/PathReadout.tsx:20:45"
+--8<-- "stoat/src/steps/24-paths/PathReadout.tsx:path-readout"
 ```
 
 [Geometry](reference/02-foundations/01-geometry.md#paths) lists every constructor, measure, and hit test.
@@ -69,7 +69,7 @@ actions and Chapter 23's layouts treat it as one. `pathNode(id, d, data?, place?
 SVG path data, posed at the path's bounds. The example's scene is built with it:
 
 ```ts
---8<-- "stoat/src/steps/24-paths/document.ts:12:27"
+--8<-- "stoat/src/steps/24-paths/document.ts:link-d"
 ```
 
 Chapter 2's default painter draws both forms from `fill` and `stroke`. A press is tested against what a path
@@ -105,7 +105,7 @@ every path-tools tool but `anchors` is: each returns a tool for `<SceneCanvas to
 tools the presets bring.
 
 ```tsx
---8<-- "stoat/src/steps/24-paths/Paths.tsx:35:62"
+--8<-- "stoat/src/steps/24-paths/Paths.tsx:paths-editor"
 ```
 
 ## Editing
@@ -214,7 +214,7 @@ keyed by id, so an app that wants everything passes `features={[presets.draw, pa
 `tools={usePathToolsTools()}`. The example takes less:
 
 ```tsx
---8<-- "stoat/src/steps/24-paths/Paths.tsx:17:28"
+--8<-- "stoat/src/steps/24-paths/Paths.tsx:icons"
 ```
 
 A tool names its glyph, and a palette can only draw one from a table the provider registers. The pen, the

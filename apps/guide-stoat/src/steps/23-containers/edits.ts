@@ -34,6 +34,7 @@ export function canAddBox(scene: StoatScene): true | string {
   return scene.childrenOf(lane.id).length < LANE_SLOTS || LANE_FULL;
 }
 
+// --8<-- [start:add-box]
 /** Adds a box and its label to the lane, as one undo entry. The box is posed past the lane's right edge, in the lane's
  *  frame. Before the entry closes, the lane's layout moves it into the last slot and spaces the others to make room. */
 export function addBox(scene: StoatScene): void {
@@ -53,6 +54,7 @@ export function addBox(scene: StoatScene): void {
     });
   });
 }
+// --8<-- [end:add-box]
 
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {

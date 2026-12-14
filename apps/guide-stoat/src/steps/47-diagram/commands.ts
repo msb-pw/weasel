@@ -72,6 +72,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   useCommand('stoat.addChart', 'Add chart', () => {
     if (pages.shown) addChart(scene, pages.shown);
   }, { enabled: shown });
+  // --8<-- [start:auto-layout-command]
   // The boxes on the page in view, and the connectors between them, placed by the diagram package's layout: every
   // pose it writes is one entry, so one Undo puts every box back. An answer that would leave the page or cover the
   // lane is not written, and the status line says why, as it does when no box would move.
@@ -81,6 +82,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if ('refused' in done) report(done.refused);
     else if (done.moved === 0) report('The page is already laid out');
   }, { enabled: shown });
+  // --8<-- [end:auto-layout-command]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
     zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)

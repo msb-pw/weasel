@@ -105,6 +105,7 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
+  // --8<-- [start:pages]
   // The pages where the page run's layout put them, the paper drawn under them, and the box around them all.
   const pages = usePlacedPages(scene);
   const paper = useMemo(() => createPagesLayer(pages, { fill: PAPER }), [pages]);
@@ -112,6 +113,7 @@ function StoatEditor() {
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
+  // --8<-- [end:pages]
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
   // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
   // rulers while the preferences show them.

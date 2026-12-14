@@ -82,6 +82,7 @@ export type StoatLayer = 'backdrop' | 'boxes';
 /** The color Paint starts with: a pale yellow no box opens in. */
 const FIRST_PAINT = '#ffeda0';
 
+// --8<-- [start:themed-stoat]
 /** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. It also
  *  mounts the registry of glyphs, where every component looks its own up by name: the kit's and Stoat's. */
 export function Stoat() {
@@ -102,6 +103,7 @@ function ThemedStoat() {
     </ThemeProvider>
   );
 }
+// --8<-- [end:themed-stoat]
 
 function StoatEditor() {
   // The scene is made once, pages and all, and this component renders again on each change to it: what `useScene`

@@ -2,6 +2,7 @@ import type { ModeMachine } from '@weasel-js/modes';
 import { CONNECT } from './modeDefs';
 import { shapesOf, type PortsScene } from './ports';
 
+// --8<-- [start:create-scope]
 /** Makes the reader a scoping lookup asks for the nodes in scope: every shape with ports in connect mode, and
  *  otherwise the node the mode is on, which in path edit is the open path. The canvas asks once per node per
  *  paint, so the reader keeps its answer until the mode, its target, or the scene changes. */
@@ -20,3 +21,4 @@ export function createScope<TLayer extends string>(
     return ids;
   };
 }
+// --8<-- [end:create-scope]

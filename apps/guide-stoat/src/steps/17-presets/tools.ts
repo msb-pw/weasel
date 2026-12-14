@@ -14,6 +14,8 @@ export const BOX_TOOL = defineTool({
   ],
 });
 
+// --8<-- [start:stoat-tools]
 /** The palette's tools, in order: the kit's select and lasso, Stoat's box, and core's hand. Each member is a set
  *  named for the presentation group its tools sit in, so the palette lays its groups out in this order. */
 export const STOAT_TOOLS = toolSet<string>('stoat', [SELECT_TOOLS, toolSet('shape', ['box']), VIEW_TOOLS]);
+// --8<-- [end:stoat-tools]

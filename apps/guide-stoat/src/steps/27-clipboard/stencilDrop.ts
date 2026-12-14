@@ -5,6 +5,7 @@ import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from './st
  *  stencil type, with any modifiers held. It runs from the moment the pointer comes over a canvas until the release,
  *  showing where the box would land; a release makes the box, and leaving the canvas ends the action with nothing
  *  written. */
+// --8<-- [start:drop-stencil-action]
 export const dropStencilAction = defineAction({
   id: 'stoat.dropStencil',
   label: 'Drop stencil',
@@ -41,3 +42,4 @@ export const dropStencilAction = defineAction({
     },
   },
 });
+// --8<-- [end:drop-stencil-action]

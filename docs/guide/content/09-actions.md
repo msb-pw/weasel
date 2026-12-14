@@ -17,7 +17,7 @@ height: 560
 The menu bar and the toolbar, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:121:146"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:menu-bar"
 ```
 
 `ActionButton` is a component of its own, shown under "Triggering" below. Chapter 8's `groups.ts` is gone: the
@@ -77,7 +77,7 @@ registry and registers its actions in a scope of its own beneath it. The icon re
 providers, so `kitIcons` moves to the provider's `icons` and Chapter 5's `IconRegistryProvider` goes:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:75:79"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:stoat"
 ```
 
 An app's own action is written with `defineAction(action)`, which returns its argument with the members that read
@@ -85,7 +85,7 @@ params typed by the action's id. `useAction(action)` registers it for the lifeti
 it. It registers again whenever the object changes identity, so the descriptor is memoized:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:104:112"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:add-box-action"
 ```
 
 "Add box" closes over the scene rather than asking for it in `requires`, since Stoat holds its scene directly.
@@ -160,7 +160,7 @@ one world unit, and to Shift+Right with `{ magnitude: 'big' }`, which moves it t
 two sets of params. "Nudge right 10" passes the big one through `trigger`:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:139:141"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:action-button"
 ```
 
 A run with no params gets the action's defaults, so a palette entry that passes none still does something
@@ -201,7 +201,7 @@ A canvas registers the actions its presets name and no others. Stoat turns on fo
 `@weasel-js/editing/presets`, beside Chapter 8's `outline`:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:49:51"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:features"
 ```
 
 `delete` is a reserved word in JavaScript, so its preset is imported under another name. What each brings:

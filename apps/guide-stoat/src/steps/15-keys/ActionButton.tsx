@@ -34,6 +34,7 @@ export function ActionButton({ id, params, label, icon }: ActionButtonProps) {
   const state = action && scope?.eligibleNow(action)
     ? checkEnabled(action, scope.depsOf(action), undefined, params)
     : { enabled: false, reason: undefined };
+  // --8<-- [start:shortcut]
   const text = label ?? action?.label ?? id;
   // The key is read back from the action's own bindings, never written down twice; with params, only a key that
   // passes them, so "Nudge right 10" shows Shift+Right.
@@ -46,3 +47,4 @@ export function ActionButton({ id, params, label, icon }: ActionButtonProps) {
     />
   );
 }
+// --8<-- [end:shortcut]

@@ -18,6 +18,7 @@ interface SnapClickProps {
  * canvas's snap session writes the marks of what each frame's snap met to the `snapReadout` dep's store, and clears
  * them when nothing is met and when the drag ends. So the store going from no marks to some is a snap taking hold.
  */
+// --8<-- [start:snap-click]
 export function SnapClick({ engine, record }: SnapClickProps) {
   const deps = useDepRegistry();
   // The dep answers a new object on each read; the store inside it is the canvas's one store.
@@ -33,3 +34,4 @@ export function SnapClick({ engine, record }: SnapClickProps) {
   }, [store, engine, record]);
   return null;
 }
+// --8<-- [end:snap-click]

@@ -27,6 +27,7 @@ export interface Documents {
   sessions: PaneSessions;
 }
 
+// --8<-- [start:open-documents]
 /** Two copies of Stoat's first document, each a scene with its own history. The left pane is handed the first scene,
  *  and the right a session opened over it: one document, two selections. The second document's one pane is handed
  *  its scene. */
@@ -35,3 +36,4 @@ export function openDocuments(): Documents {
   const second = createFirstScene();
   return { first, second, sessions: { left: first, right: createEditingSession(first), second } };
 }
+// --8<-- [end:open-documents]

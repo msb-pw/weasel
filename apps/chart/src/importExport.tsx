@@ -62,6 +62,7 @@ async function pickAndImport(scene: ChartScene, onReplaced: () => void): Promise
   reportFileWarnings('Imported', warnings, 'chart-import-warnings');
 }
 
+// --8<-- [start:format-export]
 function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: ChartPages; format: DiagramFormat }): null {
   useCommand(getOwn(FORMAT_EXPORT_ACTIONS, format.id)!, `As ${format.name}…`, () => {
     void downloadExport((warn) => {
@@ -71,6 +72,7 @@ function FormatExport({ scene, pages, format }: { scene: ChartScene; pages: Char
     }, { warningsId: 'chart-export-warnings', failure: 'Could not export the chart' });
   }, { enabled: () => can(formatFitsKinds(format, scenePageKinds(scene, format.onePage ? { page: pages.shown?.id } : {}))) });
   return null;
+  // --8<-- [end:format-export]
 }
 
 /** Registers File › Import… and File › Export's command for every diagram format that writes, each off while the format cannot

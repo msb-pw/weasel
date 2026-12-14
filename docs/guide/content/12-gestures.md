@@ -15,7 +15,7 @@ height: 620
 The log sits under the canvas, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/Stoat.tsx:204:226"
+--8<-- "stoat/src/steps/12-gestures/Stoat.tsx:scene-canvas"
 ```
 
 It is three new files: `watchGestures.ts` hears the input, `routes.ts` writes it as routes, and `GestureLog.tsx`
@@ -165,7 +165,7 @@ The panel turns on the watch once the canvas has mounted, converting points with
 `canvas.clientToWorld`, and keeps a short list of the latest routes:
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:39:58"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:watch-gestures"
 ```
 
 ## Matching
@@ -175,11 +175,11 @@ the arg, the modifiers, and the target. The "Match route" field parses what you 
 marks every row whose event the spec matches:
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:23:33"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:read-route"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:59:78"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:route-input"
 ```
 
 Try the strict rule. With a plain click and a Shift-click in the log, `[*:*] click` marks only the plain one, and

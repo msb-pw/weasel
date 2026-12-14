@@ -120,7 +120,7 @@ an **action group** in its `group` field, and `@weasel-js/editing/groups` export
 adds the swap group's beside flip's:
 
 ```ts
---8<-- "stoat/src/steps/22-editing/menus.ts:24:32"
+--8<-- "stoat/src/steps/22-editing/menus.ts:arrange"
 ```
 
 The menu is resolved each time it opens, against the canvas last pressed. Each row asks its action's `enabled`,
@@ -164,7 +164,7 @@ name. The panel passes `ids`: without them the actions paint whatever is selecte
 handed a fill its data has no place for.
 
 ```tsx
---8<-- "stoat/src/steps/22-editing/StylePanel.tsx:19:58"
+--8<-- "stoat/src/steps/22-editing/StylePanel.tsx:paint-row"
 ```
 
 Stoat now has two editors over one fill, and they are different things. The inspector's "Fill" row, from Chapter

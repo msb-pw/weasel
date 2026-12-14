@@ -29,6 +29,7 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // Where a new node lands: the page under the point the drag began at, and the way a world pose becomes a
       // pose in that page's frame. Off every page, it lands at the top of the tree, and the pose stays as it is.
       const site = insertSite(scene, { at: ends?.site ?? ends?.start ?? { x, y } });
+      // --8<-- [start:new-box-data]
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
       // as the box is made. Drawn or dropped, it is a participant, with the package's four ports.
       const box: BoxData = {
@@ -37,6 +38,7 @@ export function BoxInsert({ scene }: PresetComponentProps) {
         stroke: { paint: style?.stroke ?? { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
         diagram: {},
       };
+      // --8<-- [end:new-box-data]
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([
         ops.insert({

@@ -55,6 +55,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
   const typed = useRef(EMPTY_TYPEAHEAD);
   const add = (stencil: Stencil) => canvas?.ingest([{ kind: 'string', mime: STENCIL_TYPE, text: stencil.id }]);
 
+  // --8<-- [start:on-key-down]
   const onKeyDown = (i: number, e: KeyboardEvent<HTMLElement>) => {
     const now = e.timeStamp;
     const act = rowKey(STENCILS, i, e, KEYS, typeaheadSearching(typed.current, now), isApplePlatform());
@@ -74,6 +75,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     }
     e.preventDefault();
   };
+  // --8<-- [end:on-key-down]
 
   const press = (stencil: Stencil, e: ReactPointerEvent<HTMLElement>) => {
     if (!isPrimaryPress(e)) return;

@@ -131,7 +131,7 @@ consulted before the module-wide one, so its painters draw that scene and no oth
 from an effect that returns the disposer `register` hands back:
 
 ```tsx
---8<-- "stoat/src/steps/04-paint/Stoat.tsx:47:48"
+--8<-- "stoat/src/steps/04-paint/Stoat.tsx:register-painter"
 ```
 
 The painter goes ahead of the built-in rectangle, which claims only what nothing else does, and registering it
@@ -225,7 +225,7 @@ a layer's fields, and layer groups.
 `createGridLayer`, from `@weasel-js/guides`, builds a render layer that draws a world-space grid:
 
 ```tsx
---8<-- "stoat/src/steps/04-paint/Stoat.tsx:35:36"
+--8<-- "stoat/src/steps/04-paint/Stoat.tsx:grid-layer"
 ```
 
 `spacing` is the distance between lines, in world units, and `accentEvery` draws every fifth line darker.

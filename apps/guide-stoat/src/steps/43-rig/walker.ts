@@ -20,6 +20,7 @@ const GROUND = 210;
 const THIGH = 40;
 const SHIN = 40;
 
+// --8<-- [start:joints]
 /** A joint at rest: placed and turned in its parent's frame, or in the world for a root. */
 const joint = (name: string, parent: string | null, x: number, y: number, rotation = 0): Joint => ({
   name, parent, bind: { x, y, rotation, scaleX: 1, scaleY: 1 },
@@ -35,6 +36,7 @@ const leg = (side: 'front' | 'back'): Joint[] => [
 
 /** The walker's skeleton: the hip, and a leg on each side of it, every joint after its parent. */
 export const WALKER: Skeleton = { joints: [joint('hip', null, HIP.x, HIP.y), ...leg('back'), ...leg('front')] };
+// --8<-- [end:joints]
 
 /** Node ids are branded strings: `asNodeId` makes one from a name the app chooses. */
 export const ID = {
@@ -90,6 +92,7 @@ export function createWalkerScene(): WalkerScene {
   return createScene<WalkerData, WalkerLayer>({ systemLayers: [{ id: 'walker' }], initial: NODES });
 }
 
+// --8<-- [start:bindings]
 /** The body and the head ride the hip whole. */
 export const BINDINGS: Readonly<Record<string, readonly NodeId[]>> = { hip: [ID.body, ID.head] };
 
@@ -104,3 +107,4 @@ export const SKINS: Readonly<Record<NodeId, Skin>> = {
   [ID.backLeg]: autoSkin(LEG_PATH, chainOf('back')),
   [ID.frontLeg]: autoSkin(LEG_PATH, chainOf('front')),
 };
+// --8<-- [end:bindings]

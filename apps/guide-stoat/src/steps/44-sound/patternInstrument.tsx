@@ -6,11 +6,13 @@ import { StatRow } from '@weasel-js/ui/components/StatRow';
 import { SoundContext } from './engine';
 import { NOTES, usePattern } from './pattern';
 
+// --8<-- [start:pattern-config]
 /** The lab's one lever, a slider, since a number with both bounds is one. */
 export const patternConfig = f.schema({
   tempo: f.number(120).range(60, 200).step(1).suffix('bpm').label('Tempo'),
 });
 export type PatternConfig = ConfigOf<typeof patternConfig>;
+// --8<-- [end:pattern-config]
 
 /** The step last booked, and how far ahead of the audio clock it was booked. */
 interface Booked {

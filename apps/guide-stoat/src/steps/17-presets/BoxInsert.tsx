@@ -5,11 +5,13 @@ import type { BoxData, LabelData } from './drawBox';
 /** What a drawn box is painted in. */
 const DRAWN: BoxData = { role: 'box', fill: { paint: { color: '#fcbba1' } }, stroke: { paint: { color: '#de2d26' }, width: 2 } };
 
+// --8<-- [start:box-insert]
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
  *  label on the boxes layer as one undo entry; any other kind goes to the dep it covers. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   useDepSource('insert', (below): InsertDep => ({
+  // --8<-- [end:box-insert]
     layer: () => 'boxes',
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),

@@ -4,6 +4,7 @@ import {
 } from '@weasel-js/audio';
 import { useLatest } from '@weasel-js/core';
 
+// --8<-- [start:steps-per-beat]
 /** Two steps to a beat, so a step is an eighth note. */
 export const STEPS_PER_BEAT = 2;
 /** The notes the pattern plays, one on each step, in order. */
@@ -19,6 +20,7 @@ const PLUCK: SynthPatch = {
 export const PATTERN: readonly PatternNote[] = NOTES.map((pitch, step) => ({
   ...PLUCK, step, pitch, gain: 0.4, bus: 'music',
 }));
+// --8<-- [end:steps-per-beat]
 
 /**
  * Plays `PATTERN` on `engine` at `tempo`, from a press. `onStep` hears each step as it is booked: its index, the time
@@ -43,6 +45,7 @@ export function usePattern(
     if (!held.engine.disposed()) held.player.stop();
   } : undefined), [held]);
   const playing = player !== null && player.isPlaying();
+  // --8<-- [start:toggle-pattern]
   const toggle = () => {
     if (playing) {
       setHeld(null);
@@ -58,5 +61,6 @@ export function usePattern(
     made.start();
     setHeld({ player: made, engine });
   };
+  // --8<-- [end:toggle-pattern]
   return { playing, toggle };
 }

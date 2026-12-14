@@ -36,10 +36,12 @@ const NONE: readonly never[] = [];
 const none = () => NONE;
 const noSubscribe = () => () => {};
 
+// --8<-- [start:use-entries]
 /** A registry's own registrants, live and shadowed, read again each time it announces a change. */
 function useEntries<V>(reflection: Reflection<V> | undefined): readonly ReflectedEntry<V>[] {
   return useSyncExternalStore(reflection?.subscribe ?? noSubscribe, () => reflection?.entries() ?? NONE);
 }
+// --8<-- [end:use-entries]
 
 /** An action as the list shows it: its id, its label, the scope that holds it, and the registrants it covers. */
 function actionRow(
@@ -72,6 +74,7 @@ function bindingRows(kind: string, owners: readonly Owner[]): Row[] {
  * from the registries that hold them and read again whenever one says it changed. Called beside the canvas, under
  * the same `WeaselProvider`.
  */
+// --8<-- [start:use-registry-rows]
 export function useRegistryRows(): RegistryRows {
   // The root actions registry. `list` answers from the active scope out to the root, which here is the canvas's own
   // actions, then Stoat's; `subscribe` hears a registration or a release anywhere in the tree.
@@ -93,6 +96,7 @@ export function useRegistryRows(): RegistryRows {
   const mounted = useMemo((): readonly Mounted[] => (registered ? Object.values(registered) : NONE), [registered]);
   const ambient: readonly Mounted[] = tools?.ambient ?? NONE;
   const active = tools?.active ?? null;
+  // --8<-- [end:use-registry-rows]
 
   const actionRows = useMemo(
     () => actions.map((action) => actionRow(action, atCanvas, atRoot)),

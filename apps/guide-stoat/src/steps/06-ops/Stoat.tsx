@@ -104,6 +104,7 @@ function StoatEditor() {
     const pose = scene.get(ID.group)!.pose;
     scene.batch('Turn group', () => scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN }));
   };
+  // --8<-- [start:edit-bar]
   const added = addedBoxesOf(scene).length;
   // How many undo entries the scene holds, and the latest one's label. Chapter 7 steps through them.
   const steps = scene.historyIndex();
@@ -126,6 +127,7 @@ function StoatEditor() {
           <output className={`stoat-history ${numeric.numeric}`} aria-label="Undo entries">Undo entries: {steps}, latest: {latest}</output>
         </Bar.Readout>
       </Bar>
+      {/* --8<-- [end:edit-bar] */}
       <div className="stoat-body">
         <div className="stoat-stage">
           <SceneCanvas

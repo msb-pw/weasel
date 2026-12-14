@@ -3,6 +3,7 @@ import { plotMeasureOf, plotThemeOf } from '@weasel-js/diagram-formats';
 import { plotRootOf, plotRootsIn, replacePlotData } from '@weasel-js/plot';
 import type { ChartScene } from '../chartDocument';
 
+// --8<-- [start:apply-chart-theme]
 /** Recolors the chart in `theme`, its shapes and its charts alike, as one undo entry. */
 export function applyChartTheme(
   scene: ChartScene, theme: DiagramTheme, label = `Theme: ${theme.name}`, opts: ApplyDiagramThemeOptions = {},
@@ -16,3 +17,4 @@ export function applyChartTheme(
     }
   }, opts.coalesceKey !== undefined ? { coalesceKey: opts.coalesceKey } : {});
 }
+// --8<-- [end:apply-chart-theme]

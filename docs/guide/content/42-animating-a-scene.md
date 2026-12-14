@@ -59,7 +59,7 @@ apart.
 The example's entrance is a tween per node of each page's content:
 
 ```ts
---8<-- "stoat/src/steps/42-scene-motion/entrance.ts:21:36"
+--8<-- "stoat/src/steps/42-scene-motion/entrance.ts:use-entrance"
 ```
 
 `to` is the pose the document already holds, so the commit writes nothing, and `recordOp: false` records nothing,
@@ -97,11 +97,11 @@ never see. The example's seat glides undos and redos, and sees a removed box off
 arrives:
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:69:77"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:animator"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:39:40"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:leave-right"
 ```
 
 ## Reflow
@@ -167,7 +167,7 @@ fixed point; under `prefers-reduced-motion` it lands at once. Easing to bounds i
 zooming in:
 
 ```ts
---8<-- "stoat/src/steps/42-scene-motion/camera.ts:12:17"
+--8<-- "stoat/src/steps/42-scene-motion/camera.ts:ease-camera-to"
 ```
 
 It aims at the box's document pose, which is where a box still rising will land. `useViewAnimation(view, animator?)`
@@ -213,7 +213,7 @@ The example is one canvas of Stoat's first document beside a list of its boxes, 
 and the kit's Undo and Redo, which are registered actions as Chapter 9 made every command:
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:84:123"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:pick"
 ```
 
 A pick in the list selects the box and glides the camera to it. A click on the canvas selects without moving the
@@ -223,7 +223,7 @@ frame its pose is stored in. It reads `documentPose` and `effectivePose` (Chapte
 change to the scene and each commit of its overrides:
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/PoseReadout.tsx:20:35"
+--8<-- "stoat/src/steps/42-scene-motion/PoseReadout.tsx:pose-readout"
 ```
 
 | File | Holds |

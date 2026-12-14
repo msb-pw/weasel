@@ -37,12 +37,14 @@ function PaintRow({ label, action, ids, paints }: PaintRowProps) {
   );
 }
 
+// --8<-- [start:style-panel]
 /** The fill and stroke of the selected boxes. A group has a border and no fill, so the panel names the boxes among
  *  the selection as the action's `ids`, and says so while there are none. */
 export function StylePanel({ scene, selection }: {
   scene: Scene<StoatData, StoatLayer>;
   selection: Pick<SelectionApi, 'current'>;
 }) {
+// --8<-- [end:style-panel]
   const boxes = selection.current.flatMap((id) => {
     const data = scene.get(id)?.data;
     return data?.role === 'box' ? [{ id, data }] : [];

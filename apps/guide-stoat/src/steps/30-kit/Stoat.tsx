@@ -162,6 +162,7 @@ function StoatEditor() {
   useEffect(() => {
     overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
   }, [overview, run]);
+  // --8<-- [start:toolbars]
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
   // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the
@@ -174,6 +175,7 @@ function StoatEditor() {
       <FileBar orientation={orientation} spacing={spacing} onSpacing={setSpacing} status={fileStatus} />
     )),
   ];
+  // --8<-- [end:toolbars]
   return (
     <div className="stoat">
       {/* The command palette and the shortcut sheet, each opened by an action a row can name. */}

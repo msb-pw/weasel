@@ -1,6 +1,7 @@
 import { AUTO, f, type ConfigOf } from '@weasel-js/labkit';
 import { DEFAULTS, type Rect } from './route';
 
+// --8<-- [start:routing-config]
 /** The levers, declared once: both instruments read this config, and the settings panel is drawn from it. */
 export const routingConfig = f.schema({
   style: f.enum(DEFAULTS.style, [
@@ -23,6 +24,7 @@ export const routingConfig = f.schema({
     .showIf({ path: 'style', is: 'curved' }).label('Tension'),
 });
 export type RoutingConfig = ConfigOf<typeof routingConfig>;
+// --8<-- [end:routing-config]
 
 /** Where the route instrument's two boxes open, in world units: the trial opens at zoom 1, so CSS pixels. */
 export const ROUTE_BOXES: { from: Rect; to: Rect } = {

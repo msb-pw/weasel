@@ -46,11 +46,13 @@ export const connectAction = defineAction({
   requires: ['scene', 'nodeAtPoint', 'snap'],
   // Ctrl suspends snapping and Shift constrains, as on every snapping drag; a binding can remap them.
   modifierRoles: SNAP_ROLES,
+  // --8<-- [start:cursors]
   // Where a drag would start this action, the kit's crosshair with its "add" mark. Over the handle itself, the
   // handle's own cursor is shown first.
   cursor: CONNECT_CURSOR,
   // While the drag runs, Stoat's own glyph: the crosshair carrying the link mark.
   activeCursor: LINK_CURSOR,
+  // --8<-- [end:cursors]
   // `start` declines without these, so the action says it is unavailable rather than predict a drag it would refuse.
   enabled: (deps) => (deps?.scene && deps.nodeAtPoint ? true : ActionDisabledReason.NotApplicable),
   invoker: {
