@@ -1,8 +1,7 @@
 # 20. Schemas and stores
 
-Until now every setting in Boxes outside the document has lasted as long as the page: reload, and snapping is
-back on and the paint color back to yellow. This chapter gives Boxes **preferences**, the person's own settings,
-kept across reloads. A new row holds them. Set "Major line every" to 4 and the darker grid lines close up. Untick
+So far, Boxes sessions are transient, and disappear with the browser tab they're running in. If you turn snapping on and change the paint color, refreshing will clobber your changes. This chapter gives Boxes **preferences**, a user's own settings,
+kept across reloads. Set "Major line every" to 4 and the darker grid lines close up. Untick
 "Snap" and "To other boxes" goes gray beneath it. Pick a "New box fill" and the next box drawn with the box tool
 takes it. Drag the seam beside the panels and their width is a preference too. Reload, and all of it is as you
 left it; "Reset preferences" puts it back. The "Grid" select becomes a field that reads a typed length: `0.25in` sets
@@ -22,7 +21,7 @@ person at the keyboard, whatever file is open.
 
 ## A schema is data
 
-A preferences schema is a tree of plain objects. Its leaves are the settings, each one value with a kind, a
+A prefs schema is a tree of plain objects. Its leaves are the settings, each one value with a kind, a
 name, and a default:
 
 ```ts
