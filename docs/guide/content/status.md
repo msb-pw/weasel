@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 46 | 58 | 79% |
-| Ontology sections covered by a drafted chapter | 120 | 137 | 88% |
+| Guide chapters drafted | 47 | 58 | 81% |
+| Ontology sections covered by a drafted chapter | 122 | 137 | 89% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -27,8 +27,8 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [6. Editing](#6-editing) | 16 | 16 | 16 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
 | [8. Motion](#8-motion) | 11 | 11 | 11 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 7 |
-| [10. Other spaces](#10-other-spaces) | 3 | 3 | 2 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 8 |
+| [10. Other spaces](#10-other-spaces) | 3 | 3 | 3 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
 | [13. App frames](#13-app-frames) | 3 | 3 | 3 |
@@ -190,7 +190,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§9.5 Raster](ontology.md#95-raster) | 5 | [written](reference/09-data-in-and-out/05-raster.md) | 287 | 5 | export, headless | [40](40-export-and-rendering-off-screen.md) ✓ |
 | [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ✓ · [56](56-lbx-editor.md) ○ |
 | [§9.7 Lottie](ontology.md#97-lottie-lottie) | 3 | [written](reference/09-data-in-and-out/07-lottie.md) | 352 | 4 | lottie | [43](43-clips-rigs-and-skins.md) ✓ |
-| [§9.8 Diagram files](ontology.md#98-diagram-files-diagram-formats) | 4 | [written](reference/09-data-in-and-out/08-diagram-files.md) | 415 | 10 | diagram-formats | [47](47-diagrams.md) ○ |
+| [§9.8 Diagram files](ontology.md#98-diagram-files-diagram-formats) | 4 | [written](reference/09-data-in-and-out/08-diagram-files.md) | 415 | 10 | diagram-formats | [47](47-diagrams.md) ✓ |
 | [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 5 | [written](reference/09-data-in-and-out/09-recorded-input.md) | 332 |  | replay | [50](50-devtools-debugging-and-tests.md) ○ |
 
 ## 10. Other spaces
@@ -199,7 +199,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 |---|---:|---|---:|---:|---|---|
 | [§10.1 3D](ontology.md#101-3d-kernel3d-geom3d) | 18 | [written](reference/10-other-spaces/01-3d.md) | 437 | 10 | kernel3d, geom | [45](45-3d.md) ✓ |
 | [§10.2 Scales and charts](ontology.md#102-scales-and-charts-scale-plot) | 9 | [written](reference/10-other-spaces/02-scales-and-charts.md) | 351 | 4 | scale, plot | [46](46-scales-charts-and-simulations.md) ✓ · [53](53-weaselchart.md) ○ |
-| [§10.3 Diagrams](ontology.md#103-diagrams-diagram-diagram-elk) | 16 | [written](reference/10-other-spaces/03-diagrams.md) | 460 | 13 | diagram, diagram-elk | [47](47-diagrams.md) ○ · [53](53-weaselchart.md) ○ |
+| [§10.3 Diagrams](ontology.md#103-diagrams-diagram-diagram-elk) | 16 | [written](reference/10-other-spaces/03-diagrams.md) | 460 | 13 | diagram, diagram-elk | [47](47-diagrams.md) ✓ · [53](53-weaselchart.md) ○ |
 
 ## 11. App chrome
 
