@@ -9,11 +9,85 @@
  * left alone: a step starts as a copy of the one before, markers and all. A JSON file has no comments to mark a
  * section with, so a quote of one keeps its line range.
  */
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cli } from './lib/help.mjs';
-import { GUIDE, ROOT, commentless, guideMarkdownFiles, includesOf, sectionsOf } from './lib/guide-snippets.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+/** The snippets `base_path` in `docs/guide/properdocs.yml`: include paths are relative to it. */
+const GUIDE = join(ROOT, 'docs/guide');
+
+// The include and marker syntax, as pymdownx 13 reads it (`pymdownx/snippets.py`).
+const INLINE = /^([ \t]*)(;*)(-+8<-+[ \t]+)("(?:\\"|[^"\n\r])+?"|'(?:\\'|[^'\n\r])+?')\r?$/;
+const BLOCK = /^[ \t]*(;*)-+8<-+\r?$/;
+const SECTION_MARK = /^(?<pre>.*?)(?<!;)(?!(?<=-)-)(?<escape>;*)-+8<-+[ \t]+\[[ \t]*(?<type>start|end)[ \t]*:[ \t]*(?<name>[a-z][-_0-9a-z]*)[ \t]*\]/i;
+const RANGE = /^(.+?)((?::-?[0-9]*){1,2}(?:,[-0-9:]*)*)$/;
+const SECTION = /^(.+?):([a-z][-_0-9a-z]*)$/i;
+
+/** A spec's file path and what it selects: `ranges` (`:3:9`, as written), a `section` name, or neither. */
+function targetOf(spec) {
+  const range = RANGE.exec(spec);
+  if (range) return { path: range[1], ranges: range[2], section: null };
+  const section = SECTION.exec(spec);
+  if (section) return { path: section[1], ranges: null, section: section[2] };
+  return { path: spec, ranges: null, section: null };
+}
+
+/**
+ * Every include in a markdown document, inline (`--8<-- "path"`) or in a block between bare `--8<--` lines,
+ * as `{ line, spec, path, ranges, section }` with `line` 0-based. Escaped (`;--8<--`) and commented-out
+ * (`;path`) ones are left out, as pymdownx leaves them.
+ */
+function includesOf(markdown) {
+  const out = [];
+  let block = false;
+  markdown.split('\n').forEach((text, line) => {
+    const bare = BLOCK.exec(text);
+    if (bare) {
+      if (!bare[1]) block = !block;
+      return;
+    }
+    const inline = INLINE.exec(text);
+    let spec = null;
+    if (inline && !inline[2] && !block) spec = inline[4].slice(1, -1).trim();
+    else if (block) spec = text.trim();
+    if (!spec || spec.startsWith(';')) return;
+    out.push({ line, spec, ...targetOf(spec) });
+  });
+  return out;
+}
+
+/** Each section a source file marks, by name: the 0-based lines of its start and end markers. */
+function sectionsOf(source) {
+  const out = new Map();
+  source.split('\n').forEach((text, line) => {
+    if (!text.includes('8<-')) return;
+    const m = SECTION_MARK.exec(text);
+    if (!m || m.groups.escape) return;
+    const entry = out.get(m.groups.name) ?? { starts: [], ends: [] };
+    entry[m.groups.type.toLowerCase() === 'start' ? 'starts' : 'ends'].push(line);
+    out.set(m.groups.name, entry);
+  });
+  return out;
+}
+
+/** Every `.md` file under the guide's `content/`. */
+function guideMarkdownFiles() {
+  const out = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(join(dir, e.name));
+      else if (e.name.endsWith('.md')) out.push(join(dir, e.name));
+    }
+  };
+  walk(join(GUIDE, 'content'));
+  return out.sort();
+}
+
+/** A file format with no comments, so no section markers: a quote of one keeps its line range. */
+const commentless = (path) => path.endsWith('.json');
+
 
 /** What is wrong with each include in `docs`, given each quoted file's `{ real, text }` by include path, or null. */
 export function problemsIn(docs, readSource) {
