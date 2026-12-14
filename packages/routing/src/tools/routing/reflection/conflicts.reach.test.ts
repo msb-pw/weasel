@@ -43,12 +43,12 @@ describe('findScopedConflicts — capability-gated tools', () => {
     entry(id, { focus: true, offhand: key, capabilities }, [bind({ kind: 'drag' }, `${id}.drag`)]);
 
   it('says nothing of two whose capabilities no one mode allows together', () => {
-    const c = findScopedConflicts({ registry: [tool('pen', ['draw'], 'p'), tool('hand', ['navigate'], 'h')], modes: [mode('ink', ['draw']), mode('look', ['navigate'])] });
+    const c = findScopedConflicts({ registry: [tool('pen', ['path.create'], 'p'), tool('hand', ['node.select'], 'h')], modes: [mode('ink', ['path.create']), mode('look', ['node.select'])] });
     expect(c).toEqual([]);
   });
 
   it('reports them where a mode allows both', () => {
-    const c = findScopedConflicts({ registry: [tool('pen', ['draw'], 'p'), tool('hand', ['navigate'], 'h')], modes: [mode('all', ['draw', 'navigate'])] });
+    const c = findScopedConflicts({ registry: [tool('pen', ['path.create'], 'p'), tool('hand', ['node.select'], 'h')], modes: [mode('all', ['path.create', 'node.select'])] });
     expect(owners(c)).toEqual(['pen,hand']);
   });
 });

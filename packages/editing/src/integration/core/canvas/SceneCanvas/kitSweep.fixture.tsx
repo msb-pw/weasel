@@ -161,9 +161,10 @@ function coreFactories(s: Sweep): void {
   const modes = createModeRegistry({
     initial: 'object',
     modes: [
-      { id: 'object' },
+      { id: 'object', allows: { except: [] } },
       {
         id: 'edit',
+        allows: ['anchors.edit'],
         entry: { trigger: 'double-click-target', targets: ['path'], shortcut: 'O' },
         exit: { shortcut: 'Escape' }, discard: { shortcut: 'Mod+Backspace' },
         commit: { shortcut: 'Enter' }, cancel: { shortcut: 'Mod+.' },

@@ -125,7 +125,7 @@ event is classified against, and `surface` is where pointer and wheel input is h
 press on the app's chrome is left out. The example's recorder starts and stops like this:
 
 ```ts
---8<-- "stoat/src/steps/50-replay/recording.ts:49:61"
+--8<-- "stoat/src/steps/50-replay/recording.ts:47:59"
 ```
 
 `start` takes a **baseline**: the state the recording replays from. The recorder never reads it; the host makes it
@@ -241,7 +241,7 @@ Record and Replay are actions (Chapter 9), drawn by step 47's `ActionButton`, so
 too. Each reads the recorder's state, a small store the app reads with `useSyncExternalStore`:
 
 ```ts
---8<-- "stoat/src/steps/50-replay/recording.ts:85:107"
+--8<-- "stoat/src/steps/50-replay/recording.ts:83:105"
 ```
 
 | File | Holds |
