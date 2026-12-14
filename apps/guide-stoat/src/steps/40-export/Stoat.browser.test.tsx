@@ -82,7 +82,7 @@ function clearOf(scene: StoatScene, on: PlacedPage): At {
 it('writes a page as SVG, with an element in each box\'s fill, and reports the lane title it leaves out', async () => {
   const { scene, pages, file, warnings } = await exportFirstDocument('svg', 'first page');
   const first = pages[0]!;
-  expect(file.name).toBe('boxes - Page 1.svg');
+  expect(file.name).toBe('stoat - Page 1.svg');
   const svg = new DOMParser().parseFromString(await file.blob.text(), 'image/svg+xml');
   expect(svg.querySelector('parsererror')).toBeNull();
   // The view box is the page's rect in the world.
@@ -104,7 +104,7 @@ it('writes a page as SVG, with an element in each box\'s fill, and reports the l
 it('writes a page as PNG at twice its size, a box in its fill and the paper where nothing is drawn', async () => {
   const { scene, pages, file } = await exportFirstDocument('png', 'first page');
   const first = pages[0]!;
-  expect(file.name).toBe('boxes - Page 1.png');
+  expect(file.name).toBe('stoat - Page 1.png');
   const image = await createImageBitmap(file.blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   expect([image.width, image.height]).toEqual([first.width * PNG_SCALE, first.height * PNG_SCALE]);
   const canvas = new OffscreenCanvas(image.width, image.height);

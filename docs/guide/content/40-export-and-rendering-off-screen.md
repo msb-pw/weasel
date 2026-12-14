@@ -12,7 +12,7 @@ width: 832
 height: 756
 ```
 
-Choose File, then Export, then Page as PNG. The browser downloads `boxes - Page 1.png`: the page in view at twice
+Choose File, then Export, then Page as PNG. The browser downloads `stoat - Page 1.png`: the page in view at twice
 its size on screen at 100%, on white paper, with no grid, rulers, or selection. Page as SVG writes the same page as
 a drawing, and a toast lists what the file was written without, the lane's title among it. Pages as PDF writes
 both pages into one file; its toast lists glyphs of the labels, which a PDF cannot draw in the family Stoat sets
