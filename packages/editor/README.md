@@ -52,7 +52,8 @@ no canvas holds the keys; once a canvas on that registry does, the canvas runs
 them. Given `prefs`, it registers `editor.preferences` (Mod+,) to open the
 preferences dialog; it registers `shortcuts.show` (Shift+/) to open the keyboard
 shortcut sheet unless `shortcuts={null}`; and it draws the menu bar from `menus` on its own row, or, with `menuBar="inline"`,
-hands it to a `topbar` function to place.
+hands it to a `topbar` function to place. Given `prefs` too, the bar is drawn over
+the preferences store, so a row aliasing a preference reads and writes it there.
 
 Every `<SceneCanvas>` in the shell gets the editor's context menus:
 `editor.selection` on a right-click on the selection (Cut, Copy, Paste,

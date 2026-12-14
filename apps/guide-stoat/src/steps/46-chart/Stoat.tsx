@@ -24,7 +24,6 @@ import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperatio
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { icon } from '../../icons.gen';
 import { ARRANGE } from './arrange';
-import { StoatMenuBar } from './StoatMenuBar';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
@@ -33,7 +32,7 @@ import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from './icons';
-import { CONTEXT_MENUS } from './menus';
+import { CONTEXT_MENUS, MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
@@ -121,13 +120,15 @@ function ThemedStoat() {
   // A mode of `auto` is the system's scheme, which the provider follows as it changes.
   return (
     <ThemeProvider theme={stoatTheme} selection={{ mode, density }} className="stoat">
-      {/* The frame: the kit's providers, the keys of the app's commands, the preferences command and its dialog, the
+      {/* The frame: the kit's providers, the app's command keys, the menu bar, the preferences command and its dialog, the
           shortcut sheet, and the menu host. Stoat has context menus of its own, so it turns the frame's off. */}
       <EditorShell
         prefs={prefs}
         prefsDialog={{ layout: 'list', filterable: true, footer: reset }}
         preferences={{ icon: icon('ui:settings') }}
-        topbar={<StoatMenuBar />}
+        menus={MENUS}
+        menuTitles={TITLES}
+        menuBarClassName="stoat-menubar"
         contextMenus={false}
       >
         <StoatEditor />

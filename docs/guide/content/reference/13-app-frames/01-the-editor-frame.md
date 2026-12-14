@@ -59,7 +59,7 @@ under the shell but are not mounted by it: the app calls each where its document
 | `prefsDialog` | `EditorPrefsDialogProps` | none | The dialog's own props: `layout` (default `'rail'`), `renderers` for the app's kinds, `headerExtra`, `showHidden`, and the rest of `PrefsDialog`'s. |
 | `preferences` | `EditorCommandOptions | null` | `{}` | How `editor.preferences` registers; `null` registers none. Ignored without `prefs`. |
 | `shortcuts` | `EditorCommandOptions | null` | `{}` | How `shortcuts.show` registers; `null` registers none and draws no sheet. |
-| `menus` | `MenuContributions` | none | What each menu holds, by title key. Without it there is no menu bar. A new value changes the menus. |
+| `menus` | `MenuContributions` | none | What each menu holds, by title key. Without it there is no menu bar. A new value changes the menus. With `prefs`, the bar is drawn over the store: an alias row reads and writes the leaf it names there. |
 | `menuTitles` | `readonly MenuTitle[]` | `EDITOR_MENU_TITLES` | The titles and their order. |
 | `menuBar` | `'row' | 'inline'` | `'row'` | `'row'`: the bar on its own row above the topbar. `'inline'`: in the topbar. |
 | `menuBarClassName` | `string` | none | Passed to `MenuBar`. |

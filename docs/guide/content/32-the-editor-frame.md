@@ -24,7 +24,7 @@ The **editor frame** is the package, and `<EditorShell>` is the one component an
 replaces Stoat's `WeaselProvider`, and with it the pieces Stoat mounted by hand in Chapters 21 and 28:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:97:128"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:96:129"
 ```
 
 | Mounting `EditorShell` gives Stoat | Stoat still supplies |
@@ -34,7 +34,7 @@ replaces Stoat's `WeaselProvider`, and with it the pieces Stoat mounted by hand 
 | `editor.preferences` on Mod+, and the preferences dialog | The schema and its storage (`prefs`), and how the dialog is laid out (`prefsDialog`) |
 | `shortcuts.show` on Shift+/ and the shortcut sheet | The tools the sheet lists (`usePublishEditorTools`) |
 | The menu host that Chapter 28's context menus open in | The menus themselves |
-| A row above the app for a menu bar (`menus`, or `topbar`) | What each menu holds |
+| A menu bar on a row above the app, its preference rows bound to the store (`menus`) | What each menu holds, and the titles (`menuTitles`) |
 
 The shell draws no element. What it renders is laid out by the element that holds it, and its dialogs open in the
 nearest themed element above them, so Chapter 31's `ThemeProvider` stays outside the shell and stays the app's
@@ -67,7 +67,7 @@ Bottom. A root action's key now runs before the canvas holding the open keymap h
 where its key belongs, on each canvas, as a preset:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:158:173"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:159:174"
 ```
 
 A preset's `actions` are registered in the canvas's own scope, beside its tools (Chapter 17), and the button, the
@@ -85,7 +85,7 @@ run with a separator. `menuRun({ key: actionId })` is a run of action rows, and 
 row that is a preference's alias goes in beside them:
 
 ```ts
---8<-- "stoat/src/steps/32-editor/menus.ts:48:84"
+--8<-- "stoat/src/steps/32-editor/menus.ts:48:81"
 ```
 
 The frame's titles, `EDITOR_MENU_TITLES`, are File, Edit, View, Format, Arrange, and Page, in that order. File
@@ -94,14 +94,12 @@ and Arrange now comes after View, where Chapter 28 had it before. `pageMenuFor()
 `menu(title, runs)` wraps runs as one titled menu, which is how `arrange.ts` still gives the context menus
 Arrange as a submenu.
 
-A shell handed `menus` draws the bar itself, which is the short way for a bar of action rows. The bar it draws
-is handed no values, though, and the View menu's rows read and write preferences. So Stoat builds the schema the
-frame's way, draws the kit's `MenuBar` over its own store, and hands it to the shell as `topbar`, the row the
-shell places above the app:
-
-```tsx
---8<-- "stoat/src/steps/32-editor/StoatMenuBar.tsx"
-```
+Stoat hands the contributions to the shell as `menus` and its titles as `menuTitles`, and the shell draws the bar
+on a row of its own above the app. An action row finds its action in the registry around the bar. The View menu's
+rows are aliases into Stoat's preferences, and the shell draws its bar over the preferences store (`prefs`): a
+row reads the leaf its alias names from that store and writes it there, the value the preferences dialog edits.
+Chapter 28's `StoatMenuBar`, which handed the kit's `MenuBar` the store's values by hand, is gone, and
+`menuBarClassName` keeps the bar's old class.
 
 The shell also installs two context menus of its own on every canvas inside it, one for a selection and one for
 the empty canvas, and mounts the menu host they open in. Stoat has had three menus of its own since Chapter 28,
@@ -137,7 +135,7 @@ the document's durable form, and a session never goes into one. `useSessionPersi
 it, called once beside the scene with these options:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:64:73"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:63:72"
 ```
 
 The hook saves 300 milliseconds after a change, and at once when the component unmounts or the page is hidden or
@@ -200,7 +198,7 @@ Chapter 23 kept the page bookkeeping in a file of Stoat's own: which page the vi
 main canvas's view as state and passes it to the canvas as `view` and `onViewChange`:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:145:157"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:146:158"
 ```
 
 The hook answers a `DocPages`: the pages as `placed`; the page the view shows most of as `current`; `goTo(id)`
@@ -213,7 +211,7 @@ for Fit page. Its Next page and Add page commands are gone, with their glyphs an
 both:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:280:282"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:281:283"
 ```
 
 `<PageStrip>` draws a tab for each page. A press goes to the page, a double press renames it, a drag reorders,
@@ -249,15 +247,14 @@ what it needs.
 | `document.ts` | The session's keys, `createStoatScene` reviving the session, and `loadFirstDocument` for New. |
 | `commands.ts` | The frame's three file hooks, with New, and every other command a `useCommand`. Next page and Add page are the strip's. |
 | `CommandDialogs.tsx` | The palette alone. The shortcut sheet and its command are the shell's. |
-| `menus.ts`, `arrange.ts` | The bar built by `editorMenuBar` from runs, with the Page menu and the frame's two commands. |
-| `StoatMenuBar.tsx` | Reads the store from the shell, and is drawn as the shell's `topbar`. |
+| `menus.ts`, `arrange.ts` | The bar's contributions and titles, as runs the shell draws, with the Page menu and the frame's two commands. |
 | `prefs.ts` | `useShellPrefs`, the shell's store typed as Stoat's. |
 | `toolbars.tsx` | The View bar loses Next page and Add page. The File bar gains New, and its Preferences glyph names the frame's command. |
 | `file.ts` | Open answers whether it loaded. Save did not change. |
 | `Stoat.css` | The page strip's row, and no page captions. |
-| `Preferences.tsx`, `pages.ts`, `PageCaption.tsx` | Deleted: the frame's dialog, page hooks, and strip replace them. |
+| `Preferences.tsx`, `pages.ts`, `PageCaption.tsx`, `StoatMenuBar.tsx` | Deleted: the frame's dialog, page hooks, strip, and menu bar replace them. |
 
-The step is barely smaller. Outside its test it is 2,872 lines against Chapter 31's 2,933: the three deleted
+The step is barely smaller. Outside its test it is 2,812 lines against Chapter 31's 2,888: the four deleted
 files, the sheet, the host, and the provider Stoat no longer mounts, and the two page commands the strip took
 over, come to a little more than what the session, New, the strip, and the view held as state add. What changed is
 who maintains the parts every editor shares.

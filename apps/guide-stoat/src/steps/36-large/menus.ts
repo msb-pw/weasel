@@ -1,7 +1,7 @@
 import type { MenuDef } from '@weasel-js/core';
 import * as groups from '@weasel-js/editing/groups';
 import {
-  EDITOR_ACTIONS, EDITOR_MENU_TITLES, editorMenuBar, menuRun, pageMenuFor,
+  EDITOR_ACTIONS, EDITOR_MENU_TITLES, menuRun, pageMenuFor,
   type MenuContributions, type MenuTitle,
 } from '@weasel-js/editor';
 import { pref, type PrefAlias } from '@weasel-js/prefs';
@@ -47,12 +47,12 @@ const alias = (of: string, name = ''): PrefAlias => ({ kind: 'alias', name, desc
 
 /** The bar's titles: the frame's, in the frame's order, then Help, which the frame has no title for. A title nothing
  *  is filed under is left off, as Format is here. */
-const TITLES: readonly MenuTitle[] = [...EDITOR_MENU_TITLES, { key: 'help', title: 'Help', access: 'h' }];
+export const TITLES: readonly MenuTitle[] = [...EDITOR_MENU_TITLES, { key: 'help', title: 'Help', access: 'h' }];
 
 /** What each title holds, filed under the title's key as runs. `menuRun` is a run of action rows by id. The View
  *  menu's last runs are aliases into Stoat's preferences, so a row there edits the value the preferences dialog edits.
  *  An alias of a choice draws one row for each of its options, the chosen one checked. */
-const MENUS: MenuContributions = {
+export const MENUS: MenuContributions = {
   file: {
     document: menuRun({ new: 'stoat.new', open: 'stoat.open', openLarge: 'stoat.openLarge', save: 'stoat.save' }),
     // The frame's own command, which opens the frame's dialog.
@@ -82,6 +82,3 @@ const MENUS: MenuContributions = {
   page: pageMenuFor(),
   help: { all: menuRun({ commands: PALETTE_ID, shortcuts: EDITOR_ACTIONS.shortcuts }) },
 };
-
-/** Stoat's menu bar, as the frame builds one: a menu for each title that has runs, in the titles' order. */
-export const MENU_BAR = editorMenuBar(MENUS, TITLES);
