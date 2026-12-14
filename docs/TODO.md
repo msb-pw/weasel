@@ -1585,10 +1585,6 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P1) [maintainer] Release weasel so blits' playground can take `DataCluster.rows`** (2026-12-11). blits branch
-  `flow-box-rows` lists a flow box's parameters as cluster rows (9b5d23cc23) and can't merge on 2.0.0. Pending since
-  2.0.0: about 7,550 changesets, 26 marked breaking, so the bump level is the maintainer's call. Closes when a
-  published release carries `rows`.
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
