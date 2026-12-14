@@ -143,7 +143,7 @@ a lab mounts `LiteLoupe` (`@weasel-js/labkit/loupe/lite`). The caret ranges let 
 | Takes | Leaves out |
 |---|---|
 | `Lab` presenting, the trial clock and transport, undo over custom events, `ControlPanel` as a standalone form | Rendering: three.js draws every style, on the CPU or on the GPU |
-| `EffectList` and `Icon` from ui; the icon build plugin | The scene graph, kernel3d, and the dispatcher |
+| `EffectList` from ui; the icon registry and the icon build plugin | The scene graph, kernel3d, and the dispatcher |
 | | labkit persistence and trial management |
 
 To build something like it, read [§13.2](../13-app-frames/02-labs.md) ("Presenting", "Undo", "Config and the
