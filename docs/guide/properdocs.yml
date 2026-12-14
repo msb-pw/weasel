@@ -35,12 +35,14 @@ extra_css:
   - assets/weasel-tokens.css  # written by hooks/theme.py
   - assets/theme.css
   - assets/extra.css
+  - assets/seam.css
 
 extra_javascript:
   - assets/embeds.js
   - assets/source-links.js
   - assets/views.js
   - assets/typora.js
+  - assets/seam.js
 
 hooks:
   - hooks/embeds.py
