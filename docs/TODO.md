@@ -1300,12 +1300,14 @@ only story runner in the repo.
   `apps/site/icons/packages.mjs` and need the maintainer's sketch first. `releaseIcons.test.ts` holds the list
   and fails on a new package without one. Closes when every one has one.
 
-- **(P3) [waiting] `offsetPath`'s round-join property timed out in one full fleet run.** "grows a convex polygon
-  with round joins by its perimeter times the distance and the disc, everywhere at the distance"
-  (`packages/stroke/src/offsetPath.pbt.test.ts`) hit vitest's 6,000 ms timeout twice, after 13.1 s on its retry, in
-  batch 2026-11-22's run on 2026-11-22, which changed nothing in `packages/stroke`. Alone on msb-uai it took 1.1 s
-  (job a4098798). Seen once. Closes when it times out again, which makes it a fix (cap its runs or shrink its
-  inputs), or on 2026-12-06 with no second sighting, delete it.
+- **(P3) [waiting] `watchRecovery.test.ts`'s "pushes an unreported edit to a stylesheet another one imports once it
+  has been quiet" fails on the fleet some of the time.** On 2026-12-13 it failed on two nodes (the batch run of
+  f51daa2abd and a lone run on studio) and passed in the batch run of 6425f8a516 and alone on this machine. Each
+  failure had a push with no `[watch] part.css changed with no file event` warning, so vite's own watcher seems to have
+  reported the edit to `part.css`, which the test tells it to ignore; read from the log, not confirmed. The ledger held
+  no fleet pass for the file between 2026-12-06 and that batch, though the test landed on 2026-12-11 (c496409424).
+  Closes when a failure's pushed payload is logged and names its source, which makes it a fix, or on 2027-01-31 with no
+  further failure, delete it.
 
 - **(P3) [waiting] `segmentsAlong`'s first "a lit end segment fills the well round its cap" case failed
   intermittently** (full fleet run of `main` at `437648aa4`, 2026-10-26). Since ac92a714c the test waits
