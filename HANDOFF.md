@@ -21,6 +21,12 @@ have capped width".
   as a side change; an embed is now scaled to the column's width either way.
 - **Not done, offered only:** the tool palette and the stencil palette still sit on rows of their own in every step;
   Mike has not said whether they count as toolbars to put inline.
+- **Since the branch was cut, Boxes was renamed Stoat** (`apps/guide-boxes` → `apps/guide-stoat`), so the merge
+  carries the branch's step edits to the new paths. The "Weasel guide chapters drafting" session asked
+  (2026-12-13 ~20:45) that the same change reach `apps/guide-stoat/src/steps/46-chart/` (copied from 40-export
+  before this merged) and its Chapter 46 snippet ranges, and 47 if it was copied by then. The branch's scratch
+  scripts that did steps 30–40 (`history_to_sidebar.py`, `history_tests.py`, `reline.py`, which found each snippet's
+  lines by their text at the old commit) were in a session scratchpad: rewrite them from the branch's diff.
 - The worktree's Boxes server is `emilia` `weasel@guide-toolbars/dev:stoat` on :33478; `emilia down` it after merge.
 
 ## The guide: ontology, glossary, 58 chapter outlines, and the reference's Parts 1 and 2 (2026-12-12)
