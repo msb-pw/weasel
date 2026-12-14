@@ -1,0 +1,32 @@
+/* The example: the palette and the note over the canvas, in one column spaced on the kit's scale. This is the element
+   the theme is applied to, so the surface, the ink, and the text size are set here from the theme's tokens. */
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-2);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--wzl-space-3);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The palette, then the bar holding the note, in one row. */
+.viewer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-space-3);
+}
+
+/* The canvas's frame. */
+.viewer-stage {
+  flex-shrink: 0;
+  border: var(--wzl-border-w) solid var(--wzl-border);
+}
+
+/* The example has no host around its canvas, so the canvas is the workspace. */
+.viewer-workspace {
+  display: block;
+  background: var(--wzl-workspace);
+}

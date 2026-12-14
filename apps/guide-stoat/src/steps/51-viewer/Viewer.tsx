@@ -1,0 +1,57 @@
+import { useState } from 'react';
+import { HOME_VIEW, SceneCanvas, WeaselProvider, type FeaturePreset } from '@weasel-js/core';
+import * as presets from '@weasel-js/core/presets';
+import { ThemeProvider } from '@weasel-js/theme/react';
+import { Bar } from '@weasel-js/ui/components/Bar';
+import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
+import { ICONS } from '../47-diagram/icons';
+import { stoatTheme } from '../47-diagram/theme';
+import { stoatRuntime } from '../48-feature/runtime';
+import { openSavedDocument, type ViewerScene } from './document';
+import './Viewer.css';
+
+/** The canvas's height in CSS pixels. Its width is the example's. */
+const CANVAS_HEIGHT = 300;
+/** What the canvas runs: core's panning and zooming, and the runtime half of Stoat's feature. Nothing that edits. */
+const FEATURES: readonly FeaturePreset[] = [presets.view, stoatRuntime];
+
+/** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
+export function Viewer() {
+  // The saved document, opened afresh on each visit: the viewer keeps nothing.
+  const [scene] = useState(openSavedDocument);
+  return (
+    <ThemeProvider theme={stoatTheme} selection={{ mode: 'auto' }} className="viewer">
+      <WeaselProvider icons={ICONS}><ViewerApp scene={scene} /></WeaselProvider>
+    </ThemeProvider>
+  );
+}
+
+interface ViewerAppProps {
+  scene: ViewerScene;
+}
+
+/** The note naming the viewer, the tools its canvas mounts, and the canvas. Exported for the test. */
+export function ViewerApp({ scene }: ViewerAppProps) {
+  return (
+    <>
+      <div className="viewer-head">
+        {/* Every tool the canvas mounts: `presets.view` brings the hand, and nothing else brings any. */}
+        <ToolPalette orientation="horizontal" />
+        <Bar label="Viewer">
+          <Bar.Readout muted>Read-only Stoat viewer: drag or scroll to pan, Cmd+scroll to zoom</Bar.Readout>
+        </Bar>
+      </div>
+      <div className="viewer-stage">
+        {/* The hand is the tool the canvas starts on, so a drag anywhere pans. */}
+        <SceneCanvas
+          className="viewer-workspace"
+          height={CANVAS_HEIGHT}
+          scene={scene}
+          features={FEATURES}
+          defaultView={HOME_VIEW}
+          defaultActiveTool="hand"
+        />
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,59 @@
+{
+  "format": "weasel/scene-document",
+  "version": 1,
+  "scene": {
+    "version": 3,
+    "systemLayers": [
+      { "id": "backdrop", "locked": true },
+      { "id": "boxes" }
+    ],
+    "nodes": [
+      {
+        "id": "start", "kind": "mark", "layer": "boxes",
+        "pose": { "x": 40, "y": 40, "width": 120, "height": 80 },
+        "data": { "role": "box", "fill": { "paint": { "color": "#9ecae1" } }, "stroke": { "paint": { "color": "#3182bd" }, "width": 2 } }
+      },
+      {
+        "id": "start-label", "kind": "mark", "layer": "boxes",
+        "pose": { "x": 0, "y": 0, "width": 120, "height": 80 },
+        "data": {
+          "role": "label", "text": "Start",
+          "style": { "fontFamily": "Arial", "fontSize": 16, "align": "center", "wrap": true },
+          "fill": { "paint": { "color": "#1f2933" } }, "verticalAlign": "center", "padding": 6
+        },
+        "parent": "start", "pickable": false
+      },
+      {
+        "id": "work", "kind": "mark", "layer": "boxes",
+        "pose": { "x": 240, "y": 40, "width": 120, "height": 80 },
+        "data": { "role": "box", "fill": { "paint": { "color": "#a1d99b" } }, "stroke": { "paint": { "color": "#31a354" }, "width": 2 } }
+      },
+      {
+        "id": "work-label", "kind": "mark", "layer": "boxes",
+        "pose": { "x": 0, "y": 0, "width": 120, "height": 80 },
+        "data": {
+          "role": "label", "text": "Work",
+          "style": { "fontFamily": "Arial", "fontSize": 16, "align": "center", "wrap": true },
+          "fill": { "paint": { "color": "#1f2933" } }, "verticalAlign": "center", "padding": 6
+        },
+        "parent": "work", "pickable": false
+      },
+      {
+        "id": "done", "kind": "mark", "layer": "boxes",
+        "pose": { "x": 140, "y": 160, "width": 120, "height": 80 },
+        "data": { "role": "box", "fill": { "paint": { "color": "#fdd0a2" } }, "stroke": { "paint": { "color": "#e6550d" }, "width": 2 } }
+      },
+      {
+        "id": "done-label", "kind": "mark", "layer": "boxes",
+        "pose": { "x": 0, "y": 0, "width": 120, "height": 80 },
+        "data": {
+          "role": "label", "text": "Done",
+          "style": { "fontFamily": "Arial", "fontSize": 16, "align": "center", "wrap": true },
+          "fill": { "paint": { "color": "#1f2933" } }, "verticalAlign": "center", "padding": 6
+        },
+        "parent": "done", "pickable": false
+      }
+    ],
+    "doc": { "stoat:grid": 20 }
+  }
+}
