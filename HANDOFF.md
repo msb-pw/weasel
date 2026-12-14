@@ -94,17 +94,17 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 48 are drafted and their steps verified on the fleet
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 50 are drafted and their steps verified on the fleet
   (2026-12-13). **The example app is Stoat now** (80a862246a): `apps/guide-stoat`, step files `Stoat.tsx`,
   `Stoat.css`, `Stoat.browser.test.tsx`, includes `stoat/src/steps/…`, keys `stoat.session.N.*` and
   `stoat.lab.N`, dev server `emilia up dev:stoat` at http://localhost:33458/weasel/stoat/ (`?chapter=N&embed`).
-  **Next: Chapter 49** ("Registries", side example `49-registry`), dispatched 2026-12-13 ~23:00 from
-  `/private/tmp/claude-501/s/105961543362/scratchpad/agent-prompt-49.txt`; then 50 (`50-replay`) and 51
-  (`51-viewer`, prompt already points at 48's `stoatRuntime`), prompts in the same scratchpad. Then 52 to 58,
-  case studies with no step: `mkcase.py N slug title appdesc include_root drafted` there builds their prompt. 52
-  and 53 quote `apps/draw` and `apps/chart`, which needs `docs/guide/draw` and `docs/guide/chart` symlinks beside
-  `docs/guide/stoat` (made); 54 to 58 are outside the repo, so prose with no code blocks. segmento and
-  lbx-editor clones are clean on main (pull before reading); agnew and tracey have extra worktrees and skulkr
+  **Next: Chapter 51** ("Composer and player", side example `51-viewer`), not dispatched; its prompt
+  `/private/tmp/claude-501/s/105961543362/scratchpad/agent-prompt-51.txt` already names 48's `stoatRuntime`. Then
+  52 to 58, case studies with no step: `mkcase.py N slug title appdesc include_root drafted` in that scratchpad
+  builds their prompt (prompts for 52 and 53 are built: `agent-prompt-52.txt`, `-53.txt`); give 54 to 58 an
+  `appdesc` naming the clone and the revision read, and `-` as the include root (no code blocks). 52 and 53 quote
+  `apps/draw` and `apps/chart` through the `docs/guide/draw` and `docs/guide/chart` links (d7f4f5f3a5). segmento
+  and lbx-editor clones are clean on main (pull before reading); agnew and tracey have extra worktrees and skulkr
   uncommitted work, so read those as they stand and name the commit.
   Also landed (1631a261eb): Move group and Turn group are batches named for the command in steps 6 to 47 (History
   read "setPose" before); a later Stoat step copies that. The tools
@@ -112,6 +112,15 @@ Where things are, all on `main`:
   `fleet.sh <N> <step-dir> <TestFile> "<about>"` (run it in a background Bash call). A side example's row carries
   `side: true`. Wait for a step's fleet job before dispatching the next agent: the job's typecheck covers every
   step directory.
+  **Chapter 50 (step 2961e4bfde, chapter 9e4b8fd319, 2026-12-13):** a side example, `50-replay/Replay.tsx`:
+  Record and Replay as actions over `createInputRecorder` and `replayRecording` (a baseline from
+  `encodeSnapshot`), a frame-per-event switch, the debug overlay as a switch, an Events readout. Fixed in the step:
+  an action's `enabled` answers `true` or a reason, never `false` (the fleet's tsc caught it). Filed (TODO P3): no
+  live event count while recording; `createRecordingSession` can't set `throttleMs`. Seen in the headless browser.
+  **Chapter 49 (step 0365444ce4, chapter 21030fd4a3, 2026-12-13):** a side example, `49-registry/Registry.tsx`: a
+  live registry inspector (Actions, Tools, Bindings tabs), a Paint lock that shadows Stoat's Paint at the root, a
+  Hand tool switch. Fixed: the inspection dep now emits `registry` when an action registers or leaves
+  (5771dcc439). Filed (TODO P3): devtools' `useToolReflection` misses preset bindings. Seen in the headless browser.
   **Chapter 48 (step ae2c39e810, chapter 9caf52ad91, 2026-12-13):** a side example, `48-feature/Feature.tsx`:
   `stoatFeature` (authoring.ts: insert, routing, properties, insert kinds, the Box tool and `BOX_TOOLS`,
   `BoxInsert`, a `MinSize` component for the resize policy, and a new centers snap source) includes
