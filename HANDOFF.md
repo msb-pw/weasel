@@ -94,17 +94,21 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 45 are drafted and their steps verified on the fleet
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 46 are drafted and their steps verified on the fleet
   (2026-12-13). **The example app is Stoat now** (80a862246a): `apps/guide-stoat`, step files `Stoat.tsx`,
   `Stoat.css`, `Stoat.browser.test.tsx`, includes `stoat/src/steps/…`, keys `stoat.session.N.*` and
   `stoat.lab.N`, dev server `emilia up dev:stoat` at http://localhost:33458/weasel/stoat/ (`?chapter=N&embed`).
-  **Next: Chapter 46** ("Scales, charts, and simulations"), the next Stoat step (`46-chart`, a copy of
-  `40-export`). Its prompt is ready: `/private/tmp/claude-501/s/854414730625/scratchpad/agent-prompt-46.txt`
-  (built by `mk46.py` from `agent-prompt-40.txt`, then renamed to Stoat by hand; its brief `chapter-46.md` is
-  built). The tools there: `mkch.py`, `ranges.py`, `commit.sh` (put your own session URL in its trailer),
-  `fleet.sh <N> <step-dir> <TestFile> "<about>"` (the whole fleet check, written for this; run it in a
-  background Bash call; already uses `guide-stoat`). Row for 46:
-  `{ chapter: 46, title: 'Scales, charts, and simulations', load: () => import('./46-chart/Stoat').then((m) => m.Stoat) }`.
+  **Next: Chapter 47** ("Diagrams"), the next Stoat step (`47-diagram`, a copy of `46-chart`), in flight with a
+  background agent (prompt `/private/tmp/claude-501/s/972175667850/scratchpad/agent-prompt-47.txt`, built by
+  `mk47.py` from `agent-prompt-46.txt`). The tools are in that scratchpad: `mkch.py`, `ranges.py`, `commit.sh` (put
+  your own session URL in its trailer), `fleet.sh <N> <step-dir> <TestFile> "<about>"` (run it in a background Bash
+  call). Row for 47: `{ chapter: 47, title: 'Diagrams', load: () => import('./47-diagram/Stoat').then((m) => m.Stoat) }`.
+  Wait for a step's fleet job before dispatching the next agent: the job's typecheck covers every step directory.
+  **Chapter 46 (step eff2b1f1fe, chapter bd2e1a92c9, 2026-12-13):** Stoat's Edit > Add chart puts a bar chart (a
+  plot root under the page, marks under it) on the page as one entry; dragging a bar's top is one Edit value entry.
+  Data joins and the force layout are taught in prose only. Fixed: `plotSpecs` takes a `parent` (0128969b85).
+  Filed (TODO P3): a pasted chart's drag preview, a resized chart stretching its marks. Fleet: 2 of 2, typecheck,
+  eslint, checks clean; seen in the headless browser.
   Step 45's eslint caught a hand-written lerp (rule `weasel/no-hand-lerp`): every prompt now warns agents to use
   `lerp` from `@weasel-js/geom`.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
