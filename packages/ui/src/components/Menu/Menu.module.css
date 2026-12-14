@@ -48,7 +48,9 @@ a.row {
   color: var(--wzl-grade);
 }
 
-.row[data-highlighted] {
+/* A disabled row the pointer is over keeps its highlight, which its callout hangs from, but does not paint it. One
+   the keys moved to paints it: it is the only mark of where they are. */
+.row[data-highlighted]:not([aria-disabled='true']:hover) {
   background: var(--wzl-surface-hover);
 }
 
