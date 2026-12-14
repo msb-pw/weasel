@@ -192,14 +192,14 @@
 }
 
 /* The React mark, a cyan atom: before a linked name whose source imports React (hooks/source_links.py), before a
-   heading marked `{ .react }`, and before the title of a page whose front matter says `react: true`. */
-.md-typeset :is(h1, h2, h3, h4).react::before {
+   JSX tag's opening bracket, and after the text of a heading marked `{ .react }` or the title of a page whose front
+   matter says `react: true`. */
+.md-typeset .guide-react--heading::before {
   content: "";
-  content: "" / "React";
   display: inline-block;
   width: 0.8em;
   height: 0.8em;
-  margin-inline-end: 0.25em;
+  margin-inline-start: 0.3em;
   background: var(--guide-react-atom) center / contain no-repeat;
   vertical-align: -0.05em;
 }
@@ -210,6 +210,12 @@
 .md-typeset code a.guide-src--react::before {
   content: "\a0\a0";
   content: "\a0\a0" / "React";
+  background: var(--guide-react-atom) left center / 0.9em 0.9em no-repeat;
+}
+
+.md-typeset code .guide-react:not(.guide-react--heading)::before {
+  content: "\a0\a0";
+  content: "\a0\a0" / "";
   background: var(--guide-react-atom) left center / 0.9em 0.9em no-repeat;
 }
 
