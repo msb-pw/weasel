@@ -167,7 +167,8 @@ active-tool node in scope (`<ActiveToolContextProvider>`, `<WeaselProvider>`, or
 - **The result is memoized**, so it is safe as an effect dependency.
 
 `alwaysOn(entry)` returns `entry` with `always: true` added (and `offhand` from its `def.hotkey`, if any), or
-`entry` itself when it already declares that. It is what `useTools` does to each `ambient` entry, for a host
+`entry` itself when it already declares that. An entry declaring `claimed` gets no `always`: it stays live only
+for input on its own affordances. It is what `useTools` does to each `ambient` entry, for a host
 routing an always-on entry outside `useTools`.
 
 ## `SurfaceContribution`
@@ -241,7 +242,7 @@ with no opt-in needed, except at an exclusive upper bound: `^1.4` does not admit
 
 `ambient?: readonly SurfaceContribution[]` holds always-on entries registered beside the canvas's tools. Every
 role of each installs from this one list and uninstalls when the entry leaves it. A tool is a contribution, so one
-can go here; `useTools` declares each `always` (`alwaysOn`).
+can go here; `useTools` declares each `always` (`alwaysOn`), except one declaring `claimed`.
 
 A canvas's always-on list is assembled in this order:
 

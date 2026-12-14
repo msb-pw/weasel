@@ -64,13 +64,6 @@ Owner tags, after the priority (2026-10-26):
   `@weasel-js/gestures` exports one such function, `captureSpec` and the step use it, and the step's `routes.ts`
   is gone.
 
-- **(P2) [agent] routing: an entry declaring `claimed`, installed through `ambient`, is live for all input**
-  (2026-12-13, from writing the reference's §5.13, read from the code, not run). `useTools` passes every `ambient`
-  entry through `alwaysOn`, which sets `always: true` beside the entry's `claimed`, and `liveScope`
-  (`contributions/eligibility.ts`) checks `always` first. The HUD, diagram ports, waypoints and reconnect, the plot
-  handles, and symmetry all declare `claimed`. Closes when a test installs a `claimed` entry through
-  `<SceneCanvas ambient>` and shows input off its affordances does not reach it, or `alwaysOn` leaves a `claimed`
-  entry as declared.
 - **(P3) [agent] core: a canvas nested in another's children may rank its own deps above its presets** (2026-12-13,
   from writing the reference's §5.10, read from the code, not run). `<SceneCanvas>` mounts `children` under
   `<DepRank rank={CHILD_DEP_RANK}>` (2), and `rankedLike` (`routing/.../depNode.ts`) gives a scope mounted there the
