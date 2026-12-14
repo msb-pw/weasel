@@ -84,3 +84,13 @@ export function nextSort(cur: SortState, columnId: string): SortState {
   if (cur.direction === 'asc') return { columnId, direction: 'desc' };
   return null;
 }
+
+/** `sorted`, the rows `rows` holds in their sorted order, split by `groupOf` into groups in the order each group's first
+ *  row comes in `rows`; one group keyed null without `groupOf`. */
+export function groupedRows<Row>(sorted: readonly Row[], rows: readonly Row[], groupOf: ((row: Row) => string) | undefined): { key: string | null; rows: Row[] }[] {
+  if (!groupOf) return [{ key: null, rows: [...sorted] }];
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) if (!groups.has(groupOf(row))) groups.set(groupOf(row), []);
+  for (const row of sorted) groups.get(groupOf(row))!.push(row);
+  return [...groups].map(([key, of]) => ({ key, rows: of }));
+}
