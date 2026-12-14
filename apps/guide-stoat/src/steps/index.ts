@@ -89,4 +89,5 @@ export const STEPS: readonly Step[] = [
   { chapter: 47, title: 'Diagrams', load: () => import('./47-diagram/Stoat').then((m) => m.Stoat) },
   { chapter: 48, title: 'Extension units', side: true, load: () => import('./48-feature/Feature').then((m) => m.Feature) },
   { chapter: 49, title: 'Registries', side: true, load: () => import('./49-registry/Registry').then((m) => m.Registry) },
+  { chapter: 50, title: 'Devtools, debugging, and tests', side: true, load: () => import('./50-replay/Replay').then((m) => m.Replay) },
 ];
