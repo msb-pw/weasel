@@ -9,8 +9,8 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 42 | 58 | 72% |
-| Ontology sections covered by a drafted chapter | 110 | 137 | 80% |
+| Guide chapters drafted | 43 | 58 | 74% |
+| Ontology sections covered by a drafted chapter | 115 | 137 | 84% |
 
 The written pages run to 44,569 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
@@ -24,10 +24,10 @@ The written pages run to 44,569 lines; 109 of them still list names under
 | [3. The scene](#3-the-scene) | 20 | 20 | 20 |
 | [4. Drawing](#4-drawing) | 13 | 13 | 12 |
 | [5. Input](#5-input) | 21 | 21 | 21 |
-| [6. Editing](#6-editing) | 16 | 16 | 15 |
+| [6. Editing](#6-editing) | 16 | 16 | 16 |
 | [7. Text](#7-text) | 5 | 5 | 5 |
-| [8. Motion](#8-motion) | 11 | 11 | 5 |
-| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 6 |
+| [8. Motion](#8-motion) | 11 | 11 | 8 |
+| [9. Data in and out](#9-data-in-and-out) | 9 | 9 | 7 |
 | [10. Other spaces](#10-other-spaces) | 3 | 3 | 0 |
 | [11. App chrome](#11-app-chrome) | 8 | 8 | 8 |
 | [12. Settings](#12-settings) | 5 | 5 | 5 |
@@ -149,7 +149,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§6.11 Placement aids](ontology.md#611-placement-aids-guides) | 4 | [written](reference/06-editing/11-placement-aids.md) | 428 | 4 | guides, ui-canvas, core | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§6.12 Measuring](ontology.md#612-measuring-measure) | 6 | [written](reference/06-editing/12-measuring.md) | 288 |  | measure, core, editing | [19](19-snapping-guides-and-measuring.md) ✓ |
 | [§6.13 Symmetry](ontology.md#613-symmetry-symmetry) | 6 | [written](reference/06-editing/13-symmetry.md) | 357 |  | symmetry, core | [25](25-nodes-that-follow-other-nodes.md) ✓ |
-| [§6.14 Rigging](ontology.md#614-rigging-rig) | 4 | [written](reference/06-editing/14-rigging.md) | 280 |  | rig, core | [43](43-clips-rigs-and-skins.md) ○ |
+| [§6.14 Rigging](ontology.md#614-rigging-rig) | 4 | [written](reference/06-editing/14-rigging.md) | 280 |  | rig, core | [43](43-clips-rigs-and-skins.md) ✓ |
 | [§6.15 Brushes and tool options](ontology.md#615-brushes-and-tool-options-brush) | 5 | [written](reference/06-editing/15-brushes-and-tool-options.md) | 159 |  | brush, cursor, routing, path-tools, rig | [21](21-one-schema-every-surface.md) ✓ |
 | [§6.16 The last operation](ontology.md#616-the-last-operation) | 8 | [written](reference/06-editing/16-the-last-operation.md) | 242 |  | routing, ui-canvas, editing, path-tools | [21](21-one-schema-every-surface.md) ✓ |
 
@@ -170,14 +170,14 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§8.1 Clocks](ontology.md#81-clocks-clock) | 6 | [written](reference/08-motion/01-clocks.md) | 276 | 2 | clock | [41](41-time-and-the-animator.md) ✓ |
 | [§8.2 The animator](ontology.md#82-the-animator-animator) | 5 | [written](reference/08-motion/02-the-animator.md) | 372 | 9 | animator | [41](41-time-and-the-animator.md) ✓ |
 | [§8.3 Targets and holds](ontology.md#83-targets-and-holds-animator) | 8 | [written](reference/08-motion/03-targets-and-holds.md) | 335 | 8 | animator | [41](41-time-and-the-animator.md) ✓ |
-| [§8.4 Timelines and clips](ontology.md#84-timelines-and-clips-animator) | 5 | [written](reference/08-motion/04-timelines-and-clips.md) | 356 | 5 | animator, core | [43](43-clips-rigs-and-skins.md) ○ |
+| [§8.4 Timelines and clips](ontology.md#84-timelines-and-clips-animator) | 5 | [written](reference/08-motion/04-timelines-and-clips.md) | 356 | 5 | animator, core | [43](43-clips-rigs-and-skins.md) ✓ |
 | [§8.5 Animating a scene (core)](ontology.md#85-animating-a-scene-core) | 13 | [written](reference/08-motion/05-animating-a-scene.md) | 411 | 8 | core, animator | [42](42-animating-a-scene.md) ✓ |
 | [§8.6 Presentation (core)](ontology.md#86-presentation-core) | 2 | [written](reference/08-motion/06-presentation.md) | 189 |  | core | [42](42-animating-a-scene.md) ✓ |
-| [§8.7 Rigs and skins](ontology.md#87-rigs-and-skins-animator-core-rig) | 7 | [written](reference/08-motion/07-rigs-and-skins.md) | 304 |  | animator, core, rig | [43](43-clips-rigs-and-skins.md) ○ |
+| [§8.7 Rigs and skins](ontology.md#87-rigs-and-skins-animator-core-rig) | 7 | [written](reference/08-motion/07-rigs-and-skins.md) | 304 |  | animator, core, rig | [43](43-clips-rigs-and-skins.md) ✓ |
 | [§8.8 Simulation](ontology.md#88-simulation-simulation) | 5 | [written](reference/08-motion/08-simulation.md) | 234 |  | simulation | [46](46-scales-charts-and-simulations.md) ○ |
 | [§8.9 Data joins](ontology.md#89-data-joins-d3) | 3 | [written](reference/08-motion/09-data-joins.md) | 289 |  | d3 | [46](46-scales-charts-and-simulations.md) ○ |
 | [§8.10 Sound](ontology.md#810-sound-audio) | 6 | [written](reference/08-motion/10-sound.md) | 539 | 11 | audio | [44](44-sound.md) ○ |
-| [§8.11 Motion from files](ontology.md#811-motion-from-files) | 3 | [written](reference/08-motion/11-motion-from-files.md) | 277 | 9 | svg, lottie | [43](43-clips-rigs-and-skins.md) ○ |
+| [§8.11 Motion from files](ontology.md#811-motion-from-files) | 3 | [written](reference/08-motion/11-motion-from-files.md) | 277 | 9 | svg, lottie | [43](43-clips-rigs-and-skins.md) ✓ |
 
 ## 9. Data in and out
 
@@ -189,7 +189,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§9.4 PDF](ontology.md#94-pdf-pdf) | 3 | [written](reference/09-data-in-and-out/04-pdf.md) | 340 | 5 | pdf | [40](40-export-and-rendering-off-screen.md) ✓ |
 | [§9.5 Raster](ontology.md#95-raster) | 5 | [written](reference/09-data-in-and-out/05-raster.md) | 287 | 5 | export, headless | [40](40-export-and-rendering-off-screen.md) ✓ |
 | [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ✓ · [56](56-lbx-editor.md) ○ |
-| [§9.7 Lottie](ontology.md#97-lottie-lottie) | 3 | [written](reference/09-data-in-and-out/07-lottie.md) | 352 | 4 | lottie | [43](43-clips-rigs-and-skins.md) ○ |
+| [§9.7 Lottie](ontology.md#97-lottie-lottie) | 3 | [written](reference/09-data-in-and-out/07-lottie.md) | 352 | 4 | lottie | [43](43-clips-rigs-and-skins.md) ✓ |
 | [§9.8 Diagram files](ontology.md#98-diagram-files-diagram-formats) | 4 | [written](reference/09-data-in-and-out/08-diagram-files.md) | 415 | 10 | diagram-formats | [47](47-diagrams.md) ○ |
 | [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 5 | [written](reference/09-data-in-and-out/09-recorded-input.md) | 332 |  | replay | [50](50-devtools-debugging-and-tests.md) ○ |
 
