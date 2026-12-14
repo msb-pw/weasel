@@ -9,10 +9,10 @@ How far each section of the [ontology](ontology.md) has got: its [reference](ref
 | Axis | Done | Of | |
 |---|---:|---:|---:|
 | Reference pages written | 137 | 137 | 100% |
-| Guide chapters drafted | 55 | 58 | 95% |
+| Guide chapters drafted | 56 | 58 | 97% |
 | Ontology sections covered by a drafted chapter | 135 | 137 | 99% |
 
-The written pages run to 44,572 lines; 109 of them still list names under
+The written pages run to 44,573 lines; 109 of them still list names under
 "Not yet covered". No chapter covers §1.4 and §1.5.
 
 ## By part
@@ -188,7 +188,7 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | [§9.3 SVG](ontology.md#93-svg-svg) | 7 | [written](reference/09-data-in-and-out/03-svg.md) | 464 | 6 | svg | [27](27-clipboard-drop-and-paste.md) ✓ · [40](40-export-and-rendering-off-screen.md) ✓ |
 | [§9.4 PDF](ontology.md#94-pdf-pdf) | 3 | [written](reference/09-data-in-and-out/04-pdf.md) | 340 | 5 | pdf | [40](40-export-and-rendering-off-screen.md) ✓ |
 | [§9.5 Raster](ontology.md#95-raster) | 5 | [written](reference/09-data-in-and-out/05-raster.md) | 287 | 5 | export, headless | [40](40-export-and-rendering-off-screen.md) ✓ |
-| [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ✓ · [56](56-lbx-editor.md) ○ |
+| [§9.6 Print and one-bit output](ontology.md#96-print-and-one-bit-output-dither-p-touch) | 4 | [written](reference/09-data-in-and-out/06-print-and-one-bit-output.md) | 386 | 4 | dither, p-touch | [40](40-export-and-rendering-off-screen.md) ✓ · [56](56-lbx-editor.md) ✓ |
 | [§9.7 Lottie](ontology.md#97-lottie-lottie) | 3 | [written](reference/09-data-in-and-out/07-lottie.md) | 352 | 4 | lottie | [43](43-clips-rigs-and-skins.md) ✓ |
 | [§9.8 Diagram files](ontology.md#98-diagram-files-diagram-formats) | 4 | [written](reference/09-data-in-and-out/08-diagram-files.md) | 415 | 10 | diagram-formats | [47](47-diagrams.md) ✓ |
 | [§9.9 Recorded input](ontology.md#99-recorded-input-replay) | 5 | [written](reference/09-data-in-and-out/09-recorded-input.md) | 332 |  | replay | [50](50-devtools-debugging-and-tests.md) ✓ |
@@ -254,5 +254,5 @@ reference page's length, **Open** is how many names its "Not yet covered" paragr
 | Section | Entries | Reference | Lines | Open | Packages | Guide |
 |---|---:|---|---:|---:|---|---|
 | [§16.1 In this repository](ontology.md#161-in-this-repository) | 8 | [written](reference/16-apps/01-in-this-repository.md) | 297 | 4 | editor, labkit, forge, devtools | [52](52-weaseldraw.md) ✓ · [53](53-weaselchart.md) ✓ |
-| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 303 | 7 | labkit, ui | [54](54-segmento.md) ✓ · [55](55-agnew.md) ✓ · [56](56-lbx-editor.md) ○ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
+| [§16.2 Outside it](ontology.md#162-outside-it) | 5 | [written](reference/16-apps/02-outside-it.md) | 304 | 7 | labkit, ui | [54](54-segmento.md) ✓ · [55](55-agnew.md) ✓ · [56](56-lbx-editor.md) ✓ · [57](57-tracey.md) ○ · [58](58-skulkr-dashboard.md) ○ |
 | [§16.3 Shapes of app](ontology.md#163-shapes-of-app) | 3 | [written](reference/16-apps/03-shapes-of-app.md) | 234 | 5 | core, renderer | [51](51-composer-and-player.md) ✓ · [57](57-tracey.md) ○ |

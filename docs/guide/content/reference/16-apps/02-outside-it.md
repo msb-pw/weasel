@@ -164,9 +164,9 @@ Its source imports no `@weasel-js/animator` or `@weasel-js/font`; they are liste
 require.
 
 **Units.** World units are points, 72 to the inch. The tape is the page, drawn landscape: its width on the canvas is the
-label length in points, its height the tape width in points. Print is `renderSceneToPixels` with the screen's own
-`drawOne`, `scale` `dpi / 72` on both axes, and `sourceRect` the printable band, centered in the tape
-(`src/labelRender.ts`). The property fields show points at one decimal and the status bar the pointer in millimeters,
+label length in points, its height the tape width in points. Print is `renderSceneToPixels` with `printDrawOne`, which
+calls the screen's `drawLabelNode` with the stored colors and black-on-white barcodes, `scale` `dpi / 72` on both axes,
+and `sourceRect` the printable band, centered in the tape (`src/labelRender.ts`, `src/printRender.ts`). The property fields show points at one decimal and the status bar the pointer in millimeters,
 both converted by the app; it uses no `@weasel-js/quantity`.
 
 | File | What it sets up |
@@ -178,7 +178,8 @@ both converted by the app; it uses no `@weasel-js/quantity`.
 
 `pick` mounts the select tool; every other palette tool comes from a public factory and the `tools` patch, whose key
 order sets the palette's order. It leaves out `rotate` (labels do not rotate) and `ingest`, whose drop handling would
-compete with the app's own `onDrop`. The chrome is ui, imported by subpath: `ToolPalette`, `PrefsDialog`,
+compete with the app's own `onDrop`. Its `tools` patch also sets `lasso: false`, dropping the lasso `pick` mounts since
+2.0. The chrome is ui, imported by subpath: `ToolPalette`, `PrefsDialog`,
 `ToastRegion`, `PropertyList` and `PropertyField` (`ui/components/Properties`), `Sidebar`, `ZoomControl`,
 `ActionBar` (its `reorder` group for z-order), `Callout`, and `LayerList` fed by ui-canvas's `useSceneLayerList`.
 
