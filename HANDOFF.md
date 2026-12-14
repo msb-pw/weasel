@@ -88,26 +88,25 @@ Where things are, all on `main`:
   features unreleased that 2.1.0 carries; segmento's `bend.ts` shim for the pin-warp rename is dead (in 2.0.0),
   its lab passes `labChrome={[labLoupe]}` without `loupe={false}` (possibly two loupes, unchecked), and it uses
   geom's pin warp without listing `earcut`. No script measures a viewer's whole bundle (§16.3 says so).
-  **Now: the chapters (kouhai t-1190).** Chapters 3 to 42 are drafted and their steps verified (2026-12-13).
-  **In flight: Chapter 43** ("Clips, rigs, and skins"), a side example, `43-rig/Walk.tsx` (a rigged walker playing
-  `walk-cycle.json` with the kit's `AnimatedTimeline`). Drafted, **uncommitted** in the tree: the chapter, the
-  `43-rig/` directory, and its row in `steps/index.ts` (`import('./43-rig/Walk').then((m) => m.Walk)`). Fleet: tsc,
-  eslint, check:numeric, and check:proto-index clean, but **all 3 browser tests fail**: `Unable to find an accessible
-  element with the role "slider" and name "Position"` (`Walk.browser.test.tsx:82` and `:97`; the first test times
-  out the same way). Find what the timeline's position control is called (read `AnimatedTimeline.tsx` and its
-  tests), fix the test (or the step), and rerun the fleet job (`/private/tmp/claude-501/s/453801709591/scratchpad/ch43-fleet.log` has the run). The agent was
-  also unsure whether `fireEvent.keyDown` Home/PageUp/End reaches that control's seek. Its gaps are already handled:
-  `checkClip` exported (657b153003), the timeline's missing accessible name filed (TODO P3). Not yet checked in the
-  chapter: prose lint (`grep -n -E '—|simply|just'`), `ranges.py`. Then commit step and row, then the chapter with
-  the outline bump to 43 and `status.md`.
-  **Next is Chapter 44** ("Sound"), a side example; its prompt is built: `/private/tmp/claude-501/s/453801709591/scratchpad/agent-prompt-44.txt` (by `mk44.py`
-  from `agent-prompt-43.txt`). Run `mkch.py 44 "Sound" 44-sound 44-sound 40-export "the chapters 03 to 43 (…)"`
-  first, for `chapter-44.md`. The tools (`mkch.py`, `ranges.py`, `commit.sh`, `mk4N.py`) are in that directory.
-  Chapter 45 (3D) leaves Boxes; Chapter 46 is the next Boxes step, a copy of step 40.
+  **Now: the chapters (kouhai t-1190).** Chapters 3 to 43 are drafted and their steps verified (2026-12-13).
+  **In flight: Chapter 44** ("Sound"), a side example, `44-sound/`, drafted by a background agent from
+  `/private/tmp/claude-501/s/854414730625/scratchpad/agent-prompt-44.txt` (brief `chapter-44.md` beside it; the
+  tools `mkch.py`, `ranges.py`, `commit.sh`, and `mk4N.py` are in that directory too). When it reports: add its
+  row to `steps/index.ts` (`{ chapter: 44, title: 'Sound', side: true, load: … }`), run the fleet job, commit the
+  step and row, then the chapter with the outline bump to 44 and `status.md`.
+  Chapter 45 (3D) leaves Boxes; Chapter 46 is the next Boxes step, a copy of step 40. A branch `rename-stoat`
+  (session "Chapter 20 changes") renames Boxes to Stoat (`apps/guide-stoat`, `Stoat.tsx`, includes
+  `stoat/src/steps/…`); it rebases over new steps by rerunning its script, so keep the old names until it lands.
   **Every step's fleet job also runs `npx eslint <step dir>`, `npm run check:numeric`, and `npm run
   check:proto-index`** (the merge gate runs all three; asked by "Chapter 9 changes propagation"); each prompt
   tells the agent what they reject (an impure call in render such as `Date.now()`, `record[key]` reachable from
   `Object.prototype`, a `tabular-nums` rule of a step's own).
+  **Chapter 43 (step 7ca0f1f602, 2026-12-13):** a side example, `43-rig/Walk.tsx`, fits 688 at 540: a skeleton
+  posed by `walk-cycle.json` through the animator, bound to `AnimatedTimeline`, with a shown-and-committed readout.
+  The timeline's scrub control is its ruler, a slider named "Playhead"; `AnimatedTimeline` gives its transport no
+  `onSeek`, so there is no Position slider (the agent's test assumed one). Filed: the timeline has no accessible
+  name (TODO P3); exported `checkClip` (657b153003). Fleet: 3 of 3, typecheck, eslint, checks clean; seen in the
+  headless browser, no console message.
   **Chapter 42 (2026-12-13):** a side example, `42-scene-motion/SceneMotion.tsx`, width 832: Boxes' first document
   (modules imported unchanged from `40-export`) whose content eases in by `tweenPose` with `from`, whose lane glides
   on Add box and Undo through `useAnimatedReflow` as the canvas's `reflowTransition`, and whose camera eases to a box
