@@ -1,3 +1,4 @@
+import { identityKeyOf } from '@weasel-js/registry';
 import type { LayoutArrival, LayoutChild, LayoutContainer, LayoutSnap, LayoutStrategy } from '@weasel-js/core';
 
 /** `s`'s resting arrangement, with the bounds it needs when it sizes itself. */
@@ -47,15 +48,9 @@ export function createPerContainerStrategy<TPose>(
   const max = opts.max ?? 256;
   if (!(max >= 0)) throw new RangeError(`createPerContainerStrategy: max must be zero or more, got ${max}`);
   const built = new Map<string, { id: string; strategy: LayoutStrategy<TPose> }>();
-  // Each scene a number, so one map keyed by scene and id keeps a single least-recently-used order across scenes.
-  const scenes = new WeakMap<object, number>();
-  let scenesSeen = 0;
-  const keyOf = (id: string, sceneKey: object | undefined): string => {
-    if (sceneKey === undefined) return `-:${id}`;
-    let n = scenes.get(sceneKey);
-    if (n === undefined) scenes.set(sceneKey, n = ++scenesSeen);
-    return `${n}:${id}`;
-  };
+  // One map keyed by scene and id keeps a single least-recently-used order across scenes.
+  const keyOf = (id: string, sceneKey: object | undefined): string =>
+    `${sceneKey === undefined ? '-' : identityKeyOf(sceneKey)}:${id}`;
 
   const of = (container: LayoutContainer): LayoutStrategy<TPose> => {
     const key = keyOf(container.id, container.sceneKey);
