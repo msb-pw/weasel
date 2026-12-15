@@ -4,7 +4,7 @@
  * newline for each `<br>` or block edge that reads as a line break.
  */
 
-import { walkOverlayNodes, type LineBreakAt } from './overlayLines';
+import { SHOWS_ATTR, walkOverlayNodes, type LineBreakAt } from './overlayLines';
 import { docOf } from './ownDocument';
 
 /** One stretch of the overlay's text, in document order: a text node, or a line break with none of its own. */
@@ -27,6 +27,16 @@ function afterBreak(piece: LineBreakAt): { node: Node; offset: number } {
   return 'br' in piece ? { node: piece.br.parentNode!, offset: indexIn(piece.br) + 1 } : piece.at;
 }
 
+/** The stand-in `text` holds the source of, if any: a caret goes beside one, never into its hidden source. */
+const standInOf = (text: Text): Element | null => text.parentElement?.closest(`[${SHOWS_ATTR}]`) ?? null;
+
+/** `text`'s position `offset`, or for a stand-in's source, its start or its end. */
+function textPosition(text: Text, offset: number): { node: Node; offset: number } {
+  const stand = standInOf(text);
+  if (!stand) return { node: text, offset };
+  return { node: stand.parentNode!, offset: indexIn(stand) + (offset > 0 ? 1 : 0) };
+}
+
 /**
  * The DOM position of plain-text character position `offset`: a text node
  * and an offset into it wherever one holds the position, otherwise an element
@@ -45,9 +55,9 @@ export function charOffsetToDomPosition(
   for (const piece of overlayPieces(parent)) {
     if ('text' in piece) {
       const len = piece.text.data.length;
-      if (remaining <= len) return { node: piece.text, offset: remaining };
+      if (remaining <= len) return textPosition(piece.text, remaining);
       remaining -= len;
-      end = { node: piece.text, offset: len };
+      end = textPosition(piece.text, len);
       pending = null;
       continue;
     }
@@ -85,7 +95,7 @@ export function domPositionToCharOffset(
   if (isText) {
     for (const piece of pieces) {
       if (!('text' in piece)) { total += 1; continue; }
-      if (piece.text === node) return total + offset;
+      if (piece.text === node) return total + (standInOf(piece.text) && offset > 0 ? piece.text.data.length : offset);
       total += piece.text.data.length;
     }
     // An empty text node is no piece, so it is placed among them as an element position is.

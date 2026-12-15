@@ -14,6 +14,13 @@ export const BLOCK_TAGS: ReadonlySet<string> = new Set(['DIV', 'P']);
 /** The attribute a hard-break stand-in carries its break's code on, as hex. */
 export const BREAK_ATTR = 'data-break';
 
+/**
+ * The attribute on a stand-in for source text the canvas draws as other text (a small-caps `ẞ` under `lowercase`
+ * draws as two small capitals): it holds its source in a hidden first child, which is all a walk reads of it, and
+ * shows the drawn text after that, kept out of editing.
+ */
+export const SHOWS_ATTR = 'data-shows';
+
 /** What a CR that opens a CRLF stands in as: the LF breaks, and a CR would draw as a space. */
 export const ZERO_WIDTH = '​';
 
@@ -122,6 +129,11 @@ export function walkOverlayNodes(nodes: Iterable<Node>, sink: OverlaySink): void
     sink.enter?.(node);
     if (node.tagName === 'BR') {
       rule.br({ br: node });
+      sink.leave?.(node);
+      return;
+    }
+    if (node.hasAttribute(SHOWS_ATTR)) {
+      if (node.firstChild) visit(node.firstChild);
       sink.leave?.(node);
       return;
     }

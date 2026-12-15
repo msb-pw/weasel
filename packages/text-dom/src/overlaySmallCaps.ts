@@ -1,7 +1,8 @@
 /**
  * A small-caps run's lowercase letters sit in `<span data-small-caps>` pieces,
  * uppercased and sized at the scale the canvas draws them with, since a
- * browser's own synthesis uses a fixed factor of its own.
+ * browser's own synthesis uses a fixed factor of its own. A character the canvas
+ * draws as other text, or at two sizes, sits in a stand-in showing that text.
  */
 
 import {
@@ -9,7 +10,7 @@ import {
   type FontVariantCaps, type ResolvedTextStyle, type TextTransform,
 } from '@weasel-js/text';
 import { appendOverlayText } from './overlayBreaks';
-import { BLOCK_TAGS, BREAK_ATTR, createLineRule, restoreBreak, sourceText } from './overlayLines';
+import { BLOCK_TAGS, BREAK_ATTR, createLineRule, restoreBreak, SHOWS_ATTR, sourceText } from './overlayLines';
 import { docOf, isHtmlElement, isText } from './ownDocument';
 import { endsInHolder } from './overlayHolder';
 import { cssFontVariant, EMPTY_STYLE, isSmallCapsPiece, styleStateFromElement, toRun, TRANSFORMS, type StyleState } from './runStyle';
@@ -31,29 +32,76 @@ function wordContext(before: string): string {
   return before.slice(Math.max(0, i - 1));
 }
 
+/** Text drawn at one size: full, or small. */
+type Sized = { text: string; small: boolean };
+
+/** A stretch of a run's source text as the overlay writes it: plain or small-caps text the browser sets as the canvas
+ *  draws it, or a cluster it would set otherwise, with what the canvas draws for it. */
+type Piece = Sized | { source: string; shows: Sized[] };
+
 /** A run's source text cut where small caps changes size, per `smallCapsText`
  *  over the text as `transform` draws it. `before` is the overlay's text ahead
- *  of the run, which decides whether `capitalize` finds a word starting at it. */
-function smallCapsPieces(
-  text: string, transform: TextTransform, lang: string | undefined, before: string,
-): Array<{ text: string; small: boolean }> {
+ *  of the run, which decides whether `capitalize` finds a word starting at it. A cluster the canvas draws at two
+ *  sizes, or whose small capitals are not what uppercasing it gives, is a stand-in. */
+function smallCapsPieces(text: string, transform: TextTransform, lang: string | undefined, before: string): Piece[] {
   const [, shown] = transformRunTexts([wordContext(before), text], ['none', transform], [lang, lang]);
   const caps = smallCapsText(shown.text, shown.srcMap, lang);
-  const small = new Array<boolean>(text.length).fill(false);
-  caps.small?.forEach((s, i) => {
-    if (s) small[caps.srcMap ? caps.srcMap.starts[i] : i] = true;
-  });
-  // A cluster is sized whole by its first character, so a combining mark stays with the letter it sits on.
-  const out: Array<{ text: string; small: boolean }> = [];
+  /** What the canvas draws for each source character, by the character it starts at. */
+  const drawn = new Map<number, Sized[]>();
+  for (let i = 0; i < caps.text.length; i++) {
+    const src = caps.srcMap ? caps.srcMap.starts[i] : i;
+    const small = caps.small?.[i] ?? false;
+    const list = drawn.get(src) ?? [];
+    const last = list[list.length - 1];
+    if (last && last.small === small) last.text += caps.text[i];
+    else list.push({ text: caps.text[i], small });
+    drawn.set(src, list);
+  }
+  const out: Piece[] = [];
   let at = 0;
   for (const end of graphemeEnds(text)) {
     const cluster = text.slice(at, end);
+    const shows: Sized[] = [];
+    for (let i = at; i < end; i++) {
+      for (const d of drawn.get(i) ?? []) {
+        const last = shows[shows.length - 1];
+        if (last && last.small === d.small) last.text += d.text;
+        else shows.push({ ...d });
+      }
+    }
+    // A cluster is sized whole by its first character, so a combining mark stays with the letter it sits on.
+    const small = shows[0]?.small ?? false;
+    const expands = shows.length > 1
+      || (small && shows[0].text !== transformRunTexts([cluster], ['uppercase'], [lang])[0].text);
     const last = out[out.length - 1];
-    if (last && last.small === small[at]) last.text += cluster;
-    else out.push({ text: cluster, small: small[at] });
+    if (expands) out.push({ source: cluster, shows });
+    else if (last && 'small' in last && last.small === small) last.text += cluster;
+    else out.push({ text: cluster, small });
     at = end;
   }
   return out;
+}
+
+/** A small-caps piece holding `text`. */
+function smallPiece(doc: Document, text: string): HTMLElement {
+  const piece = doc.createElement('span');
+  piece.setAttribute('data-small-caps', '');
+  piece.style.fontSize = `calc(var(${SMALL_CAPS_SCALE_PROPERTY}, ${SMALL_CAPS_SCALE}) * 1em)`;
+  piece.style.textTransform = 'uppercase';
+  piece.textContent = text;
+  return piece;
+}
+
+/** A stand-in showing `shows` for `source`: the source hidden first, which is all the overlay reads of it. */
+function shownStandIn(doc: Document, source: string, shows: readonly Sized[]): HTMLElement {
+  const stand = doc.createElement('span');
+  stand.setAttribute(SHOWS_ATTR, '');
+  stand.contentEditable = 'false';
+  const held = doc.createElement('span');
+  held.hidden = true;
+  held.textContent = source;
+  stand.append(held, ...shows.map((s) => (s.small ? smallPiece(doc, s.text) : s.text)));
+  return stand;
 }
 
 /** Replace `span`'s children with `text`, its small-caps letters in pieces. */
@@ -64,17 +112,16 @@ export function writeSmallCaps(
   const doc = docOf(span);
   const pieces = smallCapsPieces(text, transform, lang, before);
   for (const [i, p] of pieces.entries()) {
-    if (!p.small) { appendOverlayText(span, p.text, i + 1 < pieces.length ? pieces[i + 1].text.charCodeAt(0) : next); continue; }
-    const piece = doc.createElement('span');
-    piece.setAttribute('data-small-caps', '');
-    piece.style.fontSize = `calc(var(${SMALL_CAPS_SCALE_PROPERTY}, ${SMALL_CAPS_SCALE}) * 1em)`;
-    piece.style.textTransform = 'uppercase';
-    piece.textContent = p.text;
-    span.appendChild(piece);
+    if ('source' in p) span.appendChild(shownStandIn(doc, p.source, p.shows));
+    else if (p.small) span.appendChild(smallPiece(doc, p.text));
+    else {
+      const after = pieces[i + 1];
+      appendOverlayText(span, p.text, after ? ('source' in after ? after.source : after.text).charCodeAt(0) : next);
+    }
   }
 }
 
-/** A run's child that holds only text: a text node, a `<br>`, a small-caps piece, or a break stand-in holding no
+/** A run's child that holds only text: a text node, a `<br>`, a small-caps piece, a shown stand-in, or a break stand-in holding no
  *  element but a `<br>`. One an edit put styled text in is walked as any other element is, keeping that style. */
 function flatNode(n: ChildNode): string | null {
   if (isText(n)) return n.data;
@@ -83,6 +130,7 @@ function flatNode(n: ChildNode): string | null {
   if (n.hasAttribute(BREAK_ATTR)) {
     return Array.from(n.children).every((c) => c.tagName === 'BR') ? restoreBreak(n) : null;
   }
+  if (n.hasAttribute(SHOWS_ATTR)) return n.firstChild?.textContent ?? '';
   return isSmallCapsPiece(n) ? n.textContent ?? '' : null;
 }
 

@@ -1189,14 +1189,6 @@ only story runner in the repo.
   for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
   registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
-- **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
-  2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
-  so `ẞ` under `lowercase` shows as one capital where the canvas draws small-cap `SS`, and `ß` or `ﬁ` under
-  `capitalize` shows as two small capitals where the canvas draws a full capital and a small one
-  (`overlaySmallCaps.ts`). Needs a stand-in that shows text other than its source. Scour defects text-dom_3 D6 and
-  D16. Closes when both cases open in the overlay looking as the canvas draws them, with tests beside
-  `overlaySmallCaps`.
-
 - **(P3) [agent] A variable font's named instance kerns and embeds as its default instance.** The default outline
   parser draws a named instance at its `fvar` coordinates (ruled 2026-12-02, scour defect font.outline.parser D3), its
   outlines through opentype.js's `gvar`/`CFF2` support and its advances through `HVAR`. Three parts stay at the
