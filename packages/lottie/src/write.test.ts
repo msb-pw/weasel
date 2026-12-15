@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Clip, ClipKey } from '@weasel-js/animator';
-import { pathFromD } from '@weasel-js/geom';
-import type { SvgNode } from '@weasel-js/svg';
+import { identity, multiply, pathFromD, pointAlongPath, transformPoint, type Affine } from '@weasel-js/geom';
+import type { SvgNode, SvgPathNode } from '@weasel-js/svg';
+import { readLottie } from './read';
 import type { LottieGroup, LottieTrim } from './types';
 import { writeLottie } from './write';
 
@@ -12,6 +13,11 @@ const clipOf = (tracks: Record<string, ClipKey[]>, extra: Partial<Clip> = {}): C
   version: 1, tracks: Object.entries(tracks).map(([target, keys]) => ({ kind: 'sampled', target, keys })), loop: true, ...extra,
 });
 const itemsOf = (group: LottieGroup, ty: string) => group.it.filter((item) => item.ty === ty);
+/** Each path under `nodes` with the transform above it. */
+const placedPaths = (nodes: readonly SvgNode[], ctm: Affine = identity()): { node: SvgPathNode; ctm: Affine }[] =>
+  nodes.flatMap((n) => (n.kind === 'group' ? placedPaths(n.children, n.transform ? multiply(ctm, n.transform) : ctm)
+    : n.kind === 'path' ? [{ node: n, ctm }] : []));
+const AT_ORIGIN = { viewBox: { x: 0, y: 0, width: 100, height: 100 } };
 
 describe('writeLottie', () => {
   it('writes one shape layer per path, the last drawn first, on a canvas the size of the drawing', () => {
@@ -184,27 +190,56 @@ describe('writeLottie', () => {
     ]);
   });
 
+  it('trims a path under an uneven scale where SVG does, along its own geometry', () => {
+    const group = { kind: 'group', transform: [1, 0, 0, 10, 0, 0], children: [path('a', 'M0 0 L10 0 L10 10')] } as SvgNode;
+    const back = readLottie(writeLottie([group], clipOf({ 'a.trim.end': [{ t: 0, value: 0.5 }, { t: 1000, value: 1 }] }), AT_ORIGIN));
+    const [{ node, ctm }] = placedPaths(back.nodes);
+    const end = back.clip.tracks.find((t) => t.kind === 'sampled' && t.target?.endsWith('.trim.end'));
+    const at = pointAlongPath(node.path, (end as { keys: ClipKey[] }).keys[0].value as number)!.point;
+    // Half of the path as drawn is its first leg, which ends at the corner.
+    expect(transformPoint(ctm, at.x, at.y).map((v) => Number(v.toFixed(6)))).toEqual([10, 0]);
+  });
+
+  it('places a path under a skew where its transform puts it, and strokes it as the transform scales', () => {
+    const transform = [2, 0.5, 1, 3, 7, 11] as Affine;
+    const group = { kind: 'group', transform, children: [path('a', 'M0 0 L10 0 L10 10')] } as SvgNode;
+    const anim = writeLottie([group], clipOf({}), AT_ORIGIN);
+    const [{ node, ctm }] = placedPaths(readLottie(anim).nodes);
+    const drawn = (n: SvgPathNode, m: Affine) => [0, 0.5, 1].map((f) => {
+      const p = pointAlongPath(n.path, f)!.point;
+      return transformPoint(m, p.x, p.y).map((v) => Number(v.toFixed(6)));
+    });
+    expect(drawn(node, ctm)).toEqual(drawn(path('a', 'M0 0 L10 0 L10 10') as SvgPathNode, transform));
+    expect(itemsOf(anim.layers[0].shapes[0], 'st')[0]).toMatchObject({ w: { a: 0, k: 2 } });
+  });
+
   it('scales a stroke\'s width by a group transform baked into the path', () => {
     const group = { kind: 'group', transform: [2, 0, 0, 2, 0, 0], children: [path('a')] } as SvgNode;
     const [layer] = writeLottie([group], clipOf({})).layers;
     expect(itemsOf(layer.shapes[0], 'st')[0]).toMatchObject({ w: { a: 0, k: 4 } });
   });
 
-  it('warns where a transform scales a stroke unevenly', () => {
+  it('writes a path scaled unevenly in its own coordinates, its group carrying the scale its stroke follows', () => {
     const warnings: string[] = [];
     const group = { kind: 'group', transform: [2, 0, 0, 8, 0, 0], children: [path('a')] } as SvgNode;
     const [layer] = writeLottie([group], clipOf({}), { onWarn: (m) => warnings.push(m) }).layers;
-    expect(itemsOf(layer.shapes[0], 'st')[0]).toMatchObject({ w: { a: 0, k: 8 } });
-    expect(warnings).toEqual(['#a is scaled unevenly, which a Lottie stroke width cannot follow; its stroke takes the mean scale']);
+    expect(itemsOf(layer.shapes[0], 'st')[0]).toMatchObject({ w: { a: 0, k: 2 } });
+    expect(itemsOf(layer.shapes[0], 'tr')[0]).toMatchObject({ s: { a: 0, k: [200, 800] } });
+    expect(warnings).toEqual([]);
   });
 
-  it('keeps a non-scaling stroke\'s width under a transform, scaled evenly or not, warning only that it will scale', () => {
-    const warnings: string[] = [];
+  it('keeps a non-scaling stroke\'s width under an even scale, and its mean under an uneven one, warning that it will scale', () => {
     const node = path('a', 'M0 0 L50 0', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: { px: 3 } } } as Partial<SvgNode>);
-    const group = { kind: 'group', transform: [2, 0, 0, 8, 0, 0], children: [node] } as SvgNode;
-    const [layer] = writeLottie([group], clipOf({}), { onWarn: (m) => warnings.push(m) }).layers;
-    expect(itemsOf(layer.shapes[0], 'st')[0]).toMatchObject({ w: { a: 0, k: 3 } });
-    expect(warnings).toEqual(["#a's stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation"]);
+    const written = (transform: Affine) => {
+      const warnings: string[] = [];
+      const [layer] = writeLottie([{ kind: 'group', transform, children: [node] } as SvgNode], clipOf({}), { onWarn: (m) => warnings.push(m) }).layers;
+      return { w: (itemsOf(layer.shapes[0], 'st')[0] as { w: { k: number } }).w.k, warnings };
+    };
+    const scales = "#a's stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation";
+    expect(written([2, 0, 0, 2, 0, 0])).toEqual({ w: 3, warnings: [scales] });
+    expect(written([2, 0, 0, 8, 0, 0])).toEqual({ w: 0.75, warnings: [
+      scales, "#a's stroke keeps its width on screen under an uneven scale; it is written at the mean scale, which its group scales unevenly",
+    ] });
   });
 
   it("warns that a group's opacity reaches each of its paths alone", () => {

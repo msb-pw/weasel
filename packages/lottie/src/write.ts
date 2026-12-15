@@ -13,7 +13,7 @@ import {
 import { scalarOf } from './keyframes';
 import { lottieShapesOf } from './shape';
 import type {
-  LottieAnimation, LottieFill, LottieGroup, LottiePoint, LottieScalar, LottieShapeItem, LottieShapeLayer, LottieStatic,
+  LottieAnimation, LottieFill, LottieGroup, LottieGroupTransform, LottiePoint, LottieScalar, LottieShapeItem, LottieShapeLayer, LottieStatic,
   LottieStroke, LottieTransform, LottieTrim,
 } from './types';
 
@@ -27,14 +27,41 @@ export interface WriteLottieOptions {
   viewBox?: Rect;
 }
 
-/** A path node with everything above it folded in: `ctm` maps its path to the root. */
-interface Leaf { node: SvgPathNode; path: Path; ctm: Affine; opacity: number }
+/**
+ * A path node with everything above it folded in: `ctm` maps its path to the root. Where `ctm` keeps
+ * the path's shape, `path` is in root coordinates; otherwise it is in the node's own and `placed`
+ * is the transform its group carries, so a trim and a stroke follow `ctm` as SVG's do.
+ */
+interface Leaf { node: SvgPathNode; path: Path; ctm: Affine; opacity: number; placed?: LottieGroupTransform }
 
 const held = <T>(k: T): LottieStatic<T> => ({ a: 0, k });
 const CAPS = { butt: 1, round: 2, square: 3 } as const;
 const JOINS = { miter: 1, round: 2, bevel: 3 } as const;
 function transformOf(position: LottiePoint, opacity: LottieScalar): LottieTransform {
   return { a: held([0, 0]), p: held(position), s: held([100, 100]), r: held(0), o: opacity };
+}
+
+/** Whether `ctm` turns, moves and scales evenly, so lengths along a path keep their proportions under it. */
+function keepsShape([a, b, c, d]: Affine): boolean {
+  const tolerance = 1e-9 * Math.max(1, a * a + b * b);
+  return Math.abs(a * a + b * b - (c * c + d * d)) <= tolerance && Math.abs(a * c + b * d) <= tolerance;
+}
+
+const DEG = 180 / Math.PI;
+
+/**
+ * `ctm` as a group's `tr`: lottie-web composes position, rotation, a skew along x (`sa` 0), then scale,
+ * so `ctm` is factored as a turn times an upper-triangular shear and scale. Null where it collapses.
+ */
+function placedBy([a, b, c, d, e, f]: Affine): LottieGroupTransform | null {
+  const sx = Math.hypot(a, b);
+  const sy = (a * d - b * c) / sx;
+  if (!(sx > 1e-12) || !(Math.abs(sy) > 1e-12)) return null;
+  const sk = -Math.atan((a * c + b * d) / (sx * sy)) * DEG;
+  return {
+    ty: 'tr', ...transformOf([e, f], held(100)), s: held([sx * 100, sy * 100]), r: held(Math.atan2(b, a) * DEG),
+    ...(sk === 0 ? {} : { sk: held(sk), sa: held(0) }),
+  };
 }
 
 /** The drawn path nodes of `nodes` in document order, each in root coordinates. */
@@ -59,7 +86,8 @@ function leavesOf(nodes: readonly SvgNode[], warn: Warn, ctm: Affine = identity(
       const b = boundsOfPath(path);
       path = rotatePathAbout(path, b.x + b.width / 2, b.y + b.height / 2, node.rotation);
     }
-    return [{ node, path: transformPath(path, ctm), ctm, opacity }];
+    const placed = keepsShape(ctm) ? null : placedBy(ctm);
+    return [placed ? { node, path, ctm, opacity, placed } : { node, path: transformPath(path, ctm), ctm, opacity }];
   });
 }
 
@@ -76,16 +104,20 @@ function colorOf(paint: SvgPaint, alpha: number, what: string, warn: Warn): { c:
 }
 
 /** How much `ctm` scales a width: the square root of its area scale, exact where it scales evenly. */
-function widthScaleOf(ctm: Affine, label: string, warn: Warn): number {
-  const [a, b, c, d] = ctm;
-  const tolerance = 1e-9 * Math.max(1, a * a + b * b);
-  if (Math.abs(a * a + b * b - (c * c + d * d)) > tolerance || Math.abs(a * c + b * d) > tolerance) {
-    warn(`${label} is scaled unevenly, which a Lottie stroke width cannot follow; its stroke takes the mean scale`);
-  }
+function widthScaleOf([a, b, c, d]: Affine): number {
   return Math.sqrt(Math.abs(a * d - b * c));
 }
 
-function strokeOf(stroke: SvgStroke, ctm: Affine, label: string, warn: Warn): LottieStroke | null {
+/** The stroke width of `leaf` as written: in root units where its path is, else in its own, which its group scales. */
+function widthOf(stroke: SvgStroke, { ctm, placed }: Leaf, label: string, warn: Warn): number {
+  if (typeof stroke.width === 'number') return placed ? stroke.width : stroke.width * widthScaleOf(ctm);
+  warn(`${label}'s stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation`);
+  if (!placed) return stroke.width.px;
+  warn(`${label}'s stroke keeps its width on screen under an uneven scale; it is written at the mean scale, which its group scales unevenly`);
+  return stroke.width.px / widthScaleOf(ctm);
+}
+
+function strokeOf(stroke: SvgStroke, leaf: Leaf, label: string, warn: Warn): LottieStroke | null {
   const dropped = [
     stroke.dash?.length ? 'dashes' : '',
     stroke.markerStart || stroke.markerMid || stroke.markerEnd ? 'markers' : '',
@@ -99,10 +131,8 @@ function strokeOf(stroke: SvgStroke, ctm: Affine, label: string, warn: Warn): Lo
   }
   const color = colorOf(stroke.paint, stroke.opacity ?? 1, `${label} has a stroke`, warn);
   if (!color) return null;
-  if (typeof stroke.width !== 'number') warn(`${label}'s stroke keeps its width on screen, which a Lottie stroke cannot; it is written as a width that scales with the animation`);
-  const width = typeof stroke.width === 'number' ? stroke.width * widthScaleOf(ctm, label, warn) : stroke.width.px;
   return {
-    ty: 'st', ...color, w: held(width), lc: CAPS[stroke.cap ?? 'butt'], lj: JOINS[stroke.join ?? 'miter'], ml: stroke.miterLimit ?? 4,
+    ty: 'st', ...color, w: held(widthOf(stroke, leaf, label, warn)), lc: CAPS[stroke.cap ?? 'butt'], lj: JOINS[stroke.join ?? 'miter'], ml: stroke.miterLimit ?? 4,
   };
 }
 
@@ -160,9 +190,9 @@ function layerOf(leaf: Leaf, tracks: Map<string, PlannedTrack>, ctx: { fps: numb
   const { fps, warn } = ctx;
   const label = node.id === undefined ? 'a path' : `#${node.id}`;
   const shapes = lottieShapesOf(leaf.path).map((k): LottieShapeItem => ({ ty: 'sh', ks: held(k) }));
-  const stroke = node.stroke ? strokeOf(node.stroke, leaf.ctm, label, warn) : null;
+  const stroke = node.stroke ? strokeOf(node.stroke, leaf, label, warn) : null;
   const fill = fillOf(leaf, label, warn);
-  const tr: LottieShapeItem = { ty: 'tr', ...transformOf([0, 0], held(100)) };
+  const tr: LottieShapeItem = leaf.placed ?? { ty: 'tr', ...transformOf([0, 0], held(100)) };
   const start = tracks.get('trim.start');
   const end = tracks.get('trim.end');
   if (!node.stroke && (start || end)) warn(strokelessTrimWarning(label));
@@ -184,7 +214,9 @@ function layerOf(leaf: Leaf, tracks: Map<string, PlannedTrack>, ctx: { fps: numb
 /**
  * `nodes` as a Lottie animation moved by `clip`, at `opts.fps` frames a second (default 60). Each
  * drawn path is a shape layer with its solid fill and stroke, the last drawn first, as Lottie draws
- * its first layer on top; group transforms and rotations are baked into the geometry. A track
+ * its first layer on top; group transforms and rotations are baked into the geometry, except a
+ * transform that scales unevenly or skews, which its group carries over the path's own coordinates
+ * so its stroke and trim follow it as SVG's do. A track
  * `<id>.opacity` keys the layer's opacity, and `<id>.trim.start` / `<id>.trim.end` (fractions of
  * the path's length) a trim of its stroke; an edge with no track rests where the stroke's own trim
  * puts it. The canvas is `opts.viewBox`, else `svgBoundsOf(nodes)`. Lottie players loop,

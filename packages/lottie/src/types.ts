@@ -25,12 +25,14 @@ export type LottieScalar = LottieStatic<number> | { a: 1; k: LottieKeyframe[] };
 /** One subpath: its vertices, with each one's in and out tangents relative to it. */
 export interface LottieBezier { c: boolean; v: LottiePoint[]; i: LottiePoint[]; o: LottiePoint[] }
 
-/** A transform; the writer bakes geometry in and holds the rest still, so only a layer's opacity is keyed. */
+/** A transform, held still but for a layer's opacity. `sk` skews along the axis `sa` degrees round. */
 export interface LottieTransform {
   a: LottieStatic<LottiePoint>;
   p: LottieStatic<LottiePoint>;
   s: LottieStatic<LottiePoint>;
   r: LottieStatic<number>;
+  sk?: LottieStatic<number>;
+  sa?: LottieStatic<number>;
   o: LottieScalar;
 }
 

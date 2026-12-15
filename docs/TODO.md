@@ -487,23 +487,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
-- **(P3) [agent] `decorate.attrsOf` can rename a node's `id`, and can duplicate `display` on a hidden node.** Keep
-  `id` reserved (keep the node's own, warn), and apply the decoration after `display="none"` is added.
-- **(P3) [agent] An animated `d` is written onto a path drawn as an outline or as several elements.** Trims already
-  refuse those (`writesOnePath`); `d` should too.
-- **(P3) [agent] Lottie measures trim on local geometry but applies it to transform-baked geometry.** Under uneven
-  scale the fractions disagree with CSS/SMIL, which measure in the element's own space through `pathLength`.
-- **(P3) [agent] A clip of duration 0 written as SMIL reads back as a loop with a key at `t = Infinity`.** The
-  writer emits `<set>` without `dur`, which plays correctly; the importer should read that as one key.
-- **(P3) [agent] Coverage gaps:** `staircase` with `start`/`none`/`both` jumps; Lottie `expand` from `steps` and
-  named curves; `numText` rounding; decoration of nested same-name groups and of hidden, image and text nodes.
-- **(P3) [agent] Smaller writer gaps:** trim values cast to number unchecked (`animate/trim.ts`); the `<style>` body
-  escaped by hand rather than through `escapeText`, and `stringsIn` doesn't scan `decorate`; an easing lost silently
-  when SMIL expands a track whose values can't be lerped; ids containing a `.trim` segment misread by the target
-  pattern; 4-decimal offsets round to 1e-4 of a path's length; the visibility span stays hidden when both trim edges
-  move with different easings and the length rises mid-span.
-- **(P3) [agent] Two inlined exports collide.** Their keyframe names and `#id` selectors are global to the page.
-
 - **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1
   (`38a0f22e70`, 2026-11-30, scour D11) holds a paused timeline at its end until it plays, and changed three
   svgClipBinder tests to resume first. Closes on a ruling, with another fix of D11 if it should commit.

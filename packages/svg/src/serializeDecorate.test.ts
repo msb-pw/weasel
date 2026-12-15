@@ -30,9 +30,17 @@ describe('serializeSvg decorate', () => {
     expect(out).toMatch(/<x data-for="g"\/><\/g>/);
   });
 
-  it('puts style in a <style> right after the title, escaping < and &', () => {
+  it('puts style in a <style> right after the title, escaped as text', () => {
     const out = serializeSvg([path()], { title: 'T', decorate: { style: 'a>b{x:1}c<d&e' } });
-    expect(out).toContain('<title>T</title><style>a>b{x:1}c&lt;d&amp;e</style>');
+    expect(out).toContain('<title>T</title><style>a&gt;b{x:1}c&lt;d&amp;e</style>');
+  });
+
+  it('writes a character XML cannot hold in the style as U+FFFD, warning', () => {
+    const warnings: string[] = [];
+    const out = serializeSvg([path()], { decorate: { style: '#a{content:"\u0001"}' }, onWarn: (m) => warnings.push(m) });
+    expect(out).toContain('<style>#a{content:"\uFFFD"}</style>');
+    expect(warnings.filter((m) => m.includes('U+FFFD'))).toHaveLength(1);
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
   });
 
   it('escapes a CDATA terminator in the style, so the document parses', () => {
@@ -112,5 +120,48 @@ describe('serializeSvg decorate and the node id', () => {
     const out = serializeSvg([path({ id: 'shape' })], { decorate: { attrsOf: () => ({ id: 'shape' }) }, onWarn: (m) => warnings.push(m) });
     expect(out.match(/id="shape"/g)).toHaveLength(1);
     expect(warnings).toEqual([]);
+  });
+});
+
+describe('serializeSvg decorate on groups, images, and text', () => {
+  const tagged = (id: string) => `<x data-for="${id}"/>`;
+  const parses = (out: string) => new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror') === null;
+  const image = (extra: Record<string, unknown> = {}): SvgNode => ({
+    kind: 'image', id: 'i', href: 'data:image/png;base64,AA==', x: 0, y: 0, width: 10, height: 10, ...extra,
+  } as SvgNode);
+  const text = (extra: Record<string, unknown> = {}): SvgNode => ({
+    kind: 'text', id: 't', x: 0, y: 10, width: 40, height: 12, text: 'Hi', fill: { paint: { kind: 'solid', color: '#000' } }, ...extra,
+  } as SvgNode);
+
+  it('closes each nested group around its own children', () => {
+    const inner = { kind: 'group', id: 'inner', children: [path({ id: 'a' })] } as SvgNode;
+    const outer = { kind: 'group', id: 'outer', children: [inner, { kind: 'group', children: [path()] }] } as SvgNode;
+    const out = serializeSvg([outer], { decorate: { childrenOf: tagged } });
+    expect(out).toMatch(/<g id="outer"><g id="inner"><path id="a" [^>]*><x data-for="a"\/><\/path><x data-for="inner"\/><\/g><g><path [^>]*\/><\/g><x data-for="outer"\/><\/g>/);
+    expect(parses(out)).toBe(true);
+  });
+
+  it('decorates an image, and the group a cropped image is written as', () => {
+    for (const node of [image(), image({ source: { x: 0, y: 0, width: 0.5, height: 0.5 } })]) {
+      const out = serializeSvg([node], { decorate: { attrsOf: () => ({ 'data-d': '1' }), childrenOf: tagged } });
+      expect(out).toMatch(/<(image|g) id="i" [^>]*data-d="1"[^>]*>.*<x data-for="i"\/><\/\1><\/svg>$/);
+      expect(out.match(/data-d=/g)).toHaveLength(1);
+      expect(parses(out)).toBe(true);
+    }
+  });
+
+  it('decorates text after its content', () => {
+    const out = serializeSvg([text()], { decorate: { attrsOf: () => ({ 'data-d': '1' }), childrenOf: tagged } });
+    expect(out).toMatch(/<text id="t" [^>]*data-d="1"[^>]*>.*Hi.*<x data-for="t"\/><\/text>/);
+    expect(parses(out)).toBe(true);
+  });
+
+  it('writes one display on a hidden image or text a decoration sets one on', () => {
+    for (const node of [image({ hidden: true }), image({ hidden: true, flipX: true }), text({ hidden: true })]) {
+      const out = serializeSvg([node], { decorate: { attrsOf: () => ({ display: 'inline' }) } });
+      expect(out.match(/display=/g)).toEqual(['display=']);
+      expect(out).toContain('display="inline"');
+      expect(parses(out)).toBe(true);
+    }
   });
 });
