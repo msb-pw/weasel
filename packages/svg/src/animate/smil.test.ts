@@ -115,6 +115,15 @@ describe('serializeSmilAnimatedSvg', () => {
     expect(out).not.toContain('<animate');
   });
 
+  it('reads a clip of no duration back as one key at 0, looping or not', () => {
+    for (const loop of [undefined, true]) {
+      const clip = clipOf({ 'a.opacity': [{ t: 0, value: 0.2 }, { t: 0, value: 0.5 }] }, { duration: 0, loop });
+      const back = parseSvg(serializeSmilAnimatedSvg([path('a')], clip)).clip;
+      expect(back?.loop).toBeUndefined();
+      expect(trackIn(back, 'a.opacity').keys).toEqual([{ t: 0, value: 0.5 }]);
+    }
+  });
+
   it('writes a color as rgba', () => {
     const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.stroke': [{ t: 0, value: [1, 0, 0, 1] }, { t: 1000, value: [0, 0, 1, 0.5] }] }));
     expect(animateOf(out, 'stroke')?.values).toBe('rgba(255, 0, 0, 1);rgba(0, 0, 255, 0.5)');
