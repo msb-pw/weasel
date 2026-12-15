@@ -13,6 +13,8 @@ import { createReparentOp } from 'core/ops/reparent';
 type Pose = { x: number; y: number; width: number; height: number };
 const POSE: Pose = { x: 0, y: 0, width: 10, height: 10 };
 const PLACED: Pose = { x: 100, y: 100, width: 10, height: 10 };
+/** The container's stored pose when each edit first changed it, which the handler hears last. */
+const BOX_BEFORE = new Map([[asNodeId('box'), POSE]]);
 
 /** The adapter surface insert and reparent ops write through. */
 function opAdapter(scene: ReturnType<typeof createScene<unknown, 'base', Pose>>) {
@@ -52,7 +54,7 @@ describe('Scene — arrival handler', () => {
   it('places an inserted child as part of the insert, undone in one step', () => {
     const { scene, spy, adapter } = setup(placeAll);
     scene.applyBatch([createInsertOp({ node: leaf('kid', 'box') })], 'Insert', adapter);
-    expect(spy).toHaveBeenCalledWith(new Map([[asNodeId('box'), [asNodeId('kid')]]]), new Set([asNodeId('box')]), new Map());
+    expect(spy).toHaveBeenCalledWith(new Map([[asNodeId('box'), [asNodeId('kid')]]]), new Set([asNodeId('box')]), new Map(), BOX_BEFORE);
     expect(scene.get(asNodeId('kid'))?.pose).toEqual(PLACED);
     scene.undo();
     expect(scene.get(asNodeId('kid'))).toBeUndefined();
@@ -146,7 +148,7 @@ describe('Scene — arrival handler', () => {
     scene.add(leaf('b', 'box'));
     spy.mockClear();
     scene.move(asNodeId('b'), asNodeId('box'), 0);
-    expect(spy).toHaveBeenCalledWith(new Map(), new Set([asNodeId('box')]), new Map());
+    expect(spy).toHaveBeenCalledWith(new Map(), new Set([asNodeId('box')]), new Map(), BOX_BEFORE);
   });
 
   it('reports only nodes still in the container when the edit ends', () => {
@@ -155,7 +157,7 @@ describe('Scene — arrival handler', () => {
       createReparentOp({ id: 'loose', fromParentId: null, toParentId: 'box' }),
       createReparentOp({ id: 'loose', fromParentId: 'box', toParentId: null }),
     ], 'Through', adapter);
-    expect(spy).toHaveBeenCalledWith(new Map(), new Set([asNodeId('box')]), new Map());
+    expect(spy).toHaveBeenCalledWith(new Map(), new Set([asNodeId('box')]), new Map(), BOX_BEFORE);
   });
 
   it('reports the nodes a removal or a move out took from a container', () => {
@@ -164,9 +166,9 @@ describe('Scene — arrival handler', () => {
     scene.add(leaf('b', 'box'));
     spy.mockClear();
     scene.remove(asNodeId('a'));
-    expect(spy).toHaveBeenLastCalledWith(new Map(), new Set([asNodeId('box')]), new Map([[asNodeId('box'), [asNodeId('a')]]]));
+    expect(spy).toHaveBeenLastCalledWith(new Map(), new Set([asNodeId('box')]), new Map([[asNodeId('box'), [asNodeId('a')]]]), BOX_BEFORE);
     scene.move(asNodeId('b'), null);
-    expect(spy).toHaveBeenLastCalledWith(new Map(), new Set([asNodeId('box')]), new Map([[asNodeId('box'), [asNodeId('b')]]]));
+    expect(spy).toHaveBeenLastCalledWith(new Map(), new Set([asNodeId('box')]), new Map([[asNodeId('box'), [asNodeId('b')]]]), BOX_BEFORE);
   });
 
   it('a removed handler no longer runs, and a stale disposer leaves its successor', () => {
