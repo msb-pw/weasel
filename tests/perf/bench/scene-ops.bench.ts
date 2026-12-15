@@ -213,9 +213,12 @@ const stack: LayoutStrategy<unknown> = {
   }])),
 };
 
-const LAYOUT_COUNTS = [10, 1000];
-/** A pass over 1000 children writes 1000 poses, so these take milliseconds and run a fixed few hundred times. */
-const LAID_OUT = { time: 0, iterations: 300, warmupTime: 0, warmupIterations: 30 };
+/** Each count with its run: a pass over 1000 children writes 1000 poses, so it takes milliseconds and runs a fixed
+ *  few hundred times; one over 10 takes tens of microseconds and runs enough times to read a few percent. */
+const LAYOUT_RUNS = [
+  { n: 10, run: { time: 0, iterations: 5000, warmupTime: 0, warmupIterations: 500 } },
+  { n: 1000, run: { time: 0, iterations: 300, warmupTime: 0, warmupIterations: 30 } },
+];
 
 /**
  * Edits in a scene that declares a layout, which opens the arrival window on every edit: a node outside any
@@ -223,30 +226,28 @@ const LAID_OUT = { time: 0, iterations: 300, warmupTime: 0, warmupIterations: 30
  * container resized with a child posed in one batch (the pass reads the children against the old bounds).
  */
 function layoutGroup(title: string, layoutFor: (n: number) => LayoutStrategy<unknown>): void {
-  group(title, (bench) => {
-    for (const n of LAYOUT_COUNTS) {
-      const scene = emptyScene(4);
-      const box = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 1000, height: 10 * n }, data: { n: 0 }, layout: layoutFor(n) });
-      const kids = Array.from({ length: n }, (_, i) => scene.add({
-        kind: 'mark', layer: 'main', pose: { x: 0, y: i * 10, width: 1000, height: 10 }, data: { n: i }, parent: box,
-      }));
-      const loose = scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 0 } });
-      let i = 0;
-      bench(`${n} children — a node outside it posed`, () => {
-        scene.setPose(loose, { x: i++, y: 0, width: 3, height: 4 });
+  for (const { n, run } of LAYOUT_RUNS) group(`${title}, ${n} children`, (bench) => {
+    const scene = emptyScene(4);
+    const box = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 1000, height: 10 * n }, data: { n: 0 }, layout: layoutFor(n) });
+    const kids = Array.from({ length: n }, (_, i) => scene.add({
+      kind: 'mark', layer: 'main', pose: { x: 0, y: i * 10, width: 1000, height: 10 }, data: { n: i }, parent: box,
+    }));
+    const loose = scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 0 } });
+    let i = 0;
+    bench(`${n} children — a node outside it posed`, () => {
+      scene.setPose(loose, { x: i++, y: 0, width: 3, height: 4 });
+    });
+    bench(`${n} children — a child posed`, () => {
+      scene.setPose(kids[0]!, { x: 0, y: 5 + (i++ % 2), width: 1000, height: 10 });
+    });
+    bench(`${n} children — resized and a child posed, one batch`, () => {
+      const width = i++ % 2 === 0 ? 900 : 1000;
+      scene.batch('resize and pose', () => {
+        scene.setPose(box, { x: 0, y: 0, width, height: 10 * n });
+        scene.setPose(kids[0]!, { x: 0, y: 5, width, height: 10 });
       });
-      bench(`${n} children — a child posed`, () => {
-        scene.setPose(kids[0]!, { x: 0, y: 5 + (i++ % 2), width: 1000, height: 10 });
-      });
-      bench(`${n} children — resized and a child posed, one batch`, () => {
-        const width = i++ % 2 === 0 ? 900 : 1000;
-        scene.batch('resize and pose', () => {
-          scene.setPose(box, { x: 0, y: 0, width, height: 10 * n });
-          scene.setPose(kids[0]!, { x: 0, y: 5, width, height: 10 });
-        });
-      });
-    }
-  }, LAID_OUT);
+    });
+  }, run);
 }
 
 layoutGroup('layout container edits — a stack layout', () => stack);
