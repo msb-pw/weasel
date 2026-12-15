@@ -97,7 +97,7 @@ export interface RecordCacheOptions {
 export interface CreateRecordCacheOptions extends RecordCacheOptions {
   /** The records the cache opens holding, each a name and its value. Default none. */
   initial?: Iterable<[string, unknown]>;
-  /** False opens the cache with writing off for good. Default true. */
+  /** False opens the cache with writing off for good, and with no listener on the page. Default true. */
   writable?: boolean;
 }
 
@@ -173,7 +173,7 @@ function buildCache(
   const subscription = createSubscription(storage, prefix, (changes) => remote.apply(changes));
   if (writable()) subscription.start();
 
-  const stopFlushingOnLeave = onLeave(() => void queue.flush(true));
+  const stopFlushingOnLeave = flushOnLeave(!stopped, () => void queue.flush(true));
 
   const local = createLocalWrites({
     values,
@@ -183,7 +183,6 @@ function buildCache(
     done: () => stopped || closing !== null,
     emit: changed.emit,
   });
-  const flush = local.flush;
 
   const detach = (): void => {
     firstRead.stopRetrying();
@@ -197,14 +196,12 @@ function buildCache(
     get writable() {
       return closing === null && writable();
     },
-    has: (name) => values.has(name),
-    get: (name) => values.get(name),
-    entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
+    ...heldValues(values),
     set: local.set,
     delete: local.remove,
     sameStored: sameNow,
     subscribe: changed.subscribe,
-    flush,
+    flush: local.flush,
     pending: (name) => queue.owns(name),
     read: firstRead.read,
     whenRead: firstRead.whenRead,
@@ -221,9 +218,6 @@ function buildCache(
       return sent && !local.lost();
     },
     onOverruled: overruledEmitter.subscribe,
-    seed: (entries) => {
-      for (const [name, value] of entries) values.set(name, value);
-    },
     stopWriting: () => {
       stopped = true;
       queue.discard();
@@ -231,6 +225,26 @@ function buildCache(
     },
   };
   return { cache, failed: firstRead.failed };
+}
+
+/** The members of a cache that read and seed the values it holds in memory. */
+function heldValues(
+  values: Map<string, unknown>,
+): Pick<OwnedRecordCache, 'has' | 'get' | 'entries' | 'seed'> {
+  return {
+    has: (name) => values.has(name),
+    get: (name) => values.get(name),
+    entries: (namePrefix = '') => [...values].filter(([name]) => name.startsWith(namePrefix)),
+    seed: (entries) => {
+      for (const [name, value] of entries) values.set(name, value);
+    },
+  };
+}
+
+/** Runs `flush` whenever the page goes away, for a cache that `sends`; answers the stop. A cache opened unwritable
+ *  never sends, so it listens for nothing, and a cache opened during a render React discards leaves nothing behind. */
+function flushOnLeave(sends: boolean, flush: () => void): () => void {
+  return sends ? onLeave(flush) : () => {};
 }
 
 /** A cache's lasting subscription to other writers' changes, started once its records are read. */

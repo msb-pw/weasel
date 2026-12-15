@@ -2294,7 +2294,7 @@ Written up: [Stores](reference/12-settings/02-stores.md).
   `prefStoredReset`, `prefIsAtReset`, `prefResets`, `prefNodeAt`, `resetPlans`, `readingIsAtReset`.
 - **Sources.** `PrefsSource`: where a params surface reads and writes, made by `createValuesSource` (a values map,
   which a store connects to through its options), `createRecordSource`, and `createSelectionSource`; the reset
-  policy (`resetReader`, `sourceResetPlan`, `sourceIsAtReset`, `sourceLeafIsAtReset`, `writeResetPlan`),
+  policy (`resetReader`, `sourceResetPlan`, `sourceIsAtReset`, `sourceLeafIsAtReset`, `sourceRootAt`, `writeResetPlan`),
   `sharedReading`, `FREE_LEAF_STATUS`.
 - **Scopes and weights.** Blending between options (`createWeightAxes`, `PREF_BLENDS`, `PrefBlend`,
   `checkPrefScopes`); unit scopes (`unitScopedPrefUnit`, `prefLeafInUnitScopes`).

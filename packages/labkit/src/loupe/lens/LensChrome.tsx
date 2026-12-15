@@ -56,7 +56,8 @@ export function LensChrome<C>({
     (fn: () => void) => shown.source?.subscribe(fn) ?? (() => {}),
     [shown.source],
   );
-  useSyncExternalStore(subscribeShown, () => labelsOf().join('\n'));
+  const shownLabels = () => labelsOf().join('\n');
+  useSyncExternalStore(subscribeShown, shownLabels, shownLabels);
   const labels = labelsOf();
   // The grid has no meaning over a render of the DOM, or below 8× a captured pixel; each DPR's cell decides alone.
   const gridOk =

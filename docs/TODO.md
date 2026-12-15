@@ -619,23 +619,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`startThresholdDrag`, `openPointerSession`). Closes when both run as actions on `useGestureDispatcher`, or the
   rule names them as exceptions with a reason (found writing the reference's §11.1).
 
-- **(P3) [agent] labkit: more `useSyncExternalStore` calls with no server snapshot** (2026-12-09). Guided fix 500
-  gave `labkit/chrome`'s theirs; still without one: `lab/LabZoom.tsx` (three calls), `lab/presentationMessages.ts`,
-  `surface/useSurfaceTile.ts`.
-- **(P3) [agent] labkit: `ToolbarRegion`'s roving through `Bar` can take over buttons inside a rendered control**
-  (2026-12-09). `Bar` in ui has no prop to choose which buttons rove; the fix adds one (found beside guided fix 500).
 - **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
   `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
   same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
   they differ on duplicate keys. Routing depends only on `prefs-schema`, so one definition means moving `resolveOrder`
   down into it (found beside guided fix 413's D18).
-- **(P3) [agent] labkit: an abandoned unstored `<Lab>` render leaks an `onLeave` listener** (2026-12-08).
-  `openUnstoredLab` still runs in a `useState` initializer during render, and its record cache registers an `onLeave`
-  listener that a render React throws away never removes (found beside guided fix 399's D4, which covered the stored
-  path).
-- **(P3) [agent] labkit: undoing a mark-scene edit recorded before a rescale restores old-scale poses** (2026-12-08).
-  Guided fix 398's D9 and D12 record each mark scene's content box (`labkit:content`) and rescale its marks to it
-  outside the undo history, so an undo or redo entry from before a resolution change still holds the old scale.
 - **(P3) [agent] ui: `KeyDiagram` passes `inert` as a boolean, which React 18 drops** (2026-12-08). Guided fix 402's
   D25 fixed the same mistake elsewhere in ui; `packages/ui/src/components/Keycaps/KeyDiagram.tsx:124` still passes
   `inert: !up || undefined`, so the key stays focusable.
@@ -960,12 +948,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   it reachable means the group lets focus land on the choice without selecting it (arrow keys select in a radio
   group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
   skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
-
-- **(P3) [agent] A labkit config alias at its target's own path hides the target from reset and Auto** (2026-12-06).
-  `createLabConfigSource`'s `rootOf` (`packages/labkit/src/controls/labSource.ts`) looks a path up in the alias's
-  schema first, as prefs' sources did before scour fix 225 (prefs_2 D29) gave them `sourceRootAt` in
-  `packages/prefs/src/sources/policy.ts`. Needs `sourceRootAt` exported from `@weasel-js/prefs` and used here. Closes
-  when an alias sharing its target's path leaves the target's reset and Auto working, with a test beside `labSource`.
 
 - **(P3) [agent] Replaying a mix clock whose history does not reach its opening starts partway** (2026-12-06). Scour
   labkit.clock_1 D15, ruled filed. `transportControl.play` (packages/labkit/src/clock/transportControl.ts) resets a

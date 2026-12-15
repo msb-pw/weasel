@@ -136,8 +136,8 @@ export function isRowActive(
 ): boolean {
   const over = overGiven ?? resolved.over;
   const leaf = prefLeafAt(resolvePrefGroupConditions(resolved.group), path);
-  // A path the panel's own schema holds no leaf at is an alias's target in `over`.
-  if (leaf === undefined && over !== undefined)
+  // A path the panel's own schema holds no leaf at, or only an alias at, is an alias's target in `over`.
+  if ((leaf === undefined || leaf.kind === 'alias') && over !== undefined)
     return aliasTargetsOf(resolved, config, over).activeAt(path);
   const { activeIf } = (leaf ?? {}) as Partial<PrefAction>;
   if (leaf?.kind !== 'action' || activeIf === undefined) return false;

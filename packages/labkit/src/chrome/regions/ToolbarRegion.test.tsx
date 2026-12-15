@@ -206,4 +206,30 @@ describe('ToolbarRegion', () => {
       null,
     ]);
   });
+
+  it('leaves the buttons inside a rendered control out of its arrow keys', () => {
+    renderWithIcons(
+      <ToolbarRegion
+        contributions={[
+          item('undo'),
+          {
+            id: 'stepper',
+            region: 'toolbar',
+            render: () => (
+              <button type="button" aria-label="step">
+                +
+              </button>
+            ),
+          },
+          item('redo'),
+        ]}
+        ctx={ctx}
+      />,
+    );
+    const step = screen.getByRole('button', { name: 'step' });
+    expect(step.tabIndex).toBe(0);
+    screen.getByRole('button', { name: 'undo' }).focus();
+    fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'redo' }));
+  });
 });
