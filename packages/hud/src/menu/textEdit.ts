@@ -114,12 +114,16 @@ export function insertText(edit: HudTextEdit, text: string): HudTextEdit {
   return splice(edit, from, to, text);
 }
 
-/** What `edit` shows: its preedit, if any, typed in place of the selection, and the span the preedit covers. */
+/** What `edit` shows: its preedit, if any, typed in place of the selection with the caret after it, and the span the
+ *  preedit covers. The span is the preedit's own, even where it joins a mark after it into one cluster. */
 export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [number, number] } {
   if (!edit.preedit) return { edit };
-  const [from] = selectionOf(edit);
-  const shown = insertText(edit, edit.preedit);
-  return { edit: shown, preedit: [from, shown.caret] };
+  const [from, to] = selectionOf(edit);
+  const chars = Array.from(edit.draft);
+  const end = from + Array.from(edit.preedit).length;
+  const { preedit: _, onNext: __, ...rest } = edit;
+  const draft = [...chars.slice(0, from), edit.preedit, ...chars.slice(to)].join('');
+  return { edit: { ...rest, draft, caret: end, anchor: end }, preedit: [from, end] };
 }
 
 /** The offset in `edit`'s draft of `at`, an offset in what it shows ({@link shownEdit}): one past its composition
@@ -279,12 +283,14 @@ export function createTextEditor(
       edit = startEdit(e, c.textValue(e) ?? '', kill);
       changed();
     },
-    /** When `e` is the row being typed into, put the caret at the place `at` finds in the edit's draft; `at` gives
-     *  undefined to leave the caret be. */
+    /** When `e` is the row being typed into, put the caret at the place `at` finds in the edit's draft, or at the
+     *  start of the cluster holding it: a caret never stands inside one. `at` gives undefined to leave the caret be. */
     place(e: MenuEntry | undefined, at: (edit: HudTextEdit) => CaretPlace | undefined) {
       const to = edit && edit.entry === e ? at(edit) : undefined;
       if (!edit || to === undefined) return;
-      edit = moveTo(edit, to, false);
+      let stop = 0;
+      for (const s of clusterStops(edit.draft)) if (s <= to.at) stop = s;
+      edit = moveTo(edit, stop === to.at ? to : { at: stop }, false);
       changed();
     },
     /** Keep typing into the row a redraw put in place of the one being typed into, as `find` names it, keeping the

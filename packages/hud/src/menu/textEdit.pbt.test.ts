@@ -170,8 +170,10 @@ const insert = draftText.map((text) => cmd(`insert ${JSON.stringify(text)}`, tru
 }));
 
 const place = fc.nat({ max: 40 }).map((at) => cmd(`place ${at}`, true, (m, r) => {
-  r.editor.place(entry, () => at);
-  move(m, at, false);
+  r.editor.place(entry, () => ({ at }));
+  const stop = Math.max(...stopsOf(m.chars).filter((s) => s <= at));
+  if (stop !== Math.min(at, m.chars.length)) hits.hit('place inside a cluster');
+  move(m, stop, false);
 }));
 
 const end = fc.constantFrom('Enter', 'Escape', 'blur').map((how) => cmd(how, true, (m, r) => {
