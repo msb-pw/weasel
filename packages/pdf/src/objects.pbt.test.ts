@@ -114,7 +114,7 @@ type Step =
   | { kind: 'stream'; pick: number; data: Uint8Array }
   | { kind: 'deferred'; pick: number; data: Uint8Array }
   | { kind: 'mark' }
-  | { kind: 'null' };
+  | { kind: 'rollback' };
 
 const step: fc.Arbitrary<Step> = fc.oneof(
   { weight: 3, arbitrary: fc.constant({ kind: 'alloc' as const }) },
@@ -122,7 +122,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('stream' as const), pick: fc.nat(), data: fc.uint8Array({ maxLength: 40 }) }) },
   { weight: 1, arbitrary: fc.record({ kind: fc.constant('deferred' as const), pick: fc.nat(), data: fc.uint8Array({ maxLength: 40 }) }) },
   { weight: 1, arbitrary: fc.constant({ kind: 'mark' as const }) },
-  { weight: 1, arbitrary: fc.constant({ kind: 'null' as const }) },
+  { weight: 1, arbitrary: fc.constant({ kind: 'rollback' as const }) },
 );
 
 type Body = { value: PdfValue } | { stream: Uint8Array; deferred: boolean };
@@ -142,10 +142,10 @@ describe('PdfObjects table', () => {
             expect(o.alloc().id).toBe(model.length + 1);
             model.push(undefined);
           } else if (s.kind === 'mark') mark = o.mark();
-          else if (s.kind === 'null') {
-            o.nullUnset(mark);
-            for (let i = mark; i < model.length; i++) model[i] ??= { value: null };
-            seen.count('null');
+          else if (s.kind === 'rollback') {
+            o.rollback(mark);
+            model.length = Math.min(model.length, mark);
+            seen.count('rollback');
           } else {
             const at = s.pick % model.length;
             const ref = new PdfRef(at + 1);
@@ -188,7 +188,7 @@ describe('PdfObjects table', () => {
       }),
       runs(RUNS),
     );
-    for (const what of ['null', 'deferred', 'unset', 'serialized']) seen.atLeast(what, 10);
+    for (const what of ['rollback', 'deferred', 'unset', 'serialized']) seen.atLeast(what, 10);
   }, timeoutFor(RUNS, 10));
 });
 

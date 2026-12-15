@@ -1296,15 +1296,6 @@ these entries are what is left of them.
   and Chapter 39's page shadow builds its group by hand inside `draw`. Closes when `RenderLayer.effects` takes the
   same function form and the example uses it.
 
-- **(P3) [agent] A PDF command dropped for a non-finite number leaves its finished objects in the file** (2026-12-06).
-  Scour pdf_1 D16, ruled filed. A command the writer drops for a non-finite number rolls back its content operators
-  and nulls only the objects it allocated but never wrote, so a completed shading, image, or pattern object and its
-  page resource name stay in the file unused (a rejected path with a conic fill keeps its shading's data). Real but
-  low severity, since only paths rejected for non-finite input pay it. Deferred because a true rollback has to span
-  the object table, the page's resource registry, and the image memo in images.ts, which hands a cached object to
-  later commands, so nulling written objects would break later references; it needs a transactional mark/rollback
-  across all three.
-
 - **(P3) [waiting] Gradient ramp resolution at print scale** — 1×256 LINEAR ramps verified adequate for 8-bit
   output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.
   Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
