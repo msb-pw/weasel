@@ -230,7 +230,7 @@ describe('writeLottie', () => {
 
   it('keeps a non-scaling stroke\'s width under an even scale, and its mean under an uneven one, warning that it will scale', () => {
     const node = path('a', 'M0 0 L50 0', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: { px: 3 } } } as Partial<SvgNode>);
-    const written = (transform: number[]) => {
+    const written = (transform: Affine) => {
       const warnings: string[] = [];
       const [layer] = writeLottie([{ kind: 'group', transform, children: [node] } as SvgNode], clipOf({}), { onWarn: (m) => warnings.push(m) }).layers;
       return { w: (itemsOf(layer.shapes[0], 'st')[0] as { w: { k: number } }).w.k, warnings };
