@@ -17,9 +17,10 @@ docs/TODO.md docs/PERF.md`.
 
 Two agent branches in flight, each in its own worktree. Their agents ran in the 2026-12-15 session; if that session
 is gone, read the branch (`git log main..<branch>`) and its fleet log beside the worktree, and finish by hand:
-- `p3-labkit` (`.worktrees/p3-labkit`, from 245b76647c): the five labkit P3s (server snapshots, ToolbarRegion
-  roving, unstored Lab onLeave leak, mark-scene undo across a rescale, config alias via prefs' `sourceRootAt`).
-  Typecheck passed; its branch `test:fleet` was running. Log: `.worktrees/p3-labkit-fleet.log`.
+- `p3-labkit` (`.worktrees/p3-labkit`): **ready to batch**, branch run green at 278dd7bde5. The five labkit P3s, plus
+  more missing server snapshots in the loupe, `isRowActive`'s alias shadowing, and a split of storage's `buildCache`.
+  Left: windease's `useNode` has no server snapshot either, so a whole `<Lab>` can't server-render (windease is its
+  own repo; asked Mike).
 - `p3-lottie-skew` (`.worktrees/p3-lottie-skew`, from the merged anim-export tip be3765dd7b): `readLottie`'s import
   draws a stroke under a skew differently from lottie-web (2–16% of blocks), found while fixing Lottie trim. Its
   branch `test:fleet` was running.
