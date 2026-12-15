@@ -10,12 +10,11 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now (2026-12-15):** `main` pushed at 6d298399cd. Two agents running, each in `../weasel-wt/<branch>`: `p3-core-tools` (Tools & gestures: layer-site query, `useScene` pages, route-of-event, nested canvas dep rank, `createAxisMove` on `<SceneCanvas>`) and `p3-backends` (`tilePreviewSvg` size, WebGL mip bytes, PDF image opacity under a color matrix, PDF rollback of dropped commands, canvas tile budget). When both report, batch them as `batch/2026-12-15c`. Count: `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
+**Now (2026-12-15 evening):** `batch/2026-12-15c` (core tools ×5, backends ×5) is on `main` at 941f6f332a, unpushed. Two agents running in `.worktrees/<branch>` (inside the checkout, where `link-workspaces.mjs` works; `../weasel-wt/` does not): `p3-snap` (2D snap probe delta, `SnapBegin` view, 3D snap cull, Transform Again in 3D, snap announcement) and `p3-text-svg` (`serializeSvg` overflow line, skewed stroke in `parseSvg`/SVG export, small-caps edit overlay, variable-font named instance). Batch them as `batch/2026-12-15d`, preflight `--since 941f6f332a`. Count: `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
 
 **Next:** after that batch, the next pair of P3 agents, each in a worktree from `main`, brief from the template below. Clusters not
-yet touched: the rest of core's "Tools & gestures" P3s (snap, diagram ports), kernel3d's line pass and 3D snap, Scale, Text &
-fonts' small-caps overlay and variable-font instance entries, and the new "Paths & booleans" entry for `parseSvg`
-and SVG export carrying a skewed stroke's frame (filed by the lottie-skew work). Batch each pair: preflight with
+yet touched: diagram ports and handles in "Tools & gestures", kernel3d's line pass, Scale, and the rest of
+"Paths & booleans". Batch each pair: preflight with
 `npm run test:fleet -- HEAD --since <main's last green tip>`, then `test:batch`.
 
 **Decisions and loose ends:**
