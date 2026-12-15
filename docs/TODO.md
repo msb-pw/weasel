@@ -1280,12 +1280,6 @@ only story runner in the repo.
   for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
   registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
-- **(P3) [agent] An SVG export drops the text, image, and shader commands an app's painter draws.** `lowerCommands`
-  (`packages/svg/src/painterLeaf.ts`) lowers only `path` and `group` commands and warns `command:<kind>` for the
-  rest, so the guide's Stoat step 40 loses its lane title, which its painter draws as a text command (2026-12-13).
-  Closes when a painter's text command is written as SVG text (and an image command as `<image>`), with a test
-  beside the painter-leaf tests.
-
 - **(P3) [agent] A PDF export skips the glyphs of a face with no font file instead of rasterizing them.** A
   canvas-tier face (Arial, set by name) has no file to embed and no outlines, so `packages/pdf/src/textOps.ts`
   reports each glyph skipped, though the writer already holds `opts.rasterize`, which it uses for paints and groups

@@ -387,7 +387,9 @@ as the draw commands that painter returns, inside a `<g>` carrying the pose's ro
 |---|---|
 | `path` | A path, with its fill and stroke. Per-anchor vertex colors are dropped, with a warning. |
 | `group` | A `<g>` with its transform, clip, and alpha (as `opacity` where the group isolates). Effects, color matrix, and a composite operator other than `source-over` are dropped, with a warning. |
-| `text`, `image`, `shader`, anything else | Left out, with a warning once per kind. |
+| `text`, `text-layer` | A text node per text, written as `<text>` in the command's box (with none, the box its lines take up). Its runs are the command's resolved ones stated in full, so they lay out again into the lines the canvas draws. |
+| `image`, `sprites` | An `<image>` per quad, its bitmap written as a PNG data URL; a sprite's negative source extent is a flip. |
+| `shader`, `tile`, anything else | Left out, with a warning once per kind. |
 
 To write such a node another way, return it from `leaf`, and `undefined` for every other node:
 
@@ -452,7 +454,7 @@ and sets the background from `svgDocumentBackground(parsed)`. `apps/draw/src/sav
 `types.ts`, `namespaceMeta.ts`, `parse.ts`, `nestingLimit.ts`, `lowerLeaf.ts`, `hiddenElement.ts`, `conditional.ts`,
 `use.ts`, `cascade.ts`, `stylesheet.ts`, `properties.ts`, `media.ts`, `supports.ts`, `specificity.ts`, `cssScan.ts`,
 `readImage.ts`, `readMarkers.ts`, `unpack.ts`, `draftWalk.ts`, `draftPose.ts`, `draftPaint.ts`, `draftSpecs.ts`,
-`fromKit.ts`, `kitLeaf.ts`, `kitPaint.ts`, `kitInherits.ts`, `painterLeaf.ts`, `givenPainters.ts`, `warm.ts`,
+`fromKit.ts`, `kitLeaf.ts`, `kitPaint.ts`, `kitInherits.ts`, `painterLeaf.ts`, `commandLeaves.ts`, `givenPainters.ts`, `warm.ts`,
 `serialize.ts`, `serializeOptions.ts`, `serializeBounds.ts`, `serializeText.ts`, `textModes.ts`, `textOutlines.ts`,
 `paintServers.ts`, `gradients.ts`, `svgTag.ts`, `documentSvg.ts`, `documentSvgNodes.ts`, `sceneMeta.ts`,
 `sceneMetaNode.ts`, `sceneMetaPages.ts`, `sceneMetaCorners.ts`, `sceneMetaEffect.ts`, `regionSvg.ts`,

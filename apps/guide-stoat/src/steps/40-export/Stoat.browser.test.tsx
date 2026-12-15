@@ -79,7 +79,7 @@ function clearOf(scene: StoatScene, on: PlacedPage): At {
   return { x: (on.x + left) / 2, y: (on.y + top) / 2 };
 }
 
-it('writes a page as SVG, with an element in each box\'s fill, and reports the lane title it leaves out', async () => {
+it('writes a page as SVG, with an element in each box\'s fill, and the lane\'s title as text', async () => {
   const { scene, pages, file, warnings } = await exportFirstDocument('svg', 'first page');
   const first = pages[0]!;
   expect(file.name).toBe('stoat - Page 1.svg');
@@ -97,8 +97,12 @@ it('writes a page as SVG, with an element in each box\'s fill, and reports the l
     const same = boxes.filter((box) => box.fill === fill).length;
     expect(fills.filter((written) => written === fill).length).toBeGreaterThanOrEqual(same);
   }
-  // The lane's title is a text command from Stoat's own painter, which SVG does not write.
-  expect(warnings.some((warning) => warning.includes('stoat:lane'))).toBe(true);
+  // The lane's title is a text command from Stoat's own painter, written as live text like a label.
+  const titles = [...scene.nodes.values()].flatMap((node) => (node.data?.role === 'lane' ? [node.data.title] : []));
+  expect(titles.length).toBeGreaterThan(0);
+  const texts = [...svg.querySelectorAll('text')].map((element) => element.textContent);
+  for (const title of titles) expect(texts).toContain(title);
+  expect(warnings.filter((warning) => warning.includes('stoat:lane'))).toEqual([]);
 });
 
 it('writes a page as PNG at twice its size, a box in its fill and the paper where nothing is drawn', async () => {

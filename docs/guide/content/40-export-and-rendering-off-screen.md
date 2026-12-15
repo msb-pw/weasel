@@ -14,7 +14,7 @@ height: 756
 
 Choose File, then Export, then Page as PNG. The browser downloads `stoat - Page 1.png`: the page in view at twice
 its size on screen at 100%, on white paper, with no grid, rulers, or selection. Page as SVG writes the same page as
-a drawing, and a toast lists what the file was written without, the lane's title among it. Pages as PDF writes
+a drawing, its labels and the lane's title as live text. Pages as PDF writes
 both pages into one file; its toast lists glyphs of the labels, which a PDF cannot draw in the family Stoat sets
 them in. Go to Page 2 and export again: the file is named for that page.
 
@@ -91,11 +91,12 @@ content layers whose drawn box meets it. Each is written the way the canvas draw
   is written from that data: a label as live `<text>` in the lines the canvas lays it out in, a link as a path with
   its arrowhead as a `<marker>`.
 - **A node an app's painter draws**, one whose painter's id does not start `kit:`, is written as the draw commands
-  that painter returns: a `path` command as a path with its fill and stroke, a `group` command as a `<g>`. A `text`,
-  `image`, or `shader` command is left out, with a diagnostic.
+  that painter returns: a `path` command as a path with its fill and stroke, a `group` command as a `<g>`, a `text`
+  command as live `<text>`, and an `image` command as an `<image>`. A `shader` command is left out, with a
+  diagnostic.
 
 So a Stoat box is its rounded rect and stroke, with a gradient fill as a `<linearGradient>`. The lane's title is a
-text command from Stoat's own painter, so the file leaves it out.
+text command from Stoat's own painter, written as `<text>` in its box as a label is.
 
 The `text` option writes text live, the default, naming the family for the reader's copy to draw; as each glyph's
 outline; or live with the font file embedded. The last two need the face's outlines, which Stoat's Arial, drawn by
@@ -216,7 +217,7 @@ export's `background` read it.
 
 | Format | A box | A label | The lane's title | A link | A group's border |
 |---|---|---|---|---|---|
-| SVG | Paths from Stoat's painter | Live text in Arial | Left out, reported | A path with a marker | A dashed outline |
+| SVG | Paths from Stoat's painter | Live text in Arial | Live text in Arial | A path with a marker | A dashed outline |
 | PNG | As on screen, at 2 pixels a unit | As on screen | As on screen | As on screen | As on screen |
 | PDF | Vector paths, the gradient a shading | Left out, reported | Left out, reported | Vector path and head | Vector, dashed |
 
@@ -243,7 +244,7 @@ that meet the page: its 5,000 boxes and 50 groups. No recorded benchmark times a
 
 Each test builds Stoat's first document with `createFirstScene`, mounts no app, and calls `exportBoxes` as the
 command does, collecting its warnings. The SVG test parses the file and finds the page's rect as its view box, an
-element in each box's fill, and the lane's title reported. The PNG test decodes the image, checks it is twice the
+element in each box's fill, and the lane's title as text. The PNG test decodes the image, checks it is twice the
 page's size, and reads a box's fill inside the box and the paper's color between the page's corner and the nearest
 thing on it, every point worked out from the poses. The PDF test reads the header, counts a page dictionary for each
 page of the document, and finds the labels' family among the warnings. They run in a browser because PNG and PDF
