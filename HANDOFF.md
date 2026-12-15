@@ -12,13 +12,13 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 **Now:** the agent P2s are done: batch `2026-12-14c` (gitrefs watch, fleet heap) merged to `main` at
 c8d0d239e6, with one fix of its own (the prefs vite test now reports its file change to the watcher itself;
-chokidar on a loaded teitou went 15 s without one). P3 branches, each in `.worktrees/<branch>` from the batch:
-- `p3-biome`: the nine biome-cleanup entries, done, branch fleet run green; waiting for the next batch.
-- `p3-plot`: the six plot entries, agent running.
-- `p3-itemlist-cuts`: ItemList cut at the end of the list, measure with cuts/heads/axis, HUD list cuts; agent
-  running. The ARIA entry beside them is left out: it closes on an axe check, which needs Mike's go-ahead.
-
-Next batch: `p3-biome` with whichever of the other two is ready.
+chokidar on a loaded teitou went 15 s without one). Batch `2026-12-14d` (`p3-biome`: nine biome entries;
+`p3-plot`: five plot entries, the sixth rewritten around a core preview surface for added nodes) merged at
+a09bcfb3a8; `[agent]` P3s 145 → 131. In flight, each in `.worktrees/<branch>`:
+- `p3-itemlist-cuts`: ItemList cut at the end of the list, measure with cuts/heads/axis, HUD list cuts. The
+  ARIA entry beside them is left out: it closes on an axe check, which needs Mike's go-ahead.
+- `p3-guides-layout`: the five guides layout entries (tileDrop, zero-height shelf, pre-resize bounds,
+  per-container arrive/depart, per-scene strategy state), core's layout pass included.
 
 **Then the P3s,** 145 `[agent]` P3s when this was written. Two agents at a time at most (CPU on this machine),
 each in its own worktree from `main`, and a batch per pair or so. Every brief says: run
