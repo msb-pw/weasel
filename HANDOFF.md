@@ -34,8 +34,8 @@ and SVG export carrying a skewed stroke's frame (filed by the lottie-skew work).
   `disabledReason` with `useRovingTabIndex`, translucent tint ink): not agent work until Mike rules.
 - windease's `useNode` reads a store with no server snapshot, so a whole labkit `<Lab>` still can't server-render.
   windease is its own repo (`~/src/windease`); asked Mike whether to fix it there.
-- Agent brief template: `/private/tmp/claude-501/s/376618675835/scratchpad/brief-common.md` (scratch; copy it
-  before it goes).
+- Agent brief template: `~/.claude-msb/projects/-Users-mike-src-weasel/brief-common.md` (its Claude-Session line
+  names the session that wrote it; update it).
 
 **Then the P3s,** 145 `[agent]` P3s at the start of the run; `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` reads it now. Two agents at a time at most (CPU on this machine),
 each in its own worktree from `main`, and a batch per pair or so. Every brief says: run
