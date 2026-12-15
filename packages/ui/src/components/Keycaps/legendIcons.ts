@@ -12,3 +12,16 @@ export const LEGEND_ICONS: Readonly<Record<string, IconRef>> = {
   '⎙': icon('keyPrintScreen'), '⎀': icon('keyInsert'), '⇳': icon('keyScrollLock'), '⎉': icon('keyPause'),
   '⊞': icon('keyWindows'), '▤': icon('keyMenu'),
 };
+
+/** The name a screen reader says for a symbol legend, which it would otherwise
+ *  read by the character's Unicode name ("upwards hollow arrow") or not at all.
+ *  Named as the key's own platform prints it: ⌫ is "Delete" on a Mac. */
+export const LEGEND_NAMES: Readonly<Record<string, string>> = {
+  '⌘': 'Command', '⇧': 'Shift', '⌥': 'Option', '⌃': 'Control', '⎈': 'Control', '⎇': 'Alt',
+  '⎋': 'Escape', '↵': 'Return', '⏎': 'Return', '⇥': 'Tab', '␣': 'Space',
+  '⌫': 'Delete', '⌦': 'Forward Delete', '⟵': 'Backspace',
+  '↑': 'Up Arrow', '↓': 'Down Arrow', '←': 'Left Arrow', '→': 'Right Arrow',
+  '↖': 'Home', '↘': 'End', '⇞': 'Page Up', '⇟': 'Page Down',
+  '⎙': 'Print Screen', '⎀': 'Insert', '⇳': 'Scroll Lock', '⎉': 'Pause',
+  '⊞': 'Windows', '▤': 'Menu', '⇪': 'Caps Lock', '🌐': 'Globe',
+};

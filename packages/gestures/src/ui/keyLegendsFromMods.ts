@@ -16,6 +16,9 @@ export interface KeyLegend {
    *  module makes for a modifier; left out, a reader goes by the label, which
    *  knows only the built-in modifier legends. */
   modifier?: boolean;
+  /** What a screen reader says for the key, where its glyph reads badly. Left
+   *  out, a keycap names the symbols it knows and reads any other label as written. */
+  name?: string;
 }
 
 /** Detected (or overridden) platform. `'mod'` resolves to ⌘ on macOS,
