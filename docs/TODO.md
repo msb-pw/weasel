@@ -904,12 +904,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   spec drops is shown painting nothing. Needs a preview surface in core for nodes a gesture would add. Scour defect
   plot.editing D4. Closes when a drag that adds a tick label shows it mid-drag, with a test in `dragAction.test.ts`.
 
-- **(P3) [agent] A resized chart stretches its marks instead of laying them out again** (2026-12-13). Nothing in
-  `packages/plot/src` recompiles a plot when its root's box changes, so a chart resized with the select tool shows
-  its marks, text included, scaled to the new box until the next value edit recompiles them at the new size. Read,
-  not run; found by the guide's Chapter 46 step. Closes when resizing a plot root commits its marks compiled at the
-  new size in the same entry, with a test beside `plotScene.test.ts`.
-
 - **(P3) [agent] Plot drag previews recompile with a new auto domain while the pointer maps through the press-time
   axis** (ruled 2026-12-05). `ganttEditor.drag` compiles once at press, but `dragAction`'s `redraw` recompiles each
   proposal with its own auto domain, so a lone gantt task's bar never moves and a task dragged past the domain's end

@@ -100,7 +100,8 @@ function previewFollowers(followers: readonly TransformFollower[], frame: Readon
  *  the other nodes each frame changes with them. */
 export interface TransformPreview {
   /** What the drag publishes to the scene's pose overrides: the frame's own
-   *  poses, and each follower's pose that is not the node's own. A follower
+   *  poses, and each follower's pose that is not the node's own, over the
+   *  frame's for a node both pose, as the commit leaves it. A follower
    *  answering a node's own pose pins nothing, so a derived node keeps
    *  deriving. */
   poses(): ReadonlyMap<NodeId, unknown>;
@@ -138,7 +139,8 @@ export function createTransformPreview(
       let moved: Map<NodeId, unknown> | null = null;
       for (const [id, node] of others) {
         const nid = id as NodeId;
-        if (now.has(nid) || node.pose === scene.get(nid)?.pose) continue;
+        // A follower's pose for a node the frame poses too wins, as its op lands after the frame's in the commit.
+        if (node.pose === now.get(nid) || node.pose === scene.get(nid)?.pose) continue;
         moved ??= new Map(now);
         moved.set(nid, node.pose);
       }
