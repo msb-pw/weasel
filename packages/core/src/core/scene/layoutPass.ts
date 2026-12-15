@@ -6,8 +6,9 @@
  * the rest through it (and may shrink). One that gained children and whose
  * strategy has `arrive` then places them through it (and may refuse, or
  * grow). Any other changed container — one that reordered children, was
- * resized, had a child moved, or gained or lost children with neither hook —
- * is put back in its resting arrangement, `fit` or `childPoses`.
+ * resized, had a child moved, or gained or lost children with neither hook,
+ * or with hooks that declined by answering `undefined` — is put back in its
+ * resting arrangement, `fit` or `childPoses`.
  *
  * A strategy sees the container upright: an upright container and its
  * children in world, and a turned one in its own frame, placed where its
@@ -188,22 +189,31 @@ export function runLayoutPass<TPose>(
     if (layout === null || source.get(containerId) === undefined) continue;
     const joined = n === 1 ? arrivals.get(containerId) : undefined;
     const left = n === 1 ? departures.get(containerId) : undefined;
+    // A hook that answers `undefined` declines the call, which leaves the container to the next step as its absence would.
     let arranged = false;
     if (left !== undefined && layout.depart) {
       const at = frameOf(containerId);
       if (at === null) continue;
       const joinedSet = new Set<string>(joined ?? []);
       const staying = at.children.filter((c) => !joinedSet.has(c.id));
-      apply(containerId, at, layout.depart(at.container, staying, new Set<string>(left)));
-      arranged = true;
+      const result = layout.depart(at.container, staying, new Set<string>(left));
+      if (result !== undefined) {
+        apply(containerId, at, result);
+        arranged = true;
+      }
     }
+    let placed = false;
     if (joined !== undefined && layout.arrive) {
       const at = frameOf(containerId);
       if (at === null) continue;
       const result = layout.arrive(at.container, at.children, new Set<string>(joined));
       if (result === null) return null;
-      apply(containerId, at, result);
-    } else if (!arranged || joined !== undefined) {
+      if (result !== undefined) {
+        apply(containerId, at, result);
+        placed = true;
+      }
+    }
+    if (!placed && (!arranged || joined !== undefined)) {
       const at = frameOf(containerId);
       if (at === null) continue;
       apply(containerId, at, layout.fit?.(at.container, at.children) ?? { poses: layout.childPoses(at.container, at.children) });

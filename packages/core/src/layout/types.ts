@@ -237,26 +237,29 @@ export interface LayoutStrategy<TPose> {
    *  refuse: the whole edit is reverted and nothing lands, as with a drop
    *  that finds no target. A drag onto the container arrives here too, after
    *  `commitDrop` has placed it, so a strategy leaves a child that already
-   *  sits where it belongs alone. Absent, `childPoses` arranges them like
-   *  any other change to the container's children. */
+   *  sits where it belongs alone. Absent, or returning `undefined` to
+   *  decline this call, `fit` or `childPoses` arranges them like any other
+   *  change to the container's children. */
   arrive?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,
     arrivals: ReadonlySet<string>,
-  ): LayoutArrival<TPose> | null;
+  ): LayoutArrival<TPose> | null | undefined;
 
   /** Optional: rearrange a container that children left by an edit — a
    *  delete, or a reparent or drag out of it. `children` is what stays, in
    *  world poses, still where they were; `departed` is who went, so
    *  `children.length + departed.size` is how many it held before. The
-   *  edit's arrivals are placed afterward, by `arrive`, or with `childPoses`
-   *  when there is none. Absent, `childPoses` arranges what stays like any
-   *  other change. Applied in the same undo step as the departure. */
+   *  edit's arrivals are placed afterward, by `arrive`, or with `fit` or
+   *  `childPoses` when there is none. Absent, or returning `undefined` to
+   *  decline this call, the container is arranged once, by `arrive` when the
+   *  edit also brought children and by `fit` or `childPoses` otherwise, as for
+   *  any other change. Applied in the same undo step as the departure. */
   depart?(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,
     departed: ReadonlySet<string>,
-  ): LayoutArrival<TPose>;
+  ): LayoutArrival<TPose> | undefined;
 
   /** Optional: the world region the arrangement of `children` covers. Larger
    *  than `container.bounds` when children sit past it — a grid whose

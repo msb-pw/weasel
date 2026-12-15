@@ -147,7 +147,7 @@ describe('slots', () => {
 
   it('closes up in order when a child departs', () => {
     const children = [at('a', 50), at('c', 250)];
-    const got = layout.depart!(container, children, new Set(['b']));
+    const got = layout.depart!(container, children, new Set(['b']))!;
     expect(centers(got.poses, ['a', 'c'])).toEqual([[75, 50], [225, 50]]);
   });
 

@@ -250,6 +250,29 @@ describe('scene container layout', () => {
     expect(posOf(scene, 'c')).toEqual([100, 110]);
   });
 
+  it('arranges once with childPoses when depart and arrive decline by answering undefined', () => {
+    const order: string[] = [];
+    const base = stack();
+    const scene = makeScene({
+      ...base,
+      childPoses(container, children) {
+        order.push(`rest:${children.map((c) => c.id).join(',')}`);
+        return base.childPoses(container, children);
+      },
+      depart: () => void order.push('depart'),
+      arrive: () => void order.push('arrive'),
+    });
+    add(scene, 'a');
+    add(scene, 'b');
+    order.length = 0;
+    scene.batch('swap', () => {
+      scene.remove(asNodeId('a'));
+      add(scene, 'c');
+    });
+    expect(order).toEqual(['depart', 'arrive', 'rest:b,c']);
+    expect(posOf(scene, 'c')).toEqual([100, 110]);
+  });
+
   it('carries the children in its frame when the container only moves, writing none of them', () => {
     const scene = makeScene();
     add(scene, 'a');

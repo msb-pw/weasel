@@ -42,14 +42,14 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 
 | Member | Required | Signature | Called by |
 |---|---|---|---|
-| `childPoses` | Yes | `(container, children) => Map<string, TPose>` | The layout pass, for the resting arrangement. A drag's source container, when it has no `depart`. |
+| `childPoses` | Yes | `(container, children) => Map<string, TPose>` | The layout pass, for the resting arrangement. A drag's source container, when it has no `depart` or `fit`. |
 | `fit` | No | `(container, children) => LayoutArrival` | The pass, in place of `childPoses` wherever it would call that. Returning `bounds` resizes the container. |
 | `getDropTargets` | Yes | `(container, children, drop) => DropTarget[]` | The move action, each frame of a drag over the container. Every landing the whole drop could take. |
 | `snap` | Yes | `LayoutSnap` | The move action: `snap.pickTarget(targets, lead.probe)` picks one of `getDropTargets`' answers, or `null`. |
 | `reflowPoses` | Yes | `(container, children, drop, target) => Map<string, TPose>` | The move action, each frame, for the preview: every member's landing and each child that moves to make room. |
 | `commitDrop` | Yes | `(container, children, drop, target) => Op[]` | The move action, on release. Pose ops only; `dropOpsFor` builds them from `reflowPoses`. |
-| `arrive` | No | `(container, children, arrivals) => LayoutArrival | null` | The pass, for children that joined by any edit. `null` refuses the whole edit. |
-| `depart` | No | `(container, children, departed) => LayoutArrival` | The pass, for children that left by any edit; the move action too, to preview what a drag out leaves behind. |
+| `arrive` | No | `(container, children, arrivals) => LayoutArrival | null | undefined` | The pass, for children that joined by any edit. `null` refuses the whole edit; `undefined` declines the call. |
+| `depart` | No | `(container, children, departed) => LayoutArrival | undefined` | The pass, for children that left by any edit; the move action too, to preview what a drag out leaves behind. `undefined` declines the call. |
 | `contains` | No | `(containerPose, point) => boolean` | The move action, to test whether a world point is in a container that is not a rectangle. Absent, the pose's box. |
 | `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. |
 | `acceptsDrop` | No | `(container, drop) => boolean` | The move action, before any drop-target work. `false` passes the drag to the next container under it. |
@@ -66,10 +66,14 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 - **`commitDrop` does not reparent.** Reparenting the dragged nodes, and choosing which container takes the
   drop, belong to the move action, so no strategy can reparent differently. A drop committed here then
   reaches `arrive` too, so `arrive` leaves a child already where it belongs alone.
-- **`arrive` sees the container as the edit left it,** arrivals included. Absent, `childPoses` arranges the
-  arrivals like any other change.
+- **`arrive` sees the container as the edit left it,** arrivals included. Absent, `fit` or `childPoses` arranges
+  the arrivals like any other change.
 - **`depart` sees what stays, still where it was.** `children.length + departed.size` is how many the
   container held before.
+- **`arrive` and `depart` can decline one call** by answering `undefined`: the pass then does what it does for a
+  strategy without that member, so an edit that both removes and adds children is arranged once, over all of
+  them, rather than for what stays and then again for everyone. A wrapper that serves many strategies
+  (`createPerContainerStrategy`) declines for each one that has no hook of its own.
 - **`releaseDrop`'s three answers.** Ops replace the free-space commit (put the child back in its slot, close
   the gap). An empty array changes nothing, which snaps the child home. `null`, and a strategy without the
   member, lets the drop stand where the pointer left it; outside the container's body, the child then leaves
@@ -122,7 +126,7 @@ A container is handed to its strategy when a live edit:
 |---|---|
 | Removes a child, or moves one out, and the strategy has `depart` | `depart`, with what stays. |
 | Adds a child, or moves one in, and the strategy has `arrive` | `arrive`, after any `depart`. |
-| Anything else: reorders the children, resizes the container, writes a child's pose, or adds or removes with neither hook | `fit`, else `childPoses`. |
+| Anything else: reorders the children, resizes the container, writes a child's pose, or adds or removes with neither hook, or with hooks that declined | `fit`, else `childPoses`, once. |
 | Gives the container a layout (`setLayout`) | The same as the row above, under the new layout. |
 
 - **Writing a child's pose rearranges its container.** `scene.setPose` on a child of a laid-out container

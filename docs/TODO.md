@@ -837,15 +837,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`layoutPass.ts`) hands strategies the pre-resize bounds on `LayoutContainer`, and `slots`, `sequence` and
   `tileGrid` order children against them. Spans core and guides. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] A per-container strategy cannot leave out `arrive` or `depart`** (2026-12-06). Scour guides.layout_1
-  D4, ruled filed. `createPerContainerStrategy` (packages/guides/src/layout/perContainer.ts) defines both on its one
-  value, so a replacement in a container whose built strategy has only `fit` is fitted twice (staying children first,
-  then everyone) where the unwrapped strategy is fitted once, and a fit that sizes the container sees and applies an
-  intermediate shrink. The layout pass reads `layout.depart`/`layout.arrive` before it knows the container, and
-  `depart` cannot see the joins, so fixing it needs core's `LayoutStrategy` to let a hook decline per call (say,
-  return `undefined` to fall through to `fit`) in packages/core/src/layout/types.ts and layoutPass.ts. Deferred: a
-  change to a published core interface.
-
 - **(P3) [agent] A per-container strategy shared between scenes shares state by container id** (2026-12-06). Scour
   guides.layout_1 D14, ruled filed. `createPerContainerStrategy` (packages/guides/src/layout/perContainer.ts) caches
   what its factory built by `container.id`, which is unique only within a scene, so two scenes that declare one

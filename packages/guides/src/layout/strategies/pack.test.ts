@@ -75,7 +75,7 @@ describe('pack', () => {
   it('closes the gap a departure leaves along its shelf when shelving the rest afresh would not fit', () => {
     const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
     const left = [rect('b', 40, 0, 60, 40), rect('c', 0, 40, 40, 60), rect('d', 40, 40, 60, 60)];
-    const got = pack<P>().depart!(box, left, new Set(['a']));
+    const got = pack<P>().depart!(box, left, new Set(['a']))!;
     expect(xy(got.poses, ['b', 'c', 'd'])).toEqual([[0, 0], [0, 40], [40, 40]]);
   });
 
@@ -92,14 +92,14 @@ describe('pack', () => {
     const arrived = growing.arrive!(container, [...full, rect('c', 0, 300, 10, 10)], new Set(['c']))!;
     expect(arrived.poses.get('c')).toMatchObject({ x: 10, y: 85 });
     expect(arrived.bounds).toEqual({ x: 10, y: 20, width: 100, height: 75 });
-    const left = growing.depart!(container, [full[0]!], new Set(['b']));
+    const left = growing.depart!(container, [full[0]!], new Set(['b']))!;
     expect(left.bounds).toEqual({ x: 10, y: 20, width: 100, height: 30 });
   });
 
   it('leaves a grown container its height when a departure leaves a child wider than it', () => {
     const growing = pack<P>({ overflow: 'grow' });
     const narrow = { id: 'C', bounds: { x: 0, y: 0, width: 50, height: 80 } };
-    const left = growing.depart!(narrow, [rect('w', 0, 0, 60, 40)], new Set(['b']));
+    const left = growing.depart!(narrow, [rect('w', 0, 0, 60, 40)], new Set(['b']))!;
     expect(left.bounds).toBeUndefined();
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { dropOf } from './strategies/testing/drops';
-import type { LayoutStrategy } from '@weasel-js/core';
+import { createScene, type LayoutStrategy, type RectPose } from '@weasel-js/core';
 import { createPerContainerStrategy } from './perContainer';
 import { nearestSnap } from './snaps';
 import { freeform } from './strategies/freeform';
@@ -69,8 +69,8 @@ describe('createPerContainerStrategy', () => {
   it('answers for a method the built strategy leaves out the way its absence would', () => {
     const layout = createPerContainerStrategy<P>(() => counting(), { snap: nearestSnap() });
     const kids = [{ id: 'k', pose: { x: 0, y: 0 } }];
-    expect(layout.arrive!(box('A'), kids, new Set(['k']))).toEqual({ poses: new Map([['k', { x: 1, y: 0 }]]) });
-    expect(layout.depart!(box('A'), kids, new Set(['gone'])).poses.get('k')).toEqual({ x: 2, y: 0 });
+    expect(layout.arrive!(box('A'), kids, new Set(['k']))).toBeUndefined();
+    expect(layout.depart!(box('A'), kids, new Set(['gone']))).toBeUndefined();
     expect(layout.acceptsDrop!(box('A'), dropOf(dragged))).toBe(true);
     expect(layout.dropRegion!(box('A'))).toBeNull();
     expect(layout.contentExtent!(box('A'), kids)).toEqual(box('A').bounds);
@@ -85,5 +85,31 @@ describe('createPerContainerStrategy', () => {
     expect(layout.acceptsDrop!(box('open'), dropOf(dragged))).toBe(true);
     expect(layout.acceptsDrop!(box('shut'), dropOf(dragged))).toBe(false);
     expect(layout.arrive!(box('open'), [], new Set())).toBeNull();
+  });
+
+  it('arranges a replacement once, as the strategy it built would, when that strategy has only fit', () => {
+    const seen: string[][] = [];
+    const fitOnly = (): LayoutStrategy<RectPose> => ({
+      ...freeform<RectPose>(),
+      fit(container, children) {
+        seen.push(children.map((c) => c.id));
+        return { poses: new Map(), bounds: { ...container.bounds, height: 10 * children.length } };
+      },
+    });
+    const scene = createScene<null, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
+    const tray = scene.add({
+      kind: 'group', layer: 'l', data: null, pose: { x: 0, y: 0, width: 100, height: 0 },
+      layout: createPerContainerStrategy(fitOnly, { snap: nearestSnap() }),
+    });
+    const leaf = (y: number) => ({ kind: 'mark' as const, layer: 'l' as const, data: null, pose: { x: 0, y, width: 10, height: 10 }, parent: tray });
+    const a = scene.add(leaf(0));
+    scene.add(leaf(10));
+    seen.length = 0;
+    scene.batch('replace', () => {
+      scene.remove(a);
+      scene.add(leaf(20));
+    });
+    expect(seen.map((ids) => ids.length)).toEqual([2]);
+    expect(scene.get(tray)!.pose.height).toBe(20);
   });
 });

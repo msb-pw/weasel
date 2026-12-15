@@ -31,7 +31,7 @@ describe('tileGrid', () => {
       { id: 'a', pose: { x: 50, y: 0, width: 50, height: 50 } },
       { id: 'b', pose: { x: 0, y: 0, width: 50, height: 50 } },
     ];
-    const got = layout.depart!(container, children, new Set(['c'])).poses;
+    const got = layout.depart!(container, children, new Set(['c']))!.poses;
     expect(got.get('b')).toEqual({ x: 0, y: 0, width: 50, height: 50 });
     expect(got.get('a')).toEqual({ x: 50, y: 0, width: 50, height: 50 });
   });
@@ -46,7 +46,7 @@ describe('tileGrid', () => {
     const kept = layout.childPoses(container, children);
     expect(kept.get('a')).toEqual(children[0]!.pose);
     expect(kept.get('b')).toEqual(children[1]!.pose);
-    const got = layout.depart!(container, children, new Set(['z'])).poses;
+    const got = layout.depart!(container, children, new Set(['z']))!.poses;
     expect(got.get('a')).toEqual({ x: 0, y: 0, width: 50, height: 50 });
     expect(got.get('b')).toEqual({ x: 50, y: 0, width: 50, height: 50 });
   });

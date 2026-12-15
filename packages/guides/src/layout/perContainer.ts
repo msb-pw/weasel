@@ -67,14 +67,9 @@ export function createPerContainerStrategy<TPose>(
     dropRegion: (container) => of(container).dropRegion?.(container) ?? null,
     acceptsDrop: (container, drop) => of(container).acceptsDrop?.(container, drop) ?? true,
     fit: (container, children) => rest(of(container), container, children),
-    arrive(container, children, arrivals) {
-      const s = of(container);
-      return s.arrive ? s.arrive(container, children, arrivals) : rest(s, container, children);
-    },
-    depart(container, children, departed) {
-      const s = of(container);
-      return s.depart ? s.depart(container, children, departed) : rest(s, container, children);
-    },
+    // Declined when the built strategy has none, so the layout pass arranges the container as that strategy's own would.
+    arrive: (container, children, arrivals) => of(container).arrive?.(container, children, arrivals),
+    depart: (container, children, departed) => of(container).depart?.(container, children, departed),
     contentExtent: (container, children) =>
       of(container).contentExtent?.(container, children) ?? container.bounds,
     releaseDrop: (container, children, dragged) =>
