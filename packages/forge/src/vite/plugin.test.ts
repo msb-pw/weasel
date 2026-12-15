@@ -96,7 +96,7 @@ describe('forge vite plugin', () => {
     });
     await watching(server, root);
     http = createHttpServer(server.middlewares);
-    await new Promise<void>((done) => http.listen(0, 'localhost', done));
+    await new Promise<void>((done) => http.listen(0, '127.0.0.1', done));
     port = (http.address() as AddressInfo).port;
   });
 
@@ -118,7 +118,7 @@ describe('forge vite plugin', () => {
 
   /** The body forge answered with, or null when the request fell through the whole stack. */
   const request = async (method: string, path: string) => {
-    const res = await fetch(`http://localhost:${port}${path}`, { method });
+    const res = await fetch(`http://127.0.0.1:${port}${path}`, { method });
     return res.status === 200 ? res.text() : null;
   };
 
@@ -361,10 +361,10 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
   const open = async (s: ViteDevServer, ...more: string[]) => {
     const listening = createHttpServer(s.middlewares);
     http = listening;
-    await new Promise<void>((done) => listening.listen(0, 'localhost', done));
+    await new Promise<void>((done) => listening.listen(0, '127.0.0.1', done));
     const { port } = listening.address() as AddressInfo;
     for (const url of ['/@id/virtual:forge/shell-entry.js', IMPORTERS_URL, ...more]) {
-      expect((await fetch(`http://localhost:${port}${url}`)).status).toBe(200);
+      expect((await fetch(`http://127.0.0.1:${port}${url}`)).status).toBe(200);
     }
   };
 
@@ -442,9 +442,9 @@ describe('forge vite plugin, served apart from the shared fixture', () => {
     const { server: s } = await start({}, { base: '/x/' });
     const listening = createHttpServer(s.middlewares);
     http = listening;
-    await new Promise<void>((done) => listening.listen(0, 'localhost', done));
+    await new Promise<void>((done) => listening.listen(0, '127.0.0.1', done));
     const at = (path: string) =>
-      fetch(`http://localhost:${(listening.address() as AddressInfo).port}${path}`).then((r) => (r.status === 200 ? r.text() : null));
+      fetch(`http://127.0.0.1:${(listening.address() as AddressInfo).port}${path}`).then((r) => (r.status === 200 ? r.text() : null));
     expect(await at('/x')).toContain('virtual:forge/shell-entry.js');
     expect(await at('/x/')).toContain('virtual:forge/shell-entry.js');
     expect(await at('/x/frame.html')).toContain('virtual:forge/frame-entry.js');
@@ -498,8 +498,8 @@ describe('forge vite plugin, with a config module per realm', () => {
 
   it("titles the served documents with the shell config's title, before any script has run", async () => {
     const http = createHttpServer(server.middlewares);
-    await new Promise<void>((done) => http.listen(0, 'localhost', done));
-    const page = async (path: string) => (await fetch(`http://localhost:${(http.address() as AddressInfo).port}${path}`)).text();
+    await new Promise<void>((done) => http.listen(0, '127.0.0.1', done));
+    const page = async (path: string) => (await fetch(`http://127.0.0.1:${(http.address() as AddressInfo).port}${path}`)).text();
     onTestFinished(() => new Promise<void>((done) => void http.close(() => done())));
     expect(await page('/')).toContain('<title>Acme workshop</title>');
     expect(await page('/frame.html')).toContain('<title>Acme workshop</title>');
