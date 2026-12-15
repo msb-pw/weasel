@@ -10,20 +10,15 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now:** batch `batch/2026-12-14c` in `.worktrees/batch-2026-12-14c` holds the last two agent P2s:
-`forge-gitrefs-watch` (the git-ref watch dropped FSEvents events; it now re-reads the refs on each event and
-every 2 s) and `fleet-heap` (the trait-schema extractor no longer builds a program over the whole root
-tsconfig, and most vitest projects share the root's vite server; the 8 GB heap flag is gone). Its preflight,
-`npm run test:fleet -- HEAD --since 6c07b5a02a`, was started at 19:5x with its log in
-`.worktrees/batch-2026-12-14c-pre.log`. Read its verdict (exit line, `grep -c '^fleet-fail'`, the
-`fleet-tree: … match <sha>` line); green, run `npm run test:batch` there, green again, fast-forward `main`,
-then remove the worktrees `batch-2026-12-14c`, `forge-gitrefs-watch` and `fleet-heap` and their branches.
+**Now:** the agent P2s are done: batch `2026-12-14c` (gitrefs watch, fleet heap) merged to `main` at
+c8d0d239e6, with one fix of its own (the prefs vite test now reports its file change to the watcher itself;
+chokidar on a loaded teitou went 15 s without one). P3 branches, each in `.worktrees/<branch>` from the batch:
+- `p3-biome`: the nine biome-cleanup entries, done, branch fleet run green; waiting for the next batch.
+- `p3-plot`: the six plot entries, agent running.
+- `p3-itemlist-cuts`: ItemList cut at the end of the list, measure with cuts/heads/axis, HUD list cuts; agent
+  running. The ARIA entry beside them is left out: it closes on an axe check, which needs Mike's go-ahead.
 
-- **First check on the `browser` project under the shared server:** `fleet-heap` moved the common plugins to the
-  root of `vitest.config.ts`, and no run of `browser` has seen that yet. A browser failure in this batch is
-  most likely that.
-- **`gitRefs.test.ts` failed 6 of 7 runs on `fleet-heap` alone** because that branch lacks the watch fix; it is
-  expected to pass in the batch, which has both.
+Next batch: `p3-biome` with whichever of the other two is ready.
 
 **Then the P3s,** 145 `[agent]` P3s when this was written. Two agents at a time at most (CPU on this machine),
 each in its own worktree from `main`, and a batch per pair or so. Every brief says: run
