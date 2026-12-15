@@ -3,7 +3,7 @@
  * drag to core's `insert` action, and the `insert` dep that builds the body.
  */
 import { useMemo } from 'react';
-import { commitOps, defineTool, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool } from '@weasel-js/core';
+import { commitOps, defineTool, insertLayerOf, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool } from '@weasel-js/core';
 import type { MeasureRowText } from './body';
 import { diagramDropParentAt, type DropParentScene } from './containers/canDropInto';
 import { containerBuild, type ContainerStencil } from './containers/containerStencils';
@@ -40,7 +40,7 @@ export function useStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' | 'd
 
 /** Options for {@link useStencilInsert}. */
 export interface StencilInsertOptions {
-  /** The layer bodies are inserted on. Default: the scene's first layer. */
+  /** The layer bodies are inserted on. Default: the one a top-level insert goes on (`insertLayerOf`). */
   layer?: string;
   measure?: MeasureRowText;
   /** The body's fill, stroke and text colors. Default `diagramScene`'s node style. */
@@ -83,7 +83,7 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
   useDepSource('insert', (below): InsertDep => {
     const scene = registry.get('scene');
     const fallback = below();
-    const layer = () => optsRef.current.layer ?? fallback?.layer?.() ?? scene?.layers[0]?.id ?? 'default';
+    const layer = () => optsRef.current.layer ?? fallback?.layer?.() ?? (scene ? insertLayerOf(scene) : undefined) ?? 'default';
     const stencilOf = (kind: string): DiagramStencil | ContainerStencil | undefined => {
       const id = stencilIdOf(kind);
       if (id === null) return undefined;

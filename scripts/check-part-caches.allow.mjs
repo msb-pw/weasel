@@ -86,7 +86,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/prefs-schema/src/judge.ts', ['set by prefReader to the reader over its second schema and to the reader taking stored forms, from its own closures, and read without being made', 2]],
   ['packages/react/src/testing/leakProbe.ts', 'set from the registration\'s target, and read without being made'],
   ['packages/routing/src/interactions/actions/ActionsProvider.tsx', 'set from a constructor and read elsewhere as a lookup'],
-  ['packages/routing/src/interactions/actions/depNode.ts', ['set when a registry is made, from its arguments, and read elsewhere as a lookup', 2]],
+  ['packages/routing/src/interactions/actions/depNode.ts', 'set from a constructor and read elsewhere as a lookup'],
   ['packages/routing/src/interactions/actions/modifierRoles.ts', 'set from another value, and read with a fallback'],
   ['packages/routing/src/interactions/actions/tunedForm.ts', 'records what a wrap was made from, walked as a chain of reads'],
   ['packages/routing/src/interactions/actions/tuning.ts', ['records what a wrap was made from, walked as a chain of reads', 2]],

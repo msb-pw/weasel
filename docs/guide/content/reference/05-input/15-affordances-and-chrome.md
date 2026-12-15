@@ -180,7 +180,7 @@ event as an `AffordanceHit` for bindings to match on. `<SceneCanvas>` asks in th
 answer:
 
 1. **Registered layers**, topmost first. A `LayerHit` becomes an `AffordanceHit` through `layerAffordance(layerId,
-   hit)`, with kind `` `layer:${layerId}` `` ([§4.5](../04-drawing/05-render-layers-and-slots.md#hit-testing-a-layer)).
+   hit)`, with the hit's `kind`, else `` `layer:${layerId}` `` ([§4.5](../04-drawing/05-render-layers-and-slots.md#hit-testing-a-layer)).
 2. **View markers.**
 3. **The kit's chrome**: the selection chrome's affordances, then the path anchors and their controls above them,
    walked with `hitAffordanceRegions` under the canvas's chrome-caps predicate.

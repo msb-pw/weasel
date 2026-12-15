@@ -30,6 +30,12 @@ describe('page nodes', () => {
     expect(scene.get('c' as NodeId)).toBeUndefined();
   });
 
+  it('puts the run on the lowest layer that takes an insert when the lowest is locked', () => {
+    const scene = createScene<{ n: string }, 'paper' | 'ink', Pose>({ systemLayers: [{ id: 'paper', locked: true }, { id: 'ink' }] });
+    const run = createPageRun(scene, [{ id: 'a', width: 100, height: 50 }]);
+    expect(scene.get(run)!.layer).toBe('ink');
+  });
+
   it('lays the pages out in a run, on the lowest layer', () => {
     const { scene, run } = setup();
     expect(placedPagesOf(scene).map(({ id, x, y }) => ({ id, x, y }))).toEqual([{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 110, y: 0 }]);

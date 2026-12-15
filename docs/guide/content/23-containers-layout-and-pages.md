@@ -69,7 +69,8 @@ group. Under a mark each box is pressed on its own.
 A file cannot hold the function in `layout`. The scene's `registry` lists it under a key, `toJSON` writes the
 node's `layoutKey: 'stoat:lane'` by finding the function in that table, and a load reads the key back to the
 function. `toJSON` throws on a layout the registry does not hold. Stoat's `file.ts` saves and loads through the
-scene, so it is unchanged. The end of `document.ts` has the lane, a box for the second page, and the scene:
+scene, so it is unchanged. The end of `document.ts` has the lane, a box for the second page, and the options `useScene` makes the scene
+from:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/document.ts:create-stoat-scene"
@@ -165,7 +166,9 @@ node is. [Numbers with units](reference/02-foundations/05-numbers-with-units.md)
 A **page** is a container that declares `page`, and the **page run** is the root that declares `pageRun` and
 holds the pages. `createPageRun(scene, pages, options?)` adds both: a group for the run, whose layout places the
 pages in a row 40 world units apart (`direction`, `gap`, and `align` change that), and a group per page, whose
-pose is its rect and whose clip is `pageClip`. `createStoatScene`, above, calls it with two pages of 600 by 300.
+pose is its rect and whose clip is `pageClip`. A scene can also start with its pages: `STOAT_SCENE`, above, hands
+`useScene` two pages of 600 by 300 as `pages`, which adds the run ahead of `initial`, so a node there can name a
+page as its parent.
 
 What is on a page is the page's subtree, and its pose is in the page's frame. Later, on page 2, holds the pose
 Start holds on page 1, and is drawn 640 units to the right. Moving, resizing, or reordering a page carries what
@@ -215,11 +218,12 @@ now built from the scene's own pages:
 --8<-- "stoat/src/steps/23-containers/Stoat.tsx:pages"
 ```
 
-`createPagesLayer(pages, { fill })` caches what it draws on the identity of `pages`, and `placedPagesOf` answers
-a new array each call, so `usePlacedPages` hands back the same one until a page changes:
+`createPagesLayer(pages, { fill })` caches what it draws on the identity of `pages`. `placedPagesOf` answers a new
+array each call, so the step reads them through `usePlacedPages(scene)`, which re-renders and hands back a new
+array only when a page changes. `pages.ts` has the two answers the view takes from them:
 
 ```ts
---8<-- "stoat/src/steps/23-containers/pages.ts:use-placed-pages"
+--8<-- "stoat/src/steps/23-containers/pages.ts:page-views"
 ```
 
 `pageInView(pages, view, size)` is the page a view shows most of, `adjacentPage(pages, id, step, { wrap })` the
@@ -229,9 +233,8 @@ editor frame ships this bookkeeping as hooks, with a page strip.
 
 ## The example
 
-`document.ts` is new: it builds the scene with `createScene`, since pages are added by a function, then adds the
-pages and their content in one untracked batch. `lane.ts` holds the lane's layout and its drop rule, and `pages.ts`
-the page reads. "Add box" now adds to the lane instead of counting out a row of its own, and is disabled, with the
+`document.ts` is new: it holds the options `useScene` makes the scene from, pages and their content included.
+`lane.ts` holds the lane's layout and its drop rule, and `pages.ts` the page reads. "Add box" now adds to the lane instead of counting out a row of its own, and is disabled, with the
 reason, once the lane is full. `commands.ts` gains "Next page" and "Add page", each a glyph on the toolbar and a
 row in a menu, "View" and "Edit". Each page has its caption, and each row of the "Boxes" list ends with the name of
 its page. The grid covers the box around all the pages.

@@ -4,7 +4,7 @@ import { DepRank, DepRegistryProvider, useDepRegistry, type DepName, type DepReg
 import { InputScope } from './inputScope';
 
 describe('<DepRank> above an <InputScope>', () => {
-  it('ranks the sources registered inside the scope', () => {
+  it('leaves the scope ranking its own sources from 0, so one ranked above 0 there still covers its defaults', () => {
     let inside: DepRegistry | null = null;
     function Probe() {
       inside = useDepRegistry();
@@ -12,13 +12,13 @@ describe('<DepRank> above an <InputScope>', () => {
     }
     render(
       <DepRegistryProvider>
-        <DepRank rank={-1}>
+        <DepRank rank={2}>
           <InputScope><Probe /></InputScope>
         </DepRank>
       </DepRegistryProvider>,
     );
     const name = 'probe' as DepName;
-    inside!.register(name, () => 'raised' as never, { rank: 0 });
+    inside!.register(name, () => 'raised' as never, { rank: 1 });
     inside!.register(name, () => 'default' as never);
     expect(inside!.get(name)).toBe('raised');
   });

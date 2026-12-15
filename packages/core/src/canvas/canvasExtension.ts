@@ -219,7 +219,7 @@ export interface CanvasExtensionApi {
    *
    * `<SceneCanvas>` folds this into the gesture dispatcher's hit-test ahead of
    * the kit's own selection chrome, so a hit surfaces to actions as an
-   * `AffordanceHit` with kind `layer:<id>`, the hit's `initialScratch` as its
+   * `AffordanceHit` with the hit's `kind`, else `layer:<id>`, the hit's `initialScratch` as its
    * `payload`, `owner` set to the layer id, and `cursor` / `strength` carried
    * through. A layer's owner binds a `kindOf` predicate on that kind to claim
    * the gesture.

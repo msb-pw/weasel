@@ -21,6 +21,8 @@ import {
   AXIS_DIRECTIONS, WORLD_AXES, axisHandleAt, axisHandles, type AxisHandle, type AxisHandleOptions, type WorldAxis,
 } from './handles';
 import { moveAction } from '@weasel-js/editing/engine';
+import type { RenderLayer } from '@weasel-js/core';
+import { axisHandlesLayer } from './layer';
 
 /** The axis move's action id. */
 export const MOVE_AXIS_ACTION_ID = 'move3d.axis';
@@ -50,6 +52,9 @@ export interface AxisMove {
   handleAt(point: { x: number; y: number }): AffordanceHit | null;
   /** The selection's handles in `viewport`, for a host to draw. */
   handles(viewport: Parameters<typeof axisHandles>[2]): AxisHandle[];
+  /** The handles as a layer for a `<SceneCanvas>`'s `layers`: drawn in screen space through the `viewId` camera, and
+   *  hit as {@link handleAt} hits them, so the canvas routes a press on one to {@link contribution}'s binding. */
+  layer: RenderLayer<unknown>;
 }
 
 /** The world axis an axis handle's hit names, or null for any other hit. */
@@ -65,7 +70,8 @@ const isAxisHandle = Object.assign((hit: unknown): boolean => axisOfHit(hit) !==
 
 /**
  * An axis move over `world`. Register `contribution` beside the canvas's other
- * ambient entries, hand `handleAt` to the dispatcher, and draw `handles`. The
+ * ambient entries. On a `<SceneCanvas>`, add `layer` to its `layers`; on a
+ * dispatcher of the host's own, hand it `handleAt` and draw `handles`. The
  * move snaps through the `snap` dep when that is `createSnap3dDep`'s: along the
  * axis, a box lines up with the boxes and planes it passes and, on the ground,
  * with the grid.
@@ -103,6 +109,12 @@ export function createAxisMove<TData, TLayer extends string>(
 
   const handlesIn = (viewport: Parameters<typeof axisHandles>[2]) =>
     axisHandles(world, opts.selection.get(), viewport, handleOpts);
+  /** The handle under `point` as a claim on the press. */
+  const claimAt = (point: { x: number; y: number }) => {
+    const hit = axisHandleAt(handlesIn(viewportOf(world, opts.viewId)), point, opts.hitPx);
+    if (!hit) return null;
+    return { kind: `${AXIS_HANDLE_KIND}${hit.axis}`, strength: 'exclusive' as const, claimedKinds: ['pointer' as const], cursor: 'move' as const };
+  };
 
   return {
     action,
@@ -117,18 +129,11 @@ export function createAxisMove<TData, TLayer extends string>(
       }],
     },
     handleAt(point) {
-      const hit = axisHandleAt(handlesIn(viewportOf(world, opts.viewId)), point, opts.hitPx);
-      if (!hit) return null;
-      return {
-        kind: `${AXIS_HANDLE_KIND}${hit.axis}`,
-        owner: AXIS_MOVE_CONTRIBUTION_ID,
-        strength: 'exclusive',
-        claimedKinds: ['pointer'],
-        targetIds: [...opts.selection.get()],
-        cursor: 'move',
-      };
+      const claim = claimAt(point);
+      return claim && { ...claim, owner: AXIS_MOVE_CONTRIBUTION_ID, targetIds: [...opts.selection.get()] };
     },
     handles: handlesIn,
+    layer: axisHandlesLayer(AXIS_MOVE_CONTRIBUTION_ID, () => handlesIn(viewportOf(world, opts.viewId)), claimAt),
   };
 }
 

@@ -51,6 +51,7 @@ export type { ParsedKeyRoute, OptionalMod } from './grammar/keyRouteGrammar';
 
 // Route → GestureSpec
 export { routeToSpec } from './grammar/routeToSpec';
+export { heldModifiersOf, inputRouteOf } from './grammar/inputRoute';
 export { routeGestureForSpecKind, specKindForRouteGesture } from './grammar/specKinds';
 
 // Plain-English route descriptions

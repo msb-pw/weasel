@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer,
   createToolOptionValues, defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
-  pagesBounds, useAction, useDepSource, useYoke,
+  pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -23,12 +23,12 @@ import { StoatMenuBar } from './StoatMenuBar';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
-import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, createStoatScene } from './document';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { icon } from '../../icons.gen';
 import { PageCaption } from './PageCaption';
-import { usePlacedPages, viewForPage } from './pages';
+import { viewForPage } from './pages';
 import { paintAction } from './paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
@@ -82,10 +82,8 @@ export function Stoat() {
 }
 
 function StoatEditor() {
-  // The scene is made once, pages and all, and this component renders again on each change to it: what `useScene`
-  // does with the scene it makes.
-  const [scene] = useState(createStoatScene);
-  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  // The scene is made once, pages and all, and this component renders again on each change to it.
+  const scene = useScene(STOAT_SCENE);
   // A restored entry's ops that wrote no scene state, such as a selection change, apply through this adapter.
   useEffect(() => {
     const adapter = defaultCommitAdapter(scene);

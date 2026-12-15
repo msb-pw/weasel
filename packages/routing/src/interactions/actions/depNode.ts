@@ -108,7 +108,8 @@ export function depNodeOf(registry: DepRegistry | null): DepNode | null {
 
 /**
  * `registry` with every registration made through it joining at `rank`, unless it names its own. It reads, lists
- * and nests as `registry` does: a scope mounted under it hangs on the same node.
+ * and nests as `registry` does: a scope mounted under it hangs on the same node, and ranks its own sources afresh,
+ * since ranks order the sources of one scope.
  */
 export function rankedDepRegistry(registry: DepRegistry, rank: number): DepRegistry {
   // Each member delegates, rather than a spread copying `registry`'s own properties: a class instance keeps its
@@ -123,17 +124,7 @@ export function rankedDepRegistry(registry: DepRegistry, rank: number): DepRegis
   };
   const node = NODES.get(registry);
   if (node) NODES.set(ranked, node);
-  RANKS.set(ranked, rank);
   return ranked;
-}
-
-const RANKS = new WeakMap<DepRegistry, number>();
-
-/** `registry` joining at the rank `outer` registers at, when `outer` is ranked: a scope's own registry, for
- *  what registers inside a scope mounted under a `<DepRank>`. */
-export function rankedLike(outer: DepRegistry | null, registry: DepRegistry): DepRegistry {
-  const rank = outer ? RANKS.get(outer) : undefined;
-  return rank === undefined ? registry : rankedDepRegistry(registry, rank);
 }
 
 /**

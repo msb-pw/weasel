@@ -1,9 +1,9 @@
 import {
   ActionDisabledReason, HOME_VIEW, addPage, adjacentPage, fitViewToPage, hiddenSourcesTakenWith, movePage, nextPageId, pageInView,
-  pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, type NodeId, type PlacedPage,
+  pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
   type Scene, type View,
 } from '@weasel-js/core';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState } from 'react';
 import { DEFAULT_PAPER, paperSize } from './paper';
 import type { PageSize } from './paperLayer';
 import { sendView, usePageSettle, type Paging, type ViewSink } from './usePageSettle';
@@ -59,36 +59,6 @@ export interface DocPages {
 
 type AnyScene = Scene<unknown, string, unknown>;
 
-/** A reader of `scene`'s placed pages that answers the array it last read, by identity, until a scene
- *  edit changes how they read. */
-function placedReader(scene: AnyScene): () => readonly PlacedPage[] {
-  let version = scene.getVersion();
-  let placed: readonly PlacedPage[] = placedPagesOf(scene);
-  return () => {
-    const now = scene.getVersion();
-    if (now !== version) {
-      version = now;
-      const next = placedPagesOf(scene);
-      if (!samePlaced(placed, next)) placed = next;
-    }
-    return placed;
-  };
-}
-
-/** The scene's placed pages, re-rendering the host only when they change. */
-function usePlaced(scene: AnyScene): readonly PlacedPage[] {
-  const read = useMemo(() => placedReader(scene), [scene]);
-  return useSyncExternalStore(scene.subscribe, read, read);
-}
-
-function samePlaced(a: readonly PlacedPage[], b: readonly PlacedPage[]): boolean {
-  return a.length === b.length && a.every((p, i) => {
-    const q = b[i]!;
-    return p.id === q.id && p.x === q.x && p.y === q.y && p.width === q.width && p.height === q.height
-      && p.index === q.index && p.name === q.name && p.meta === q.meta;
-  });
-}
-
 /** What deleting page `id` takes: the page node, and the sources an effect going with it hid, wherever they are.
  *  `null` for the last page, or one the scene does not have. */
 function pageRemoval(scene: AnyScene, id: string): { page: NodeId; taken: NodeId[] } | null {
@@ -128,7 +98,7 @@ export function usePages<TData, TLayer extends string, TPose>(
   const padding = options.padding ?? 24;
   const { width: firstWidth, height: firstHeight } = options.firstPage ?? paperSize(DEFAULT_PAPER);
   const scene = sceneIn as unknown as AnyScene;
-  const placed = usePlaced(scene);
+  const placed = usePlacedPages(scene);
   const current = dims.width > 0 && dims.height > 0 ? pageInView(placed, view, dims)?.id ?? null : null;
   const { held, shown } = useShown(placed, current);
   const latest = useLatest({ view, dims, setView, held });

@@ -2,7 +2,7 @@
  * Writing a sequence edit into a scene: the root's data replaced and its parts
  * built again, as one undo entry.
  */
-import { addOnPages, worldPoses, type InvocationCtx, type RectPose, type AnyScene } from '@weasel-js/core';
+import { addOnPages, insertLayerOf, worldPoses, type InvocationCtx, type RectPose, type AnyScene } from '@weasel-js/core';
 import type { MeasureRowText } from '../body';
 import { diagramThemeOf } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
@@ -56,13 +56,13 @@ export function commitSequence(scene: AnyScene, id: string, data: SequenceData, 
  * Adds a new sequence root drawing `data` with its top-left corner at `at`,
  * as one undo entry under `label`, and returns its id. In a paged scene it goes
  * on the page holding it, where it stands (`addOnPages`). On `layer`, default
- * the scene's first.
+ * the one a top-level insert goes on (`insertLayerOf`).
  */
 export function startSequence(
   scene: AnyScene, at: { x: number; y: number }, data: SequenceData, label: string, opts: SequenceDrawOptions & { layer?: string } = {},
 ): string {
   const id = scene.mintId() as string;
-  const layer = opts.layer ?? scene.layers[0]?.id ?? 'main';
+  const layer = opts.layer ?? insertLayerOf(scene) ?? 'main';
   const specs = sequenceSpecs(data, {
     id, at, theme: opts.theme ?? diagramThemeOf(scene), layer, composition: scene.composition as never,
     ...(opts.measure ? { measure: opts.measure } : {}),

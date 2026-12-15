@@ -96,8 +96,8 @@ node a read starts at, and why a canvas's scope answers for itself while a root 
 active child, is [§5.10](10-input-scopes.md).
 
 **Ranks.** `rankedDepRegistry(registry, rank)` returns `registry` with every registration made through it
-joining at `rank` unless it names its own; it reads, lists, and nests as `registry` does, and a scope mounted
-under it registers at the same rank. `<DepRank rank>` puts such a registry in context for its subtree.
+joining at `rank` unless it names its own; it reads, lists, and nests as `registry` does. A scope mounted under
+it ranks its own sources afresh, since ranks order the sources of one scope. `<DepRank rank>` puts such a registry in context for its subtree.
 
 ## Building the bag
 

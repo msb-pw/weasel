@@ -1,4 +1,4 @@
-import { asNodeId } from '@weasel-js/core';
+import { asNodeId, insertLayerOf } from '@weasel-js/core';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { cancelPendingRemoval } from './pendingRemovals';
 import { createSelection } from './selection';
@@ -76,7 +76,7 @@ export function d3Bind<
       return binding;
     },
     join() {
-      const layer = (options.layer ?? scene.layers[0]?.id) as TLayer;
+      const layer = (options.layer ?? insertLayerOf(scene)) as TLayer;
       if (!layer) throw new Error('d3Bind: scene has no layers; pass `layer` in options');
 
       // A hole in a sparse array is no datum: every index from here on counts the data present.

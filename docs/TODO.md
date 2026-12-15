@@ -42,33 +42,6 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
-- **(P3) [agent] one answer for "which layer does a new top-level node go on"** (2026-12-13). Core's `siteIn`
-  (`packages/core/src/canvas/deps/insertSite.ts`) now skips a locked or hidden layer, but other writers still
-  take `scene.layers[0]`, locked or not, and a locked layer throws on insert: diagram's `sequence/commit.ts`,
-  `connect.ts`, and `stencilTool.ts`; svg's `unpackFiles.ts`; symmetry's `controller.ts`; d3's `bind.ts`;
-  path-tools' `sceneOutlinesAdapter.ts`; kernel3d's `insert.ts`; core's `pageNodes.ts`. Closes when core exports
-  one query for it (`siteIn`'s rule) and every one of these defaults through it.
-
-- **(P3) [agent] core: `useScene` cannot make a scene that has pages** (2026-12-13). A page run is added by
-  `createPageRun(scene, pages)`, after the scene exists, and neither `useScene` nor `createScene` takes pages or
-  a setup step. So the guide's Stoat step 23-containers leaves `useScene` for `createScene` plus its own
-  `useSyncExternalStore` (`apps/guide-stoat/src/steps/23-containers/document.ts`, `Stoat.tsx`), and editor's
-  `PageStrip.stories.tsx` seeds its pages during render. The step also memoizes `placedPagesOf` by hand
-  (`pages.ts`), which only editor's `usePages` does in the kit. Closes when a scene can be made with its pages
-  through `useScene`, core has a hook answering the placed pages stably, and the step uses both.
-
-- **(P3) [agent] gestures: no public way to write an input event as the route it matches** (2026-12-13). The
-  guide's Stoat step 12-gestures writes its own `routeOf(event)` (`apps/guide-stoat/src/steps/12-gestures/routes.ts`:
-  event kind to gesture and arg, held modifiers as required with `mod` for the platform's command key), and
-  routing's `captureSpec.ts` has a narrower internal `specOf` doing part of the same for key capture. Closes when
-  `@weasel-js/gestures` exports one such function, `captureSpec` and the step use it, and the step's `routes.ts`
-  is gone.
-
-- **(P3) [agent] core: a canvas nested in another's children may rank its own deps above its presets** (2026-12-13,
-  from writing the reference's §5.10, read from the code, not run). `<SceneCanvas>` mounts `children` under
-  `<DepRank rank={CHILD_DEP_RANK}>` (2), and `rankedLike` (`routing/.../depNode.ts`) gives a scope mounted there the
-  same rank, so a nested canvas's own sources (normally rank 0) would sit above its presets (rank 1). Closes when a
-  test shows a nested canvas's presets still override its sources, or the nested scope resets to its own ranks.
 - **(P3) [agent] text-tools: glyphs that overflow a text node's box can't be picked** (2026-12-10, from guided fix 759's
   text-tools D7, read from the code, not run). `scenePointQuery` admits a point only inside the pose box (plus slop and
   stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
@@ -125,13 +98,6 @@ Owner tags, after the priority (2026-10-26):
   hit-tests in one view and lands through another; an ordinary 3D move in a second view has the same gap. Carry the
   asking view on `SnapBegin` and have `createSnap3dDep` cast through it when no `viewId` is pinned, as
   `createAreaSelect3dDep` does. Spans core and kernel3d. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] `createAxisMove` cannot be mounted on a `<SceneCanvas>`** (2026-12-13, from the guide's Chapter
-  45). Its doc (`kernel3d/src/axisMove/action.ts`) says to hand `handleAt` to the dispatcher's `affordanceAt`, but
-  `<SceneCanvas>` builds its own (`useSceneGestureDispatcher.ts`) from layers, markers, and chrome, with no hook for
-  an app's; a registered layer's hit comes back as kind `layer:<id>` (`layerAffordance`), which the binding's
-  `isAxisHandle` never matches. Only labkit's 3d lab, on its own dispatcher, can use it. Closes when a
-  `<SceneCanvas>` app mounts the axis move with its handles, and Chapter 45's room drags a box up its Y axis.
 
 - **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
   session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only

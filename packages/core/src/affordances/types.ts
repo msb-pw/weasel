@@ -190,6 +190,10 @@ export interface CommonAffordanceScratch {
  * and whether it owns the point outright.
  */
 export interface LayerHit<TScratch = unknown> extends AffordanceBinding<TScratch> {
+  /** The kind the hit is routed as (`AffordanceHit.kind`). Omitted is `layer:<id>`. Name one when the bindings that
+   *  claim the hit match a kind of their own wherever it is hit from, such as a package's handles hit through its
+   *  own dispatcher in one host and through a layer on a `<SceneCanvas>` in another. */
+  kind?: string;
   /** Cursor while the pointer is over this hit. Reaches the hover-cursor
    *  pump as `AffordanceHit.cursor`, the same path kit chrome uses. */
   cursor?: CursorSpec;
