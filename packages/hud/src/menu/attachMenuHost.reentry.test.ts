@@ -4,6 +4,7 @@ import type { MenuEntry } from '@weasel-js/menu';
 import { createHud } from '../hud';
 import type { HudKeyEvent, Widget } from '../widget';
 import { attachMenuHost } from './attachMenuHost';
+import { measureBy } from './menu.fixture';
 
 /** A host that shows whatever entries it is handed. */
 function fakeHost(): MenuHost & { show(entries: readonly MenuEntry[]): void } {
@@ -29,7 +30,7 @@ const focusable = (id: string): Widget => ({
   draw: () => [], hitTest: () => false, onPointer: () => {}, dispose: () => {},
 });
 
-const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: () => 40 };
+const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(() => 40) };
 const item = (key: string): MenuEntry => ({ kind: 'item', key, label: key, run: () => {} });
 
 describe('attachMenuHost with a host that changes while a menu comes down', () => {

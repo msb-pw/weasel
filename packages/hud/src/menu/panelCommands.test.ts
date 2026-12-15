@@ -5,7 +5,7 @@ import type { MenuEntry } from '@weasel-js/menu';
 import type { HudDrawCtx } from '../widget';
 import { menuFace, panelCommands, measurePanel, OPENED_VALUES } from './panelCommands';
 import { menuMeasureEnv } from './menuEnv';
-import { charEnv, menuTokens, THEME_METRICS as m } from './menu.fixture';
+import { charEnv, menuTokens, THEME_METRICS as m, lineBy } from './menu.fixture';
 
 const ctx = {
   dims: { width: 800, height: 600 }, defaultFont: 'Inter',
@@ -80,8 +80,8 @@ describe('panelCommands', () => {
 
   it('draws a current row bold, at the width its panel was measured in', () => {
     const rows: MenuEntry[] = [{ kind: 'item', key: 'a', label: 'H'.repeat(40), current: true, run }, { kind: 'item', key: 'b', label: 'Hi', run }];
-    const measure = (t: string, _size: number, _family: string, weight = 400) => t.length * (weight >= 700 ? 9 : 7);
-    const panel = measurePanel(rows, menuMeasureEnv(ctx.tokens, 'Inter', (t, size, weight) => measure(t, size, 'Inter', weight)));
+    const measure = (t: string, _size: number, _family: string, weight = 400) => lineBy((s) => s.length * (weight >= 700 ? 9 : 7))(t);
+    const panel = measurePanel(rows, menuMeasureEnv(ctx.tokens, 'Inter', (t, size, weight) => measure(t, size, 'Inter', weight).width));
     const columns = m.padX * 2 + m.iconSize + m.gap * 2 + m.labelPad;
     expect(panel.width).toBe(columns + 40 * 9);
     const [current, other] = texts(panelCommands(ctx, { ...b, width: panel.width }, rows, null, undefined, { ...OPENED_VALUES, measure }));

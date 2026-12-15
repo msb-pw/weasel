@@ -1,0 +1,65 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { MenuColorEntry } from '@weasel-js/menu';
+import type { HudDrawCtx, HudKeyEvent } from '../widget';
+import { createMenuWidget } from './menuWidget';
+import { THEME_METRICS as m, measureBy, menuTokens } from './menu.fixture';
+
+/** A menu taller than its canvas: the default 12-swatch color picker, opened on a canvas 240 px tall. */
+
+const CANVAS = { width: 800, height: 240 };
+const keydown = (key: string): HudKeyEvent => ({
+  type: 'keydown', key, code: key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, repeat: false, native: null,
+});
+const ctx = {
+  dims: CANVAS, defaultFont: 'Inter', color: () => undefined,
+  tokens: menuTokens({ '--wzl-surface-popover': '#222', '--wzl-fg': '#eee', '--wzl-fg-muted': '#888', '--wzl-border': '#444' }),
+} as never as HudDrawCtx;
+
+function openPicker() {
+  const row: MenuColorEntry = { kind: 'color', key: 'fill', label: 'Fill', value: '#336699', set: vi.fn() };
+  const w = createMenuWidget({
+    open: { seq: 1, source: 'pointer', client: { x: 100, y: 20 }, entries: [row] }, close: vi.fn(),
+    toCanvas: (p) => p, canvasSize: () => CANVAS, measure: measureBy((t) => t.length * 7), onChange: () => {},
+  });
+  const type = (keys: readonly string[]) => { for (const k of keys) w.onKey!(keydown(k)); };
+  w.draw(ctx);
+  type(['ArrowDown', 'ArrowRight']);
+  w.draw(ctx);
+  return { w, type };
+}
+
+/** Where the hex row's caret is, once typing into it has started: on the canvas, below the swatches. */
+function expectHexOnCanvas(w: ReturnType<typeof openPicker>['w']): void {
+  const typed = w.textInput!.read()!;
+  expect(typed.label).toBe('Hex');
+  expect(typed.rect.y).toBeGreaterThanOrEqual(0);
+  expect(typed.rect.y + typed.rect.height).toBeLessThanOrEqual(CANVAS.height);
+}
+
+describe('a HUD menu taller than its canvas', () => {
+  it('is held to the canvas', () => {
+    const { w } = openPicker();
+    expect(w.bounds.y).toBeGreaterThanOrEqual(0);
+    expect(w.bounds.y + w.bounds.height).toBeLessThanOrEqual(CANVAS.height);
+  });
+
+  it('scrolls its lower rows into view as the arrow keys reach them', () => {
+    const { w, type } = openPicker();
+    // Twelve swatches, then the separator, which the keys skip, then the hex row.
+    type(Array.from({ length: 12 }, () => 'ArrowDown'));
+    type(['Enter']);
+    expectHexOnCanvas(w);
+  });
+
+  it('scrolls its rows by the wheel, so a press lands on the row drawn under it', () => {
+    const { w } = openPicker();
+    const x = w.bounds.x + w.bounds.width - 20;
+    w.onPointer({ type: 'wheel', x, y: 100, deltaX: 0, deltaY: 1000, native: null });
+    w.draw(ctx);
+    // Scrolled to its end, the picker's last row, the hex row, sits on its foot.
+    const y = CANVAS.height - m.padY - m.rowHeight / 2;
+    w.onPointer({ type: 'down', x, y, native: null });
+    w.onPointer({ type: 'up', x, y, native: null });
+    expectHexOnCanvas(w);
+  });
+});

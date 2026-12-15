@@ -3,7 +3,7 @@ import type { OpenMenu } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { MenuNumberEntry } from '@weasel-js/menu';
 import type { HudDrawCtx } from '../widget';
-import { menuTokens, THEME_METRICS as m } from './menu.fixture';
+import { menuTokens, THEME_METRICS as m, measureBy } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 import { numberCell, numberChips } from './valueRows';
 
@@ -17,7 +17,7 @@ describe('a number row with a long suffix', () => {
     };
     const open: OpenMenu = { seq: 1, source: 'pointer', client: { x: 100, y: 100 }, entries: [row] };
     const w = createMenuWidget({
-      open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), measure, onChange: () => {},
+      open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(measure), onChange: () => {},
     });
     const cmds = w.draw(ctx) as DrawCommand[];
     const p = w.bounds;

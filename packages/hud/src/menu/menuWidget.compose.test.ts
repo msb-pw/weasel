@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OpenMenu } from '@weasel-js/core';
 import type { MenuEntry } from '@weasel-js/menu';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
-import { THEME } from './menu.fixture';
+import { THEME, measureBy } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 
 const keydown = (key: string): HudKeyEvent => ({
@@ -15,7 +15,7 @@ describe('createMenuWidget pressing a text row mid-composition', () => {
     const open: OpenMenu = { seq: 1, source: 'keyboard', client: { x: 100, y: 100 }, entries: [row] };
     const w = createMenuWidget({
       open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
-      measure: (t) => t.length * 7, onChange: () => {},
+      measure: measureBy((t) => t.length * 7), onChange: () => {},
     });
     w.onKey!(keydown('Enter'));
     for (let i = 0; i < 10; i++) w.onKey!(keydown('ArrowLeft'));
@@ -36,7 +36,7 @@ describe('createMenuWidget text input after a reflow', () => {
     const open: OpenMenu = { seq: 1, source: 'keyboard', client: { x: 100, y: 100 }, entries: [row] };
     const w = createMenuWidget({
       open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
-      measure: (t) => t.length * 20, onChange: () => {},
+      measure: measureBy((t) => t.length * 20), onChange: () => {},
     });
     w.onKey!(keydown('Enter'));
     const before = w.textInput!.read()!.rect;

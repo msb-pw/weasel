@@ -6,6 +6,7 @@ import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from '../attach';
 import { createHud, type Hud } from '../hud';
 import { attachMenuHost } from './attachMenuHost';
+import { measureBy } from './menu.fixture';
 
 const immediate = { timing: 'immediate' as const, run: () => {} };
 
@@ -52,7 +53,7 @@ function mount(doc: Document): HTMLCanvasElement {
   el.tabIndex = 0;
   doc.body.appendChild(el);
   const unhud = attachHud(makeApi(el), hud, { font: 'sans-serif', theme: resolveTheme(weaselTheme) });
-  const detach = attachMenuHost(hud, host, { measure: () => 40 });
+  const detach = attachMenuHost(hud, host, { measure: measureBy(() => 40) });
   cleanup.push(() => el.remove(), unhud, detach);
   return el;
 }
@@ -102,7 +103,7 @@ describe('attachMenuHost on a canvas in an iframe', () => {
   });
 
   it('listens on the global window while the hud is unbound', () => {
-    const detach = attachMenuHost(hud, host, { toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: () => 40 });
+    const detach = attachMenuHost(hud, host, { toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(() => 40) });
     cleanup.push(detach);
     expect(hud.canvasWindow()).toBeNull();
     host.open({ menu: 'row', client: { x: 10, y: 10 } });

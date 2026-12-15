@@ -13,6 +13,7 @@ import type { MenuTextEntry } from '@weasel-js/menu';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud, createHud, type Hud, createMenuWidget } from '@weasel-js/hud';
 import type { Widget } from '../widget';
+import { measureBy } from './menu.fixture';
 
 function makeApi(element: HTMLElement): CanvasExtensionApi {
   return {
@@ -48,7 +49,7 @@ beforeEach(() => {
   const open: OpenMenu = { seq: 1, source: 'keyboard', client: { x: 10, y: 10 }, entries: [row] };
   menu = createMenuWidget({
     open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 400, height: 300 }),
-    measure: (t) => Array.from(t).length * 7, onChange: () => {},
+    measure: measureBy((t) => Array.from(t).length * 7), onChange: () => {},
   });
   hud.add(menu);
   hud.focus(menu);

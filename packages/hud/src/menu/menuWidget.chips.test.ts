@@ -3,7 +3,7 @@ import type { OpenMenu } from '@weasel-js/core';
 import type { MenuEntry, MenuNumberEntry } from '@weasel-js/menu';
 import { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from '@weasel-js/ui-input';
 import type { HudKeyEvent } from '../widget';
-import { THEME_METRICS as m } from './menu.fixture';
+import { THEME_METRICS as m, measureBy } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 import { numberChips } from './valueRows';
 
@@ -19,7 +19,7 @@ function widget(entries: MenuEntry[]) {
   const open: OpenMenu = { seq: 1, source: 'keyboard', client: { x: 100, y: 100 }, entries };
   return createMenuWidget({
     open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
-    measure: (t) => t.length * 7, onChange: () => {},
+    measure: measureBy((t) => t.length * 7), onChange: () => {},
   });
 }
 

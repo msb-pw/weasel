@@ -5,8 +5,9 @@ import { createMenuHost } from '@weasel-js/routing';
 import { createHud } from '../hud';
 import type { Widget } from '../widget';
 import { attachMenuHost } from './attachMenuHost';
+import { measureBy } from './menu.fixture';
 
-const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: () => 40 };
+const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(() => 40) };
 
 describe('attachMenuHost, shrunk', () => {
   it('gives focus back when detached while its menu is open, so a close after reattaching gives it back too', () => {

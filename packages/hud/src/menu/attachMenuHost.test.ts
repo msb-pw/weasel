@@ -9,7 +9,7 @@ import { attachHud } from '../attach';
 import { createHud, type Hud } from '../hud';
 import type { Widget } from '../widget';
 import { attachMenuHost } from './attachMenuHost';
-import { THEME_METRICS as m } from './menu.fixture';
+import { THEME_METRICS as m, measureBy } from './menu.fixture';
 
 const trigger = vi.fn<(id: string, params?: Record<string, unknown>) => boolean>(() => true);
 const immediate = { timing: 'immediate' as const, run: () => {} };
@@ -28,7 +28,7 @@ const focusableWidget = (id: string): Widget => ({
   draw: () => [], hitTest: () => false, onPointer: () => {}, dispose: () => {},
 });
 
-const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: () => 40 };
+const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(() => 40) };
 
 let hud: Hud;
 let host: MenuHost;
@@ -45,7 +45,7 @@ afterEach(() => detach());
 describe('attachMenuHost', () => {
   it("takes the hud's toCanvas and canvasSize for options given as undefined", () => {
     detach();
-    detach = attachMenuHost(hud, host, { toCanvas: undefined, canvasSize: undefined, measure: () => 40 });
+    detach = attachMenuHost(hud, host, { toCanvas: undefined, canvasSize: undefined, measure: measureBy(() => 40) });
     expect(() => host.open({ menu: 'row', client: { x: 10, y: 10 } })).not.toThrow();
     expect(hud.widgets()).toHaveLength(1);
     expect(() => window.dispatchEvent(new WheelEvent('wheel', { clientX: 790, clientY: 590 }))).not.toThrow();
@@ -357,7 +357,7 @@ describe('attachMenuHost with a hud drawing in another font', () => {
       toCanvas: ({ x, y }) => ({ x: x - 100, y: y - 50 }),
       size: () => ({ width: 800, height: 600 }),
     });
-    detach = attachMenuHost(placed, host, { measure: () => 40 });
+    detach = attachMenuHost(placed, host, { measure: measureBy(() => 40) });
     host.open({ menu: 'row', client: { x: 110, y: 60 } });
     const w = placed.widgets()[0]!;
     expect({ x: w.bounds.x, y: w.bounds.y }).toEqual({ x, y });

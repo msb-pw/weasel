@@ -956,31 +956,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
 
-- **(P3) [agent] A HUD menu taller than its canvas cannot reach its lower rows** (2026-12-06). Scour hud.menu_1 D11,
-  ruled filed. `placePanels` (packages/hud/src/menu/placePanels.ts) shifts a panel up to the canvas top but never
-  shortens it, and the widget claims the wheel without handling it, so rows below the canvas edge are unreachable.
-  Give each panel a viewport no taller than the canvas with a scroll offset: wheel scrolls it, moving the highlight
-  scrolls it into view, `panelCommands` clips and offsets the rows and draws an indicator at a cut edge, and `rowAt`,
-  `chipAt`, and submenu placement read the offset. Deferred because it touches placement, drawing, hit testing, and
-  key handling together. Closes when the 12-swatch color picker on a 240 px canvas reaches its Hex row by wheel and by
-  arrow keys.
-
-- **(P3) [agent] HUD text rows move the caret logically, not visually, in right-to-left text** (2026-12-06). Scour
-  hud.menu_2 D10, ruled filed. `editKey`/`moveFor` (packages/hud/src/menu/textEdit.ts) step by logical cluster, so in
-  Hebrew or Arabic text ArrowLeft moves the caret visibly right, unlike macOS, whose Ctrl edits the HUD already copies
-  and whose arrows move visually. Fixing it means handing key edits the `TypedLine` from valueRows.ts so arrows can
-  step by x, and deciding what word steps, Home and End, and a caret at a direction boundary do. Deferred: it reshapes
-  the edit API, not one function.
-
-- **(P3) [agent] The HUD measures text without font fallback or shaping** (2026-12-06). Scour hud.menu_2 D16 and D17,
-  ruled filed. `textWidth` (packages/hud/src/menu/textWidth.ts, exported from @weasel-js/hud) sums the primary face's
-  advances and kerning and guesses 0.55 em for any code point the face lacks, and applies no shaping, while the text
-  renderer draws missing glyphs from fallback faces and lays out shaped clusters (ligatures, Arabic joining). So HUD
-  carets, selections, click targets, and measured columns drift from the drawn text for emoji, fallback scripts, and
-  shaped text. The fix is to measure through the same layout the text command uses (font fallback and the registered
-  shaper), which changes a public export the menu, loupe, and measure environment share and its cost per call.
-  Deferred for that design.
-
 - **(P3) [agent] A plaque's muted and subtle text drop below 4.5:1 on midtone fills** (2026-12-06). Scour
   ui.components.MotifFrame_1 D12, ruled filed. plaque.module.css draws `--wzl-fg-muted` and `--wzl-fg-subtle` as the
   ink mixed 78% and 60% with the fill, and on a fill near the black-or-white switch, where the ink alone barely clears

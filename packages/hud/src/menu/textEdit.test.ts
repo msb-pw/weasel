@@ -3,7 +3,7 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { HudDrawCtx } from '../widget';
 import type { MenuTextEntry } from '@weasel-js/menu';
 import { panelCommands, OPENED_VALUES } from './panelCommands';
-import { menuTokens, THEME_METRICS as m } from './menu.fixture';
+import { menuTokens, THEME_METRICS as m, measureBy } from './menu.fixture';
 import { composeEdit, editKey, editMods, insertText, startEdit, type EditMods, type HudTextEdit } from './textEdit';
 
 const entry: MenuTextEntry = { kind: 'text', key: 'name', label: 'Name', value: undefined, set: vi.fn() };
@@ -191,7 +191,7 @@ const ctx = {
   color: () => undefined,
 } as never as HudDrawCtx;
 const b = { x: 100, y: 50, width: 240, height: 40 };
-const measure = (t: string) => Array.from(t).length * 7;
+const measure = measureBy((t: string) => Array.from(t).length * 7);
 /** The commands, with every group's children in its place. */
 const flat = (cmds: readonly DrawCommand[]): DrawCommand[] => cmds.flatMap((c) => (c.kind === 'group' ? flat(c.children) : [c]));
 const draw = (edit: HudTextEdit) => flat(panelCommands(ctx, b, [entry], null, undefined, { ...OPENED_VALUES, editing: edit, measure }));

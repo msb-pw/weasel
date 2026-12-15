@@ -109,7 +109,7 @@ function modelOf(c: Config) {
       }
       case 'up':
         if (s.drag === 'close' && zoneAt(s.b, m, cmd.x, cmd.y) === 'close') s.heard.push('close');
-        else if (s.press === 'content' && !s.moved) s.heard.push(`click ${cmd.x},${cmd.y}`);
+        else if (s.press === 'content' && !s.moved && zoneAt(s.b, m, cmd.x, cmd.y) === 'content') s.heard.push(`click ${cmd.x},${cmd.y}`);
         s.drag = null; s.press = null;
         return false;
       case 'cancel': {

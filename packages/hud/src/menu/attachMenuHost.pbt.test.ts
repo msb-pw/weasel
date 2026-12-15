@@ -12,6 +12,7 @@ import { createHud } from '../hud';
 import type { Widget } from '../widget';
 import { attachMenuHost } from './attachMenuHost';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
+import { measureBy } from './menu.fixture';
 
 const RUNS = 150;
 const POOL = 4;
@@ -54,7 +55,7 @@ const cmd: fc.Arbitrary<Cmd> = fc.oneof(
   fc.record({ t: fc.constant('opener' as const), i: fc.option(fc.nat({ max: POOL - 1 }), { nil: null }) }),
 );
 
-const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: () => 40 };
+const opts = { toCanvas: (p: { x: number; y: number }) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(() => 40) };
 
 describe('attachMenuHost', () => {
   it('holds one focused menu widget exactly while the host has a menu open, and gives focus back on a close', () => {

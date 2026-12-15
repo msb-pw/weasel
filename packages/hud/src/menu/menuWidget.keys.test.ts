@@ -3,13 +3,14 @@ import type { OpenMenu } from '@weasel-js/core';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createMenuWidget } from './menuWidget';
 import type { HudKeyEvent } from '../widget';
+import { measureBy } from './menu.fixture';
 
 function widget(entries: MenuEntry[]) {
   const close = vi.fn();
   const open: OpenMenu = { seq: 1, source: 'keyboard', client: { x: 100, y: 100 }, entries };
   const w = createMenuWidget({
     open, close, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
-    measure: (t) => t.length * 7, onChange: () => {},
+    measure: measureBy((t) => t.length * 7), onChange: () => {},
   });
   return { w, close };
 }

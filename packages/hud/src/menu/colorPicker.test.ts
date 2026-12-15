@@ -5,7 +5,7 @@ import type { MenuColorEntry, MenuEntry, MenuItemEntry, MenuTextEntry, MenuSubme
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
 import { hexColor, withColorPickers } from './colorPicker';
 import { createMenuWidget } from './menuWidget';
-import { menuTokens } from './menu.fixture';
+import { menuTokens, measureBy } from './menu.fixture';
 
 const fill = (color: string): MenuColorEntry => ({ kind: 'color', key: 'fill', label: 'Fill', value: color, set: vi.fn() });
 
@@ -107,7 +107,7 @@ function widget(entries: MenuEntry[]) {
   const open: OpenMenu = { seq: 1, source: 'pointer', client: { x: 100, y: 100 }, entries };
   const w = createMenuWidget({
     open, close, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
-    measure: (t) => t.length * 7, palette: ['#000000', '#1e88e5'], onChange: () => {},
+    measure: measureBy((t) => t.length * 7), palette: ['#000000', '#1e88e5'], onChange: () => {},
   });
   const type = (keys: readonly string[]) => { for (const k of keys) w.onKey!(keydown(k)); };
   return { w, close, type };

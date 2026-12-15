@@ -2,9 +2,11 @@
  * The theme and metrics hud's menu tests measure in. Test-only: nothing in the package imports it.
  */
 import fc from 'fast-check';
+import { glyphOutline, registerFontOutlines, type FaceEmbedding } from '@weasel-js/font';
 import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
 import { menuPanelMetrics, type MeasureEnv, type MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { menuMeasureEnv } from './menuEnv';
+import type { TextLine, TextMeasure } from './textWidth';
 
 export const THEME: ResolvedTheme = resolveTheme(weaselTheme);
 
@@ -33,3 +35,33 @@ export const menuTheme: fc.Arbitrary<{ tokens: ResolvedTheme; m: MenuPanelMetric
     '--wzl-control-h-sm': `${h}px`, '--wzl-space-1': `${s1}px`, '--wzl-space-2': `${s2}px`, '--wzl-font-size': `${font}px`,
   })),
 ).map((tokens) => ({ tokens, m: menuPanelMetrics(charEnv(0, tokens)) }));
+
+/** A line laid out left to right with each code point as wide as `width` grows across it: the layout of a face that
+ *  does no shaping, with no bidi engine. */
+export const lineBy = (width: (text: string) => number) => (text: string): TextLine => {
+  const chars = Array.from(text);
+  const at = [width('')];
+  let prefix = '';
+  for (const ch of chars) at.push(width(prefix += ch));
+  return { width: at[chars.length]!, rtl: false, cells: chars.map((_, k) => ({ x: at[k]!, width: at[k + 1]! - at[k]!, rtl: false })) };
+};
+
+/** A {@link TextMeasure} whose text lays out as {@link lineBy} does with `width`. */
+export const measureBy = (width: (text: string) => number): TextMeasure => (text) => lineBy(width)(text);
+
+/** The bytes a shaper is handed for every face {@link outlineFace} registers. */
+export const FACE_SFNT = new ArrayBuffer(8);
+
+/** Register `family` as an outline face whose every glyph is `em` wide, and wait until layout can read it. Resolves
+ *  with what unregisters it. */
+export async function outlineFace(family: string, em: number): Promise<() => void> {
+  const drop = registerFontOutlines(family, { weight: 400, style: 'normal' }, new ArrayBuffer(4), {
+    parser: () => ({
+      unitsPerEm: 1000, ascender: 0.8, advanceOf: () => em, kernOf: () => 0,
+      glyphD: (cp: number) => `M0 0L${cp} 0Z`, embedding: () => ({ sfnt: FACE_SFNT } as unknown as FaceEmbedding),
+    }),
+  });
+  glyphOutline(family, 400, 'normal', 65);
+  await new Promise((r) => setTimeout(r, 0));
+  return drop;
+}

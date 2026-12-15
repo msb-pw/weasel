@@ -3,16 +3,21 @@ import { isApplePlatform, modHeld, textOwnsChord } from '@weasel-js/gestures';
 import { editEnd } from '@weasel-js/ui-input';
 import { getOwn } from '@weasel-js/registry';
 import { clusterStops, wordSpans } from './segments';
+import { typedLine, type CaretPlace } from './typedLine';
+import type { TextLine } from './textWidth';
 
 /** A text row being typed into in a HUD menu: which row, what has been typed so far, and the caret and the other
  *  end of the selection, as code-point offsets into `draft`. `anchor` equals `caret` when nothing is selected.
  *  `preedit` is an input method's text still being composed, shown in place of the selection; absent with none.
- *  `kill` is the text Apple's Ctrl+K last cut, which Ctrl+Y enters again. */
+ *  `kill` is the text Apple's Ctrl+K last cut, which Ctrl+Y enters again. `onNext` draws the caret before the
+ *  character after it rather than after the one before it, where the direction changes at the caret and an arrow or
+ *  a click put it on that side ({@link CaretPlace}). */
 export interface HudTextEdit {
   entry: MenuTextEntry;
   draft: string;
   caret: number;
   anchor: number;
+  onNext?: true;
   preedit?: string;
   kill?: string;
 }
@@ -93,7 +98,7 @@ function splice(edit: HudTextEdit, from: number, to: number, text: string): HudT
   const draft = [...chars.slice(0, from), text, ...chars.slice(to)].join('');
   const after = from + Array.from(text).length;
   const caret = clusterStops(draft).find((stop) => stop >= after) ?? after;
-  const { preedit: _, ...rest } = edit;
+  const { preedit: _, onNext: __, ...rest } = edit;
   return { ...rest, draft, caret, anchor: caret };
 }
 
@@ -109,12 +114,16 @@ export function insertText(edit: HudTextEdit, text: string): HudTextEdit {
   return splice(edit, from, to, text);
 }
 
-/** What `edit` shows: its preedit, if any, typed in place of the selection, and the span the preedit covers. */
+/** What `edit` shows: its preedit, if any, typed in place of the selection with the caret after it, and the span the
+ *  preedit covers. The span is the preedit's own, even where it joins a mark after it into one cluster. */
 export function shownEdit(edit: HudTextEdit): { edit: HudTextEdit; preedit?: [number, number] } {
   if (!edit.preedit) return { edit };
-  const [from] = selectionOf(edit);
-  const shown = insertText(edit, edit.preedit);
-  return { edit: shown, preedit: [from, shown.caret] };
+  const [from, to] = selectionOf(edit);
+  const chars = Array.from(edit.draft);
+  const end = from + Array.from(edit.preedit).length;
+  const { preedit: _, onNext: __, ...rest } = edit;
+  const draft = [...chars.slice(0, from), edit.preedit, ...chars.slice(to)].join('');
+  return { edit: { ...rest, draft, caret: end, anchor: end }, preedit: [from, end] };
 }
 
 /** The offset in `edit`'s draft of `at`, an offset in what it shows ({@link shownEdit}): one past its composition
@@ -127,45 +136,67 @@ export function draftOffset(edit: HudTextEdit, at: number): number {
 }
 
 /** `edit` with the caret at `to`, dragging the selection's far end along unless `extend`. */
-function moveTo(edit: HudTextEdit, to: number, extend: boolean): HudTextEdit {
+function moveTo(edit: HudTextEdit, to: CaretPlace, extend: boolean): HudTextEdit {
   const n = Array.from(edit.draft).length;
-  const caret = Math.max(0, Math.min(n, to));
-  return { ...edit, caret, anchor: extend ? edit.anchor : caret };
+  const caret = Math.max(0, Math.min(n, to.at));
+  const { onNext: _, ...rest } = edit;
+  return { ...rest, caret, anchor: extend ? edit.anchor : caret, ...(to.onNext && caret === to.at ? { onNext: true } : {}) };
 }
 
-/** Where an arrow, Home or End puts the caret, or undefined for any other key. */
-function moveFor(edit: HudTextEdit, key: string, mods: EditMods): number | undefined {
+/** `draft` set left to right in reading order, one unit a code point: how it lays out with no bidi engine. */
+function readingOrder(draft: string): TextLine {
+  const n = Array.from(draft).length;
+  return { width: n, rtl: false, cells: Array.from({ length: n }, (_, x) => ({ x, width: 1, rtl: false })) };
+}
+
+/**
+ * Where an arrow, Home or End puts the caret, or undefined for any other key, with `draft` laid out as `laid`. The
+ * arrows move as macOS's do: one cluster on screen, so in right-to-left text ArrowLeft moves on through the text,
+ * crossing the cluster drawn beside the caret; with Shift the caret moves and the anchor stays, and without it a
+ * selection collapses first to whichever end is drawn further that way. A word step (Option, or Ctrl off Apple) and
+ * a line step (Cmd, or Apple's Ctrl) go by the paragraph's direction: ArrowLeft goes back through a left-to-right
+ * paragraph and on through a right-to-left one, to the word's edge or the line's end drawn at that side. Home and
+ * End go to the text's logical start and end.
+ */
+function moveFor(edit: HudTextEdit, key: string, mods: EditMods, laid: TextLine): CaretPlace | undefined {
   const n = Array.from(edit.draft).length;
+  if (key === 'Home') return { at: 0 };
+  if (key === 'End') return { at: n };
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight') return undefined;
+  const dir = key === 'ArrowLeft' ? -1 : 1;
+  const line = typedLine(edit.draft, 0, laid);
+  const on = (dir > 0) !== line.rtl ? 1 : -1;
   const [from, to] = selectionOf(edit);
-  if (key === 'Home' || (key === 'ArrowLeft' && mods.line)) return 0;
-  if (key === 'End' || (key === 'ArrowRight' && mods.line)) return n;
-  if (mods.word && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-    const dir = key === 'ArrowLeft' ? -1 : 1;
-    const start = mods.shift ? edit.caret : dir < 0 ? from : to;
-    return wordStop(Array.from(edit.draft), start, dir);
-  }
-  // An arrow with no Shift collapses a selection to its side before it moves anything.
-  if (key === 'ArrowLeft') return !mods.shift && from !== to ? from : clusterStep(edit.draft, edit.caret, -1);
-  if (key === 'ArrowRight') return !mods.shift && from !== to ? to : clusterStep(edit.draft, edit.caret, 1);
-  return undefined;
+  if (mods.line) return { at: on > 0 ? n : 0 };
+  if (mods.word) return { at: wordStop(Array.from(edit.draft), mods.shift ? edit.caret : on < 0 ? from : to, on) };
+  const caret: CaretPlace = edit.onNext ? { at: edit.caret, onNext: true } : { at: edit.caret };
+  if (mods.shift || from === to) return line.step(clusterStops(edit.draft), caret, dir);
+  const further = (line.xAt(caret.at, caret.onNext) - line.xAt(edit.anchor)) * dir >= 0;
+  return further ? caret : { at: edit.anchor };
 }
 
-/** The key each of Apple's Ctrl text-editing letters stands for in a one-line field, `k` aside: Ctrl+A and Ctrl+E
- *  go to the line's ends, as Ctrl+P and Ctrl+N do with only one line, Ctrl+B and Ctrl+F move a character, and
- *  Ctrl+H and Ctrl+D delete one. Ctrl+K, Ctrl+Y and Ctrl+T are {@link ctrlEdit}'s own. Ctrl+O, Ctrl+V and Ctrl+L
- *  open a line, page down and center, none of which a one-line field has. */
+/** The key each of Apple's Ctrl text-editing letters stands for in a one-line field: Ctrl+A and Ctrl+E go to the
+ *  line's ends, as Ctrl+P and Ctrl+N do with only one line, and Ctrl+H and Ctrl+D delete a character. Ctrl+B and
+ *  Ctrl+F, which move a character back and on through the text rather than across the screen, and Ctrl+K, Ctrl+Y
+ *  and Ctrl+T are {@link ctrlEdit}'s own. Ctrl+O, Ctrl+V and Ctrl+L open a line, page down and center, none of which
+ *  a one-line field has. */
 export const CTRL_EDITS: Readonly<Record<string, string>> = {
-  a: 'Home', e: 'End', p: 'Home', n: 'End', b: 'ArrowLeft', f: 'ArrowRight', h: 'Backspace', d: 'Delete',
+  a: 'Home', e: 'End', p: 'Home', n: 'End', h: 'Backspace', d: 'Delete',
 };
 
 /** The keys besides letters that Apple's Ctrl leaves working in a one-line field. */
 const CTRL_PLAIN = new Set(['ArrowLeft', 'ArrowRight', 'Backspace', 'Delete', 'Home', 'End']);
 
-/** `edit` after Apple's Ctrl with `letter`: Ctrl+K cuts the selection or the rest of the line into `kill`, Ctrl+Y
- *  enters `kill` in place of the selection, and Ctrl+T swaps the clusters either side of the caret. Any letter it
- *  does not take is held. */
-function ctrlEdit(edit: HudTextEdit, letter: string, shift: boolean): HudTextEdit {
+/** `edit` after Apple's Ctrl with `letter`: Ctrl+B and Ctrl+F move a cluster back or on through the text, Ctrl+K
+ *  cuts the selection or the rest of the line into `kill`, Ctrl+Y enters `kill` in place of the selection, and Ctrl+T
+ *  swaps the clusters either side of the caret. Any letter it does not take is held. */
+function ctrlEdit(edit: HudTextEdit, letter: string, shift: boolean, laid: TextLine): HudTextEdit {
   const [from, to] = selectionOf(edit);
+  if (letter === 'b' || letter === 'f') {
+    const dir = letter === 'b' ? -1 : 1;
+    const at = !shift && from !== to ? (dir < 0 ? from : to) : clusterStep(edit.draft, edit.caret, dir);
+    return moveTo(edit, { at }, shift);
+  }
   if (letter === 'k') {
     const end = from !== to ? to : Array.from(edit.draft).length;
     if (end === from) return edit;
@@ -174,7 +205,7 @@ function ctrlEdit(edit: HudTextEdit, letter: string, shift: boolean): HudTextEdi
   if (letter === 'y') return edit.kill ? splice(edit, from, to, edit.kill) : edit;
   if (letter === 't') return from === to ? transpose(edit) : edit;
   const key = getOwn(CTRL_EDITS, letter);
-  return key ? editKey(edit, key, { shift }).edit ?? edit : edit;
+  return key ? editKey(edit, key, { shift }, laid).edit ?? edit : edit;
 }
 
 /** `edit` with the clusters before and after the caret swapped and the caret past both, as Cocoa's Ctrl+T does;
@@ -192,16 +223,20 @@ function transpose(edit: HudTextEdit): HudTextEdit {
 
 /** What one key does to an edit: the edit it leaves, null once Enter or Escape ends it, and on Enter the text to
  *  write. A character replaces the selection, Backspace and Delete take it or the character (or the word, or the
- *  rest of the line) either side of the caret, and the arrows, Home and End move the caret. A character here is a
- *  grapheme cluster: a letter with its marks, or a whole emoji sequence. Any other key is held and ignored. */
-export function editKey(edit: HudTextEdit, key: string, held: EditMods = {}): { edit: HudTextEdit | null; commit?: string } {
+ *  rest of the line) before or after the caret in the text, and the arrows, Home and End move the caret, the arrows
+ *  across `laid`, the draft as it is drawn ({@link moveFor}; by default, left to right in reading order). A character
+ *  here is a grapheme cluster: a letter with its marks, or a whole emoji sequence. Any other key is held and
+ *  ignored. */
+export function editKey(
+  edit: HudTextEdit, key: string, held: EditMods = {}, laid: TextLine = readingOrder(edit.draft),
+): { edit: HudTextEdit | null; commit?: string } {
   const ends = editEnd({ key, shift: held.shift === true });
   if (ends) return ends === 'commit' ? { edit: null, commit: edit.draft } : { edit: null };
-  if (held.ctrl && /^[a-z]$/i.test(key)) return { edit: ctrlEdit(edit, key.toLowerCase(), held.shift === true) };
+  if (held.ctrl && /^[a-z]$/i.test(key)) return { edit: ctrlEdit(edit, key.toLowerCase(), held.shift === true, laid) };
   if (held.ctrl && !CTRL_PLAIN.has(key)) return { edit };
   // Cocoa reads Ctrl+Left and Ctrl+Right as the line's ends, and Ctrl with Backspace, Delete, Home or End as the key.
   const mods = held.ctrl ? { shift: held.shift === true, line: key === 'ArrowLeft' || key === 'ArrowRight' } : held;
-  const to = moveFor(edit, key, mods);
+  const to = moveFor(edit, key, mods, laid);
   if (to !== undefined) return { edit: moveTo(edit, to, mods.shift === true) };
   const [from, end] = selectionOf(edit);
   if ((key === 'Backspace' || key === 'Delete') && from !== end) return { edit: splice(edit, from, end, '') };
@@ -213,7 +248,7 @@ export function editKey(edit: HudTextEdit, key: string, held: EditMods = {}): { 
   if (key === 'Delete') {
     return { edit: splice(edit, from, mods.line ? chars.length : mods.word ? wordStop(chars, from, 1) : clusterStep(edit.draft, from, 1), '') };
   }
-  if (mods.mod) return { edit: key.toLowerCase() === 'a' ? { ...edit, anchor: 0, caret: chars.length } : edit };
+  if (mods.mod) return { edit: key.toLowerCase() === 'a' ? moveTo({ ...edit, anchor: 0 }, { at: chars.length }, true) : edit };
   if (key !== '' && clusterStops(key).length === 2) return { edit: splice(edit, from, end, key) };
   return { edit };
 }
@@ -221,8 +256,11 @@ export function editKey(edit: HudTextEdit, key: string, held: EditMods = {}): { 
 const CLIPBOARD_KEYS = new Set(['c', 'x', 'v']);
 
 /** The text row a HUD menu is typing into, kept by the widget since it has no field: what is typed, written through
- *  `c` on Enter. `changed` hears every change to what is drawn. */
-export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'>, changed: () => void) {
+ *  `c` on Enter. `changed` hears every change to what is drawn. `lineOf` lays a draft out as the row draws it, which
+ *  the arrows move across; without it, left to right in reading order. */
+export function createTextEditor(
+  c: Pick<MenuController, 'textValue' | 'setText'>, changed: () => void, lineOf?: (draft: string) => TextLine,
+) {
   let edit: HudTextEdit | null = null;
   // Shared by every row of the menu, so Ctrl+Y in one enters what Ctrl+K cut from another.
   let kill: string | undefined;
@@ -245,12 +283,14 @@ export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'
       edit = startEdit(e, c.textValue(e) ?? '', kill);
       changed();
     },
-    /** When `e` is the row being typed into, put the caret at the offset `at` finds in the edit's draft; `at` gives
-     *  undefined to leave the caret be. */
-    place(e: MenuEntry | undefined, at: (edit: HudTextEdit) => number | undefined) {
+    /** When `e` is the row being typed into, put the caret at the place `at` finds in the edit's draft, or at the
+     *  start of the cluster holding it: a caret never stands inside one. `at` gives undefined to leave the caret be. */
+    place(e: MenuEntry | undefined, at: (edit: HudTextEdit) => CaretPlace | undefined) {
       const to = edit && edit.entry === e ? at(edit) : undefined;
       if (!edit || to === undefined) return;
-      edit = moveTo(edit, to, false);
+      let stop = 0;
+      for (const s of clusterStops(edit.draft)) if (s <= to.at) stop = s;
+      edit = moveTo(edit, stop === to.at ? to : { at: stop }, false);
       changed();
     },
     /** Keep typing into the row a redraw put in place of the one being typed into, as `find` names it, keeping the
@@ -287,7 +327,7 @@ export function createTextEditor(c: Pick<MenuController, 'textValue' | 'setText'
      *  which the platform turns into copy, cut, and paste. */
     key(key: string, mods: EditMods = {}): boolean {
       if (!edit || (mods.mod && CLIPBOARD_KEYS.has(key.toLowerCase()))) return false;
-      const next = editKey(edit, key, mods);
+      const next = editKey(edit, key, mods, lineOf?.(edit.draft));
       kill = next.edit?.kill ?? kill;
       if (next.edit) { edit = next.edit; changed(); } else end(next.commit);
       return true;
