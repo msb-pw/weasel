@@ -248,17 +248,39 @@ function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): {
   return { nodes: withPathsEdited(nodes, kept, (n) => ({ ...n, stroke: bareStroke(n.stroke!) })), clip: lowered, trimmed };
 }
 
+/** Why a `d` track on `node` cannot be written onto its one `<path>`; null where it can. */
+function morphRefusal(id: string, node: SvgPathNode): string | null {
+  const head = `#${id}'s d is animated on one <path>, but`;
+  if (!writesOnePath(node)) return `${head} the node is written as an outline or as more than one element; its d track is skipped`;
+  if (node.stroke?.trim !== undefined) return `${head} its stroke's trim is drawn into that path's geometry; its d track is skipped`;
+  return null;
+}
+
+/** `clip` less each `d` track on a path node whose `d` a writer cannot animate (see `morphRefusal`), warning for each. */
+function withoutUnwritableMorphs(nodes: readonly SvgNode[], clip: Clip, warn: Warn): Clip {
+  const paths = pathsIn(nodes);
+  const tracks = clip.tracks.filter((track) => {
+    const split = track.kind === 'sampled' ? TARGET.exec(track.target ?? '') : null;
+    const node = split?.[2] === 'd' ? paths.get(split[1]) : undefined;
+    const refusal = node && morphRefusal(split![1], node);
+    if (refusal) warn(refusal);
+    return !refusal;
+  });
+  return tracks.length === clip.tracks.length ? clip : { ...clip, tracks };
+}
+
 /**
  * `nodes` written by `serializeSvg` with `clip` added in `format` by `write`, given the plan of
  * what it can carry. Trim tracks are lowered first (see `dashTracksOf`) and their nodes drawn on
- * `pathLength="1"`. Each warning is said once through `opts.onWarn`; `opts.decorate` is kept and
+ * `pathLength="1"`; a `d` track on a path not written as one `<path>` of its own geometry is skipped. Each warning is said once through `opts.onWarn`; `opts.decorate` is kept and
  * added to.
  */
 export function serializeAnimated(
   given: SvgNode[], clip: Clip, opts: SerializeOptions, format: ClipFormat, write: (plan: ClipPlan, warn: Warn) => Written,
 ): string {
   const warn = createWarnOnce(opts.onWarn);
-  const { nodes, clip: lowered, trimmed } = withTrimsAsDashes(given, clip, warn);
+  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, clip, warn);
+  const lowered = withoutUnwritableMorphs(nodes, dashed, warn);
   // A node its own empty trim leaves out is written as nothing, so nothing of the clip can reach it.
   const drawn = nodeKindsIn(withTrimsDrawn(nodes));
   const kinds = new Map([...nodeKindsIn(nodes)].filter(([id]) => drawn.has(id)));

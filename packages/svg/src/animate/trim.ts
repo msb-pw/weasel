@@ -8,6 +8,8 @@ import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipT
 import { pathLengthTable } from '@weasel-js/geom';
 import { resolveTrim } from '@weasel-js/stroke';
 import { pathAsSvgDraws } from '../openSubpathFill';
+import { headsEatShaft } from '../seatCut';
+import { withSeatedHeads } from '../seatedHeads';
 import { withDashesResolved } from '../resolvedDashes';
 import { writesOutline } from '../strokeOutlineSvg';
 import { withTrimsDrawn } from '../trimmedStroke';
@@ -36,7 +38,11 @@ const UNTRIMMED: TrimEdges = [0, 1];
 /** Whether `serializeSvg` writes `node` as one `<path>`, so `pathLength` and a dash reach the whole of it. */
 export function writesOnePath(node: SvgPathNode): boolean {
   const [drawn] = withTrimsDrawn(withDashesResolved([node]));
-  return drawn?.kind === 'path' && !writesOutline(drawn.stroke) && pathAsSvgDraws(drawn).kind === 'path';
+  if (drawn?.kind !== 'path' || writesOutline(drawn.stroke) || headsEatShaft(drawn.path, drawn.stroke)) return false;
+  const asDrawn = pathAsSvgDraws(drawn);
+  // Seated heads split a filled path into its fill and the cut shaft, and draw a cut shaft's mid markers apart.
+  const seated = asDrawn.kind === 'path' ? withSeatedHeads(asDrawn) : asDrawn;
+  return seated.kind === 'path' && seated.seat?.midApart !== true;
 }
 
 /** Where `node`'s own stroke trim puts its edges, as fractions of its path's length; `[0, 1]` untrimmed. */
