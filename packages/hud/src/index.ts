@@ -23,6 +23,8 @@ export type { LabelOptions, LabelWidget } from './widgets/label';
 export type { ButtonOptions, ButtonWidget, ButtonEvent, ButtonHandler, HudButtonState, HudButtonTarget } from './widgets/button';
 export { hudButton } from './widgets/button';
 export type { ListOptions, ListWidget } from './widgets/list/list';
+/** The name of a list cut below the last row, for `ListOptions.cuts`. */
+export { LIST_END } from '@weasel-js/ui-logic';
 export { hudItemList, type HudListRow, type HudListState, type HudListTarget } from './widgets/list/drawList';
 export { hudMeasureEnv } from './measureEnv';
 export type { WindowOptions, WindowShapeKind, WindowWidget } from './widgets/window/window';

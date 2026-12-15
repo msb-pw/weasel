@@ -11,6 +11,8 @@ export {
 } from './typeahead';
 export type { TypeaheadBuffer, TypeaheadShape } from './typeahead';
 export { tabBefore, tabSort, tabStep } from './tabOrder';
+export { cutKey } from './cut';
+export type { CutKey } from './cut';
 export { COARSE_STEPS, arrowSteps, rangeKey } from './keySteps';
 export { usableStops, attract, evenMap, sliderAt, clampOrdered, sliderKey } from './slider';
 export type { SliderStop, SliderKeyShape, SliderAtShape, TrackMap } from './slider';

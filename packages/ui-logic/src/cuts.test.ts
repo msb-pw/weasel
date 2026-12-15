@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutPlacesIn, cutRangeIn, gapAt, groupsOf, withCut, withCutMoved, withoutCut } from './cuts';
+import { LIST_END, cutPlacesIn, cutRangeIn, gapAt, groupsOf, withCut, withCutMoved, withoutCut } from './cuts';
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
 
@@ -100,15 +100,46 @@ describe('minGroup 0', () => {
     expect(groupsOf(ids, ['a'], rules).map((g) => g.ids)).toEqual([[], ids]);
   });
 
-  it('lets the first cut reach gap 0, but no later one reach its neighbor or the end', () => {
+  it('lets the first cut reach gap 0, but no cut reach its neighbor', () => {
     expect(cutRangeIn(ids, ['c', 'e'], 'c', rules)).toEqual({ gap: 2, min: 0, max: 3 });
-    expect(cutRangeIn(ids, ['c', 'e'], 'e', rules)).toEqual({ gap: 4, min: 3, max: 5 });
+    expect(cutRangeIn(ids, ['c', 'e'], 'e', rules)).toEqual({ gap: 4, min: 3, max: 6 });
     expect(withCutMoved(ids, ['c'], 'c', -3, rules)).toEqual(['a']);
   });
 
   it('adds a cut above the first row, and none on a row beside another cut', () => {
     expect(withCut(ids, ['d'], 'a', rules)).toEqual(['d', 'a']);
     expect(withCut(ids, ['a'], 'a', rules)).toEqual(['a']);
+  });
+});
+
+describe('a cut at the end of the list', () => {
+  const rules = { minGroup: 0 };
+
+  it('splits off an empty last group under minGroup 0, and nothing otherwise', () => {
+    expect(groupsOf(ids, [LIST_END], rules).map((g) => g.ids)).toEqual([ids, []]);
+    expect(groupsOf(ids, [LIST_END], rules)[1]!.cut).toBe(LIST_END);
+    expect(cutPlacesIn(ids, ['c', LIST_END], rules)).toEqual([{ cut: 'c', gap: 2, slot: 0 }, { cut: LIST_END, gap: 6, slot: 1 }]);
+    expect(groupsOf(ids, [LIST_END]).map((g) => g.ids)).toEqual([ids]);
+    expect(cutPlacesIn([], [LIST_END], rules)).toEqual([]);
+  });
+
+  it('lets the last cut reach the end and leave it, naming the row it lands above', () => {
+    expect(cutRangeIn(ids, ['c', 'e'], 'e', rules)).toEqual({ gap: 4, min: 3, max: 6 });
+    expect(withCutMoved(ids, ['c', 'e'], 'e', 99, rules)).toEqual(['c', LIST_END]);
+    expect(cutRangeIn(ids, [LIST_END], LIST_END, rules)).toEqual({ gap: 6, min: 0, max: 6 });
+    expect(withCutMoved(ids, [LIST_END], LIST_END, 4, rules)).toEqual(['e']);
+  });
+
+  it('stops short of the end under minGroup 1', () => {
+    expect(withCutMoved(ids, ['c'], 'c', 99)).toEqual(['f']);
+  });
+
+  it('adds a cut below the last row only under minGroup 0', () => {
+    expect(withCut(ids, ['c'], LIST_END, rules)).toEqual(['c', LIST_END]);
+    expect(withCut(ids, [LIST_END], LIST_END, rules)).toEqual([LIST_END]);
+    const cuts = ['c'];
+    expect(withCut(ids, cuts, LIST_END)).toBe(cuts);
+    expect(withCut([], [], LIST_END, rules)).toEqual([]);
   });
 });
 

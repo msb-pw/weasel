@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
+import { LIST_END } from '@weasel-js/ui-logic';
 import { ItemList, type ItemListProps } from './ItemList';
 
 afterEach(() => { cleanup(); });
@@ -61,6 +62,30 @@ describe('ItemList cuts', () => {
     expect(onChange).toHaveBeenLastCalledWith(['a']);
     expect(order(screen.getByRole('listbox'))).toBe('|ABCDEF');
     expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('draws a cut below the last row under minGroup 0, sends it there with End, and back onto a row', () => {
+    const onChange = vi.fn();
+    render(<Cut initial={['e']} minGroup={0} onChange={onChange} renderGroup={(g) => `#${g.ids.length}`} />);
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'End' });
+    expect(onChange).toHaveBeenLastCalledWith([LIST_END]);
+    expect(order(screen.getByRole('listbox'))).toBe('#6ABCDEF|#0');
+    const bar = screen.getByRole('separator');
+    expect(bar).toHaveAttribute('aria-valuenow', '6');
+    expect(bar).toHaveAttribute('aria-valuemax', '6');
+    fireEvent.keyDown(bar, { key: 'ArrowUp' });
+    expect(onChange).toHaveBeenLastCalledWith(['f']);
+  });
+
+  it('draws nothing for a cut at the end under minGroup 1', () => {
+    render(<Cut initial={[LIST_END]} />);
+    expect(screen.queryByRole('separator')).toBeNull();
+  });
+
+  it('focuses the last row when Delete removes a cut at the end', () => {
+    render(<Cut initial={[LIST_END]} minGroup={0} />);
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'Delete' });
+    expect(document.activeElement).toBe(screen.getByRole('option', { name: 'F' }));
   });
 
   it('moves a focused cut one gap per arrow, keeping focus on it', () => {

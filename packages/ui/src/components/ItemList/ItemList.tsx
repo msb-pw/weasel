@@ -236,6 +236,7 @@ export const ItemList = forwardRef(function ItemList(
           </div>
         )];
       })}
+      {listCuts.before(rows.length)}
     </div>,
   ));
 });

@@ -206,8 +206,10 @@ export interface Widget {
    *  widget handled: it then never reaches the canvas's key bindings. Return
    *  `false` and the key falls through to them as if nothing were focused. */
   onKey?(evt: HudKeyEvent): boolean;
-  /** Called when the widget gains (`true`) or loses (`false`) focus. */
-  onFocusChange?(focused: boolean): void;
+  /** Called when the widget gains (`true`) or loses (`false`) focus. `how.step` is the way Tab or Shift+Tab moved
+   *  focus onto it (`next` or `prev`), for a widget with stops of its own that enters at its first or its last;
+   *  absent when focus came another way, such as a press or `hud.focus`. */
+  onFocusChange?(focused: boolean, how?: { step?: 'next' | 'prev' }): void;
   /** Called by Hud.remove or widget.dispose. Detach event listeners, etc. */
   dispose(): void;
   /** True once disposed. A consumer holding a widget after `hud.remove`
@@ -237,6 +239,11 @@ export interface HudAccessibleNode {
   expanded?: boolean;
   /** Set on the node for the page that is open, written as `aria-current`. */
   current?: 'page';
+  /** Set on a node that holds a value in a range, such as a separator that moves: `aria-valuenow`, `-valuemin`, and
+   *  `-valuemax`. */
+  range?: { now: number; min: number; max: number };
+  /** Which way the node runs, written as `aria-orientation`. */
+  orientation?: 'horizontal' | 'vertical';
   children?: readonly HudAccessibleNode[];
 }
 

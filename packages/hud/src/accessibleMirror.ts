@@ -38,6 +38,12 @@ function build(doc: Document, node: HudAccessibleNode, id: string): HTMLElement 
   if (node.multiselectable) el.setAttribute('aria-multiselectable', 'true');
   if (node.disabled) el.setAttribute('aria-disabled', 'true');
   if (node.current) el.setAttribute('aria-current', node.current);
+  if (node.orientation) el.setAttribute('aria-orientation', node.orientation);
+  if (node.range) {
+    el.setAttribute('aria-valuenow', String(node.range.now));
+    el.setAttribute('aria-valuemin', String(node.range.min));
+    el.setAttribute('aria-valuemax', String(node.range.max));
+  }
   if (node.description) el.setAttribute('aria-description', node.description);
   if (node.expanded !== undefined) {
     el.setAttribute('aria-haspopup', 'menu');

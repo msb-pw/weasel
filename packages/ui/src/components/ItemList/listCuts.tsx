@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
-  cutPlacesIn, cutRangeIn, groupsOf, withCut, withCutMoved, withoutCut, type CutGroup, type CutPlace,
+  LIST_END, cutPlacesIn, cutRangeIn, groupsOf, withCut, withCutMoved, withoutCut, type CutGroup, type CutPlace,
 } from '@weasel-js/ui-logic';
 import { REORDER_SKIP } from '../../useReorderDragList';
-import { CutBar, type CutKey } from './CutBar';
+import type { CutKey } from '@weasel-js/ui-input';
+import { CutBar } from './CutBar';
 import { CutDragger, type CutPreview } from './cutDrag';
 import { sameCuts } from './cutDragSession';
 import { useCutKeys } from './cutKeys';
@@ -12,9 +13,11 @@ import s from './CutBar.module.css';
 /** The props that split an {@link ItemList} into groups with cuts. */
 export interface ItemListCutProps {
   /**
-   * Cuts splitting the rows into groups, each named by the id of the first row of the group below it. Rows
-   * inserted or removed elsewhere leave the groups as they were, and moving a cut's row carries the cut with it. A
-   * cut naming the first row, or no row, draws nothing. Set without `onCutsChange`, the cuts are drawn but fixed.
+   * Cuts splitting the rows into groups, each named by the id of the first row of the group below it, or
+   * `LIST_END` for a cut below the last row. Rows inserted or removed elsewhere leave the
+   * groups as they were, and moving a cut's row carries the cut with it. A cut naming no row draws nothing, and nor
+   * does one at either end of the list unless `minGroup` is 0. Set without `onCutsChange`, the cuts are drawn but
+   * fixed.
    */
   cuts?: readonly string[];
   /**
@@ -31,7 +34,7 @@ export interface ItemListCutProps {
    *  label and reads as busy. */
   cutBusy?(group: CutGroup): boolean;
   /** The fewest rows a group may hold: a dragged cut stops short of it, and Mod+Enter refuses a cut under it. Default 1.
-   *  0 lets the first group be empty, so a cut may sit above the first row. */
+   *  0 lets the first and last groups be empty, so a cut may sit above the first row or below the last. */
   minGroup?: number;
   /** Which way the rows run. `x` lays them in a row, moves between them with Left and Right, and stands each cut
    *  upright. Default `y`. */
@@ -51,8 +54,8 @@ interface ListCutsInput extends Omit<ItemListCutProps, 'axis'> {
   focusRow(id: string): void;
 }
 
-/** What a list draws for its cuts: what goes ahead of row `i`, as keyed siblings of the rows, the drag's dispatcher,
- *  and Mod+Enter's handler. */
+/** What a list draws for its cuts: what goes ahead of row `i` (after the last row for `i` the row count), as keyed
+ *  siblings of the rows, the drag's dispatcher, and Mod+Enter's handler. */
 export interface ListCuts {
   before(i: number): ReactElement[];
   dragger: ReactNode;
@@ -100,7 +103,7 @@ export function useListCuts(o: ListCutsInput): ListCuts {
     if (cut === undefined) return;
     if (key.kind === 'remove') {
       onCutsChange?.([...withoutCut(given, cut)]);
-      o.focusRow(cut);
+      o.focusRow(cut === LIST_END ? ids.at(-1)! : cut);
       return;
     }
     const next = withCutMoved(ids, given, cut, key.gap, rules);

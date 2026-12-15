@@ -589,12 +589,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P3) [agent] An `ItemList` cut can't sit below the last row** (2026-12-14, seen in skulkr's scour queues). A cut
-  is named by the first row of the group below it (`ui-logic/src/cuts.ts`), so a last group with no rows has no name:
-  `cutRangeIn` stops a dragged cut one row short of the end, and a cut naming no row draws nothing, even with
-  `minGroup: 0`. skulkr works around it with a muted "end of queue" row its cut names (`END_OF_QUEUE` in its
-  `useQueueCut.ts`). Closes when a cut may name the end of the list (a reserved name, or a gap index the API
-  accepts), drags there, and draws there.
 - **(P3) [agent] An input recording can't be counted while it records, and a recording session can't set its
   throttle** (2026-12-13, seen in the guide's Chapter 50 example). `InputRecorder` (`replay/src/recording.ts`) hands its
   events over only from `stop()`, so a readout of events captured so far updates only on Stop; and
@@ -769,15 +763,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   centered flag beside `titlebar-align`). Closes when a centered titlebar keeps its title at the strip's center with an
   action on one side only, while space allows, and a start-aligned one is unchanged, with a story or test beside
   `titlebar.tsx`. Scour defect ui.components.MotifFrame_2 D22.
-
-- **(P3) [agent] ItemList's DOM measure ignores cuts, group heads, and `axis`** (ruled 2026-12-06).
-  `domItemList.measure` (`packages/ui/src/components/ItemList/domItemList.tsx`) measures through `measureRowList`
-  (`packages/ui-logic/src/rowList.ts`), which knows only a column of rows, so a list drawn with `cuts`, `renderGroup`,
-  or `axis="x"` overflows or misreports the box `measure` gave it. Needs the measure contract the HUD list shares
-  extended: `RowListFace` gains cut bars, group heads (sized by a `slotWidth`-style callback, since a React node cannot
-  be measured), and an axis; ideally it lands with the HUD list's cuts. Until then `measure` should warn when given
-  `cuts`, `renderGroup`, or `axis="x"`. Scour defects ui.components.ItemList D9 and D10. Closes when `measure` and
-  `draw` agree for a list with cuts, heads, and either axis, tested in `measure.browser.test.tsx`.
 
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
@@ -1028,11 +1013,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   it reachable means the group lets focus land on the choice without selecting it (arrow keys select in a radio
   group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
   skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
-
-- **(P3) [agent] The HUD's list widget draws no cuts.** `ItemList` splits its rows into groups with cuts (bars a
-  drag or a key moves, model in `packages/ui-logic/src/cuts.ts`); `packages/hud/src/widgets/list/` lays its rows
-  out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
-  (2026-11-30). Closes when the HUD list takes `cuts` and draws, drags and keys them from the same model.
 
 - **(P3) [agent] A labkit config alias at its target's own path hides the target from reset and Auto** (2026-12-06).
   `createLabConfigSource`'s `rootOf` (`packages/labkit/src/controls/labSource.ts`) looks a path up in the alias's

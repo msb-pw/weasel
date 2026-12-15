@@ -54,6 +54,17 @@ describe('Hud focus', () => {
     expect(b.onFocusChange).toHaveBeenCalledWith(true);
   });
 
+  it('tells a widget Tab reaches which way Tab moved, and nothing of it for a focus given', () => {
+    const hud = createHud();
+    const a = widget('a', { onFocusChange: vi.fn() });
+    hud.add(a);
+    hud.moveFocus('prev');
+    expect(a.onFocusChange).toHaveBeenLastCalledWith(true, { step: 'prev' });
+    hud.focus(null);
+    hud.focus(a);
+    expect(a.onFocusChange).toHaveBeenLastCalledWith(true);
+  });
+
   it('notifies subscribers once per change, not on a repeat', () => {
     const hud = createHud();
     const a = widget('a');
