@@ -144,8 +144,11 @@ export function usePresentationMessages(
   clocked: boolean,
   { name, origins }: PresentationMessageOptions,
 ): void {
-  const handle = useSyncExternalStore(clocks.subscribe, () =>
-    trialId === null ? null : clocks.get(trialId),
+  const handle = useSyncExternalStore(
+    clocks.subscribe,
+    () => (trialId === null ? null : clocks.get(trialId)),
+    // No clock registers on a server: registration happens in effects.
+    () => null,
   );
   const allowed = JSON.stringify(presentationOrigins(origins));
   useEffect(() => {
