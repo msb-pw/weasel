@@ -153,7 +153,7 @@ function runArrivalEdit(
   }
 }
 
-const NOTHING_BEFORE: ReadonlyMap<NodeId, never> = new Map();
+const NOTHING_BEFORE: ReadonlyMap<NodeId, unknown> = new Map<NodeId, unknown>();
 
 export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
