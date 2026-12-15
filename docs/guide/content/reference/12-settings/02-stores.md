@@ -208,7 +208,9 @@ for it does; otherwise the plan is written), `stateAt` (default `FREE_LEAF_STATU
 
 The reset policy every source runs: `resetReader(source)` reads nothing for a disabled leaf; `sourceResetPlan(source,
 paths)` is the plan, one write per leaf where paths overlap; `sourceIsAtReset(source, path)` is whether that plan is
-empty; `sourceLeafIsAtReset(source, path, leaf)` is a row's own reset state, disabled or not; and
+empty; `sourceLeafIsAtReset(source, path, leaf)` is a row's own reset state, disabled or not;
+`sourceRootAt(schema, over, path)` is the schema a source finds the node at `path` in, `over` where `schema` holds
+nothing there or only an alias, so an alias at its target's own path does not hide the target; and
 `writeResetPlan(plan, write)` runs a plan through `write`. `sharedReading(each)` folds several targets' values into one
 reading, a target holding nothing agreeing with one holding `undefined`.
 

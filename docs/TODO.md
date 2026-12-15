@@ -991,12 +991,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
   skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
 
-- **(P3) [agent] A labkit config alias at its target's own path hides the target from reset and Auto** (2026-12-06).
-  `createLabConfigSource`'s `rootOf` (`packages/labkit/src/controls/labSource.ts`) looks a path up in the alias's
-  schema first, as prefs' sources did before scour fix 225 (prefs_2 D29) gave them `sourceRootAt` in
-  `packages/prefs/src/sources/policy.ts`. Needs `sourceRootAt` exported from `@weasel-js/prefs` and used here. Closes
-  when an alias sharing its target's path leaves the target's reset and Auto working, with a test beside `labSource`.
-
 - **(P3) [agent] Replaying a mix clock whose history does not reach its opening starts partway** (2026-12-06). Scour
   labkit.clock_1 D15, ruled filed. `transportControl.play` (packages/labkit/src/clock/transportControl.ts) resets a
   played-out seekable clock and seeks to 0, but `seekTransport` (packages/clock/src/clock.ts) stops at the history's

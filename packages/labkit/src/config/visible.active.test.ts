@@ -95,5 +95,7 @@ describe('isRowActive', () => {
     const aliased = resolveConfigSchema(f.schema({ shortcut: f.alias('snap') }, { over }));
     expect(isRowActive(aliased, 'snap', {}, over)).toBe(true);
     expect(isRowActive(aliased, 'snap', { grid: false }, over)).toBe(false);
+    const atOwnPath = resolveConfigSchema(f.schema({ snap: f.alias('snap') }, { over }));
+    expect(isRowActive(atOwnPath, 'snap', {}, over)).toBe(true);
   });
 });
