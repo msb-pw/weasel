@@ -17,7 +17,7 @@ import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
-import { motionPathKeys, motionPathOf, readPoint, warnMotionTurn } from './smilMotion';
+import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
 
 /** The values one pass moves through, from `values`, or `from` / `to` / `by` against `base`. */
 function passValues(el: Element, read: (raw: string) => SmilValue | null, base: SmilValue | null, warn: Warn): SmilValue[] | null {
@@ -134,7 +134,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const type = motion ? 'motion' : (el.getAttribute('type') ?? 'translate');
   const kind: SmilKind = transform ? 'list' : smilKind(attribute);
   const read = motion ? readPoint : transform ? (raw: string): SmilValue | null => transformValue(type, raw) : attributeReader(target, attribute);
-  if (motion) warnMotionTurn(el, warn);
+  const turn = motion ? motionTurnOf(el, warn) : null;
   const along = motion ? motionPathOf(el) : null;
   if (!transform && attribute === '') {
     warn(`${nameOf(el)} names no attributeName`);
@@ -143,10 +143,13 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const adds = addsOf(el);
   // A transform's by animation adds onto the element's own, so it starts from the type's neutral values.
   const base = !transform ? baseOf(target, attribute, read) : adds.byOnly || motion ? neutralOf(type) : ownTransformValue(type, underlyingValueOf(target, 'transform'));
-  const alongKeys = along === null ? null : motionPathKeys(el, along, at.pass, warn);
+  const alongKeys = along === null ? null : motionPathKeys(el, along, at.pass, warn, (points) => passKeys(el, points, at.pass, false, warn), turn !== null && 'face' in turn);
   if (along !== null && !alongKeys) return null;
+  if (motion && along === null && el.hasAttribute('keyPoints')) warn(`${nameOf(el)} sets keyPoints over values rather than a path, which the import does not carry; it moves through its values by keyTimes`);
   let values = alongKeys ? alongKeys.map((k) => k.value as number[]) : passValues(el, read, base, warn);
   if (!values) return null;
+  // A turned motion holds its angle beside its point: a fixed one, or one a face writes.
+  if (turn) values = values.map((v) => turned(v as number[], turn));
   // Of one length with the base too, so the rest the binder reads it as has the same shape.
   if (kind === 'dashes') values = dashesAlike(values, base).values;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
@@ -159,7 +162,9 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   if (composite && toOnly) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows, which the import does not read; it is imported from the attribute's own`);
   // The step a repeat adds: the value a pass ends on, or for a `by` animation, the `by` (its `from` is the attribute).
   const last = values[values.length - 1];
-  const stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
+  let stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
+  // A repeat moves on along the path, never further round.
+  if (turn && stride !== null) stride = [...(stride as number[]).slice(0, 2), 0];
   const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.includes(kind)
     ? (n: number): SmilValue => addScaled(kind, zeroOf(stride), stride, n) ?? stride
     : undefined;
@@ -186,13 +191,15 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
     } else if (composite) hold = Number.isFinite(stack.hold) ? stack.hold : FOREVER;
   }
   if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
-  const keys = alongKeys ?? passKeys(el, values, at.pass, steps, warn);
+  const held = values;
+  const keys = alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
   if (!keys) return null;
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${key}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
   if (composite) track.composite = composite;
   if (alongKeys) track.pace = 'stop';
+  if (turn && 'face' in turn) track.face = turn.face === 0 ? {} : { offset: turn.face };
   return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair, ...(alongKeys ? { pace: 'stop' as const } : {}) }, at, nameOf(el), warn);
 }
 

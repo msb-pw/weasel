@@ -15,7 +15,10 @@ export interface TrialEditSources {
   record: TrialRecord;
   instrument: Instrument;
   schema: ResolvedConfig;
+  /** The config as the trial ran it, reports laid over (`useTrialConfig`'s `marked`). */
   config: unknown;
+  /** Lays the trial's reports over a config a mark is made or judged against (`useTrialConfig`'s `marked`). */
+  asRun?: (config: unknown) => unknown;
   /** The marks an instrument's own `AnnotationStorage` loaded. */
   keptMarks: unknown;
   /** The instrument's annotations while the lab shows marks, or undefined. */
@@ -33,6 +36,7 @@ export function useTrialEdits({
   instrument,
   schema,
   config,
+  asRun,
   keptMarks,
   shownMarks,
 }: TrialEditSources) {
@@ -42,6 +46,7 @@ export function useTrialEdits({
     lab: store,
     record,
     config,
+    asRun,
     capability: instrument.annotations,
     keptMarks,
     save: updateTrialAnnotations,

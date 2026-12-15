@@ -5,7 +5,8 @@ import { resolveKeyEasing } from './keyEasing';
 import { targetStops } from './targetStops';
 import type { SampledTrack } from './types';
 
-type Out = { v: unknown };
+/** `v` the track's value; with `face`, `p` its point and `a` the angle blits faces it at. */
+type Out = { v: unknown; p?: number[]; a?: number };
 /** What an interpolated track's stops carry: blits finds the segment and eases it, and the
  *  track's own function makes the value. */
 interface Box { i: number; value: unknown }
@@ -29,6 +30,8 @@ interface Built {
   first: () => unknown;
   last: () => unknown;
   read: (v: unknown) => unknown;
+  /** With `face`, the angle the track heads at, at time `t`; undefined from a blits with no keys `face`. */
+  turn?: (t: number) => number | undefined;
 }
 
 const NO_SETTING = {} as Setting<void>;
@@ -68,9 +71,17 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   if (span <= 0) return out;
 
   const ease = (k: (typeof keys)[number]) => (k.easing ? resolveKeyEasing(k.easing) : undefined);
-  /** A key's handles as blits takes them, on the one channel the patch moves. */
-  const handles = (k: (typeof keys)[number]) => (k.handles ? { handles: { v: k.handles } } : {});
-  const pace = track.pace === undefined ? {} : { pace: track.pace };
+  const { face } = track;
+  if (face && (interpolator || interpolate)) throw new Error('sampleTrack: a track with face is sampled in axes, with no interpolate or interpolator');
+  /** A key's handles as blits takes them, on the channel the patch moves and the point a face follows. */
+  const handles = (k: (typeof keys)[number]) => (k.handles ? { handles: { v: k.handles, ...(face ? { p: k.handles } : {}) } } : {});
+  /** A stop's channels: its value in axes, and the point a face follows. */
+  const delta = (v: unknown) => ({ v, ...(face ? { p: (v as number[]).slice(0, 2) } : {}) });
+  const pace = {
+    ...(track.pace === undefined ? {} : { pace: track.pace }),
+    ...(face ? { face: { channel: 'a', along: 'p', offset: face.offset ?? 0 } as const } : {}),
+  };
+  const turnBy = (patch: Patch<number, Out, void>) => (t: number): number | undefined => patch.at((t - t0) / span, 0, NO_SETTING).a;
   if (onTarget) {
     const { axes, stops } = onTarget;
     // A rotation turns along the arc between keys; blits' own lerp would cut across the sphere.
@@ -79,10 +90,11 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
       : undefined;
     out.patch = keysPatch<number, Out>(
       1,
-      keys.map((k, i) => ({ at: (k.t - t0) / span, delta: { v: stops[i] }, ease: ease(k), ...handles(k) })),
+      keys.map((k, i) => ({ at: (k.t - t0) / span, delta: delta(stops[i]), ease: ease(k), ...handles(k) })),
       { ...turns, ...pace },
     );
     out.read = (v) => axes.from(v as number[]);
+    if (face) out.turn = turnBy(out.patch);
     return out;
   }
   if (interpolator || interpolate) {
@@ -122,10 +134,11 @@ function build<T>(track: SampledTrack<T>, cache: Map<number, (u: number) => T> |
   const scalar = axes.shape === 'number';
   out.patch = keysPatch<number, Out>(
     1,
-    keys.map((k) => ({ at: (k.t - t0) / span, delta: { v: scalar ? k.value : axes.to(k.value) }, ease: ease(k), ...handles(k) })),
+    keys.map((k) => ({ at: (k.t - t0) / span, delta: delta(scalar ? k.value : axes.to(k.value)), ease: ease(k), ...handles(k) })),
     pace,
   );
   if (!scalar) out.read = (v) => axes.from(v as number[]);
+  if (face) out.turn = turnBy(out.patch);
   return out;
 }
 
@@ -151,15 +164,29 @@ export function sampleTrack<T>(
     b = build(track, segmentCache);
     cache?.set(BUILT, b);
   }
-  if (Number.isNaN(t)) return b.first() as T;
+  const value = sampleBuilt(b, t);
+  return (b.turn && !Number.isNaN(t) ? withAngle(value, b.turn(t)) : value) as T;
+}
+
+/** `value` with its third number `angle`, as a face writes it; a value with no third number, a let-go one, as it is. */
+function withAngle(value: unknown, angle: number | undefined): unknown {
+  if (angle === undefined || !Array.isArray(value) || value.length < 3) return value;
+  const out = [...(value as number[])];
+  out[2] = angle;
+  return out;
+}
+
+/** What `b`'s track holds at `t`, before a face writes its angle. */
+function sampleBuilt(b: Built, t: number): unknown {
+  if (Number.isNaN(t)) return b.first();
   const fresh = b.fresh?.get(t);
-  if (fresh) return fresh() as T;
+  if (fresh) return fresh();
   const hit = b.exact.get(t);
-  if (hit !== undefined || b.exact.has(t)) return hit as T;
+  if (hit !== undefined || b.exact.has(t)) return hit;
   if (!b.patch) {
-    if (t < b.t0) return b.first() as T;
-    if (t >= b.t0 + b.span) return b.last() as T;
+    if (t < b.t0) return b.first();
+    if (t >= b.t0 + b.span) return b.last();
     throw new Error('sampleTrack: interpolate or interpolator is required for non-numeric keyframe values');
   }
-  return b.read(b.patch.at((t - b.t0) / b.span, 0, NO_SETTING).v) as T;
+  return b.read(b.patch.at((t - b.t0) / b.span, 0, NO_SETTING).v);
 }

@@ -13,7 +13,7 @@ import { cssTransformMatrix, cssTransformRest, isCssTransformType } from './cssT
 import type { AnimatedTransform } from './types';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgClipScene } from './smilGeometry';
-import { NEUTRAL, neutralOf, transformKeyOf, transformTypeOf } from './smilValues';
+import { MOTION_HELD, NEUTRAL, neutralOf, transformKeyOf, transformTypeOf } from './smilValues';
 
 /** A leaf transforms reach: its pose with no change applied, the map from the document's
  *  coordinates into its frame, its one ply, and the elements reaching it, outermost first. */
@@ -44,12 +44,13 @@ const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
 const quiet = (): void => {};
 
-/** A SMIL type's values as axes, with one more that is 0 where the animation has let go, the empty list. */
+/** A SMIL type's values as axes, with one more that is 0 where the animation has let go, the empty list. A value
+ *  shorter than `neutral` takes the rest from it. */
 function letGoAxes(neutral: readonly number[]): TargetAxes<number[]> {
   const n = neutral.length;
   return {
     count: n + 1,
-    to: (v) => (v.length > 0 ? [...v, 1] : [...neutral, 0]),
+    to: (v) => (v.length > 0 ? [...neutral.map((x, i) => v[i] ?? x), 1] : [...neutral, 0]),
     from: (a) => (a[n] >= 0.5 ? Array.from({ length: n }, (_, i) => a[i]) : []),
   };
 }
@@ -73,11 +74,14 @@ const matrixOf = (type: string, v: number[]): Affine =>
   (isCssTransformType(type) ? cssTransformMatrix(type, v) : parseTransform(`${type}(${v.join(' ')})`, quiet));
 
 /** `record`'s transform under `values`, keyed by {@link transformKeyOf}: each animation in its stack added onto what
- *  comes before it or replacing it, and an `<animateMotion>`'s move (`motion`) outside it all, in its parent's space. */
+ *  comes before it or replacing it, and an `<animateMotion>`'s move (`motion`) and turn outside it all, in its parent's space. */
 function transformUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine {
   const motion = values.get('motion');
   const own = ownUnder(record, values);
-  return motion && motion.length > 0 ? multiply(matrixOf('translate', motion), own) : own;
+  if (!motion || motion.length === 0) return own;
+  const [x, y, angle = 0] = motion;
+  const turned = angle === 0 ? own : multiply(matrixOf('rotate', [angle]), own);
+  return multiply(matrixOf('translate', [x, y]), turned);
 }
 
 /** {@link transformUnder} without its motion. */
@@ -201,7 +205,7 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
     const css = isCssTransformType(name);
     const type = css ? name : transformTypeOf(name);
     if (!css && !Object.hasOwn(NEUTRAL, type)) return undefined;
-    const neutral = css ? cssTransformRest(type, record.own) : neutralOf(type);
+    const neutral = css ? cssTransformRest(type, record.own) : type === 'motion' ? [...MOTION_HELD] : neutralOf(type);
     let e = elements.get(element);
     if (!e) {
       e = { record, depth: reach.depth, committed: new Map(), shown: new Map(), leaves: [] };

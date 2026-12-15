@@ -21,4 +21,5 @@ export type {
   TimelineOptions,
   TimelineTrack,
   Track,
+  TrackFace,
 } from './types';

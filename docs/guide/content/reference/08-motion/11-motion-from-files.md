@@ -35,7 +35,7 @@ the same names.
 | `<id>.<attribute>` | A presentation attribute or a shape's geometry attribute (`opacity`, `fill`, `stroke-width`, `r`, `points`, `d`, …). |
 | `<id>.transform.<type>` | One SMIL `<animateTransform>` of `type` (`translate`, `scale`, `rotate`, `skewX`, `skewY`), its numbers as the type takes them: `rotate` is `[angle, cx, cy]`. |
 | `<id>.transform.<type>.<n>` | The element's `n`th `<animateTransform>` of that type, `n` from 2; the first keeps the plain name. |
-| `<id>.transform.motion` | An `<animateMotion>`'s point, in the element's parent's space. |
+| `<id>.transform.motion` | An `<animateMotion>`'s point, in the element's parent's space, and where it turns, the angle it turns the element to: `[x, y, angle]`. |
 | `<id>.transform.css:…` | A CSS animation of the whole `transform`, its numbers read by the schema after `css:`. |
 | `<id>.display` | Shown at 1, hidden at 0; a Lottie layer's window uses it as a nested track's `shown`. |
 | `<id>.trim.start`, `<id>.trim.end` | The edges of a stroke's trim, as fractions of its path's length. |
@@ -74,6 +74,8 @@ is the one its `href` (or `xlink:href`) names in this document, else its parent.
 | `fill` | `freeze` holds the last value until the animation begins again; otherwise the track lets go to the target's own value at its end. Where the target has none to go back to, it holds its last value, warned. |
 | `additive`, `accumulate` | `sum` adds onto the value under it, as does a `by`-only animation; ignored for a `<set>` and a `to`-only animation. |
 | `path`, `<mpath>` | `<animateMotion>`'s path, keyed at its points with curve handles and paced (`pace: 'stop'`). |
+| `keyPoints` | Along a motion path with a `calcMode` other than `paced`, how far along it the element is at each of `keyTimes`: the path is split there, every point of it between two timed by its distance, and a spline's easing cut at those points. Ignored where paced, as SMIL ignores it. |
+| `rotate` | `auto` and `auto-reverse` turn the element to face along its path, through the track's `face` (`@weasel-js/animator`); a number turns it to that angle, as the SVG spec says (Chromium leaves it unturned). |
 
 Several animations of one attribute composite: the later begin lies over the earlier, a summing one with
 `composite: 'add'` where the value is a number, an opacity, or a list, and `'replace'` otherwise.
@@ -83,8 +85,9 @@ Several animations of one attribute composite: the later begin lies over the ear
 | A begin or end on an event, an access key, a wall clock, `indefinite`, or a script | Never begins or ends there. |
 | A begin or end timed by an id that is no animation, an animation with no time the import knows, an end that never comes, or a repeat never reached | Never begins or ends there. A begin or end timed by an animation that begins more than once is timed by its first begin. |
 | An `href` to another document | Not read. |
-| `<animateMotion rotate>` other than `0` | Moves without turning. |
-| `keyPoints`, or a `calcMode` other than `paced`, along a motion path | Moves at one speed. |
+| `rotate="auto"` where `keyPoints` run back along the path, or jump under `discrete` | Faces the way it moves, not the path's own direction there. |
+| `keyPoints` over `values` rather than a path | Moves through its values by `keyTimes`. |
+| A `calcMode` of `discrete` or `spline` along a motion path with no `keyPoints` | Moves at one speed. |
 | `accumulate` over a repeat that never ends, on anything but numbers and lists | Each repeat starts from its first value. |
 | Adding onto a value the import cannot read, or a kind that cannot be summed | Replaces it. |
 | A `to` animation over another animation of the attribute | Starts from the attribute's own value. |

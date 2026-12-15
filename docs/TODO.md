@@ -473,12 +473,19 @@ registry per property. Trim keeps its paint-context registry: measured 2026-11-2
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
 
-- **(P2) [agent] Imported SMIL `<animateMotion>` ignores `rotate` and `keyPoints`, warned** (2026-11-25;
-  narrowed 2026-12-10). A motion along `path`, `<mpath>` or `values` plays as Chromium's does
-  (`packages/svg/src/smilChromium.browser.test.ts`), at one speed. `rotate="auto"` waits on blits' "Turn a
-  subject to face along a keys path"; `keyPoints` needs the path split at each point's distance into stops the
-  `keyTimes` place, with a spline's easing cut at the inner stops (`bezierUpTo` in `smilLayout.ts`). Closes when
-  both play as Chromium's do in that test.
+- **(P2) [maintainer] `@weasel-js/animator`'s track `face` needs a blits release past 1.11.0** (2026-12-14). It hands
+  blits' keys `face` option (`~/src/blits`, ee9c78605, 2026-12-11) through, which 1.11.0 lacks and ignores, so an
+  imported `rotate="auto"` plays unturned against the published blits. The branch that added it runs against blits'
+  checkout through an alpo link (`.alpo.local.json`, gitignored, so neither another checkout nor a fleet run made
+  from a commit has it). Closes when a blits release carries `face` and animator's `@msb235/blits` peer range and
+  every package's exact devDependency pin move to it (`alpo bump blits`), and the `blitsFaces` skips in
+  `sampleTrack.face.test.ts` and `smilChromium.browser.test.ts` come out with that face test passing on the fleet.
+
+- **(P3) [agent] An imported `rotate="auto"` faces the way the keys travel where its `keyPoints` run back along the
+  path or jump** (2026-12-14). SMIL turns the target to the path's own direction there (Chromium:
+  `PointAndNormalAtLength`); blits' keys `face` follows the keys' direction of travel, so the import warns
+  (`smilMotion.ts`). Wants a blits face that follows the path a pace measures rather than the keys' order. Closes
+  when a backward `keyPoints` run with `rotate="auto"` matches Chromium in `smilChromium.browser.test.ts`.
 
 - **(P3) [agent] A CSS animation running forever on a period the others do not share is imported as one period**
   (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
@@ -957,16 +964,8 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   palette restyles only the focused trial's marks (scour labkit.annotations.panels D15, ruled fix). Closes when a lab
   can declare one shared history and a cross-trial edit undoes in one step.
 
-- **(P2) [agent] A mark never goes stale on an auto lever that has no resolver.** `resolveAutoConfig` drops an
-  unpinned path and puts back only what a resolver or the leaf's `auto.value` gives (`config/autoConfig.ts`), so a
-  lever the instrument works out in `render` and reports with `reportAuto` reads as absent; `seenValues` then stores
-  nothing for it and `isStale` skips it (`annotations/staleness.ts`). Seen in the guide's step 34, whose Stub is
-  such a lever (read from source, not run). The four readers of a mark's config (`markTools.ts`, `markWrites.ts`,
-  `drawOne.ts`, `store.ts`'s `isStale`) want the config with the trial's reported auto values laid over it. Closes
-  when moving an auto Stub's computed value makes a mark pinned before it stale.
-
 - **(P3) [agent] A mark target's `positionDependsOn` names config paths only.** A target whose picture moves with
-  the instrument's state (a dragged box in the guide's step 34) cannot say so, so a mark there never goes stale
+  the instrument's state (a box in the guide's step 34 dragged straight up, which moves no lever) cannot say so, so a mark there never goes stale
   (`annotations/types.ts`). Wants a state-path or a function form beside the config keys. Closes when a target can
   make its marks stale on a state change.
 
