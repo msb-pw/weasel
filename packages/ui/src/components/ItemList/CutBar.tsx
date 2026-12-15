@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
+import { CUT_GRIP_SIZE, CUT_SPINNER_SIZE } from '@weasel-js/ui-logic';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { DragGrip } from '../DragGrip';
@@ -81,10 +82,10 @@ export function CutBar({ slot, range, axis, label, busy, editable, reachable, mo
       {...{ [CUT_SLOT_ATTR]: slot, [REORDER_SKIP]: '' }}
       {...held}
     >
-      {editable ? <DragGrip size={10} className={s.grip} /> : null}
+      {editable ? <DragGrip size={CUT_GRIP_SIZE} className={s.grip} /> : null}
       <span className={s.line} />
       {label ? <span className={s.label}>{label}</span> : null}
-      {busy ? <Spinner size={10} className={s.spinner} /> : null}
+      {busy ? <Spinner size={CUT_SPINNER_SIZE} className={s.spinner} /> : null}
       {label || busy ? <span className={s.line} /> : null}
     </div>
   );

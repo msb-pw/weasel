@@ -11,10 +11,12 @@ export { controlSizeBelow, resolveControlSize } from './controlSize';
 export type { ControlSize } from './controlSize';
 export { buttonParts, buttonMetrics, measureButton, BUTTON_SPINNER_SIZE } from './button';
 export type { ButtonFace, ButtonPart, ButtonMetrics, ButtonLayout, ButtonSize } from './button';
-export { listMode, LIST_ROLES, ROW_GAP, rowListMetrics, measureRowList, rowAtY } from './rowList';
+export { listMode, LIST_ROLES, ROW_GAP, rowListMetrics, measureRowList, rowAtY, rowSpansOf } from './rowList';
 export type {
-  ListMode, ListModeInput, RowFace, RowListFace, RowListMetrics, RowBox, RowListLayout,
+  ListMode, ListModeInput, RowFace, RowListFace, RowListCutsFace, RowListMetrics, RowBox, RowListLayout,
 } from './rowList';
+export { CUT_GRIP_SIZE, CUT_SPINNER_SIZE, CUT_MIN_EXTENT, cutPartMetrics } from './rowListParts';
+export type { CutPartMetrics, CutBarBox, GroupHeadBox, RowListHeadFace } from './rowListParts';
 export { LIST_END, cutPlacesIn, groupsOf, cutRangeIn, withCutMoved, withCut, withoutCut, gapAt } from './cuts';
 export type { CutRules, CutPlace, CutGroup, CutRange, RowSpan } from './cuts';
 export {

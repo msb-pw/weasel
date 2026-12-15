@@ -793,15 +793,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   action on one side only, while space allows, and a start-aligned one is unchanged, with a story or test beside
   `titlebar.tsx`. Scour defect ui.components.MotifFrame_2 D22.
 
-- **(P3) [agent] ItemList's DOM measure ignores cuts, group heads, and `axis`** (ruled 2026-12-06).
-  `domItemList.measure` (`packages/ui/src/components/ItemList/domItemList.tsx`) measures through `measureRowList`
-  (`packages/ui-logic/src/rowList.ts`), which knows only a column of rows, so a list drawn with `cuts`, `renderGroup`,
-  or `axis="x"` overflows or misreports the box `measure` gave it. Needs the measure contract the HUD list shares
-  extended: `RowListFace` gains cut bars, group heads (sized by a `slotWidth`-style callback, since a React node cannot
-  be measured), and an axis; ideally it lands with the HUD list's cuts. Until then `measure` should warn when given
-  `cuts`, `renderGroup`, or `axis="x"`. Scour defects ui.components.ItemList D9 and D10. Closes when `measure` and
-  `draw` agree for a list with cuts, heads, and either axis, tested in `measure.browser.test.tsx`.
-
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
   `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or

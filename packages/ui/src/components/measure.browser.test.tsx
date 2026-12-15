@@ -4,12 +4,13 @@ import { afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { pref } from '@weasel-js/prefs';
 import { ActionsProvider, useAction, useMenuHost, useMenus } from '@weasel-js/routing/react';
 import type { MenuDef, MenuHost } from '@weasel-js/routing';
-import { fixedWidth, measureMenuPanel, MENU_CARET_SIZE, UNBOUNDED, type MenuRowFace } from '@weasel-js/ui-logic';
+import { fixedWidth, LIST_END, measureMenuPanel, MENU_CARET_SIZE, UNBOUNDED, type MenuRowFace } from '@weasel-js/ui-logic';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { createDomMeasureEnv } from '@weasel-js/ui';
 import { Button, domButton, type ButtonProps } from '@weasel-js/ui/components/Button';
-import { domItemList } from '@weasel-js/ui/components/ItemList';
+import { domItemList, type ItemListProps } from '@weasel-js/ui/components/ItemList';
 import s from './ItemList/ItemList.module.css';
+import cutCss from './ItemList/CutBar.module.css';
 import menu from './Menu/Menu.module.css';
 
 // The DOM half of the measure/draw contract: CSS lays a button, a list, and a menu panel out from the tokens
@@ -132,8 +133,62 @@ describe('a DOM item list is the box measureRowList gives', () => {
   });
 });
 
-function ItemListHost({ rows }: { rows: Parameters<typeof domItemList.draw>[0]['props']['rows'] }) {
-  return domItemList.draw({ props: { rows, onAction: () => {} } }, {});
+describe('a DOM item list with cuts and group heads is the box measureRowList gives', () => {
+  const rows = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((label) => ({ id: label.toLowerCase(), label }));
+  const cuts: Partial<ItemListProps> = {
+    cuts: ['charlie', LIST_END], minGroup: 0, onCutsChange: () => {},
+    cutLabel: (g) => (g.index === 1 ? 'Later' : undefined), cutBusy: (g) => g.index === 2,
+    renderGroup: (g) => `Group ${g.index + 1} with ${g.ids.length} rows`,
+  };
+
+  /** The parts the list draws, in order, each with the measured box it should match. */
+  const check = (list: Element, m: ReturnType<typeof domItemList.measure>) => {
+    near(list.getBoundingClientRect().height, m.height);
+    const els = [...list.children].filter((el) => el.matches(`.${s.row}, .${cutCss.cut}, .${cutCss.head}`));
+    const boxes = [...m.layout.rows, ...m.layout.cuts, ...m.layout.heads].map((b) => b.rect)
+      .sort((a, b) => (m.layout.axis === 'y' ? a.y - b.y : a.x - b.x));
+    expect(els).toHaveLength(boxes.length);
+    els.forEach((el, i) => {
+      const got = boxIn(el, list);
+      const want = boxes[i]!;
+      near(got.x, want.x);
+      near(got.y, want.y);
+      near(got.width, want.width);
+      near(got.height, want.height);
+    });
+    const bars = [...list.querySelectorAll(`.${cutCss.cut}`)];
+    m.layout.cuts.forEach((bar, i) => {
+      // The grip is left out: a column turns it with a transform, which moves its client rect but not its layout box.
+      const rest = [...bars[i]!.children];
+      const label = bars[i]!.querySelector(`.${cutCss.label}`);
+      if (bar.label) {
+        near(boxIn(label!, list).x, bar.label.x);
+        near(boxIn(label!, list).y, bar.label.y);
+      }
+      const lines = rest.filter((el) => el.matches(`.${cutCss.line}`));
+      expect(lines).toHaveLength(bar.lines.length);
+      lines.forEach((el, j) => {
+        near(boxIn(el, list).x, bar.lines[j]!.x);
+        near(boxIn(el, list).width, bar.lines[j]!.width);
+      });
+    });
+  };
+
+  test('in a column', () => {
+    render(<div style={{ width: 180 }}><ItemListHost rows={rows} {...cuts} /></div>);
+    const list = document.querySelector(`.${s.list}`)!;
+    check(list, domItemList.measure({ props: { rows, ...cuts } }, fixedWidth(180), createDomMeasureEnv(list)));
+  });
+
+  test('in a line', () => {
+    render(<div style={{ width: 2000 }}><ItemListHost rows={rows} axis="x" {...cuts} /></div>);
+    const list = document.querySelector(`.${s.list}`)!;
+    check(list, domItemList.measure({ props: { rows, axis: 'x', ...cuts } }, fixedWidth(2000), createDomMeasureEnv(list)));
+  });
+});
+
+function ItemListHost(props: Omit<ItemListProps, 'onAction'>) {
+  return domItemList.draw({ props: { ...props, onAction: () => {} } }, {});
 }
 
 describe('a DOM menu panel is the box measureMenuPanel gives, as the HUD menu draws it', () => {

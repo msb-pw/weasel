@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { listMode, measureRowList, rowAtY } from './rowList';
+import { listMode, measureRowList, rowAtY, rowSpansOf } from './rowList';
+import { LIST_END } from './cuts';
 import { exactly, UNBOUNDED, type MeasureEnv } from './measure';
 
 const TOKENS: Record<string, string> = {
   '--wzl-control-h': '24px', '--wzl-space-4': '8px', '--wzl-space-6': '12px', '--wzl-font-size-sm': '10px', '--wzl-leading-snug': '1.3',
+  '--wzl-space-1': '2px', '--wzl-space-2': '4px', '--wzl-font-size-xs': '8px',
 };
 const env: MeasureEnv = {
   token: (n) => TOKENS[n],
@@ -70,5 +72,72 @@ describe('the empty state', () => {
   it('is measured in italic, as ItemList sets it', () => {
     const styled: MeasureEnv = { ...env, text: (t, f) => ({ width: t.length * (f.style === 'italic' ? 6 : 5), ascent: 10, descent: 3 }) };
     expect(measureRowList({ rows: [], empty: 'None' }, UNBOUNDED, styled).width).toBe(4 * 6 + 8 * 2);
+  });
+});
+
+describe('measureRowList with cuts and group heads', () => {
+  const rows = ['Alpha', 'Bravo', 'Charlie', 'Delta'].map((label) => ({ id: label[0]!.toLowerCase(), label }));
+  const cuts = { names: ['c'], editable: true, label: () => 'Go' };
+  const head = (g: { index: number }) => `G${g.index}`;
+
+  it('stacks each group\'s bar and head ahead of its rows, a pixel apart', () => {
+    const m = measureRowList({ rows, cuts, head }, { minWidth: 100, maxWidth: 100, minHeight: 0, maxHeight: Infinity }, env);
+    const { rows: r, cuts: [bar], heads } = m.layout;
+    // A head: one 8px line at 1.3 under a 4px inset. A bar: its 10px grip, over the 8px label and the 9px floor.
+    expect(heads.map((h) => [h.rect.y, h.rect.height])).toEqual([[0, 14.4], [76.4, 14.4]].map((pair) => pair.map((n) => expect.closeTo(n))));
+    expect(r.map((b) => b.rect.y)).toEqual([15.4, 40.4, 91.8, 116.8].map((y) => expect.closeTo(y)));
+    expect(bar!.rect).toEqual({ x: 0, y: expect.closeTo(65.4), width: 100, height: 10 });
+    expect(m.height).toBeCloseTo(140.8);
+    expect(m.baseline).toBeCloseTo(15.4 + 5.5 + 10);
+    expect(heads[1]!.content).toMatchObject({ x: 8, width: 84 });
+    expect(heads[1]!.lines).toEqual(['G1']);
+  });
+
+  it('lays a bar\'s grip, label, and line along it, the line split either side of the label', () => {
+    const { cuts: [bar] } = measureRowList({ rows, cuts }, { minWidth: 100, maxWidth: 100, minHeight: 0, maxHeight: Infinity }, env).layout;
+    expect(bar).toMatchObject({ cut: 'c', slot: 0, gap: 2, labelText: 'Go' });
+    expect(bar!.grip).toMatchObject({ x: 2, width: 5, height: 10 });
+    expect(bar!.lines.map((l) => [l.x, l.width, l.height])).toEqual([[11, 31.5, 1], [60.5, 31.5, 1]]);
+    expect(bar!.label).toMatchObject({ x: 46.5, width: 10, height: 8 });
+  });
+
+  it('draws no grip on cuts that do not edit, and a spinner on a busy one', () => {
+    const { cuts: [bar] } = measureRowList({ rows, cuts: { names: ['c'], busy: () => true } }, UNBOUNDED, env).layout;
+    expect(bar!.grip).toBeUndefined();
+    expect(bar!.spinner).toMatchObject({ width: 10, height: 10 });
+    expect(bar!.lines).toHaveLength(2);
+  });
+
+  it('wraps a text head at the list\'s width', () => {
+    const { heads: [h] } = measureRowList({ rows, head: () => 'one two three' }, { minWidth: 56, maxWidth: 56, minHeight: 0, maxHeight: Infinity }, env).layout;
+    // 40px of room: "one two" is 35 wide, "one two three" 65.
+    expect(h!.lines).toEqual(['one two', 'three']);
+    expect(h!.rect.height).toBeCloseTo(4 + 2 * 10.4);
+  });
+
+  it('takes a head\'s size where it is not text', () => {
+    const { heads: [h] } = measureRowList({ rows, head: () => ({ width: 30, height: 20 }) }, UNBOUNDED, env).layout;
+    expect(h!.rect.height).toBe(24);
+    expect(h!.lines).toBeUndefined();
+  });
+
+  it('draws a cut at the end after the last row', () => {
+    const { cuts: [bar], rows: r } = measureRowList({ rows, cuts: { names: [LIST_END], minGroup: 0 } }, UNBOUNDED, env).layout;
+    expect(bar!.gap).toBe(4);
+    expect(bar!.rect.y).toBeCloseTo(r[3]!.rect.y + 25);
+  });
+
+  it('runs along x: each part as wide as its content, the list as tall as its tallest', () => {
+    const m = measureRowList({ rows, cuts, head, axis: 'x' }, UNBOUNDED, env);
+    const { rows: r, cuts: [bar], heads } = m.layout;
+    // Alpha: 8 + 25 + 8. A head: "G0" and its insets, 26. A bar standing upright: its grip, label, and insets, 42 tall.
+    expect(r.map((b) => [b.rect.x, b.rect.width])).toEqual([[27, 41], [69, 41], [148, 51], [200, 41]]);
+    expect(heads.map((h) => [h.rect.x, h.rect.width, h.rect.height])).toEqual([[0, 26, 42], [121, 26, 42]]);
+    expect(bar!.rect).toEqual({ x: 111, y: 0, width: 9, height: 42 });
+    expect(r[0]!.rect.height).toBe(24);
+    expect([m.width, m.height]).toEqual([241, 42]);
+    expect(bar!.grip).toMatchObject({ y: 2, height: 10, width: 5 });
+    expect(bar!.label).toMatchObject({ width: 8, height: 10 });
+    expect(rowSpansOf(m.layout)[1]).toEqual({ start: 69, end: 110 });
   });
 });
