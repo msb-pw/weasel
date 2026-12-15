@@ -46,10 +46,6 @@ Owner tags, after the priority (2026-10-26):
   text-tools D7, read from the code, not run). `scenePointQuery` admits a point only inside the pose box (plus slop and
   stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
   overflowing glyphs picks the node, or a test pins that it shouldn't.
-- **(P3) [agent] core: 2D snap probes may shift by the raw drag delta** (2026-12-10, from guided fix 728's D4,
-  reasoned from the code, not run). kernel3d's `session3d` shifted probes by the raw `delta0` and was fixed in
-  46315a57f3; `packages/core`'s `session2d.ts` `collectAll` does the same. Closes when a test shows 2D probes follow the
-  constrained delta, or that the raw one is right there.
 
 - **(P3) [agent] Diagram ports keep the colors they had when the scene last changed** (2026-12-13). The port layer
   (`packages/diagram/src/portAffordance.ts`, the `held` cache over `allPorts`) holds each port's region, look

@@ -142,6 +142,24 @@ describe('createSession2d', () => {
     expect(at).toEqual([{ x: 12, y: 9 }]);
   });
 
+  it('looks for targets around where a Shift move is held to, not the raw pointer', () => {
+    const target = { x: 102, y: 0 };
+    // Offers its target only within reach of the probe, as boxSnapSource does.
+    const within: SnapSource = {
+      id: 'within', roles: ['pointer'],
+      *collect(q) {
+        for (const p of q.probes) {
+          if (Math.hypot(p.at.x - target.x, p.at.y - target.y) <= q.reachWorld(q.reachPx)) {
+            yield { probe: p.id, locus: { at: target, dirs: [] } };
+          }
+        }
+      },
+    };
+    const out = session({ req: { constrain: 'axis' }, sources: [within] }).s.at({ x: 100, y: 15 }, { suspend: false, constrain: true });
+    expect(out.held).toBe(true);
+    near(out.point, target);
+  });
+
   it('leaves rotate to sources that name it', () => {
     const collect = vi.fn(() => []);
     session({ req: { gesture: 'rotate' }, sources: [{ id: 's', roles: ['pointer'], collect }] }).s.at({ x: 1, y: 1 }, FREE);
