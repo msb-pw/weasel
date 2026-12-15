@@ -892,11 +892,15 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Guided fix 219 added `useCommittedElement` in `packages/ui/src/components/FitLabel/FitLabel.tsx` to follow a new
   element rendered under the same ref; `useBarOverflow.ts` does the same inline. Closes when both use one hook.
 
-- **(P3) [agent] A plot drag's preview can't show a mark its proposed spec adds** (2026-12-04). `plot.editValue`
-  (`packages/plot/src/editing/dragAction.ts`) previews through `OngoingHandle`'s `previewIds`, which name nodes
-  already in the scene, so a tick label the dragged value's new axis range adds appears only at commit; a mark the
-  spec drops is shown painting nothing. Needs a preview surface in core for nodes a gesture would add. Scour defect
-  plot.editing D4. Closes when a drag that adds a tick label shows it mid-drag, with a test in `dragAction.test.ts`.
+- **(P3) [agent] A plot gesture's preview can't show a mark its proposed layout adds** (2026-12-04). `OngoingHandle`'s
+  `previewIds` and a `TransformFollower`'s `TransformPreviewNode`s name only nodes already in the scene, so a mark a
+  gesture would add appears only at commit; one it drops is shown painting nothing. Since 2026-12-14 a value drag
+  holds its axis (`PlotEditor.hold`), so `plot.editValue` no longer adds tick labels mid-drag; a resize does: a
+  gantt widened from 300 to 900 adds five ticks with their grid lines and labels (measured), which
+  `plotResizeFollower` cannot preview. Needs a core preview surface for nodes a gesture would add (insert's
+  `insertPreview` overlay works around the same gap), adopted by the ghost layer and the transform preview. Scour
+  defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
+  `plotResize.test.ts`.
 
 - **(P3) [agent] A `CurveEditor` key dragged back to the pixel it was pressed on commits a value it never had**
   (2026-11-27). In a `Timeline`'s graph mode, a key at value 0 pressed, dragged away and returned to its press point
