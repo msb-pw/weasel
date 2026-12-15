@@ -65,11 +65,13 @@ describe('weaselPrefsCss', () => {
 
   it('rewrites the sheet when a module the schema imports changes', async () => {
     const url = await sheetUrl();
+    const file = join(root, 'look.ts');
+    writeFileSync(file, look(7));
+    // Reported here, not left to the OS: delivering the event is chokidar's job, and on a loaded fleet node it
+    // went 15 s without one (2026-12-14).
+    server.watcher.emit('change', file);
     await expect
-      .poll(async () => {
-        writeFileSync(join(root, 'look.ts'), look(7));
-        return (await server.transformRequest(url))?.code ?? '';
-      }, FOLLOWS)
+      .poll(async () => (await server.transformRequest(url))?.code ?? '', FOLLOWS)
       .toContain('--gap: 7px;');
   });
 
