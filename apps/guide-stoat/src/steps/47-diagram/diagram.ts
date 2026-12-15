@@ -18,6 +18,7 @@ export const EDGE_STROKE: Stroke = { paint: { color: '#525252' }, width: 2, mark
 /** A connector label's face and color: Stoat's font, smaller than a box's label. */
 const EDGE_LABEL = { style: { fontFamily: STOAT_FONT, fontSize: 12 }, fill: '#1f2933' };
 
+// --8<-- [start:can-connect-in]
 /** Whether a connector may join two ends, or why not: the package's rule first, which turns away a port joined to
  *  itself, then Stoat's, which allows one connector between two boxes. A refusal is drawn at the pointer with its
  *  reason, and a release there adds nothing. */
@@ -37,7 +38,9 @@ function canConnectIn(scene: DiagramScene): CanConnect {
     return joined ? { refuse: 'These boxes are already connected' } : true;
   };
 }
+// --8<-- [end:can-connect-in]
 
+// --8<-- [start:diagram-preset]
 /** Connecting boxes with the diagram package's connectors, as a preset. Its entries are made in `build`, from the
  *  canvas's scene: the ports, a drag from one of which draws a connector; the ends of a selected connector, which
  *  drag onto another box; and a double-click on a connector, which gives it a label to type. */
@@ -72,7 +75,9 @@ export const diagramPreset: FeaturePreset = {
     };
   },
 };
+// --8<-- [end:diagram-preset]
 
+// --8<-- [start:avoid-routing]
 /** Routes the scene's connectors around its boxes from now on: an edit pass that reroutes what each edit disturbed,
  *  in that edit's entry, and a follower that previews the reroute while a drag runs. It is a child of the main
  *  canvas, so the overview, on the same scene, adds no second pass. */
@@ -80,3 +85,4 @@ export function AvoidRouting({ scene }: { scene: Scene<StoatData, StoatLayer> })
   useAvoidRouting(scene as unknown as DiagramScene);
   return null;
 }
+// --8<-- [end:avoid-routing]

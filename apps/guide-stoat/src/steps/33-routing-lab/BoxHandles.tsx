@@ -32,6 +32,7 @@ function BoxHandle({ ctx, which }: { ctx: Ctx; which: Which }) {
     '--routing-w': `${box.width * view.zoom}px`, '--routing-h': `${box.height * view.zoom}px`,
   } as CSSProperties;
 
+  // --8<-- [start:handle-drag]
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     e.preventDefault();
@@ -55,6 +56,7 @@ function BoxHandle({ ctx, which }: { ctx: Ctx; which: Which }) {
       },
     });
   };
+  // --8<-- [end:handle-drag]
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = Object.hasOwn(ARROWS, e.key) ? ARROWS[e.key] : undefined;
@@ -76,6 +78,7 @@ function BoxHandle({ ctx, which }: { ctx: Ctx; which: Which }) {
   );
 }
 
+// --8<-- [start:box-handles]
 /** The route instrument's overlay: a handle over each box, and the auto levers' values reported to the panel. */
 export function BoxHandles({ ctx }: { ctx: Ctx }) {
   const { side, stub } = route(ctx.state.from, ctx.state.to, ctx.config);
@@ -91,3 +94,4 @@ export function BoxHandles({ ctx }: { ctx: Ctx }) {
     </>
   );
 }
+// --8<-- [end:box-handles]

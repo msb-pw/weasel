@@ -24,7 +24,7 @@ The **editor frame** is the package, and `<EditorShell>` is the one component an
 replaces Stoat's `WeaselProvider`, and with it the pieces Stoat mounted by hand in Chapters 21 and 28:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:96:129"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:themed-stoat"
 ```
 
 | Mounting `EditorShell` gives Stoat | Stoat still supplies |
@@ -68,7 +68,7 @@ keeps: one it binds, the Escape that closes it, and, in a modal keymap, one it s
 Arrange is open and adds a box otherwise, and "Add box" stays at the root, where Chapter 31 registered it:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:159:171"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:add-box-action"
 ```
 
 [Command keys before any canvas is pressed](reference/13-app-frames/01-the-editor-frame.md#command-keys-before-any-canvas-is-pressed)
@@ -83,7 +83,7 @@ run with a separator. `menuRun({ key: actionId })` is a run of action rows, and 
 row that is a preference's alias goes in beside them:
 
 ```ts
---8<-- "stoat/src/steps/32-editor/menus.ts:48:81"
+--8<-- "stoat/src/steps/32-editor/menus.ts:menu-titles"
 ```
 
 The frame's titles, `EDITOR_MENU_TITLES`, are File, Edit, View, Format, Arrange, and Page, in that order. File
@@ -117,7 +117,7 @@ and the file that held them, are deleted, and the glyph and the File menu's row 
 Inside the shell, `useEditorPrefs()` answers the store, typed by the schema the caller names:
 
 ```ts
---8<-- "stoat/src/steps/32-editor/prefs.ts:57:72"
+--8<-- "stoat/src/steps/32-editor/prefs.ts:prefs-store"
 ```
 
 `useOpenPrefs()` answers a function that opens the dialog, for a control that names no action. Chapter 21
@@ -133,7 +133,7 @@ the document's durable form, and a session never goes into one. `useSessionPersi
 it, called once beside the scene with these options:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:63:72"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:session-options"
 ```
 
 The hook saves 300 milliseconds after a change, and at once when the component unmounts or the page is hidden or
@@ -148,7 +148,7 @@ document.
 The hook does not read the scene back. Reviving it is the app's job, before the scene is first used:
 
 ```ts
---8<-- "stoat/src/steps/32-editor/document.ts:105:116"
+--8<-- "stoat/src/steps/32-editor/document.ts:create-stoat-scene"
 ```
 
 `readStored(key, read, fallback)` hands `read` a copy of the entry, and answers `fallback()` when there is no
@@ -172,13 +172,13 @@ the command does are the app's. Stoat calls them in `commands.ts`, beside its ot
 `useCommand` too, which reads its callback afresh on every run and so acts on the pages as they are then:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/commands.ts:30:45"
+--8<-- "stoat/src/steps/32-editor/commands.ts:use-commands"
 ```
 
 Save and Open do what Chapter 11's did, to the same file. New is new, and it is a load:
 
 ```ts
---8<-- "stoat/src/steps/32-editor/document.ts:118:121"
+--8<-- "stoat/src/steps/32-editor/document.ts:load-first-document"
 ```
 
 A load clears the history, so New is not undone, as Open is not. The session needs no clearing of its own: the
@@ -196,7 +196,7 @@ Chapter 23 kept the page bookkeeping in a file of Stoat's own: which page the vi
 main canvas's view as state and passes it to the canvas as `view` and `onViewChange`:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:146:158"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:page-view"
 ```
 
 The hook answers a `DocPages`: the pages as `placed`; the page the view shows most of as `current`; `goTo(id)`
@@ -209,7 +209,7 @@ for Fit page. Its Next page and Add page commands are gone, with their glyphs an
 both:
 
 ```tsx
---8<-- "stoat/src/steps/32-editor/Stoat.tsx:275:277"
+--8<-- "stoat/src/steps/32-editor/Stoat.tsx:page-strip"
 ```
 
 `<PageStrip>` draws a tab for each page. A press goes to the page, a double press renames it, a drag reorders,

@@ -9,6 +9,7 @@ export interface PathPaint {
 /** A node's data: its geometry, in the node's own box, and its paint. */
 export type PathData = PathPaint & { path: Path };
 
+// --8<-- [start:link-d]
 /** The connector's curve as SVG path data: one cubic segment, from the box's right edge to the ellipse's left. */
 export const LINK_D = 'M160 100 C270 100 270 225 380 225';
 
@@ -25,3 +26,4 @@ export const INITIAL = [
   // An open path: a stroke and no fill.
   pathNode<PathPaint, 'default'>('link', LINK_D, { stroke: { paint: { color: '#555555' }, width: 4 } }),
 ];
+// --8<-- [end:link-d]

@@ -114,10 +114,12 @@ function StoatEditor() {
     enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
   }), [scene]);
   useAction(addBoxAction);
+  // --8<-- [start:paint-color-dep]
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
+  // --8<-- [end:paint-color-dep]
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // The rest of Stoat's commands: zooming, fitting, recoloring, and moving the group, each an action.
   useCommands({ scene, canvas, group: ID.group });
@@ -152,10 +154,12 @@ function StoatEditor() {
           <ActionButton id="undo" />
           <ActionButton id="redo" />
         </Bar.Group>
+        {/* --8<-- [start:bar-group] */}
         <Bar.Group>
           <ActionButton id="stoat.paint" />
         </Bar.Group>
         <ColorField aria-label="Paint color" value={paintColor} onChange={setPaintColor} />
+        {/* --8<-- [end:bar-group] */}
         <Field orientation="row" label="Start's color">
           {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
           <Slider

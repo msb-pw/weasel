@@ -9,6 +9,7 @@ import type { ChartData } from './chart';
 import { STOAT_FONT } from './fonts';
 import type { LabelData } from './label';
 
+// --8<-- [start:box-data]
 /** A box: the paint it is drawn in. Its label is a child node of its own, a text node (`label.ts`). `diagram` makes
  *  it a participant of the diagram package: a node connectors run between and layout places. The large document's
  *  boxes have none. */
@@ -17,6 +18,7 @@ export interface BoxData {
   fill: Fill;
   stroke: Stroke;
   diagram?: DiagramNode;
+  // --8<-- [end:box-data]
 }
 /** The backdrop: a plain filled rect, which the default painter draws. */
 export interface BackdropData {
@@ -32,6 +34,7 @@ export interface GroupData {
   border?: Stroke;
   background?: Fill;
 }
+// --8<-- [start:edge-data]
 /** A connector, as the diagram package makes one: its `dependsOn` names the two boxes, `diagram` says which port of
  *  each it runs from and how it is routed, and the kit's painter for derived paths draws the route in `stroke`. */
 export interface EdgeData {
@@ -39,12 +42,15 @@ export interface EdgeData {
   diagram: DiagramEdge;
   stroke: Stroke;
 }
+// --8<-- [end:edge-data]
+// --8<-- [start:edge-label-data]
 /** A connector's label: a text node of the kit's, carrying the diagram package's label trait, which places it on the
  *  connector's route. */
 export interface EdgeLabelData extends TextNodeData {
   role?: undefined;
   diagram: DiagramLabel;
 }
+// --8<-- [end:edge-label-data]
 /** A lane: a strip that lays out the boxes dropped into it. Its painter draws the title, because a child node would
  *  be laid out with the boxes. */
 export interface LaneData {

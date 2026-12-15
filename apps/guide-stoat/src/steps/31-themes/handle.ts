@@ -21,6 +21,7 @@ const STANDOFF_PX = 20;
 /** The handle's painted square, in screen pixels. */
 const SIZE_PX = 10;
 
+// --8<-- [start:handle-colors]
 /** What a handle is painted in. A canvas paint is a plain color, so these are values, never `var(--wzl-…)`. */
 export interface HandleColors {
   fill: string;
@@ -41,6 +42,7 @@ export function setHandleColors(canvas: PresetBuildContext, colors: HandleColors
   themed.set(canvas, colors);
   canvas.requestRedraw();
 }
+// --8<-- [end:handle-colors]
 
 /** One handle on each selected box, off the middle of its right edge. `colorsOf` is asked at every draw. */
 function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>, colorsOf: () => HandleColors): Affordance {

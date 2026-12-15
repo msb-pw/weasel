@@ -75,6 +75,7 @@ export function Toolbar({
     produceFlavors,
     jsonReplacer: snapshotReplacer,
   });
+  // --8<-- [start:clipboard-dep]
   // Published as the `clipboard` dep so Cmd+C / Cmd+X reach the same object
   // the buttons do — `copy` is wrapped rather than passed raw so the Paste
   // button's enabled state updates on the keyboard route too.
@@ -88,6 +89,7 @@ export function Toolbar({
     isEmpty: clipboard.isEmpty,
   }), [clipboard]);
   useDepSource('clipboard', () => clipboardDep);
+  // --8<-- [end:clipboard-dep]
   useDebugCommands();
   useFileCommands({ scene, filename, paperSize, page, selection, setFilename, showFirstPage, leaveMode });
 

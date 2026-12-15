@@ -9,6 +9,7 @@ export const STORAGE_KEY = 'stoat.lab.44';
 
 /** The pattern lab: one trial of the pattern instrument, without the lab's header, since it shares the example's
  *  frame with the canvas. Dark, as the book's labs are, since the book's page is. */
+// --8<-- [start:pattern-lab]
 export function PatternLab() {
   return (
     <div className="sound-lab">
@@ -23,3 +24,4 @@ export function PatternLab() {
     </div>
   );
 }
+// --8<-- [end:pattern-lab]

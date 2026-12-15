@@ -46,6 +46,7 @@ function PaintLock() {
 /** Stoat's first document on a canvas running Stoat's preset, its Paint registered at the root, and the inspector
  *  beside it. Two switches register and release things while it runs. Exported for the test, which mounts it under a
  *  provider of its own. */
+// --8<-- [start:registry-app]
 export function RegistryApp() {
   // Stoat's opening document, made new on each visit: the example keeps no session.
   const [scene] = useState(createFirstScene);
@@ -97,3 +98,4 @@ export function RegistryApp() {
     </>
   );
 }
+// --8<-- [end:registry-app]

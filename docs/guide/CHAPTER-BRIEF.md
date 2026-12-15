@@ -53,9 +53,14 @@ reference page that is wrong), say so in your report instead.
   ```
   (`width` is what a step with the sidebar is laid out at: the page scales the embed down to its column and
   offers it full size. Leave it out for a step that fits 688.)
-  then the step's code with `--8<-- "stoat/src/steps/<NN-step>/Stoat.tsx"` (a snippet include; quote a
-  part with `--8<-- "stoat/src/steps/<NN-step>/Stoat.tsx:<start>:<end>"` by line numbers only when the
-  whole file is long). Every code block in the chapter comes from a step file, never typed into the
+  then the step's code with `--8<-- "stoat/src/steps/<NN-step>/Stoat.tsx"` (a snippet include). When the
+  whole file is long, quote a part as a named section: put `// --8<-- [start:<name>]` on its own line above
+  the lines and `// --8<-- [end:<name>]` below them in the step's file, and include
+  `--8<-- "stoat/src/steps/<NN-step>/Stoat.tsx:<name>"`. The name is short kebab-case for what the lines
+  hold (`context-menus`), unique in the file. Between JSX children the marker is `{/* --8<-- [start:<name>] */}`,
+  and in CSS `/* --8<-- [start:<name>] */`; the build drops marker lines from every quote. Never quote by line
+  numbers (`Stoat.tsx:182:188`): an edit above the lines changes what the chapter shows, and
+  `npm run check:guide-snippets` fails it. Every code block in the chapter comes from a step file, never typed into the
   chapter, so the book cannot drift from code a test runs: not even a one-line import or signature. Write a
   signature inline in prose (`scene.batch(label, fn)`), or include the step's line that uses it.
 - **Follow the skeleton's outline**, as `##` sections. Drop an item the source shows is wrong and say so in

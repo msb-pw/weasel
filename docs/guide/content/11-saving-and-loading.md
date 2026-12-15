@@ -14,14 +14,14 @@ height: 560
 The two new commands, in `commands.ts`:
 
 ```ts
---8<-- "stoat/src/steps/11-save/commands.ts:41:48"
+--8<-- "stoat/src/steps/11-save/commands.ts:define-action"
 ```
 
 The File menu lists them, and the toolbar draws them as glyphs in a group of their own. The select and the
 status follow the toolbar's other controls, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/11-save/Stoat.tsx:190:201"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:grid-select"
 ```
 
 The select is the kit's `Select`, named by the `Field` around it, and `width="fit"` keeps it as wide as its widest
@@ -89,20 +89,20 @@ scene's subscribers. Setting `undefined` removes the key, and a value equal to t
 Keys carry their owner's prefix, as dep names and action ids do, so Stoat's is `stoat:grid`:
 
 ```tsx
---8<-- "stoat/src/steps/11-save/Stoat.tsx:50:54"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:grid-key"
 ```
 
 A scene starts with the values `useScene`'s `doc` option gives it, outside history:
 
 ```tsx
---8<-- "stoat/src/steps/11-save/Stoat.tsx:93:93"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:doc-grid"
 ```
 
 The grid layer reads the value on each render and is rebuilt when it changes. The select writes it inside a
 batch, so the history list names the entry "Grid":
 
 ```tsx
---8<-- "stoat/src/steps/11-save/Stoat.tsx:117:120"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:grid-spacing"
 ```
 
 Values are JSON, written into the snapshot as they are, so a function or a class instance does not survive a
@@ -187,7 +187,7 @@ adds an app's. A rebuilt op of this kind has no call site to hand it an adapter,
 `setHistoryAdapter(fn)`, which Stoat sets once:
 
 ```tsx
---8<-- "stoat/src/steps/11-save/Stoat.tsx:111:116"
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:history-adapter"
 ```
 
 A restore is strict by default. An op nothing can rebuild throws a `HistoryRestoreError` and leaves the history

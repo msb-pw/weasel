@@ -6,6 +6,7 @@ import { route, type RouteSettings } from './route';
 /** The key a link's two functions are registered under: what the trial's stored scene holds in place of them. */
 export const ROUTE_KEY = 'routing:link';
 
+// --8<-- [start:routing-data]
 export type RoutingData =
   | { role: 'box'; fill: Fill; stroke: Stroke }
   /** A link holds the settings it is routed with, so a change of settings is a write to the link. */
@@ -34,6 +35,7 @@ export function linkPose(link: { data: RoutingData }, ends: readonly End[]): Rec
   const { x, y, width, height } = boundsOfPath(found.path);
   return { x, y, width, height };
 }
+// --8<-- [end:routing-data]
 
 /** The scene's three boxes, in world units: the scene opens at its home view, where those are CSS pixels. */
 export const SCENE_BOXES = {
@@ -69,6 +71,7 @@ export function createRoutingScene(settings: RouteSettings): RoutingScene {
   });
 }
 
+// --8<-- [start:route-links-with]
 /** Writes `settings` onto every link, which the scene routes again with them. */
 export function routeLinksWith(scene: RoutingScene, settings: RouteSettings): void {
   for (const { id } of LINKS) {
@@ -76,3 +79,4 @@ export function routeLinksWith(scene: RoutingScene, settings: RouteSettings): vo
     if (data?.role === 'link') scene.update(id, { data: { ...data, route: settings } });
   }
 }
+// --8<-- [end:route-links-with]

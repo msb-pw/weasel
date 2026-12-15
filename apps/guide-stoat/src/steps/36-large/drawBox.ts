@@ -90,6 +90,7 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     };
     return [body];
   },
+  // --8<-- [start:bounds]
   // Every pixel `paint` can put down: the pose box and the stroke's reach past it. A canvas that culls skips the box
   // when this misses the view, and the visibility index files the box by it.
   bounds(node, pose, ctx) {
@@ -98,6 +99,8 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     if (!Number.isFinite(reach)) return null;
     return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
   },
+  // --8<-- [end:bounds]
+  // --8<-- [start:ladder]
   // Two ways to draw a box, by its size on screen. A box a few pixels across shows little but its outline's color, so
   // below `FULL_FROM_PX` it is one plain rect in that color: no corners to round and no stroke to build.
   ladder: {
@@ -115,6 +118,7 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
       { id: 'full', fromPx: FULL_FROM_PX },
     ],
   },
+  // --8<-- [end:ladder]
 };
 
 /** How far a lane's title sits in from its top-left corner, and the row it is centered in, in world units. */

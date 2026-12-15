@@ -16,7 +16,7 @@ height: 720
 The canvas takes the new bindings through its `actions` prop, and the log sits under it, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/13-bindings/Stoat.tsx:206:228"
+--8<-- "stoat/src/steps/13-bindings/Stoat.tsx:scene-canvas"
 ```
 
 `bindings.ts` declares the two actions, and `DispatchLog.tsx` draws the log. The rest is Chapter 12's app, less
@@ -33,7 +33,7 @@ An action usually carries its own bindings, in its `defaultBinding`. Each entry 
 with no action id, since the action owning it is the one it runs. Stoat's select action binds a click:
 
 ```ts
---8<-- "stoat/src/steps/13-bindings/bindings.ts:4:23"
+--8<-- "stoat/src/steps/13-bindings/bindings.ts:select-action"
 ```
 
 The spec takes a click anywhere, with any modifiers held. The binding does not filter on the modifiers because the
@@ -65,7 +65,7 @@ the ones the kit's actions share: `isBody`, `isEmpty`, `isResizeHandle`, and mor
 `<SceneCanvas actions>` adds, replaces, and mutes actions on one canvas, keyed by id:
 
 ```ts
---8<-- "stoat/src/steps/13-bindings/bindings.ts:25:33"
+--8<-- "stoat/src/steps/13-bindings/bindings.ts:actions"
 ```
 
 | Value for an id | Effect |
@@ -156,7 +156,7 @@ log reads it through the dep registry, which answers from the canvas, and watche
 not only in development:
 
 ```tsx
---8<-- "stoat/src/steps/13-bindings/DispatchLog.tsx:69:92"
+--8<-- "stoat/src/steps/13-bindings/DispatchLog.tsx:dispatch-log"
 ```
 
 Chapter 50's devtools read the same trace.

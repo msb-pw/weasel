@@ -20,6 +20,7 @@ export function omissionNote(omitted: readonly PasteOmission[]): string {
   return first ? `Paste left out ${omitted.length}: ${WHY[first.reason]}` : '';
 }
 
+// --8<-- [start:use-stoat-clipboard]
 /** Publishes Stoat's clipboard as the `clipboard` dep, which the kit's Cut, Copy, and Paste actions read and nothing
  *  in the kit provides. Called above both canvases, so they share the one copy. */
 export function useStoatClipboard(
@@ -50,3 +51,4 @@ export function useStoatClipboard(
   }), [clipboard]);
   useDepSource('clipboard', () => dep);
 }
+// --8<-- [end:use-stoat-clipboard]

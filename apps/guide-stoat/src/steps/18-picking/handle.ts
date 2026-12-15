@@ -12,14 +12,17 @@ export interface ConnectScratch {
   from: NodeId;
 }
 
+// --8<-- [start:connect-cursor]
 /** An authored cursor: the crosshair glyph with the "add" mark in its corner, baked to a CSS image. */
 export const CONNECT_CURSOR: CursorSpec = { glyph: 'crosshair', mark: 'add', fallback: 'crosshair' };
+// --8<-- [end:connect-cursor]
 
 /** How far the handle sits off a box's right edge, in screen pixels, so it clears the edge's resize handle. */
 const STANDOFF_PX = 20;
 /** The handle's painted square, in screen pixels. */
 const SIZE_PX = 10;
 
+// --8<-- [start:connect-affordance]
 /** One handle on each selected box, off the middle of its right edge. */
 function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>): Affordance {
   const isBox = (id: NodeId) => (sceneOf().get(id)?.data as { role?: string } | undefined)?.role === 'box';
@@ -51,3 +54,4 @@ function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>): Affo
 export function createConnectLayer(sceneOf: () => Scene<unknown, string, unknown>) {
   return composeAffordanceLayer(CONNECT_HANDLE, 'Connection handles', [connectAffordance(sceneOf)]);
 }
+// --8<-- [end:connect-affordance]

@@ -27,11 +27,11 @@ kind, its painter, and everything else it had: a Stoat box is still a mark drawn
 more. An empty trait takes every default, so `{}` is enough:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:12:19"
+--8<-- "stoat/src/steps/47-diagram/drawBox.ts:box-data"
 ```
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/document.ts:50:52"
+--8<-- "stoat/src/steps/47-diagram/document.ts:opening-box"
 ```
 
 `ports` replaces the default ports and `pinned` keeps layout from moving the node. Chapter 36's large document writes
@@ -67,13 +67,13 @@ participants and whose `derivePath` routes between their ports, so it follows ei
 puts it. What it stores is the trait, which says which port each end names and which router draws it, and the stroke:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:35:41"
+--8<-- "stoat/src/steps/47-diagram/drawBox.ts:edge-data"
 ```
 
 The opening document writes its two connectors as a connect writes one, after the boxes they depend on:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/document.ts:54:61"
+--8<-- "stoat/src/steps/47-diagram/document.ts:connector"
 ```
 
 The routers are `straight`, `orthogonal` (horizontal and vertical legs along each port's normal), `bezier` (a curve
@@ -84,7 +84,7 @@ keys of their own. `withDiagramRegistry` adds them under Stoat's, so a connector
 undo:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/document.ts:111:113"
+--8<-- "stoat/src/steps/47-diagram/document.ts:diagram-registry"
 ```
 
 ### Connecting
@@ -93,7 +93,7 @@ The package builds what a canvas needs to connect as contributions (Chapter 17),
 preset's `build`, since they read the canvas's scene and selection:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/diagram.ts:41:74"
+--8<-- "stoat/src/steps/47-diagram/diagram.ts:diagram-preset"
 ```
 
 `sceneParticipants(scene)` is the source every part reads: each node at the pose it is painted at, so a port follows
@@ -110,7 +110,7 @@ and the connector takes whichever of its ports faces the other end. The `commit`
 Stoat keeps the package's rule and adds its own, one connector between any two boxes:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/diagram.ts:21:39"
+--8<-- "stoat/src/steps/47-diagram/diagram.ts:can-connect-in"
 ```
 
 `createDiagramEdgeEndsContribution` puts a handle on each end of a selected connector. Dragging one onto another box
@@ -125,7 +125,7 @@ edit's own undo entry, and a follower that previews the reroute while a drag run
 only the main one mounts it, as a child beside its keymap hint:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/diagram.ts:76:82"
+--8<-- "stoat/src/steps/47-diagram/diagram.ts:avoid-routing"
 ```
 
 Stoat leaves out two more: `createDiagramWaypointsContribution`, handles that drag a route into `waypoints` it then
@@ -141,7 +141,7 @@ else is declined, so a box's label still opens as before. Its data is the kit's 
 which says where along the route it sits:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/drawBox.ts:42:47"
+--8<-- "stoat/src/steps/47-diagram/drawBox.ts:edge-label-data"
 ```
 
 `at` is `'start'`, `'mid'`, `'end'`, or a fraction of the route's length, and `offset` moves it off the line to the
@@ -168,7 +168,7 @@ Stoat's stencil palette carries a box onto the page (Chapter 27), and the box ar
 which now writes the trait. A stencil therefore lands as a participant, with ports of its own:
 
 ```tsx
---8<-- "stoat/src/steps/47-diagram/BoxInsert.tsx:32:39"
+--8<-- "stoat/src/steps/47-diagram/BoxInsert.tsx:new-box-data"
 ```
 
 The package has stencils of its own: a `DiagramStencil` is an outline, a size, and rows, built as a body.
@@ -199,7 +199,7 @@ anchored as `layoutDiagram` anchors it, and `applyLayout` writes the moves and t
 plan, as one entry. When a box would leave the page or cover the lane, nothing is written:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/autoLayout.ts:11:50"
+--8<-- "stoat/src/steps/47-diagram/autoLayout.ts:auto-layout"
 ```
 
 The ranks run right with the 60-unit gap the opening boxes stand at, so on the opening page the plan's answer is
@@ -207,7 +207,7 @@ where the boxes already are. Auto layout is a command (Chapter 28), enabled whil
 foot of the Arrange menu. Its status line says why it wrote nothing:
 
 ```ts
---8<-- "stoat/src/steps/47-diagram/commands.ts:75:83"
+--8<-- "stoat/src/steps/47-diagram/commands.ts:auto-layout-command"
 ```
 
 With `order: 'seeded'`, the default, `layered` keeps the order the boxes already stand in, so a second run moves

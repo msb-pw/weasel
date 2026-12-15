@@ -31,11 +31,13 @@ function depthOf(scene: StoatScene, id: NodeId): number {
   return scene.ancestorsOf(id).filter((ancestor) => !isPageStructure(scene.get(ancestor))).length;
 }
 
+// --8<-- [start:page-of]
 /** The name of the page a node is on: the nearest page above it in the tree. A node under no page is on none. */
 function pageOf(scene: StoatScene, pages: readonly PlacedPage[], id: NodeId): string {
   const page = pages.find((p) => p.id === pageIdOf(scene, id));
   return page ? pageName(page, page.index) : 'No page';
 }
+// --8<-- [end:page-of]
 
 interface SelectionListProps {
   scene: StoatScene;

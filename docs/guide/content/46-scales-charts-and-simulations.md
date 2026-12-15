@@ -68,7 +68,7 @@ A chart's nodes join Stoat's union of node data. None has a role, so code that t
 passes them by:
 
 ```ts
---8<-- "stoat/src/steps/46-chart/chart.ts:16:22"
+--8<-- "stoat/src/steps/46-chart/chart.ts:chart-root-data"
 ```
 
 ## A chart is a node
@@ -80,7 +80,7 @@ root under a page and adds every node in one batch, so
 "Add chart" is one undo entry (Chapter 7):
 
 ```ts
---8<-- "stoat/src/steps/46-chart/chart.ts:53:73"
+--8<-- "stoat/src/steps/46-chart/chart.ts:add-chart"
 ```
 
 The root keeps a `background` and `border` beside its spec: the panel and outline core's group painter draws under a
@@ -107,7 +107,7 @@ axes, the value scale, and the middle of each category's band. Stoat's chart is 
 fixed at both ends; an end left out fits the values, zero included, and widens to whole steps:
 
 ```ts
---8<-- "stoat/src/steps/46-chart/chart.ts:30:37"
+--8<-- "stoat/src/steps/46-chart/chart.ts:first-chart"
 ```
 
 **A theme** is the colors a chart is drawn in, by role, and its face: plain strings, so the root keeps it.
@@ -116,7 +116,7 @@ fixed at both ends; an end left out fits the values, zero included, and widens t
 a registered family, so Stoat passes its own:
 
 ```ts
---8<-- "stoat/src/steps/46-chart/chart.ts:24:28"
+--8<-- "stoat/src/steps/46-chart/chart.ts:chart-theme"
 ```
 
 `replacePlotData(scene, rootId, data, opts)` puts a new spec in the root and compiles its marks again, in one batch.
@@ -143,11 +143,11 @@ The contribution reads the scene it edits, so Stoat makes it in a preset's `buil
 on, and its own preset includes that one:
 
 ```ts
---8<-- "stoat/src/steps/46-chart/chart.ts:75:81"
+--8<-- "stoat/src/steps/46-chart/chart.ts:chart-preset"
 ```
 
 ```ts
---8<-- "stoat/src/steps/46-chart/preset.ts:47:49"
+--8<-- "stoat/src/steps/46-chart/preset.ts:includes"
 ```
 
 Both canvases run Stoat's preset, so a bar can be dragged in the overview too. A label of a chart is the spec's text:
@@ -156,7 +156,7 @@ an edit to the mark itself would be lost at the chart's next compile. WeaselChar
 opens no chart's text instead:
 
 ```ts
---8<-- "stoat/src/steps/46-chart/preset.ts:17:19"
+--8<-- "stoat/src/steps/46-chart/preset.ts:text-preset"
 ```
 
 `PlotView` is one chart on a canvas of its own with all of this wired, as the site's `PlotXyChartDemo` uses it.
@@ -218,7 +218,7 @@ Add chart is a command (Chapter 28), enabled while a page is in view, and a row 
 the empty canvas:
 
 ```ts
---8<-- "stoat/src/steps/46-chart/commands.ts:70:73"
+--8<-- "stoat/src/steps/46-chart/commands.ts:add-chart-command"
 ```
 
 | File | Change |

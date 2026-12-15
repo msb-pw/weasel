@@ -29,7 +29,7 @@ fields, as a container declares what it does for its children:
 Stoat's link names its two boxes and gives both functions:
 
 ```ts
---8<-- "stoat/src/steps/25-followers/connect.ts:20:33"
+--8<-- "stoat/src/steps/25-followers/connect.ts:add-link"
 ```
 
 `deps` arrives in `dependsOn` order: a `DerivedDep` for each id, holding the dependency's `node` and its `pose`,
@@ -50,7 +50,7 @@ override counted, for code that must not see a drag in flight.
 the key it is registered under, and `derivePath` and `derivePose` each have a table in the scene's registry.
 
 ```ts
---8<-- "stoat/src/steps/25-followers/document.ts:76:88"
+--8<-- "stoat/src/steps/25-followers/document.ts:create-scene"
 ```
 
 `scene.add` takes the live function and the scene finds its key by looking the function up, so a link saves as its

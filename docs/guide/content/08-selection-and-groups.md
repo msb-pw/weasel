@@ -15,11 +15,11 @@ height: 600
 The selection and the canvas that draws it, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/08-selection/Stoat.tsx:104:105"
+--8<-- "stoat/src/steps/08-selection/Stoat.tsx:use-selection"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/08-selection/Stoat.tsx:157:171"
+--8<-- "stoat/src/steps/08-selection/Stoat.tsx:scene-canvas"
 ```
 
 The list is a component of its own, `SelectionList`, and grouping lives in `groups.ts`. The rest is Chapter 7's
@@ -134,7 +134,7 @@ screen.
 Stoat's grouping takes the selected nodes when they share a parent, and returns null otherwise:
 
 ```ts
---8<-- "stoat/src/steps/08-selection/groups.ts:10:18"
+--8<-- "stoat/src/steps/08-selection/groups.ts:group-members-of"
 ```
 
 `inPaintOrder(scene, nodes)` sorts them back to front, whatever order they were selected in. The group's box is
@@ -145,7 +145,7 @@ a pose inside a frame, and `compose(frame, pose)` carries a pose stored in a fra
 parent:
 
 ```ts
---8<-- "stoat/src/steps/08-selection/groups.ts:20:62"
+--8<-- "stoat/src/steps/08-selection/groups.ts:group-selection"
 ```
 
 Each function ends by selecting what the user is now looking at: the new group, or the members it freed. The

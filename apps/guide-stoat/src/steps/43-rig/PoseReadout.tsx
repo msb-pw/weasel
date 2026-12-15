@@ -11,6 +11,7 @@ const corner = (pose: RectPose | undefined): string => (pose ? `${Math.round(pos
  * the scene, and on every frame the rig shows a pose through the overrides, which change the drawing and never the
  * scene's version.
  */
+// --8<-- [start:pose-readout]
 export function PoseReadout({ scene }: { scene: WalkerScene }) {
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration, scene.overrides.getGeneration);
@@ -30,3 +31,4 @@ export function PoseReadout({ scene }: { scene: WalkerScene }) {
     />
   );
 }
+// --8<-- [end:pose-readout]

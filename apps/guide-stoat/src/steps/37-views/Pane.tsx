@@ -27,6 +27,7 @@ interface PaneProps {
   claimKeys?: boolean;
 }
 
+// --8<-- [start:pane]
 /** One editable view of the document: a canvas of its own, under a header naming it. */
 export function Pane(props: PaneProps) {
   const { name, side, scene, selection, paper, defaultView, yoke, canvasRef, claimKeys } = props;
@@ -52,3 +53,4 @@ export function Pane(props: PaneProps) {
     </section>
   );
 }
+// --8<-- [end:pane]

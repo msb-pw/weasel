@@ -13,6 +13,7 @@ export const DOTS: Dots = { spacing: 24, radius: 2.5 };
 /** The theme's tokens the background is drawn in: the workspace's ground, and dots in a stronger gray. */
 export const BACKGROUND_TOKENS = { ground: 'workspace-surface', dot: 'border-strong' } as const;
 
+// --8<-- [start:background-glsl]
 // A dot at every multiple of the spacing in the world. The world point is read as the prelude advises for a pattern
 // that repeats: the origin wrapped to one period, plus the point measured from it, which keeps its precision far from
 // the world's origin. fwidth is how far the distance moves across one pixel, so the edge stays about a pixel either
@@ -36,7 +37,9 @@ void main() {
   outColor = mix(u_ground, u_dot, ink);
 }
 `;
+// --8<-- [end:background-glsl]
 
+// --8<-- [start:background-wgsl]
 // The same program for WebGPU, against the kit's prelude: its varyings arrive as in, its uniforms as kit, and the
 // program's own are a struct at group 1. WGSL's % keeps the sign of what it divides, so the wrap is written out.
 const BACKGROUND_WGSL = /* wgsl */ `
@@ -66,7 +69,9 @@ export const BACKGROUND_PROGRAM = registerProgram(
   { glsl: { frag: BACKGROUND_GLSL }, wgsl: { frag: BACKGROUND_WGSL } },
   { replace: true },
 );
+// --8<-- [end:background-wgsl]
 
+// --8<-- [start:premultiplied]
 /** A CSS color as the vec4 a shader takes: premultiplied, as every color a program writes must be. */
 function premultiplied(color: string): ShaderUniform {
   const [r, g, b, a] = parseColor(color);
@@ -94,3 +99,4 @@ export function createBackgroundLayer(uniforms: Record<string, ShaderUniform>): 
     }],
   };
 }
+// --8<-- [end:premultiplied]

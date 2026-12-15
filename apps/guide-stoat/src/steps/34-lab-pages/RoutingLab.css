@@ -28,6 +28,7 @@
   cursor: grabbing;
 }
 
+/* --8<-- [start:routing-lab] */
 /* The element marks are drawn over: the whole canvas, under the handles. It takes no press, so the camera still
    pans from anywhere off a handle. Scoped to the lab to outrank the overlay's rule handing presses to its children. */
 .routing-lab .routing-picture {
@@ -35,6 +36,7 @@
   inset: 0;
   pointer-events: none;
 }
+/* --8<-- [end:routing-lab] */
 
 /* The route's length in the status strip: it changes as a box moves, so its digits keep one width and its box
    holds the widest value. */

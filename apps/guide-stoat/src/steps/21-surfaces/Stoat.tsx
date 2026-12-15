@@ -152,10 +152,12 @@ function StoatEditor() {
     [spacing, accentEvery, snap.toBoxes],
   );
   const { rulers, preset: rulersPreset } = useRulers();
+  // --8<-- [start:main-features]
   const mainFeatures = useMemo(
     () => (showRulers ? [...features, rulersPreset] : features),
     [features, rulersPreset, showRulers],
   );
+  // --8<-- [end:main-features]
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
   const [fileStatus, setFileStatus] = useState('');
@@ -270,11 +272,15 @@ function StoatEditor() {
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
             <PageCaption canvas={canvas} page={PAGE} />
+            {/* --8<-- [start:last-operation-panel] */}
             {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
             <LastOperationPanel className="stoat-last-operation" />
+            {/* --8<-- [end:last-operation-panel] */}
           </div>
+          {/* --8<-- [start:active-tool-options-bar] */}
           {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
           <ActiveToolOptionsBar values={toolOptions} />
+          {/* --8<-- [end:active-tool-options-bar] */}
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
@@ -298,6 +304,7 @@ function StoatEditor() {
               />
             </div>
           </SidebarPanel>
+          {/* --8<-- [start:sidebar-panel] */}
           <SidebarPanel title="Inspector">
             {/* The inspector: each selected node's kind names the property schema it draws, from the canvas's presets. */}
             <div role="group" aria-label="Inspector">
@@ -309,6 +316,7 @@ function StoatEditor() {
               />
             </div>
           </SidebarPanel>
+          {/* --8<-- [end:sidebar-panel] */}
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />
           </SidebarPanel>

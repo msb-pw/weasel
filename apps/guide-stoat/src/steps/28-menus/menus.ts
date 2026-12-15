@@ -6,6 +6,7 @@ import { ARRANGE_ROWS } from './arrange';
 import { PALETTE_ID } from './CommandDialogs';
 import { PREFS_ID } from './Preferences';
 
+// --8<-- [start:shared-runs]
 /** A run of rows in a menu, set off from its neighbors by separators. */
 const rows = (children: Parameters<typeof pref.group>[1]) => pref.group('', children);
 
@@ -16,7 +17,9 @@ const COPIES = rows({ duplicate: pref.action('duplicate'), delete: pref.action('
 
 /** What a menu on a selection offers, whatever is selected. `ARRANGE_ROWS` is drawn `as: 'menu'`: here, a submenu. */
 const SELECTION = { clipboard: CLIPBOARD, copies: COPIES, arrange: ARRANGE_ROWS };
+// --8<-- [end:shared-runs]
 
+// --8<-- [start:context-menus]
 /** Stoat's context menus. A request is answered by the first whose `when` matches what it landed on, so the menu for
  *  a box comes before the one for any selection. */
 export const CONTEXT_MENUS: MenuDef[] = [
@@ -40,7 +43,9 @@ export const CONTEXT_MENUS: MenuDef[] = [
     }),
   },
 ];
+// --8<-- [end:context-menus]
 
+// --8<-- [start:menu-bar-schema]
 /** A second place for a leaf of another schema: the row draws that leaf's control, and reads and writes its value at
  *  the leaf's own path. A `name` left empty is the leaf's. */
 const alias = (of: string, name = ''): PrefAlias => ({ kind: 'alias', name, description: '', default: undefined, of });
@@ -78,3 +83,4 @@ export const MENU_BAR = pref.group('Menu bar', {
     commands: pref.action(PALETTE_ID), shortcuts: pref.action(SHORTCUT_SHEET_ID),
   }, { as: 'menu', access: 'h' }),
 });
+// --8<-- [end:menu-bar-schema]

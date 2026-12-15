@@ -45,6 +45,7 @@ function paneFrom(value: unknown): PaneState {
   };
 }
 
+// --8<-- [start:read-panes]
 /** What the last visit kept of each pane, or a first visit's when nothing was kept. */
 export function readPanes(): SavedPanes {
   return readStored<SavedPanes>(PANES_KEY, (value) => {
@@ -69,3 +70,4 @@ export function panesOf(sessions: PaneSessions, views: PaneViews): SavedPanes {
   const pane = (id: PaneId): PaneState => ({ view: views[id], selection: sessions[id].getSelection() });
   return { left: pane('left'), right: pane('right'), second: pane('second') };
 }
+// --8<-- [end:read-panes]

@@ -14,6 +14,7 @@ import './Paths.css';
 /** The canvas's size in CSS pixels. The view opens at 100% on the world's origin, so a world unit is a pixel. */
 export const CANVAS = { width: 560, height: 320 };
 
+// --8<-- [start:icons]
 /** The glyphs the palette draws: the kit's tables, and path-tools' own, which hold its other tools' glyphs. */
 const ICONS = [...kitIcons, pathToolsIcons];
 
@@ -26,12 +27,14 @@ const FEATURES = [presets.view, presets.pick, presets.move, presets.edit, pathTo
  *  sets. A set may name a tool this canvas does not mount, as `DRAW_TOOLS` names a third drawing tool; the palette
  *  draws the ones it finds. */
 const PALETTE = toolSet<string>('paths', [SELECT_TOOLS, DRAW_TOOLS, VIEW_TOOLS]);
+// --8<-- [end:icons]
 
 /** A provider above the app, so the palette beside the canvas reaches the canvas's tools, and draws their glyphs. */
 export function Paths() {
   return <WeaselProvider icons={ICONS}><PathsEditor /></WeaselProvider>;
 }
 
+// --8<-- [start:paths-editor]
 function PathsEditor() {
   const scene = useScene<PathData, 'default'>({ systemLayers: [{ id: 'default' }], initial: INITIAL });
   const selection = useSelection({ scene, mode: 'multiple' });
@@ -60,3 +63,4 @@ function PathsEditor() {
     </div>
   );
 }
+// --8<-- [end:paths-editor]

@@ -17,6 +17,7 @@ interface PathReadoutProps {
 /** The first selected node's path, read back from the scene: its anchors, its length, whether it is open for path
  *  edit, and its SVG path data. The scene and the selection re-render the app, and the host says when the open path
  *  or its anchor selection changes. */
+// --8<-- [start:path-readout]
 export function PathReadout({ scene, selection, pathEdit }: PathReadoutProps) {
   const open = useSyncExternalStore(pathEdit.subscribe, pathEdit.editingId);
   const picked = useSyncExternalStore(pathEdit.subscribe, pathEdit.selectedAnchors);
@@ -43,3 +44,4 @@ export function PathReadout({ scene, selection, pathEdit }: PathReadoutProps) {
     </DetailList>
   );
 }
+// --8<-- [end:path-readout]

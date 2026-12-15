@@ -34,7 +34,7 @@ A play booked inside that window does not wait for the next pass: it fires at th
 That is how the example's click is booked, a few milliseconds past `now()`:
 
 ```ts
---8<-- "stoat/src/steps/44-sound/click.ts:4:6"
+--8<-- "stoat/src/steps/44-sound/click.ts:click-lead-ms"
 ```
 
 The scheduler wakes from a timer that runs in a Worker, since a hidden tab clamps main-thread timers to a second or
@@ -58,7 +58,7 @@ example makes its engine inside the Sound button's press, where the browser lets
 `unlock()`, which resumes a context that opened suspended:
 
 ```ts
---8<-- "stoat/src/steps/44-sound/engine.ts:43:53"
+--8<-- "stoat/src/steps/44-sound/engine.ts:toggle-engine"
 ```
 
 The engine also listens on `window` for presses and keys while its context is not running, and unlocks on the
@@ -81,7 +81,7 @@ buffer's, with the same handle, bus, and booking. The click is a high triangle w
 over its release:
 
 ```ts
---8<-- "stoat/src/steps/44-sound/click.ts:8:24"
+--8<-- "stoat/src/steps/44-sound/click.ts:click"
 ```
 
 A `pitch` is hertz, a name such as `'C#4'`, or `{ midi }`. A `wave` is one of Web Audio's four shapes, a list of
@@ -101,7 +101,7 @@ a tempo in beats per minute with a number of steps to a beat says how long a ste
 notes, one to a step, with two steps to a beat:
 
 ```ts
---8<-- "stoat/src/steps/44-sound/pattern.ts:7:21"
+--8<-- "stoat/src/steps/44-sound/pattern.ts:steps-per-beat"
 ```
 
 Each step is one booking on the engine. When it fires, it books that step's notes at their exact times and then
@@ -111,14 +111,14 @@ step still ahead of the clock, keeping time, rather than playing the missed ones
 step as it is booked, up to a lookahead before it sounds, which is where the log and the lab's readout come from:
 
 ```ts
---8<-- "stoat/src/steps/44-sound/pattern.ts:46:60"
+--8<-- "stoat/src/steps/44-sound/pattern.ts:toggle-pattern"
 ```
 
 The tempo is the instrument's one lever, a config field with both bounds, so the lab draws it as a slider and a drag
 of it is one undo step (Chapter 33):
 
 ```tsx
---8<-- "stoat/src/steps/44-sound/patternInstrument.tsx:9:13"
+--8<-- "stoat/src/steps/44-sound/patternInstrument.tsx:pattern-config"
 ```
 
 A step may be fractional, for swing, and a note's `length` is its gate in steps. The package also writes music from
@@ -170,7 +170,7 @@ one place that knows a snap took hold: its marks going from none to some.
 click on each such change:
 
 ```tsx
---8<-- "stoat/src/steps/44-sound/SnapClick.tsx:21:35"
+--8<-- "stoat/src/steps/44-sound/SnapClick.tsx:snap-click"
 ```
 
 The store holds marks from other writers too. The alignment preset's Alt-hover readout writes its distances there,
@@ -189,7 +189,7 @@ The canvas is Stoat's first document from Chapter 40's step, its painters, prese
 with snapping on and the alignment preset's readout off:
 
 ```tsx
---8<-- "stoat/src/steps/44-sound/Sound.tsx:38:50"
+--8<-- "stoat/src/steps/44-sound/Sound.tsx:alignment"
 ```
 
 The canvas and the lab are far apart in the tree, since the lab renders its trial inside its own chrome, so
@@ -197,7 +197,7 @@ The canvas and the lab are far apart in the tree, since the lab renders its tria
 header, dark as Chapter 33's labs are:
 
 ```tsx
---8<-- "stoat/src/steps/44-sound/PatternLab.tsx:12:25"
+--8<-- "stoat/src/steps/44-sound/PatternLab.tsx:pattern-lab"
 ```
 
 The lab keeps its trial and the tempo under the storage key `stoat.lab.44`. The example keeps nothing else: the

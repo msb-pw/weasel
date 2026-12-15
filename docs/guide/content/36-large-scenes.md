@@ -32,14 +32,14 @@ paints, and the sink clears its records as each frame begins. `fps` adds the fra
 the last paint and its draw calls, in total and per layer. GPU time is not in it, since the GPU runs on its own.
 
 ```tsx
---8<-- "stoat/src/steps/36-large/Stoat.tsx:279:280"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:layers-and-readout"
 ```
 
 The readout reads the sink after each paint, through the canvas handle's `subscribeFrame` and `getDebug`. It costs
 something itself, a record and a dot per node painted, so it is a preference and off by default (Chapter 20).
 
 ```tsx
---8<-- "stoat/src/steps/36-large/FrameReadout.tsx:5:32"
+--8<-- "stoat/src/steps/36-large/FrameReadout.tsx:readout-debug"
 ```
 
 ## The visibility index
@@ -56,7 +56,7 @@ once and shows it under another view would show the first view's cull. The scene
 Stoat builds its slot for both canvases from the preferences:
 
 ```tsx
---8<-- "stoat/src/steps/36-large/Stoat.tsx:167:172"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:layers"
 ```
 
 The index has to know where each node paints: the slot's `paintBounds`. With the default painter, `<SceneCanvas>`
@@ -67,7 +67,7 @@ makes a node vanish before it leaves the screen, so it errs wide; `strokeReach`,
 width in screen pixels to world units at the view's scale.
 
 ```ts
---8<-- "stoat/src/steps/36-large/drawBox.ts:93:100"
+--8<-- "stoat/src/steps/36-large/drawBox.ts:bounds"
 ```
 
 A scene under 512 nodes is walked whole, since the walk costs less than asking (`PRUNE_FROM_NODES` in
@@ -98,7 +98,7 @@ view's device pixels per world unit. A rung named `'full'` with no `paint` of it
 color, with no corners to round and no stroke to build:
 
 ```ts
---8<-- "stoat/src/steps/36-large/drawBox.ts:101:117"
+--8<-- "stoat/src/steps/36-large/drawBox.ts:ladder"
 ```
 
 The scene slot's `lod.collapseBelowPx` gives every group without a ladder three rungs: nothing below 2 device
@@ -107,11 +107,11 @@ collapsed group of 100 boxes costs one node. It fills with the group's `backgrou
 and the panel under its boxes and the collapsed group are the same color:
 
 ```ts
---8<-- "stoat/src/steps/36-large/Stoat.tsx:81:82"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:collapse-below-px"
 ```
 
 ```ts
---8<-- "stoat/src/steps/36-large/large.ts:92:95"
+--8<-- "stoat/src/steps/36-large/large.ts:add-group"
 ```
 
 A node can carry thresholds of its own, saved with it, the level of detail Chapter 23 said a container can pick:
@@ -190,7 +190,7 @@ when the document is saved whole, and the worker when the painters cannot be reg
 two it can switch preferences, aliased into the View menu as Chapter 28 did with snapping:
 
 ```ts
---8<-- "stoat/src/steps/36-large/prefs.ts:48:60"
+--8<-- "stoat/src/steps/36-large/prefs.ts:large-prefs"
 ```
 
 ## The example
@@ -199,7 +199,7 @@ Open large document is a command like New (Chapter 9), named in the File menu. I
 of its own and loads it in place, so it clears the history and the frame fits the first page:
 
 ```ts
---8<-- "stoat/src/steps/36-large/commands.ts:46:51"
+--8<-- "stoat/src/steps/36-large/commands.ts:open-large"
 ```
 
 The document is ten pages of 50 groups of 100 boxes, built in one untracked batch. A box's paint comes from the
@@ -207,7 +207,7 @@ seed and the box's number, so the same seed builds the same document, and a test
 building it. The boxes have no labels, which would double the nodes:
 
 ```ts
---8<-- "stoat/src/steps/36-large/large.ts:83:112"
+--8<-- "stoat/src/steps/36-large/large.ts:create-large-scene"
 ```
 
 The session cannot keep it: it saves the whole scene to `localStorage` a moment after each change, and a site's
@@ -216,7 +216,7 @@ change, only the one the frame makes as the page is hidden or closed, and a toas
 then opens the last document Stoat could keep, and Save writes the large one to a file:
 
 ```tsx
---8<-- "stoat/src/steps/36-large/Stoat.tsx:70:80"
+--8<-- "stoat/src/steps/36-large/Stoat.tsx:large-session-options"
 ```
 
 The Boxes and Paint order tabs draw a row per node, and the kit's lists draw every row they are given, so past

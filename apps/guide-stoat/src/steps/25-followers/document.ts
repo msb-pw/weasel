@@ -73,6 +73,7 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
 
 /** A new Stoat document: the scene `useScene` would make, then its pages and what is on them. */
 export function createStoatScene(): Scene<StoatData, StoatLayer> {
+  // --8<-- [start:create-scene]
   const scene = createScene<StoatData, StoatLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
     historyLimit: HISTORY_LIMIT,
@@ -86,6 +87,7 @@ export function createStoatScene(): Scene<StoatData, StoatLayer> {
     },
     initial: [BACKDROP_SPEC],
   });
+  // --8<-- [end:create-scene]
   // One edit, outside history as `initial` is, so the document opens with nothing to undo.
   scene.untracked(() => scene.batch('New document', () => {
     // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.

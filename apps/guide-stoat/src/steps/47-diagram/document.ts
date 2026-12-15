@@ -47,10 +47,13 @@ export const ID = {
   startToWork: asNodeId('start-to-work'), workToDone: asNodeId('work-to-done'),
 };
 
+// --8<-- [start:opening-box]
 /** An opening box's data: its paint, and an empty participant trait, which gives it the package's four ports, one in
  *  the middle of each edge. */
 const box = (fill: Paint, stroke: Stroke): BoxData => ({ role: 'box', fill: { paint: fill }, stroke, diagram: {} });
+// --8<-- [end:opening-box]
 
+// --8<-- [start:connector]
 /** A connector from the east port of one opening box to the west port of the next, as a connect makes one: the boxes
  *  in `dependsOn`, the ports and the router in its trait, and the package's routing function, saved by its key. Both
  *  boxes are on the first page, so the connector is kept there. */
@@ -59,6 +62,7 @@ const connector = (id: NodeId, from: NodeId, to: NodeId): AddNodeSpec<StoatData,
   data: { diagram: { from: { port: 'e' }, to: { port: 'w' }, router: ROUTER }, stroke: EDGE_STROKE },
   dependsOn: [from, to], derivePath: EDGE_DERIVE_PATH,
 });
+// --8<-- [end:connector]
 
 /** A box's label: a child that fills its box, so its pose is the box's own corner and size, in the box's frame. The
  *  pose is the box its text is laid out in. A press passes through it to the box, and a double-click opens its text. */
@@ -108,9 +112,11 @@ export function createBlankScene(
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
     historyLimit: HISTORY_LIMIT,
     doc: { [GRID_KEY]: FIRST_GRID },
+    // --8<-- [start:diagram-registry]
     // A node's function saves as the key it is registered under here, and a load reads the key back to the function.
     // The diagram package adds its own: a connector's route and a label's place on it, among others.
     registry: withDiagramRegistry<RectPose, StoatData, StoatLayer>({ layout: { [LANE_LAYOUT_KEY]: LANE_LAYOUT } }),
+    // --8<-- [end:diagram-registry]
     initial: [...initial],
   });
 }

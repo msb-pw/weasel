@@ -1,6 +1,7 @@
 import { ANY_MODS, asNodeId, defineAction, type ActionsProp, type ImmediateParams } from '@weasel-js/core';
 import { clearSelectionAction } from '@weasel-js/editing';
 
+// --8<-- [start:select-action]
 /** Selects the node under a click, by the selection's click policy, so the modifiers held mean what they mean in
  *  the list. With nothing under the click it passes, and the dispatcher offers the click to the next binding. */
 export const selectAction = defineAction<'stoat.select', ImmediateParams>({
@@ -21,7 +22,9 @@ export const selectAction = defineAction<'stoat.select', ImmediateParams>({
     },
   },
 });
+// --8<-- [end:select-action]
 
+// --8<-- [start:actions]
 /** The actions Stoat adds to its canvas: its own select, and the kit's clear, which has no binding of its own,
  *  given one on empty canvas. */
 export const ACTIONS: ActionsProp = {
@@ -31,3 +34,4 @@ export const ACTIONS: ActionsProp = {
     defaultBinding: [{ spec: { kind: 'click', target: 'empty' }, opts: { id: 'stoat.clear.click' } }],
   },
 };
+// --8<-- [end:actions]

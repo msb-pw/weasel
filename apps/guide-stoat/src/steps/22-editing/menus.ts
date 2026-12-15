@@ -21,6 +21,7 @@ export const MENU_BAR = pref.group('Menu bar', {
       addBox: pref.action('stoat.addBox'), recolor: pref.action('stoat.recolor'), paint: pref.action('stoat.paint'),
     }),
   }, { as: 'menu', access: 'e' }),
+  // --8<-- [start:arrange]
   arrange: pref.group('Arrange', {
     structure: rows({ all: pref.actions(groups.structure) }),
     nudge: rows({ all: pref.actions(groups.nudge) }),
@@ -30,6 +31,7 @@ export const MENU_BAR = pref.group('Menu bar', {
     distribute: rows({ all: pref.actions(groups.distribute) }),
     group: rows({ move: pref.action('stoat.moveGroup'), turn: pref.action('stoat.turnGroup') }),
   }, { as: 'menu', access: 'a' }),
+  // --8<-- [end:arrange]
   view: pref.group('View', {
     zoom: rows({ zoomIn: pref.action('stoat.zoomIn'), zoomOut: pref.action('stoat.zoomOut') }),
     whole: rows({ fitPage: pref.action('stoat.fitPage'), actualSize: pref.action('stoat.actualSize') }),

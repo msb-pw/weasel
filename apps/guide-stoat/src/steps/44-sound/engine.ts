@@ -40,6 +40,7 @@ export function useSoundEngine(volume: number) {
     return () => engine.context.removeEventListener('statechange', changed);
   }, [engine]);
   const state = useSyncExternalStore(subscribe, () => engine?.state() ?? null);
+  // --8<-- [start:toggle-engine]
   const toggle = () => {
     if (engine) {
       setEngine(null);
@@ -51,5 +52,6 @@ export function useSoundEngine(volume: number) {
     void made.unlock();
     setEngine(made);
   };
+  // --8<-- [end:toggle-engine]
   return { engine, state, toggle };
 }

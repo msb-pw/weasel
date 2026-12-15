@@ -67,6 +67,7 @@ const SESSION_OPTIONS = {
     description: "This browser's storage refused the document. Save writes it to a file.",
   }),
 };
+// --8<-- [start:large-session-options]
 /** The session for a document too large to keep as it is edited: no save after a change, only the one the frame makes
  *  as the page is hidden or closed, which storage is expected to refuse. Its toast says so. */
 const LARGE_SESSION_OPTIONS = {
@@ -78,8 +79,11 @@ const LARGE_SESSION_OPTIONS = {
     description: "It is too large for this browser's storage. Save writes it to a file.",
   }),
 };
+// --8<-- [end:large-session-options]
+// --8<-- [start:collapse-below-px]
 /** A group narrower than this many device pixels is drawn as its box, with nothing in it. */
 const COLLAPSE_BELOW_PX = 96;
+// --8<-- [end:collapse-below-px]
 /** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
  *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
  *  offer nothing. */
@@ -164,12 +168,14 @@ function StoatEditor() {
   usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
   // The paper drawn under the pages, and the box around them all.
   const paper = usePaperLayer(pages.placed, PAPER);
+  // --8<-- [start:layers]
   // Both canvases' layers: the paper, and the scene's own slot, which culls through the visibility index and collapses
   // small groups as the preferences say. The slot's other settings keep their defaults.
   const layers = useMemo(() => ({
     page: { layer: paper, before: 'grid' as const },
     scene: { cull: large.cull, ...(large.collapse ? { lod: { collapseBelowPx: COLLAPSE_BELOW_PX } } : {}) },
   }), [paper, large.cull, large.collapse]);
+  // --8<-- [end:layers]
   const run = useMemo(() => pagesBounds(pages.placed) ?? NO_PAGES, [pages.placed]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
@@ -276,8 +282,10 @@ function StoatEditor() {
                 view={view}
                 onViewChange={setView}
                 viewBounds={panLimit}
+                // --8<-- [start:layers-and-readout]
                 layers={layers}
                 debug={large.readout ? READOUT_DEBUG : undefined}
+                // --8<-- [end:layers-and-readout]
                 claimKeys
                 ambient={ARRANGE}
                 yoke={yoke}

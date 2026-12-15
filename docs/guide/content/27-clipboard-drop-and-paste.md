@@ -27,7 +27,7 @@ So from Chapter 17 until now all of them answered `NotApplicable`, and Mod+C did
 here:
 
 ```ts
---8<-- "stoat/src/steps/27-clipboard/clipboard.ts:23:52"
+--8<-- "stoat/src/steps/27-clipboard/clipboard.ts:use-stoat-clipboard"
 ```
 
 `useSceneAdapter` is Chapter 10's adapter over the scene, and it carries what a clipboard needs:
@@ -129,7 +129,7 @@ the image file. An app with somewhere to upload passes `ingestion.resolveSrc`, w
 **A handler of your own** claims a MIME type nothing else uses. Stoat's turns a stencil's id into a box:
 
 ```ts
---8<-- "stoat/src/steps/27-clipboard/stencilHandler.ts:7:21"
+--8<-- "stoat/src/steps/27-clipboard/stencilHandler.ts:stencil-handler"
 ```
 
 `ctx.insert` is the canvas's `insert` dep, which in Stoat is Chapter 17's: it makes the box with its label, as one
@@ -168,7 +168,7 @@ a gesture, so what it drops is an action with a preview and an undo entry like a
 from its own `pointerdown`:
 
 ```tsx
---8<-- "stoat/src/steps/27-clipboard/StencilPalette.tsx:41:66"
+--8<-- "stoat/src/steps/27-clipboard/StencilPalette.tsx:press"
 ```
 
 `startCarry(origin, down, payload, callbacks, options)` captures the press to `origin`, so nothing the pointer
@@ -186,7 +186,7 @@ second box.
 **The drop target is the canvas's.** The receiving side is an action bound to the carry:
 
 ```ts
---8<-- "stoat/src/steps/27-clipboard/stencilDrop.ts:8:43"
+--8<-- "stoat/src/steps/27-clipboard/stencilDrop.ts:drop-stencil-action"
 ```
 
 It is an ongoing action, Chapter 14's kind. It starts when the carry comes over the canvas, with the payload as
@@ -225,7 +225,7 @@ list to show after an import. [SVG](reference/09-data-in-and-out/03-svg.md#fidel
 preset gains the palette's ways in, which puts them on every canvas the preset is on, the overview included:
 
 ```ts
---8<-- "stoat/src/steps/27-clipboard/preset.ts:29:32"
+--8<-- "stoat/src/steps/27-clipboard/preset.ts:actions"
 ```
 
 Both end in `insertStencil` in `stencils.ts`, which calls the canvas's `insert` dep, the one way Stoat has made a

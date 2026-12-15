@@ -32,8 +32,10 @@ const DONE_FILL: Paint = {
 const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
+// --8<-- [start:grid-layer]
 /** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
 const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
+// --8<-- [end:grid-layer]
 
 export function Stoat() {
   const scene = useScene<BoxData, 'boxes'>({
@@ -44,8 +46,10 @@ export function Stoat() {
       { kind: 'mark', layer: 'boxes', pose: { x: 400, y: 40, width: 120, height: 80 }, data: { label: 'Done', fill: { paint: DONE_FILL }, stroke: { paint: { color: '#e6550d' }, width: 2, dash: [6, 4] } } },
     ],
   });
+  // --8<-- [start:register-painter]
   // The scene's own painters, consulted before the module-wide ones: Stoat's painter draws this scene and no other.
   useEffect(() => nodeShapesOf(scene).register(BOX_PAINTER), [scene]);
+  // --8<-- [end:register-painter]
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   const zoomBy = (factor: number) => canvas?.setView((view) => zoomAt(view, CENTER, factor, ZOOM_LIMITS));
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);

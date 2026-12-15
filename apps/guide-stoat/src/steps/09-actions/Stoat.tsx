@@ -46,9 +46,11 @@ const FIT = fitViewToPage(PAGE, CANVAS, HOME_VIEW) ?? HOME_VIEW;
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** A line every 20 world units and a darker one every 100, drawn on the page and nowhere else. */
 const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => PAGE });
+// --8<-- [start:features]
 /** What the canvas does beyond drawing: outline the selection, and register the kit's actions for deleting,
  *  duplicating, grouping, and nudging it. */
 const FEATURES = [outline, del, duplicate, group, nudge];
+// --8<-- [end:features]
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
@@ -72,11 +74,13 @@ const ID = {
   work: asNodeId('work'), done: asNodeId('done'),
 };
 
+// --8<-- [start:stoat]
 /** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. It also
  *  mounts the registry of the kit's glyphs, where the kit's components look theirs up by name. */
 export function Stoat() {
   return <WeaselProvider icons={kitIcons}><StoatEditor /></WeaselProvider>;
 }
+// --8<-- [end:stoat]
 
 function StoatEditor() {
   const scene = useScene<StoatData, StoatLayer>({
@@ -101,6 +105,7 @@ function StoatEditor() {
   }, [scene]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  // --8<-- [start:add-box-action]
   // Stoat's own action: declared once, registered for this component's lifetime, refusing with a reason.
   const addBoxAction = useMemo(() => defineAction({
     id: 'stoat.addBox',
@@ -110,6 +115,7 @@ function StoatEditor() {
     enabled: () => addedBoxesOf(scene).length < ROW_SLOTS || 'The row is full',
   }), [scene]);
   useAction(addBoxAction);
+  // --8<-- [end:add-box-action]
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // The rest of Stoat's commands: zooming, fitting, recoloring, and moving the group, each an action.
   useCommands({ scene, canvas, group: ID.group });
@@ -118,6 +124,7 @@ function StoatEditor() {
   const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
+      {/* --8<-- [start:menu-bar] */}
       {/* Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
       <MenuBar className="stoat-menubar" schema={MENU_BAR} />
       {/* The commands reached for most, as the same actions' glyphs. A group's buttons sit tight together. */}
@@ -136,14 +143,17 @@ function StoatEditor() {
         <Bar.Group>
           <ActionButton id="group" />
           <ActionButton id="ungroup" />
+          {/* --8<-- [start:action-button] */}
           <ActionButton
             id="nudge.right" params={{ magnitude: 'big' }} label="Nudge right 10" icon={icon('ui:arrowRight')}
           />
+          {/* --8<-- [end:action-button] */}
         </Bar.Group>
         <Bar.Group>
           <ActionButton id="undo" />
           <ActionButton id="redo" />
         </Bar.Group>
+        {/* --8<-- [end:menu-bar] */}
         <Field orientation="row" label="Start's color">
           {/* Each move of a drag folds into one entry; the drag's end seals it, so the next drag starts its own. */}
           <Slider

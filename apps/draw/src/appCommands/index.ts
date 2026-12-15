@@ -7,6 +7,7 @@ export type { AppCommands } from './actions';
 /** The app's own commands, the `appCommands` dep they read, and the app's menus, as one entry
  *  for `<SceneCanvas ambient>`. `read` returns the live state; `watch` hears when it changes, so a
  *  toolbar showing a toggle's state re-reads it. */
+// --8<-- [start:app-commands-contribution]
 export function appCommandsContribution(
   read: () => AppCommands,
   watch?: (changed: () => void) => () => void,
@@ -20,3 +21,4 @@ export function appCommandsContribution(
     menus: DRAW_MENUS,
   };
 }
+// --8<-- [end:app-commands-contribution]

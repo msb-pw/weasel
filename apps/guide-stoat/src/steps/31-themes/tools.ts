@@ -14,6 +14,7 @@ export const BOX_OPTIONS = pref.group('Draw box', {
   }),
 });
 
+// --8<-- [start:box-tool]
 /** Stoat's box tool: a drag runs the kit's `insert` action for the kind `box`, which Stoat's `insert` dep builds. Its
  *  cursor is the kit's own, the crosshair with the rectangle mark, and its glyph is Stoat's: a bare name is one this
  *  app draws, `guide-stoat:box`. */
@@ -28,6 +29,7 @@ export const BOX_TOOL = defineTool({
     { spec: { kind: 'drag', mods: INSERT_DRAG_MODS }, actionId: 'insert', opts: { id: 'box.drag', params: { kind: 'box' } } },
   ],
 });
+// --8<-- [end:box-tool]
 
 /** The palette's tools, in order: the kit's select and lasso, Stoat's box, and core's hand. Each member is a set
  *  named for the presentation group its tools sit in, so the palette lays its groups out in this order. */

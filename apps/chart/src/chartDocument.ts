@@ -1,6 +1,7 @@
 import type { PagesDoc, RectPose, Scene, SceneRegistry } from '@weasel-js/core';
 import { withDiagramRegistry, type DiagramSceneData } from '@weasel-js/diagram';
 
+// --8<-- [start:chart-data]
 /** A chart is a diagram scene: stencil bodies, their text rows, edges and edge labels. */
 export type ChartData = DiagramSceneData;
 export type ChartLayer = 'shapes';
@@ -18,3 +19,4 @@ export const CHART_PAGE = { width: 1056, height: 816 } as const;
 
 /** The pages of a new chart, and of one saved before charts had pages: one, at the chart page size. */
 export const CHART_PAGES: PagesDoc = { pages: [{ id: 'page-1', width: CHART_PAGE.width, height: CHART_PAGE.height }] };
+// --8<-- [end:chart-data]

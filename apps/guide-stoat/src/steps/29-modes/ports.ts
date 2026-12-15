@@ -29,6 +29,7 @@ export function shapesOf<TLayer extends string>(
   return scene.renderOrderNodes().filter((node) => node.data.fill != null);
 }
 
+// --8<-- [start:ports-of]
 /** Every port in the scene, from where each shape is drawn now: the middle of each side of its box, turned with
  *  it. No node holds a port. */
 export function portsOf<TLayer extends string>(scene: PortsScene<TLayer>): Port[] {
@@ -65,3 +66,4 @@ export function portCommands<TLayer extends string>(scene: PortsScene<TLayer>): 
     stroke: { paint: { color: PORT_EDGE }, width: { px: 1.5 } },
   }));
 }
+// --8<-- [end:ports-of]

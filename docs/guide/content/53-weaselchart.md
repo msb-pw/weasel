@@ -48,7 +48,7 @@ canvas. WeaselChart's two modes edit different documents with different editors,
 above both, and each document is made above the switch:
 
 ```tsx
---8<-- "chart/src/App.tsx:30:39"
+--8<-- "chart/src/App.tsx:modes"
 ```
 
 A visit to pipeline mode unmounts the chart's canvas and keeps its scene, with its undo stack and selection, and the
@@ -60,7 +60,7 @@ Run shows in pipeline mode only.
 **The document is a diagram scene.** The app defines no node kind and no painter:
 
 ```ts
---8<-- "chart/src/chartDocument.ts:4:20"
+--8<-- "chart/src/chartDocument.ts:chart-data"
 ```
 
 Its shapes are the diagram package's stencil bodies, its connectors and labels are the package's derived nodes, and
@@ -83,7 +83,7 @@ parts. The plot's handles register before all of them, so a diagram handle besid
 ([Chapter 18](18-picking-affordances-and-cursors.md)). The ports are where WeaselChart and Stoat part:
 
 ```tsx
---8<-- "chart/src/useChartDiagram.tsx:65:69"
+--8<-- "chart/src/useChartDiagram.tsx:ports"
 ```
 
 `sizePx: 0` paints no port mark; the port is still hit within 8 pixels. With `bodies: true`, a release anywhere over
@@ -139,7 +139,7 @@ no ops, no scene history, and no session hook. `usePipelineDoc` gives it a histo
 `@weasel-js/history`, each step one swap of the whole document ([Chapter 7](07-history-and-undo.md)):
 
 ```ts
---8<-- "chart/src/pipeline/usePipelineDoc.ts:71:79"
+--8<-- "chart/src/pipeline/usePipelineDoc.ts:change"
 ```
 
 A preview shows a document while an edit runs with no step, and the edit that ends it is one step from where the
@@ -155,7 +155,7 @@ plays live through `createLiveAudioRunner` on an engine from `@weasel-js/audio`
 ([Chapter 44](44-sound.md)). The engine is made on the first Play or Choose Source Audio, never on mount:
 
 ```ts
---8<-- "chart/src/pipeline/pipelineAudio.ts:75:82"
+--8<-- "chart/src/pipeline/pipelineAudio.ts:awake"
 ```
 
 So the mode opens no audio context until a person runs a command that needs one, and the context is made in
@@ -171,7 +171,7 @@ holding data, with nodes compiled from it, so an edit to one of their nodes is l
 reaches the data. WeaselChart holds that line on its canvas with these:
 
 ```tsx
---8<-- "chart/src/ChartWorkspace.tsx:42:59"
+--8<-- "chart/src/ChartWorkspace.tsx:delete-and-text"
 ```
 
 The delete action is replaced through the canvas's `actions` prop
@@ -190,7 +190,7 @@ next compile would use that one, so the app compiles each plot again in the new 
 the same batch:
 
 ```ts
---8<-- "chart/src/theme/applyChartTheme.ts:6:18"
+--8<-- "chart/src/theme/applyChartTheme.ts:apply-chart-theme"
 ```
 
 The way out of the scene runs the other way. `documentFromScene` reads each page back as data: a page whose root is
@@ -199,7 +199,7 @@ page of nodes and edges. A format declares the page kinds it can hold, so an exp
 chart's pages fit it:
 
 ```tsx
---8<-- "chart/src/importExport.tsx:65:73"
+--8<-- "chart/src/importExport.tsx:format-export"
 ```
 
 A one-page format, such as Mermaid's, is asked about the page in view; a whole-document one about every page. So a

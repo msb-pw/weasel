@@ -58,6 +58,7 @@ const NEW_VARIANTS = PAPER_SIZES.map(({ key, label }) => ({ key, label, params: 
 /** Register New, Open, Import, Save and the page exports as actions on the nearest `<ActionsProvider>`. */
 export function useFileCommands(target: FileCommandsTarget): void {
   const { scene } = target;
+  // --8<-- [start:new-command]
   useNewCommand(FILE_ACTIONS.new, 'New', (params) => {
     const size = params?.size;
     const { page } = target;
@@ -73,6 +74,7 @@ export function useFileCommands(target: FileCommandsTarget): void {
     target.setFilename(DEFAULT_FILENAME);
     target.showFirstPage();
   }, { variants: NEW_VARIANTS, tags: ['new', 'document'] });
+  // --8<-- [end:new-command]
   useOpenCommand(FILE_ACTIONS.open, 'Open…', () => { void openSvgFile(target); });
   useCommand(FILE_ACTIONS.import, 'Import…', () => { void importSvgFile(scene); });
   useSaveCommand(FILE_ACTIONS.save, 'Save', () => {

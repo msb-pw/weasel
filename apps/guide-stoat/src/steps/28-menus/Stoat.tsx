@@ -175,6 +175,7 @@ function StoatEditor() {
   const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
+      {/* --8<-- [start:menu-hosts] */}
       {/* The command palette and the shortcut sheet, each opened by an action a row can name. */}
       <CommandDialogs />
       {/* File, Edit, Arrange, View, and Help: every command Stoat has, each row an action's label and its state,
@@ -182,6 +183,7 @@ function StoatEditor() {
       <StoatMenuBar prefs={prefs} />
       {/* Draws whichever menu the host has open, wherever on the page it was asked for. */}
       <ContextMenuHost />
+      {/* --8<-- [end:menu-hosts] */}
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
       <Preferences prefs={prefs} />
       {/* The commands reached for most, as the same actions' glyphs. A group's buttons sit tight together. */}

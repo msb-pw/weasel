@@ -46,6 +46,7 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
     subscribe(listener) {
       return changed.subscribe(listener);
     },
+    // --8<-- [start:record]
     record() {
       if (replay) return;
       if (input.isRecording()) {
@@ -59,6 +60,7 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
       input.start({ snapshotScene: () => baselineOf(scene, api), throttleMs: 0 });
       set({ phase: 'recording' });
     },
+    // --8<-- [end:record]
     replay(mode) {
       if (replay) {
         replay.abort();
@@ -82,6 +84,7 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
   };
 }
 
+// --8<-- [start:recording-actions]
 /** Record and Replay as actions, so a button, a key, or a menu row runs the same command. Neither has a glyph, so a
  *  button shows its label. */
 export function recordingActions(recorder: Recorder, mode: ReplayMode) {
@@ -105,3 +108,4 @@ export function recordingActions(recorder: Recorder, mode: ReplayMode) {
     }),
   };
 }
+// --8<-- [end:recording-actions]

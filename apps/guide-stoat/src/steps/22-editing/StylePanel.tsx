@@ -16,6 +16,7 @@ interface PaintRowProps {
   paints: readonly (Paint | null)[];
 }
 
+// --8<-- [start:paint-row]
 /** One paint of the selected boxes, edited whole. The kit's field reports a drag as previews and one commit, and
  *  `useActionEdit` runs them as one run of the action: a preview on the canvas, then one undo entry. */
 function PaintRow({ label, action, ids, paints }: PaintRowProps) {
@@ -56,3 +57,4 @@ export function StylePanel({ scene, selection }: { scene: Scene<StoatData, Stoat
     </div>
   );
 }
+// --8<-- [end:paint-row]

@@ -90,6 +90,7 @@ function linkPath(data: LinkData, { x, y, width, height }: RectPose) {
     : linePath({ x, y }, { x: x + width, y: y + height });
 }
 
+// --8<-- [start:link-painter]
 /** The painter for a link. Its silhouette is the line and its ink is unfilled, so a press picks the link only on
  *  the line, within the canvas's pick tolerance, and passes through the empty box around it. */
 export const LINK_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
@@ -102,3 +103,4 @@ export const LINK_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   silhouette: (node, pose) => (node.data.role === 'link' ? linkPath(node.data, pose) : null),
   ink: () => ({ filled: false, outset: LINK_WIDTH / 2, inset: LINK_WIDTH / 2 }),
 };
+// --8<-- [end:link-painter]

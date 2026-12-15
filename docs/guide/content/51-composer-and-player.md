@@ -70,7 +70,7 @@ player](reference/01-orientation/02-packages.md#composer-and-player) states the 
 The viewer's canvas runs two presets: core's view, and Stoat's runtime half.
 
 ```tsx
---8<-- "stoat/src/steps/51-viewer/Viewer.tsx:13:16"
+--8<-- "stoat/src/steps/51-viewer/Viewer.tsx:canvas-height"
 ```
 
 `stoatRuntime` is Chapter 48's runtime half, unchanged: Stoat's painters for a box and a lane, and the kit's text
@@ -80,7 +80,7 @@ routing and properties entries, the resize behavior, `BoxInsert`, and Stoat's pr
 The app is a palette, a note, and the canvas:
 
 ```tsx
---8<-- "stoat/src/steps/51-viewer/Viewer.tsx:33:57"
+--8<-- "stoat/src/steps/51-viewer/Viewer.tsx:viewer-app"
 ```
 
 **No preset builds a selection, so the canvas keeps a viewer selection.** Chapter 8 met `viewerSelection`: the

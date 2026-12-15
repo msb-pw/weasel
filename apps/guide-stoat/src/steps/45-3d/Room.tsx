@@ -44,16 +44,19 @@ export function Room() {
   );
 }
 
+// --8<-- [start:marquee3d]
 /** The marquee, cast through the camera. Inside the canvas, a dep source covers the select tool's own. */
 function Marquee3d({ world, selection }: { world: RoomWorld; selection: SelectionApi }) {
   useDepSource('areaSelect', () => createAreaSelect3dDep(world, selection));
   return null;
 }
+// --8<-- [end:marquee3d]
 
 function RoomApp() {
   // The room, made new on each visit: the example keeps no session.
   const [scene] = useState(createRoom);
   const selection = useSelection({ scene, mode: 'multiple' });
+  // --8<-- [start:camera-world]
   // The camera is the app's state. Every dep reads it through the world, so each casts its rays from the camera the
   // reader sees.
   const [camera, setCamera] = useState(HOME);
@@ -63,7 +66,9 @@ function RoomApp() {
     scene,
     viewport: (): Viewport3d => ({ camera: cameraRef.current, ...size.current }),
   }), [scene, cameraRef]);
+  // --8<-- [end:camera-world]
 
+  // --8<-- [start:pose-descriptor]
   // The deps that turn a screen point into a ray, and the camera rig: the `camera3d` dep, the wheel's dolly, and a
   // double click home.
   const poseDescriptor = useMemo(() => createPoseDescriptor(world), [world]);
@@ -74,6 +79,7 @@ function RoomApp() {
   // The orbit tool beside the select tool. kernel3d answers no lasso, so the one the select preset brings is left out.
   const orbit = useOrbitTool();
   const tools = useMemo(() => ({ orbit, lasso: false }), [orbit]);
+  // --8<-- [end:pose-descriptor]
   // The renderer, in the scene's place, drawn again whenever the camera changes.
   const layers = useMemo(() => ({ scene: { layer: createRoomLayer(scene, camera) } }), [scene, camera]);
 
@@ -89,6 +95,7 @@ function RoomApp() {
         </Bar>
       </div>
       <section className="room-stage" aria-label="Room">
+        {/* --8<-- [start:scene-canvas] */}
         <SceneCanvas
           className="room-canvas"
           height={height}
@@ -105,6 +112,7 @@ function RoomApp() {
         >
           <Marquee3d world={world} selection={selection} />
         </SceneCanvas>
+        {/* --8<-- [end:scene-canvas] */}
       </section>
       <ResizeHandle
         orientation="horizontal" {...CANVAS} value={height} onInput={setHeight} onChange={setHeight}

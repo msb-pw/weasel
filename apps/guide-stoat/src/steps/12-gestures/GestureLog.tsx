@@ -20,6 +20,7 @@ interface Logged {
 }
 
 /** A typed route read as a spec, or why it is not one. */
+// --8<-- [start:read-route]
 type Typed = { spec: GestureSpec; sentence: string } | { error: string };
 
 function readRoute(text: string): Typed | null {
@@ -31,11 +32,13 @@ function readRoute(text: string): Typed | null {
     return { error: err instanceof Error ? err.message : String(err) };
   }
 }
+// --8<-- [end:read-route]
 
 /** Every gesture the canvas sees, newest first, as a route; and a field that marks the rows a typed route matches. */
 export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
   const [log, setLog] = useState<readonly Logged[]>([]);
   const [text, setText] = useState('');
+  // --8<-- [start:watch-gestures]
   useEffect(() => {
     const element = canvas?.element;
     if (!canvas || !element) return;
@@ -56,6 +59,8 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
       });
     });
   }, [canvas]);
+  // --8<-- [end:watch-gestures]
+  // --8<-- [start:route-input]
   const typed = readRoute(text);
   const spec = typed && 'spec' in typed ? typed.spec : null;
   return (
@@ -76,5 +81,6 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
         ))}
       </ol>
     </div>
+    // --8<-- [end:route-input]
   );
 }

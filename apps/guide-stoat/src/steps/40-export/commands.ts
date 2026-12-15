@@ -51,6 +51,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     onDocument();
   });
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
+  // --8<-- [start:download]
   // Export writes the pages through the format registry. The frame's `downloadExport` saves what it wrote and raises
   // one toast listing what the file was written without, or why nothing was written.
   const download = (format: StoatFormat, chosen: readonly PlacedPage[]) => void downloadExport(
@@ -66,6 +67,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if (pages.shown) download('png', [pages.shown]);
   }, { enabled: shown });
   useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
+  // --8<-- [end:download]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
     zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)

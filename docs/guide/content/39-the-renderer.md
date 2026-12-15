@@ -122,7 +122,7 @@ covers a point shifted by the offset, averaged over a grid of taps, and puts the
 there:
 
 ```ts
---8<-- "stoat/src/steps/39-renderer/shadow.ts:14:41"
+--8<-- "stoat/src/steps/39-renderer/shadow.ts:shadow-glsl"
 ```
 
 The WGSL version, in the same file, supplies a function `effect(in: EffectVaryings) -> vec4f` that the kit's
@@ -137,7 +137,7 @@ pass with no reach runs over the whole drawing buffer. An effect's numbers are i
 example scales its CSS lengths by the pixel ratio:
 
 ```ts
---8<-- "stoat/src/steps/39-renderer/shadow.ts:69:105"
+--8<-- "stoat/src/steps/39-renderer/shadow.ts:shadow-effect"
 ```
 
 The paper layer is Chapter 3's, wrapped in a group that names the pass. The group is built in `draw` rather than
@@ -165,14 +165,14 @@ coarse as any 32-bit float that size, so a pattern that repeats reads `mod(u_wor
 which stays exact. The example's dots:
 
 ```ts
---8<-- "stoat/src/steps/39-renderer/background.ts:16:38"
+--8<-- "stoat/src/steps/39-renderer/background.ts:background-glsl"
 ```
 
 The WGSL version supplies `fn fragment(in: Varyings) -> vec4f`, reads the kit's uniforms from `kit`, and declares
 its own as one struct at group 1:
 
 ```ts
---8<-- "stoat/src/steps/39-renderer/background.ts:40:68"
+--8<-- "stoat/src/steps/39-renderer/background.ts:background-wgsl"
 ```
 
 **Uniforms** are the values a command hands its program by name. A number is a `float`, a tuple of two to four numbers
@@ -183,7 +183,7 @@ warns once. Uniforms are part of the command, so a new value is a new command, a
 whatever its uniforms are:
 
 ```ts
---8<-- "stoat/src/steps/39-renderer/background.ts:70:96"
+--8<-- "stoat/src/steps/39-renderer/background.ts:premultiplied"
 ```
 
 Each renderer compiles a program the first time a frame draws it. A canvas's `shaders` prop compiles the ones it
@@ -246,11 +246,11 @@ tool, and labels from `preset.ts`, the glyphs from `icons.ts`, and the theme fro
 the background under the paper and the paper under the scene:
 
 ```tsx
---8<-- "stoat/src/steps/39-renderer/Shading.tsx:54:70"
+--8<-- "stoat/src/steps/39-renderer/Shading.tsx:shading-canvas"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/39-renderer/Shading.tsx:97:108"
+--8<-- "stoat/src/steps/39-renderer/Shading.tsx:scene-canvas"
 ```
 
 A canvas paints values, not the cascade, so the colors come from the theme through Chapter 31's `useColorHex`: the

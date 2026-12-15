@@ -38,6 +38,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
   return [
+    // --8<-- [start:define-action]
     defineAction({
       id: 'stoat.save', label: 'Save', icon: icon('ui:save'),
       invoker: { timing: 'immediate', run: () => saveToFile(scene) },
@@ -46,6 +47,7 @@ function commandsOf({ scene, canvas, group, report }: CommandsOf): Action[] {
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
       invoker: { timing: 'immediate', run: () => void openFromFile(scene).then(report) },
     }),
+    // --8<-- [end:define-action]
     defineAction({
       id: 'stoat.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),
       invoker: { timing: 'immediate', run: () => zoomBy(1.25) },

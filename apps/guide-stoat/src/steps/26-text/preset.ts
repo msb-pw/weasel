@@ -8,6 +8,7 @@ import { LaneDrops } from './lane';
 import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
 import { BOX_TOOL } from './tools';
 
+// --8<-- [start:stoat-preset]
 /** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */
 export const stoatPreset: FeaturePreset = {
   id: 'boxes',
@@ -31,3 +32,4 @@ export const stoatPreset: FeaturePreset = {
   // preset paints the labels, and opens one in place on a double-click.
   includes: [insert, connectPreset, text],
 };
+// --8<-- [end:stoat-preset]

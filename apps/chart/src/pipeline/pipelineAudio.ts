@@ -72,6 +72,7 @@ export function usePipelineAudio(pipeline: EffectPipeline, previews: AudioPrevie
   // A file picked after the component went must not make an engine its cleanup has already passed.
   const mounted = useRef(false);
 
+  // --8<-- [start:awake]
   const awake = useCallback((): Live => {
     if (current.current !== null) return current.current;
     const engine = createAudioEngine();
@@ -80,6 +81,7 @@ export function usePipelineAudio(pipeline: EffectPipeline, previews: AudioPrevie
     setLive(made);
     return made;
   }, [latest]);
+  // --8<-- [end:awake]
   useEffect(() => {
     mounted.current = true;
     return () => {

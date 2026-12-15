@@ -51,11 +51,13 @@ export const BACKDROP = '#eef2f7';
 /** How far one press of "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
+// --8<-- [start:label]
 /** A box's label: a child that fills its box, so its pose is the box's own corner and size, in the box's frame. */
 const label = (parent: NodeId, text: string): AddNodeSpec<StoatData, StoatLayer> => ({
   id: asNodeId(`${parent}-label`), parent, kind: 'mark', layer: 'boxes', pickable: false,
   pose: { x: 0, y: 0, width: 120, height: 80 }, data: { role: 'label', text },
 });
+// --8<-- [end:label]
 
 /** Node ids are branded strings: `asNodeId` makes one from a name the app chooses. */
 const ID = {
@@ -93,6 +95,7 @@ function StoatEditor() {
   const fit = () => canvas?.setView((view) => fitViewToPage(PAGE, CANVAS, view) ?? view);
   // The sidebar's width, which the seam beside it sets.
   const [side, setSide] = useState(260);
+  // --8<-- [start:move-group]
   // One write to the group's pose moves or turns everything in it.
   const moveGroup = () => {
     const pose = scene.get(ID.group)!.pose;
@@ -102,6 +105,7 @@ function StoatEditor() {
     const pose = scene.get(ID.group)!.pose;
     scene.setPose(ID.group, { ...pose, rotation: (pose.rotation ?? 0) + TURN });
   };
+  // --8<-- [end:move-group]
   return (
     <div className="stoat">
       <Bar label="View" wrap>

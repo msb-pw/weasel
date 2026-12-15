@@ -67,10 +67,12 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if (pages.shown) download('png', [pages.shown]);
   }, { enabled: shown });
   useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
+  // --8<-- [start:add-chart-command]
   // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry.
   useCommand('stoat.addChart', 'Add chart', () => {
     if (pages.shown) addChart(scene, pages.shown);
   }, { enabled: shown });
+  // --8<-- [end:add-chart-command]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
     zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)

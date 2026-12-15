@@ -51,6 +51,7 @@ export const connectAction = defineAction({
         const id = nodeAtPoint(at, [from]);
         return id && scene.get(id)?.data.role === 'box' ? id : null;
       };
+      // --8<-- [start:snap]
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the box centers, but not the grid.
       const snap = ctx.deps.snap?.begin({
@@ -80,6 +81,7 @@ export const connectAction = defineAction({
           }
         },
       };
+      // --8<-- [end:snap]
     },
   },
 });
@@ -103,8 +105,10 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [
+      // --8<-- [start:drag-binding]
       // The snap modifiers may be held from the press. A spec naming no mods matches only an unmodified press.
       { spec: { kind: 'drag', target, mods: SNAP_ROLE_MODS }, actionId: 'stoat.connect', opts: { id: 'stoat.connect.drag' } },
+      // --8<-- [end:drag-binding]
       { spec: { kind: 'click', target }, actionId: 'stoat.connect.grab', opts: { id: 'stoat.connect.click' } },
     ],
   };

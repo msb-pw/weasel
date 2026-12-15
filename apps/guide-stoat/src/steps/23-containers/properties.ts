@@ -13,10 +13,12 @@ export const BOX_ROUTING: NodeRoutingEntry = {
 export const BOX_PROPERTIES: NodePropertiesEntry = {
   name: 'box',
   schema: pref.section('Box', {
+    // --8<-- [start:place]
     place: pref.section('Place', {
       'pose.x': pref.number('X', 0, { description: "The box's left edge, in its parent's frame.", measure: 'length' }),
       'pose.y': pref.number('Y', 0, { description: "The box's top edge, in its parent's frame.", measure: 'length' }),
     }),
+    // --8<-- [end:place]
     paint: pref.section('Paint', {
       // A gradient holds no color, so the field shows only while the fill is a solid color.
       'data.fill.paint.color': pref.color('Fill', '#ffffff', { showIf: { path: 'data.fill.paint.color' } }),

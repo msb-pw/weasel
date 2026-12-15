@@ -49,7 +49,7 @@ node instead of letting the scene make ids. A `NodeId` is a branded string, so a
 becomes one through `asNodeId`; Stoat keeps its names in one `ID` table. Each label comes from one small helper:
 
 ```tsx
---8<-- "stoat/src/steps/05-tree/Stoat.tsx:54:58"
+--8<-- "stoat/src/steps/05-tree/Stoat.tsx:label"
 ```
 
 The label is a mark with `pickable: false`. A click on it lands on whatever is behind it, normally its own box,
@@ -106,7 +106,7 @@ So a parent's pose is a **frame** for its children, and moving the frame moves t
 pose, the group's, and both of its boxes and their labels come down with it:
 
 ```tsx
---8<-- "stoat/src/steps/05-tree/Stoat.tsx:96:104"
+--8<-- "stoat/src/steps/05-tree/Stoat.tsx:move-group"
 ```
 
 A rect pose carries two optional fields beyond its box, and a frame passes both to what it holds:

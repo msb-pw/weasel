@@ -46,10 +46,12 @@ export function Panels({ prefs, scene, selection, pages, features, overview }: P
             {Object.entries(TABS).map(([id, name]) => <Tab key={id} id={id}>{name}</Tab>)}
           </TabList>
           {/* A panel is mounted only while its tab is the open one. */}
+          {/* --8<-- [start:tab-panel] */}
           <TabPanel id="inspector">
             {/* The inspector: each selected node's kind names the property schema it draws, from the canvas's presets. */}
             <Inspector scene={scene} selection={selection} features={features} />
           </TabPanel>
+          {/* --8<-- [end:tab-panel] */}
           <TabPanel id="boxes">
             <SelectionList scene={scene} selection={selection} pages={pages} />
           </TabPanel>

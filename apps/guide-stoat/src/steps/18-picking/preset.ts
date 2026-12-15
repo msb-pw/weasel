@@ -19,6 +19,8 @@ export const stoatPreset: FeaturePreset = {
   insertNodeFactories: GROUP_FACTORIES,
   // Rendered inside the canvas, where it covers the `insert` dep the kit's `insert` preset sources.
   components: [BoxInsert],
+  // --8<-- [start:includes]
   // The box tool binds the `insert` action, which this preset registers. Connecting comes with Stoat.
   includes: [insert, connectPreset],
+  // --8<-- [end:includes]
 };

@@ -1,10 +1,13 @@
 import type { AudioEngine, NoteOptions } from '@weasel-js/audio';
 import type { NewBooking } from './bookings';
 
+// --8<-- [start:click-lead-ms]
 /** How far ahead of the audio clock a click is booked, in ms: a moment the audio thread has not reached when the
  *  note's nodes are built, at the end of the task that asked for it. */
 export const CLICK_LEAD_MS = 10;
+// --8<-- [end:click-lead-ms]
 
+// --8<-- [start:click]
 /** The click: a high triangle note gated for a few ms, which dies away over its release. It plays on the `ui` bus. */
 const CLICK: Omit<NoteOptions, 'when'> = {
   pitch: 'A5',
@@ -22,3 +25,4 @@ export function bookClick(engine: AudioEngine): NewBooking {
   engine.playNote({ ...CLICK, when });
   return { sound: 'Click', step: null, when, ahead: when - now };
 }
+// --8<-- [end:click]

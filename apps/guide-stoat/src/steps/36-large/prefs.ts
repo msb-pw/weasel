@@ -45,6 +45,7 @@ export const STOAT_PREFS = pref.group('Preferences', {
     on: pref.boolean('Snap', true, { description: 'Snap a drag to the grid, guides, and other boxes.' }),
     toBoxes: pref.boolean('To other boxes', true, { description: "Line a dragged box up with its siblings' edges." }),
   }, { enableIf: { path: 'snap.on' } }),
+  // --8<-- [start:large-prefs]
   // How the canvases draw a document too large to draw whole: two of the engine's techniques, each switched by a leaf,
   // and a readout of what each frame paints, which shows what switching one saves.
   large: pref.group('Large documents', {
@@ -58,6 +59,7 @@ export const STOAT_PREFS = pref.group('Preferences', {
       description: 'Show how many nodes the last frame painted, mark each one, and time each layer.',
     }),
   }),
+  // --8<-- [end:large-prefs]
   // The rulers' own settings, mounted whole: their package reads the values this group holds.
   rulers: rulersSchema,
   // Where the toolbars sit and which tab is open: both hidden from the dialog.

@@ -133,7 +133,7 @@ Each canvas keeps its tools with `useTools`, which `<SceneCanvas>` calls itself.
 tools, a default, and a child that sources the dep:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:268:277"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:keymap-hint"
 ```
 
 `tools` is a patch over the tools the canvas mounts by itself: a `Tool` adds or replaces one, `true` mounts one the
@@ -159,7 +159,7 @@ Each canvas has an active tool of its own, so the palette would switch only one 
 a yoke. Both canvases join one, and the active tool is the yoke's, shared by both:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:168:169"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:yoke"
 ```
 
 So R pressed in the main canvas puts the overview on the box tool too, and a box can be drawn in either.
@@ -197,7 +197,7 @@ anywhere under the same `<WeaselProvider>`. The UI kit's `<ToolPalette>` reads i
 it only the set to show:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:246:247"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:tool-palette"
 ```
 
 `include` picks the tools and their order: one group of buttons for each set inside the set, with a rule between
@@ -217,7 +217,7 @@ so a selected box drags under Select and the box tool's drag outranks them under
 with the same tools:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:288:304"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:scene-canvas"
 ```
 
 ## Testing the step

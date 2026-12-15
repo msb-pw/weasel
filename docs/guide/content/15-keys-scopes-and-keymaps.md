@@ -41,7 +41,7 @@ the physical key in `code`, so a binding holds on that key whatever a keyboard l
 Stoat's Add box takes B in its `defaultBinding`, as Chapter 13's select action took a click:
 
 ```tsx
---8<-- "stoat/src/steps/15-keys/Stoat.tsx:150:159"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:add-box-action"
 ```
 
 The `phase` says when in a gesture the key is live. `BETWEEN_GESTURES` holds a binding off while any gesture is in
@@ -139,7 +139,7 @@ hotkey tier, so it outranks what a tool binds to the same key and opens even mid
 both, and the kit's `align` preset, now in `FEATURES`, registers the actions they name:
 
 ```tsx
---8<-- "stoat/src/steps/15-keys/Stoat.tsx:242:265"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:scene-canvas"
 ```
 
 A leader can be **tapped** or **held**. Tap A and Arrange opens for the next input: L aligns left and the keymap
@@ -177,7 +177,7 @@ one as text for the platform: `⌘⇧D` on a Mac, `Ctrl+Shift+D` elsewhere. Stoa
 the kit's `ActionButton` as its `shortcut`, and the button's tooltip reads the action's name and then the key:
 
 ```tsx
---8<-- "stoat/src/steps/15-keys/ActionButton.tsx:37:48"
+--8<-- "stoat/src/steps/15-keys/ActionButton.tsx:shortcut"
 ```
 
 With `params`, only the bindings that pass those values count, so the "Nudge right 10" button names Shift+Right,
@@ -199,7 +199,7 @@ first panel, the overview is a second `<SceneCanvas>` on the same scene and sele
 bindings but no keymap:
 
 ```tsx
---8<-- "stoat/src/steps/15-keys/Stoat.tsx:273:289"
+--8<-- "stoat/src/steps/15-keys/Stoat.tsx:sidebar-panel"
 ```
 
 Press in the overview and the keys follow: B still adds a box, Delete deletes through the overview's own `delete`,

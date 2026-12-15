@@ -52,7 +52,7 @@ scene, selection, or history changed. Stoat's `ActionButton.tsx` stays, since it
 label and key, and runs it. The part that asked `enabled` on every render is now the hook:
 
 ```tsx
---8<-- "stoat/src/steps/30-kit/ActionButton.tsx:33:40"
+--8<-- "stoat/src/steps/30-kit/ActionButton.tsx:action-state"
 ```
 
 `reasonLabel` gives the kit's words for a reason from the closed set, so a button held for want of a selection
@@ -88,7 +88,7 @@ keeps anything across a reload: each reports what the person did, and the app de
 it is a preference, like the sidebar's width, since how a person arranges the app is no part of the document:
 
 ```ts
---8<-- "stoat/src/steps/30-kit/shell.ts:16:31"
+--8<-- "stoat/src/steps/30-kit/shell.ts:toolbar-layout"
 ```
 
 The schema has no kind for a layout, so the toolbars' is a leaf of a kind of Stoat's own, written as a literal: the
@@ -99,7 +99,7 @@ preferences dialog, and "Reset preferences" puts them back with the rest.
 may sit in, so a person can only put a bar somewhere the app offers:
 
 ```tsx
---8<-- "stoat/src/steps/30-kit/toolbars.tsx:20:35"
+--8<-- "stoat/src/steps/30-kit/toolbars.tsx:toolbar"
 ```
 
 `<ToolbarDock docks bars layout onLayoutChange movable>` wraps the workspace, which for Stoat is everything
@@ -113,7 +113,7 @@ line of its own, a bar keeps the controls that fit and opens the rest from a but
 bar object, so Stoat builds its bars on every render:
 
 ```tsx
---8<-- "stoat/src/steps/30-kit/Stoat.tsx:165:176"
+--8<-- "stoat/src/steps/30-kit/Stoat.tsx:toolbars"
 ```
 
 The menu bar stays out of the dock. The dock moves a bar by the lead a `Bar` draws, and a `MenuBar` draws none; it
@@ -124,7 +124,7 @@ chosen panel is mounted, so a panel keeps no state of its own between visits. St
 selection and the tree are the scene's. The overview stays above the tabs, so its canvas stays mounted.
 
 ```tsx
---8<-- "stoat/src/steps/30-kit/Panels.tsx:45:76"
+--8<-- "stoat/src/steps/30-kit/Panels.tsx:sidebar-panel"
 ```
 
 The history stays out of the tabs, as the sidebar's last panel. The inspector, the list, and the tree are each a
@@ -168,7 +168,7 @@ keys these rows answer: the arrows along the strip, Enter and Space, and typed t
 letter, with the letters typed before it, into the row they find:
 
 ```tsx
---8<-- "stoat/src/steps/30-kit/StencilPalette.tsx:58:76"
+--8<-- "stoat/src/steps/30-kit/StencilPalette.tsx:on-key-down"
 ```
 
 The component's part is what is left: the elements and their roles, which row holds the tab stop, and moving

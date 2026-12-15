@@ -102,6 +102,7 @@ export function createFirstScene(): Scene<StoatData, StoatLayer> {
   return scene;
 }
 
+// --8<-- [start:create-stoat-scene]
 /** The scene Stoat opens with: the session's, when the frame has saved one, else a new document. The entry is a
  *  snapshot, loaded in place as Open loads a file's. One this build cannot read throws and leaves the new document as
  *  it was, and `readStored` keeps the entry aside under another key, where the next save does not write over it. */
@@ -114,8 +115,11 @@ export function createStoatScene(): Scene<StoatData, StoatLayer> {
   );
   return scene;
 }
+// --8<-- [end:create-stoat-scene]
 
+// --8<-- [start:load-first-document]
 /** Puts a new document in the scene's place. It is a load, as Open is, so it clears the history: New is not undone. */
 export function loadFirstDocument(scene: Scene<StoatData, StoatLayer>): void {
   scene.loadState(createFirstScene().toJSON());
 }
+// --8<-- [end:load-first-document]

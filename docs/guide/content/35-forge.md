@@ -45,7 +45,7 @@ selection it reads, so a story hands it `{ current: [...] }` and needs no select
 took that much, and `StylePanel` now does too:
 
 ```tsx
---8<-- "stoat/src/steps/35-forge/StylePanel.tsx:40:45"
+--8<-- "stoat/src/steps/35-forge/StylePanel.tsx:style-panel"
 ```
 
 It subscribes to the scene itself, where `StylePanel` had relied on `StoatEditor` rendering again after each change.
@@ -53,7 +53,7 @@ And its two style rules moved out of `Stoat.css` into `Inspector.css`, which it 
 renders. The sidebar mounts it in place of the old markup:
 
 ```tsx
---8<-- "stoat/src/steps/35-forge/Panels.tsx:49:52"
+--8<-- "stoat/src/steps/35-forge/Panels.tsx:tab-panel"
 ```
 
 The property rows write the story's own scene, as they write Stoat's (Chapter 21). The Style rows edit through the
@@ -65,7 +65,7 @@ The story file builds what the inspector reads from its args. The scene is Stoat
 property schema a box gets:
 
 ```tsx
---8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:14:48"
+--8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:inspector-args"
 ```
 
 `InspectorStory` is the story file's own component, a wrapper that turns args into props. The inspector is still
@@ -80,7 +80,7 @@ there is passed over for one made from the file's path, and a meta re-exported f
 all. So the meta stays in the story file, with its title written out:
 
 ```tsx
---8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:50:62"
+--8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:meta"
 ```
 
 A story's name comes from its export, `MixedSelection` reading as Mixed Selection, and its id from the title and the
@@ -177,7 +177,7 @@ Testing Library's `within`, and a Storybook file importing `storybook/test` gets
 plugin's stand-in. The workshop never runs a play; a story test does.
 
 ```tsx
---8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:64:102"
+--8<-- "stoat/src/steps/35-forge/Inspector.stories.tsx:stories"
 ```
 
 `runStory(module, exportName, file, title)` from `@weasel-js/forge/test` is what each generated test calls, and a

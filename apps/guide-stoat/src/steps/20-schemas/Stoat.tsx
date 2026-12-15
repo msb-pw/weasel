@@ -130,9 +130,12 @@ function StoatEditor() {
     scene.setHistoryAdapter(() => adapter);
     return () => scene.setHistoryAdapter(null);
   }, [scene]);
+  // --8<-- [start:grid-spacing]
   // The grid's spacing is the document's: a line every `spacing` world units.
   const spacing = scene.doc.get<number>(GRID_KEY) ?? FIRST_GRID;
   const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
+  // --8<-- [end:grid-spacing]
+  // --8<-- [start:read-prefs]
   // The preferences, kept across reloads. Each hook re-renders this component when what it reads changes.
   const prefs = useStoatPrefs();
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
@@ -146,6 +149,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes],
   );
+  // --8<-- [end:read-prefs]
   const { rulers, preset: rulersPreset } = useRulers();
   const mainFeatures = useMemo(() => [...features, rulersPreset], [features, rulersPreset]);
   const [fileStatus, setFileStatus] = useState('');

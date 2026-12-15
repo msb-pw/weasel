@@ -136,6 +136,7 @@ it('presents one trial with no chrome, and posts its clock as the transport and 
   const url = new URL(location.href);
   url.searchParams.set('present', '');
   history.replaceState(history.state, '', url);
+  // --8<-- [start:presentation-states]
   // The lab posts to the window around its own. Tests run in the runner's frame, so that is the runner's page.
   const host = window.parent;
   const states: PresentationState[] = [];
@@ -155,6 +156,7 @@ it('presents one trial with no chrome, and posts its clock as the transport and 
     // A host page drives the clock with the same messages, posted to the lab's window.
     window.postMessage({ type: 'labkit:play' }, '*');
     await expect.poll(() => states.at(-1)?.playing).toBe(true);
+    // --8<-- [end:presentation-states]
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   } finally {
     host.removeEventListener('message', hear);

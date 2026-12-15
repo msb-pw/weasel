@@ -191,6 +191,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
           onCancel={() => machine.cancelMode()}
         />
         {hostDims.width > 0 && hostDims.height > 0 && (
+          // --8<-- [start:scene-canvas]
           <SceneCanvas<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose> features={[...DRAW_FEATURES, ...(spacingHints ? [spacingHints] : [])]}
             claimKeys
             aria-label="Drawing"
@@ -213,6 +214,7 @@ export function Workspace(props: WorkspaceProps): ReactElement {
             // Pick on the drawn shape, not the bounding box: clicking the blank right half of a
             // text box, or the notch of a star, should reach whatever is behind it.
             geometry={{ picking: 'shape' }}
+            // --8<-- [end:scene-canvas]
             viewport={{ touchZoom: true, recenter }}
             cursorCoordsHud
             pickHud

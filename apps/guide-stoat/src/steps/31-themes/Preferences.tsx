@@ -17,9 +17,11 @@ export function Preferences({ prefs }: { prefs: StoatPrefs }) {
   useCommand(PREFS_ID, 'Preferences', () => setOpen(true), { icon: icon('ui:settings') });
   // Every prop the form needs from a store, under the form's own prop names.
   const { form } = usePrefsState(prefs);
+  // --8<-- [start:reset-button]
   // A reset cannot be undone, so its button is graded. Each component decides what it draws from the hint: a ghost
   // button stays quiet until pointed at, then shows the theme's danger color.
   const reset = <Button variant="ghost" grade="danger" onClick={() => prefs.reset()}>Reset preferences</Button>;
+  // --8<-- [end:reset-button]
   return (
     <PrefsDialog
       {...form}

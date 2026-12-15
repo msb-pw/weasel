@@ -120,7 +120,7 @@ In React, `useModeMachine(scene, { modes })` from `@weasel-js/modes/react` makes
 history, and `useModeId(machine)` re-renders on a change of mode:
 
 ```tsx
---8<-- "stoat/src/steps/29-modes/Modes.tsx:55:62"
+--8<-- "stoat/src/steps/29-modes/Modes.tsx:mode-machine"
 ```
 
 The last line is Chapter 24's promise kept. `createMachinePathEditHost(machine)` is a path-edit host that holds no
@@ -154,7 +154,7 @@ tool)` answers for a mounted tool, and `isToolEligible(registry, def)` for a def
 carries the app's tag:
 
 ```ts
---8<-- "stoat/src/steps/29-modes/connect.ts:44:53"
+--8<-- "stoat/src/steps/29-modes/connect.ts:connector-tool"
 ```
 
 ## Decorations and scoping
@@ -177,7 +177,7 @@ The **workspace tint** is `createWorkspaceTintLayer({ registry })`, a layer that
 of all three:
 
 ```tsx
---8<-- "stoat/src/steps/29-modes/Modes.tsx:70:84"
+--8<-- "stoat/src/steps/29-modes/Modes.tsx:scoping"
 ```
 
 ## Adding a new mode
@@ -185,7 +185,7 @@ of all three:
 The example's mode joins ports. Its file holds the app's tag and registers its noun, then the tool's id, the mode, its own normal mode, and the machine's modes:
 
 ```ts
---8<-- "stoat/src/steps/29-modes/modeDefs.ts:3:35"
+--8<-- "stoat/src/steps/29-modes/modeDefs.ts:connects-ports"
 ```
 
 The mode is strict because a round of connecting is one piece of work, to keep or to throw away. It allows the
@@ -205,7 +205,7 @@ what a mode entered by its key acts on: a node id, `null` for a mode that takes 
 the mode cannot be entered now, as path edit cannot without one node selected.
 
 ```tsx
---8<-- "stoat/src/steps/29-modes/Modes.tsx:64:68"
+--8<-- "stoat/src/steps/29-modes/Modes.tsx:mode-keys"
 ```
 
 These are registered actions, so the example's buttons are Chapter 9's `ActionButton`, each naming one by id and
@@ -226,14 +226,14 @@ A port is not a node. Every shape with a fill offers one at the middle of each s
 where the shape is drawn now, so the document holds nothing that normal mode would have to hide:
 
 ```ts
---8<-- "stoat/src/steps/29-modes/ports.ts:32:67"
+--8<-- "stoat/src/steps/29-modes/ports.ts:ports-of"
 ```
 
 Connect mode's decoration is `portCommands`, so the ports are on screen exactly while the mode is. Its scope is
 the shapes that have ports, so the connectors dim, and in path edit the scope is the open path:
 
 ```ts
---8<-- "stoat/src/steps/29-modes/scope.ts:5:22"
+--8<-- "stoat/src/steps/29-modes/scope.ts:create-scope"
 ```
 
 The action is Chapter 14's ongoing form. It declines a drag that does not start on a port, by returning an empty
@@ -241,7 +241,7 @@ handle. While the drag runs, its overlay takes the nearest port of another shape
 one path node from port to port:
 
 ```ts
---8<-- "stoat/src/steps/29-modes/connect.ts:7:42"
+--8<-- "stoat/src/steps/29-modes/connect.ts:connect-action"
 ```
 
 A port is found by distance and not by a pick, because a port is not in the scene for a pick to find. The
@@ -250,7 +250,7 @@ action knows nothing of journals: `scene.batch` records one edit, and the scene 
 journal. The canvas takes the registry, the host, the keys, and the layers:
 
 ```tsx
---8<-- "stoat/src/steps/29-modes/Modes.tsx:87:129"
+--8<-- "stoat/src/steps/29-modes/Modes.tsx:mode-bar"
 ```
 
 ## Testing the step

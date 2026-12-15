@@ -24,6 +24,7 @@ export function Walk() {
   );
 }
 
+// --8<-- [start:walk-app]
 function WalkApp() {
   // The walker's document, made new on each visit: the example keeps no session.
   const [scene] = useState(createWalkerScene);
@@ -33,6 +34,8 @@ function WalkApp() {
   const rig = useRig({ scene, skeleton: WALKER, bindings: BINDINGS, skins: SKINS });
   const timeline = useWalkCycle(animator, scene, rig);
   const [height, setHeight] = useState(CANVAS.value);
+  // --8<-- [end:walk-app]
+  // --8<-- [start:scene-canvas]
   return (
     <>
       <section className="walk-stage" aria-label="Walker">
@@ -50,4 +53,5 @@ function WalkApp() {
       <PoseReadout scene={scene} />
     </>
   );
+  // --8<-- [end:scene-canvas]
 }

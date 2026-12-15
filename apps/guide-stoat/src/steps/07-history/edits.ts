@@ -57,6 +57,7 @@ export function recolor(scene: StoatScene): void {
   scene.applyBatch(changes, 'Recolor', defaultCommitAdapter(scene));
 }
 
+// --8<-- [start:box-colors]
 /** The fills the color slider steps through, in hue order: blue, purple, red, orange, yellow, and green. */
 export const BOX_COLORS = ['#9ecae1', '#bcbddc', '#fcbba1', '#fdd0a2', '#ffeda0', '#c7e9c0'];
 
@@ -73,3 +74,4 @@ export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void 
   if (data?.role !== 'box') return;
   scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
 }
+// --8<-- [end:box-colors]

@@ -24,13 +24,16 @@ export function Sessions() {
   );
 }
 
+// --8<-- [start:document-history]
 /** A document's one history, which every session over it shares. The list steps it through the scene, so the
  *  selection an undo restores goes back into the scene's own session. */
 function DocumentHistory({ scene }: { scene: StoatScene }) {
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   return <div className="sessions-history"><HistoryPanel scene={scene} /></div>;
 }
+// --8<-- [end:document-history]
 
+// --8<-- [start:sessions-editor]
 function SessionsEditor() {
   // What the last visit kept of each pane, read once.
   const [saved] = useState(readPanes);
@@ -43,9 +46,13 @@ function SessionsEditor() {
   // Each pane's view. A canvas holds an uncontrolled view only while it is mounted, and a tab unmounts its canvases.
   const [views, setViews] = useState(() => viewsOf(saved));
   const [split, setSplit] = useState(SPLIT.value);
+  // --8<-- [end:sessions-editor]
+  // --8<-- [start:use-autosave]
   // Kept when the example unmounts or the page is hidden or left, never after each change.
   useAutosave(() => ({ primary: [PANES_KEY, panesOf(docs.sessions, views)] }), { debounceMs: Infinity });
+  // --8<-- [end:use-autosave]
 
+  // --8<-- [start:panes]
   const pane = (id: PaneId, name: string, claimKeys = false) => (
     <Pane
       id={id}
@@ -79,3 +86,4 @@ function SessionsEditor() {
     </Tabs>
   );
 }
+// --8<-- [end:panes]

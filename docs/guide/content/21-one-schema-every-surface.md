@@ -92,7 +92,7 @@ A node's **kind** picks its schema. A routing entry names the kind a node belong
 properties entry gives that kind a schema. Both travel in a preset, beside the painters for the same nodes:
 
 ```ts
---8<-- "stoat/src/steps/21-surfaces/preset.ts:15:17"
+--8<-- "stoat/src/steps/21-surfaces/preset.ts:routing"
 ```
 
 The canvas reads the routing entry too, but nothing in Stoat routes by kind yet, so no drag or click changes.
@@ -101,7 +101,7 @@ The canvas reads the routing entry too, but nothing in Stoat routes by kind yet,
 presets, from which it reads the routing and property entries:
 
 ```tsx
---8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:301:311"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:sidebar-panel"
 ```
 
 Its `emptyState` is what it draws while nothing is selected. Select Start and the panel draws its kind's schema,
@@ -137,7 +137,7 @@ The values are kept outside the tool, in a `ToolOptionValues`, one record per to
 `createToolOptionValues()`, passes the one store to both canvases as `toolOptionValues`, and hands it to the bar:
 
 ```tsx
---8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:276:277"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:active-tool-options-bar"
 ```
 
 `ActiveToolOptionsBar` follows the active tool of the canvas beside it, labeled with the tool's name, and draws
@@ -149,7 +149,7 @@ The insert dep reads the values from what `insert` hands it. A kind the kit does
 through to `extras`, and the kit gathers the style params, `strokeWidth` among them, under `extras.style`:
 
 ```tsx
---8<-- "stoat/src/steps/21-surfaces/BoxInsert.tsx:19:30"
+--8<-- "stoat/src/steps/21-surfaces/BoxInsert.tsx:insert-params"
 ```
 
 **Options can be shared between tools.** `options.share` maps an option to a shared key, which every tool naming it
@@ -169,7 +169,7 @@ The **last operation** is the latest run of an action that has a params form and
 entry. `LastOperationPanel` draws it, titled with the form's name, at the values the run used:
 
 ```tsx
---8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:273:274"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:last-operation-panel"
 ```
 
 The panel sets no position of its own. Stoat mounts it in the canvas's stage, and its class docks it over the
@@ -223,7 +223,7 @@ A feature with settings of its own exports them as a group, for an app to mount 
 mounts the rulers' group from `@weasel-js/guides`, `rulersSchema`:
 
 ```ts
---8<-- "stoat/src/steps/21-surfaces/prefs.ts:33:34"
+--8<-- "stoat/src/steps/21-surfaces/prefs.ts:rulers"
 ```
 
 It holds one leaf, `visible`, named "Show rulers", which starts off. The dialog draws it and the store keeps it with
@@ -231,7 +231,7 @@ the rest. Stoat reads it with `usePref(prefs, 'rulers.visible')` and puts the ru
 on:
 
 ```tsx
---8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:155:158"
+--8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:main-features"
 ```
 
 So Stoat now opens without rulers. The feature owns what its settings mean, and the app owns where they are kept.
