@@ -17,21 +17,22 @@ benchmarked, overhead cut to noise, figures in `.worktrees/p3-guides-layout-benc
 `p3-itemlist-cuts` (3 entries). Its preflight was green at 798c89cf05. Its `test:batch` (log
 `.worktrees/batch-2026-12-14e-batch.log`) failed postbuild on two steps:
 - `check:unnameable`: hud didn't export `CutMarks` and `ListCutOptions`. Fixed on the batch in 43d2e7dbe4.
-- `check:forge-stories`: the known closed-module-runner flake (TODO entry "`check:forge-stories` can fail at setup
-  under load"), its second hit today. An agent is fixing the race on branch `forge-stories-runner`
-  (`.worktrees/forge-stories-runner`, from 798c89cf05), and will prove it with 20 runs beside a loaded node.
+- `check:forge-stories`: fixed on branch `forge-stories-runner` at e014ef83d6 (`.worktrees/forge-stories-runner`,
+  from 798c89cf05). The check's dev server watched the repo, and `prebundleWorkspace` restarted it mid-load on a
+  file event. Its server is now unwatched (`unwatched()` in `scripts/vite-watch.ts`). Under load on teitou it
+  passed 20 of 20 runs, against 0 of 4 before (`.worktrees/forge-stories-runner-race.log`). It changes
+  `vitest.config.ts`, so the batch it joins gets a full run.
 
-**Next:** read that `test:batch` log's rest/browser verdict (the rest was still running at handoff). When
-`forge-stories-runner` has a fix, merge it into the batch, run `npm run test:fleet -- HEAD --since 798c89cf05`
-there, then `npm run test:batch`; green, fast-forward `main`, and remove the worktrees and branches
-`batch-2026-12-14e`, `p3-guides-layout`, `p3-itemlist-cuts` and `forge-stories-runner`.
+**Next:** merge `forge-stories-runner` and `p3-svg-import` into `batch/2026-12-14e` (its tip already carries the hud
+export fix 43d2e7dbe4), then merge `main` in (handoff-only commits). Run
+`npm run test:fleet -- HEAD --since 798c89cf05` there, then `npm run test:batch`. Green, fast-forward `main` and
+remove the worktrees and branches `batch-2026-12-14e`, `p3-guides-layout`, `p3-itemlist-cuts`,
+`forge-stories-runner` and `p3-svg-import`. Then the next pair of P3 agents.
 
 **Ready for the next batch:** `p3-svg-import` (`.worktrees/p3-svg-import`): seven `packages/svg` import/animation
 entries fixed, its branch fleet runs green through fea920d74b; the markers and geometry-plus-transform entries stay
 open with their designs written into them (1207e97da6, not yet fleet-run, TODO text only). `rotate="auto"` was
-left out: it needs blits' `face`. Fold it into the `2026-12-14e` rerun or the batch after. The
-`forge-stories-runner` agent reports to the session that wrote this ("Weasel agent P2/P3 TODOs"), which stays
-open to relay it: message it, or read the branch's commits and its `.worktrees/forge-stories-runner*` logs.
+left out: it needs blits' `face`.
 
 **Decisions and loose ends:**
 - ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
