@@ -1195,7 +1195,16 @@ only story runner in the repo.
   default instance: GPOS kerning (`gposPairKerning` reads no variation store), advances in a font with no `HVAR`
   (opentype.js reads no phantom points), and the vertical metrics (`MVAR`). The face offers no `embedding`, so a PDF
   draws an instance's text as outlines; embedding it needs the font instanced to its coordinates first.
-  `packages/font/src/outline/opentypeParser.ts`.
+  `packages/font/src/outline/opentypeParser.ts`. Four parts, each its own pass, in this order (2026-12-15):
+  1. Kerning: read GPOS pair deltas through GDEF's item variation store at the instance's normalized coordinates
+     (`fvar` then `avar`). Closes when a named instance's pair kerning matches the font instanced at its
+     coordinates, with a test on a variable font in the repo's fixtures.
+  2. Advances in a font with no `HVAR`: from `gvar`'s phantom points. Closes when such a font's instance advances
+     match its instanced copy, with a test.
+  3. Vertical metrics from `MVAR`. Closes when ascender, descender and line gap of an instance match its
+     instanced copy, with a test.
+  4. Embedding: instance the font to static tables and offer it as the face's `embedding`. Closes when a PDF
+     embeds a named instance's text as that instance, with a test reading the embedded font's coordinates back.
 
 ## Scale
 
