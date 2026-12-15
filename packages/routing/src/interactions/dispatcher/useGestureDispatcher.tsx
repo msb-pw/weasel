@@ -226,7 +226,11 @@ function useMountedRef(): { readonly current: boolean } {
 /** The `dispatcher` option, else one of the hook's own; a gesture on one swapped out would never hear its release, so it is canceled. */
 function useDispatcherOption(given: Dispatcher | undefined): Dispatcher {
   const ownRef = useRef<Dispatcher | null>(null);
-  const dispatcher = given ?? (ownRef.current ??= createDispatcher());
+  let dispatcher = given;
+  if (dispatcher === undefined) {
+    ownRef.current ??= createDispatcher();
+    dispatcher = ownRef.current;
+  }
   const pumpedRef = useRef(dispatcher);
   useEffect(() => {
     const was = pumpedRef.current;

@@ -80,10 +80,6 @@ Owner tags, after the priority (2026-10-26):
 - **(P3) [agent] guides: a zero-height shelf's children can reorder on reflow** (2026-12-08, from guided fix 395's
   D15/D18, reasoned from the code, not run). The tie-break covers children sharing a top-left exactly; with gap 0, a
   zero-height shelf shares its y with the next one. Closes when a test pins the order or shows it holds.
-- **(P3) [agent] routing: clear biome's errors in useGestureDispatcher** (2026-12-06). `npx biome lint` reports
-  errors predating guided fix 293: `noAssignInExpressions` at `useGestureDispatcher.tsx:216`, and
-  `noComponentHookFactories` at `useGestureDispatcher.redraw.test.tsx` lines 33 and 130. Closes when biome lints both
-  files clean.
 
 - **(P3) [agent] Diagram ports keep the colors they had when the scene last changed** (2026-12-13). The port layer
   (`packages/diagram/src/portAffordance.ts`, the `held` cache over `allPorts`) holds each port's region, look
