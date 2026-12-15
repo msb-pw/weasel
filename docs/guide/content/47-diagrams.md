@@ -250,7 +250,7 @@ cannot hold. Stoat adds none: its Save writes the whole scene (Chapter 11).
 A file an earlier chapter's Stoat saved does not carry over: Open turns one holding a link away, since `stoat:link`,
 the key its functions were saved under, is no longer registered, and opens one without as boxes with no ports. Export (Chapter 40) draws a connector
 with the kit's painter for derived paths and its label with the text painter `exporting.ts` already registers, so
-both reach an SVG and a PDF; the PDF leaves the label's text out and reports it, as it does a box's.
+both reach an SVG and a PDF; the PDF draws the label's text as an image and reports its family, as it does a box's.
 
 ## Testing the step
 

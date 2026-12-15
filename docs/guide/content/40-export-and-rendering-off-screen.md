@@ -15,8 +15,8 @@ height: 756
 Choose File, then Export, then Page as PNG. The browser downloads `stoat - Page 1.png`: the page in view at twice
 its size on screen at 100%, on white paper, with no grid, rulers, or selection. Page as SVG writes the same page as
 a drawing, its labels and the lane's title as live text. Pages as PDF writes
-both pages into one file; its toast lists glyphs of the labels, which a PDF cannot draw in the family Stoat sets
-them in. Go to Page 2 and export again: the file is named for that page.
+both pages into one file; its toast says the labels' family is drawn as an image, since a PDF has no font file for
+the family Stoat sets them in. Go to Page 2 and export again: the file is named for that page.
 
 ## Regions
 
@@ -122,8 +122,9 @@ session and placed as an image. A path with per-vertex colors is drawn in its si
 
 Text is where Stoat loses most. A face embeds only when its font file is registered, and a glyph whose face cannot
 embed is drawn from its outline. Stoat's labels and lane title are set in a canvas-tier family, which has neither, so
-each glyph is left out and reported as a `font` diagnostic. A family registered from a TrueType file with
-`registerFontOutlines` (Chapter 26) would embed. Stoat keeps Chapter 26's browser faces, so its PDF has no words.
+they are drawn through the raster session as images, and the family is reported once as a `font` diagnostic. A family
+registered from a TrueType file with `registerFontOutlines` (Chapter 26) would embed. Stoat keeps Chapter 26's
+browser faces, so its PDF shows its words but a reader cannot select or search them.
 [Text](reference/09-data-in-and-out/04-pdf.md#text) has when a face embeds and when it falls back to outlines.
 
 ## Pixels
@@ -219,7 +220,7 @@ export's `background` read it.
 |---|---|---|---|---|---|
 | SVG | Paths from Stoat's painter | Live text in Arial | Live text in Arial | A path with a marker | A dashed outline |
 | PNG | As on screen, at 2 pixels a unit | As on screen | As on screen | As on screen | As on screen |
-| PDF | Vector paths, the gradient a shading | Left out, reported | Left out, reported | Vector path and head | Vector, dashed |
+| PDF | Vector paths, the gradient a shading | An image, reported | An image, reported | Vector path and head | Vector, dashed |
 
 **The large document.** A page of Chapter 36's large document is 4,816 by 1,816 world units (`LARGE_PAGE_SIZE`), so
 its PNG at 2 pixels a unit is 9,632 by 3,632 pixels, about 35 million, or 140 MB of RGBA before encoding. The PNG and
@@ -247,5 +248,5 @@ command does, collecting its warnings. The SVG test parses the file and finds th
 element in each box's fill, and the lane's title as text. The PNG test decodes the image, checks it is twice the
 page's size, and reads a box's fill inside the box and the paper's color between the page's corner and the nearest
 thing on it, every point worked out from the poses. The PDF test reads the header, counts a page dictionary for each
-page of the document, and finds the labels' family among the warnings. They run in a browser because PNG and PDF
+page of the document, an image in the file, and the labels' family among the warnings, drawn as an image. They run in a browser because PNG and PDF
 draw through WebGL 2, which jsdom does not have.

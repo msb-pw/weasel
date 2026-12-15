@@ -9,6 +9,7 @@ import {
   verticalAlignOffset,
 } from '@weasel-js/text';
 import { type DrawState, type PageCtx, writeCommands } from './drawCommands';
+import { rasterText } from './groupOps';
 import { isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
 import { text as pdfText, writeDict } from './objects';
 import type { EmbeddedFont } from './fonts/embedFont';
@@ -81,10 +82,35 @@ function widest(font: EmbeddedFont, glyphs: readonly { gid: number }[]): number 
   return best;
 }
 
+/** Glyphs of one line, side by side, that only the renderer can draw: a span of the command to raster, in its frame. */
+interface RasterSpan {
+  raster: true;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Says, once a document, that text in `g`'s face is drawn as an image. */
+function sayRastered(ctx: PageCtx, g: PlacedGlyph): void {
+  const { family, weight, style } = g.resolved.resolved;
+  const detail = `${family} ${weight} ${style} has no font file to embed and no outlines; its text is drawn as an image`;
+  if (!ctx.skipped.some((k) => k.detail === detail)) ctx.skipped.push({ kind: 'font', detail });
+}
+
+/** `cmd` with no rule under, through or over its runs: `writeText` writes those as paths beside the raster. */
+function withoutRules(cmd: TextDrawCommand): TextDrawCommand {
+  if (!cmd.runs.some((r) => r.underline || r.strikethrough || r.overline)) return cmd;
+  return { ...cmd, runs: cmd.runs.map((r) => ({ ...r, underline: false, strikethrough: false, overline: false })) };
+}
+
 /**
  * Writes a text command as PDF text in its embedded faces, laid out exactly as `drawText`
- * lays it out. A glyph whose face cannot embed is drawn as its outline; one nothing can draw
- * is reported and left out, and the glyphs after it keep their laid-out positions.
+ * lays it out. A glyph whose face cannot embed is drawn as its outline. One with neither, which
+ * only the renderer draws (a canvas-tier face, an atlas), is drawn through `opts.rasterize` and
+ * placed as an image: the whole command when nothing of it is written otherwise, else cut to the
+ * slots of those glyphs on their line. Without the hook, and for what nothing can draw, a glyph is
+ * reported and left out, and the glyphs after it keep their laid-out positions.
  */
 export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawState): Promise<void> {
   const style = resolveTextStyle(cmd.style);
@@ -100,8 +126,10 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
   const dx = cmd.x;
   const dy = cmd.y + verticalAlignOffset(cmd.verticalAlign, cmd.height, laid.bounds.height);
 
-  const items: (TextSegment | DrawCommand)[] = [];
+  const items: (TextSegment | DrawCommand | RasterSpan)[] = [];
   let seg: TextSegment | undefined;
+  // Whether any of the command is written otherwise than through the raster.
+  let written = false;
   for (const [line, box] of laid.lines.entries()) {
     for (const g of box.glyphs) {
       const run = cmd.runs[g.run];
@@ -127,6 +155,7 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
           items.push(seg);
         }
         seg.glyphs.push(drawn);
+        written = true;
         continue;
       }
       if (space) continue;
@@ -135,15 +164,38 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       if ('kind' in outline) {
         items.push(outline);
         seg = undefined;
+        written = true;
+      } else if (ctx.opts.rasterize && outline.threw === undefined) {
+        sayRastered(ctx, g);
+        const last = items.at(-1);
+        const [x0, x1] = [g.x + dx, g.x + g.advance + dx];
+        if (last && 'raster' in last && last.y0 === box.y0 + dy) {
+          last.x0 = Math.min(last.x0, x0);
+          last.x1 = Math.max(last.x1, x1);
+        } else items.push({ raster: true, x0, y0: box.y0 + dy, x1, y1: box.y1 + dy });
+        seg = undefined;
       } else skipNoOutline(ctx, g, outline, 'has no glyph to draw');
     }
   }
 
   // Consecutive text in one language other than the document's is one span marked with it.
   let open: string | undefined;
+  const rastered = withoutRules(cmd);
+  let whole = false;
   for (const item of items) {
     if ('kind' in item) {
       await writeCommands(ctx, [item], state);
+      continue;
+    }
+    if ('raster' in item) {
+      // Cut to its slots, so it draws none of what is written as text; ink reaching past its line box is cut with it.
+      if (written) {
+        const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
+        await rasterText(ctx, rastered, clip, state);
+      } else if (!whole) {
+        whole = true;
+        await rasterText(ctx, rastered, undefined, state);
+      }
       continue;
     }
     const lang = cmd.runs[item.glyphs[0].g.run].lang;

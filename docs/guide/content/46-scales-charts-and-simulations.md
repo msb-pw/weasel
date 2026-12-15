@@ -235,7 +235,7 @@ numbers. Save (Chapter 11) and the session (Chapter 32) write it, and Open puts 
 writes the numbers JSON cannot by name, among them the `NaN` that `setXyValue` leaves in a row a shorter series
 lacks. Export (Chapter 40) draws a chart with the painters a canvas does: the panel by the group painter, bars by the
 path painter, and text by the text preset's, which `exporting.ts` already registers. An SVG holds its bars as paths
-and its labels as live text, and a PDF leaves its labels out and reports them, as it does Stoat's.
+and its labels as live text, and a PDF draws its labels as images and reports their family, as it does Stoat's.
 
 ## Testing the step
 

@@ -1280,12 +1280,6 @@ only story runner in the repo.
   for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
   registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
-- **(P3) [agent] A PDF export skips the glyphs of a face with no font file instead of rasterizing them.** A
-  canvas-tier face (Arial, set by name) has no file to embed and no outlines, so `packages/pdf/src/textOps.ts`
-  reports each glyph skipped, though the writer already holds `opts.rasterize`, which it uses for paints and groups
-  it cannot write as vectors (`groupOps.ts`). The guide's Stoat step 40 exports PDFs with no labels for this reason
-  (2026-12-13). Closes when such a run is drawn through the raster hook, reported as rasterized rather than skipped.
-
 - **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
   2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
   so `ẞ` under `lowercase` shows as one capital where the canvas draws small-cap `SS`, and `ß` or `ﬁ` under
