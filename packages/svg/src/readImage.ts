@@ -5,7 +5,7 @@ import type { Matrix, SvgImageNode } from './types';
 import { multiply, parseTransform } from './transform';
 import { placeNode } from './placeBox';
 import { readLength } from './lengths';
-import { ownProp, ownValue } from './cascade';
+import { ownValue, specifiedOf } from './cascade';
 import { parseViewBoxAttr } from './viewBox';
 import { tagOf } from './svgTag';
 import { IGNORED_TAGS } from './lowerLeaf';
@@ -114,7 +114,7 @@ export function parseCroppedImage(
  *  that hides it. */
 function addsNothing(el: Element): boolean {
   const visibility = ownValue(el, 'visibility');
-  const clip = ownProp(el, 'clip-path');
+  const clip = specifiedOf(el, 'clip-path');
   return (ownValue(el, 'opacity') ?? 1) === 1 && ownValue(el, 'display') !== 'none'
     && visibility !== 'hidden' && visibility !== 'collapse' && (clip == null || clip.trim().toLowerCase() === 'none');
 }
