@@ -70,3 +70,21 @@ it("moves a legacy line's vertices with a drag made on the canvas after its targ
     [0.8, 0.2],
   ]);
 });
+
+it("undoes and redoes a move made before its target's content box changed, keeping the box's fractions", () => {
+  let targets = at(400);
+  const store = createMarkStore({ targets: () => targets });
+  const id = store.add({ target: 't', kind: 'point', frac: CENTER });
+  const scene = store.openScene('t');
+  const node = asNodeId(id.slice(2));
+  scene.setPose(node, { ...(scene.get(node)?.pose ?? CENTER), x: 100, y: 100 });
+  targets = at(800);
+  // What the pane does when its target lays out at the new size.
+  fitMarksToContent(scene, { width: 800, height: 800 });
+  expect(store.get(id)?.frac).toMatchObject({ x: 0.25, y: 0.25 });
+  store.undo();
+  expect(store.get(id)?.frac).toMatchObject({ x: 0.5, y: 0.5 });
+  expect(scene.get(node)?.pose).toMatchObject({ x: 400, y: 400 });
+  store.redo();
+  expect(store.get(id)?.frac).toMatchObject({ x: 0.25, y: 0.25 });
+});
