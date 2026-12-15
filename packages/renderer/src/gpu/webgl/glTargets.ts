@@ -1,5 +1,6 @@
 /** Render targets on a WebGL2 context: framebuffers, the resolve out of a
  *  multisampled one, and reading ids back. */
+import { mipChainTexels } from '../textureSize';
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import type { GlCache } from './glCache';
 import { createTexture, deleteTexture, dropTextureMips, type GlTexture } from './glResources';
@@ -33,6 +34,11 @@ function renderbuffer(gl: WebGL2RenderingContext, format: number, samples: numbe
   return rb;
 }
 
+/** The bytes an RGBA8 texture's levels take. */
+function mipChainBytes(texture: GlTexture | null): number {
+  return texture ? mipChainTexels(texture.width, texture.height, texture.mipLevels) * 4 : 0;
+}
+
 /**
  * An FBO does not inherit the default framebuffer's stencil: one without its
  * own renders even-odd paths with their holes filled and clips that do not
@@ -63,10 +69,11 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
     cache.madeDrawBuffers(fbo, 'both');
   }
   cache.bindFramebuffer(null);
-  const perPixel = Math.max(1, samples) * (4 + (stencil ? 4 : 0)) + (ids ? 4 : 0);
+  // The color and ids textures are counted with every mip level they hold.
+  const perPixel = (samples > 0 ? samples * 4 : 0) + Math.max(1, samples) * (stencil ? 4 : 0);
   return {
     kind: 'target', width, height, samples, fbo, color, ids, renderbuffers, resolved: null,
-    get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)); },
+    get bytes() { return width * height * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
   };
 }
 

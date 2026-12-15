@@ -1296,10 +1296,6 @@ these entries are what is left of them.
   and Chapter 39's page shadow builds its group by hand inside `draw`. Closes when `RenderLayer.effects` takes the
   same function form and the example uses it.
 
-- **(P3) [agent] WebGL's render target `bytes` ignores mip levels** (2026-12-07). Found by guided fix 376: WebGPU's
-  counts them since that run's D16, so the two backends' memory figures differ for a mipmapped target. Closes when
-  WebGL's `bytes` counts every level and a test pins both backends equal.
-
 - **(P3) [agent] PDF applies an image's opacity after a color matrix, the renderer before it** (2026-12-09). Found by
   guided fix 432 (pdf.fonts D11 moved gradient stops' opacity before the matrix): image, sprite and texture opacity
   under a color matrix still apply after it, while the renderer's image path puts group alpha into the tint first.

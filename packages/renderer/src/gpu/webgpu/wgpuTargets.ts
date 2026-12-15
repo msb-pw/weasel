@@ -2,6 +2,7 @@
  *  resolve out of a multisampled one, and reading ids and the canvas back. Rects arrive
  *  counted from the bottom-left, as the layer counts them, and are turned
  *  over here. */
+import { mipChainTexels } from '../textureSize';
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import { BufferUsage, MapMode, TextureUsage } from './flags';
 import { createTexture, dropMips, type ResourceHost, type Tracked, type WgpuTexture } from './wgpuResources';
@@ -66,11 +67,7 @@ function createLevelZeroView(texture: WgpuTexture): () => GPUTextureView {
 
 /** The bytes an RGBA8 texture's levels take. */
 function mipChainBytes(texture: WgpuTexture | null): number {
-  if (!texture) return 0;
-  const { width, height } = texture;
-  let texels = width * height;
-  for (let level = 1; level < texture.mipLevels; level++) texels += Math.max(1, width >> level) * Math.max(1, height >> level);
-  return texels * 4;
+  return texture ? mipChainTexels(texture.width, texture.height, texture.mipLevels) * 4 : 0;
 }
 
 export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarget {
