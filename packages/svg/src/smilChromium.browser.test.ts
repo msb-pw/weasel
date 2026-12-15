@@ -220,6 +220,7 @@ describe('imported SMIL against Chromium', () => {
         <animate attributeName="fill" values="#ff0000;#0000ff" dur="2s" fill="freeze"/>
         <rect id="r" width="10" height="10"><animate attributeName="fill" values="#00ff00;#008000" begin="1s" dur="0.5s"/></rect>
       </g>`), [
+      { name: 'g.fill', base: [1, 0, 0, 1], browser: fill('g') },
       { name: 'r.fill', base: [1, 0, 0, 1], browser: fill('r') },
     ], [250, 900, 1250, 1750, 2500]);
   });
