@@ -111,8 +111,13 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
 
   const groups = useMemo(() => {
-    let start = 0;
-    return groupedRows(sortedRows(rows, columns, sort), rows, groupOf).map((g) => ({ ...g, start: (start += g.rows.length) - g.rows.length }));
+    const grouped = groupedRows(sortedRows(rows, columns, sort), rows, groupOf);
+    const out: (typeof grouped[number] & { start: number })[] = [];
+    for (const g of grouped) {
+      const prev = out[out.length - 1];
+      out.push({ ...g, start: prev ? prev.start + prev.rows.length : 0 });
+    }
+    return out;
   }, [rows, columns, sort, groupOf]);
   const shownRows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
 
