@@ -5,6 +5,7 @@
  */
 import { useDepSource } from '@weasel-js/routing/react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
+import { useOptionalViewRegistry } from 'canvas/viewRegistry';
 import type { DebugSink } from '@weasel-js/routing';
 import type { SnapDep } from 'interactions/actions/snapDep';
 import type { View } from 'core/viewport/view';
@@ -74,6 +75,7 @@ export function useSnapDepSource(
 ): SnapOutcomeStore {
   const sessionRef = useLatest(session);
   const kitSettings = useKitSettings();
+  const views = useOptionalViewRegistry();
   useDepSource('snapReadout', (): SnapReadoutDep => ({ store }));
 
   useDepSource('snap', (): SnapDep => ({
@@ -87,7 +89,8 @@ export function useSnapDepSource(
         scene: s.scene,
         boxes: s.boxes(),
         sources,
-        view: () => viewRef.current,
+        // Reach is measured through the camera of the view the gesture runs in.
+        view: () => (req.viewId != null ? views?.get(req.viewId)?.target.deps?.().view?.get() : undefined) ?? viewRef.current,
         reachPx,
         ...(s.poseDescriptor ? { poseDescriptor: s.poseDescriptor } : {}),
         ...(s.originProjection ? { originProjection: s.originProjection } : {}),

@@ -88,13 +88,6 @@ Owner tags, after the priority (2026-10-26):
   The fix records a world displacement in core's memory and replays it in editing's `transformSelection`, spanning
   core, editing and kernel3d. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] Snap sessions cast through their dep's view, not the gesture's: carry the asking view on `SnapBegin`**
-  (2026-12-05). Scour kernel3d_1 D16, ruled filed: the inherited `snap` dep casts through the view it was built for,
-  since `SnapBegin` (`snapDep.ts`) does not say which view the gesture runs in, so `createAxisMove({ viewId })`
-  hit-tests in one view and lands through another; an ordinary 3D move in a second view has the same gap. Carry the
-  asking view on `SnapBegin` and have `createSnap3dDep` cast through it when no `viewId` is pinned, as
-  `createAreaSelect3dDep` does. Spans core and kernel3d. Closes when the scour defects' scenarios pass, with tests.
-
 - **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
   session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only
   the action that asked hears it; anything else infers a snap from the readout store's marks going from none to
