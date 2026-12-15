@@ -9,6 +9,7 @@ import { seriesColor, type PlotTheme } from '../theme';
 import { quadrantClassOf } from './structure';
 import type { QuadrantData, QuadrantPoint, QuadrantPointStyle } from './types';
 import type { Rect } from '@weasel-js/geom';
+import { appendMarks } from '../marks/append';
 
 /** Where a quadrant chart's unit square landed. */
 export interface QuadrantLayout {
@@ -123,6 +124,6 @@ export function compileQuadrant(
 ): { marks: PlotMark[]; layout: QuadrantLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const layout = quadrantLayout(size, top, theme, measure);
-  marks.push(...quadrantMarks(data, layout, theme, measure), ...axisLabelMarks(data, layout, theme, measure), ...pointMarks(data, layout, theme, measure));
+  appendMarks(marks, quadrantMarks(data, layout, theme, measure), axisLabelMarks(data, layout, theme, measure), pointMarks(data, layout, theme, measure));
   return { marks, layout };
 }

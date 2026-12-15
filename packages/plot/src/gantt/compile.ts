@@ -2,6 +2,7 @@
 import { maxOf, type Rect } from '@weasel-js/geom';
 import { axisMarks, axisRoom } from '../axes';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
+import { appendMarks } from '../marks/append';
 import { spanMark } from '../marks/boxes';
 import { areaMark, ruleMark } from '../marks/paths';
 import { boldFont, textMark } from '../marks/text';
@@ -78,15 +79,14 @@ export function compileGantt(
       }));
     }
   });
-  // Appended one at a time: a spread into `push` overflows the stack past some hundred thousand marks.
-  for (const m of axisMarks({ ...axis, key: 'axis:time', scale: axisScale, at: bottom, gridTo: top })) marks.push(m);
+  appendMarks(marks, axisMarks({ ...axis, key: 'axis:time', scale: axisScale, at: bottom, gridTo: top }));
   const today = Date.now();
   const [d0, d1] = schedule.domain;
   if (data.todayMarker?.trim() !== 'off' && today >= d0 && today <= d1) {
     const x = time.position(today);
     marks.push(ruleMark({ key: 'today', from: { x, y: top }, to: { x, y: bottom }, ...todayStroke(data.todayMarker, theme) }));
   }
-  for (const m of taskMarks(data, layout, rowHeight, theme, measure)) marks.push(m);
+  appendMarks(marks, taskMarks(data, layout, rowHeight, theme, measure));
   return { marks, layout };
 }
 

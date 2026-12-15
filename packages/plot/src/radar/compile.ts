@@ -11,6 +11,7 @@ import type { PlotMeasure } from '../measure';
 import { polarScale, type PolarScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
 import type { RadarData } from './types';
+import { appendMarks } from '../marks/append';
 
 /** Where a radar's parts landed: the scale its spokes are drawn on. */
 export interface RadarLayout {
@@ -152,6 +153,6 @@ export function compileRadar(
   const scale = polarScale({
     center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, radius: [0, outer], domain: radarDomain(data), axes: data.axes.length,
   });
-  marks.push(...graticule(data, scale, theme, measure), ...curveMarks(data, scale, theme), ...key.marks);
+  appendMarks(marks, graticule(data, scale, theme, measure), curveMarks(data, scale, theme), key.marks);
   return { marks, layout: { scale } };
 }

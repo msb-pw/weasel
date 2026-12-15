@@ -8,6 +8,7 @@ import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
 import { sankeyLayout, type SankeyLayout, type SankeyNodeBox } from './layout';
 import type { SankeyData } from './types';
+import { appendMarks } from '../marks/append';
 
 const LABEL_GAP = 6;
 
@@ -46,6 +47,6 @@ export function compileSankey(
       y: (r.from.y0 + r.from.y1 + r.to.y0 + r.to.y1) / 4, font: theme.font, color: theme.text, measure, datum: { edit: 'value', link: i },
     }));
   });
-  layout.nodes.forEach((node, k) => marks.push(...nodeLabels(node, k, layout.columns, theme, measure)));
+  layout.nodes.forEach((node, k) => appendMarks(marks, nodeLabels(node, k, layout.columns, theme, measure)));
   return { marks, layout };
 }

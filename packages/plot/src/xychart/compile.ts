@@ -12,6 +12,7 @@ import { linearScale, niceDomain, type LinearScale } from '@weasel-js/scale';
 import type { Scale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
 import type { XyChartData } from './types';
+import { appendMarks } from '../marks/append';
 
 /** An xychart's data mapped to positions, with no box: each axis is one-dimensional, so a host lays it along whichever
  *  direction of its own space it likes. */
@@ -107,11 +108,11 @@ export function compileXyChart(
   const foot = plot.y + plot.height;
 
   const { value, category, slots, slotWidth } = xyScales(data, vertical ? [foot, top] : [left, right], vertical ? [left, right] : [top, foot]);
-  marks.push(...axisMarks({ ...base, ...valueTitle, key: 'axis:value', scale: value, side: vertical ? 'left' : 'bottom', at: vertical ? left : foot, gridTo: vertical ? right : top }));
-  marks.push(...axisMarks({ ...base, ...categoryTitle, key: 'axis:category', scale: category as Scale<unknown>, side: vertical ? 'bottom' : 'left', at: vertical ? foot : left }));
+  appendMarks(marks, axisMarks({ ...base, ...valueTitle, key: 'axis:value', scale: value, side: vertical ? 'left' : 'bottom', at: vertical ? left : foot, gridTo: vertical ? right : top }));
+  appendMarks(marks, axisMarks({ ...base, ...categoryTitle, key: 'axis:category', scale: category as Scale<unknown>, side: vertical ? 'bottom' : 'left', at: vertical ? foot : left }));
 
   const layout: XyLayout = { orientation: vertical ? 'vertical' : 'horizontal', plot, value, slots, slotWidth };
-  marks.push(...seriesMarks(data, layout, theme));
+  appendMarks(marks, seriesMarks(data, layout, theme));
   return { marks, layout };
 }
 

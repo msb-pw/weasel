@@ -8,6 +8,7 @@ import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
 import { timelineLength } from './edit';
 import type { TimelineData } from './types';
+import { appendMarks } from '../marks/append';
 
 /** Where a timeline's columns landed: one per period, counted flat across sections. */
 export interface TimelineLayout {
@@ -64,9 +65,9 @@ export function compileTimeline(
     texts.push(textMark({ key: `section:${s}:label`, text: section.name, x: (x0 + x1) / 2, y: top + boxHeight / 2, ...font, bold: true, datum: { edit: 'section', section: s } }));
   });
   if (n > 0) marks.push(ruleMark({ key: 'line', from: { x: PAD, y: lineY }, to: { x: size.width - PAD, y: lineY }, color: theme.axis, width: 2 }));
-  marks.push(...boxes);
+  appendMarks(marks, boxes);
   slots.forEach((x, i) => marks.push(pointMark({ key: `period:${i}:dot`, x, y: lineY, radius: 4, color: theme.axis, datum: { period: i } })));
-  marks.push(...texts);
+  appendMarks(marks, texts);
   return { marks, layout: { slots, columnWidth } };
 }
 

@@ -9,6 +9,7 @@ import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
 import { replayGitGraph, type GitCommit, type GitHistory } from './replay';
 import type { GitGraphData } from './types';
+import { appendMarks } from '../marks/append';
 
 /** Where a gitgraph's parts landed: each lane's place across the run, and each commit's point. */
 export interface GitGraphLayout {
@@ -158,12 +159,12 @@ export function compileGitGraph(
   const name = { width: Math.max(0, maxOf(names, (s) => s.width)), height: Math.max(0, maxOf(names, (s) => s.height)) };
   const box = { x: PAD, y: top, width: Math.max(1, size.width - 2 * PAD), height: Math.max(1, size.height - PAD - top) };
   const layout = place(data, history, box, { name, ...labelReach(data, history, theme, measure) });
-  marks.push(...lines(layout, lr, theme));
+  appendMarks(marks, lines(layout, lr, theme));
   history.commits.forEach((c, i) => {
     const lane = history.branches.findIndex((b) => b.name === c.branch);
-    marks.push(...commitMarks(c, layout.points[i]!, seriesColor(theme, lane), theme));
+    appendMarks(marks, commitMarks(c, layout.points[i]!, seriesColor(theme, lane), theme));
   });
-  history.commits.forEach((c, i) => { marks.push(...commitLabels(data, c, layout.points[i]!, lr, theme, measure)); });
+  history.commits.forEach((c, i) => { appendMarks(marks, commitLabels(data, c, layout.points[i]!, lr, theme, measure)); });
   history.branches.forEach((b, i) => {
     const lane = layout.lanes[i]!;
     const at = lr ? { x: box.x, y: lane, anchor: 'start' as const }
