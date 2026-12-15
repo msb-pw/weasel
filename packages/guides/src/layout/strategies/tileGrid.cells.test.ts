@@ -48,6 +48,20 @@ describe('tileGrid cells', () => {
     expect(new Set([got.get('o')!.y, got.get('r')!.y])).toEqual(new Set([0, 50]));
   });
 
+  it('offers a full 1×1 growing grid a landing for its only resident dropped back with a newcomer', () => {
+    const layout = tileGrid<P>({ cols: 1, rows: 1, overflow: 'grow' });
+    const box = { id: 'C', bounds: { x: 0, y: 0, width: 50, height: 50 } };
+    const cell = (y: number) => ({ x: 0, y, width: 50, height: 50 });
+    const resident = { id: 'r', originPose: cell(0), pose: cell(0), sourceContainerId: 'C' };
+    const newcomer = { id: 'o', originPose: { ...cell(0), x: 300 }, pose: cell(0), sourceContainerId: null };
+    for (const drop of [dropOf(resident, newcomer), dropOf(newcomer, resident)]) {
+      const target = layout.snap.pickTarget(layout.getDropTargets(box, [], drop), drop.members[0]!.probe);
+      expect(target).not.toBeNull();
+      const got = layout.reflowPoses(box, [], drop, target);
+      expect(new Set([got.get('r')!.y, got.get('o')!.y])).toEqual(new Set([0, 50]));
+    }
+  });
+
   it('offers a drop into a huge grid only the 129 × 129 cells around its probe', () => {
     const layout = tileGrid<P>({ cols: 100_000, rows: 100_000 });
     const huge = { id: 'C', bounds: { x: 0, y: 0, width: 1e6, height: 1e6 } };
