@@ -3,7 +3,7 @@
  * children that `replacePlotData` rebuilds from it (not derived nodes). An edit replaces the spec and rebuilds the marks
  * as one undo entry.
  */
-import type { AddNodeSpec, Node, NodeId, Op, RectPose, Scene, AnyScene } from '@weasel-js/core';
+import type { AddNodeSpec, NodeId, Op, RectPose, Scene, SceneNode, AnyScene } from '@weasel-js/core';
 import { defaultCommitAdapter } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 import type { PlotMark, PlotMarkData, PlotMarkTrait } from './marks/types';
@@ -127,7 +127,7 @@ export function plotMarkOps(scene: AnyScene, rootId: string, marks: readonly Plo
   const at = first === undefined ? 0 : children.indexOf(first);
   const out: Op[] = old.map((id) => ops.deleteNode(scene, scene.get(id)!, label));
   markSpecs(rootId, node.layer, marks).forEach((spec, i) => {
-    out.push(ops.insertNode(spec as unknown as Node<unknown, string, unknown>, at + i, label));
+    out.push(ops.insertNode(spec as unknown as SceneNode<unknown, string, unknown>, at + i, label));
   });
   return out;
 }
