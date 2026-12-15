@@ -26,10 +26,12 @@ benchmarked, overhead cut to noise, figures in `.worktrees/p3-guides-layout-benc
 there, then `npm run test:batch`; green, fast-forward `main`, and remove the worktrees and branches
 `batch-2026-12-14e`, `p3-guides-layout`, `p3-itemlist-cuts` and `forge-stories-runner`.
 
-**Also in flight:** `p3-svg-import` (`.worktrees/p3-svg-import`) has nine `packages/svg` import/animation entries;
-`rotate="auto"` was left out, since it needs blits' `face`. Both agents report to the session that wrote this
-("Weasel agent P2/P3 TODOs"), which stays open to relay them: message it, or read each branch's commits and its
-`.worktrees/<branch>-*.log` files directly.
+**Ready for the next batch:** `p3-svg-import` (`.worktrees/p3-svg-import`): seven `packages/svg` import/animation
+entries fixed, its branch fleet runs green through fea920d74b; the markers and geometry-plus-transform entries stay
+open with their designs written into them (1207e97da6, not yet fleet-run, TODO text only). `rotate="auto"` was
+left out: it needs blits' `face`. Fold it into the `2026-12-14e` rerun or the batch after. The
+`forge-stories-runner` agent reports to the session that wrote this ("Weasel agent P2/P3 TODOs"), which stays
+open to relay it: message it, or read the branch's commits and its `.worktrees/forge-stories-runner*` logs.
 
 **Decisions and loose ends:**
 - ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
