@@ -1,6 +1,7 @@
 /**
  * A CSS animation's keyframe stops laid out as clip keys: each pass forward or backward, its
- * iterations, a fractional count cut where it ends, a negative delay cut at 0.
+ * iterations, a fractional count cut where it ends, a negative delay cut at 0; and where a finite run
+ * repeats, the whole periods a nested timeline loops.
  */
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
 import { reversedEasing, type CssAnimation, type CssEasing } from './cssTiming';
@@ -90,4 +91,25 @@ function loopedKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: 
 /** `stops`' keys as `a` lays them out: one period of a run forever, else every pass. */
 export function keysOf(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): { keys: ClipKey[]; end: number } {
   return Number.isFinite(a.iterations) ? laidOut(values, stops, a, lerps) : loopedKeys(values, stops, a, lerps);
+}
+
+/** Where a finite run of `a` loops: `loops` whole periods from `at` in a nested timeline, the rest of the run, its
+ *  last whole period and any part one after it, laid out as `tail` from where they end. Undefined for a run of fewer
+ *  than three periods, which is laid out whole. */
+export interface Repeats { at: number; loops: number; tail: CssAnimation }
+
+export function repeatsOf(a: CssAnimation): Repeats | undefined {
+  if (!Number.isFinite(a.iterations)) return undefined;
+  const period = periodOf(a);
+  const passes = period / a.duration;
+  // A hair over a whole count, so a run that is whole periods up to rounding loops all of them but its last.
+  const loops = Math.floor(a.iterations / passes + 1e-9) - 1;
+  const out = a.delay + loops * period;
+  if (loops < 2 || !(out > 0)) return undefined;
+  return { at: a.delay, loops, tail: { ...a, delay: out, iterations: a.iterations - loops * passes } };
+}
+
+/** One period of `a`'s passes from 0: what a nested timeline loops. */
+export function periodKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): ClipKey[] {
+  return laidOut(values, stops, { ...a, delay: 0, iterations: periodOf(a) / a.duration }, lerps).keys;
 }

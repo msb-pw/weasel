@@ -162,6 +162,13 @@ describe('CSS animation import against Chromium', () => {
     compareStackedOpacity(`${fade}#r { animation: f 1s ease-in 300ms infinite alternate backwards } #s { animation: f 700ms linear infinite }`, body, times);
   });
 
+  it('repeats an animation many times over, alternating and cut partway through its last pass', () => {
+    compareStackedOpacity('@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } #r { animation: f 100ms ease-in 150ms 25.5 alternate both }',
+      '<rect id="r" width="10" height="10" opacity="0.5"/>', [0, 100, 180, 1290, 2500, 2680, 2700, 2750, 3000]);
+    compareStackedOpacity('@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } #r { animation: f 100ms linear -250ms 30 }',
+      '<rect id="r" width="10" height="10" opacity="0.5"/>', [0, 20, 1500, 2700, 2749, 2800]);
+  });
+
   it('lets the later of the shorthand and a longhand win', () => {
     const fade = '@keyframes f { from { opacity: 0 } to { opacity: 1 } } ';
     compareOpacity(`${fade}#r { animation-duration: 4s; animation: f 1s linear both }`, '<rect id="r" width="10" height="10"/>', TIMES);

@@ -4,13 +4,13 @@
  * transform, with its iterations, direction, delay and fill laid out as keys. What it cannot carry
  * is reported.
  */
-import type { ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
+import type { ClipKey, ClipSampledTrack, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
 import { parseDeclarations } from './cssScan';
 import { declaredOf, keyframesOf } from './cascade';
 import { underlyingValueOf } from './underlyingValue';
 import { cssEasing, type CssAnimation } from './cssTiming';
 import { animationsOf } from './cssAnimationList';
-import { keysOf, periodOf, type Stop } from './cssKeys';
+import { keysOf, periodKeys, periodOf, repeatsOf, type Stop } from './cssKeys';
 import { accumulated, added, transformListOf, type TransformFn } from './cssTransformList';
 import { aboutOrigin, cssTransformRest, transformValuesOf } from './cssTransformTrack';
 import { transformOriginOf } from './cssTransformBox';
@@ -147,18 +147,26 @@ const fillsBackwards = (a: CssAnimation): boolean => a.fill === 'backwards' || a
 
 /**
  * The track `moved` makes under `a`, and where its passes end: its passes, then what shows before its delay and after
- * its end. A run forever is one period from 0, or from where a negative delay starts it, which `readAnimations` loops.
+ * its end. A run forever is one period from 0, or from where a negative delay starts it, which `readAnimations` loops;
+ * a finite run of many periods loops them in `loop`, a nested timeline, before its track lays out the last.
  */
-function trackOf(a: CssAnimation, id: string, moved: Moved): { track: ClipSampledTrack; end: number } {
+function trackOf(a: CssAnimation, id: string, moved: Moved): { track: ClipSampledTrack; loop?: ClipTimelineTrack; end: number } {
   const sampled = (keys: ClipKey[]): ClipSampledTrack => ({
     kind: 'sampled', label: `#${id} ${a.name}`, target: moved.target, keys, ...(moved.adds ? { composite: 'add' as const } : {}),
   });
   if (!Number.isFinite(a.iterations)) {
     return { track: sampled(keysOf(moved.values, moved.stops, { ...a, delay: Math.min(0, a.delay) }, moved.lerps).keys), end: Infinity };
   }
-  const { keys, end } = keysOf(moved.values, moved.stops, a, moved.lerps);
+  const repeats = repeatsOf(a);
+  const { keys, end } = keysOf(moved.values, moved.stops, repeats?.tail ?? a, moved.lerps);
   const first = keys[0];
-  if (a.delay > 0) {
+  // Through its delay the loop shows its first frame, or lets go where the animation does not fill backwards.
+  const loop: ClipTimelineTrack | undefined = repeats && {
+    kind: 'timeline', label: `#${id} ${a.name}`, at: repeats.at, loop: repeats.loops,
+    window: [a.delay > 0 && !fillsBackwards(a) ? a.delay : 0, repeats.tail.delay],
+    timeline: { tracks: [sampled(periodKeys(moved.values, moved.stops, a, moved.lerps))], duration: periodOf(a) },
+  };
+  if (a.delay > 0 && !loop) {
     // Before its delay an animation shows its first value only when it fills backwards; else the element's own.
     const holds = fillsBackwards(a);
     const before = holds ? first.value : moved.rest;
@@ -170,12 +178,12 @@ function trackOf(a: CssAnimation, id: string, moved: Moved): { track: ClipSample
   if (Number.isFinite(end) && (a.fill === 'none' || a.fill === 'backwards') && moved.rest !== null) {
     keys.push({ t: end, value: moved.rest, easing: STEP });
   }
-  return { track: sampled(keys), end };
+  return { track: sampled(keys), ...(loop ? { loop } : {}), end };
 }
 
-/** One animation's track on one property, where its passes end, and whether it holds its last value past there;
- *  `forever`, where it runs forever, its loop. */
-interface Made { track: ClipSampledTrack; end: number; holds: boolean; name: string; forever?: CssLoop }
+/** One animation's track on one property, the nested timeline looping its repeats before it, where its passes end,
+ *  and whether it holds its last value past there; `forever`, where it runs forever, its loop. */
+interface Made { track: ClipSampledTrack; repeats?: ClipTimelineTrack; end: number; holds: boolean; name: string; forever?: CssLoop }
 
 /** The tracks `a` makes on `el`, whose id is `id`, by the property each moves; `moved` names the properties an
  *  animation before it in the list moves. */
@@ -191,8 +199,10 @@ function tracksOf(el: Element, id: string, a: CssAnimation, moved: ReadonlySet<s
   for (const [prop, given] of stopsOf(body)) {
     const m = prop === 'transform' ? transformMoved(el, id, a, given, warn) : valuesMoved(el, id, a, prop, given, moved.has(prop), warn);
     if (!m) continue;
-    const { track, end } = trackOf(a, id, m);
-    tracks.set(prop, { track, end, holds: a.fill === 'forwards' || a.fill === 'both', name: a.name, ...(forever ? { forever } : {}) });
+    const { track, loop, end } = trackOf(a, id, m);
+    tracks.set(prop, {
+      track, ...(loop ? { repeats: loop } : {}), end, holds: a.fill === 'forwards' || a.fill === 'both', name: a.name, ...(forever ? { forever } : {}),
+    });
   }
   return { tracks };
 }
@@ -228,9 +238,10 @@ export function readCssAnimations(root: Element, warn: Warn, targets?: Map<Eleme
     }
     for (const [prop, stack] of byProperty) {
       const last = Math.max(...stack.map((m) => m.end));
-      for (const { track, end, holds, forever } of stack) {
+      for (const { track, repeats, end, holds, forever } of stack) {
         // One filling forwards holds what it adds while another goes on under it, rather than giving it to the element.
         if (track.composite === 'add' && holds && end < last && Number.isFinite(last)) track.keys.push({ t: last, value: track.keys.at(-1)!.value, easing: STEP });
+        if (repeats) out.push(repeats);
         out.push(track);
         if (forever) loops.set(track, forever);
       }
