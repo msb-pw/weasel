@@ -1103,11 +1103,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   group), with the reason announced. This is the same call docs/unruled.md leaves open for `useRovingTabIndex`
   skipping `aria-disabled` items in ToggleBar, Bar, and ToolPalette; deferred so both land on one ruling.
 
-- **(P3) [agent] The HUD's list widget draws no cuts.** `ItemList` splits its rows into groups with cuts (bars a
-  drag or a key moves, model in `packages/ui-logic/src/cuts.ts`); `packages/hud/src/widgets/list/` lays its rows
-  out through `measureRowList` and has no bar between them. Left for later when the DOM control was built
-  (2026-11-30). Closes when the HUD list takes `cuts` and draws, drags and keys them from the same model.
-
 - **(P3) [agent] A labkit config alias at its target's own path hides the target from reset and Auto** (2026-12-06).
   `createLabConfigSource`'s `rootOf` (`packages/labkit/src/controls/labSource.ts`) looks a path up in the alias's
   schema first, as prefs' sources did before scour fix 225 (prefs_2 D29) gave them `sourceRootAt` in

@@ -1,0 +1,146 @@
+import { describe, expect, it, vi } from 'vitest';
+import { LIST_END, fixedWidth, measureRowList, type RowListCutsFace } from '@weasel-js/ui-logic';
+import type { TextDrawCommand } from '@weasel-js/core/renderer';
+import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { createList, type ListOptions } from './list';
+import { createHud } from '../../hud';
+import { hudMeasureEnv } from '../../measureEnv';
+import type { HudKeyEvent } from '../../widget';
+
+const tokens = resolveTheme(weaselTheme, { mode: 'dark' });
+const ctx = { dims: { width: 400, height: 400 }, defaultFont: 'D', color: () => '#000000', tokens };
+const rows = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: id.toUpperCase() }));
+const key = (k: string, mods: Partial<HudKeyEvent> = {}): HudKeyEvent => ({
+  type: 'keydown', key: k, code: '', altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
+  repeat: false, native: null, ...mods,
+});
+
+/** A list on `cuts` whose owner takes each change, and the layout its rows and bars are drawn at. */
+function cutList(cuts: string[], extra: Partial<ListOptions> = {}) {
+  const heard: string[][] = [];
+  const l = createList({
+    id: 'l', x: 0, y: 0, width: 200, rows, selectionMode: 'single', onActivate: () => {}, cuts,
+    onCutsChange: (next) => { heard.push(next); l.setCuts(next); }, ...extra,
+  });
+  const layout = (face: RowListCutsFace = { names: heard.at(-1) ?? cuts, editable: true, minGroup: extra.minGroup ?? 1 }) =>
+    l.draw(ctx) && measureRowList({ rows, cuts: face }, fixedWidth(200), hudMeasureEnv(ctx)).layout;
+  return { l, heard, layout };
+}
+
+describe('a HUD list with cuts', () => {
+  it('draws a bar between its groups, with its label, and grows by it', () => {
+    const { l, layout } = cutList(['c'], { cutLabel: (g) => `after ${g.index}` });
+    const texts = l.draw(ctx).filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs[0]!.text);
+    expect(texts).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'after 1']);
+    const { rows: r, cuts: [bar] } = layout({ names: ['c'], editable: true, label: (g) => `after ${g.index}` });
+    expect(bar!.rect.y).toBe(r[1]!.rect.y + r[1]!.rect.height + 1);
+    expect(l.bounds.height).toBe(r[5]!.rect.y + r[5]!.rect.height);
+  });
+
+  it('moves a cut by dragging its bar, reporting once at the release', () => {
+    const { l, heard, layout } = cutList(['c']);
+    const { cuts: [bar], rows: r } = layout();
+    expect(l.cursorAt!(10, bar!.rect.y + 2)).toBe('row-resize');
+    l.onPointer({ type: 'down', x: 10, y: bar!.rect.y + 2, native: null });
+    l.onPointer({ type: 'move', x: 10, y: r[4]!.rect.y + 1, native: null });
+    expect(heard).toEqual([]);
+    l.onPointer({ type: 'up', x: 10, y: r[4]!.rect.y + 1, native: null });
+    expect(heard).toEqual([['e']]);
+  });
+
+  it('drags a cut below the last row under minGroup 0, naming the end', () => {
+    const { l, heard, layout } = cutList(['c'], { minGroup: 0 });
+    const { cuts: [bar] } = layout();
+    l.onPointer({ type: 'down', x: 10, y: bar!.rect.y + 2, native: null });
+    l.onPointer({ type: 'up', x: 10, y: 1000, native: null });
+    expect(heard).toEqual([[LIST_END]]);
+    const after = layout();
+    expect(after.cuts[0]!.rect.y).toBeGreaterThan(after.rows[5]!.rect.y);
+  });
+
+  it('puts the cut back on Escape mid-drag', () => {
+    const { l, heard, layout } = cutList(['c']);
+    const { cuts: [bar], rows: r } = layout();
+    l.onPointer({ type: 'down', x: 10, y: bar!.rect.y + 2, native: null });
+    l.onPointer({ type: 'move', x: 10, y: r[4]!.rect.y + 1, native: null });
+    expect(l.onKey!(key('Escape'))).toBe(true);
+    l.onPointer({ type: 'up', x: 10, y: r[4]!.rect.y + 1, native: null });
+    expect(heard).toEqual([]);
+  });
+
+  it('steps the keyboard from the rows to each cut with Tab, and moves and removes the cut it is on', () => {
+    const { l, heard } = cutList(['c', 'e']);
+    l.onFocusChange!(true);
+    expect(l.onKey!(key('Tab'))).toBe(true);
+    const separators = () => l.accessibleTree!.read().children!.filter((c) => c.role === 'separator');
+    expect(separators()[0]).toMatchObject({ active: true, range: { now: 2, min: 1, max: 3 } });
+    expect(l.onKey!(key('ArrowDown'))).toBe(true);
+    expect(heard).toEqual([['d', 'e']]);
+    expect(l.onKey!(key('Tab'))).toBe(true);
+    expect(separators()[1]).toMatchObject({ active: true });
+    expect(l.onKey!(key('Delete'))).toBe(true);
+    expect(heard.at(-1)).toEqual(['d']);
+    expect(l.active).toBe(4);
+    // The keyboard's row is now below the one cut left, so that cut's stop comes before the rows'.
+    expect(l.onKey!(key('Tab'))).toBe(false);
+    expect(l.onKey!(key('Tab', { shiftKey: true }))).toBe(true);
+    expect(separators()[0]).toMatchObject({ active: true });
+  });
+
+  it('stops Tab at its bars and rows in the order they are drawn, entering at the last by Shift+Tab', () => {
+    const hud = createHud();
+    const heard: string[][] = [];
+    const l = hud.list({
+      id: 'l', x: 0, y: 0, width: 200, rows: rows.map((r) => ({ ...r, selected: r.id === 'd' })), selectionMode: 'single',
+      onActivate: () => {}, cuts: ['c', LIST_END], minGroup: 0, cutLabel: (g) => `cut ${g.index}`,
+      onCutsChange: (next) => { heard.push(next); l.setCuts(next); },
+    });
+    const at = () => l.accessibleTree!.read().children!.find((c) => c.active)?.label;
+    // Drawn: A B |cut 1| C D(selected) E F |cut 2|, so the stops run cut 1, the rows at D, cut 2.
+    hud.moveFocus('prev');
+    expect(at()).toBe('cut 2');
+    expect(l.onKey!(key('Tab', { shiftKey: true }))).toBe(true);
+    expect(at()).toBe('D');
+    expect(l.onKey!(key('Tab', { shiftKey: true }))).toBe(true);
+    expect(at()).toBe('cut 1');
+    expect(l.onKey!(key('Tab', { shiftKey: true }))).toBe(false);
+    hud.focus(null);
+    hud.moveFocus('next');
+    expect(at()).toBe('cut 1');
+    expect(l.onKey!(key('Tab'))).toBe(true);
+    expect(at()).toBe('D');
+    hud.focus(null);
+    hud.focus(l);
+    expect(at()).toBe('D');
+    expect(heard).toEqual([]);
+  });
+
+  it('cuts above the keyboard row with Mod+Enter, and does not activate it', () => {
+    const onActivate = vi.fn();
+    const { l, heard } = cutList(['e'], { onActivate });
+    l.onFocusChange!(true);
+    l.onKey!(key('ArrowDown'));
+    l.onKey!(key('Enter', { ctrlKey: true, metaKey: true }));
+    expect(heard).toEqual([['e', 'b']]);
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('lists each cut to assistive tech as a separator in its place among the rows', () => {
+    const { l } = cutList(['c'], { cutLabel: () => 'Later' });
+    expect(l.accessibleTree!.read().children!.map((c) => c.label)).toEqual(['A', 'B', 'Later', 'C', 'D', 'E', 'F']);
+  });
+
+  it('draws fixed cuts with no grip, and moves none', () => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['c'] });
+    const { cuts: [bar] } = measureRowList({ rows, cuts: { names: ['c'] } }, fixedWidth(200), hudMeasureEnv(ctx)).layout;
+    expect(bar!.grip).toBeUndefined();
+    expect(l.cursorAt!(10, bar!.rect.y + 2)).toBe('default');
+    expect(l.focusable).toBe(false);
+  });
+
+  it('heads each group with groupLabel', () => {
+    const { l } = cutList(['c'], { groupLabel: (g) => `Group ${g.index + 1}` });
+    const texts = l.draw(ctx).filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs[0]!.text);
+    expect(texts).toEqual(expect.arrayContaining(['Group 1', 'Group 2']));
+  });
+});

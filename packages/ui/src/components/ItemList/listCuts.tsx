@@ -3,7 +3,8 @@ import {
   LIST_END, cutPlacesIn, cutRangeIn, groupsOf, withCut, withCutMoved, withoutCut, type CutGroup, type CutPlace,
 } from '@weasel-js/ui-logic';
 import { REORDER_SKIP } from '../../useReorderDragList';
-import { CutBar, type CutKey } from './CutBar';
+import type { CutKey } from '@weasel-js/ui-input';
+import { CutBar } from './CutBar';
 import { CutDragger, type CutPreview } from './cutDrag';
 import { sameCuts } from './cutDragSession';
 import { useCutKeys } from './cutKeys';

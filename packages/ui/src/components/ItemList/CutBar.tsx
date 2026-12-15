@@ -1,35 +1,12 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { CUT_GRIP_SIZE, CUT_SPINNER_SIZE } from '@weasel-js/ui-logic';
+import { cutKey, type CutKey } from '@weasel-js/ui-input';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { REORDER_SKIP } from '../../useReorderDragList';
 import { DragGrip } from '../DragGrip';
 import { Spinner } from '../Spinner';
 import { CUT_SLOT_ATTR } from './cutDrag';
 import s from './CutBar.module.css';
-
-/** What a key on a focused cut asks for: a gap to move to, or its removal. */
-export type CutKey = { kind: 'move'; gap: number } | { kind: 'remove' };
-
-/** The key a focused cut answers, or `null`: the arrows along the list step one gap, Home and End go to the ends of
- *  its range, Delete and Backspace remove it. */
-export function cutKeyOf(
-  e: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>,
-  range: { gap: number; min: number; max: number },
-  axis: 'x' | 'y',
-  dir: 'ltr' | 'rtl' = 'ltr',
-): CutKey | null {
-  if (e.altKey || e.ctrlKey || e.metaKey) return null;
-  const [back, on] = axis === 'y' ? ['ArrowUp', 'ArrowDown'] : dir === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
-  switch (e.key) {
-    case back: return { kind: 'move', gap: range.gap - 1 };
-    case on: return { kind: 'move', gap: range.gap + 1 };
-    case 'Home': return { kind: 'move', gap: range.min };
-    case 'End': return { kind: 'move', gap: range.max };
-    case 'Delete':
-    case 'Backspace': return { kind: 'remove' };
-    default: return null;
-  }
-}
 
 export interface CutBarProps {
   slot: number;
@@ -59,7 +36,7 @@ export interface CutBarProps {
 export function CutBar({ slot, range, axis, label, busy, editable, reachable, movable, dragging, held, onKey, barRef }: CutBarProps): ReactNode {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!movable) return;
-    const key = cutKeyOf(e, range, axis, inlineDirection(e.currentTarget));
+    const key = cutKey(e, range, axis, inlineDirection(e.currentTarget));
     if (!key) return;
     e.preventDefault();
     e.stopPropagation();

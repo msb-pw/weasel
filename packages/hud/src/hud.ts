@@ -104,7 +104,7 @@ export function createHud(): Hud {
   let focusVisible = false;
   const focusSubs = focusReports(() => focused);
 
-  const setFocus = (next: Widget | null, visible: boolean): void => {
+  const setFocus = (next: Widget | null, visible: boolean, step?: 'next' | 'prev'): void => {
     const was = focused;
     const wasVisible = focusVisible;
     focused = next;
@@ -114,7 +114,7 @@ export function createHud(): Hud {
       return;
     }
     was?.onFocusChange?.(false);
-    next?.onFocusChange?.(true);
+    next?.onFocusChange?.(true, ...(step ? [{ step }] as const : [] as const));
     focusSubs.emit(next);
     requestRedraw();
   };
@@ -180,7 +180,7 @@ export function createHud(): Hud {
     moveFocus(direction, options) {
       // A focused widget hidden since it took focus is out of the order; it steps from its place in it.
       const next = tabStep(tabOrder(), focused, direction, inTabOrder);
-      setFocus(next, options?.visible ?? true);
+      setFocus(next, options?.visible ?? true, direction);
       return next;
     },
     tabOrder,
