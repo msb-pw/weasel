@@ -477,10 +477,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   (`smilMotion.ts`). Wants a blits face that follows the path a pace measures rather than the keys' order. Closes
   when a backward `keyPoints` run with `rotate="auto"` matches Chromium in `smilChromium.browser.test.ts`.
 
-- **(P3) [agent] A CSS animation running forever on a period the others do not share is imported as one period**
-  (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
-  CSS animation loops in a nested timeline as SMIL's does, checked in `cssAnimation.browser.test.ts`.
-
 - **(P3) [agent] A CSS animation with a finite iteration count is unrolled key by key** (2026-12-06), every
   iteration laid out before import returns (`cssKeys.ts`, `laidOut`), where SMIL's finite repeats now loop one pass
   in a nested timeline track (scour fix 240, `svg.smil` D33). Closes when a CSS animation repeated many times loops

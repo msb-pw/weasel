@@ -64,7 +64,8 @@ function compareOpacity(css: string, body: string, times: number[]): void {
   times.forEach((t, i) => near([Math.min(1, Math.max(0, imported.at(t) as number))], [browser[i]], `t=${t}`));
 }
 
-/** Compare `#r`'s opacity through `times` with the whole clip played on an animator, so animations stacked on it fold. */
+/** Compare `#r`'s opacity through `times` with the whole clip played on an animator, so animations stacked on it fold
+ *  and nested timelines loop; any other element's tracks move a target of their own. */
 function compareStackedOpacity(css: string, body: string, times: number[]): void {
   const svg = SVG(css, body);
   const browser = browserAt(svg, times, (el) => Number(getComputedStyle(el).opacity));
@@ -72,9 +73,11 @@ function compareStackedOpacity(css: string, body: string, times: number[]): void
   expect(parsed.warnings).toEqual([]);
   let committed = Number(new DOMParser().parseFromString(svg, 'image/svg+xml').getElementById('r')!.getAttribute('opacity') ?? 1);
   const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
+  const elsewhere = createTarget<number>({ get: () => 1, set: () => {} });
   let clock = 0;
   const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
-  const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, { target: () => target }), autoplay: false });
+  const binder = { target: (name: string) => (name === 'r.opacity' ? target : elsewhere) };
+  const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, binder), autoplay: false });
   try {
     times.forEach((t, i) => {
       timeline.seek(t);
@@ -149,6 +152,14 @@ describe('CSS animation import against Chromium', () => {
     compareStackedOpacity('@keyframes a { from { opacity: 0.1 } to { opacity: 0.5 } } @keyframes b { 50% { opacity: 0.4 } } '
       + '#r { animation: a 2s linear both, b 1s linear; animation-composition: replace, accumulate }',
     '<rect id="r" width="10" height="10"/>', [0, 250, 500, 750, 1500, 2500]);
+  });
+
+  it('loops an animation running forever on a period another does not share, from its delay', () => {
+    const fade = '@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } ';
+    const body = '<rect id="r" width="10" height="10" opacity="0.5"/><rect id="s" width="10" height="10"/>';
+    const times = [0, 200, 400, 1250, 2600, 9350];
+    compareStackedOpacity(`${fade}#r { animation: f 1s linear 300ms infinite } #s { animation: f 700ms linear infinite }`, body, times);
+    compareStackedOpacity(`${fade}#r { animation: f 1s ease-in 300ms infinite alternate backwards } #s { animation: f 700ms linear infinite }`, body, times);
   });
 
   it('lets the later of the shorthand and a longhand win', () => {

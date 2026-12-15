@@ -1,15 +1,15 @@
 /** A document's SMIL and CSS animation read into one clip. */
-import type { Clip, ClipTrack } from '@weasel-js/animator';
+import type { Clip, ClipTimelineTrack, ClipTrack } from '@weasel-js/animator';
 import { readSmil } from './smil';
-import { readCssAnimations } from './cssAnimation';
+import { readCssAnimations, type CssLoop } from './cssAnimation';
 import type { TransformStack } from './smilShapes';
 
 /**
  * The clip of every animation under `root`, SMIL's and CSS's together, or undefined for none.
- * It loops when every track repeats forever from 0 on one period. Otherwise a SMIL animation
- * that repeats forever loops in a nested timeline of its own and the clip plays for good, while
- * a CSS animation that does is imported as one period, with a warning. Each animated element is
- * entered in `targets` with what it moves, and in `stacks` with its `<animateTransform>`s the clip takes.
+ * It loops when every track repeats forever from 0 on one period. Otherwise each animation that
+ * repeats forever, SMIL's or CSS's, loops in a nested timeline of its own and the clip plays for
+ * good. Each animated element is entered in `targets` with what it moves, and in `stacks` with its
+ * `<animateTransform>`s the clip takes.
  */
 export function readAnimations(
   root: Element, warn: (message: string) => void, targets?: Map<Element, Set<string>>, stacks?: Map<Element, TransformStack>,
@@ -19,17 +19,28 @@ export function readAnimations(
   if (css.tracks.length === 0) return smil;
   const smilPeriod = smil?.loop === true && typeof smil.duration === 'number' ? smil.duration : undefined;
   const smilTracks = smil?.tracks ?? [];
-  const periods = [...css.loops.map((l) => (l.begin === 0 ? l.period : NaN)), ...(smilPeriod === undefined ? [] : [smilPeriod])];
-  const looping = css.loops.length + (smilPeriod === undefined ? 0 : smilTracks.length);
+  const cssLoops = [...css.loops.values()];
+  const periods = [...cssLoops.map((l) => (l.begin === 0 ? l.period : NaN)), ...(smilPeriod === undefined ? [] : [smilPeriod])];
+  const looping = cssLoops.length + (smilPeriod === undefined ? 0 : smilTracks.length);
   if (looping === smilTracks.length + css.tracks.length && periods.every((p) => p === periods[0])) {
     return { version: 1, tracks: [...smilTracks, ...css.tracks], loop: true, duration: periods[0] };
-  }
-  if (css.loops.length > 0) {
-    warn(`${css.loops.length} CSS animation(s) repeat forever on periods one clip loop cannot hold; each is imported as one period`);
   }
   // The SMIL loop goes on in a nested timeline of its own, beside CSS animations that do not share it.
   const kept: ClipTrack[] = smilPeriod === undefined ? smilTracks
     : [{ kind: 'timeline', at: 0, loop: true, timeline: { tracks: smilTracks, duration: smilPeriod } }];
-  const endless = smilPeriod !== undefined || smil?.duration === null;
-  return { version: 1, tracks: [...kept, ...css.tracks], ...(endless ? { duration: null } : {}) };
+  const cssTracks = css.tracks.map((t) => {
+    const loop = css.loops.get(t);
+    return loop ? looped(t, loop) : t;
+  });
+  const endless = smilPeriod !== undefined || smil?.duration === null || cssLoops.length > 0;
+  return { version: 1, tracks: [...kept, ...cssTracks], ...(endless ? { duration: null } : {}) };
+}
+
+/** A CSS animation running forever as a nested timeline looping its period from where it begins. Before then its clock
+ *  stands at its first frame, which it shows where it fills backwards; else it lets the element show its own value. */
+function looped(track: ClipTrack, loop: CssLoop): ClipTimelineTrack {
+  return {
+    kind: 'timeline', label: track.label, at: loop.begin, loop: true, timeline: { tracks: [track], duration: loop.period },
+    ...(loop.begin > 0 && !loop.backwards ? { window: [loop.begin, null] as [number, null] } : {}),
+  };
 }
