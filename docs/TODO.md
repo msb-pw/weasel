@@ -892,12 +892,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Guided fix 219 added `useCommittedElement` in `packages/ui/src/components/FitLabel/FitLabel.tsx` to follow a new
   element rendered under the same ref; `useBarOverflow.ts` does the same inline. Closes when both use one hook.
 
-- **(P3) [agent] `PlotDataPanel` can't unset an optional color or boolean field** (ruled 2026-11-28).
-  `valueControl` (`packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts`) clears a number or enum through
-  `onClear`; `@weasel-js/ui`'s color and boolean controls have no unset state. The color swatch gets the same clear
-  button, and the boolean becomes a three-state checkbox whose indeterminate state is unset. Closes when both write
-  `undefined` back for an optional field, with tests beside `valueControl`.
-
 - **(P3) [agent] A plot drag's preview can't show a mark its proposed spec adds** (2026-12-04). `plot.editValue`
   (`packages/plot/src/editing/dragAction.ts`) previews through `OngoingHandle`'s `previewIds`, which name nodes
   already in the scene, so a tick label the dragged value's new axis range adds appears only at commit; a mark the

@@ -3,6 +3,17 @@ import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ColorField } from './ColorField';
 
 describe('ColorField', () => {
+  it('unsets its color through the clear button beside the swatch, which is inert while nothing is set', () => {
+    const onClear = vi.fn();
+    const { rerender } = render(<ColorField value="#ff0000" onChange={() => {}} onClear={onClear} aria-label="Fill" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Fill' }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    rerender(<ColorField unset onChange={() => {}} onClear={onClear} aria-label="Fill" />);
+    expect(screen.getByRole('button', { name: 'Clear Fill' })).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear Fill' }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
   it('renders the rgb value in the color input', () => {
     render(<ColorField value="#ff000080" alpha onChange={() => {}} aria-label="Fill" />);
     expect(screen.getByLabelText('Fill')).toHaveValue('#ff0000');

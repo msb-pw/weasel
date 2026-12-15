@@ -286,6 +286,28 @@ export const MixedAndUnset: Story = {
   },
 };
 
+/** Fields that may hold nothing, given `onClear`: a box that steps from not set (the mixed mark) to on, to off,
+ *  and back to not set, and a color with a button beside its swatch that unsets it. */
+export const Clearable: Story = {
+  render: (args) => {
+    const [grid, setGrid] = useState<boolean | undefined>(undefined);
+    const [fill, setFill] = useState<string | undefined>('#3a7bd5');
+    return (
+      <PropertyList pack="one-up">
+        <PropertyField {...(args as Shared)} kind="boolean" label="Grid" value={grid} onChange={setGrid} onClear={() => setGrid(undefined)} />
+        <PropertyField {...(args as Shared)}
+          kind="color"
+          label="Fill"
+          value={fill}
+          unset={fill === undefined}
+          onChange={setFill}
+          onClear={() => setFill(undefined)}
+        />
+      </PropertyList>
+    );
+  },
+};
+
 /** A number reading a unit typed into it (`15mm` here), a choice drawn as
  *  segments and as a radio list, and a color with its opacity track. */
 export const UnitsChoicesAlpha: Story = {

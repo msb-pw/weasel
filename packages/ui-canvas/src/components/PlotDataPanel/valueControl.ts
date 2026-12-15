@@ -21,14 +21,17 @@ export function valueControl(spec: ValueSpec, name: string, set: (value: PlotVal
         min: type.min, max: type.max, step: type.step, onChange: set, onClear: clear,
       };
     case 'boolean':
-      return { kind: 'boolean', name, readOnly, value: value === true, onChange: set };
+      return { kind: 'boolean', name, readOnly, value: typeof value === 'boolean' ? value : optional ? undefined : false, onChange: set, onClear: clear };
     case 'enum':
       return {
         kind: 'enum', name, readOnly, value: typeof value === 'string' ? value : undefined,
         options: type.options.map((o) => ({ value: o, label: o })), onChange: set, onClear: clear,
       };
     case 'color':
-      return { kind: 'color', name, readOnly, value: typeof value === 'string' ? value : undefined, onChange: set };
+      return {
+        kind: 'color', name, readOnly, value: typeof value === 'string' ? value : undefined, unset: typeof value !== 'string',
+        onChange: set, onClear: clear,
+      };
     case 'string':
       return {
         kind: 'string', name, readOnly, value: typeof value === 'string' ? value : undefined, placeholder: type.placeholder,

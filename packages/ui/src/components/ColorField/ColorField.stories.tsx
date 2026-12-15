@@ -32,3 +32,14 @@ export const WithAlpha: Story = {
 export const Mixed: Story = {
   args: { mixed: true, alpha: true, onChange: () => {}, 'aria-label': 'Fill' },
 };
+
+/** With `onClear`, a button beside the swatch unsets the color; it is inert while nothing is set. */
+export const Clearable: Story = {
+  render: (args) => {
+    const [color, setColor] = useState<string | undefined>('#3a7bd5');
+    return (
+      <ColorField aria-label="Fill" {...args} value={color} unset={color === undefined}
+        onInput={setColor} onChange={setColor} onClear={() => setColor(undefined)} />
+    );
+  },
+};

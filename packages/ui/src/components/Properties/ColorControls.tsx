@@ -71,6 +71,7 @@ export function ColorControl(p: PropertyColorFieldProps) {
         moved.current = { rgb: false, alpha: false };
         p.onCancel?.();
       }}
+      onClear={p.onClear}
       aria-label={text}
     />
   );

@@ -69,13 +69,16 @@ function Dimmed({ mixed, unset, children }: { mixed?: boolean; unset?: boolean; 
 function BooleanControl(p: PropertyBooleanFieldProps) {
   const unset = !p.mixed && (p.unset === true || p.value === undefined);
   const on = !p.mixed && !unset && p.value === true;
+  // A clearable box draws not set as the mixed mark, a state of its own, rather than dimmed off.
+  const clearable = p.onClear !== undefined;
+  const marked = p.mixed === true || (clearable && unset);
   const box = useRef<HTMLInputElement>(null);
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
   const hold = useNativeHold({ ...p, 'aria-describedby': named['aria-describedby'] });
   const text = useNameText(p.name);
   const row = usePropertyRow();
   useEffect(() => {
-    if (box.current) box.current.indeterminate = p.mixed === true;
+    if (box.current) box.current.indeterminate = marked;
   });
   if (p.control === 'toggle') {
     // Unselected already is how a toggle button says "not set", and dimming it
@@ -106,7 +109,7 @@ function BooleanControl(p: PropertyBooleanFieldProps) {
   // of its own, which may not sit inside the row's, and without the row's the
   // label text would no longer toggle it.
   return (
-    <Dimmed unset={unset}>
+    <Dimmed unset={unset && !clearable}>
       {hold.wrap(<input
         ref={box}
         {...named}
@@ -116,8 +119,11 @@ function BooleanControl(p: PropertyBooleanFieldProps) {
         {...hold.attrs}
         onChange={(e) => {
           // A click clears `indeterminate`, and the effect only puts it back if something renders.
-          e.target.indeterminate = p.mixed === true;
-          if (!hold.refuses) p.onChange(e.target.checked);
+          e.target.indeterminate = marked;
+          if (hold.refuses) return;
+          // Off steps back to not set where the field may hold neither.
+          if (clearable && !p.mixed && !unset && !on) p.onClear!();
+          else p.onChange(e.target.checked);
         }}
       />)}
     </Dimmed>
