@@ -86,7 +86,7 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 
 | Type | Fields |
 |---|---|
-| `LayoutContainer` | `id`, `bounds: ContainerBounds`, and optional `node`, the container's scene node, for a strategy that reads settings off it, and `sceneKey`, which scene it is in (below). |
+| `LayoutContainer` | `id`, `bounds: ContainerBounds`, and optional `node`, the container's scene node, for a strategy that reads settings off it; `sceneKey`, which scene it is in (below); and `previousBounds`, the bounds its children were last arranged in, when a resize has changed them since. |
 | `ContainerBounds` | geom's `Rect`: `x`, `y`, `width`, `height`, world units. |
 | `LayoutChild<TPose>` | `id`, `pose`, and optional `node`. |
 | `LayoutArrival<TPose>` | `poses: Map<string, TPose>`, world poses to write (a child left out keeps its pose), and optional `bounds`, the container's new world bounds. |
@@ -134,6 +134,11 @@ A container is handed to its strategy when a live edit:
 | Anything else: reorders the children, resizes the container, writes a child's pose, or adds or removes with neither hook, or with hooks that declined | `fit`, else `childPoses`, once. |
 | Gives the container a layout (`setLayout`) | The same as the row above, under the new layout. |
 
+- **A resized container is read against its old bounds.** A container resized since its children were last
+  arranged, by the edit or by the pass arranging its parent, gets those bounds as `previousBounds`: a strategy reads
+  which slot or cell each child holds against them and places it in `bounds`, so a resize re-spaces the children
+  rather than reordering them. A container that is a frame took its children along, so its old box is put where it
+  now sits. `slots` and `tileGrid` read their children this way.
 - **Writing a child's pose rearranges its container.** `scene.setPose` on a child of a laid-out container
   runs the pass, so a strategy that puts children back puts that one back in the same step.
 - **Moving a container without resizing it** writes only its own pose: its children ride its frame
@@ -163,9 +168,10 @@ A container is handed to its strategy when a live edit:
 | `scene.setArrivalHandler(handler)` | Installs a `SceneArrivalHandler` that runs in place of the scene's own pass. `null` removes it. Returns a remover that does nothing once another handler has replaced this one. |
 | `layoutFrame` option of `createScene` | A `LayoutFrame`: `bounds(pose)`, the container's bounds from its world pose (default the pose's `x`, `y`, `width`, `height`; a pose without them is not laid out), and `remap(pose, from, to)`, the pose resized for a layout that grows its container (default `to`'s fields written over the pose). |
 
-A `SceneArrivalHandler` is `(arrivals, changed, departures) => ReadonlyMap<NodeId, TPose> | null`. `arrivals`
+A `SceneArrivalHandler` is `(arrivals, changed, departures, before) => ReadonlyMap<NodeId, TPose> | null`. `arrivals`
 and `departures` map each container to the ids that joined or left it; `changed` names every container whose
-children, order, or size changed, or one of whose children was posed. It returns poses in each node's stored
+children, order, or size changed, or one of whose children was posed; `before` holds each of those containers' stored
+pose from when the edit first changed it. It returns poses in each node's stored
 frame, or `null` to refuse.
 
 `strategyView(pose, composition, measure, place)` answers the `StrategyView` the pass and the move action

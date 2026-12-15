@@ -830,13 +830,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   same way, so a host mounted or swapped later behind the ref never takes input or hover. The fix spans routing and
   every ref-taking host. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] Layouts read children's places against the resized pitch: give strategies the container's bounds from
-  before a resize** (2026-12-05). Scour guides.layout_2 D15, D16, ruled filed: a strategy gets only the new bounds, so
-  `slots`' order and `tileGrid`'s `childPoses` read old poses at the new pitch, and shrinking a two-column grid swaps
-  its children (`docs/unruled.md`, audit round forty-nine, notes it as a consequence, not a ruling). Core's layout pass
-  (`layoutPass.ts`) hands strategies the pre-resize bounds on `LayoutContainer`, and `slots`, `sequence` and
-  `tileGrid` order children against them. Spans core and guides. Closes when the scour defects' scenarios pass, with tests.
-
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
   ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
   lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an

@@ -107,6 +107,12 @@ export interface LayoutContainer {
    *  within a scene, so a strategy that keeps state per container keys it by
    *  both; a `WeakMap` on this key drops a scene's state with the scene. */
   sceneKey?: object;
+  /** The bounds the children were last arranged in, when the container has
+   *  changed size or place since — a resize — and its children have not yet
+   *  been arranged for the change. A strategy reads where each child sits
+   *  against these (which slot, which cell) and places it in `bounds`.
+   *  Absent, the children were last arranged in `bounds`. */
+  previousBounds?: ContainerBounds;
 }
 
 /** What a container does about an edit to its children: see

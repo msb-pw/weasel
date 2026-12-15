@@ -18,7 +18,9 @@
  * that changes nothing writes nothing. A child the pass moves takes its own
  * descendants along (`carriedDescendants`). A container this pass resizes is
  * arranged in turn, and so is the laid-out parent of any node it resizes, so
- * nested layouts settle in the same edit.
+ * nested layouts settle in the same edit. A container resized since its
+ * children were last arranged, by the edit or by this pass, is handed the
+ * bounds they were arranged in as `previousBounds`.
  */
 import {
   composeWorldPose,
@@ -32,7 +34,7 @@ import { carriedDescendants } from './carryDescendants';
 import { definesFrame, documentPose, type PoseSource, type PosedNode } from './effectivePose';
 import { asRectPose } from './kitRegistry';
 import { samePoseValue } from './poseSnapshot';
-import { strategyView } from './strategyView';
+import { strategyView, type StrategyView } from './strategyView';
 import type { LayoutFrame, Node, NodeId, Scene } from './types';
 
 /** What the pass reads a scene through. */
@@ -96,6 +98,71 @@ function queueLaidOut(
   for (const c of ids) if (c !== null && c !== current && layoutOf(c) !== null && !queue.includes(c)) queue.push(c);
 }
 
+/**
+ * The bounds container `id` had at stored pose `prior`, as `view` sees the container now, or `null` when they are
+ * its bounds now. A container that is a frame took its children along, so its old box is put where it now sits.
+ */
+function boundsAt<TPose>(
+  pa: PoseAdapter<TPose>,
+  id: NodeId,
+  prior: TPose,
+  { compose, decompose }: Pick<PoseComposition<TPose>, 'compose' | 'decompose'>,
+  measure: (pose: TPose) => ContainerBounds | null,
+  view: StrategyView<TPose>,
+): ContainerBounds | null {
+  const framed = pa.definesFrame?.(id) ?? true;
+  const was = composeWorldPose({ ...pa, getPose: (at) => (at === id ? prior : pa.getPose(at)) }, id, compose);
+  const own = framed ? decompose(was, was) : was;
+  if (own === null) return null;
+  const b = measure(view.toStrategy(framed ? compose(composeWorldPose(pa, id, compose), own) : own));
+  const now = view.bounds;
+  return b === null || (b.x === now.x && b.y === now.y && b.width === now.width && b.height === now.height) ? null : b;
+}
+
+/** What one container's turn in the pass sees: the container and its children, as its strategy does. */
+interface Turn<TPose> {
+  container: LayoutContainer;
+  children: LayoutChild<TPose>[];
+}
+
+/**
+ * One turn of `layout` at a container: `depart` for the children that `left`, `arrive` for those that `joined`, and
+ * the resting arrangement for a change neither took, each read through `view` afresh and handed to `apply`. A hook
+ * that answers `undefined` declines the call, which leaves the container to the next step as its absence would. A
+ * container `view` cannot see (a singular frame) is skipped. `false` when `arrive` refused.
+ */
+function arrangeTurn<TPose, TAt extends Turn<TPose>>(
+  layout: LayoutStrategy<TPose>,
+  joined: readonly NodeId[] | undefined,
+  left: readonly NodeId[] | undefined,
+  view: () => TAt | null,
+  apply: (at: TAt, result: LayoutArrival<TPose>) => void,
+): boolean {
+  let arranged = false;
+  if (left !== undefined && layout.depart) {
+    const at = view();
+    if (at === null) return true;
+    const joinedSet = new Set<string>(joined ?? []);
+    const staying = at.children.filter((c) => !joinedSet.has(c.id));
+    const result = layout.depart(at.container, staying, new Set<string>(left));
+    if (result !== undefined) {
+      apply(at, result);
+      arranged = true;
+    }
+  }
+  if (joined !== undefined && layout.arrive) {
+    const at = view();
+    if (at === null) return true;
+    const result = layout.arrive(at.container, at.children, new Set<string>(joined));
+    if (result === null) return false;
+    if (result !== undefined) return apply(at, result), true;
+  }
+  if (arranged && joined === undefined) return true;
+  const at = view();
+  if (at !== null) apply(at, layout.fit?.(at.container, at.children) ?? { poses: layout.childPoses(at.container, at.children) });
+  return true;
+}
+
 export function runLayoutPass<TPose>(
   source: LayoutPassSource<TPose>,
   layoutOf: (id: NodeId) => LayoutStrategy<TPose> | null,
@@ -103,6 +170,7 @@ export function runLayoutPass<TPose>(
   changed: ReadonlySet<NodeId>,
   frame: ResolvedLayoutFrame<TPose>,
   departures: ReadonlyMap<NodeId, readonly NodeId[]> = new Map(),
+  priorPoses: ReadonlyMap<NodeId, TPose> = new Map(),
 ): LayoutPassResult<TPose> {
   // Poses already decided in this pass, so a container resized here is the
   // frame its children are rebased into.
@@ -132,6 +200,8 @@ export function runLayoutPass<TPose>(
     queueLaidOut(queue, [id, source.get(id)?.parent ?? null], current, layoutOf);
   };
   let current: NodeId | null = null;
+  // Each container's stored pose when this pass last arranged it.
+  const arrangedAt = new Map<NodeId, TPose>();
 
   /** The container and its children as the strategy sees them, with every
    *  write this pass has made so far folded in. */
@@ -147,7 +217,15 @@ export function runLayoutPass<TPose>(
       .map((cid) => ({ id: cid as string, pose: view.toStrategy(world(cid)), node: source.node?.(cid) }));
     const container: LayoutContainer = { id: containerId as string, bounds: view.bounds, node: source.node?.(containerId) };
     if (source.sceneKey !== undefined) container.sceneKey = source.sceneKey;
+    const previous = previousBounds(containerId, view);
+    if (previous !== null) container.previousBounds = previous;
     return { ...view, container, children };
+  };
+  /** The bounds `containerId`'s children were last arranged in, or `null` when they are its bounds now. */
+  const previousBounds = (containerId: NodeId, view: StrategyView<TPose>): ContainerBounds | null => {
+    const prior = arrangedAt.get(containerId) ?? priorPoses.get(containerId) ?? documentPose(source, source.get(containerId)!);
+    if (samePoseValue(prior, poseOf(containerId))) return null;
+    return boundsAt(pa, containerId, prior, source.composition, (p) => frame.bounds(p, containerId), view);
   };
   const apply = (
     containerId: NodeId,
@@ -166,6 +244,7 @@ export function runLayoutPass<TPose>(
       write(id, rebaseLocalPose(pa, at.toWorld(pose), containerId, compose, decompose));
       carry(id, before);
     }
+    arrangedAt.set(containerId, poseOf(containerId));
   };
   /** Moves `id`'s descendants by however far its write just moved it from `before`. */
   const carry = (id: NodeId, before: ContainerBounds | null): void => {
@@ -195,35 +274,7 @@ export function runLayoutPass<TPose>(
     if (layout === null || source.get(containerId) === undefined) continue;
     const joined = n === 1 ? arrivals.get(containerId) : undefined;
     const left = n === 1 ? departures.get(containerId) : undefined;
-    // A hook that answers `undefined` declines the call, which leaves the container to the next step as its absence would.
-    let arranged = false;
-    if (left !== undefined && layout.depart) {
-      const at = frameOf(containerId);
-      if (at === null) continue;
-      const joinedSet = new Set<string>(joined ?? []);
-      const staying = at.children.filter((c) => !joinedSet.has(c.id));
-      const result = layout.depart(at.container, staying, new Set<string>(left));
-      if (result !== undefined) {
-        apply(containerId, at, result);
-        arranged = true;
-      }
-    }
-    let placed = false;
-    if (joined !== undefined && layout.arrive) {
-      const at = frameOf(containerId);
-      if (at === null) continue;
-      const result = layout.arrive(at.container, at.children, new Set<string>(joined));
-      if (result === null) return null;
-      if (result !== undefined) {
-        apply(containerId, at, result);
-        placed = true;
-      }
-    }
-    if (!placed && (!arranged || joined !== undefined)) {
-      const at = frameOf(containerId);
-      if (at === null) continue;
-      apply(containerId, at, layout.fit?.(at.container, at.children) ?? { poses: layout.childPoses(at.container, at.children) });
-    }
+    if (!arrangeTurn(layout, joined, left, () => frameOf(containerId), (at, result) => apply(containerId, at, result))) return null;
   }
   return out;
 }

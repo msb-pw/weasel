@@ -23,4 +23,8 @@ export type SceneArrivalHandler<TPose> = (
   /** The nodes that left each container in the edit, by the container they
    *  left — removed, or moved out. */
   departures: ReadonlyMap<NodeId, readonly NodeId[]>,
+  /** Each container of `changed` that was in the scene when the edit first
+   *  changed it, at the stored pose it had then: what its children were last
+   *  arranged against, before a resize the edit made. */
+  before: ReadonlyMap<NodeId, TPose>,
 ) => ReadonlyMap<NodeId, TPose> | null;

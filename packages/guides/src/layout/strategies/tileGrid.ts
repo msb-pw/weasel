@@ -155,8 +155,10 @@ export function tileGrid<TPose>(
   return {
     snap,
 
+    // Each child keeps the cell it sat in on the grid it was last arranged on, so a resize re-spaces the grid.
     childPoses(container, children) {
-      return settleTiles(gridOf(container.bounds, children.length), children, cellToPose);
+      const n = children.length;
+      return settleTiles(gridOf(container.previousBounds ?? container.bounds, n), gridOf(container.bounds, n), children, cellToPose);
     },
 
     getDropTargets: (container, children, drop) => tileDropTargets(shape, cellToPose, snap, container, children, drop),
@@ -173,8 +175,14 @@ export function tileGrid<TPose>(
       // arrivals are placed at, and a growing grid extends by it.
       const grid = gridOf(container.bounds, n - arrivals.size);
       const slots = overflow === 'reject' ? capacity : linesFor(shape, n) * shape.perLine;
-      const poses = placeArrivals(shape, container, grid, slots, children, arrivals, cellToPose);
+      // Resized in the same edit, the children already there move to their cells at the new pitch first.
+      const settled = container.previousBounds === undefined ? new Map<string, TPose>() : settleTiles(
+        gridOf(container.previousBounds, n - arrivals.size), grid, children.filter((c) => !arrivals.has(c.id)), cellToPose,
+      );
+      const seen = children.map((c) => (settled.has(c.id) ? { ...c, pose: settled.get(c.id)! } : c));
+      const poses = placeArrivals(shape, container, grid, slots, seen, arrivals, cellToPose);
       if (poses === null) return null;
+      for (const [id, pose] of settled) poses.set(id, pose);
       if (overflow !== 'grow') return { poses };
       const lines = linesFor(shape, n);
       if (lines === linesFor(shape, n - arrivals.size)) return { poses };
@@ -186,12 +194,14 @@ export function tileGrid<TPose>(
       // The grid as it stood with the departed still in it: a grown grid
       // gives back whole lines at that pitch, down to its declared count.
       const before = gridOf(container.bounds, n + departed.size);
+      // Each survivor's cell, read on the grid it was last arranged on.
+      const read = container.previousBounds === undefined ? before : gridOf(container.previousBounds, n + departed.size);
       const lines = linesFor(shape, n);
       if (overflow !== 'grow' || lines === linesFor(shape, n + departed.size)) {
-        return { poses: packTiles(before, before, children, cellToPose) };
+        return { poses: packTiles(read, before, children, cellToPose) };
       }
       const bounds = before.boundsFor(lines);
-      return { poses: packTiles(before, gridOf(bounds, n), children, cellToPose), bounds };
+      return { poses: packTiles(read, gridOf(bounds, n), children, cellToPose), bounds };
     },
 
     contentExtent(container, children) {
