@@ -224,8 +224,8 @@ function createTileHost(baker: TileBaker, budget?: TileBudgetOptions, clock?: ()
 ```
 
 A canvas's tiled layers share one host per renderer, made the first frame any layer is tiled
-(`tileHostOf(renderer)` reads it, or `undefined`). The canvas makes it with the default budget; a host made by
-hand takes its own.
+(`tileHostOf(renderer)` reads it, or `undefined`). The canvas's `tileBudget` prop (`<Canvas>`, `<SceneCanvas>`)
+sets its budget, and a change applies from the next frame with the tiles held kept; a host made by hand takes its own.
 
 | `TileBudgetOptions` | Default (`DEFAULT_TILE_BUDGET`) | Meaning |
 |---|---|---|
@@ -238,6 +238,7 @@ hand takes its own.
 | `layerFrame(layerId, opts, view, dims, draw, deps)` | The commands drawing the layer from its tiles under `view`, in world space; `draw` is the layer's own, called under a tile's view to bake it. |
 | `endFrame()` | Free the pyramids of layers this frame did not draw, and the scratch buffer if no tile finished. |
 | `owesFrame()` | Tiles are still wanted, fading, or part-baked: draw another frame. |
+| `setBudget(budget)` | Share `budget` from the next frame on, unset fields at their defaults; the tiles held stay. |
 | `stats()` | `TileHostStats`: `baked` (tiles finished this frame), `bakeMs` (CPU), `standIns`, `liveDraws`, `held`, `bytes`. |
 | `dispose()` | Free every tile. |
 

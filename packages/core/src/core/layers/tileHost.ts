@@ -43,6 +43,8 @@ export interface TileHost {
   endFrame(): void;
   /** Tiles are still wanted or fading: the canvas should draw another frame. */
   owesFrame(): boolean;
+  /** Share `budget` from the next frame on; what it leaves unset is `DEFAULT_TILE_BUDGET`'s. Tiles held stay. */
+  setBudget(budget: TileBudgetOptions): void;
   stats(): TileHostStats;
   dispose(): void;
 }
@@ -59,12 +61,31 @@ function worldBox(view: View, dims: LayerDims): number[] {
 
 export type { TileBaker } from './tileSplit';
 
+/** The budget `given` with its unset fields at their defaults. A budget of nothing is `paused`: no tile is baked,
+ *  and none still wanted owes a frame. */
+function shareOf(given: TileBudgetOptions) {
+  const share = { ...DEFAULT_TILE_BUDGET, ...given };
+  return { ...share, given, paused: !(share.tiles > 0 && share.ms > 0) };
+}
+
+/** The tiles `layers` keeps for `id` under `opts`, made by `make` the first time or when their tile size changes. */
+function pyramidIn(layers: Map<string, LayerTiles>, id: string, opts: TileOptions, make: (tilePx: number) => LayerTiles): LayerTiles {
+  const tilePx = opts.tilePx ?? DEFAULT_TILE_PX;
+  let l = layers.get(id);
+  if (l && l.tilePx !== tilePx) {
+    clearLayer(l);
+    l = undefined;
+  }
+  if (!l) layers.set(id, l = make(tilePx));
+  l.live.opts = opts;
+  l.seen = true;
+  return l;
+}
+
 /** A host baking through `baker`, sharing `budget` across its layers. */
 export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {}, clock: () => number = () => performance.now()): TileHost {
   const layers = new Map<string, LayerTiles>();
-  const share = { ...DEFAULT_TILE_BUDGET, ...budget };
-  // A budget of nothing pauses bakes: no tile is baked, and none still wanted owes a frame.
-  const paused = !(share.tiles > 0 && share.ms > 0);
+  let share = shareOf(budget);
   let generation = baker.generation;
   let frameStart = 0;
   let owes = false;
@@ -94,21 +115,8 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
   // Each tiled layer may hold an equal part of the canvas's bytes, past which it keeps only floor and on-screen tiles.
   const maxBytes = () => share.bytes / Math.max(1, layers.size);
 
-  const pyramidFor = (id: string, opts: TileOptions): LayerTiles => {
-    const tilePx = opts.tilePx ?? DEFAULT_TILE_PX;
-    let l = layers.get(id);
-    if (l && l.tilePx !== tilePx) {
-      clearLayer(l);
-      l = undefined;
-    }
-    if (!l) {
-      l = createLayerTiles(baker, maxBytes, tilePx, opts, clock);
-      layers.set(id, l);
-    }
-    l.live.opts = opts;
-    l.seen = true;
-    return l;
-  };
+  const pyramidFor = (id: string, opts: TileOptions) =>
+    pyramidIn(layers, id, opts, (tilePx) => createLayerTiles(baker, maxBytes, tilePx, opts, clock));
 
   return {
     layerFrame(layerId, opts, view, dims, draw, deps) {
@@ -136,7 +144,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       const t0 = clock();
       const ms = Math.max(0, share.ms - (t0 - frameStart));
       // The budget is the canvas's: once an earlier layer has spent it, this one draws from what it holds.
-      const spent = paused || (asked > 0 && (asked >= share.tiles || ms <= 0));
+      const spent = share.paused || (asked > 0 && (asked >= share.tiles || ms <= 0));
       const bake = (key: PlaneTileKey) => {
         const b0 = clock();
         const tile = l.bakes.bake(key, draw, t0 + ms, pyramid.frame);
@@ -149,7 +157,7 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       });
       l.bakes.prune(pyramid.frame);
       asked += frame.baked;
-      if ((frame.pending > 0 && !paused) || frame.fading || l.bakes.inFlight) owes = true;
+      if ((frame.pending > 0 && !share.paused) || frame.fading || l.bakes.inFlight) owes = true;
       if (frame.live) {
         stats.liveDraws++;
         return draw(view, dims);
@@ -184,6 +192,9 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       stats.bytes = baker.bytes;
     },
     owesFrame: () => owes,
+    setBudget(next) {
+      if (next !== share.given) share = shareOf(next);
+    },
     stats: () => stats,
     dispose() {
       for (const l of layers.values()) clearLayer(l);

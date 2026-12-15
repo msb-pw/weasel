@@ -21,7 +21,7 @@ import type { Rect } from '@weasel-js/geom';
 import { frameTileHost } from './tileHosts';
 
 /** What a frame's paint reads that a React render owns. */
-export interface PaintInputs extends Pick<CanvasProps<unknown>, 'dpr' | 'layerGroups' | 'shaders' | 'flattenTolerance' | 'imageMinification' | 'retain'> {
+export interface PaintInputs extends Pick<CanvasProps<unknown>, 'dpr' | 'layerGroups' | 'shaders' | 'flattenTolerance' | 'imageMinification' | 'retain' | 'tileBudget'> {
   layers: RenderLayer<unknown>[];
   width: number;
   height: number;
@@ -99,7 +99,7 @@ export function useCanvasPaint(
       layers: paintLayers, width: w, height: h, debugSink: sink, frameStats: timed,
       dpr: dprIn,
       flattenTolerance: paintFlattenTolerance,
-      layerGroups: groups, shaders: paintShaders, retain, imageMinification,
+      layerGroups: groups, shaders: paintShaders, retain, imageMinification, tileBudget,
     } = inputsRef.current;
     if (w === 0 || h === 0) return false;
 
@@ -126,7 +126,7 @@ export function useCanvasPaint(
         layers: paintLayers, helpers: helpersRef.current, visibility: vis ?? NO_LAYER_VISIBILITY, order, view,
         dims: { width: w, height: h, dpr }, cache: layerCacheRef.current, groups, retain: retainPolicy(retain),
         options: { flattenTolerance: paintFlattenTolerance, imageMinification, shaders: paintShaders },
-        paints: stack.paints, inputs: stack.inputs(), timed: timedRuns,
+        paints: stack.paints, inputs: stack.inputs(), timed: timedRuns, tileBudget,
       }, renderer);
       const stats = renderer.lastFrameStats();
       if (timedRuns) debugFrame?.end(timedRuns);
@@ -135,7 +135,7 @@ export function useCanvasPaint(
       return true;
     }
     const spans = debugFrame?.time();
-    const tiles = frameTileHost(renderer, paintLayers);
+    const tiles = frameTileHost(renderer, paintLayers, tileBudget);
     const commands = drawLayers(
       paintLayers,
       helpersRef.current,
