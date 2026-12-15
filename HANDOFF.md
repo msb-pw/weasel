@@ -10,25 +10,17 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now (written 2026-12-15 ~02:00):** batch `2026-12-15a` is on `main` at 94650894ae: text export ×3, HUD menu ×3
-(measuring memoized, figures in its changeset; four stale hud property tests fixed), animation export follow-ups ×7
-(new opt-in `idPrefix` on `serializeSvg` and both animation writers). Count now: `grep -c '^- \*\*(P[23]) \[agent\]'
-docs/TODO.md docs/PERF.md`.
+**Now (written 2026-12-15 ~03:30):** no agents running, no worktrees open. On `main` since the run began: batches
+`2026-12-14c` through `2026-12-15b`. The last two: `2026-12-15a` (text export ×3, HUD menu ×3 with a measuring
+memo, animation export ×7 with an opt-in `idPrefix`) and `2026-12-15b` at fdd8c288b0 (labkit ×5; `readLottie` keeps
+a skewed or unevenly scaled stroke's transform on its draft instead of baking it). Count:
+`grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
 
-Two agent branches in flight, each in its own worktree. Their agents ran in the 2026-12-15 session; if that session
-is gone, read the branch (`git log main..<branch>`) and its fleet log beside the worktree, and finish by hand:
-- `p3-labkit` (`.worktrees/p3-labkit`): **ready to batch**, branch run green at 278dd7bde5. The five labkit P3s, plus
-  more missing server snapshots in the loupe, `isRowActive`'s alias shadowing, and a split of storage's `buildCache`.
-  Left: windease's `useNode` has no server snapshot either, so a whole `<Lab>` can't server-render (windease is its
-  own repo; asked Mike).
-- `p3-lottie-skew` (`.worktrees/p3-lottie-skew`, from the merged anim-export tip be3765dd7b): `readLottie`'s import
-  draws a stroke under a skew differently from lottie-web (2–16% of blocks), found while fixing Lottie trim. Its
-  branch `test:fleet` was running.
-
-**Next:** when both report green, batch them (`batch/<date>` from `main`), preflight with
-`npm run test:fleet -- HEAD --since 94650894ae`, then `test:batch`. Then the next pair of P3 agents: clusters not
-yet touched include core's "Tools & gestures" P3s, kernel3d's line pass and 3D snap, Scale, Backends (PDF/WebGL),
-and Text & fonts' small-caps overlay and variable-font instance entries.
+**Next:** the next pair of P3 agents, each in a worktree from `main`, brief from the template below. Clusters not
+yet touched: core's "Tools & gestures" P3s, kernel3d's line pass and 3D snap, Scale, Backends (PDF/WebGL), Text &
+fonts' small-caps overlay and variable-font instance entries, and the new "Paths & booleans" entry for `parseSvg`
+and SVG export carrying a skewed stroke's frame (filed by the lottie-skew work). Batch each pair: preflight with
+`npm run test:fleet -- HEAD --since <main's last green tip>`, then `test:batch`.
 
 **Decisions and loose ends:**
 - ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
@@ -40,6 +32,8 @@ and Text & fonts' small-caps overlay and variable-font instance entries.
   a core arc of its own.
 - Several HUD/ui P3s near "A plaque's muted and subtle text" are deferred to rulings (muted-text contrast, Radio
   `disabledReason` with `useRovingTabIndex`, translucent tint ink): not agent work until Mike rules.
+- windease's `useNode` reads a store with no server snapshot, so a whole labkit `<Lab>` still can't server-render.
+  windease is its own repo (`~/src/windease`); asked Mike whether to fix it there.
 - Agent brief template: `/private/tmp/claude-501/s/376618675835/scratchpad/brief-common.md` (scratch; copy it
   before it goes).
 
