@@ -96,6 +96,29 @@ test('a presented trial fills the lab and nothing else has a box', async () => {
   }
 });
 
+/** An instrument that draws DOM, the kind the trial's theme wraps in a box of its own. */
+const Page: Instrument = {
+  name: 'Page',
+  initialState: () => ({}),
+  render: () => <p className="lk-test-page">page</p>,
+};
+
+test("nothing between a presented trial's content and the page paints a background", async () => {
+  const { container } = renderWithIcons(
+    <div className="lk-present-frame">
+      <Lab instruments={[Page]} present />
+    </div>,
+  );
+  await expect.poll(() => box(container.querySelector('.lk-test-page'))?.width).toBeGreaterThan(0);
+  expect(container.querySelector('.lk-trial__stage .lk-trial__themed')).not.toBeNull();
+  const painted: string[] = [];
+  for (let el = container.querySelector('.lk-test-page'); el && el !== container; el = el.parentElement) {
+    const bg = getComputedStyle(el).backgroundColor;
+    if (bg !== 'rgba(0, 0, 0, 0)') painted.push(`${el.className} ${bg}`);
+  }
+  expect(painted).toEqual([]);
+});
+
 test("a presented trial hides the lab's overlay contributions", async () => {
   const { container } = renderWithIcons(
     <div className="lk-present-frame">

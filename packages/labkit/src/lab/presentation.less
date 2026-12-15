@@ -65,9 +65,11 @@
     min-height: 0;
     background: transparent;
 
-    // The well a canvas sits in is the lab's ground, not the figure's.
+    // The well a canvas sits in, and the box the trial's theme wraps DOM content in, are the lab's
+    // ground, not the figure's.
     .lk-canvas-stack,
-    .lk-stage {
+    .lk-stage,
+    .lk-trial__themed {
       background: transparent;
     }
 
