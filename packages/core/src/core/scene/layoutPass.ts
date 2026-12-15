@@ -26,7 +26,8 @@ import {
   type PoseAdapter,
   type PoseComposition,
 } from './composeFrame';
-import type { ContainerBounds, LayoutArrival, LayoutChild, LayoutStrategy } from '../../layout/types';
+import type { ContainerBounds, LayoutArrival, LayoutChild, LayoutContainer, LayoutStrategy } from '../../layout/types';
+import { sceneKeyOf } from '../../layout/sceneKey';
 import { carriedDescendants } from './carryDescendants';
 import { definesFrame, documentPose, type PoseSource, type PosedNode } from './effectivePose';
 import { asRectPose } from './kitRegistry';
@@ -39,6 +40,8 @@ export interface LayoutPassSource<TPose> extends PoseSource<TPose> {
   get(id: NodeId): (PosedNode<TPose> & { parent: NodeId | null }) | undefined;
   /** The node itself, handed to a strategy as `LayoutContainer.node` and `LayoutChild.node`. */
   node?(id: NodeId): Node<unknown, string, unknown> | undefined;
+  /** The scene's key, handed to a strategy as `LayoutContainer.sceneKey`. */
+  readonly sceneKey?: object;
   readonly composition: PoseComposition<TPose>;
 }
 
@@ -50,6 +53,7 @@ export function sceneLayoutSource<TPose>(scene: Scene<unknown, string, TPose>): 
     get: (id) => scene.get(id),
     childrenOf: (id) => scene.childrenOf(id),
     node: (id) => scene.get(id) as Node<unknown, string, unknown> | undefined,
+    sceneKey: sceneKeyOf(scene),
   };
 }
 
@@ -141,7 +145,9 @@ export function runLayoutPass<TPose>(
     if (view === null) return null;
     const children: LayoutChild<TPose>[] = source.childrenOf(containerId)
       .map((cid) => ({ id: cid as string, pose: view.toStrategy(world(cid)), node: source.node?.(cid) }));
-    return { ...view, container: { id: containerId as string, bounds: view.bounds, node: source.node?.(containerId) }, children };
+    const container: LayoutContainer = { id: containerId as string, bounds: view.bounds, node: source.node?.(containerId) };
+    if (source.sceneKey !== undefined) container.sceneKey = source.sceneKey;
+    return { ...view, container, children };
   };
   const apply = (
     containerId: NodeId,

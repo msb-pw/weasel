@@ -23,8 +23,10 @@ export interface PerContainerOptions<TPose> {
 /** A strategy `createPerContainerStrategy` built, and the way to drop one container's state. */
 export type PerContainerStrategy<TPose> = LayoutStrategy<TPose> & {
   /** Drop what was built for `containerId`: for a container that is gone, or
-   *  whose cached state no longer describes it. */
-  forget(containerId: string): void;
+   *  whose cached state no longer describes it. With `sceneKey`, only that
+   *  scene's container of that id (`LayoutContainer.sceneKey`); without, the
+   *  container of that id in every scene. */
+  forget(containerId: string, sceneKey?: object): void;
 };
 
 /**
@@ -33,7 +35,9 @@ export type PerContainerStrategy<TPose> = LayoutStrategy<TPose> & {
  * serves that container from then on, closing over whatever it caches — a
  * spatial index, the last arrangement, a solver's warm start.
  *
- * Declare the result on as many containers as you like. A method the built
+ * Declare the result on as many containers as you like, in as many scenes: a
+ * container is told apart by its scene's `sceneKey` and its id, so two scenes'
+ * containers of one id each get their own. A method the built
  * strategy leaves out behaves as its absence would.
  */
 export function createPerContainerStrategy<TPose>(
@@ -42,22 +46,36 @@ export function createPerContainerStrategy<TPose>(
 ): PerContainerStrategy<TPose> {
   const max = opts.max ?? 256;
   if (!(max >= 0)) throw new RangeError(`createPerContainerStrategy: max must be zero or more, got ${max}`);
-  const built = new Map<string, LayoutStrategy<TPose>>();
+  const built = new Map<string, { id: string; strategy: LayoutStrategy<TPose> }>();
+  // Each scene a number, so one map keyed by scene and id keeps a single least-recently-used order across scenes.
+  const scenes = new WeakMap<object, number>();
+  let scenesSeen = 0;
+  const keyOf = (id: string, sceneKey: object | undefined): string => {
+    if (sceneKey === undefined) return `-:${id}`;
+    let n = scenes.get(sceneKey);
+    if (n === undefined) scenes.set(sceneKey, n = ++scenesSeen);
+    return `${n}:${id}`;
+  };
 
   const of = (container: LayoutContainer): LayoutStrategy<TPose> => {
-    let strategy = built.get(container.id);
-    if (strategy) built.delete(container.id);
-    else strategy = factory(container);
+    const key = keyOf(container.id, container.sceneKey);
+    let entry = built.get(key);
+    if (entry) built.delete(key);
+    else entry = { id: container.id, strategy: factory(container) };
     // Re-inserted on every use, so the map's first key is the one used longest ago.
-    built.set(container.id, strategy);
+    built.set(key, entry);
     if (built.size > max) built.delete(built.keys().next().value!);
-    return strategy;
+    return entry.strategy;
+  };
+  const forget = (containerId: string, sceneKey?: object): void => {
+    if (sceneKey !== undefined) return void built.delete(keyOf(containerId, sceneKey));
+    for (const [key, entry] of built) if (entry.id === containerId) built.delete(key);
   };
 
   return {
     snap: opts.snap,
     contains: opts.contains,
-    forget: (containerId) => void built.delete(containerId),
+    forget,
 
     childPoses: (container, children) => of(container).childPoses(container, children),
     getDropTargets: (container, children, drop) => of(container).getDropTargets(container, children, drop),

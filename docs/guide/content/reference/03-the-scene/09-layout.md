@@ -14,7 +14,7 @@ the contract and the pass; `@weasel-js/guides` ships the strategies.
 |---|---|
 | `LayoutStrategy`, `LayoutContainer`, `LayoutChild`, `ContainerBounds`, `LayoutArrival`, `LayoutDrop`, `LayoutDropMember`, `LayoutDragged`, `DropTarget`, `LayoutSnap`, `DropRegion`, `LayoutDropTargetMode`, `ReflowTransition`, `ReflowGlideOptions` | `@weasel-js/core`, and as types from `@weasel-js/core/engine` |
 | `dropOpsFor`, `DropOpLabels` | `@weasel-js/core` |
-| `LayoutFrame`, `LayoutMove`, `SceneArrivalHandler`, `SceneArrivalRefused`, `strategyView`, `StrategyView` | `@weasel-js/core` and `@weasel-js/core/engine` |
+| `LayoutFrame`, `LayoutMove`, `SceneArrivalHandler`, `SceneArrivalRefused`, `strategyView`, `StrategyView`, `sceneKeyOf` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `DropVerdict`, `DropRefusal`, `refusalOf`, `childVerdict`, `ChildReader`, `LayoutDep`, `CanDropIntoDep` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `SetLayoutArgs`, `LayoutRef` | `@weasel-js/core` |
 | `setLayout` (the op) | `@weasel-js/core/ops` |
@@ -86,7 +86,7 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 
 | Type | Fields |
 |---|---|
-| `LayoutContainer` | `id`, `bounds: ContainerBounds`, and optional `node`, the container's scene node, for a strategy that reads settings off it. |
+| `LayoutContainer` | `id`, `bounds: ContainerBounds`, and optional `node`, the container's scene node, for a strategy that reads settings off it, and `sceneKey`, which scene it is in (below). |
 | `ContainerBounds` | geom's `Rect`: `x`, `y`, `width`, `height`, world units. |
 | `LayoutChild<TPose>` | `id`, `pose`, and optional `node`. |
 | `LayoutArrival<TPose>` | `poses: Map<string, TPose>`, world poses to write (a child left out keeps its pose), and optional `bounds`, the container's new world bounds. |
@@ -96,6 +96,11 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `DropTarget<TPose>` | `pose`, where the lead lands; `origin: { x, y }`, the point distance snaps measure; optional `hitBounds: Rect`, a region a pointer inside counts as hitting; optional `meta`, private to the strategy. |
 | `LayoutSnap<TPose>` | `pickTarget(targets, pointer) => DropTarget | null`. Separate from the strategy so one arrangement can take different snapping rules. |
 | `DropRegion` | A `Path` (filled-region tested) or `(point) => boolean`, in the container's local frame: origin at the top left of its world bounds. |
+
+`sceneKey` is an opaque object, the same for every container of one scene on every call, whoever hands the
+strategy the container: the layout pass, the move action, or container scroll. A container's `id` is unique only
+within its scene, so a strategy that keeps state per container keys it by both, and a `WeakMap` on the key lets
+a scene's state go with the scene. `sceneKeyOf(scene)` answers it for code of your own that calls a strategy.
 
 ### `dropOpsFor`
 
@@ -284,14 +289,16 @@ optional `resize`, `centerOf`, `snap`, and `labels`.
 function createPerContainerStrategy<TPose>(
   factory: (container: LayoutContainer) => LayoutStrategy<TPose>,
   opts: { snap: LayoutSnap<TPose>; contains?: LayoutStrategy<TPose>['contains']; max?: number },
-): LayoutStrategy<TPose> & { forget(containerId: string): void };
+): LayoutStrategy<TPose> & { forget(containerId: string, sceneKey?: object): void };
 ```
 
 One strategy value that keeps state per container: `factory` runs once for each container asked about, and
 what it builds serves that container from then on. `snap` and `contains` are shared because they are read
 with no container in hand. `max` (default 256, `Infinity` for no bound) caps how many are kept, dropping the
-one used longest ago; `NaN` or a negative throws a `RangeError`. `forget(id)` drops one container's built
-strategy. A member the built strategy leaves out behaves as its absence would.
+one used longest ago; `NaN` or a negative throws a `RangeError`. A container is told apart by its `sceneKey` and
+its `id`, so one value declared in two scenes builds a strategy for each scene's `tray`. `forget(id, sceneKey)`
+drops one container's built strategy, and `forget(id)` that id's in every scene. A member the built strategy
+leaves out behaves as its absence would.
 
 ### Drop-target pickers
 

@@ -102,6 +102,11 @@ export interface LayoutContainer {
   bounds: ContainerBounds;
   /** The container's own scene node, for a strategy that reads its settings off it (`pageRun`). */
   node?: Node<unknown, string, unknown>;
+  /** Which scene the container is in: an opaque object, the same for every
+   *  container of one scene on every call (`sceneKeyOf`). `id` is unique only
+   *  within a scene, so a strategy that keeps state per container keys it by
+   *  both; a `WeakMap` on this key drops a scene's state with the scene. */
+  sceneKey?: object;
 }
 
 /** What a container does about an edit to its children: see

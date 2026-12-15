@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { dropOf } from './strategies/testing/drops';
-import { createScene, type LayoutStrategy, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, sceneKeyOf, type LayoutStrategy, type RectPose } from '@weasel-js/core';
 import { createPerContainerStrategy } from './perContainer';
 import { nearestSnap } from './snaps';
 import { freeform } from './strategies/freeform';
@@ -111,5 +111,47 @@ describe('createPerContainerStrategy', () => {
     });
     expect(seen.map((ids) => ids.length)).toEqual([2]);
     expect(scene.get(tray)!.pose.height).toBe(20);
+  });
+
+  it('keeps the same container id in two scenes apart, and forgets one scene\'s or every scene\'s', () => {
+    const factory = vi.fn(() => counting());
+    const layout = createPerContainerStrategy<P>(factory, { snap: nearestSnap() });
+    const kids = [{ id: 'k', pose: { x: 0, y: 0 } }];
+    const one = { ...box('tray'), sceneKey: {} };
+    const two = { ...box('tray'), sceneKey: {} };
+    layout.childPoses(one, kids);
+    expect(layout.childPoses(two, kids).get('k')).toEqual({ x: 1, y: 0 });
+    expect(layout.childPoses(one, kids).get('k')).toEqual({ x: 2, y: 0 });
+    layout.forget('tray', one.sceneKey);
+    expect(layout.childPoses(one, kids).get('k')).toEqual({ x: 1, y: 0 });
+    expect(layout.childPoses(two, kids).get('k')).toEqual({ x: 2, y: 0 });
+    layout.forget('tray');
+    expect(layout.childPoses(one, kids).get('k')).toEqual({ x: 1, y: 0 });
+    expect(layout.childPoses(two, kids).get('k')).toEqual({ x: 1, y: 0 });
+    expect(factory).toHaveBeenCalledTimes(5);
+  });
+
+  it('builds a strategy for each scene\'s container when one value serves two scenes', () => {
+    type Settings = { gap: number };
+    const spaced = createPerContainerStrategy<RectPose>((container) => {
+      const { gap } = container.node!.data as Settings;
+      return {
+        ...freeform<RectPose>(),
+        childPoses: (c, children) => new Map(children.map((k, i) => [k.id, { ...k.pose, x: c.bounds.x + i * gap }])),
+      };
+    }, { snap: nearestSnap() });
+    const sceneWith = (gap: number) => {
+      const scene = createScene<Settings | null, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
+      scene.add({ id: asNodeId('tray'), kind: 'group', layer: 'l', data: { gap }, pose: { x: 0, y: 0, width: 100, height: 10 }, layout: spaced });
+      const a = scene.add({ kind: 'mark', layer: 'l', data: null, pose: { x: 0, y: 0, width: 5, height: 5 }, parent: asNodeId('tray') });
+      const b = scene.add({ kind: 'mark', layer: 'l', data: null, pose: { x: 0, y: 0, width: 5, height: 5 }, parent: asNodeId('tray') });
+      return { scene, a, b };
+    };
+    const first = sceneWith(10);
+    const second = sceneWith(30);
+    expect(first.scene.get(first.b)!.pose.x).toBe(10);
+    expect(second.scene.get(second.b)!.pose.x).toBe(30);
+    expect(sceneKeyOf(first.scene)).not.toBe(sceneKeyOf(second.scene));
+    expect(sceneKeyOf(first.scene)).toBe(sceneKeyOf(first.scene));
   });
 });

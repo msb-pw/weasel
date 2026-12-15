@@ -837,14 +837,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`layoutPass.ts`) hands strategies the pre-resize bounds on `LayoutContainer`, and `slots`, `sequence` and
   `tileGrid` order children against them. Spans core and guides. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] A per-container strategy shared between scenes shares state by container id** (2026-12-06). Scour
-  guides.layout_1 D14, ruled filed. `createPerContainerStrategy` (packages/guides/src/layout/perContainer.ts) caches
-  what its factory built by `container.id`, which is unique only within a scene, so two scenes that declare one
-  strategy value and each have a container `tray` get one built strategy, with the first scene's settings and cache.
-  Fixing it needs core to hand a strategy the scene's identity (a field on `LayoutContainer` set by layoutPass.ts and
-  editing's dropPass.ts) so the cache keys by scene and id. Deferred: a new field on a published core type; until then
-  the doc should say one value serves one scene.
-
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
   ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
   lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
