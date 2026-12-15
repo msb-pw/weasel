@@ -34,6 +34,7 @@ export function leafPusher<TData>(
       kind: 'mark', id, parentId, pose, data: out, ...(source.hidden ? { hidden: true } : {}),
       ...(source.id !== undefined ? { source: source.id } : {}), ...(fade ? { fade } : {}),
       ...(source.animatedFrom ? { animatedFrom: source.animatedFrom } : {}),
+      ...(source.kind === 'path' && source.unbaked ? { unbaked: source.unbaked } : {}),
       ...(nodeMarksOf(attrs).locked ? { locked: true } : {}),
     });
     return pose;

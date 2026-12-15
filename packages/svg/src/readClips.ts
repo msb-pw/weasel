@@ -5,9 +5,9 @@ import { pathIntersect } from '@weasel-js/geom/booleans';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode } from './types';
 import { multiply, parseTransform } from './transform';
 import { collectElementsByTag } from './elements';
-import { ownProp, ownValue, styleValue, visibilityHides } from './cascade';
+import { ownValue, specifiedOf, styleValue, visibilityHides } from './cascade';
 import { styleAt } from './styleAt';
-import { CSS_WIDE_KEYWORDS, readProperty } from './properties';
+import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
 import { isStrokeOutline } from './strokeOutlineSvg';
 import { tagOf } from './svgTag';
@@ -101,23 +101,6 @@ function soleShape(id: string, el: Element, onWarn: (m: string) => void): Elemen
   return undefined;
 }
 
-/** Whether `raw` is a CSS-wide keyword that gives `clip-path`, which does not inherit, its initial `none`. */
-function resetsToNone(raw: string): boolean {
-  const word = raw.trim().toLowerCase();
-  return word !== 'inherit' && CSS_WIDE_KEYWORDS.has(word);
-}
-
-/** `el`'s cascaded `clip-path`, an explicit `inherit` taking its parent's; null where none is set. */
-function cascadedClipPath(el: Element): string | null {
-  let at: Element | null = el;
-  let raw = ownProp(el, 'clip-path');
-  while (raw?.trim().toLowerCase() === 'inherit') {
-    at = at?.parentElement ?? null;
-    raw = at ? ownProp(at, 'clip-path') : null;
-  }
-  return raw;
-}
-
 /** The outline a `clip-path` attribute names, in the element's own user space
  *  — the space `ctm` maps into, which is also where its children's geometry
  *  lands. */
@@ -134,8 +117,8 @@ export function clipFor(
 function namedClip(
   el: Element, space: Matrix, lookup: (id: string) => Path | undefined, onWarn: (m: string) => void,
 ): Path | undefined {
-  const raw = cascadedClipPath(el);
-  if (raw == null || resetsToNone(raw)) return undefined;
+  const raw = specifiedOf(el, 'clip-path');
+  if (raw == null) return undefined;
   const ref = readProperty('clip-path', raw);
   if (ref === 'none') return undefined;
   if (!ref) {

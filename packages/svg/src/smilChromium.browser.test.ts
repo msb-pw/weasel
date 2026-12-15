@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator, createTarget, sampleTrack, type ClipBinder, type Target } from '@weasel-js/animator';
-import { createScene, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, createScene, worldPoseOf, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
 
 /** Whether the blits under animator turns a track by its keys `face`. */
@@ -196,6 +196,35 @@ describe('imported SMIL against Chromium', () => {
     ], [500, 1500, 2500, 3500, 5000]);
   });
 
+  it('lets go back to the frozen animations beneath it, not the attribute', () => {
+    compare(doc(`
+      <rect id="r" x="7" y="3" width="10" height="10">
+        <animate attributeName="x" values="0;10" dur="1s" fill="freeze"/>
+        <animate attributeName="x" values="20;30" dur="2s" begin="1s"/>
+        <animate attributeName="y" values="0;10" dur="1s" fill="freeze"/>
+        <animate attributeName="y" values="40;50" dur="1.5s" begin="0.5s" fill="freeze"/>
+        <animate attributeName="y" values="100;200" dur="0.5s" begin="2.5s"/>
+        <animate attributeName="width" values="0;10" dur="1s" fill="freeze"/>
+        <animate attributeName="width" by="5" dur="1s" begin="0.5s" additive="sum" fill="freeze"/>
+        <animate attributeName="width" values="20;30" dur="1s" begin="2s"/>
+      </rect>`), [
+      { name: 'r.x', base: 7, browser: attr('r', 'x') },
+      { name: 'r.y', base: 3, browser: attr('r', 'y') },
+      { name: 'r.width', base: 10, browser: attr('r', 'width') },
+    ], [500, 2000, 2750, 3500, 5000]);
+  });
+
+  it('follows a paint animation it inherits until its own begins, and again once its own lets go', () => {
+    compare(doc(`
+      <g id="g" fill="#ff0000">
+        <animate attributeName="fill" values="#ff0000;#0000ff" dur="2s" fill="freeze"/>
+        <rect id="r" width="10" height="10"><animate attributeName="fill" values="#00ff00;#008000" begin="1s" dur="0.5s"/></rect>
+      </g>`), [
+      { name: 'g.fill', base: [1, 0, 0, 1], browser: fill('g') },
+      { name: 'r.fill', base: [1, 0, 0, 1], browser: fill('r') },
+    ], [250, 900, 1250, 1750, 2500]);
+  });
+
   it('adds an additive animation onto another animation of the attribute', () => {
     compare(doc(`
       <rect id="r" x="7" width="10" height="10">
@@ -240,6 +269,15 @@ describe('imported SMIL against Chromium', () => {
         <animateTransform attributeName="transform" type="translate" from="0 0" to="20 0" dur="1s" additive="sum" fill="freeze"/>
         <animateTransform attributeName="transform" type="scale" from="1" to="2" dur="1s" fill="freeze"/>
       </rect>`, ['a', 'b'], [250, 500, 1000, 2000]);
+  });
+
+  it('scales a group out of a singular transform of its own', () => {
+    compareBoxes(`
+      <g id="g" transform="translate(5 0) scale(0)">
+        <animateTransform attributeName="transform" type="scale" from="0" to="1" dur="1s" fill="freeze"/>
+        <rect id="a" x="10" y="10" width="10" height="10"/>
+        <g transform="translate(20 0)"><rect id="b" width="4" height="4" transform="scale(2)"/></g>
+      </g>`, ['a', 'b'], [0, 250, 500, 1000, 2000]);
   });
 
   it('lets an animateTransform go at its end, back to the element\'s own transform', () => {
@@ -322,6 +360,39 @@ function compareCenters(body: string, ids: string[], times: number[], tolerance 
       const want = [m.a * 5 + m.c * 5 + m.e, m.b * 5 + m.d * 5 + m.f];
       const got = [pose.x + pose.width / 2, pose.y + pose.height / 2];
       if (Math.hypot(want[0] - got[0], want[1] - got[1]) > tolerance) rows.push(`#${id} center at ${ms} ms: browser ${want.join(', ')}, import ${got.join(', ')}`);
+    }
+  }
+  expect(rows).toEqual([]);
+}
+
+/** Each of `ids`' boxes in the document, imported into a scene, against Chromium's at every time: a shown path in its
+ *  parent's frame, else its pose, against the browser's bounding box through its CTM. Shapes only scaled and moved. */
+function compareBoxes(body: string, ids: string[], times: number[]) {
+  const svg = doc(body);
+  const parsed = parseSvg(svg);
+  const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  let n = 0;
+  const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+  for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+  const imported = importedPlayback(parsed.clip!, svgClipBinder(scene, parsed, drafts));
+  const browser = browserPlayback(svg);
+  cleanups.push(imported.dispose, browser.remove);
+  const rows: string[] = [];
+  for (const ms of times) {
+    imported.at(ms);
+    browser.at(ms);
+    for (const id of ids) {
+      const draft = drafts.find((d) => d.source === id)!;
+      const shown = scene.overrides.read(draft.id as NodeId)?.path;
+      const frame = draft.parentId === null ? { x: 0, y: 0 } : worldPoseOf(scene, draft.parentId as NodeId, 'document')!;
+      const b = shown && boundsOfPath(shown);
+      const got = b ? { ...b, x: b.x + frame.x, y: b.y + frame.y } : worldPoseOf(scene, draft.id as NodeId, 'document')!;
+      const el = browser.el(id);
+      const box = el.getBBox();
+      const m = el.getCTM()!;
+      const want = [m.a * box.x + m.e, m.d * box.y + m.f, m.a * box.width, m.d * box.height];
+      const off = Math.max(...[got.x, got.y, got.width, got.height].map((v, i) => Math.abs(v - want[i])));
+      if (off > 1e-3) rows.push(`#${id} box at ${ms} ms: browser ${want.join(', ')}, import ${[got.x, got.y, got.width, got.height].join(', ')}`);
     }
   }
   expect(rows).toEqual([]);

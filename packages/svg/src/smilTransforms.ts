@@ -106,8 +106,8 @@ function ownUnder(record: AnimatedTransform, values: ReadonlyMap<string, number[
 
 /** The change `values` make to `record`'s transform, in the document's coordinates; null for a singular one. */
 function changeOf(record: AnimatedTransform, values: ReadonlyMap<string, number[]>): Affine | null {
-  if (record.unbaked) {
-    // Its drafts' geometry is the unbaked shape's, which the transform it stands at moves even at rest.
+  if (record.unbaked || !invert(record.own)) {
+    // Its drafts' geometry is the unbaked shapes', which the transform it stands at moves even at rest.
     const aboveInverse = invert(record.above);
     return aboveInverse && multiply(record.above, multiply(values.size === 0 ? record.own : transformUnder(record, values), aboveInverse));
   }
@@ -124,6 +124,8 @@ export interface TransformReach {
   readonly nodes: readonly string[];
   readonly depth: number;
   frameOf(node: string): Affine | null;
+  /** A node's geometry through the transforms above a singular one, where it holds it collapsed. */
+  unbakedOf?(node: string): Path | undefined;
 }
 
 /**
@@ -212,7 +214,8 @@ export function createTransformTargets(scene: SvgClipScene): (element: string, t
       for (const id of reach.nodes) {
         const leaf = leafOf(id, reach.frameOf);
         if (!leaf) continue;
-        if (record.unbaked) leaf.unbaked = record.unbaked;
+        const unbaked = record.unbaked ?? reach.unbakedOf?.(id);
+        if (unbaked) leaf.unbaked = unbaked;
         leaf.elements.push(e);
         leaf.elements.sort((a, b) => a.depth - b.depth);
         e.leaves.push(leaf);

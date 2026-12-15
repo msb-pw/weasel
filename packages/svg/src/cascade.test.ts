@@ -246,6 +246,30 @@ describe('ownProp', () => {
   });
 });
 
+describe('a CSS-wide keyword on a property that does not inherit', () => {
+  const leafOf = (body: string): SvgPathNode =>
+    (parseSvg(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`).nodes[0] as SvgGroupNode).children[0] as SvgPathNode;
+
+  it('takes the parent’s value for `inherit`', () => {
+    expect(leafOf('<g opacity="0.5"><rect width="1" height="1" opacity="inherit"/></g>').opacity).toBe(0.5);
+    expect(leafOf('<g style="opacity:0.25"><rect width="1" height="1" style="opacity:inherit"/></g>').opacity).toBe(0.25);
+  });
+
+  it('takes the initial value for the others', () => {
+    expect(leafOf('<g opacity="0.5"><rect width="1" height="1" opacity="initial"/></g>').opacity).toBeUndefined();
+    expect(leafOf('<g opacity="0.5"><rect width="1" height="1" opacity="unset"/></g>').opacity).toBeUndefined();
+  });
+
+  it('reads a stop’s `stop-color: inherit` as its gradient’s', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><linearGradient id="g" stop-color="#ff0000">'
+      + '<stop offset="0" stop-color="inherit"/><stop offset="1" stop-color="#0000ff"/></linearGradient>'
+      + '<rect width="1" height="1" fill="url(#g)"/></svg>';
+    const { nodes, warnings } = parseSvg(svg);
+    expect((nodes[0] as SvgPathNode).fill).toMatchObject({ paint: { stops: [{ color: '#ff0000' }, { color: '#0000ff' }] } });
+    expect(warnings).toEqual([]);
+  });
+});
+
 describe('resolveCurrentColor', () => {
   it('resolves currentColor to the cascade color', () => {
     expect(resolveCurrentColor('currentColor', { color: '#00ff00' })).toBe('#00ff00');

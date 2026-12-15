@@ -84,6 +84,38 @@ describe('svgClipBinder on a singular transform of its own', () => {
   });
 });
 
+describe('svgClipBinder on a group whose own transform is singular', () => {
+  it('scales the group\'s shapes out of scale(0), and commits them at full size', () => {
+    let clock = 0;
+    const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+    const parsed = parseSvg(doc('<g id="g" transform="translate(5 0) scale(0)">'
+      + '<animateTransform attributeName="transform" type="scale" from="0" to="1" dur="1s" fill="freeze"/>'
+      + '<rect id="a" x="10" y="10" width="10" height="10"/><g transform="translate(20 0)"><rect id="b" width="4" height="4" transform="scale(2)"/></g></g>'));
+    const scene = createScene<Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    let n = 0;
+    const drafts = svgNodesToKitDrafts(parsed, () => `n${++n}`);
+    for (const spec of svgDraftSpecs(drafts, { layer: 'main', composition: scene.composition as PoseComposition<SvgDraftPose> })) scene.add(spec as never);
+    const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, svgClipBinder(scene, parsed, drafts)), autoplay: false });
+    /** Where shape `source` is drawn at `ms`, in the document: a shown path in its group's frame, else its pose. */
+    const boundsAt = (source: string, ms: number) => {
+      timeline.seek(ms);
+      clock += 16;
+      hosted.tick(clock);
+      const draft = drafts.find((d) => d.source === source)!;
+      const shown = scene.overrides.read(draft.id as NodeId)?.path;
+      if (!shown) return worldPoseOf(scene, draft.id as NodeId, 'document');
+      const b = boundsOfPath(shown);
+      const frame = worldPoseOf(scene, draft.parentId as NodeId, 'document')!;
+      return { ...b, x: b.x + frame.x, y: b.y + frame.y };
+    };
+    // The scale animation replaces the group's whole transform, translate(5 0) with it.
+    expect(boundsAt('a', 500)).toMatchObject({ x: 5, y: 5, width: 5, height: 5 });
+    expect(boundsAt('b', 500)).toMatchObject({ x: 10, y: 0, width: 4, height: 4 });
+    expect(boundsAt('a', 1500)).toMatchObject({ x: 10, y: 10, width: 10, height: 10 });
+    expect(boundsAt('b', 1500)).toMatchObject({ x: 20, y: 0, width: 8, height: 8 });
+  });
+});
+
 describe('the shape a singular transform keeps for its samples', () => {
   it('keeps the shape\'s evenodd fill rule', () => {
     const parsed = parseSvg(doc('<path id="p" fill-rule="evenodd" d="M0 0H10V10H0Z M2 2H8V8H2Z" transform="scale(0)">'

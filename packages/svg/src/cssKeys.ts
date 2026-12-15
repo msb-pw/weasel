@@ -1,10 +1,12 @@
 /**
  * A CSS animation's keyframe stops laid out as clip keys: each pass forward or backward, its
- * iterations, a fractional count cut where it ends, a negative delay cut at 0.
+ * iterations, a fractional count cut where it ends, a negative delay cut at 0; and where a finite run
+ * repeats, the whole periods a nested timeline loops.
  */
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
 import { reversedEasing, type CssAnimation, type CssEasing } from './cssTiming';
 import type { SmilValue } from './smilValues';
+import { cutEasing, easingPastCut } from './smilLayout';
 
 /** One stop of a `@keyframes` for one property: offset 0..1, value as written, and the easing out of
  *  it, null for the animation's own. `under` marks a stop that is the element's own value, where the
@@ -39,19 +41,26 @@ function valueAt(keys: ClipKey[], t: number, lerps: boolean): SmilValue {
   return sampleTrack({ kind: 'sampled', keys: keys.map((k) => ({ ...k })) } as SampledTrack<unknown>, t) as SmilValue;
 }
 
-/** `keys` cut to `from`..`to`: what they show at each end sampled there, those between kept. */
+/** `keys` cut to `from`..`to`: what they show at each end sampled there, those between kept, and a segment cut eased
+ *  along the part of its curve it keeps. */
 function windowed(keys: ClipKey[], from: number, to: number, lerps: boolean): ClipKey[] {
   const out: ClipKey[] = [{ t: from, value: valueAt(keys, from, lerps) }];
   for (const k of keys) {
     if (k.t <= from) continue;
+    const first = out.length === 1 && !keys.some((c) => c.t === from);
+    const past = first && lerps ? easingPastCut(keys, from, to) : undefined;
     if (k.t >= to) {
-      out.push(k.t === to ? k : { t: to, value: valueAt(keys, to, lerps), ...(k.easing ? { easing: k.easing } : {}) });
+      const into = k.t === to ? k : { t: to, value: valueAt(keys, to, lerps), ...(lerps ? withEasing(cutEasing(keys, to)) : k.easing ? { easing: k.easing } : {}) };
+      out.push(past === undefined ? into : { ...into, ...withEasing(past) });
       break;
     }
-    out.push(k);
+    out.push(past === undefined ? k : { ...k, ...withEasing(past) });
   }
   return out;
 }
+
+/** `easing` as a key's field, none where it is linear. */
+const withEasing = (easing: ClipKey['easing'] | null | undefined): Pick<ClipKey, 'easing'> => (easing ? { easing } : {});
 
 /** Every pass of `a` laid out from its delay; the last cut where a fractional count ends. A run that starts
  *  before 0, by a negative delay, is cut at 0. `count` overrides how many passes a run forever lays out. */
@@ -65,7 +74,9 @@ function laidOut(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boo
     const cut = Math.min(1, passes - k) * a.duration;
     const start = a.delay + k * a.duration;
     for (const key of pass) if (key.t <= cut) out.push({ ...key, t: start + key.t, ...(k > 0 && key.t === 0 ? { easing: STEP } : {}) });
-    if (cut < a.duration && !pass.some((p) => p.t === cut)) out.push({ t: start + cut, value: valueAt(pass, cut, lerps) });
+    if (cut < a.duration && !pass.some((p) => p.t === cut)) {
+      out.push({ t: start + cut, value: valueAt(pass, cut, lerps), ...(lerps ? withEasing(cutEasing(pass, cut)) : {}) });
+    }
   }
   const end = Number.isFinite(a.iterations) ? a.delay + passes * a.duration : Infinity;
   return { keys: a.delay < 0 ? windowed(out, 0, Math.max(0, end), lerps) : out, end: Math.max(0, end) };
@@ -90,4 +101,25 @@ function loopedKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: 
 /** `stops`' keys as `a` lays them out: one period of a run forever, else every pass. */
 export function keysOf(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): { keys: ClipKey[]; end: number } {
   return Number.isFinite(a.iterations) ? laidOut(values, stops, a, lerps) : loopedKeys(values, stops, a, lerps);
+}
+
+/** Where a finite run of `a` loops: `loops` whole periods from `at` in a nested timeline, the rest of the run, its
+ *  last whole period and any part one after it, laid out as `tail` from where they end. Undefined for a run of fewer
+ *  than three periods, which is laid out whole. */
+export interface Repeats { at: number; loops: number; tail: CssAnimation }
+
+export function repeatsOf(a: CssAnimation): Repeats | undefined {
+  if (!Number.isFinite(a.iterations)) return undefined;
+  const period = periodOf(a);
+  const passes = period / a.duration;
+  // A hair over a whole count, so a run that is whole periods up to rounding loops all of them but its last.
+  const loops = Math.floor(a.iterations / passes + 1e-9) - 1;
+  const out = a.delay + loops * period;
+  if (loops < 2 || !(out > 0)) return undefined;
+  return { at: a.delay, loops, tail: { ...a, delay: out, iterations: a.iterations - loops * passes } };
+}
+
+/** One period of `a`'s passes from 0: what a nested timeline loops. */
+export function periodKeys(values: SmilValue[], stops: Stop[], a: CssAnimation, lerps: boolean): ClipKey[] {
+  return laidOut(values, stops, { ...a, delay: 0, iterations: periodOf(a) / a.duration }, lerps).keys;
 }

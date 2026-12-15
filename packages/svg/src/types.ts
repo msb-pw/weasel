@@ -14,7 +14,7 @@ import type { Clip } from '@weasel-js/animator';
 import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './animationTypes';
 import type { NamespaceMeta } from './namespaceMeta';
 
-export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint } from './animationTypes';
+export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './animationTypes';
 
 export type { NamespaceMeta, NamespacedContent, NamespacedElement } from './namespaceMeta';
 
@@ -114,6 +114,9 @@ export interface SvgPathNode {
    *  center of the underlying `path` geometry. Emitted as SVG
    *  `transform="rotate(angleDegrees cx cy)"`. */
   rotation?: number;
+  /** For a shape under a group whose animated `transform` is singular, such as `scale(0)`: its geometry through the
+   *  transforms above that group, which the group's samples move, where `path` holds it collapsed. */
+  unbaked?: Path;
   /** Kept by `ParseOptions.keepHidden` from content SVG does not render:
    *  `display="none"` here, or a leaf under `visibility="hidden"`. Written
    *  back as `display="none"`. */

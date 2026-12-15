@@ -14,7 +14,7 @@ import type { ParseResult, SvgAnimatedFrom, SvgGroupNode, SvgNode } from './type
 import { withTransformsBaked } from './bakeTransforms';
 import type { SvgKitLeafData } from './fromKit';
 import { NO_TAKES } from './draftTakes';
-import { getMarker, registerMarker, type BooleanShapeOp, type NodeClip, type PathEffect } from '@weasel-js/core';
+import { getMarker, registerMarker, type BooleanShapeOp, type NodeClip, type Path, type PathEffect } from '@weasel-js/core';
 import type { SvgDraftPose } from './draftPose';
 import { createFadeWalk, type DraftFade } from './draftFades';
 import { leafPusher } from './draftLeaf';
@@ -59,6 +59,8 @@ export type SvgSceneDraft<TData = Record<string, unknown>> =
   | {
     kind: 'mark'; id: string; parentId: string | null; pose: SvgDraftPose; data: TData; clip?: NodeClip; hidden?: true;
     source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
+    /** The source shape's `unbaked` geometry, which a singular animated transform above it moves. */
+    unbaked?: Path;
     /** A boolean group of the drafts under it, as `svgNodesFromKit` writes one: give it core's
      *  `booleanGroupFields()` and this as `data.boolean`. Its data's `path` is the result as the
      *  file drew it, which the derivation replaces. */

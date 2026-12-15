@@ -6,12 +6,15 @@
 import { setOwn } from '@weasel-js/registry';
 import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
-import { resolveCurrentColor, setsOwn } from './cascade';
+import { resolveCurrentColor, setsOwn, type StyleContext } from './cascade';
+import { isNonScalingStroke, readStroke } from './readPaint';
+import { scaleStroke } from './metricScale';
 import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
-import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
+import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './types';
 import { insideUse, instanceParentOf } from './useInstances';
+import { multiply, parseTransform } from './transform';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -22,6 +25,8 @@ interface Watch {
   readonly stacks: ReadonlyMap<Element, TransformStack>;
   /** How much the parse scaled each shape's lengths: the uniform part of the matrix it lowered them through. */
   readonly lengths: Map<Element, number>;
+  /** The groups being read whose own transform is animated and singular, innermost last, each with the matrix above it. */
+  readonly singular: { el: Element; above: Matrix }[];
 }
 
 /** An element's `<animateTransform>`s a clip took, in document order, each with whether it adds. */
@@ -32,7 +37,7 @@ const watches = new WeakMap<Document, Watch>();
 /** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`, an element's transform
  *  with its stack in `stacks`. */
 export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map() });
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), singular: [] });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -66,6 +71,32 @@ export function noteTransform(el: Element, above: Matrix, own: Matrix, shape?: P
   setOwn(watch.transforms, el.id, record);
 }
 
+/** What `read` reads of group `el`'s children, `own` its transform under `above`: where that transform is animated
+ *  and singular, the shapes read keep their geometry through `above` alone (see {@link unbakedOf}). */
+export function withinGroup<T>(el: Element, above: Matrix, own: Matrix, read: () => T): T {
+  const watch = watches.get(el.ownerDocument);
+  if (!watch || !watch.elements.get(el)?.has('transform') || insideUse() || invert(own)) return read();
+  watch.singular.push({ el, above });
+  try {
+    return read();
+  } finally {
+    watch.singular.pop();
+  }
+}
+
+/** For shape `el` under a group whose animated transform is singular, its geometry as `lower` lowers it through the
+ *  matrix above that group and every transform between, its own included, keeping an `evenodd` fill rule: what that
+ *  group's samples move, as the collapsed geometry the parse keeps cannot be. Undefined elsewhere. */
+export function unbakedOf(el: Element, lower: (m: Matrix) => Path | null, evenodd: boolean): Path | undefined {
+  const scope = watches.get(el.ownerDocument)?.singular.at(-1);
+  if (!scope || insideUse()) return undefined;
+  const between: Matrix[] = [];
+  for (let at: Element | null = el; at && at !== scope.el; at = at.parentElement) between.unshift(parseTransform(at.getAttribute('transform'), () => {}));
+  const path = lower(between.reduce<Matrix>((m, t) => multiply(m, t), scope.above));
+  if (!path) return undefined;
+  return evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
+}
+
 /** `el`'s `<animateTransform>`s the clip took, as `watchShapes` was given them. */
 function stackOf(el: Element): { type: string; sum: boolean }[] {
   return [...(watches.get(el.ownerDocument)?.stacks.get(el) ?? [])];
@@ -90,6 +121,19 @@ function colorAlphaOf(el: Element, attr: 'fill' | 'stroke'): number {
   return paint?.kind === 'solid' ? paint.alpha : 1;
 }
 
+/** The stroke `el` would draw in a color, its lengths times `scale`, where its `stroke` is `none`; undefined where it
+ *  paints one already. */
+function latentStrokeOf(el: Element, scale: number): SvgLatentStroke | undefined {
+  const style = styleAt(el);
+  const paint = readProperty('stroke', style['stroke'] ?? 'none');
+  if (paint !== undefined && paint.kind !== 'none') return undefined;
+  const colored: StyleContext = { ...style, stroke: 'black' };
+  const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el));
+  if (!stroke) return undefined;
+  const { width, cap, join, dash, dashOffset, miterLimit } = scaleStroke(stroke, scale);
+  return { width, ...(cap ? { cap } : {}), ...(join ? { join } : {}), ...(dash ? { dash } : {}), ...(dashOffset ? { dashOffset } : {}), ...(miterLimit !== undefined ? { miterLimit } : {}) };
+}
+
 const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset'];
 /** The paints whose lengths the parse scaled: a stroke's width, dashes, and the initial width of a stroke `none` left. */
 const LENGTHS: ReadonlySet<SvgAnimatedPaint> = new Set(['stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
@@ -111,7 +155,11 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
         const color = prop === 'fill' || prop === 'stroke' ? prop : opacity ? (prop === 'fill-opacity' ? 'fill' : 'stroke') : null;
         const scale = LENGTHS.has(prop) ? watch.lengths.get(el) : undefined;
         out ??= {};
-        out[prop] = { id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color) } : {}), ...(scale !== undefined ? { scale } : {}) };
+        const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1) : undefined;
+        out[prop] = {
+          id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color) } : {}), ...(scale !== undefined ? { scale } : {}),
+          ...(latent ? { latent } : {}),
+        };
       }
       break;
     }

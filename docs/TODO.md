@@ -202,12 +202,6 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
-- **(P3) [agent] SVG import reads `opacity="inherit"` (and other CSS-wide keywords) as the initial value** (2026-12-06).
-  `ownValue` via `readProperty` drops CSS-wide keywords in `packages/svg`'s `parse.ts`, `readText.ts`, `readRuns.ts`,
-  `readImage.ts`, `patterns.ts`, and `rootElement.ts`, so `opacity="inherit"` reads as 1. Scour fix 263 (svg.smil
-  D38) fixed the same mistake in the animation base; the static cascade needs it too, which changes how every element
-  reads a non-inherited property. Closes when `inherit` on a non-inherited property takes the parent's value, with a test.
-
 - **(P3) [agent] Path opening with a curve: give its implicit start point an anchor id of its own** (2026-12-06).
   Scour geom.tessellate D3, ruled filed: when a path opens with a curve and no `M`, `extractPolygon`
   (`packages/geom/src/tessellate/polyline.ts`) gives the implicit pen start `startAnchor = 0` before `anchorCounter`
@@ -248,6 +242,10 @@ Owner tags, after the priority (2026-10-26):
   registered. Needs a scene-scoped or reference-counted registration across stroke, core, and svg, deciding what
   keeps a marker alive for undo history and copies. Scour defect svg.part3 D50. Closes when closing the scenes that
   use an imported marker releases it, with a test.
+  Design (2026-12-14, from the P3 pass that left it): keep imported markers as data in the scene's document values
+  (`docValues.ts`), saved and undone with the scene, and have the renderer's marker lookups (`markerCommandCache.ts`,
+  `movesWithView.ts`, `retainStamp.ts`) and the SVG export (`paintServers.ts`, `markerDefs.ts`) read the scene before
+  the global registry. Reference counting per scene would need a scene lifetime, which `Scene` does not have.
 
 - **(P3) [agent] Carry path edit's anchor selection in undo history** (2026-12-05). Scour path-tools.part1_2 D16, ruled
   filed: path edit's anchor selection lives outside undo history, so every anchor command that adds or removes anchors
@@ -480,17 +478,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   (`smilMotion.ts`). Wants a blits face that follows the path a pace measures rather than the keys' order. Closes
   when a backward `keyPoints` run with `rotate="auto"` matches Chromium in `smilChromium.browser.test.ts`.
 
-- **(P3) [agent] A CSS animation running forever on a period the others do not share is imported as one period**
-  (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
-  CSS animation loops in a nested timeline as SMIL's does, checked in `cssAnimation.browser.test.ts`.
-
-- **(P3) [agent] An animated stroke on a shape with `stroke="none"` takes width 1 and no dash, not its authored `stroke-width` and `stroke-dasharray`** (2026-12-06, found fixing scour 250 `svg.smil` D9; scour `svg.part4_1` D8). The parse keeps no stroke for `stroke="none"`, so the stroke a SMIL `stroke` animation creates (`colorLens`, `smilPaints.ts`) gets SVG's initial width and a solid line. Needs the parse to keep the latent stroke style for an element whose stroke is animated. Closes when it takes the authored width and dashes, checked beside `smilBinder.paints.test.ts`.
-
-- **(P3) [agent] A CSS animation with a finite iteration count is unrolled key by key** (2026-12-06), every
-  iteration laid out before import returns (`cssKeys.ts`, `laidOut`), where SMIL's finite repeats now loop one pass
-  in a nested timeline track (scour fix 240, `svg.smil` D33). Closes when a CSS animation repeated many times loops
-  as SMIL's does, checked in `cssAnimation.browser.test.ts`.
-
 - **(P3) [agent] Position tracks move in straight lines between keys** (2026-11-25). Each axis lerps on its own, so
   a curve shapes timing only. Lottie gives position keys spatial in/out tangents apart from the timing ease,
   "roving" keys retimed for constant speed, and auto-orient along the path (blits: "Keys on a vector channel
@@ -526,9 +513,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   factory that throws leaves the prior animation canceled and nothing started. Closes when that case reads the
   would-be committed value without interrupting, or restores the canceled animation on a throw.
 - **(P3) [agent] svg: an element whose geometry and transform both animate draws and commits them on separate baselines** (2026-12-06, scour `svg.part4_1` D2, D14, D20). `createGeometryTargets` (`packages/svg/src/smilGeometry.ts`) lowers each sample into the document and places it by the frame it took at bind time: a committed geometry value writes the pose box back where that frame says, dropping a translation the transform target committed (D2) and moving the box center a static `rotate(a cx cy)` in the pose turns about (D14), and its on-screen ply draws an absolute `path` that ignores the transform target's pose ply (D20). Needs one owner of an element's pose under both targets, or geometry written in the pose's local frame. Closes when width and translate animated together play, scrub, and commit as a browser shows them, checked beside `smilBinder` tests.
-- **(P3) [agent] svg: a group whose authored transform is singular cannot be animated out of it** (2026-12-06, scour `svg.part4_1` D10). A `<g transform="scale(0)">` animating its scale to 1 keeps its paths collapsed: `noteTransform` (`smilShapes.ts`) keeps unbaked geometry only for a single shape, and the parse drops leaf transforms under a singular parent (`parse.ts`). Needs the parse to lower such a group's leaves through `above` alone and record each one's unbaked path for `changeOf`. Closes when a group scaling from 0 to 1 ends at full size, checked against Chromium in `smilChromium.browser.test.ts`.
-- **(P3) [agent] svg: a SMIL animation that lets go writes the static value over a frozen animation beneath it** (2026-12-06, scour `svg.part4_1` D16). `withRest` (`smilLayout.ts`) encodes removal as a key at the element's own value, so a later animation of `x` ending at 3s puts `x` back to its static 0 over an earlier one frozen at 10. Part of the P2 above on stacked animations of one attribute (animator's holds mix by weight). Closes when a removed animation reveals what is under it, checked in `smilChromium.browser.test.ts`.
-- **(P3) [agent] svg: an element's own paint animation blocks one it inherits even before it begins** (2026-12-06, scour `svg.part4_1` D24). `animatedFromOf` (`smilShapes.ts`) names one source per paint property for the whole clip, so a rect with no authored fill whose own `fill` animation begins at 1s shows its static color from 0s, not its group's animated one. Needs provenance that falls back to the inherited animation while the element's own is not active. Closes when the rect follows the group until its own animation begins, checked in `smilChromium.browser.test.ts`.
+  Confirmed 2026-12-14: with `width` 10→20 and a translate 0→30 at 500 ms, the transform layer shows the box at x 15
+  width 10 and the geometry layer's width-15 path is squeezed into it (a browser shows width 15 at x 15). Design: one
+  per-node record shared by `createGeometryTargets` (`smilGeometry.ts`) and `createTransformTargets`
+  (`smilTransforms.ts`); a geometry value updates the record's resting box and redraws through the transform's
+  current change, and a commit writes the path with the moved pose instead of reusing the frame recorded at bind.
 
 - **(P3) [agent] `createElementTarget` does not write its starting `value` to the element.** It writes only when
   something moves the target (`packages/animator/src/elementTarget.ts`), so the element shows its stylesheet's
