@@ -58,6 +58,21 @@ describe('Bar', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
   });
 
+  test('roves only the buttons rovingItems selects', async () => {
+    const user = userEvent.setup();
+    render(
+      <Bar label="Trial actions" roving rovingItems="[data-tool]">
+        <button type="button" data-tool="">Undo</button>
+        <button type="button">Step</button>
+        <button type="button" data-tool="">Close</button>
+      </Bar>,
+    );
+    expect(screen.getByRole('button', { name: 'Step' }).tabIndex).toBe(0);
+    await user.tab();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
   test('leaves every button in the tab order and the arrow keys alone without roving', async () => {
     const user = userEvent.setup();
     threeButtons();

@@ -39,7 +39,7 @@ export function BarLine(props: BarLineProps) {
   const menu = overflow === 'menu';
   const { bar: barRef, kept, holdMore, natural, least } = useBarOverflow(menu, items.map((item) => item.key), vertical, leading != null, items.find((item) => !item.spacer)?.key);
   useReportDockLeast(least);
-  const rove = useRovingTabIndex<HTMLDivElement>({ orientation });
+  const rove = useRovingTabIndex<HTMLDivElement>({ orientation, itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
   const fit = useFitScope(barRef);
   const { line, rest } = splitBarItems(items, kept);
