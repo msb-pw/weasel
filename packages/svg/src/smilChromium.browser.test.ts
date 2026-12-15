@@ -214,6 +214,16 @@ describe('imported SMIL against Chromium', () => {
     ], [500, 2000, 2750, 3500, 5000]);
   });
 
+  it('follows a paint animation it inherits until its own begins, and again once its own lets go', () => {
+    compare(doc(`
+      <g id="g" fill="#ff0000">
+        <animate attributeName="fill" values="#ff0000;#0000ff" dur="2s" fill="freeze"/>
+        <rect id="r" width="10" height="10"><animate attributeName="fill" values="#00ff00;#008000" begin="1s" dur="0.5s"/></rect>
+      </g>`), [
+      { name: 'r.fill', base: [1, 0, 0, 1], browser: fill('r') },
+    ], [250, 900, 1250, 1750, 2500]);
+  });
+
   it('adds an additive animation onto another animation of the attribute', () => {
     compare(doc(`
       <rect id="r" x="7" width="10" height="10">

@@ -16,6 +16,7 @@ import { attributeReader } from './attributeValue';
 import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
 import { lastKeyOf, revealBeneath, type Layer } from './smilLetGo';
+import { inheritedEntries, type SmilEntry } from './smilInherits';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
 import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
@@ -260,7 +261,7 @@ export function readSmil(
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
   let minted = 0;
-  const entries: { el: Element; target: Element; all: Interval[]; moves: string }[] = [];
+  const entries: SmilEntry[] = [];
   for (const el of elements) {
     const target = smilTargetOf(el);
     if (!target || target === root) {
@@ -275,15 +276,18 @@ export function readSmil(
     const moving = tagOf(el) === 'animatemotion' ? 'motion' : tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName');
     entries.push({ el, target, all, moves: `${target.id}\u0000${moving}` });
   }
+  entries.push(...inheritedEntries(entries));
   /** How many intervals animate each attribute, and when the last of them ends. */
   const intervals = new Map<string, { count: number; end: number }>();
   for (const { all, moves } of entries) {
     const seen = intervals.get(moves) ?? { count: 0, end: -Infinity };
     intervals.set(moves, { count: seen.count + all.length, end: Math.max(seen.end, ...all.map((at) => at.end)) });
   }
-  const made: (Layer & { tracks: ClipTrack[]; shared: boolean })[] = [];
+  const made: (Layer & { tracks: ClipTrack[]; shared: boolean; depth: number })[] = [];
   const taken = new Map<Element, Taken[]>();
-  for (const { el, target, all, moves } of entries) {
+  // One laid under an element that inherits it warned of what it could not carry on its own target already.
+  const quiet: Warn = () => {};
+  for (const { el, target, all, moves, depth = 0 } of entries) {
     const motion = tagOf(el) === 'animatemotion';
     const transform = tagOf(el) === 'animatetransform';
     const type = el.getAttribute('type') ?? 'translate';
@@ -292,10 +296,10 @@ export function readSmil(
     all.forEach((at, i) => {
       const stack = taken.get(target) ?? [];
       const key = motion ? 'motion' : transformKeyOf(type, stack.filter((e) => e.type === type).length + 1);
-      const one = trackOf(el, target, at, { shared: count > 1, hold: end, next: all[i + 1]?.begin ?? null }, key, warn);
+      const one = trackOf(el, target, at, { shared: count > 1, hold: end, next: all[i + 1]?.begin ?? null }, key, depth > 0 ? quiet : warn);
       if (!one) return;
       took = true;
-      made.push({ ...one, moves, at, shared: count > 1 && !transform });
+      made.push({ ...one, moves, at, shared: count > 1 && !transform, depth });
       if (transform) taken.set(target, [...stack, { type, sum: addsOf(el).sum, key, begin: at.begin }]);
     });
     if (took && targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(transform || motion ? 'transform' : el.getAttribute('attributeName') ?? ''));
@@ -303,9 +307,9 @@ export function readSmil(
   if (made.length === 0) return undefined;
   stackByBegin(taken, stacks, made.flatMap(({ tracks }) => tracks));
   // SMIL lays a later begin over an earlier one, and a clip a track that comes onto its target later: those that
-  // composite are put in order of begin, in the places they take.
+  // composite are put in order of begin, in the places they take, beneath them those an element inherits.
   const places = made.flatMap((m, i) => (m.shared ? [i] : []));
-  const byBegin = places.map((i) => made[i]).sort((a, b) => a.at.begin - b.at.begin);
+  const byBegin = places.map((i) => made[i]).sort((a, b) => b.depth - a.depth || a.at.begin - b.at.begin);
   places.forEach((i, k) => { made[i] = byBegin[k]; });
   revealBeneath(made);
   const [first] = made;

@@ -129,3 +129,16 @@ describe('svgClipBinder on paints a <use> copy inherits', () => {
     expect(fillsAt(1500)[0]).toBe('#ff0000');
   });
 });
+
+describe('svgClipBinder on a paint an element both animates and inherits', () => {
+  it('follows the animation it inherits until its own begins, and again once its own lets go', () => {
+    const { dataAt } = play('<g id="g" fill="#ff0000"><animate attributeName="fill" values="#ff0000;#0000ff" dur="2s" fill="freeze"/>'
+      + '<rect id="q" width="5" height="5"/>'
+      + '<rect id="r" width="5" height="5"><animate attributeName="fill" values="#00ff00;#00ff00" begin="1s" dur="1s"/></rect></g>');
+    const colorOf = (id: string, ms: number) => dataAt(id, ms).fill?.paint?.color;
+    expect(colorOf('q', 500)).not.toBe('#ff0000');
+    expect(colorOf('r', 500)).toBe(colorOf('q', 500));
+    expect(colorOf('r', 1500)).toBe('#00ff00');
+    expect(colorOf('r', 2500)).toBe('#0000ff');
+  });
+});
