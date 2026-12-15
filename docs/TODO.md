@@ -245,6 +245,10 @@ Owner tags, after the priority (2026-10-26):
   registered. Needs a scene-scoped or reference-counted registration across stroke, core, and svg, deciding what
   keeps a marker alive for undo history and copies. Scour defect svg.part3 D50. Closes when closing the scenes that
   use an imported marker releases it, with a test.
+  Design (2026-12-14, from the P3 pass that left it): keep imported markers as data in the scene's document values
+  (`docValues.ts`), saved and undone with the scene, and have the renderer's marker lookups (`markerCommandCache.ts`,
+  `movesWithView.ts`, `retainStamp.ts`) and the SVG export (`paintServers.ts`, `markerDefs.ts`) read the scene before
+  the global registry. Reference counting per scene would need a scene lifetime, which `Scene` does not have.
 
 - **(P3) [agent] Carry path edit's anchor selection in undo history** (2026-12-05). Scour path-tools.part1_2 D16, ruled
   filed: path edit's anchor selection lives outside undo history, so every anchor command that adds or removes anchors
@@ -512,6 +516,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   factory that throws leaves the prior animation canceled and nothing started. Closes when that case reads the
   would-be committed value without interrupting, or restores the canceled animation on a throw.
 - **(P3) [agent] svg: an element whose geometry and transform both animate draws and commits them on separate baselines** (2026-12-06, scour `svg.part4_1` D2, D14, D20). `createGeometryTargets` (`packages/svg/src/smilGeometry.ts`) lowers each sample into the document and places it by the frame it took at bind time: a committed geometry value writes the pose box back where that frame says, dropping a translation the transform target committed (D2) and moving the box center a static `rotate(a cx cy)` in the pose turns about (D14), and its on-screen ply draws an absolute `path` that ignores the transform target's pose ply (D20). Needs one owner of an element's pose under both targets, or geometry written in the pose's local frame. Closes when width and translate animated together play, scrub, and commit as a browser shows them, checked beside `smilBinder` tests.
+  Confirmed 2026-12-14: with `width` 10→20 and a translate 0→30 at 500 ms, the transform layer shows the box at x 15
+  width 10 and the geometry layer's width-15 path is squeezed into it (a browser shows width 15 at x 15). Design: one
+  per-node record shared by `createGeometryTargets` (`smilGeometry.ts`) and `createTransformTargets`
+  (`smilTransforms.ts`); a geometry value updates the record's resting box and redraws through the transform's
+  current change, and a commit writes the path with the moved pose instead of reusing the frame recorded at bind.
 
 - **(P3) [agent] `createElementTarget` does not write its starting `value` to the element.** It writes only when
   something moves the target (`packages/animator/src/elementTarget.ts`), so the element shows its stylesheet's
