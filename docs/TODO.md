@@ -1280,14 +1280,6 @@ only story runner in the repo.
   for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
   registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
-- **(P3) [agent] An SVG export in `'embed'` text mode warns that a face registered as `sans-serif` is not
-  registered.** `namedFamily` (`packages/svg/src/textModes.ts`) writes a generic-named face's text as the list
-  `"sans-serif", sans-serif`, and something on the export path then resolves that whole list as one family name:
-  `weasel: font family ""sans-serif", sans-serif" (400/normal) is not registered`. Seen 2026-12-12 drawing the
-  guide's figures (`scripts/guide-figures.mjs`, which registers Inter as `sans-serif` and exports with
-  `text: 'embed'`); the SVG still came out right. Closes when that export runs with no warning, with a test beside
-  `regionSvgText.test.ts`.
-
 - **(P3) [agent] An SVG export drops the text, image, and shader commands an app's painter draws.** `lowerCommands`
   (`packages/svg/src/painterLeaf.ts`) lowers only `path` and `group` commands and warns `command:<kind>` for the
   rest, so the guide's Stoat step 40 loses its lane title, which its painter draws as a text command (2026-12-13).
