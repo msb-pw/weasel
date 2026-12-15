@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { easingDataOf } from '@weasel-js/geom';
 import { resolveKeyEasing } from '@weasel-js/animator';
-import { cssTimingOf, exactPointsOf, lottieTangentsOf, smilTimingOf } from './easing';
+import { cssTimingOf, exactPointsOf, lottieTangentsOf, numText, rounded, smilTimingOf, type Point } from './easing';
+
+/** `points` read as a SMIL linear animation reads its keys, the later of two keys at one time winning. */
+const valueAt = (points: readonly Point[], t: number): number => {
+  let i = 0;
+  while (i + 1 < points.length && points[i + 1].t <= t) i++;
+  const [a, b] = [points[i], points[i + 1]];
+  return b === undefined || b.t === a.t ? a.v : a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t);
+};
 
 /** Penner's bounce, as the exact points must give it. */
 const bounceOut = (t: number): number => {
@@ -95,6 +103,28 @@ describe('smilTimingOf', () => {
       { t: 1, v: 1 },
     ]);
   });
+  it('expands steps jumping at the start, at neither end, and at both, as their values', () => {
+    expect(smilTimingOf({ steps: 2, jump: 'start' }).expand).toEqual([
+      { t: 0, v: 0 }, { t: 0, v: 0.5 }, { t: 0.5, v: 0.5 }, { t: 0.5, v: 1 }, { t: 1, v: 1 },
+    ]);
+    expect(smilTimingOf({ steps: 2, jump: 'none' }).expand).toEqual([{ t: 0, v: 0 }, { t: 0.5, v: 0 }, { t: 0.5, v: 1 }, { t: 1, v: 1 }]);
+    expect(smilTimingOf({ steps: 2, jump: 'both' }).expand).toEqual([
+      { t: 0, v: 0 }, { t: 0, v: 1 / 3 }, { t: 0.5, v: 1 / 3 }, { t: 0.5, v: 2 / 3 }, { t: 1, v: 2 / 3 }, { t: 1, v: 1 },
+    ]);
+  });
+  it('expands steps of every jump into a staircase that holds what the easing holds', () => {
+    for (const jump of ['start', 'end', 'none', 'both'] as const) {
+      // blits refuses one step with no jump, which the writers draw as one at the start.
+      for (const steps of jump === 'none' ? [2, 3, 5] : [1, 2, 3, 5]) {
+        const easing = { steps, jump };
+        const expand = smilTimingOf(easing).expand ?? [{ t: 0, v: 0 }, { t: 1, v: 0 }, { t: 1, v: 1 }];
+        const fn = resolveKeyEasing(easing);
+        for (const t of [0.01, 0.2, 0.37, 0.5001, 0.66, 0.81, 0.99]) {
+          expect([jump, steps, t, valueAt(expand, t)]).toEqual([jump, steps, t, expect.closeTo(fn(t), 9)]);
+        }
+      }
+    }
+  });
   it('expands blits points to exactly their breakpoints', () => {
     expect(smilTimingOf({ linear: [0, [0.8, 0.5], 1] }).expand).toEqual([
       { t: 0, v: 0 }, { t: 0.5, v: 0.8 }, { t: 1, v: 1 },
@@ -132,5 +162,20 @@ describe('lottieTangentsOf', () => {
     expect(lottieTangentsOf({ linear: [0, [0.8, 0.5], 1] })).toEqual({
       expand: [{ t: 0, v: 0 }, { t: 0.5, v: 0.8 }, { t: 1, v: 1 }],
     });
+  });
+});
+
+describe('numText', () => {
+  it('rounds to 4 decimals, half away from zero as written, with no trailing zeros', () => {
+    expect([1.23456, 0.5, 2, 1.00004, 1.00005, -1.23456, 1234567.123456].map(numText)).toEqual([
+      '1.2346', '0.5', '2', '1', '1.0001', '-1.2346', '1234567.1235',
+    ]);
+  });
+  it('writes a value that rounds to zero, of either sign, as 0', () => {
+    expect([-0, 0.00004, -0.00004].map(numText)).toEqual(['0', '0', '0']);
+  });
+  it('rounds as numText writes', () => {
+    expect([1.23456, -0.00004].map(rounded)).toEqual([1.2346, 0]);
+    expect(Object.is(rounded(-0.00004), 0)).toBe(true);
   });
 });
