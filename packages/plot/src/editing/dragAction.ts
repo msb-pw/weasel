@@ -55,6 +55,7 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
   const size = plotSizeOf(root);
   const propose = editor.drag(trait.data, mark, size, trait.theme, measure, pressed.part);
   if (propose === null) return null;
+  const hold = editor.hold?.(trait.data);
   const { toPlot } = createPlotFrame(scene, frame);
   const at = (w: PlotPoint) => toPlot(w, pressed.rootId);
   // The grab offset is taken in the plot, so it holds however the frame maps the world onto it.
@@ -66,7 +67,8 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
     data: trait.data,
     propose,
     toPlot: (w) => { const p = at(w); return { x: p.x + grab.x, y: p.y + grab.y }; },
-    redraw: (data) => markSpecs(pressed.rootId, root.layer, compilePlot(data, size, trait.theme, measure)),
+    // Drawn on the axis the pointer is read through, held from the press; the commit fits it afresh.
+    redraw: (data) => markSpecs(pressed.rootId, root.layer, compilePlot(data, size, trait.theme, measure, hold)),
     deps: ctx.deps,
   };
 }

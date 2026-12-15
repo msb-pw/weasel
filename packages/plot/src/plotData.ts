@@ -5,6 +5,7 @@ import { compileGitGraph } from './gitgraph/compile';
 import type { GitGraphData } from './gitgraph/types';
 import { compileJourney } from './journey/compile';
 import type { JourneyData } from './journey/types';
+import type { PlotHold } from './hold';
 import type { PlotMark } from './marks/types';
 import type { PlotMeasure } from './measure';
 import { compilePacket } from './packet/compile';
@@ -31,9 +32,10 @@ export type PlotData =
 /** The kinds of chart {@link PlotData} holds. */
 export type PlotKind = PlotData['kind'];
 
-/** What a kind's compiler is given and gives back: its spec laid out in a box of `size`, as marks. */
+/** What a kind's compiler is given and gives back: its spec laid out in a box of `size`, as marks; on the axis `hold`
+ *  keeps, where given and the kind fits one. */
 export type PlotCompiler<D extends PlotData> = (
-  data: D, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
+  data: D, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
 ) => { marks: PlotMark[] };
 
 const COMPILERS: { readonly [K in PlotKind]: PlotCompiler<Extract<PlotData, { kind: K }>> } = {
@@ -49,11 +51,12 @@ const COMPILERS: { readonly [K in PlotKind]: PlotCompiler<Extract<PlotData, { ki
   radar: compileRadar,
 };
 
-/** `data` laid out in a box of `size`, as the marks it is drawn with, in drawing order. */
+/** `data` laid out in a box of `size`, as the marks it is drawn with, in drawing order; its fitted axis where `hold`
+ *  keeps it, as a drag's preview draws. */
 export function compilePlot(
-  data: PlotData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
+  data: PlotData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
 ): PlotMark[] {
   const compile = getOwn(COMPILERS, data.kind) as PlotCompiler<PlotData> | undefined;
   if (compile === undefined) throw new Error(`compilePlot: no chart of kind "${(data as { kind: string }).kind}"`);
-  return compile(data, size, theme, measure).marks;
+  return compile(data, size, theme, measure, hold).marks;
 }

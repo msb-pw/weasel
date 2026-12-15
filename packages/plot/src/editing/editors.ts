@@ -2,6 +2,7 @@
 import { ganttEditor } from '../gantt/editor';
 import { gitgraphEditor } from '../gitgraph/editor';
 import { journeyEditor } from '../journey/editor';
+import type { PlotHold } from '../hold';
 import type { PlotBox, PlotDatum, PlotMarkTrait, PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { packetEditor } from '../packet/editor';
@@ -34,6 +35,10 @@ export interface PlotEditor<D extends PlotData> {
   drag(
     data: D, mark: PlotMarkTrait, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, part?: string,
   ): ((at: PlotPoint) => D) | null;
+  /** What a drag's preview holds from the press: the axis the kind fits to `data`, which `drag` reads the pointer
+   *  through, so each proposal is drawn on it and the dragged mark follows the pointer. The commit fits the axis
+   *  afresh. Absent for a kind with no fitted axis. */
+  hold?(data: D): PlotHold;
   /** The spec with the text a text mark of `datum` stands for set to `text`; `data` itself when that changes
    *  nothing or `text` does not read (a value that is not a number). Absent for a kind with no text edits. */
   text?(data: D, datum: PlotDatum, text: string): D;

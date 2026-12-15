@@ -4,6 +4,7 @@ import type { PlotEditor } from '../editing/editors';
 import type { PlotDatum } from '../marks/types';
 import { compileGantt } from './compile';
 import { snapGantt } from './dates';
+import { scheduleGantt } from './schedule';
 import { setGanttStartDay, setGanttEndDay, setGanttSectionName, setGanttTaskName } from './edit';
 import type { GanttData } from './types';
 
@@ -55,5 +56,6 @@ export const ganttEditor: PlotEditor<GanttData> = {
     return (p) => (Math.abs(p.x - endX) < 0.5 ? data
       : setGanttEndDay(data, at.section, at.task, snaps ? instant(p.x) : layout.time.invert(p.x)));
   },
+  hold: (data) => ({ domain: scheduleGantt(data).domain }),
   text: setText,
 };

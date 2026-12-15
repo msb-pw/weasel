@@ -1,4 +1,5 @@
 /** A gantt compiled to its marks: a row per task under its section, each task a span on a time axis. */
+import type { PlotHold } from '../hold';
 import { maxOf, type Rect } from '@weasel-js/geom';
 import { axisMarks, axisRoom } from '../axes';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
@@ -42,25 +43,27 @@ export function ganttTaskFill(tags: readonly GanttTag[] | undefined, theme: Plot
   return { color: seriesColor(theme, 0) };
 }
 
-/** Lays out a gantt in a box of `size`: its title, section bands and names, task spans and names, axis, and today. */
+/** Lays out a gantt in a box of `size`: its title, section bands and names, task spans and names, axis, and today;
+ *  its time axis over `hold`'s domain where given, else over the schedule's. */
 export function compileGantt(
-  data: GanttData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
+  data: GanttData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
 ): { marks: PlotMark[]; layout: GanttLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const schedule = scheduleGantt(data);
+  const domain: readonly [number, number] = hold?.domain ?? schedule.domain;
   const names = data.sections.map((s) => s.name ?? '');
   // The section names take at most half the width, so the timeline keeps the rest; a wider name runs over its rows.
   const headings = names.some((n) => n !== '') ? maxOf(names, (n) => measure(n, boldFont(theme.font)).width) + 2 * GAP : 0;
   const sectionWidth = Math.min(headings, Math.max(0, (size.width - 2 * PAD) / 2));
   const bounds = { from: PAD + sectionWidth, to: size.width - PAD, min: PAD, max: size.width - PAD };
-  const { left, right, axis: axisScale, tickGap } = fitGanttAxis(schedule.domain, data.axisFormat, bounds, theme, measure);
+  const { left, right, axis: axisScale, tickGap } = fitGanttAxis(domain, data.axisFormat, bounds, theme, measure);
   const axis = { theme, measure, side: 'bottom' as const };
   const room = axisRoom({ ...axis, scale: axisScale, at: 0 });
   const rows = data.sections.reduce((n, s) => n + s.tasks.length, 0);
   const avail = Math.max(1, size.height - PAD - room - top);
   const rowHeight = rows === 0 ? 0 : Math.min(ROW_MAX, avail / rows);
   const bottom = top + (rows === 0 ? avail : rowHeight * rows);
-  const time = ganttTimeScale(schedule.domain, [left, right], data.axisFormat);
+  const time = ganttTimeScale(domain, [left, right], data.axisFormat);
   const layout: GanttLayout = {
     plot: { x: left, y: top, width: right - left, height: bottom - top },
     time, schedule, snap: ganttSnapFor(dateFormatOf(data), tickGap),
@@ -81,7 +84,7 @@ export function compileGantt(
   });
   appendMarks(marks, axisMarks({ ...axis, key: 'axis:time', scale: axisScale, at: bottom, gridTo: top }));
   const today = Date.now();
-  const [d0, d1] = schedule.domain;
+  const [d0, d1] = domain;
   if (data.todayMarker?.trim() !== 'off' && today >= d0 && today <= d1) {
     const x = time.position(today);
     marks.push(ruleMark({ key: 'today', from: { x, y: top }, to: { x, y: bottom }, ...todayStroke(data.todayMarker, theme) }));

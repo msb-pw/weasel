@@ -1,4 +1,5 @@
 /** A radar compiled to its scales and marks. */
+import type { PlotHold } from '../hold';
 import { maxOf } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { legendCellAt, legendGridFor } from '../legendGrid';
@@ -139,9 +140,10 @@ function curveMarks(data: RadarData, scale: PolarScale, theme: PlotTheme): PlotM
   return marks;
 }
 
-/** Lays out a radar in a box of `size`: its title, graticule, axis labels, curves and legend. */
+/** Lays out a radar in a box of `size`: its title, graticule, axis labels, curves and legend; its radius over `hold`'s
+ *  domain where given. */
 export function compileRadar(
-  data: RadarData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
+  data: RadarData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
 ): { marks: PlotMark[]; layout: RadarLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const key = legend(data, top, size.height - PAD, size.width, theme, measure);
@@ -151,7 +153,7 @@ export function compileRadar(
   const box = { x: PAD, y: top, width: size.width - 2 * PAD - key.width, height: size.height - PAD - top };
   const outer = Math.max(1, Math.min(box.width / 2 - across, box.height / 2 - down));
   const scale = polarScale({
-    center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, radius: [0, outer], domain: radarDomain(data), axes: data.axes.length,
+    center: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, radius: [0, outer], domain: hold?.domain === undefined ? radarDomain(data) : [hold.domain[0], hold.domain[1]], axes: data.axes.length,
   });
   appendMarks(marks, graticule(data, scale, theme, measure), curveMarks(data, scale, theme), key.marks);
   return { marks, layout: { scale } };

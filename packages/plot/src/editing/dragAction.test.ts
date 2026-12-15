@@ -1,6 +1,8 @@
 import { createScene, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { plotRootOf, plotSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
+import type { GanttData } from '../gantt/types';
+import type { TimelineData } from '../timeline/types';
 import type { XyChartData } from '../xychart/types';
 import { createPlotDragAction } from './dragAction';
 import { plotHandles } from './handleLayer';
@@ -192,15 +194,20 @@ describe('plot.editTextAt', () => {
 describe('a drag that changes which marks the plot draws', () => {
   it('previews the marks the proposed spec drops as drawing nothing', () => {
     const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    const free: XyChartData = { kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, series: [{ kind: 'bar', values: [40, 60] }] };
-    for (const spec of plotSpecs(free, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+    // Moving the only period of its section to the end empties that section, which drops its band, header and name.
+    const history: TimelineData = {
+      kind: 'timeline',
+      sections: [{ name: 'Early', periods: [{ label: '2002', events: [] }] }, { name: 'Rise', periods: [{ label: '2004', events: [] }, { label: '2005', events: [] }] }],
+    };
+    for (const spec of plotSpecs(history, { id: 'p', box: { x: 0, y: 0, width: 600, height: 300 }, measure })) scene.add(spec as PlotSpec);
     const before = new Set<string>(scene.childrenOf('p' as NodeId));
-    const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'p/bar:0:1')!;
+    const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'p/period:0:box')!;
+    const slot = scene.get('p/period:2:box' as NodeId)!.pose;
     const ctx = (world: { x: number; y: number }) => ({
       world, deps: { scene }, drag: { start: handle.at, affordance: { payload: handle } },
     }) as unknown as InvocationCtx;
     const drag = (createPlotDragAction({ measure }).invoker as { start(ctx: InvocationCtx): OngoingHandle }).start(ctx(handle.at));
-    const at = { x: handle.at.x, y: handle.at.y + 150 };
+    const at = { x: slot.x + slot.width / 2 + 5, y: handle.at.y };
     drag.onMove!(ctx(at));
     const previewed = new Set(drag.previewIds!());
     const data = new Map([...before].map((id) => [id, drag.previewData!(id) as PlotSceneData & { text?: string; path?: unknown; fill?: unknown }]));
@@ -241,5 +248,24 @@ describe('a pasted chart', () => {
     for (const id of ids.values()) expect(drag.previewData!(id)).toMatchObject({ plotMark: expect.anything() });
     expect([...ids.values()].filter((id) => (drag.previewData!(id) as { path?: unknown; text?: unknown }).path === undefined
       && (drag.previewData!(id) as { text?: unknown }).text === undefined)).toEqual([]);
+  });
+});
+
+describe('a drag on a chart whose axis fits its data', () => {
+  it('previews a lone gantt task\'s bar following the pointer, on the axis it was pressed on', () => {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const lone: GanttData = {
+      kind: 'gantt', dateFormat: 'YYYY-MM-DD', sections: [{ tasks: [{ name: 'a', start: { kind: 'date', date: '2026-01-05' }, end: { kind: 'duration', amount: 4, unit: 'd' } }] }],
+    };
+    for (const spec of plotSpecs(lone, { id: 'g', box: { x: 0, y: 0, width: 600, height: 200 }, measure })) scene.add(spec as PlotSpec);
+    const bar = scene.get('g/task:0:0' as NodeId)!.pose;
+    const handle = [...plotHandles(scene as never)].find((h) => h.markId === 'g/task:0:0' && h.cursor === 'move')!;
+    const ctx = (world: { x: number; y: number }) => ({
+      world, deps: { scene }, drag: { start: handle.at, affordance: { payload: handle } },
+    }) as unknown as InvocationCtx;
+    const drag = (createPlotDragAction({ measure }).invoker as { start(ctx: InvocationCtx): OngoingHandle }).start(ctx(handle.at));
+    // A day is a quarter of the bar: two days right moves its start half a bar along.
+    drag.onMove!(ctx({ x: handle.at.x + bar.width / 2, y: handle.at.y }));
+    expect((drag.previewPose!('g/task:0:0') as RectPose).x).toBeCloseTo(bar.x + bar.width / 2);
   });
 });

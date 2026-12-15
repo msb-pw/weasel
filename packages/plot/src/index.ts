@@ -22,6 +22,7 @@ export { PLOT_FONT, PLOT_THEME, plotThemeFrom, seriesColor, type PlotFont, type 
 export { textMeasure, type PlotMeasure } from './measure';
 
 export { compilePlot, type PlotCompiler, type PlotData, type PlotKind } from './plotData';
+export type { PlotHold } from './hold';
 export type { XyBandAxis, XyChartData, XyRangeAxis, XySeries, XyValueAxis } from './xychart/types';
 export { compileXyChart, xyLength, xyScales, xyValueDomain, type XyLayout, type XyScales } from './xychart/compile';
 export { setXyValue, xyRows, xyValueAt } from './xychart/edit';
