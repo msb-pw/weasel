@@ -145,7 +145,10 @@ export function replacePlotData<TData, TLayer extends string>(
   const marks = compilePlot(data, plotSizeOf(node), theme, opts.measure ?? textMeasure);
   s.batch(label, () => {
     s.update(node.id, { data: { ...(node.data as object), plot: { data, theme } } });
-    s.applyBatch(plotMarkOps(s, rootId, marks, label), label, defaultCommitAdapter(s));
+    // Applied in place rather than through `applyBatch`, so a redraw inside `untracked` takes them too; the batch
+    // records their writes either way.
+    const adapter = defaultCommitAdapter(s);
+    for (const op of plotMarkOps(s, rootId, marks, label)) op.apply(adapter);
   });
 }
 
