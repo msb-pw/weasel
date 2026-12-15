@@ -1296,11 +1296,6 @@ these entries are what is left of them.
   and Chapter 39's page shadow builds its group by hand inside `draw`. Closes when `RenderLayer.effects` takes the
   same function form and the example uses it.
 
-- **(P3) [agent] `tilePreviewSvg` writes a negative or infinite width for such a tile size** (2026-12-07). Found by
-  guided fix 377 on renderer.patterns, outside its area: `packages/paint-kinds/src/tileSvg.ts` passes the tile size
-  straight into the preview's `width`, where the renderer's tile now guards it. Closes when the preview clamps or
-  refuses a non-finite or non-positive size the way the renderer does, with a test.
-
 - **(P3) [agent] WebGL's render target `bytes` ignores mip levels** (2026-12-07). Found by guided fix 376: WebGPU's
   counts them since that run's D16, so the two backends' memory figures differ for a mipmapped target. Closes when
   WebGL's `bytes` counts every level and a test pins both backends equal.

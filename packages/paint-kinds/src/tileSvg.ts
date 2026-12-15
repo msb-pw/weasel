@@ -37,10 +37,14 @@ export function tileShapeXml(shape: TileShape): string {
 
 /**
  * A single tile as a standalone `<svg>` document, sized to its own extent,
- * for UI that shows a tile outside a document, such as a picker swatch.
+ * for UI that shows a tile outside a document, such as a picker swatch. A size holding no whole pixel, or an
+ * infinite one, gives an empty 0×0 document, as the renderer draws no tile for it.
  */
 export function tilePreviewSvg(spec: TilePatternSpec, background?: string): string {
   const geometry = tileGeometry(spec);
+  if (!(geometry.size >= 1 && geometry.size < Infinity)) {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"></svg>';
+  }
   const s = trimNumber(geometry.size);
   const bg = background
     ? `<rect width="${s}" height="${s}" fill="${escapeAttr(background)}"/>`
