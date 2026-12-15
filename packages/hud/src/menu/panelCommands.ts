@@ -14,7 +14,7 @@ import { boxShadowCommands } from '../boxShadow';
 import { iconCommands } from '../glyph';
 import type { HudDrawCtx, WidgetBounds } from '../widget';
 import { colorCommands, numberCommands, swatchCommand, textCommands, typingCommands, valueRowWidth } from './valueRows';
-import { textWidth } from './textWidth';
+import { textLine, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
 import type { HudTextEdit } from './textEdit';
 import { getOwn } from '@weasel-js/registry';
@@ -85,9 +85,9 @@ export interface MenuDrawValues {
   editing?: HudTextEdit | null;
   /** The color a row draws as a swatch in its icon column, in place of its icon or check. */
   swatch?(e: MenuEntry): string | undefined;
-  /** Width of a label in `weight` (400 when not given), which places the caret in typed text. Defaults to
-   *  {@link textWidth}. */
-  measure?(text: string, fontSize: number, fontFamily: string, weight?: number): number;
+  /** How a run of text lays out, which sizes the panel and places the caret in typed text. Defaults to
+   *  {@link textLine}. */
+  measure?: TextMeasure;
   /** The locale a number row's value is written in. Defaults to the browser's, else `en-US`. */
   locale?: string;
 }
@@ -107,9 +107,9 @@ export function panelCommands(
   const fg = t['--wzl-fg'];
   const muted = resolveCurrentColor(t['--wzl-fg-muted'], fg);
   const radius = tokenPx('--wzl-radius-md', t);
-  const measure = values.measure ?? textWidth;
+  const measure = values.measure ?? textLine;
   const { rows, metrics: m } = layout ?? measurePanel(
-    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight)), exactly(b.width, b.height),
+    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width), exactly(b.width, b.height),
   ).layout;
   const font = { fontFamily: ctx.defaultFont, fontSize: m.font.size };
   const shadow = boxShadowCommands(b, radius, parseBoxShadow(expandVars(PANEL_SHADOW, t)), fg,
@@ -161,13 +161,13 @@ export function panelCommands(
       ));
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
-    const measureRun = (s: string) => measure(s, m.font.size, ctx.defaultFont);
-    if (e.kind === 'number') out.push(...numberCommands(b, r, e, values.number(e), m, ink, values.locale, measureRun));
+    const lineOf = (s: string) => measure(s, m.font.size, ctx.defaultFont);
+    if (e.kind === 'number') out.push(...numberCommands(b, r, e, values.number(e), m, ink, values.locale, (s) => lineOf(s).width));
     if (e.kind === 'color') out.push(...colorCommands(b, r, e, m, ink));
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;
       out.push(...(edit
-        ? typingCommands(b, r, edit, m, ink, selection, measureRun, box.trailing?.x)
+        ? typingCommands(b, r, edit, m, ink, selection, lineOf, box.trailing?.x)
         : textCommands(b, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', box.trailing?.x)));
     }
     const end = box.trailing;

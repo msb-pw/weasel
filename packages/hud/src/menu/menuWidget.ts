@@ -9,7 +9,7 @@ import { menuPanelMetrics, menuRowSpans, type MenuPanelLayout, type MenuPanelMet
 import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
 import { panelCommands, rowAt, type MenuIcons } from './panelCommands';
 import { menuMeasureEnv } from './menuEnv';
-import { textWidth } from './textWidth';
+import { textLine, type TextLine, type TextMeasure } from './textWidth';
 import { createPlacer, type PlacedPanel } from './placePanels';
 import { caretAt, caretX } from './valueRows';
 import { createTextEditor, draftOffset, editMods, shownEdit } from './textEdit';
@@ -29,9 +29,9 @@ export interface MenuWidgetOptions {
   /** Viewport point to canvas CSS pixels, for `open.client` and `open.under`. */
   toCanvas(client: Point): Point;
   canvasSize(): { width: number; height: number };
-  /** Width of a label in the family the hud draws with, in `weight` (400 when not given). Defaults to the
-   *  registered face's own advances, which is what the text is laid out with. */
-  measure?(text: string, fontSize: number, fontFamily: string, weight?: number): number;
+  /** How a run of text lays out in the family the hud draws with: what sizes the panels and places a caret.
+   *  Defaults to {@link textLine}, the layout the text is drawn with. */
+  measure?: TextMeasure;
   /** Where a row's icon is looked up; without it no row draws one. */
   icons?: MenuIcons;
   /** The swatches a color row's picker offers, as `#rrggbb`. Default {@link DEFAULT_MENU_PALETTE}. */
@@ -61,11 +61,11 @@ function union(panels: readonly MenuRect[]): WidgetBounds {
 }
 
 /** The edit `typing` runs as a widget's text input: its caret's place on the canvas, read off `panels()`, and its
- *  composition, heard through `edits`. `measure` gives the width of a run of a row's text. `drawn` is called after
+ *  composition, heard through `edits`. `lineOf` lays out a run of a row's text. `drawn` is called after
  *  each layout, and tells the input when the layout moved the caret (a font landing, a new theme). */
 function createMenuTextInput(
   c: Pick<MenuController, 'entriesAt'>, typing: ReturnType<typeof createTextEditor>, panels: () => readonly PlacedPanel[],
-  metrics: () => MenuPanelMetrics, measure: (text: string) => number, edits: ReturnType<typeof createEmitter>,
+  metrics: () => MenuPanelMetrics, lineOf: (text: string) => TextLine, edits: ReturnType<typeof createEmitter>,
 ): HudTextInput & { drawn(): void } {
   const read = () => {
     const edit = typing.current();
@@ -76,7 +76,7 @@ function createMenuTextInput(
       const i = entries.indexOf(edit.entry);
       if (i < 0) continue;
       const { rect: p, layout } = ps[level]!, r = menuRowSpans(entries, m)[i]!;
-      const x = p.x + caretX(edit, p.width, m, measure, fieldLeft(layout, i));
+      const x = p.x + caretX(edit, p.width, m, lineOf, fieldLeft(layout, i));
       return { rect: { x, y: p.y + r.y, width: Math.max(1, p.x + p.width - x), height: r.h }, label: edit.entry.label };
     }
     return null;
@@ -137,10 +137,10 @@ function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>,
 }
 
 /** Choose row `index` of `level`, pressed at panel-local `x` on `panel`: press it, and when it is a text row, type into
- *  it with the caret where `x` falls. `measureRun` gives the width of a run of the row's text. */
+ *  it with the caret where `x` falls. `lineOf` lays out a run of the row's text. */
 function pressRow(
   c: Pick<MenuController, 'entriesAt' | 'press'>, typing: ReturnType<typeof createTextEditor>, level: number,
-  index: number, x: number, panel: PlacedPanel, m: MenuPanelMetrics, measureRun: (text: string) => number,
+  index: number, x: number, panel: PlacedPanel, m: MenuPanelMetrics, lineOf: (text: string) => TextLine,
 ): void {
   const e = c.entriesAt(level)[index];
   typing.leave(e);
@@ -150,7 +150,7 @@ function pressRow(
   // Hit the text as it is drawn, with any composition in it, then find that place in the draft.
   typing.place(e, (edit) => {
     const shown = shownEdit(edit).edit;
-    const at = caretAt(shown.draft, panel.rect.width, m, x, measureRun, left === undefined ? undefined : { left, caret: shown.caret });
+    const at = caretAt(shown.draft, panel.rect.width, m, x, lineOf, left === undefined ? undefined : { left, caret: shown.caret });
     return at === undefined ? undefined : draftOffset(edit, at);
   });
 }
@@ -169,7 +169,7 @@ const metricsIn = createPart((tokens: ResolvedTheme): MenuPanelMetrics =>
 /** A widget that draws `open` as one panel per open level, driven by a menu controller it owns. Its panels are
  *  sized by `measureMenuPanel` in the hud's theme, as the DOM menu's stylesheet sizes it. */
 export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
-  const measure = opts.measure ?? textWidth;
+  const measure = opts.measure ?? textLine;
   const locale = opts.locale ?? globalThis.navigator?.language;
   const edits = createEmitter();
   const rev = createRevision(() => { opts.onChange(); edits.emit(); });
@@ -201,8 +201,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   // The row the pointer is over, if any: a disabled one keeps its highlight there but does not paint it.
   let overRow: { level: number; index: number } | null = null;
   const typing = createTextEditor(texts, rev.changed);
-  const measureRun = (s: string) => measure(s, metricsIn(tokens).font.size, family ?? '');
-  const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y, measureRun), opts.repeat);
+  const lineOf = (s: string) => measure(s, metricsIn(tokens).font.size, family ?? '');
+  const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y, (s) => lineOf(s).width), opts.repeat);
   c.subscribe(() => { leaveHidden(c, typing); replace(); rev.changed(); });
 
   /** The pointer is now over `level` (null: no panel). Leaving a panel clears
@@ -243,12 +243,12 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
     point(index === null ? null : { level, index });
     if (!choose) c.hover(level, index, { x: evt.x, y: evt.y });
     else if (index !== null) {
-      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, measureRun);
+      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, lineOf);
     }
   };
 
   const textInput = createMenuTextInput(
-    c, typing, () => placed, () => metricsIn(tokens), measureRun, edits,
+    c, typing, () => placed, () => metricsIn(tokens), lineOf, edits,
   );
 
   const accessibleTree: HudAccessibleTree = { read: () => accessibleMenu({ ...c, ...texts }, pickers.swatchOf, locale), subscribe: c.subscribe };

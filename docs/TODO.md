@@ -972,15 +972,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   step by x, and deciding what word steps, Home and End, and a caret at a direction boundary do. Deferred: it reshapes
   the edit API, not one function.
 
-- **(P3) [agent] The HUD measures text without font fallback or shaping** (2026-12-06). Scour hud.menu_2 D16 and D17,
-  ruled filed. `textWidth` (packages/hud/src/menu/textWidth.ts, exported from @weasel-js/hud) sums the primary face's
-  advances and kerning and guesses 0.55 em for any code point the face lacks, and applies no shaping, while the text
-  renderer draws missing glyphs from fallback faces and lays out shaped clusters (ligatures, Arabic joining). So HUD
-  carets, selections, click targets, and measured columns drift from the drawn text for emoji, fallback scripts, and
-  shaped text. The fix is to measure through the same layout the text command uses (font fallback and the registered
-  shaper), which changes a public export the menu, loupe, and measure environment share and its cost per call.
-  Deferred for that design.
-
 - **(P3) [agent] A plaque's muted and subtle text drop below 4.5:1 on midtone fills** (2026-12-06). Scour
   ui.components.MotifFrame_1 D12, ruled filed. plaque.module.css draws `--wzl-fg-muted` and `--wzl-fg-subtle` as the
   ink mixed 78% and 60% with the fill, and on a fill near the black-or-white switch, where the ink alone barely clears

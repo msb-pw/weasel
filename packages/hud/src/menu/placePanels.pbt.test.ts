@@ -9,7 +9,7 @@ import { createMenuController, type MenuRect } from '@weasel-js/menu';
 import { menuLevel, openPath, runs, tally, timeoutFor } from '../pbt.fixture';
 import { menuRowSpans } from '@weasel-js/ui-logic';
 import { measurePanel } from './panelCommands';
-import { menuTheme } from './menu.fixture';
+import { menuTheme, lineBy } from './menu.fixture';
 import { menuMeasureEnv } from './menuEnv';
 import { estimateWidth } from './textWidth';
 import { createPlacer } from './placePanels';
@@ -40,7 +40,7 @@ function placeAll(s: Scene) {
   const anchor = { x: s.anchor.x * s.canvas.width, y: s.anchor.y * s.canvas.height };
   const under = s.under && { ...s.under, x: s.under.x * Math.max(0, s.canvas.width - s.under.width), y: s.under.y * Math.max(0, s.canvas.height - s.under.height) };
   const measure = (t: string, size: number) => t.length * size * s.perChar;
-  const place = createPlacer({ anchor, under, canvasSize: () => s.canvas, measure });
+  const place = createPlacer({ anchor, under, canvasSize: () => s.canvas, measure: (t, size) => lineBy((r) => measure(r, size))(t) });
   const rects = place(c, s.family, s.theme.tokens).map((p) => p.rect);
   const sized = (t: string, size: number) => (s.family === null ? estimateWidth(t, size) : measure(t, size));
   return { c, rects, anchor, under, place, sized };

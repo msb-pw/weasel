@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createMenuController, type MenuEntry } from '@weasel-js/menu';
 import { createPlacer } from './placePanels';
+import { lineBy } from './menu.fixture';
 
 const entries: MenuEntry[] = [
   { kind: 'item', key: 'cut', label: 'Cut', run: () => {} },
@@ -14,7 +15,7 @@ describe('createPlacer', () => {
   it('places an open menu again when the canvas shrinks', () => {
     const c = createMenuController({ entries, onClose: () => {} });
     let canvas = { width: 800, height: 600 };
-    const place = createPlacer({ anchor: { x: 700, y: 500 }, canvasSize: () => canvas, measure });
+    const place = createPlacer({ anchor: { x: 700, y: 500 }, canvasSize: () => canvas, measure: (t, size) => lineBy((s) => measure(s, size))(t) });
     place(c, 'Inter', tokens);
     canvas = { width: 400, height: 300 };
     const { rect } = place(c, 'Inter', tokens)[0]!;

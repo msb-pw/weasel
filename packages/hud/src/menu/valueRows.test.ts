@@ -6,7 +6,7 @@ import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry, MenuNumberEntry, MenuTextEntry } from '@weasel-js/menu';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
 import { panelCommands, OPENED_VALUES, measurePanel } from './panelCommands';
-import { charEnv, menuTokens, THEME_METRICS as m } from './menu.fixture';
+import { charEnv, menuTokens, THEME_METRICS as m, lineBy, measureBy } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';
 import { caretAt, caretX, numberChips } from './valueRows';
 import { clusterStops as clusterStopsOf } from './segments';
@@ -118,7 +118,7 @@ function widget(entries: MenuEntry[]) {
   const close = vi.fn();
   const open: OpenMenu = { seq: 1, source: 'pointer', client: { x: 100, y: 100 }, entries };
   const w = createMenuWidget({
-    open, close, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), measure, onChange: () => {},
+    open, close, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }), measure: measureBy(measure), onChange: () => {},
   });
   const click = (x: number, y: number) => {
     w.onPointer({ type: 'down', x, y, native: null });
@@ -132,20 +132,21 @@ describe('caretAt', () => {
     const measure = (text: string) => Array.from(text).length * 10;
     const draft = 'ae\u0301';
     const between = 200 - m.padX - 3 - measure('\u0301');
-    expect(caretAt(draft, 200, m, between, measure)).toBe(1);
+    expect(caretAt(draft, 200, m, between, lineBy(measure))).toBe(1);
   });
 
   it('hangs a draft\'s trailing space past the row\'s edge, as the renderer does, so the caret after `A` is at the edge', () => {
     const edit = startEdit(text, 'A ');
     const right = 200 - m.padX - 3;
-    expect(caretX({ ...edit, caret: 1, anchor: 1 }, 200, m, measure)).toBe(right + 1);
-    expect(caretAt('A ', 200, m, right - 1, measure)).toBe(1);
+    expect(caretX({ ...edit, caret: 1, anchor: 1 }, 200, m, lineBy(measure))).toBe(right + 1);
+    expect(caretAt('A ', 200, m, right - 1, lineBy(measure))).toBe(1);
   });
 
-    it('finds the nearest boundary in a long draft with a few dozen measures, as a search of every boundary would', () => {
-    const measure = vi.fn((text: string) => Array.from(text).length * 7);
-    caretAt('x'.repeat(10_000), 400, m, 300, measure);
-    expect(measure.mock.calls.length).toBeLessThan(60);
+  it('finds the nearest boundary from one layout of the draft, as a search of every boundary would', () => {
+    const measure = (text: string) => text.length * 7;
+    const lineOf = vi.fn(lineBy(measure));
+    caretAt('x'.repeat(10_000), 400, m, 300, lineOf);
+    expect(lineOf).toHaveBeenCalledTimes(1);
     const right = 400 - m.padX - 3;
     for (const draft of ['ab cd', 'ae\u0301 x', 'hello']) {
       const n = Array.from(draft).length;
@@ -153,7 +154,7 @@ describe('caretAt', () => {
         const xAt = (i: number) => right - (n - i) * 7;
         let best = 0;
         for (const i of clusterStopsOf(draft)) if (Math.abs(xAt(i) - x) < Math.abs(xAt(best) - x)) best = i;
-        expect(caretAt(draft, 400, m, x, measure)).toBe(best);
+        expect(caretAt(draft, 400, m, x, lineBy((t) => Array.from(t).length * 7))).toBe(best);
       }
     }
   });

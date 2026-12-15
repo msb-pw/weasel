@@ -4,7 +4,7 @@ import type { OpenMenu } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createMenuWidget } from './menuWidget';
-import { menuTokens } from './menu.fixture';
+import { menuTokens, measureBy } from './menu.fixture';
 import { menuMeasureEnv } from './menuEnv';
 import { menuPanelMetrics, menuRowSpans } from '@weasel-js/ui-logic';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
@@ -26,7 +26,7 @@ function widget(menu: OpenMenu = open) {
   const close = vi.fn();
   const w = createMenuWidget({
     open: menu, close, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
-    measure: (t) => t.length * 7, onChange: () => {},
+    measure: measureBy((t) => t.length * 7), onChange: () => {},
   });
   return { w, close };
 }
@@ -253,7 +253,7 @@ describe('createMenuWidget', () => {
   });
 
   it('measures each level once, not on every highlight change', () => {
-    const measure = vi.fn((t: string) => t.length * 7);
+    const measure = vi.fn(measureBy((t: string) => t.length * 7));
     const w = createMenuWidget({
       open: {
         ...open,

@@ -9,7 +9,7 @@ import { draftText, grapheme, menuLevel, openPath, runs, tally } from '../pbt.fi
 import { chipUnder, levelAt } from './chipRepeat';
 import { menuRowSpans } from '@weasel-js/ui-logic';
 import { measurePanel, rowAt } from './panelCommands';
-import { envOf, menuTheme } from './menu.fixture';
+import { envOf, menuTheme, lineBy } from './menu.fixture';
 import { startEdit, type HudTextEdit } from './textEdit';
 import { clusterStops } from './segments';
 import { caretAt, caretX, chipAt, numberChips, typingCommands } from './valueRows';
@@ -117,7 +117,7 @@ describe('typed text', () => {
         // Trailing spaces hang past `right`, as the renderer hangs them.
         const hung = measure(draft.slice(draft.trimEnd().length));
         const xAt = (i: number) => right + hung - measure(Array.from(draft).slice(i).join(''));
-        const at = caretAt(draft, w, m, x, measure);
+        const at = caretAt(draft, w, m, x, lineBy(measure));
         if (x < xAt(0) - m.padX) { expect(at).toBeUndefined(); seen.hit('left'); return; }
         const stops = clusterStops(draft);
         expect(stops).toContain(at);
@@ -138,7 +138,7 @@ describe('typed text', () => {
       const measure = measureWith(ws);
       const b = { x: 10, y: 20, width, height: 200 };
       const cmds = typingCommands(b, { y: 4, height: m.rowHeight }, edit, m,
-        { fg: '#fff', muted: '#888', border: '#444', font: { fontFamily: 'Inter', fontSize: m.font.size } }, '#00f', measure);
+        { fg: '#fff', muted: '#888', border: '#444', font: { fontFamily: 'Inter', fontSize: m.font.size } }, '#00f', lineBy(measure));
       const nums: number[] = [];
       JSON.stringify(cmds, (_k, v) => { if (typeof v === 'number') nums.push(v); return v; });
       expect(nums.every(Number.isFinite)).toBe(true);
@@ -147,7 +147,7 @@ describe('typed text', () => {
       const sel = cmds.find((c) => c.kind === 'path' && (c as { path: { kind: string } }).path.kind === 'rect') as
         { path: { x: number; width: number } } | undefined;
       if (sel) expect(sel.path.width).toBeGreaterThan(0);
-      expect(Number.isFinite(caretX(edit, width, m, measure))).toBe(true);
+      expect(Number.isFinite(caretX(edit, width, m, lineBy(measure)))).toBe(true);
     }), runs(RUNS));
   });
 });

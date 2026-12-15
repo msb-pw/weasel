@@ -3,6 +3,7 @@ import type { OpenMenu } from '@weasel-js/core';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createMenuWidget } from './menuWidget';
 import type { HudKeyEvent } from '../widget';
+import { measureBy } from './menu.fixture';
 
 const keydown = (key: string): HudKeyEvent => ({
   type: 'keydown', key, code: key, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, repeat: false, native: null,
@@ -21,7 +22,7 @@ describe('createMenuWidget dispose', () => {
     const onChange = vi.fn();
     const w = createMenuWidget({
       open, close: () => {}, toCanvas: (p) => p, canvasSize: () => ({ width: 800, height: 600 }),
-      measure: (t) => t.length * 7, onChange,
+      measure: measureBy((t) => t.length * 7), onChange,
     });
     w.onKey!(keydown('Enter'));
     w.onKey!(keydown('x'));
