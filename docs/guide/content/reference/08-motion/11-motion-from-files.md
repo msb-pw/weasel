@@ -243,7 +243,8 @@ gives: a `LottieImport` is a `ParseResult` whose `clip` is always set, plus `fps
 
 `writeLottie(nodes, clip, opts?): LottieAnimation` writes the SVG nodes a clip moves as a Lottie object, version
 `5.12.0`, for `JSON.stringify`. Each drawn path is one shape layer, the last drawn first; group transforms and
-rotations are baked into its geometry, written by `lottieShapesOf(path)` as one cubic bezier per subpath.
+rotations are baked into its geometry, written by `lottieShapesOf(path)` as one cubic bezier per subpath, except a
+transform that scales unevenly or skews, which the path's group carries so its stroke and trim follow it as SVG's do.
 
 | `WriteLottieOptions` field | Default | Meaning |
 |---|---|---|

@@ -5,14 +5,27 @@
  */
 import { describe, expect, it } from 'vitest';
 import lottie from 'lottie-web/build/player/lottie_svg';
-import { defaultDrawOne, renderSceneToPixels } from '@weasel-js/core';
+import { defaultDrawOne, pathFromD, renderSceneToPixels } from '@weasel-js/core';
+import type { SvgNode } from '@weasel-js/svg';
 import layers from './__fixtures__/layers.json';
 import paths from './__fixtures__/paths.json';
 import precomp from './__fixtures__/precomp.json';
 import shapes from './__fixtures__/shapes.json';
 import { playLottie } from './play.fixture';
+import { writeLottie } from './write';
 
-const FIXTURES = { shapes, layers, precomp, paths } as const;
+/** What `writeLottie` writes for a trim under a skew and an uneven scale, which its group's `tr` carries. */
+const skewedTrim = writeLottie([{
+  kind: 'group', transform: [1, 0, 0.8, 3, 10, 5], children: [{
+    kind: 'path', id: 'a', path: pathFromD('M0 0 L60 0 L60 25'), fill: { kind: 'none' },
+    stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 4 },
+  }],
+} as SvgNode], {
+  version: 1, loop: true, duration: 1000,
+  tracks: [{ kind: 'sampled', target: 'a.trim.end', keys: [{ t: 0, value: 0.1 }, { t: 1000, value: 1 }] }],
+});
+
+const FIXTURES = { shapes, layers, precomp, paths, skewedTrim } as const;
 const FRAMES = [0, 8, 17, 25, 33, 42, 50, 58];
 const BLOCK = 4;
 /** A block differs where a channel's average is this far apart, of 255. */

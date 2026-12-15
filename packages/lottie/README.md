@@ -72,14 +72,16 @@ Tracks are named `<id>.<property>`, as the SVG writers in `@weasel-js/svg/animat
 
 Each drawn path is one shape layer holding its subpaths, its solid stroke and its solid fill; the
 last path drawn is the first layer, since Lottie draws its first layer on top. Group transforms and
-rotations are baked into the geometry, a stroke's width scaled with them, and the canvas is the
+rotations are baked into the geometry, a stroke's width scaled with them, except a transform that
+scales unevenly or skews, which the path's group carries so its stroke and trim follow it as SVG's
+do; the canvas is the
 drawing's bounds unless `viewBox` gives another. Keys become frames
 at `t / 1000 * fps`. A bezier easing becomes the keyframe's tangents, a single end step a hold,
 and any other easing the keyframes that trace it.
 
 Lottie has no field for how often an animation plays, and players loop, so a clip that does not loop
 warns. So does anything else the animation cannot carry: a gradient, a dash, a marker, a text node,
-a group's opacity over overlapping paths, a transform that scales a stroke unevenly, a track on
+a group's opacity over overlapping paths, a stroke kept the same width on screen, a track on
 another property or on an id no path has. Each warning is said once, through `onWarn`.
 
 `lottieShapesOf(path)` gives a path's subpaths as Lottie beziers on their own.

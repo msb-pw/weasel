@@ -487,8 +487,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
-- **(P3) [agent] Lottie measures trim on local geometry but applies it to transform-baked geometry.** Under uneven
-  scale the fractions disagree with CSS/SMIL, which measure in the element's own space through `pathLength`.
 - **(P3) [agent] Coverage gaps:** `staircase` with `start`/`none`/`both` jumps; Lottie `expand` from `steps` and
   named curves; `numText` rounding; decoration of nested same-name groups and of hidden, image and text nodes.
 - **(P3) [agent] Smaller writer gaps:** trim values cast to number unchecked (`animate/trim.ts`); the `<style>` body
