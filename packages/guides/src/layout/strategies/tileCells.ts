@@ -165,22 +165,25 @@ export function packTiles<TPose>(
 }
 
 /**
- * Every child a cell of `grid`: its own while that is one of the grid's cells
- * and nobody earlier in cell order holds it, and otherwise the first free
- * one, so gaps a drop or an arrival left stay open.
+ * Every child a cell of `into`: the one it sits in on `from` while that is one
+ * of the grid's cells and nobody earlier in cell order holds it, and otherwise
+ * the first free one, so gaps a drop or an arrival left stay open. `from` is
+ * the grid the children were last arranged on, which differs from `into` once
+ * the container is resized.
  */
 export function settleTiles<TPose>(
-  grid: TileGrid<TPose>,
+  from: TileGrid<TPose>,
+  into: TileGrid<TPose>,
   children: ReadonlyArray<LayoutChild<TPose>>,
   cellToPose: (cell: Rect, dragged: TPose) => TPose,
 ): Map<string, TPose> {
   const taken = new Set<number>();
   const strays: LayoutChild<TPose>[] = [];
   const out = new Map<string, TPose>();
-  for (const { c, cell } of byCell(grid, children)) {
-    if (cell !== null && cell < grid.cells && !taken.has(cell)) {
+  for (const { c, cell } of byCell(from, children)) {
+    if (cell !== null && cell < into.cells && !taken.has(cell)) {
       taken.add(cell);
-      out.set(c.id, cellToPose(grid.rectAt(cell), c.pose));
+      out.set(c.id, cellToPose(into.rectAt(cell), c.pose));
     } else {
       strays.push(c);
     }
@@ -189,7 +192,7 @@ export function settleTiles<TPose>(
   for (const c of strays) {
     while (taken.has(next)) next++;
     taken.add(next);
-    out.set(c.id, cellToPose(grid.rectAt(next), c.pose));
+    out.set(c.id, cellToPose(into.rectAt(next), c.pose));
   }
   return out;
 }

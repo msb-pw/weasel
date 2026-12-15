@@ -14,7 +14,7 @@ the contract and the pass; `@weasel-js/guides` ships the strategies.
 |---|---|
 | `LayoutStrategy`, `LayoutContainer`, `LayoutChild`, `ContainerBounds`, `LayoutArrival`, `LayoutDrop`, `LayoutDropMember`, `LayoutDragged`, `DropTarget`, `LayoutSnap`, `DropRegion`, `LayoutDropTargetMode`, `ReflowTransition`, `ReflowGlideOptions` | `@weasel-js/core`, and as types from `@weasel-js/core/engine` |
 | `dropOpsFor`, `DropOpLabels` | `@weasel-js/core` |
-| `LayoutFrame`, `LayoutMove`, `SceneArrivalHandler`, `SceneArrivalRefused`, `strategyView`, `StrategyView` | `@weasel-js/core` and `@weasel-js/core/engine` |
+| `LayoutFrame`, `LayoutMove`, `SceneArrivalHandler`, `SceneArrivalRefused`, `strategyView`, `StrategyView`, `sceneKeyOf` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `DropVerdict`, `DropRefusal`, `refusalOf`, `childVerdict`, `ChildReader`, `LayoutDep`, `CanDropIntoDep` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `SetLayoutArgs`, `LayoutRef` | `@weasel-js/core` |
 | `setLayout` (the op) | `@weasel-js/core/ops` |
@@ -42,14 +42,14 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 
 | Member | Required | Signature | Called by |
 |---|---|---|---|
-| `childPoses` | Yes | `(container, children) => Map<string, TPose>` | The layout pass, for the resting arrangement. A drag's source container, when it has no `depart`. |
+| `childPoses` | Yes | `(container, children) => Map<string, TPose>` | The layout pass, for the resting arrangement. A drag's source container, when it has no `depart` or `fit`. |
 | `fit` | No | `(container, children) => LayoutArrival` | The pass, in place of `childPoses` wherever it would call that. Returning `bounds` resizes the container. |
 | `getDropTargets` | Yes | `(container, children, drop) => DropTarget[]` | The move action, each frame of a drag over the container. Every landing the whole drop could take. |
 | `snap` | Yes | `LayoutSnap` | The move action: `snap.pickTarget(targets, lead.probe)` picks one of `getDropTargets`' answers, or `null`. |
 | `reflowPoses` | Yes | `(container, children, drop, target) => Map<string, TPose>` | The move action, each frame, for the preview: every member's landing and each child that moves to make room. |
 | `commitDrop` | Yes | `(container, children, drop, target) => Op[]` | The move action, on release. Pose ops only; `dropOpsFor` builds them from `reflowPoses`. |
-| `arrive` | No | `(container, children, arrivals) => LayoutArrival | null` | The pass, for children that joined by any edit. `null` refuses the whole edit. |
-| `depart` | No | `(container, children, departed) => LayoutArrival` | The pass, for children that left by any edit; the move action too, to preview what a drag out leaves behind. |
+| `arrive` | No | `(container, children, arrivals) => LayoutArrival | null | undefined` | The pass, for children that joined by any edit. `null` refuses the whole edit; `undefined` declines the call. |
+| `depart` | No | `(container, children, departed) => LayoutArrival | undefined` | The pass, for children that left by any edit; the move action too, to preview what a drag out leaves behind. `undefined` declines the call. |
 | `contains` | No | `(containerPose, point) => boolean` | The move action, to test whether a world point is in a container that is not a rectangle. Absent, the pose's box. |
 | `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. |
 | `acceptsDrop` | No | `(container, drop) => boolean` | The move action, before any drop-target work. `false` passes the drag to the next container under it. |
@@ -66,10 +66,14 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 - **`commitDrop` does not reparent.** Reparenting the dragged nodes, and choosing which container takes the
   drop, belong to the move action, so no strategy can reparent differently. A drop committed here then
   reaches `arrive` too, so `arrive` leaves a child already where it belongs alone.
-- **`arrive` sees the container as the edit left it,** arrivals included. Absent, `childPoses` arranges the
-  arrivals like any other change.
+- **`arrive` sees the container as the edit left it,** arrivals included. Absent, `fit` or `childPoses` arranges
+  the arrivals like any other change.
 - **`depart` sees what stays, still where it was.** `children.length + departed.size` is how many the
   container held before.
+- **`arrive` and `depart` can decline one call** by answering `undefined`: the pass then does what it does for a
+  strategy without that member, so an edit that both removes and adds children is arranged once, over all of
+  them, rather than for what stays and then again for everyone. A wrapper that serves many strategies
+  (`createPerContainerStrategy`) declines for each one that has no hook of its own.
 - **`releaseDrop`'s three answers.** Ops replace the free-space commit (put the child back in its slot, close
   the gap). An empty array changes nothing, which snaps the child home. `null`, and a strategy without the
   member, lets the drop stand where the pointer left it; outside the container's body, the child then leaves
@@ -82,7 +86,7 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 
 | Type | Fields |
 |---|---|
-| `LayoutContainer` | `id`, `bounds: ContainerBounds`, and optional `node`, the container's scene node, for a strategy that reads settings off it. |
+| `LayoutContainer` | `id`, `bounds: ContainerBounds`, and optional `node`, the container's scene node, for a strategy that reads settings off it; `sceneKey`, which scene it is in (below); and `previousBounds`, the bounds its children were last arranged in, when a resize has changed them since. |
 | `ContainerBounds` | geom's `Rect`: `x`, `y`, `width`, `height`, world units. |
 | `LayoutChild<TPose>` | `id`, `pose`, and optional `node`. |
 | `LayoutArrival<TPose>` | `poses: Map<string, TPose>`, world poses to write (a child left out keeps its pose), and optional `bounds`, the container's new world bounds. |
@@ -92,6 +96,11 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `DropTarget<TPose>` | `pose`, where the lead lands; `origin: { x, y }`, the point distance snaps measure; optional `hitBounds: Rect`, a region a pointer inside counts as hitting; optional `meta`, private to the strategy. |
 | `LayoutSnap<TPose>` | `pickTarget(targets, pointer) => DropTarget | null`. Separate from the strategy so one arrangement can take different snapping rules. |
 | `DropRegion` | A `Path` (filled-region tested) or `(point) => boolean`, in the container's local frame: origin at the top left of its world bounds. |
+
+`sceneKey` is an opaque object, the same for every container of one scene on every call, whoever hands the
+strategy the container: the layout pass, the move action, or container scroll. A container's `id` is unique only
+within its scene, so a strategy that keeps state per container keys it by both, and a `WeakMap` on the key lets
+a scene's state go with the scene. `sceneKeyOf(scene)` answers it for code of your own that calls a strategy.
 
 ### `dropOpsFor`
 
@@ -122,9 +131,14 @@ A container is handed to its strategy when a live edit:
 |---|---|
 | Removes a child, or moves one out, and the strategy has `depart` | `depart`, with what stays. |
 | Adds a child, or moves one in, and the strategy has `arrive` | `arrive`, after any `depart`. |
-| Anything else: reorders the children, resizes the container, writes a child's pose, or adds or removes with neither hook | `fit`, else `childPoses`. |
+| Anything else: reorders the children, resizes the container, writes a child's pose, or adds or removes with neither hook, or with hooks that declined | `fit`, else `childPoses`, once. |
 | Gives the container a layout (`setLayout`) | The same as the row above, under the new layout. |
 
+- **A resized container is read against its old bounds.** A container resized since its children were last
+  arranged, by the edit or by the pass arranging its parent, gets those bounds as `previousBounds`: a strategy reads
+  which slot or cell each child holds against them and places it in `bounds`, so a resize re-spaces the children
+  rather than reordering them. A container that is a frame took its children along, so its old box is put where it
+  now sits. `slots` and `tileGrid` read their children this way.
 - **Writing a child's pose rearranges its container.** `scene.setPose` on a child of a laid-out container
   runs the pass, so a strategy that puts children back puts that one back in the same step.
 - **Moving a container without resizing it** writes only its own pose: its children ride its frame
@@ -154,9 +168,10 @@ A container is handed to its strategy when a live edit:
 | `scene.setArrivalHandler(handler)` | Installs a `SceneArrivalHandler` that runs in place of the scene's own pass. `null` removes it. Returns a remover that does nothing once another handler has replaced this one. |
 | `layoutFrame` option of `createScene` | A `LayoutFrame`: `bounds(pose)`, the container's bounds from its world pose (default the pose's `x`, `y`, `width`, `height`; a pose without them is not laid out), and `remap(pose, from, to)`, the pose resized for a layout that grows its container (default `to`'s fields written over the pose). |
 
-A `SceneArrivalHandler` is `(arrivals, changed, departures) => ReadonlyMap<NodeId, TPose> | null`. `arrivals`
+A `SceneArrivalHandler` is `(arrivals, changed, departures, before) => ReadonlyMap<NodeId, TPose> | null`. `arrivals`
 and `departures` map each container to the ids that joined or left it; `changed` names every container whose
-children, order, or size changed, or one of whose children was posed. It returns poses in each node's stored
+children, order, or size changed, or one of whose children was posed; `before` holds each of those containers' stored
+pose from when the edit first changed it. It returns poses in each node's stored
 frame, or `null` to refuse.
 
 `strategyView(pose, composition, measure, place)` answers the `StrategyView` the pass and the move action
@@ -280,14 +295,16 @@ optional `resize`, `centerOf`, `snap`, and `labels`.
 function createPerContainerStrategy<TPose>(
   factory: (container: LayoutContainer) => LayoutStrategy<TPose>,
   opts: { snap: LayoutSnap<TPose>; contains?: LayoutStrategy<TPose>['contains']; max?: number },
-): LayoutStrategy<TPose> & { forget(containerId: string): void };
+): LayoutStrategy<TPose> & { forget(containerId: string, sceneKey?: object): void };
 ```
 
 One strategy value that keeps state per container: `factory` runs once for each container asked about, and
 what it builds serves that container from then on. `snap` and `contains` are shared because they are read
 with no container in hand. `max` (default 256, `Infinity` for no bound) caps how many are kept, dropping the
-one used longest ago; `NaN` or a negative throws a `RangeError`. `forget(id)` drops one container's built
-strategy. A member the built strategy leaves out behaves as its absence would.
+one used longest ago; `NaN` or a negative throws a `RangeError`. A container is told apart by its `sceneKey` and
+its `id`, so one value declared in two scenes builds a strategy for each scene's `tray`. `forget(id, sceneKey)`
+drops one container's built strategy, and `forget(id)` that id's in every scene. A member the built strategy
+leaves out behaves as its absence would.
 
 ### Drop-target pickers
 

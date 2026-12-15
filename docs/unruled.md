@@ -3453,8 +3453,8 @@ Calls the lanes made without a ruling:
   gaps, as before. A child off the grid, past its cells, or in a cell an earlier one holds takes the first free cell.
   Compacting every rearrangement, and so offering a drop only the cells at the end of the run, was the alternative.
   editing's drag-out preview now runs the source's `depart`, as its commit does, rather than `childPoses`. A resize
-  still reads each child's cell from its pose at the new pitch, so a child in a gap can change cell when the grid is
-  resized.
+  still read each child's cell from its pose at the new pitch until 2026-12-14, when the layout pass began handing a
+  strategy the pre-resize bounds as `LayoutContainer.previousBounds`.
 - 2026-11-20 (the fixer's call): `quadtree` rounds `maxDepth` down and holds it to 0–7, so a 128 × 128 grid at its
   finest, the order of `snapPoint`'s 129 × 129 cap; `NaN` is the default 4. Past 31 the cell arithmetic overflowed and
   its scan never ended, and at 8 a container of point-sized children took seconds per edit.

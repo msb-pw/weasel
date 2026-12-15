@@ -155,8 +155,8 @@ function buildScene<TData, TLayer extends string, TPose>(
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);
   const arrivals = createArrivalWindow<TData, TLayer, TPose>({
     nodes: state.nodes,
-    layoutPass: (arrived, touched, departed) =>
-      runLayoutPass(sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed),
+    layoutPass: (arrived, touched, departed, before) =>
+      runLayoutPass(sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed, before),
     recordsBareEdits: () => !mode.open(),
     writePose,
   });

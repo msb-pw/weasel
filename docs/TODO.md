@@ -77,9 +77,6 @@ Owner tags, after the priority (2026-10-26):
   reasoned from the code, not run). kernel3d's `session3d` shifted probes by the raw `delta0` and was fixed in
   46315a57f3; `packages/core`'s `session2d.ts` `collectAll` does the same. Closes when a test shows 2D probes follow the
   constrained delta, or that the raw one is right there.
-- **(P3) [agent] guides: a zero-height shelf's children can reorder on reflow** (2026-12-08, from guided fix 395's
-  D15/D18, reasoned from the code, not run). The tie-break covers children sharing a top-left exactly; with gap 0, a
-  zero-height shelf shares its y with the next one. Closes when a test pins the order or shows it holds.
 
 - **(P3) [agent] Diagram ports keep the colors they had when the scene last changed** (2026-12-13). The port layer
   (`packages/diagram/src/portAffordance.ts`, the `held` cache over `allPorts`) holds each port's region, look
@@ -803,36 +800,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   per ref object (its effect keys on the ref), and labkit's `HostActions` and `LiteLoupe` read `hostRef.current` the
   same way, so a host mounted or swapped later behind the ref never takes input or hover. The fix spans routing and
   every ref-taking host. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] Layouts read children's places against the resized pitch: give strategies the container's bounds from
-  before a resize** (2026-12-05). Scour guides.layout_2 D15, D16, ruled filed: a strategy gets only the new bounds, so
-  `slots`' order and `tileGrid`'s `childPoses` read old poses at the new pitch, and shrinking a two-column grid swaps
-  its children (`docs/unruled.md`, audit round forty-nine, notes it as a consequence, not a ruling). Core's layout pass
-  (`layoutPass.ts`) hands strategies the pre-resize bounds on `LayoutContainer`, and `slots`, `sequence` and
-  `tileGrid` order children against them. Spans core and guides. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] A per-container strategy cannot leave out `arrive` or `depart`** (2026-12-06). Scour guides.layout_1
-  D4, ruled filed. `createPerContainerStrategy` (packages/guides/src/layout/perContainer.ts) defines both on its one
-  value, so a replacement in a container whose built strategy has only `fit` is fitted twice (staying children first,
-  then everyone) where the unwrapped strategy is fitted once, and a fit that sizes the container sees and applies an
-  intermediate shrink. The layout pass reads `layout.depart`/`layout.arrive` before it knows the container, and
-  `depart` cannot see the joins, so fixing it needs core's `LayoutStrategy` to let a hook decline per call (say,
-  return `undefined` to fall through to `fit`) in packages/core/src/layout/types.ts and layoutPass.ts. Deferred: a
-  change to a published core interface.
-
-- **(P3) [agent] A per-container strategy shared between scenes shares state by container id** (2026-12-06). Scour
-  guides.layout_1 D14, ruled filed. `createPerContainerStrategy` (packages/guides/src/layout/perContainer.ts) caches
-  what its factory built by `container.id`, which is unique only within a scene, so two scenes that declare one
-  strategy value and each have a container `tray` get one built strategy, with the first scene's settings and cache.
-  Fixing it needs core to hand a strategy the scene's identity (a field on `LayoutContainer` set by layoutPass.ts and
-  editing's dropPass.ts) so the cache keys by scene and id. Deferred: a new field on a published core type; until then
-  the doc should say one value serves one scene.
-
-- **(P3) [agent] A full 1×1 grow grid finds no target when its only resident is dropped back with an outside child**
-  (2026-12-05). Found reading `c31eb8ef8c` ("hand a layout strategy every member of a drop in one call") during scour
-  triage, not run: `tileDropOf` counts only outside members as needing extra cells (the `short` line in
-  `packages/guides/src/layout/strategies/tileDrop.ts`), but the dragged resident needs a cell too, so none is left for
-  it. Count every dropped member that needs a cell. Closes with a test of that drop.
 
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
   ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`

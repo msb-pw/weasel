@@ -13,7 +13,8 @@ import { sequenceWithArrivals } from './arrivals';
 /** What makes a sequence layout a row of slots or a shelf-packed flow. */
 export interface Sequencer<TPose> {
   /** `children` in sequence, read off the poses they were given when the
-   *  container was last arranged for `count` children. */
+   *  container was last arranged for `count` children, in its
+   *  `previousBounds` when it has been resized since. */
   order(
     container: LayoutContainer,
     children: ReadonlyArray<LayoutChild<TPose>>,
