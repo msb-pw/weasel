@@ -4,6 +4,42 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: the TODO list's `[agent]` entries (2026-12-14 evening)
+
+Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number it moves:
+`grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
+#weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
+
+**Now:** batch `batch/2026-12-14c` in `.worktrees/batch-2026-12-14c` holds the last two agent P2s:
+`forge-gitrefs-watch` (the git-ref watch dropped FSEvents events; it now re-reads the refs on each event and
+every 2 s) and `fleet-heap` (the trait-schema extractor no longer builds a program over the whole root
+tsconfig, and most vitest projects share the root's vite server; the 8 GB heap flag is gone). Its preflight,
+`npm run test:fleet -- HEAD --since 6c07b5a02a`, was started at 19:5x with its log in
+`.worktrees/batch-2026-12-14c-pre.log`. Read its verdict (exit line, `grep -c '^fleet-fail'`, the
+`fleet-tree: … match <sha>` line); green, run `npm run test:batch` there, green again, fast-forward `main`,
+then remove the worktrees `batch-2026-12-14c`, `forge-gitrefs-watch` and `fleet-heap` and their branches.
+
+- **First check on the `browser` project under the shared server:** `fleet-heap` moved the common plugins to the
+  root of `vitest.config.ts`, and no run of `browser` has seen that yet. A browser failure in this batch is
+  most likely that.
+- **`gitRefs.test.ts` failed 6 of 7 runs on `fleet-heap` alone** because that branch lacks the watch fix; it is
+  expected to pass in the batch, which has both.
+
+**Then the P3s,** 145 `[agent]` P3s when this was written. Two agents at a time at most (CPU on this machine),
+each in its own worktree from `main`, and a batch per pair or so. Every brief says: run
+`node scripts/link-workspaces.mjs` first in the worktree (vitest won't start without it; it installs nothing);
+no `npm install` or builds; one test file at a time locally with `--maxWorkers=1`; typecheck through
+`onto do --kind typecheck` (a hook refuses it here); no browser of any kind; one commit per entry with a
+changeset per `docs/releasing.md`; delete the entry in the same commit; don't merge. Last session's brief
+template was `/private/tmp/claude-501/s/289117499807/scratchpad/brief-common.md`, scratch and possibly gone.
+
+**Decisions and loose ends from this run:**
+- blits: `main` took weasel 2.1.0 and `flow-box-rows` (unpushed). Waiting on Mike: in the playground's Both view a
+  group says its start and end twice (a parameter row and the timing summary); filed in blits' `docs/TODO.md`.
+- svg's `rotate="auto"` import uses blits' `face`, which no blits release carries yet; weasel's pin stays on
+  1.11.0 with an alpo link, and its tests skip where `face` is absent. A P2 entry says the pin moves then.
+- weasel `main` and blits `main` are both unpushed; `git log --oneline @{u}..HEAD` in each says how far.
+
 ## Waiting on Mike: the guide examples' palettes (2026-12-14)
 
 The guide's docked toolbars now sit on one wrapping row and History sits under the sidebar's tabs (steps 30, 31,
