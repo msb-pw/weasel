@@ -77,9 +77,6 @@ Owner tags, after the priority (2026-10-26):
   reasoned from the code, not run). kernel3d's `session3d` shifted probes by the raw `delta0` and was fixed in
   46315a57f3; `packages/core`'s `session2d.ts` `collectAll` does the same. Closes when a test shows 2D probes follow the
   constrained delta, or that the raw one is right there.
-- **(P3) [agent] guides: a zero-height shelf's children can reorder on reflow** (2026-12-08, from guided fix 395's
-  D15/D18, reasoned from the code, not run). The tie-break covers children sharing a top-left exactly; with gap 0, a
-  zero-height shelf shares its y with the next one. Closes when a test pins the order or shows it holds.
 - **(P3) [agent] routing: clear biome's errors in useGestureDispatcher** (2026-12-06). `npx biome lint` reports
   errors predating guided fix 293: `noAssignInExpressions` at `useGestureDispatcher.tsx:216`, and
   `noComponentHookFactories` at `useGestureDispatcher.redraw.test.tsx` lines 33 and 130. Closes when biome lints both

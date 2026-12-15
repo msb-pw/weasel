@@ -144,6 +144,23 @@ describe('pack laying out its own arrangement again', () => {
     expect(xy(once, ['z', 'a'])).toEqual([[0, 0], [0, 0]]);
     expect(again).toEqual(once);
   });
+
+  it('keeps a whole zero-height shelf ahead of the shelf that shares its y', () => {
+    const { once, again } = twice({ x: 0, y: 0, width: 10, height: 100 }, [
+      rect('z1', 0, -2, 6, 0), rect('z2', 6, -2, 4, 0), rect('a', 0, 0, 6, 10), rect('b', 6, 0, 4, 10),
+    ]);
+    expect(xy(once, ['z1', 'z2', 'a', 'b'])).toEqual([[0, 0], [6, 0], [0, 0], [6, 0]]);
+    expect(again).toEqual(once);
+  });
+
+  it('keeps two zero-height shelves and the one after them in order, from a container off the origin', () => {
+    const { once, again } = twice({ x: 3, y: 7, width: 10, height: 100 }, [
+      rect('y1', 0, -4, 7, 0), rect('y2', 7, -4, 2, 0), rect('x1', 0, -2, 5, 0), rect('x2', 5, -2, 5, 0),
+      rect('a', 0, 0, 8, 10), rect('b', 0, 20, 8, 10),
+    ]);
+    expect(xy(once, ['y1', 'y2', 'x1', 'x2', 'a', 'b'])).toEqual([[3, 7], [10, 7], [3, 7], [8, 7], [3, 7], [3, 17]]);
+    expect(again).toEqual(once);
+  });
 });
 
 describe('pack as a scene layout', () => {
