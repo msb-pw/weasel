@@ -149,7 +149,10 @@ it registers the document's markers (`registerMarker`), skipping any already reg
 - **Poses are world boxes** (`SvgDraftPose`: a `Rect` with optional `rotation` and `transform`). A group's is the
   union of its children's, or its clip's box when it has one.
 - **Containers carry no opacity or transform.** A group's `opacity` is multiplied into the paints of every leaf
-  under it, and its transform is baked into what it holds.
+  under it, and its transform is baked into what it holds. A stroked path under a skew or an uneven scale is the
+  exception: it keeps the transform in its pose (`rotation` and `transform`), its geometry and stroke as they were
+  before it, so its width, its ends, its dashes, and where a trim cuts it stretch with the path, as SVG and
+  lottie-web draw them.
 - **Empty groups are dropped**, and so is a group holding only those.
 - **A clipped `<g>`** declares `clip: 'outline'` and holds the clip as an unpainted path in its data.
 - **Read back as one node**: a boolean group `svgNodesFromKit` wrote (a mark with `boolean`, its operands under it),
@@ -344,8 +347,9 @@ package does not know is dropped on import.
 | A marker reference | `marker-start`, `-mid`, `-end` with one `<marker>` def per distinct reference. The path keeps its full length, so other renderers draw the line under a hollow head. A sized reference adds `wzl:key` and `wzl:size`. |
 | A `{ px }` width | `vector-effect="non-scaling-stroke"`. |
 
-Read in, `stroke-linejoin` `arcs` and `miter-clip` become `miter` with a warning, and a stroke under a skew or
-non-uniform scale takes the uniform part of its width.
+Read in, `stroke-linejoin` `arcs` and `miter-clip` become `miter` with a warning, and `parseSvg` gives a stroke under
+a skew or non-uniform scale the uniform part of its width, with a warning. A group `transform` handed to
+`svgNodesToKitDrafts` in an `SvgNode` list is not read that way: the stroked path keeps it as its frame.
 
 ### Text
 

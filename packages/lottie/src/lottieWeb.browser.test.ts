@@ -14,7 +14,19 @@ import shapes from './__fixtures__/shapes.json';
 import { playLottie } from './play.fixture';
 import { writeLottie } from './write';
 
-const FIXTURES = { shapes, layers, precomp, paths } as const;
+/** A path stroked under a skew and an uneven scale, which lottie-web strokes before the transform stretches it, and
+ *  trimmed as it measures before the transform too. */
+const skewed = writeLottie([{
+  kind: 'group', transform: [1, 0, 0.8, 3, 10, 5], children: [{
+    kind: 'path', id: 'a', path: pathFromD('M0 0 L60 0 L60 25'), fill: { kind: 'none' },
+    stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 4 },
+  }],
+}], {
+  version: 1, loop: true, duration: 1000,
+  tracks: [{ kind: 'sampled', target: 'a.trim.end', keys: [{ t: 0, value: 0.1 }, { t: 1000, value: 1 }] }],
+}, { viewBox: { x: 0, y: 0, width: 140, height: 100 } });
+
+const FIXTURES = { shapes, layers, precomp, paths, skewed } as const;
 const FRAMES = [0, 8, 17, 25, 33, 42, 50, 58];
 const BLOCK = 4;
 /** A block differs where a channel's average is this far apart, of 255. */

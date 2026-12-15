@@ -105,7 +105,9 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * (`parsed.markers`), without which the strokes naming them draw bare.
  * Containers carry no opacity, so an element or group `opacity` is multiplied
  * into the paints of every leaf under it. Nor do they carry a transform: a
- * group's `transform` is baked into what it holds, as `parseSvg` bakes one.
+ * group's `transform` is baked into what it holds, as `parseSvg` bakes one,
+ * except over a stroked path it skews or scales unevenly, which keeps it as
+ * its pose's `rotation` and `transform` so its stroke stretches with it.
  *
  * `nextId` is handed the node each id is for. `options.leaf` replaces a leaf's
  * data; a group whose leaves it all leaves out is dropped like an empty one.

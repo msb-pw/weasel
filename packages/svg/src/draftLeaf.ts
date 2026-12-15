@@ -10,6 +10,7 @@ import { boundsOfPath, INHERIT, type ImageNodeData, type Path } from '@weasel-js
 import { INITIAL_TEXT_FILL } from './readPaint';
 import { fillDataFromSvg, fillInBoxFrame, runInBoxFrame, strokeDataFromSvg, strokeInBoxFrame } from './draftPaint';
 import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
+import type { FramedPathNode } from './bakeTransforms';
 import type { FadeWalk } from './draftFades';
 import { nodeMarksOf } from './sceneMetaNode';
 import { sceneMetaOf } from './sceneMeta';
@@ -84,6 +85,8 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
   const b = boxOfPath(n.path);
   const pose: SvgDraftPose = { x: b.x, y: b.y, width: b.width, height: b.height };
   if (n.rotation) pose.rotation = n.rotation;
+  const framed = (n as FramedPathNode).transform;
+  if (framed) pose.transform = framed;
   const fill = fillDataFromSvg(n.fill, b);
   const strokeFromSvg = strokeDataFromSvg(n.stroke, b);
   return { pose, data: {
