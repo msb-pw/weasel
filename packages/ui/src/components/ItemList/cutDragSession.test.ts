@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { LIST_END } from '@weasel-js/ui-logic';
 import { startCutDrag, type CutDragHost } from './cutDragSession';
 
 const ROW = 20;
@@ -34,6 +35,14 @@ describe('startCutDrag', () => {
     drag.follow(gap(3));
     drag.end('commit');
     expect(h.onCutsChange).toHaveBeenCalledWith(['c']);
+  });
+
+  it('drops a cut below the last row under minGroup 0, naming the end', () => {
+    const h = hostOf({ cuts: ['c'], rules: { minGroup: 0 } });
+    const drag = startCutDrag(() => h, 0, window, 'ltr');
+    drag.follow({ x: 0, y: ROW * 6 + 30 });
+    drag.end('commit');
+    expect(h.onCutsChange).toHaveBeenCalledWith([LIST_END]);
   });
 
   it('ends without a change when the list is held mid-drag', () => {

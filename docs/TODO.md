@@ -596,12 +596,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P3) [agent] An `ItemList` cut can't sit below the last row** (2026-12-14, seen in skulkr's scour queues). A cut
-  is named by the first row of the group below it (`ui-logic/src/cuts.ts`), so a last group with no rows has no name:
-  `cutRangeIn` stops a dragged cut one row short of the end, and a cut naming no row draws nothing, even with
-  `minGroup: 0`. skulkr works around it with a muted "end of queue" row its cut names (`END_OF_QUEUE` in its
-  `useQueueCut.ts`). Closes when a cut may name the end of the list (a reserved name, or a gap index the API
-  accepts), drags there, and draws there.
 - **(P3) [agent] An input recording can't be counted while it records, and a recording session can't set its
   throttle** (2026-12-13, seen in the guide's Chapter 50 example). `InputRecorder` (`replay/src/recording.ts`) hands its
   events over only from `stop()`, so a readout of events captured so far updates only on Stop; and
