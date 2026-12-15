@@ -115,7 +115,7 @@ test('a minimal single-mode bar draws its segments as a minimal each-mode bar do
   expect(look(toggle)).toBe(look(options));
   const optionSegs = [...options.querySelectorAll('button')];
   const toggleSegs = screen.getAllByRole('radio');
-  toggleSegs.forEach((seg, i) => expect(look(seg), LABELS[i]).toBe(look(optionSegs[i])));
+  for (const [i, seg] of toggleSegs.entries()) expect(look(seg), LABELS[i]).toBe(look(optionSegs[i]));
 });
 
 test.each(['flat', 'minimal'] as const)('a mixed segment of a %s bar draws apart from an off one at rest', (variant) => {
