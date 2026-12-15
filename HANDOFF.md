@@ -10,14 +10,10 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now (written 2026-12-15 ~03:30):** no agents running, no worktrees open. On `main` since the run began: batches
-`2026-12-14c` through `2026-12-15b`. The last two: `2026-12-15a` (text export ×3, HUD menu ×3 with a measuring
-memo, animation export ×7 with an opt-in `idPrefix`) and `2026-12-15b` at fdd8c288b0 (labkit ×5; `readLottie` keeps
-a skewed or unevenly scaled stroke's transform on its draft instead of baking it). Count:
-`grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
+**Now (2026-12-15):** `main` pushed at 6d298399cd. Two agents running, each in `../weasel-wt/<branch>`: `p3-core-tools` (Tools & gestures: layer-site query, `useScene` pages, route-of-event, nested canvas dep rank, `createAxisMove` on `<SceneCanvas>`) and `p3-backends` (`tilePreviewSvg` size, WebGL mip bytes, PDF image opacity under a color matrix, PDF rollback of dropped commands, canvas tile budget). When both report, batch them as `batch/2026-12-15c`. Count: `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
 
-**Next:** the next pair of P3 agents, each in a worktree from `main`, brief from the template below. Clusters not
-yet touched: core's "Tools & gestures" P3s, kernel3d's line pass and 3D snap, Scale, Backends (PDF/WebGL), Text &
+**Next:** after that batch, the next pair of P3 agents, each in a worktree from `main`, brief from the template below. Clusters not
+yet touched: the rest of core's "Tools & gestures" P3s (snap, diagram ports), kernel3d's line pass and 3D snap, Scale, Text &
 fonts' small-caps overlay and variable-font instance entries, and the new "Paths & booleans" entry for `parseSvg`
 and SVG export carrying a skewed stroke's frame (filed by the lottie-skew work). Batch each pair: preflight with
 `npm run test:fleet -- HEAD --since <main's last green tip>`, then `test:batch`.
