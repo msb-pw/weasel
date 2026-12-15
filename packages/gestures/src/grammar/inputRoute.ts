@@ -1,18 +1,19 @@
-import {
-  getGestureDescriptor, isApplePlatform, keyRouteName, modHeld, modKey,
-  type EventModifiers, type GestureName, type InputEvent, type ParsedModifiers, type ParsedRoute, type PhaseAtom,
-} from '@weasel-js/gestures';
+import type { EventModifiers, InputEvent } from '../ui/inputEvent';
+import { isApplePlatform, modHeld, modKey } from '../ui/platform';
+import { getGestureDescriptor, type GestureName } from './gestures';
+import { keyRouteName } from './keyRouteGrammar';
+import type { ParsedModifiers, ParsedRoute, PhaseAtom } from './routeGrammar';
 
-/** Any tool, in any phase: the log cannot know which tool a binding for the input would belong to. */
+/** Any tool, in any phase: an event does not say which tool a binding for it would belong to. */
 const ANY_PHASE: readonly PhaseAtom[] = [{ channel: '*', phase: '*' }];
 
-/** The modifiers an event holds, each required. The platform's command key, Cmd or Ctrl, is written `mod`. */
-function modifiersOf(e: EventModifiers, apple: boolean): ParsedModifiers {
+/** The modifiers an event holds, each required. The platform's command key, Cmd or Ctrl, is written `mod`; the
+ *  other of the two, such as Ctrl on a Mac, keeps its own name. */
+export function heldModifiersOf(e: EventModifiers, apple: boolean = isApplePlatform()): ParsedModifiers {
   const mods: ParsedModifiers = {};
   if (modHeld(e, apple)) mods.mod = 'required';
   if (e.shiftKey) mods.shift = 'required';
   if (e.altKey) mods.alt = 'required';
-  // The other of the two, such as Ctrl on a Mac, keeps its own name.
   if (modHeld(e, !apple)) mods[modKey(!apple)] = 'required';
   return mods;
 }
@@ -34,9 +35,12 @@ function gestureOf(e: InputEvent): { gesture: GestureName; arg?: string } | null
   }
 }
 
-/** The route an event matches, as narrow as the log can write it. It leaves the target open: what is under the
- *  pointer is for the canvas to pick. */
-export function routeOf(e: InputEvent, apple = isApplePlatform()): ParsedRoute | null {
+/**
+ * The route an input event matches, as narrow as a route can write it: its gesture and arg, and the modifiers it
+ * holds ({@link heldModifiersOf}). It leaves the phase and the target open, since which tool is active and what is
+ * under the pointer are for the surface to say. `null` for an event no route matches, such as a pointer move.
+ */
+export function inputRouteOf(e: InputEvent, apple: boolean = isApplePlatform()): ParsedRoute | null {
   const found = gestureOf(e);
   if (!found) return null;
   return {
@@ -44,6 +48,6 @@ export function routeOf(e: InputEvent, apple = isApplePlatform()): ParsedRoute |
     gesture: found.gesture,
     arg: found.arg,
     target: getGestureDescriptor(found.gesture).hasTarget ? '*' : undefined,
-    modifiers: modifiersOf(e, apple),
+    modifiers: heldModifiersOf(e, apple),
   };
 }

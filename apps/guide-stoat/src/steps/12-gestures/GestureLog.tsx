@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { SceneCanvasApi } from '@weasel-js/core';
 import {
-  describeRoute, formatRoute, matchSpec, parseRoute, routeToSpec, specificity, type GestureSpec, type InputEvent,
+  describeRoute, formatRoute, inputRouteOf, matchSpec, parseRoute, routeToSpec, specificity, type GestureSpec,
+  type InputEvent,
 } from '@weasel-js/gestures';
 import { Input } from '@weasel-js/ui/components/Input';
-import { routeOf } from './routes';
 import { watchGestures } from './watchGestures';
 
 /** How many rows the log keeps. An older one drops off the bottom. */
@@ -48,7 +48,7 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
     };
     let nextKey = 0;
     return watchGestures(element, toWorld, (event) => {
-      const parsed = routeOf(event);
+      const parsed = inputRouteOf(event);
       if (!parsed) return;
       const row = { key: nextKey++, route: formatRoute(parsed), sentence: describeRoute(parsed), event, count: 1 };
       setLog((rows) => {

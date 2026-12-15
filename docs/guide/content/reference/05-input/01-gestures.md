@@ -268,6 +268,8 @@ route's own mod slot, and naming one modifier in both places throws.
 | `formatRoute` | `(r: ParsedRoute) => string` | The canonical string: shorthand phases, defaulted slots left out, modifiers in the order `mod`, `shift`, `alt`, `ctrl`, `meta`, then `held`. `parseRoute(formatRoute(r))` yields `r`. |
 | `formatPhaseAtom` | `(a: PhaseAtom) => string` | `engaged` for the `'&'` channel, `rect:engaged` otherwise. |
 | `routeToSpec` | `(parsed: ParsedRoute) => GestureSpec` | Wildcards become omitted fields (a `*` target, direction, or MIME list, and a `[*:*]` phase). A `drag` arg is the button, and its `*` is kept as `button: '*'`. Throws on `keyUp`, a key, finger-count, or hover-motion wildcard, a target that is not a `TargetSpec` form, and an empty MIME glob. |
+| `inputRouteOf` | `(e: InputEvent, apple?) => ParsedRoute \| null` | The route an event matches: the gesture and arg from its kind, its held modifiers, `[*:*]` for the phase, and `*` for the target of a targeted gesture. A press with `stage: 'press'` is `pointerDown`, one without it a `drag` of its button. `null` for an event no route matches (a move, an up, a hover, a drop, a carry, a paste, a pinch, a held key). `apple` defaults to `isApplePlatform()`. |
+| `heldModifiersOf` | `(e: EventModifiers, apple?) => ParsedModifiers` | Each modifier an event holds, as `'required'`: the platform's command key as `mod`, the other of Cmd and Ctrl under its own name. |
 | `describeRoute` | `(parsed, opts?) => string` | An English sentence: `[initial] click => empty +shift` is "Fires when the user Shift-clicks on empty canvas, while the tool is idle." The phase clause is left out when an atom leaves the route unrestricted. |
 | `describeRouteParts` | `(parsed, opts?) => readonly RouteDescriptionPart[]` | The same as strings and `{ kind: 'term', label, definition }` parts, for a renderer that attaches tooltips to `idle` and `mid-gesture` (`ROUTE_TERMS`). |
 | `collapseShiftPairs` | `(routes: readonly string[]) => string[]` | Folds two routes that differ only in `+shift` into one with `?shift`, the first keeping its place. Other modifiers are never folded. |
@@ -332,7 +334,7 @@ it names (`KeyR` is `r`).
 ## Read from
 
 `packages/gestures/src/index.ts` and `README.md`; `packages/gestures/src/grammar/gestures.ts`, `specKinds.ts`,
-`routeGrammar.ts`, `keyRouteGrammar.ts`, `routeToSpec.ts`, `describeRoute.ts`, `canonicalModifiers.ts`,
+`routeGrammar.ts`, `keyRouteGrammar.ts`, `routeToSpec.ts`, `inputRoute.ts`, `describeRoute.ts`, `canonicalModifiers.ts`,
 `modifierNames.ts`, and `collapseShiftPairs.ts`; `packages/gestures/src/ui/spec.ts`, `phase.ts`, `platform.ts`,
 `matchTarget.ts`, `keySugar.ts`, `bodyClassification.ts`, `formatShortcut.ts`, `pressButton.ts`, `stylus.ts`,
 `ingestTypes.ts`, `dragThreshold.ts`, and the modifier and phase matchers in `match.ts`;
