@@ -102,6 +102,15 @@ which forge's prop controls and capture caught as "typescript/playwright is not 
 lazily with `createRequire(import.meta.url)`, which is Node's own. `scripts/vite-runner-lazy.vite.test.ts` imports
 each such module through the runner and calls its loader after; a new one goes there.
 
+**A server that only loads through a dev config turns its watcher off with `unwatched()`, not `watch: null`.** The
+same error comes from a restart: `prebundleWorkspace` restarts a watched server when a package file changes, and a
+module still evaluating through the old server's runner fails its next import. `check:forge-stories` hit it twice
+in a batch's postbuild on a busy node, running alone in its tree right after `npm run build` (2026-12-14; the
+prebundle line printed three times: the server, the re-bundling child, the restarted server); touching
+`packages/geom/package.json` while it loads reproduces it. An inline
+`server.watch: null` does nothing under a config file holding `devWatch`, since vite's config merge skips a null;
+`unwatched()` (`scripts/vite-watch.ts`) sets it from a config hook that runs last.
+
 **`npm install` builds every workspace, even with `--package-lock-only`.** The root `prepare` script is `npm run
 build`, and npm runs `prepare` on any install, lockfile-only included. To refresh `package-lock.json` after a manifest
 change, run `npm install --package-lock-only --ignore-scripts`; a bare one took this machine down twice on 2026-12-04.
