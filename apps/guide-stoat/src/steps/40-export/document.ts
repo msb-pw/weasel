@@ -1,6 +1,6 @@
 import {
-  METRIC_MM, asNodeId, createPageRun, createScene, decodeSnapshot,
-  type AddNodeSpec, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene,
+  METRIC_MM, asNodeId, createScene, decodeSnapshot,
+  type AddNodeSpec, type InitialPages, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene,
 } from '@weasel-js/core';
 import { readStored } from '@weasel-js/editor';
 import { GROUP_BORDER, type StoatData } from './drawBox';
@@ -85,6 +85,7 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
  *  Stoat makes starts here, so each has the same layers, history, grid, and registry. */
 export function createBlankScene(
   initial: readonly AddNodeSpec<StoatData, StoatLayer>[] = [],
+  pages?: InitialPages<StoatLayer>,
 ): Scene<StoatData, StoatLayer> {
   return createScene<StoatData, StoatLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
@@ -97,20 +98,15 @@ export function createBlankScene(
       derivePath: { [LINK_KEY]: linkPath },
       derivePose: { [LINK_KEY]: linkPose },
     },
+    ...(pages ? { pages } : {}),
     initial: [...initial],
   });
 }
 
-/** A new Stoat document: a blank one holding the backdrop, then its pages and what is on them. */
+/** A new Stoat document: a blank one with its pages, holding the backdrop and what is on the pages. */
 export function createFirstScene(): Scene<StoatData, StoatLayer> {
-  const scene = createBlankScene([BACKDROP_SPEC]);
-  // One edit, outside history as `initial` is, so the document opens with nothing to undo.
-  scene.untracked(() => scene.batch('New document', () => {
-    // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
-    createPageRun(scene, PAGES, { layer: 'boxes', pasteboard: true });
-    for (const spec of CONTENT) scene.add(spec);
-  }));
-  return scene;
+  // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
+  return createBlankScene([BACKDROP_SPEC, ...CONTENT], { pages: PAGES, layer: 'boxes', pasteboard: true });
 }
 
 /** The scene Stoat opens with: the session's, when the frame has saved one, else a new document. The entry is a

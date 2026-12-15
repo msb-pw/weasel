@@ -22,6 +22,7 @@ import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource } from './layoutPa
 import type { PoseComposition } from './composeFrame';
 import { RIGID_POSE_COMPOSITION } from './composePose';
 import { placingOnPageRunWrite } from '../pages/placeOnPages';
+import { initialPageSpecs } from '../pages/pageNodes';
 import { installQuantize, quantizedSpecs } from './outputGrid';
 import type { SceneOptions } from './useSceneOptions';
 import { isTrivialOptions, trivialSceneOptions, type DefaultLayer, type UseSceneTrivialOptions } from './trivialScene';
@@ -78,7 +79,9 @@ export function createScene<TData, TLayer extends string, TPose = import('./comp
 ): Scene<TData, TLayer, TPose>;
 export function createScene(options: unknown): Scene<unknown, string, unknown> {
   const full = (isTrivialOptions(options) ? trivialSceneOptions(options) : options) as UseSceneOptions<unknown, string, unknown>;
-  return buildScene(full, (full.systemLayers ?? []).map(systemLayerRecord), () => full.initial, full.doc);
+  const { pages, initial } = full;
+  const nodes = pages === undefined ? () => initial : (_: unknown, scene: Scene<unknown, string, unknown>) => [...initialPageSpecs(scene, pages), ...(initial ?? [])];
+  return buildScene(full, (full.systemLayers ?? []).map(systemLayerRecord), nodes, full.doc);
 }
 
 /** The sessions over a scene's document. Session state is deliberately not part of the document's `state`: never
@@ -128,15 +131,20 @@ function refuseLoadMidEdit(editOpen: boolean, journalOpen: boolean): void {
 }
 
 type SceneConfig<TData, TLayer extends string, TPose> =
-  Omit<SceneOptions<TData, TLayer, TPose>, 'systemLayers' | 'initial' | 'doc'>;
+  Omit<SceneOptions<TData, TLayer, TPose>, 'systemLayers' | 'initial' | 'pages' | 'doc'>;
+
+/** The nodes a new scene starts with, given the registry their functions resolve against and the scene that mints
+ *  their ids. */
+type InitialNodes<TData, TLayer extends string, TPose> = (
+  registry: SceneRegistry<TPose, TData, TLayer>, scene: Scene<TData, TLayer, TPose>,
+) => readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined;
 
 /** A scene holding `layers`, the document values `initialDoc`, and the nodes
- *  `initialNodes` answers with once it is handed the registry their functions
- *  resolve against. */
+ *  `initialNodes` answers with. */
 function buildScene<TData, TLayer extends string, TPose>(
   options: SceneConfig<TData, TLayer, TPose>,
   layers: readonly LayerRecord<TLayer>[],
-  initialNodes: (registry: SceneRegistry<TPose, TData, TLayer>) => readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined,
+  initialNodes: InitialNodes<TData, TLayer, TPose>,
   initialDoc: SerializedDoc | undefined,
 ): Scene<TData, TLayer, TPose> {
   if (layers.length === 0) throw new Error('Scene: systemLayers must declare at least one layer, or pass { items } for a one-layer scene of plain items');
@@ -247,7 +255,7 @@ function buildScene<TData, TLayer extends string, TPose>(
   sessions.serve(scene);
   registerLayoutWriter(scene, writePose);
 
-  const initial = installQuantize(scene, options.quantize, initialNodes(registry), initialDoc);
+  const initial = installQuantize(scene, options.quantize, initialNodes(registry, scene), initialDoc);
   if (initial) {
     poseWrites.quiet(() => edits.construct(initial));
     notifier.notify();

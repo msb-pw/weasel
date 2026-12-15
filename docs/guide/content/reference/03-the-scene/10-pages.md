@@ -16,13 +16,13 @@ table says which. None of it needs React.
 | Names | Import from |
 |---|---|
 | `Page`, `PlacedPage`, `PageLayoutOptions`, `layoutPages`, `pageLayoutFault`, `pageName`, `pageAt`, `pageOfBounds`, `pageHolding`, `adjacentPage`, `pagesBounds` | `@weasel-js/core` and `@weasel-js/core/engine` |
-| `PageInfo`, `PageRunInfo`, `PagesDoc`, `PageTreeReader`, `CreatePageRunOptions`, `createPageRun`, `replacePages`, `onePage`, `isPaged`, `pageRunOf`, `pageIdOf`, `pageNodeOf`, `pagesOf`, `placedPagesOf`, `pagesDocFault`, `PAGES_DOC_KEY` | `@weasel-js/core` and `@weasel-js/core/engine` |
+| `PageInfo`, `PageRunInfo`, `PagesDoc`, `PageTreeReader`, `CreatePageRunOptions`, `createPageRun`, `replacePages`, `onePage`, `isPaged`, `pageRunOf`, `pageIdOf`, `pageNodeOf`, `pagesOf`, `placedPagesOf`, `pagesDocFault`, `PAGES_DOC_KEY`, `InitialPages` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `PAGE_RUN`, `pageRunLayout`, `PAGE_CLIP`, `pageClip` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `placeOnPages`, `addOnPages`, `PlaceOnPagesOptions`, `followerHome`, `pasteboardOn` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `isFollower`, `rehomedFollowers`, `keepOnPage`, `placedPage`, `groupingSite`, `GroupingSite` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `isPageStructure`, `withoutPageStructure`, `contentRoots`, `nodeGates` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `setPages`, `addPage`, `removePage`, `movePage`, `resizePage`, `renamePage`, `nextPageId`, `pageMembers`, `PageEditOptions` | `@weasel-js/core` |
-| `adoptLegacyPages`, `fitViewToPage`, `pageInView`, `createPagesLayer`, `PagesLayerOptions`, `insertParent` | `@weasel-js/core` |
+| `adoptLegacyPages`, `fitViewToPage`, `pageInView`, `createPagesLayer`, `PagesLayerOptions`, `insertParent`, `usePlacedPages` | `@weasel-js/core` |
 
 How a container's pose frames its children, and clipping in general, are
 [§3.8](08-what-a-container-does-for-its-children.md). Layout strategies in general, and the pass that runs
@@ -51,7 +51,10 @@ Two optional node fields make the structure. Each is a plain declared field, sav
 | `PlacedPage` | A `Page` and `x`, `y`, where it sits in world space, and `index`, its place in the page order. |
 | `PagesDoc` | `pages: readonly Page[]` in order, and `layout?: PageLayoutOptions`. What `pagesOf` reads off the nodes and `setPages` writes back. |
 
-`createPageRun` builds the structure. The run and each page are `kind: 'group'` nodes with `data: undefined`,
+`createPageRun` builds the structure, or a scene starts with it: `useScene` and `createScene` take `pages`, an
+`InitialPages` (a `PagesDoc` with `createPageRun`'s `layer` and `pasteboard`), and add the run ahead of `initial`,
+outside history, so an initial node can name a page as its parent. `usePlacedPages(scene)` answers `placedPagesOf`
+in a component, re-rendering it and handing back a new array only when a page changes. The run and each page are `kind: 'group'` nodes with `data: undefined`,
 whatever the scene's `TData`, so a reader of every node's `data` meets them too. Both carry `pickable: false`.
 The run declares `layout: PAGE_RUN_LAYOUT`, the value `pageRunLayout()` returns; each page declares
 `clipFromPose: pageClip`.

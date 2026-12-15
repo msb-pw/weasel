@@ -5,6 +5,7 @@ import type { LayoutFrame } from './layoutTypes';
 import type { SystemLayerSpec } from './layerTypes';
 import type { AddNodeSpec, RectPose, RegisteredOp, SceneRegistry } from './types';
 import type { OpRegistry } from 'core/ops/registry';
+import type { InitialPages } from 'core/pages/pageNodes';
 
 /** Options for `useScene` — the layers the scene has, what it starts out
  *  holding, and how its history behaves. A scene whose `TPose` is not a
@@ -17,6 +18,9 @@ export type UseSceneOptions<TData, TLayer extends string, TPose = RectPose> =
 export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {
   systemLayers: readonly SystemLayerSpec<TLayer>[];
   initial?: readonly AddNodeSpec<TData, TLayer, TPose>[];
+  /** Pages the scene starts with: a page run as `createPageRun` makes, added ahead of `initial` and outside
+   *  history as it is, so a node there may sit on a page. Its layer defaults to the one a top-level insert goes on. */
+  pages?: InitialPages<TLayer>;
   /** The document values the scene starts with, outside history. See `Scene.doc`. */
   doc?: Readonly<Record<string, unknown>>;
   ops?: Readonly<Record<string, RegisteredOp<unknown>>>;

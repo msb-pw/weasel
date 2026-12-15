@@ -6,7 +6,7 @@ import { maxOf } from '@weasel-js/geom';
 import { composeWorldPose } from '../scene/composePose';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import { insertLayerOf } from '../scene/insertLayer';
-import type { NodeId, RectPose, Scene } from '../scene/types';
+import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
 import { layoutPages, pageLayoutFault } from './pages';
@@ -228,27 +228,58 @@ export function createPageRun<TData, TLayer extends string, TPose>(
 ): NodeId {
   requireValidPages(pages, 'createPageRun');
   if (pageRunOf(scene) !== null) throw new Error('createPageRun: the scene already has a page run; change its pages with setPages');
-  const { pasteboard, layer = insertLayerOf(scene)!, ...layout } = options;
   const s = asAny(scene);
+  const run = s.mintId();
   return s.batch('Add pages', () => {
-    const run = s.add({
-      kind: 'group', layer, pose: runPose(pages, layout), data: undefined, pickable: false,
-      layout: PAGE_RUN_LAYOUT, pageRun: runInfo(layout, pasteboard),
-    });
-    const poses = pagePoses(pages, layout);
-    for (const page of pages) addPageNode(s, run, page, poses.get(page.id)!);
+    for (const spec of pageRunSpecs(run, pages, options.layer ?? insertLayerOf(s)!, options, (page) => freePageId(s, page))) s.add(spec);
     return run;
   });
+}
+
+/** The pages a scene is made with (`SceneOptions.pages`): their list and layout, and the run's layer and
+ *  pasteboard, as {@link createPageRun} takes them. */
+export interface InitialPages<TLayer extends string> extends PagesDoc, Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> {}
+
+/** The nodes of a new page run `run` on `layer`, the run first, then each of `pages` under the id `idOf` gives it. */
+function pageRunSpecs(
+  run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, idOf: (page: Page) => NodeId,
+): AddNodeSpec<undefined, string, RectPose>[] {
+  const { pasteboard, layer: _layer, ...layout } = options;
+  const poses = pagePoses(pages, layout);
+  return [
+    {
+      id: run, kind: 'group', layer, pose: runPose(pages, layout), data: undefined, pickable: false,
+      layout: PAGE_RUN_LAYOUT, pageRun: runInfo(layout, pasteboard),
+    },
+    ...pages.map((page) => pageNodeSpec(run, layer, page, idOf(page), poses.get(page.id)!)),
+  ];
+}
+
+/** The nodes `createScene` adds ahead of `initial` for {@link InitialPages}, on a scene that holds nothing yet:
+ *  each page under its own id. Throws on a page list {@link pagesFault} refuses. */
+export function initialPageSpecs<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  { pages, layout, layer, pasteboard }: InitialPages<TLayer>,
+): AddNodeSpec<TData, TLayer, TPose>[] {
+  requireValidPages(pages, 'createScene');
+  const s = asAny(scene);
+  const options = { ...layout, ...(pasteboard !== undefined ? { pasteboard } : {}) };
+  return pageRunSpecs(s.mintId(), pages, layer ?? insertLayerOf(s)!, options, (page) => page.id as NodeId) as never;
 }
 
 /** Add `page` as a node at the end of `run`, at `pose` in the run's frame: under the page's id, or a fresh
  *  one when a node already holds it. */
 export function addPageNode(scene: AnyScene, run: NodeId, page: Page, pose: RectPose): void {
-  const id = scene.get(page.id as NodeId) === undefined ? page.id as NodeId : scene.mintId();
-  scene.add({
-    kind: 'group', layer: scene.get(run)!.layer, parent: run, id,
-    pose, data: undefined, page: pageInfo(page, id), pickable: false, clipFromPose: pageClip,
-  });
+  scene.add(pageNodeSpec(run, scene.get(run)!.layer, page, freePageId(scene, page), pose));
+}
+
+/** `page`'s id, or a fresh one when a node already holds it. */
+const freePageId = (scene: AnyScene, page: Page): NodeId =>
+  scene.get(page.id as NodeId) === undefined ? page.id as NodeId : scene.mintId();
+
+/** The node for `page` under `run`, as `id`, at `pose` in the run's frame. */
+function pageNodeSpec(run: NodeId, layer: string, page: Page, id: NodeId, pose: RectPose): AddNodeSpec<undefined, string, RectPose> {
+  return { kind: 'group', layer, parent: run, id, pose, data: undefined, page: pageInfo(page, id), pickable: false, clipFromPose: pageClip };
 }
 
 /** A document of one page of `size`, under `id`: what a new document starts as, and what reads a file that

@@ -1,6 +1,6 @@
 import {
-  METRIC_MM, asNodeId, createPageRun, createScene,
-  type AddNodeSpec, type NodeId, type Page, type Paint, type Scene,
+  METRIC_MM, asNodeId,
+  type AddNodeSpec, type NodeId, type Page, type Paint, type UseSceneOptions,
 } from '@weasel-js/core';
 import { GROUP_BORDER, type StoatData } from './drawBox';
 import { labelData } from './label';
@@ -73,26 +73,21 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
   label(ID.later, 'Later'),
 ];
 
-/** A new Stoat document: the scene `useScene` would make, then its pages and what is on them. */
-export function createStoatScene(): Scene<StoatData, StoatLayer> {
-  const scene = createScene<StoatData, StoatLayer>({
-    systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
-    historyLimit: HISTORY_LIMIT,
-    doc: { [GRID_KEY]: FIRST_GRID },
-    // A node's function saves as the key it is registered under here, and a load reads the key back to the function.
-    registry: {
-      layout: { [LANE_LAYOUT_KEY]: LANE_LAYOUT },
-      // A link's two functions. One key serves both, since each kind of function has a table of its own.
-      derivePath: { [LINK_KEY]: linkPath },
-      derivePose: { [LINK_KEY]: linkPose },
-    },
-    initial: [BACKDROP_SPEC],
-  });
-  // One edit, outside history as `initial` is, so the document opens with nothing to undo.
-  scene.untracked(() => scene.batch('New document', () => {
-    // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
-    createPageRun(scene, PAGES, { layer: 'boxes', pasteboard: true });
-    for (const spec of CONTENT) scene.add(spec);
-  }));
-  return scene;
-}
+/** A new Stoat document, as `useScene` takes it: its layers, its pages, and what is on them. The pages are made
+ *  ahead of `initial`, so a node there can sit on one, and all of it outside history, so the document opens with
+ *  nothing to undo. */
+export const STOAT_SCENE: UseSceneOptions<StoatData, StoatLayer> = {
+  systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
+  historyLimit: HISTORY_LIMIT,
+  doc: { [GRID_KEY]: FIRST_GRID },
+  // A node's function saves as the key it is registered under here, and a load reads the key back to the function.
+  registry: {
+    layout: { [LANE_LAYOUT_KEY]: LANE_LAYOUT },
+    // A link's two functions. One key serves both, since each kind of function has a table of its own.
+    derivePath: { [LINK_KEY]: linkPath },
+    derivePose: { [LINK_KEY]: linkPose },
+  },
+  // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
+  pages: { pages: PAGES, layer: 'boxes', pasteboard: true },
+  initial: [BACKDROP_SPEC, ...CONTENT],
+};

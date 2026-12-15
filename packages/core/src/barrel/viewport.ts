@@ -64,7 +64,8 @@ export type { PageEditOptions, PagesDoc } from '../core/pages/pageEdits';
 export {
   createPageRun, isPaged, onePage, pageNodeOf, pageIdOf, pageRunOf, pagesDocFault, replacePages, type PageTreeReader,
 } from '../core/pages/pageNodes';
-export type { CreatePageRunOptions, PageInfo, PageRunInfo } from '../core/pages/pageNodes';
+export type { CreatePageRunOptions, InitialPages, PageInfo, PageRunInfo } from '../core/pages/pageNodes';
+export { usePlacedPages } from '../core/pages/usePlacedPages';
 export { PAGE_RUN, pageRunLayout } from '../core/pages/pageRunLayout';
 export { PAGE_CLIP, pageClip } from '../core/pages/pageClip';
 export { adoptLegacyPages } from '../core/pages/legacyPages';
