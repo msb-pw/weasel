@@ -487,8 +487,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
-- **(P3) [agent] `decorate.attrsOf` can rename a node's `id`, and can duplicate `display` on a hidden node.** Keep
-  `id` reserved (keep the node's own, warn), and apply the decoration after `display="none"` is added.
 - **(P3) [agent] Lottie measures trim on local geometry but applies it to transform-baked geometry.** Under uneven
   scale the fractions disagree with CSS/SMIL, which measure in the element's own space through `pathLength`.
 - **(P3) [agent] A clip of duration 0 written as SMIL reads back as a loop with a key at `t = Infinity`.** The
