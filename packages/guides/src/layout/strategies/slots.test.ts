@@ -236,7 +236,7 @@ describe('slots as a scene layout', () => {
       // The id tie-break would put a first: both old centers are nearest the second slot of the narrower row.
       const z = leaf('z', box(25));
       const a = leaf('a', box(75));
-      const world = (id: NodeId) => composeWorldPose(scenePoseAdapter(scene), id, scene.composition.compose).x + 5;
+      const world = (id: NodeId) => (composeWorldPose(scenePoseAdapter(scene as never), id, scene.composition.compose as never) as RectPose).x + 5;
       expect([world(z), world(a)]).toEqual([25, 75]);
       // Narrowed from the right, then from the left, where a frame takes its children along.
       scene.setPose(G, { x: 0, y: 0, width: 40, height: 100 });
