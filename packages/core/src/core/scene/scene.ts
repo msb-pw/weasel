@@ -18,7 +18,7 @@ import { systemLayerRecord } from './layerStack';
 import { layerFromSerialized, specsFromSerialized, type SpecsFromSerializedOptions } from './serialization';
 import { assertSnapshotShape } from './snapshotShape';
 import { foldable } from './rigidFoldable';
-import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource, type LayoutPassSource } from './layoutPass';
+import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource } from './layoutPass';
 import type { PoseComposition } from './composeFrame';
 import { RIGID_POSE_COMPOSITION } from './composePose';
 import { placingOnPageRunWrite } from '../pages/placeOnPages';
@@ -153,12 +153,10 @@ function buildScene<TData, TLayer extends string, TPose>(
   const writePose = (id: string, pose: unknown): void => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose));
 
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);
-  // Read through on every call, so one source serves every pass; made at the first, once `scene` exists.
-  let layoutSource: LayoutPassSource<TPose> | undefined;
   const arrivals = createArrivalWindow<TData, TLayer, TPose>({
     nodes: state.nodes,
     layoutPass: (arrived, touched, departed, before) =>
-      runLayoutPass(layoutSource ??= sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed, before),
+      runLayoutPass(sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed, before),
     recordsBareEdits: () => !mode.open(),
     writePose,
   });

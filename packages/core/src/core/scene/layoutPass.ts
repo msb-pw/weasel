@@ -29,6 +29,7 @@ import {
   type PoseComposition,
 } from './composeFrame';
 import type { ContainerBounds, LayoutArrival, LayoutChild, LayoutContainer, LayoutStrategy } from '../../layout/types';
+import { createPart } from '@weasel-js/registry';
 import { sceneKeyOf } from '../../layout/sceneKey';
 import { carriedDescendants } from './carryDescendants';
 import { definesFrame, documentPose, type PoseSource, type PosedNode } from './effectivePose';
@@ -47,16 +48,19 @@ export interface LayoutPassSource<TPose> extends PoseSource<TPose> {
   readonly composition: PoseComposition<TPose>;
 }
 
+// It reads through to the scene, so one serves every pass.
+const layoutSources = createPart((scene: Scene<unknown, string, unknown>): LayoutPassSource<unknown> => ({
+  overrides: scene.overrides,
+  composition: scene.composition,
+  get: (id) => scene.get(id),
+  childrenOf: (id) => scene.childrenOf(id),
+  node: (id) => scene.get(id) as Node<unknown, string, unknown> | undefined,
+  sceneKey: sceneKeyOf(scene),
+}));
+
 /** A scene as the pass reads it, handing each strategy its nodes. */
 export function sceneLayoutSource<TPose>(scene: Scene<unknown, string, TPose>): LayoutPassSource<TPose> {
-  return {
-    overrides: scene.overrides,
-    composition: scene.composition,
-    get: (id) => scene.get(id),
-    childrenOf: (id) => scene.childrenOf(id),
-    node: (id) => scene.get(id) as Node<unknown, string, unknown> | undefined,
-    sceneKey: sceneKeyOf(scene),
-  };
+  return layoutSources(scene as never) as LayoutPassSource<TPose>;
 }
 
 /** How the pass measures and resizes poses, with every default filled. */
