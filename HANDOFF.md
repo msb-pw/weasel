@@ -10,24 +10,31 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now (written 2026-12-15 ~00:40):** batches `2026-12-14c`, `-d` and `-e` are on `main` (`-e` at 811e385e8a: guides
-layout ×5, ItemList cuts ×3, svg import ×7, the forge-stories race fix, and a forge test flake: the servers in
-`watchRecovery.test.ts` and `plugin.test.ts` listened on `localhost`, which under load refused fetch's IPv4
-fallback; trap in `docs/traps/testing.md`). `[agent]` P2+P3 count: 115 in TODO.md, 3 in PERF.md.
+**Now (written 2026-12-15 ~02:00):** batch `2026-12-15a` is on `main` at 94650894ae: text export ×3, HUD menu ×3
+(measuring memoized, figures in its changeset; four stale hud property tests fixed), animation export follow-ups ×7
+(new opt-in `idPrefix` on `serializeSvg` and both animation writers). Count now: `grep -c '^- \*\*(P[23]) \[agent\]'
+docs/TODO.md docs/PERF.md`.
 
-Three P3 agents, each in its own worktree branched from 811e385e8a or its parent bafee46cfb (not `main`'s old tip):
-- `p3-text-export` (`.worktrees/p3-text-export`): **ready to batch.** Three Text & fonts export entries (svg `'embed'`
-  generic family, svg painter text/image commands, pdf raster of fileless faces). Step 40's
-  `Stoat.browser.test.tsx` changed and has not run anywhere yet.
-- `p3-hud-menu`: the three HUD menu entries (menu scroll, RTL caret, measuring through the text layout). Running.
-- `p3-anim-export`: the seven "Animation export follow-ups" entries. Running.
+Two agent branches in flight, each in its own worktree. Their agents ran in the 2026-12-15 session; if that session
+is gone, read the branch (`git log main..<branch>`) and its fleet log beside the worktree, and finish by hand:
+- `p3-labkit` (`.worktrees/p3-labkit`, from 245b76647c): the five labkit P3s (server snapshots, ToolbarRegion
+  roving, unstored Lab onLeave leak, mark-scene undo across a rescale, config alias via prefs' `sourceRootAt`).
+  Typecheck passed; its branch `test:fleet` was running. Log: `.worktrees/p3-labkit-fleet.log`.
+- `p3-lottie-skew` (`.worktrees/p3-lottie-skew`, from the merged anim-export tip be3765dd7b): `readLottie`'s import
+  draws a stroke under a skew differently from lottie-web (2–16% of blocks), found while fixing Lottie trim. Its
+  branch `test:fleet` was running.
 
-**Next:** when the two running agents report, batch all three branches (`batch/<date>` from `main`), preflight with
-`npm run test:fleet -- HEAD --since 811e385e8a`, then `test:batch`. Then the next agents.
+**Next:** when both report green, batch them (`batch/<date>` from `main`), preflight with
+`npm run test:fleet -- HEAD --since 94650894ae`, then `test:batch`. Then the next pair of P3 agents: clusters not
+yet touched include core's "Tools & gestures" P3s, kernel3d's line pass and 3D snap, Scale, Backends (PDF/WebGL),
+and Text & fonts' small-caps overlay and variable-font instance entries.
 
 **Decisions and loose ends:**
 - ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
-- `layout-hooks-decline` (on `main` now) is a `major` changeset; the release level is still set at versioning.
+- `layout-hooks-decline` and the HUD menu's `measure` option change are `major` changesets; the release level is
+  still set at versioning.
+- HUD right-to-left caret rules were chosen by the agent after macOS (word steps, Home/End logical, a caret keeps
+  its side at a direction boundary, Ctrl+B/F logical); they are in commit bfa0e6f5ae and its changeset, unruled.
 - The plot entry "A plot gesture's preview can't show a mark its proposed layout adds" stays open with a design:
   a core arc of its own.
 - Several HUD/ui P3s near "A plaque's muted and subtle text" are deferred to rulings (muted-text contrast, Radio
