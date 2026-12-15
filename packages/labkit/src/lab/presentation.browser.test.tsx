@@ -112,7 +112,11 @@ test("nothing between a presented trial's content and the page paints a backgrou
   await expect.poll(() => box(container.querySelector('.lk-test-page'))?.width).toBeGreaterThan(0);
   expect(container.querySelector('.lk-trial__stage .lk-trial__themed')).not.toBeNull();
   const painted: string[] = [];
-  for (let el = container.querySelector('.lk-test-page'); el && el !== container; el = el.parentElement) {
+  for (
+    let el = container.querySelector('.lk-test-page');
+    el && el !== container;
+    el = el.parentElement
+  ) {
     const bg = getComputedStyle(el).backgroundColor;
     if (bg !== 'rgba(0, 0, 0, 0)') painted.push(`${el.className} ${bg}`);
   }
