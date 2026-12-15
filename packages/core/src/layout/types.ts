@@ -111,7 +111,7 @@ export interface LayoutContainer {
    *  changed size or place since — a resize — and its children have not yet
    *  been arranged for the change. A strategy reads where each child sits
    *  against these (which slot, which cell) and places it in `bounds`.
-   *  Absent, the children were last arranged in `bounds`. */
+   *  Absent or `undefined`, the children were last arranged in `bounds`. */
   previousBounds?: ContainerBounds;
 }
 

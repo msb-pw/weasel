@@ -215,17 +215,22 @@ export function runLayoutPass<TPose>(
     if (view === null) return null;
     const children: LayoutChild<TPose>[] = source.childrenOf(containerId)
       .map((cid) => ({ id: cid as string, pose: view.toStrategy(world(cid)), node: source.node?.(cid) }));
-    const container: LayoutContainer = { id: containerId as string, bounds: view.bounds, node: source.node?.(containerId) };
-    if (source.sceneKey !== undefined) container.sceneKey = source.sceneKey;
-    const previous = previousBounds(containerId, view);
-    if (previous !== null) container.previousBounds = previous;
+    const container: LayoutContainer = {
+      id: containerId as string,
+      bounds: view.bounds,
+      node: source.node?.(containerId),
+      sceneKey: source.sceneKey,
+      previousBounds: previousBounds(containerId, view),
+    };
     return { ...view, container, children };
   };
-  /** The bounds `containerId`'s children were last arranged in, or `null` when they are its bounds now. */
-  const previousBounds = (containerId: NodeId, view: StrategyView<TPose>): ContainerBounds | null => {
-    const prior = arrangedAt.get(containerId) ?? priorPoses.get(containerId) ?? documentPose(source, source.get(containerId)!);
-    if (samePoseValue(prior, poseOf(containerId))) return null;
-    return boundsAt(pa, containerId, prior, source.composition, (p) => frame.bounds(p, containerId), view);
+  /** The bounds `containerId`'s children were last arranged in, or `undefined` when they are its bounds now. */
+  const previousBounds = (containerId: NodeId, view: StrategyView<TPose>): ContainerBounds | undefined => {
+    // A container neither the edit nor this pass has moved has the pose its children were arranged at.
+    const prior = arrangedAt.get(containerId) ?? priorPoses.get(containerId)
+      ?? (out.has(containerId) ? documentPose(source, source.get(containerId)!) : undefined);
+    if (prior === undefined || samePoseValue(prior, poseOf(containerId))) return undefined;
+    return boundsAt(pa, containerId, prior, source.composition, (p) => frame.bounds(p, containerId), view) ?? undefined;
   };
   const apply = (
     containerId: NodeId,
