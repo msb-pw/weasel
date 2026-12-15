@@ -12,6 +12,8 @@
  */
 import { group } from './group';
 import type { NodeId } from 'core/scene/types';
+import type { LayoutStrategy } from '@weasel-js/core';
+import { tileGrid } from '@weasel-js/guides';
 import { containerChain, deepScene, emptyScene, layeredScene, type BenchScene } from './fixtures';
 
 const DEPTHS = [0, 4, 16];
@@ -199,3 +201,53 @@ group('renderOrder → nodes vs renderOrderNodes', (bench) => {
     });
   }
 });
+
+/** Children stacked top to bottom in child order, each as wide as the container, so a resize moves every one. */
+const stack: LayoutStrategy<unknown> = {
+  snap: { pickTarget: () => null },
+  getDropTargets: () => [],
+  reflowPoses: () => new Map(),
+  commitDrop: () => [],
+  childPoses: (container, children) => new Map(children.map((c, i) => [c.id, {
+    x: container.bounds.x, y: container.bounds.y + i * 10, width: container.bounds.width, height: 10,
+  }])),
+};
+
+const LAYOUT_COUNTS = [10, 1000];
+/** A pass over 1000 children writes 1000 poses, so these take milliseconds and run a fixed few hundred times. */
+const LAID_OUT = { time: 0, iterations: 300, warmupTime: 0, warmupIterations: 30 };
+
+/**
+ * Edits in a scene that declares a layout, which opens the arrival window on every edit: a node outside any
+ * container posed (the plain edit path), a container's child posed (the pass rearranges the container), and the
+ * container resized with a child posed in one batch (the pass reads the children against the old bounds).
+ */
+function layoutGroup(title: string, layoutFor: (n: number) => LayoutStrategy<unknown>): void {
+  group(title, (bench) => {
+    for (const n of LAYOUT_COUNTS) {
+      const scene = emptyScene(4);
+      const box = scene.add({ kind: 'group', layer: 'main', pose: { x: 0, y: 0, width: 1000, height: 10 * n }, data: { n: 0 }, layout: layoutFor(n) });
+      const kids = Array.from({ length: n }, (_, i) => scene.add({
+        kind: 'mark', layer: 'main', pose: { x: 0, y: i * 10, width: 1000, height: 10 }, data: { n: i }, parent: box,
+      }));
+      const loose = scene.add({ kind: 'mark', layer: 'main', pose: POSE, data: { n: 0 } });
+      let i = 0;
+      bench(`${n} children — a node outside it posed`, () => {
+        scene.setPose(loose, { x: i++, y: 0, width: 3, height: 4 });
+      });
+      bench(`${n} children — a child posed`, () => {
+        scene.setPose(kids[0]!, { x: 0, y: 5 + (i++ % 2), width: 1000, height: 10 });
+      });
+      bench(`${n} children — resized and a child posed, one batch`, () => {
+        const width = i++ % 2 === 0 ? 900 : 1000;
+        scene.batch('resize and pose', () => {
+          scene.setPose(box, { x: 0, y: 0, width, height: 10 * n });
+          scene.setPose(kids[0]!, { x: 0, y: 5, width, height: 10 });
+        });
+      });
+    }
+  }, LAID_OUT);
+}
+
+layoutGroup('layout container edits — a stack layout', () => stack);
+layoutGroup('layout container edits — tileGrid', (n) => tileGrid({ cols: Math.ceil(Math.sqrt(n)), rows: Math.ceil(Math.sqrt(n)) }));
