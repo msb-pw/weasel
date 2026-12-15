@@ -286,7 +286,7 @@ describe('SpanStrips without a playhead', () => {
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '3');
     const played = [...container.querySelectorAll<HTMLElement>('[aria-hidden] > [data-state]')];
     expect(played.map((el) => el.style.getPropertyValue('--span-fill'))).toEqual(['1.0000', '0.4000', '0.0000']);
-    expect(container.querySelectorAll('[role=list] > [aria-hidden]')).toHaveLength(0);
+    expect(container.querySelectorAll('ul ~ span[aria-hidden]')).toHaveLength(0);
   });
   it('fills a span with a NaN fill not at all, and gives one with a NaN length none', () => {
     const { container } = render(
