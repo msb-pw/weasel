@@ -46,7 +46,7 @@ describe('in a right-to-left page', () => {
 
   it("centers a stack's playhead on its time", () => {
     render(<div dir="rtl"><SpanStrips window={{ from: 0, to: 10 }} at={5} rows={[{ id: 'r', 'aria-label': 'r', spans: [{ id: 'a', label: 'a', ms: 10 }] }]} /></div>);
-    const head = screen.getByRole('list').lastElementChild!;
+    const head = screen.getByRole('list').nextElementSibling!;
     expect(getComputedStyle(head, '::before').marginLeft).toBe('-1px');
   });
 

@@ -12,6 +12,7 @@ import { DepRegistryProvider } from '../actions/depRegistry';
 import { ActionsProvider, useAction, useActionsRegistry } from '../actions/ActionsProvider';
 import type { Action } from '../actions/action';
 import type { Contribution } from '../../contributions/types';
+import type { UseGestureDispatcherOptions } from './gestureDispatcherOptions';
 
 beforeAll(() => {
   HTMLCanvasElement.prototype.setPointerCapture = vi.fn();
@@ -27,20 +28,21 @@ const drag: Action = {
   invoker: { timing: 'ongoing', start: () => ({ kind: 'drag', onMove: () => {}, onEnd: () => {} }) },
 };
 
+function Mount({ enabled, on, redraw }: { enabled: boolean; on: Dispatcher; redraw: () => void }): ReactNode {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const registry = useActionsRegistry();
+  useAction(drag);
+  useGestureDispatcher({ canvasRef, actions: registry!, entriesById: ENTRIES, requestRedraw: redraw, dispatcher: on, enabled });
+  return <canvas ref={canvasRef} data-testid="c" />;
+}
+
 function mount() {
   const redraw = vi.fn();
   const dispatcher = createDispatcher();
-  function Mount({ enabled = true, on = dispatcher }: { enabled?: boolean; on?: Dispatcher }): ReactNode {
-    const canvasRef = useRef<HTMLCanvasElement | null>(null);
-    const registry = useActionsRegistry();
-    useAction(drag);
-    useGestureDispatcher({ canvasRef, actions: registry!, entriesById: ENTRIES, requestRedraw: redraw, dispatcher: on, enabled });
-    return <canvas ref={canvasRef} data-testid="c" />;
-  }
-  const tree = (props: { enabled?: boolean; on?: Dispatcher }): ReactNode => (
+  const tree = ({ enabled = true, on = dispatcher }: { enabled?: boolean; on?: Dispatcher }): ReactNode => (
     <DepRegistryProvider>
       <ActiveToolContextProvider>
-        <ActionsProvider><Mount {...props} /></ActionsProvider>
+        <ActionsProvider><Mount enabled={enabled} on={on} redraw={redraw} /></ActionsProvider>
       </ActiveToolContextProvider>
     </DepRegistryProvider>
   );
@@ -59,9 +61,9 @@ const viewsOf = (targets: DispatcherViewTarget[]) => ({
   resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
   subscribe: () => () => {},
 });
-type QuietViews = ReturnType<typeof viewsOf>;
+type Views = NonNullable<UseGestureDispatcherOptions['views']>;
 
-function ViewsMount({ views, redraw }: { views: QuietViews; redraw: () => void }): ReactNode {
+function ViewsMount({ views, redraw }: { views: Views; redraw: () => void }): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const registry = useActionsRegistry();
   useGestureDispatcher({ canvasRef, actions: registry!, entriesById: ENTRIES, requestRedraw: redraw, views });
@@ -127,13 +129,7 @@ describe('requestRedraw', () => {
       resolver: { begin: () => ({ id: null }), at: () => ({ id: null }), end: () => {} },
       subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
     };
-    function Mount(): ReactNode {
-      const canvasRef = useRef<HTMLCanvasElement | null>(null);
-      const registry = useActionsRegistry();
-      useGestureDispatcher({ canvasRef, actions: registry!, entriesById: ENTRIES, requestRedraw: redraw, views });
-      return <canvas ref={canvasRef} />;
-    }
-    render(<DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><Mount /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>);
+    render(<DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><ViewsMount views={views} redraw={redraw} /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>);
     const viewDispatcher = createDispatcher({ getAction: (id) => (id === slide.id ? slide : undefined) });
     targets = [{ id: 'side', dispatcher: viewDispatcher } as DispatcherViewTarget];
     for (const fn of listeners) fn();
@@ -144,7 +140,7 @@ describe('requestRedraw', () => {
   it("is asked for by a UI-driven step on the dispatcher of a views object swapped in, whose targets already held it", () => {
     const redraw = vi.fn();
     const slide: Action = { id: 'slide', label: 'slide', invoker: { timing: 'ongoing', start: () => ({ onMove: () => {}, onEnd: () => {} }) } };
-    const tree = (views: QuietViews): ReactNode => (
+    const tree = (views: Views): ReactNode => (
       <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider><ViewsMount views={views} redraw={redraw} /></ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>
     );
     const { rerender } = render(tree(viewsOf([])));

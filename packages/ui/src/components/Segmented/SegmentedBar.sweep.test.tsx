@@ -31,6 +31,20 @@ function Bar({ initial = [], sweep = true, refill, seen }: { initial?: string[];
   );
 }
 
+const CELLS = Array.from({ length: 9 }, (_, i) => ({ value: String(i), label: String(i) }));
+
+/** Nine cells wrapped three to a row. */
+function Grid({ seen }: { seen: string[][] }) {
+  const [value, setValue] = useState<string[]>([]);
+  return (
+    <SegmentedBar mode="multiple" columns={3} sweep items={CELLS} value={value}
+      onChange={(next) => { seen.push(next); setValue(next); }} aria-label="grid" />
+  );
+}
+
+/** The bar laid along `shape`. */
+const Swept = ({ shape, seen }: { shape: TrackShape; seen: string[][] }) => <Along shape={shape}><Bar seen={seen} /></Along>;
+
 /** Lays the buttons out as 10px columns and returns a pointer driver. */
 function setup(props: Omit<Parameters<typeof Bar>[0], 'seen'>) {
   const seen: string[][] = [];
@@ -121,15 +135,7 @@ describe('SegmentedBar sweep', () => {
 
   it('sweeps across the rows of a wrapped bar, along the line the drag takes', () => {
     const seen: string[][] = [];
-    const cells = Array.from({ length: 9 }, (_, i) => ({ value: String(i), label: String(i) }));
-    function Grid() {
-      const [value, setValue] = useState<string[]>([]);
-      return (
-        <SegmentedBar mode="multiple" columns={3} sweep items={cells} value={value}
-          onChange={(next) => { seen.push(next); setValue(next); }} aria-label="grid" />
-      );
-    }
-    const utils = render(<Grid />);
+    const utils = render(<Grid seen={seen} />);
     const buttons = utils.getAllByRole('button');
     // Three 10px columns by three 10px rows.
     document.elementFromPoint = (x: number, y: number) => buttons[Math.floor(y / 10) * 3 + Math.floor(x / 10)] ?? null;
@@ -175,9 +181,8 @@ describe('SegmentedBar sweep', () => {
 
   it('still sweeps after the row it lies in turns from straight to curved', () => {
     const seen: string[][] = [];
-    const Swept = ({ shape }: { shape: TrackShape }) => <Along shape={shape}><Bar seen={seen} /></Along>;
-    const utils = render(<Swept shape={lineShape({ x: 0, y: 0 }, { x: 200, y: 0 })} />);
-    utils.rerender(<Swept shape={arcShape({ center: { x: 100, y: 100 }, radius: 80, start: 300, end: 60 })} />);
+    const utils = render(<Swept seen={seen} shape={lineShape({ x: 0, y: 0 }, { x: 200, y: 0 })} />);
+    utils.rerender(<Swept seen={seen} shape={arcShape({ center: { x: 100, y: 100 }, radius: 80, start: 300, end: 60 })} />);
     const buttons = utils.getAllByRole('button');
     document.elementFromPoint = (x: number) => buttons[Math.floor(x / 10)] ?? null;
     for (const [type, x] of [['pointerdown', 5], ['pointermove', 15], ['pointerup', 15]] as const) {

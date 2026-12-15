@@ -48,6 +48,7 @@ export function useTimelinePlayback(handle: TimelineHandle): Omit<TransportProps
   useEffect(() => {
     if (handle.advancing()) raf.request();
   });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new `handle` is the trigger: it cancels the frame the old one's loop asked for, and the effect above asks again if the new one advances.
   useEffect(() => () => raf.cancel(), [handle, raf]);
 
   const duration = handle.duration();

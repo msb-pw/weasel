@@ -78,6 +78,7 @@ interface PaletteListProps {
 function PaletteList({ id, items, highlight, reasonLabels, onHighlight, onRun }: PaletteListProps) {
   const listRef = useRef<HTMLUListElement>(null);
   // Keyed on the list too: a new query can keep the index while the list scrolled away from it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `items.filtered` is a trigger, not a read: see above.
   useEffect(() => {
     listRef.current?.querySelector<HTMLLIElement>(`li[data-idx="${highlight}"]`)
       ?.scrollIntoView({ block: 'nearest' });
@@ -92,6 +93,7 @@ function PaletteList({ id, items, highlight, reasonLabels, onHighlight, onRun }:
   };
 
   return (
+    // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA in HTML allows `listbox` on a `ul`.
     <ul ref={listRef} id={id} className={styles.list} role="listbox" aria-label="Actions">
       {items.filtered.map((item, idx) => (
         <PaletteRow
@@ -130,10 +132,14 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
     highlighted ? styles.rowActive : '',
     enabled ? '' : styles.rowDisabled,
   ].filter(Boolean).join(' ');
+  // The combobox's input keeps focus and answers the keys, naming this row with `aria-activedescendant`.
   return (
+    // biome-ignore lint/a11y/useFocusableInteractive: focus stays in the combobox's input, as above.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the input's Enter runs the highlighted row.
     <li
       id={id}
       data-idx={idx}
+      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA in HTML allows `option` on an `li`.
       role="option"
       aria-selected={highlighted}
       aria-disabled={!enabled}

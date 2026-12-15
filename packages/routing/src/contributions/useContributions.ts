@@ -1,7 +1,7 @@
 // src/contributions/useContributions.ts
 import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { activeModeOf, type ModeRegistry } from '@weasel-js/modes';
-import { ActiveToolNodeContext, useActiveToolContext } from '../interactions/actions/activeToolContext';
+import { ActiveToolNodeContext, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import {
   buildToolOffhandBindings,
@@ -22,6 +22,13 @@ import type { KernelOverlay } from '../index';
 import { compositeKey, identityKeyOf, isDev } from '@weasel-js/registry';
 
 const NO_SUBSCRIBE = (): (() => void) => () => {};
+
+/** What a caller's first render saw, for the effect that seeds the active-tool slot once after it mounts. */
+interface FirstMount {
+  sync: boolean;
+  focused: string | null;
+  slot: () => ActiveToolContextValue;
+}
 
 /** Options for {@link useContributions}. */
 export interface UseContributionsOptions<TOverlay = KernelOverlay> {
@@ -75,18 +82,22 @@ export function useContributions<TOverlay = KernelOverlay>(
   // First-mount sync: if the context's slot is still unseeded and the caller
   // wants a tool, push it. Captured at first render; the setState runs in a
   // post-commit effect so it never updates state during render.
-  const firstMountRef = useRef<{ sync: boolean } | null>(null);
+  const firstMountRef = useRef<FirstMount | null>(null);
   const isFirstRender = firstMountRef.current == null;
-  if (firstMountRef.current == null) firstMountRef.current = { sync: ctx.active === null && opts.focused !== null };
+  if (firstMountRef.current == null) {
+    firstMountRef.current = {
+      sync: ctx.active === null && opts.focused !== null,
+      focused: opts.focused,
+      // Another caller mounting in this commit may have seeded it since this one rendered: read the slot as it is then.
+      slot: () => toolNode?.snapshot() ?? ctx,
+    };
+  }
   useEffect(() => {
     const first = firstMountRef.current;
     if (!first?.sync) return;
     first.sync = false;
-    // Another caller mounting in this commit may have seeded it since this one rendered: read the slot as it is now.
-    const now = toolNode?.snapshot() ?? ctx;
-    if (now.active === null) now.setActive(opts.focused);
-    // First-mount sync only — deliberately runs once after mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const now = first.slot();
+    if (now.active === null) now.setActive(first.focused);
   }, []);
 
   const focused = isFirstRender && ctx.active === null && opts.focused !== null
@@ -106,12 +117,12 @@ export function useContributions<TOverlay = KernelOverlay>(
   const readModeVersion = () => modes?.getVersion() ?? 0;
   const modeVersion = useSyncExternalStore(modes ? modes.subscribe : NO_SUBSCRIBE, readModeVersion, readModeVersion);
   const openKeymap = useInnermostKeymap()?.id ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `modeVersion` is what changes, `modes` being one object for the registry's life; the callback reads the mode live.
   const snapshot = useCallback(() => assembleEntries(entries, {
     focusedId: focused,
     hotkeyStack: engaged,
     openKeymap,
     ...(modes ? { allowedCapabilities: activeModeOf(modes.current()).allowedCapabilities } : {}),
-    // The version is what changes; `modes` is one object for the registry's life.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [entries, focused, engaged, openKeymap, modes, modeVersion]);
 

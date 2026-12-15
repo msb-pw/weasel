@@ -6,6 +6,7 @@ const TYPE_KEYS = new Set(['typeAnnotation', 'typeParameters', 'typeArguments', 
 const SKIPPED_KEYS = new Set(['leadingComments', 'trailingComments', 'innerComments', 'loc', 'start', 'end', 'extra', 'range']);
 
 type Names = ReadonlySet<string>;
+type Walk = (value: unknown, scope: Names) => void;
 
 const isNode = (value: unknown): value is t.Node =>
   !!value && typeof value === 'object' && typeof (value as { type?: unknown }).type === 'string';
@@ -54,16 +55,18 @@ function varNames(node: unknown): string[] {
 }
 
 /** The values a TS-only node holds outside type positions: a namespace's body, enum initializers, an import alias. */
-function tsValues(n: t.Node, scope: Names, walk: (value: unknown, scope: Names) => void): void {
+function tsValues(n: t.Node, scope: Names, walk: Walk): void {
   if ('declare' in n && n.declare) return;
   switch (n.type) {
     case 'TSModuleDeclaration': {
       const own = n.id.type === 'Identifier' ? [n.id.name] : [];
-      return walk(n.body, plus(scope, own));
+      walk(n.body, plus(scope, own));
+      return;
     }
     case 'TSModuleBlock': {
       const declared = n.body.map((s) => (s.type === 'ExportNamedDeclaration' && s.declaration ? s.declaration : s));
-      return walk(declared, plus(scope, [...lexicalNames(declared), ...varNames(declared)]));
+      walk(declared, plus(scope, [...lexicalNames(declared), ...varNames(declared)]));
+      return;
     }
     case 'TSEnumDeclaration': {
       const members = 'members' in n ? (n.members as t.TSEnumMember[]) : n.body.members;
@@ -77,6 +80,40 @@ function tsValues(n: t.Node, scope: Names, walk: (value: unknown, scope: Names) 
       if (ref.type === 'Identifier') walk(ref, scope);
       return;
     }
+  }
+}
+
+/** Walk the values a binding pattern reads as it declares: its defaults and computed keys. */
+function walkPattern(p: t.Node | null | undefined, scope: Names, walk: Walk): void {
+  switch (p?.type) {
+    case 'ObjectPattern':
+      for (const prop of p.properties) {
+        if (prop.type === 'RestElement') walkPattern(prop.argument, scope, walk);
+        else {
+          if (prop.computed) walk(prop.key, scope);
+          walkPattern(prop.value, scope, walk);
+        }
+      }
+      return;
+    case 'ArrayPattern':
+      for (const e of p.elements) walkPattern(e, scope, walk);
+      return;
+    case 'RestElement':
+      walkPattern(p.argument, scope, walk);
+      return;
+    case 'AssignmentPattern':
+      walkPattern(p.left, scope, walk);
+      walk(p.right, scope);
+      return;
+    case 'TSParameterProperty':
+      walkPattern(p.parameter, scope, walk);
+      return;
+    case 'Identifier':
+    case undefined:
+      return;
+    default:
+      walk(p, scope);
+      return;
   }
 }
 
@@ -97,35 +134,6 @@ function staticMember(n: t.Node): [string, string] | null {
 export function freeNames(node: t.Node, members?: Set<string>): Set<string> {
   const out = new Set<string>();
 
-  const pattern = (p: t.Node | null | undefined, scope: Names): void => {
-    switch (p?.type) {
-      case 'ObjectPattern':
-        for (const prop of p.properties) {
-          if (prop.type === 'RestElement') pattern(prop.argument, scope);
-          else {
-            if (prop.computed) walk(prop.key, scope);
-            pattern(prop.value, scope);
-          }
-        }
-        return;
-      case 'ArrayPattern':
-        for (const e of p.elements) pattern(e, scope);
-        return;
-      case 'RestElement':
-        return pattern(p.argument, scope);
-      case 'AssignmentPattern':
-        pattern(p.left, scope);
-        return walk(p.right, scope);
-      case 'TSParameterProperty':
-        return pattern(p.parameter, scope);
-      case 'Identifier':
-      case undefined:
-        return;
-      default:
-        return walk(p, scope);
-    }
-  };
-
   const children = (n: t.Node, scope: Names): void => {
     for (const [k, child] of Object.entries(n)) {
       if (SKIPPED_KEYS.has(k) || TYPE_KEYS.has(k)) continue;
@@ -145,7 +153,10 @@ export function freeNames(node: t.Node, members?: Set<string>): Set<string> {
     }
     if (!isNode(value)) return;
     const n = value;
-    if (n.type.startsWith('TS') && !('expression' in n)) return tsValues(n, scope, walk);
+    if (n.type.startsWith('TS') && !('expression' in n)) {
+      tsValues(n, scope, walk);
+      return;
+    }
     const read = members && staticMember(n);
     if (read && !scope.has(read[0])) members.add(read.join('.'));
     if (isFunction(n)) {
@@ -155,7 +166,7 @@ export function freeNames(node: t.Node, members?: Set<string>): Set<string> {
       const own = n.type === 'FunctionExpression' && n.id ? [n.id.name] : [];
       // Parameter defaults have a scope of their own, which the body's `var`s do not reach.
       const params = plus(scope, [...own, ...n.params.flatMap((p) => patternNames(p.type === 'TSParameterProperty' ? p.parameter : p))]);
-      for (const p of n.params) pattern(p, params);
+      for (const p of n.params) walkPattern(p, params, walk);
       walk(n.body, plus(params, varNames(n.body)));
       return;
     }
@@ -165,31 +176,39 @@ export function freeNames(node: t.Node, members?: Set<string>): Set<string> {
         if (!scope.has(n.name)) out.add(n.name);
         return;
       case 'BlockStatement':
-        return walk(n.body, plus(scope, lexicalNames(n.body)));
+        walk(n.body, plus(scope, lexicalNames(n.body)));
+        return;
       case 'StaticBlock':
-        return walk(n.body, plus(scope, [...lexicalNames(n.body), ...varNames(n.body)]));
+        walk(n.body, plus(scope, [...lexicalNames(n.body), ...varNames(n.body)]));
+        return;
       case 'SwitchStatement': {
         walk(n.discriminant, scope);
-        return walk(n.cases, plus(scope, lexicalNames(n.cases.flatMap((c) => c.consequent))));
+        walk(n.cases, plus(scope, lexicalNames(n.cases.flatMap((c) => c.consequent))));
+        return;
       }
       case 'ForStatement':
       case 'ForInStatement':
       case 'ForOfStatement': {
         const head = n.type === 'ForStatement' ? n.init : n.left;
-        return children(n, head?.type === 'VariableDeclaration' && head.kind !== 'var' ? plus(scope, lexicalNames([head])) : scope);
+        children(n, head?.type === 'VariableDeclaration' && head.kind !== 'var' ? plus(scope, lexicalNames([head])) : scope);
+        return;
       }
       case 'CatchClause': {
         const inner = plus(scope, patternNames(n.param));
-        pattern(n.param, inner);
-        return walk(n.body, inner);
+        walkPattern(n.param, inner, walk);
+        walk(n.body, inner);
+        return;
       }
       case 'ClassExpression':
-        return children(n, n.id ? plus(scope, [n.id.name]) : scope);
+        children(n, n.id ? plus(scope, [n.id.name]) : scope);
+        return;
       case 'VariableDeclarator':
-        pattern(n.id, scope);
-        return walk(n.init, scope);
+        walkPattern(n.id, scope, walk);
+        walk(n.init, scope);
+        return;
       case 'LabeledStatement':
-        return walk(n.body, scope);
+        walk(n.body, scope);
+        return;
       case 'JSXNamespacedName':
       case 'BreakStatement':
       case 'ContinueStatement':
@@ -197,7 +216,8 @@ export function freeNames(node: t.Node, members?: Set<string>): Set<string> {
       case 'MetaProperty':
         return;
       default:
-        return children(n, scope);
+        children(n, scope);
+        return;
     }
   };
 

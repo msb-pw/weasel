@@ -80,10 +80,6 @@ Owner tags, after the priority (2026-10-26):
 - **(P3) [agent] guides: a zero-height shelf's children can reorder on reflow** (2026-12-08, from guided fix 395's
   D15/D18, reasoned from the code, not run). The tie-break covers children sharing a top-left exactly; with gap 0, a
   zero-height shelf shares its y with the next one. Closes when a test pins the order or shows it holds.
-- **(P3) [agent] routing: clear biome's errors in useGestureDispatcher** (2026-12-06). `npx biome lint` reports
-  errors predating guided fix 293: `noAssignInExpressions` at `useGestureDispatcher.tsx:216`, and
-  `noComponentHookFactories` at `useGestureDispatcher.redraw.test.tsx` lines 33 and 130. Closes when biome lints both
-  files clean.
 
 - **(P3) [agent] Diagram ports keep the colors they had when the scene last changed** (2026-12-13). The port layer
   (`packages/diagram/src/portAffordance.ts`, the `held` cache over `allPorts`) holds each port's region, look
@@ -689,37 +685,15 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] ui: `fitRoom` divides by a zero client scale** (2026-12-07). In
   `packages/ui/src/components/FitLabel/fitRoom.ts`, `rect.width / clientScaleOf(el, rect).x` gives NaN for an element
   scaled to zero, the fault guided fix 345 fixed in routing's `useElementSize` (D24).
-- **(P3) [agent] routing: clear biome's errors guided fix 345 found standing** (2026-12-07):
-  `noComponentHookFactories` in routing's menu test files, and `useExhaustiveDependencies` at
-  `packages/routing/src/contributions/useContributions.ts` lines 81 and 109.
-- **(P3) [agent] ui: clear biome's errors in Segmented** (2026-12-07). `npx biome lint packages/ui/src/components/Segmented`
-  reports errors predating guided fix 333: `noStaticElementInteractions` in `segmentedRow` and `segmentsAlong`,
-  `noArrayIndexKey`, `useExhaustiveDependencies`, and `noVoidTypeReturn`.
-- **(P3) [agent] ui: clear biome's `useExhaustiveDependencies` on `useTimelinePlayback`'s `[handle, raf]` effect**
-  (2026-12-07). In `packages/ui/src/components/Transport/useTimelinePlayback.ts`, predating guided fix 332.
 - **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
   ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
   both decide it, found by guided fix 331. Closes when both callers use one definition.
-- **(P3) [agent] ui: clear biome's errors in ShortcutSheet, SpanStrips, and Sequence's tests** (2026-12-06).
-  `npx biome lint` reports errors predating guided fix 301: `useSemanticElements` and `noNoninteractiveTabindex` in
-  `ShortcutSheet.tsx` and `SpanStrips.tsx`, and `noComponentHookFactories` in two older tests in `Sequence.test.tsx`.
-  Closes when biome lints those files clean.
 
 - **(P2) [maintainer] prefs: the store and the condition reader disagree on a `{ $by, $in }` value** (2026-12-06).
   Guided fix 295 (prefs-schema.kinds D1, D24) made the strict call, recorded in `docs/unruled.md` under "Audit scour
   fix 295": the condition reader takes `{ $by, $in }` as split by each stored scope's selector, except on an object,
   map, union, or app-defined leaf with no `scopes`. The prefs store still reads that shape as split on those leaves, so
   the two disagree there. Closes when the call is ruled and the store follows it.
-
-- **(P3) [agent] ui: clear biome's errors in CommandPalette and ActionSettings** (2026-12-06). `npx biome lint`
-  reports errors predating guided fix 292 at `CommandPalette.tsx:95` (a `ul` with role `listbox`),
-  `CommandPalette.registry.test.tsx`, `ActionSettings.test.tsx:90/92`, and `useActionStates.test.tsx:24`. Closes when
-  biome lints those files clean.
-
-- **(P3) [agent] ui ToolbarDock: clear biome's errors in its source and tests** (2026-12-06). `npx biome lint` on
-  `packages/ui/src/components/ToolbarDock/` reports 8 errors predating guided fix 290: `noArrayIndexKey` at
-  `ToolbarDock.tsx:105`, and `noComponentHookFactories` in `ToolbarDock.float.test.tsx`, `ToolbarDock.test.tsx`, and
-  `useDockDrag.test.tsx` (its `Nothing` helper). Closes when biome lints the folder clean.
 
 - **(P3) ui MenuBar: a handle, so a `ToolbarDock` can move it** (2026-12-13, found drafting the guide's Chapter 30).
   A movable dock moves a bar by the lead its `Bar` draws, which spreads `useDockHandle()`'s props
@@ -1254,10 +1228,6 @@ only story runner in the repo.
   restating its scoped styles), a capture redesign beyond a fix run. Closes when the scour defects' scenarios pass,
   with tests.
 
-- **(P3) [agent] forge: clear biome's `noVoidTypeReturn` errors in `freeNames.ts`** (2026-12-06). `npx biome lint`
-  on `packages/forge/src/**/freeNames.ts` reports `noVoidTypeReturn` at many lines, predating guided fix 287; ci.yml
-  runs no biome on forge, so nothing catches it. Closes when biome lints the file clean.
-
 - **(P3) [agent] A story frame's ready report can be dropped when it beats the workshop to an edit** (2026-12-05).
   Guided fix 221 (scour forge.shell.info D23) has the story registry (`packages/forge/src/shell/useStoryRegistry.ts`)
   drop a ready report on a reload of its entry. An isolated story's frame reloads itself on an edit, so if its new
@@ -1441,10 +1411,6 @@ only story runner in the repo.
   `packages/font/src/outline/opentypeParser.ts`.
 
 ## Scale
-
-- **(P3) [agent] core: clear biome's `noAssignInExpressions` errors in canvas** (2026-12-06). `npx biome lint`
-  reports a `??=` inside an expression, predating guided fix 300, at `packages/core/src/canvas/derivedPath.ts:238` and
-  `canvas/scenePickSource.ts` lines 67 and 169. Closes when biome lints both files clean.
 
 Arcs toward scenes far larger than a screen (2026-11-19, from comparing pezlie's wall, which pans a
 1.1M-cell corpus at 60 fps). Render-time visibility landed on 2026-11-19, and level of detail, tile

@@ -104,25 +104,17 @@ describe('Sequence', () => {
   });
 
   it('keeps a step\'s state with that step when the sweep around it changes', () => {
-    function Cell({ d }: { d: number }) {
-      const [on, setOn] = useState(false);
-      return <button type="button" aria-pressed={on} onClick={() => setOn(true)}>{d}</button>;
-    }
     const digits = (from: number) => rangeSweep({ from, to: 9, step: 1 });
-    const { rerender } = render(<Sequence aria-label="Digits" sweep={digits(0)} caption={false}>{(d) => <Cell d={d} />}</Sequence>);
+    const { rerender } = render(<Sequence aria-label="Digits" sweep={digits(0)} caption={false}>{(d) => <Toggle id={String(d)} />}</Sequence>);
     fireEvent.click(screen.getByRole('button', { name: '5' }));
-    rerender(<Sequence aria-label="Digits" sweep={digits(3)} caption={false}>{(d) => <Cell d={d} />}</Sequence>);
+    rerender(<Sequence aria-label="Digits" sweep={digits(3)} caption={false}>{(d) => <Toggle id={String(d)} />}</Sequence>);
     expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['5']);
   });
 
   it('keeps a grid cell\'s state with its pair of steps', () => {
-    function Cell({ id }: { id: string }) {
-      const [on, setOn] = useState(false);
-      return <button type="button" aria-pressed={on} onClick={() => setOn(true)}>{id}</button>;
-    }
     const grid = (from: number) => (
       <Sequence aria-label="Pairs" sweep={rangeSweep({ from, to: 3, step: 1 })} across={valuesSweep(['a', 'b'])}>
-        {(n, c) => <Cell id={`${n}${c}`} />}
+        {(n, c) => <Toggle id={`${n}${c}`} />}
       </Sequence>
     );
     const { rerender } = render(grid(0));

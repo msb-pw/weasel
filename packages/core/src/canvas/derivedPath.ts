@@ -235,7 +235,13 @@ function memoSlotFor(
 ): string | NodeMemoScope | undefined {
   const frame = composes ? 'world' : 'local';
   if (toPose === undefined) return frame === 'world' ? 'kit:derivedPath:world' : undefined;
-  return (toPoseScopes(toPose)[frame] ??= createNodeMemoScope());
+  const scopes = toPoseScopes(toPose);
+  let scope = scopes[frame];
+  if (scope === undefined) {
+    scope = createNodeMemoScope();
+    scopes[frame] = scope;
+  }
+  return scope;
 }
 
 /**

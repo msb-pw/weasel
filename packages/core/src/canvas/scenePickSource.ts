@@ -64,7 +64,9 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
   if (!alphaOf && enumerable) {
     for (const id of scene.overrides.ids()) {
       const a = scene.overrides.read(id)?.alpha;
-      if (a !== undefined && a <= 0) (faded ??= new Set()).add(id);
+      if (a === undefined || a > 0) continue;
+      faded ??= new Set();
+      faded.add(id);
     }
   }
   const readAlpha = alphaOf
@@ -166,7 +168,9 @@ export function createLayerPlaneLookup(
 ): ((layer: string) => PlaneMap | null) | null {
   let maps: Map<string, PlaneMap> | null = null;
   for (const l of layers ?? []) {
-    if (l.parallax) (maps ??= new Map()).set(l.id, planeMap(camera, l.parallax));
+    if (!l.parallax) continue;
+    maps ??= new Map();
+    maps.set(l.id, planeMap(camera, l.parallax));
   }
   if (maps === null) return null;
   const found = maps;

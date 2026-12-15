@@ -118,6 +118,7 @@ export function SegmentedRow(props: SegmentedRowProps): ReactElement {
   // A toolbar is horizontal unless it says otherwise, and a group has no orientation to say.
   const ariaOrientation = !tiles && orientation === 'vertical' && role !== 'group' ? { 'aria-orientation': 'vertical' as const } : {};
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: `role` is always one (SegmentedBar's toolbar, radiogroup or group); the keys are its focused segment's, for roving focus.
     <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} className={rootCls} role={role} {...naming} {...ariaOrientation} data-orientation={tiles ? undefined : orientation} data-sweeps={props.sweeps ? '' : undefined} style={style}>
       {wrap ? wrap(drawn) : drawn}
     </div>

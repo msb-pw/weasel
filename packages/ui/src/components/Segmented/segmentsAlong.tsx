@@ -25,6 +25,12 @@ interface Stretch {
   hi: number;
 }
 
+/** The stretch one segment covers, and that segment's key and state. */
+interface SegmentStretch extends Stretch {
+  key: string;
+  state: SegmentState;
+}
+
 /**
  * A segmented row laid along a curved track shape: each segment centered on its spot and tipped to it, edge to edge.
  * The default variant strokes its well along the run behind them and its lit segments as stretches of that well, masked
@@ -42,9 +48,9 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const row = useRunRow({ root, keyOf: segmentKeyOf, run, lengths: sizes, gap, align, ownsPress: props.ownsPress });
   const well = variant === 'default';
 
-  const stretches: Stretch[] = segments.map((_, i) => {
+  const stretches: SegmentStretch[] = segments.map(({ key, state }, i) => {
     const center = row.place(i).at * run.length;
-    return { lo: center - (sizes[i] ?? 0) / 2, hi: center + (sizes[i] ?? 0) / 2 };
+    return { key, state, lo: center - (sizes[i] ?? 0) / 2, hi: center + (sizes[i] ?? 0) / 2 };
   });
   const place = (i: number): SegmentPlace => {
     const at = row.place(i);
@@ -56,9 +62,10 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
   const drawn = segments.map((segment, i) => <Fragment key={segment.key}>{segment.draw(place(i))}</Fragment>);
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: `role` is always one (SegmentedBar's toolbar, radiogroup or group); the keys are its focused segment's, for roving focus.
     <div ref={root as RefObject<HTMLDivElement>} onKeyDown={(e) => roving.onKeyDown(e, screenDirection(run))} {...row.rootProps} className={rootCls} role={role} {...naming} style={style} data-sweeps={props.sweeps ? '' : undefined} data-shape={shape.kind} data-variant={variant} data-size={size}>
       <RunBand row={row} run={run} />
-      {well && segments.length > 0 && <Well run={run} pad={pad} cap={cap} states={segments.map((segment) => segment.state)} stretches={stretches} />}
+      {well && segments.length > 0 && <Well run={run} pad={pad} cap={cap} stretches={stretches} />}
       <RunScope fresh>{wrap ? wrap(drawn) : drawn}</RunScope>
       <RunEnds row={row} run={run} />
     </div>
@@ -85,7 +92,7 @@ function stretchD(run: TrackRun, { lo, hi }: Stretch): string {
 /** The well a curved row's segments sit in, stroked from the first segment on the run to the last and `pad` past each,
  *  with each lit segment's stretch stroked over it inside the well's rim. A lit segment at either end of the well runs on
  *  `cap` past it, under the rim's round cap, which the mask then cuts it to. */
-function Well({ run, pad, cap, states, stretches }: { run: TrackRun; pad: number; cap: number; states: readonly SegmentState[]; stretches: readonly Stretch[] }): ReactElement {
+function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: number; stretches: readonly SegmentStretch[] }): ReactElement {
   const mask = `wzl-well-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const last = stretches.length - 1;
   const shown = { lo: Math.max(stretches[0]!.lo, 0), hi: Math.min(stretches[last]!.hi, run.length) };
@@ -101,9 +108,10 @@ function Well({ run, pad, cap, states, stretches }: { run: TrackRun; pad: number
       </defs>
       <path className={s.wellTrack} d={stretchD(run, outer)} />
       <g mask={`url(#${mask})`}>
-        {states.map((state, i) => {
-          const stretch = state === 'off' ? null : lit(stretches[i]!);
-          return stretch && <path key={i} className={state === 'on' ? s.lit : s.mixed} data-lit={state} d={stretchD(run, stretch)} />;
+        {stretches.map((segment) => {
+          const { key, state } = segment;
+          const stretch = state === 'off' ? null : lit(segment);
+          return stretch && <path key={key} className={state === 'on' ? s.lit : s.mixed} data-lit={state} d={stretchD(run, stretch)} />;
         })}
       </g>
     </svg>
@@ -116,6 +124,7 @@ function Well({ run, pad, cap, states, stretches }: { run: TrackRun; pad: number
 function useWellEnds(root: RefObject<HTMLElement | null>, first: string | undefined): { pad: number; cap: number } {
   const [pad, setPad] = useState(0);
   const [cap, setCap] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `first` is a trigger: a new first segment is measured afresh.
   useLayoutEffect(() => {
     const el = root.current;
     if (el === null) return;

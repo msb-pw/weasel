@@ -33,6 +33,12 @@ function bar(id: string, label: string, lead?: PrefBarLead, vertical?: boolean):
 const bars = [bar('file', 'File', 'label'), bar('view', 'View', 'label'), bar('shape', 'Shape', undefined, true)];
 const layout: ToolbarLayout = { docks: { top: [['file', 'view'], ['shape']] }, floating: {} };
 
+/** A bar that reports a least length of 50. */
+function Least() {
+  useReportDockLeast(50);
+  return <span>least</span>;
+}
+
 describe('ToolbarDock', () => {
   it('draws each bar in its row, the workspace in the middle, and no room for an empty dock', () => {
     const { container } = render(
@@ -108,10 +114,6 @@ describe('ToolbarDock', () => {
   });
 
   it('drops a bar’s least length once what reported it is gone', () => {
-    function Least() {
-      useReportDockLeast(50);
-      return <span>least</span>;
-    }
     const sized = (with_: boolean): DockBar => ({ id: 'file', label: 'File', docks: ['top'], render: () => (with_ ? <Least /> : <span>plain</span>) });
     const { rerender } = render(<ToolbarDock docks={docks} bars={[sized(true)]} layout={layout} />);
     const slot = () => document.querySelector<HTMLElement>('[data-dock-bar="file"]')!;

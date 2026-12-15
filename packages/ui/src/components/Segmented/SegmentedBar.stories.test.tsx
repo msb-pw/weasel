@@ -8,9 +8,13 @@ type Renderable = { args?: Record<string, unknown>; render?: (args: Record<strin
 
 const named = Object.entries(stories).filter(([key]) => key !== 'default') as [string, Renderable][];
 
+/** A story's `render` run as a component, so the hooks it calls have one to run in. */
+function Story({ story }: { story: Renderable }) {
+  return <>{story.render!({ ...story.args }, {} as never)}</>;
+}
+
 test.each(named.filter(([, story]) => story.render))('the %s story names every bar it renders', (_, story) => {
-  const Story = () => <>{story.render!({ ...story.args }, {} as never)}</>;
-  const { container } = render(<Story />);
+  const { container } = render(<Story story={story} />);
   const bars = [...container.querySelectorAll('[role="radiogroup"], [role="group"], [role="toolbar"]')];
   expect(bars.length).toBeGreaterThan(0);
   for (const bar of bars) expect(bar).toHaveAccessibleName();

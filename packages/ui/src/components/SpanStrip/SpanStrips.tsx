@@ -88,15 +88,15 @@ export function SpanStrips({ rows, window: win, at, ruler, 'aria-label': label, 
   const keys = repeatKeys(rows, (r) => r.id);
   return (
     <div ref={ref} className={className ? `${s.stack} ${className}` : s.stack}>
-      <div className={s.rows} role="list" aria-label={label}>
+      <ul className={s.rows} aria-label={label}>
         {rows.map(({ id: _id, lead, className: rowClass, ...strip }, i) => (
-          <div key={keys[i]} ref={(el) => rowAt(el, i)} role="listitem" className={rowClass ? `${s.row} ${rowClass}` : s.row}>
+          <li key={keys[i]} ref={(el) => rowAt(el, i)} className={rowClass ? `${s.row} ${rowClass}` : s.row}>
             <span className={s.lead}>{lead}</span>
             <SpanStrip {...strip} window={win} at={at ?? win.to} />
-          </div>
+          </li>
         ))}
-        {at !== undefined && <span className={s.stackHead} aria-hidden="true" />}
-      </div>
+      </ul>
+      {at !== undefined && <span className={s.stackHead} aria-hidden="true" />}
       {ruler && <Ruler ref={rulerRef} className={s.ruler} look="line" scale={scale} ticks={ticks} aria-hidden="true" />}
     </div>
   );

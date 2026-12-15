@@ -109,8 +109,8 @@ export function ShortcutSheet({
         autoComplete="off"
         autoFocus
       />
-      {/* Focusable, so a keyboard can scroll a list that holds nothing focusable. */}
-      <div className={styles.parts} role="region" aria-label="Shortcuts" tabIndex={0}>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focusable, so a keyboard can scroll a list that holds nothing focusable. */}
+      <section className={styles.parts} aria-label="Shortcuts" tabIndex={0}>
         {parts.length === 0 && <div className={styles.empty}>No matching shortcuts.</div>}
         {parts.map((p) => (
           <section key={p.id} className={styles.part} aria-label={p.label}>
@@ -118,7 +118,7 @@ export function ShortcutSheet({
             {p.groups.map((g) => <Group key={g.id} group={g} platform={platform} />)}
           </section>
         ))}
-      </div>
+      </section>
     </Dialog>
   );
 }
