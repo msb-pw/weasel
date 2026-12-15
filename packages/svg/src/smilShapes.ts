@@ -14,6 +14,7 @@ import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './types';
 import { insideUse, instanceParentOf } from './useInstances';
+import { multiply, parseTransform } from './transform';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -24,6 +25,8 @@ interface Watch {
   readonly stacks: ReadonlyMap<Element, TransformStack>;
   /** How much the parse scaled each shape's lengths: the uniform part of the matrix it lowered them through. */
   readonly lengths: Map<Element, number>;
+  /** The groups being read whose own transform is animated and singular, innermost last, each with the matrix above it. */
+  readonly singular: { el: Element; above: Matrix }[];
 }
 
 /** An element's `<animateTransform>`s a clip took, in document order, each with whether it adds. */
@@ -34,7 +37,7 @@ const watches = new WeakMap<Document, Watch>();
 /** Records the elements of `elements` as `noteShape` and `noteTransform` reach them in `doc`, an element's transform
  *  with its stack in `stacks`. */
 export function watchShapes(doc: Document, elements: ReadonlyMap<Element, ReadonlySet<string>>, stacks: ReadonlyMap<Element, TransformStack> = new Map()): void {
-  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map() });
+  if (elements.size > 0) watches.set(doc, { elements, shapes: {}, transforms: {}, stacks, lengths: new Map(), singular: [] });
 }
 
 /** Whether SMIL animates `el`'s `attribute` (`transform` for an `<animateTransform>`). */
@@ -66,6 +69,32 @@ export function noteTransform(el: Element, above: Matrix, own: Matrix, shape?: P
   const record: AnimatedTransform = stack.length > 0 ? { above, own, stack } : { above, own };
   if (shape && !invert(own)) record.unbaked = shape;
   setOwn(watch.transforms, el.id, record);
+}
+
+/** What `read` reads of group `el`'s children, `own` its transform under `above`: where that transform is animated
+ *  and singular, the shapes read keep their geometry through `above` alone (see {@link unbakedOf}). */
+export function withinGroup<T>(el: Element, above: Matrix, own: Matrix, read: () => T): T {
+  const watch = watches.get(el.ownerDocument);
+  if (!watch || !watch.elements.get(el)?.has('transform') || insideUse() || invert(own)) return read();
+  watch.singular.push({ el, above });
+  try {
+    return read();
+  } finally {
+    watch.singular.pop();
+  }
+}
+
+/** For shape `el` under a group whose animated transform is singular, its geometry as `lower` lowers it through the
+ *  matrix above that group and every transform between, its own included, keeping an `evenodd` fill rule: what that
+ *  group's samples move, as the collapsed geometry the parse keeps cannot be. Undefined elsewhere. */
+export function unbakedOf(el: Element, lower: (m: Matrix) => Path | null, evenodd: boolean): Path | undefined {
+  const scope = watches.get(el.ownerDocument)?.singular.at(-1);
+  if (!scope || insideUse()) return undefined;
+  const between: Matrix[] = [];
+  for (let at: Element | null = el; at && at !== scope.el; at = at.parentElement) between.unshift(parseTransform(at.getAttribute('transform'), () => {}));
+  const path = lower(between.reduce<Matrix>((m, t) => multiply(m, t), scope.above));
+  if (!path) return undefined;
+  return evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
 }
 
 /** `el`'s `<animateTransform>`s the clip took, as `watchShapes` was given them. */

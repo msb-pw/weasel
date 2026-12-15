@@ -134,7 +134,11 @@ export function svgClipBinder(
     if (!record || !draft) return undefined;
     // A clipped group's draft holds its clip's outline and frames what it clips, so it moves in their place.
     const nodes = tree.under(draft.id, (d) => !clipped.has(d.parentId!)).filter((d) => d.kind === 'mark' || clipped.has(d.id)).map((d) => d.id);
-    return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf }) as Target<unknown> | undefined;
+    const unbakedOf = (node: string): Path | undefined => {
+      const d = drafts.find((x) => x.id === node);
+      return d?.kind === 'mark' ? d.unbaked : undefined;
+    };
+    return transforms(id, type, record, { nodes, depth: tree.depthOf(draft.id), frameOf: tree.frameOf, unbakedOf }) as Target<unknown> | undefined;
   };
 
   /** A paint property of element `id` (`fill`, `stroke`, or a stroke length): on its own draft and on every draft

@@ -43,7 +43,7 @@ import { conditionsHold, drawnChildren } from './conditional';
 import { parseUse, spaceOfUse } from './use';
 import { insideUse } from './useInstances';
 import { readAnimations } from './animations';
-import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, watchShapes, type TransformStack } from './smilShapes';
+import { animatedFromOf, isTransformAnimated, noteShape, noteTransform, takeShapes, unbakedOf, watchShapes, withinGroup, type TransformStack } from './smilShapes';
 import { collectDocumentMeta, collectElementMeta } from './readMeta';
 import { SCENE_META_NAMESPACES } from './sceneMeta';
 import { rootFactsOf, wrapRoot } from './rootElement';
@@ -363,8 +363,8 @@ function parseLeaf(
   const opacity = ownValue(el, 'opacity');
   if (evenodd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
   noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked, evenodd);
-  const node: SvgPathNode = { kind: 'path', path, fill };
-  if (stroke) node.stroke = stroke;
+  const unbaked = unbakedOf(el, (m) => lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle)), evenodd);
+  const node: SvgPathNode = { kind: 'path', path, fill, ...(stroke ? { stroke } : {}), ...(unbaked ? { unbaked } : {}) };
   if (opacity != null) node.opacity = opacity;
   if (rotation != null) node.rotation = rotation;
   Object.assign(node, inheritsFrom(el, from, leafStyle, baked === ctm ? undefined : leafBakeOf(localTransform, fill, stroke)));
@@ -387,7 +387,7 @@ function parseGroup(
   const childCtm = multiply(ctm, own);
   const childStyle = deriveStyle(style, el);
   const paint = groupPaint(el, from, childStyle, childCtm, own, gradients, onWarn);
-  const children = parseChildren(drawnChildren(el, onWarn), childCtm, childStyle, paint.children, gradients, clips, onWarn, uriToPrefix, keepHidden);
+  const children = withinGroup(el, ctm, own, () => parseChildren(drawnChildren(el, onWarn), childCtm, childStyle, paint.children, gradients, clips, onWarn, uriToPrefix, keepHidden));
   const opacity = ownValue(el, 'opacity');
   const group: SvgNode = { kind: 'group', children, ...paint.paint, ...booleanAttrOf(el), ...textFrameAttrOf(el), ...groupBoxAttrOf(el) };
   const clip = clipFor(el, childCtm, clips, onWarn);
