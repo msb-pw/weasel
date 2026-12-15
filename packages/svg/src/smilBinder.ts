@@ -5,7 +5,7 @@
 import type { ClipBinder, ClipTrack, Target } from '@weasel-js/animator';
 import { getOwn } from '@weasel-js/registry';
 import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
-import type { Affine } from '@weasel-js/geom';
+import { poseLinearOf, type Affine } from '@weasel-js/geom';
 import type { ParseResult, SvgAnimatedPaint } from './types';
 import type { SvgSceneDraft } from './unpack';
 import { createFadeTargets, type FadedLeaf } from './smilFades';
@@ -120,10 +120,11 @@ export function svgClipBinder(
   const spreads = new Map<string, Target<unknown> | undefined>();
 
   /** How much the lengths of the shape drafted as `node` grew on their way into it, as the parse recorded for its
-   *  `attribute`'s provenance or, failing that, for the shape. */
+   *  `attribute`'s provenance or, failing that, for the shape: not at all for one the import left in a frame of
+   *  its own, whose lengths that frame stretches as it draws them. */
   const scaleOf = (node: string, attribute: SvgAnimatedPaint): number => {
     const draft = drafts.find((d) => d.id === node);
-    const matrix = draft?.source === undefined ? undefined : getOwn(shapes, draft.source)?.matrix;
+    const matrix = draft?.source === undefined || poseLinearOf(draft.pose) ? undefined : getOwn(shapes, draft.source)?.matrix;
     const own = draft?.animatedFrom?.[attribute]?.scale ?? (matrix ? uniformScaleOf(matrix) : 1);
     return lengthScale(scene, node, own, tree.scale);
   };

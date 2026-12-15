@@ -1,14 +1,16 @@
 /**
  * A shape's geometry attributes as clip targets: `r`, `cx`, `width`, `points`, `d` and the rest a
  * shape takes. A sampled value is lowered as the parse lowered the shape, through the same matrix,
- * then into the node's frame. A node draws its stored path fitted to its pose's box, so the value
+ * then into the node's frame; a node the import left in a frame of its own, a stroked path under a
+ * skew (`framedPath`), takes it back through that frame's linear part first. A node draws its stored path fitted to its pose's box, so the value
  * on screen is shown as an override's `path`, drawn where it is, and a committed one writes the
  * path and the box together.
  */
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { boundsOfPath, transformPath, type DataTargetScene, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
-import type { Affine, Rect } from '@weasel-js/geom';
+import { multiply, poseFrameInverseOf, poseFrameOf, poseLinearOf, type Affine, type Rect } from '@weasel-js/geom';
+import { storedFrameOf } from './framedPath';
 import { shapePath, sizeDisables, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
@@ -32,6 +34,26 @@ interface Shape {
   readonly ply: PoseOverride<unknown, Record<string, unknown>>;
   /** From the document's coordinates, where the parse put the path, into the node's frame. */
   readonly frame: Affine;
+  /** The linear part of the frame the node holds its path in, where the import left it one; null for none. */
+  readonly linear: Affine | null;
+}
+
+/** `path`, in the document's coordinates, as a node drawn under `linear` stores it. */
+function storedIn(path: Path, linear: Affine | null): Path {
+  const to = linear && storedFrameOf(path, linear);
+  return to ? transformPath(path, to) : path;
+}
+
+/** `path`, in the document's coordinates, as an override shows it on a node at `pose`: in the node's frame, and for
+ *  one the import left in a frame of its own, taken back through the one `pose` draws in now. */
+function shownIn(path: Path, s: Shape, pose: SvgDraftPose | undefined): Path {
+  const back = s.linear && pose && poseFrameInverseOf(pose);
+  return transformPath(path, back ? multiply(back, s.frame) : s.frame);
+}
+
+/** The linear part of the frame `pose` holds a path in, where it holds one beyond a turn. */
+function linearOf(pose: SvgDraftPose): Affine | null {
+  return poseLinearOf(pose) ? poseFrameOf(pose) : null;
 }
 
 /** Path strings' numbers as axes, put back into their own commands: what moves a `d` as SMIL interpolates one.
@@ -117,7 +139,7 @@ export function createGeometryTargets(
     const path = lowered(shape, g);
     // Geometry SVG draws nothing for is shown as nothing, not as what was there before.
     if (path) {
-      s.ply.path = transformPath(path, s.frame);
+      s.ply.path = shownIn(path, s, scene.get(id)?.pose);
       delete s.ply.alpha;
     } else {
       delete s.ply.path;
@@ -134,7 +156,9 @@ export function createGeometryTargets(
     const node = scene.get(nid);
     const data = node?.data as { path?: Path } | undefined;
     if (!node || !data?.path || !Object.hasOwn(shape.geometry, attribute)) return undefined;
-    const state = shapes.get(id) ?? { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose, scale) };
+    const state = shapes.get(id) ?? {
+      committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose, scale), linear: linearOf(node.pose),
+    };
     shapes.set(id, state);
     const start = getOwn(state.committed, attribute)!;
     const asValue = (v: number | string): Value => (attribute === 'points' ? numberList(String(v)) ?? [] : v);
@@ -144,7 +168,8 @@ export function createGeometryTargets(
         setOwn(state.committed, attribute, Array.isArray(value) ? value.join(' ') : value);
         const n = scene.get(nid);
         if (!n) return;
-        const path = lowered(shape, state.committed) ?? EMPTY;
+        const drawn = lowered(shape, state.committed);
+        const path = drawn ? storedIn(drawn, state.linear) : EMPTY;
         const box = path === EMPTY ? { x: n.pose.x, y: n.pose.y, width: 0, height: 0 } : boundsOfPath(transformPath(path, state.frame));
         scene.untracked(() => {
           scene.update(nid, { data: { ...n.data, path } });
