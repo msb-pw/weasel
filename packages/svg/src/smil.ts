@@ -15,6 +15,7 @@ import { underlyingValueOf } from './underlyingValue';
 import { attributeReader } from './attributeValue';
 import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
+import { lastKeyOf, revealBeneath, type Layer } from './smilLetGo';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
 import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
@@ -126,7 +127,7 @@ const STACKS: readonly SmilKind[] = ['number', 'opacity', 'list'];
  * others animate the same attribute, it replaces them or adds onto them, frozen holds its value as long as they play,
  * and lets go where it begins again.
  */
-function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: string, warn: Warn): ClipTrack[] | null {
+function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: string, warn: Warn): Made | null {
   // A motion moves the element in its parent's space, outside its transform: the binder composes it there.
   const motion = tagOf(el) === 'animatemotion';
   const transform = motion || tagOf(el) === 'animatetransform';
@@ -200,8 +201,17 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   if (composite) track.composite = composite;
   if (alongKeys) track.pace = 'stop';
   if (turn && 'face' in turn) track.face = turn.face === 0 ? {} : { offset: turn.face };
-  return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair, ...(alongKeys ? { pace: 'stop' as const } : {}) }, at, nameOf(el), warn);
+  const tracks = placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair, ...(alongKeys ? { pace: 'stop' as const } : {}) }, at, nameOf(el), warn);
+  const end = lastKeyOf(tracks);
+  return {
+    tracks, ...(composite ? { composite } : {}),
+    ...(rest !== null ? { letGo: end } : hold !== undefined ? { frozen: end?.value as SmilValue } : {}),
+  };
 }
+
+/** The tracks one interval of an animation makes, how they composite, and the key it lets go by or the value it
+ *  freezes on. */
+type Made = Pick<Layer, 'composite' | 'letGo' | 'frozen'> & { tracks: ClipTrack[] };
 
 /** One `<animateTransform>` the clip took: its type, whether it adds, the key its tracks move, and when it begins. */
 interface Taken { type: string; sum: boolean; key: string; begin: number }
@@ -271,7 +281,7 @@ export function readSmil(
     const seen = intervals.get(moves) ?? { count: 0, end: -Infinity };
     intervals.set(moves, { count: seen.count + all.length, end: Math.max(seen.end, ...all.map((at) => at.end)) });
   }
-  const made: { tracks: ClipTrack[]; at: Interval; shared: boolean }[] = [];
+  const made: (Layer & { tracks: ClipTrack[]; shared: boolean })[] = [];
   const taken = new Map<Element, Taken[]>();
   for (const { el, target, all, moves } of entries) {
     const motion = tagOf(el) === 'animatemotion';
@@ -282,10 +292,10 @@ export function readSmil(
     all.forEach((at, i) => {
       const stack = taken.get(target) ?? [];
       const key = motion ? 'motion' : transformKeyOf(type, stack.filter((e) => e.type === type).length + 1);
-      const tracks = trackOf(el, target, at, { shared: count > 1, hold: end, next: all[i + 1]?.begin ?? null }, key, warn);
-      if (!tracks) return;
+      const one = trackOf(el, target, at, { shared: count > 1, hold: end, next: all[i + 1]?.begin ?? null }, key, warn);
+      if (!one) return;
       took = true;
-      made.push({ tracks, at, shared: count > 1 && !transform });
+      made.push({ ...one, moves, at, shared: count > 1 && !transform });
       if (transform) taken.set(target, [...stack, { type, sum: addsOf(el).sum, key, begin: at.begin }]);
     });
     if (took && targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(transform || motion ? 'transform' : el.getAttribute('attributeName') ?? ''));
@@ -297,6 +307,7 @@ export function readSmil(
   const places = made.flatMap((m, i) => (m.shared ? [i] : []));
   const byBegin = places.map((i) => made[i]).sort((a, b) => a.at.begin - b.at.begin);
   places.forEach((i, k) => { made[i] = byBegin[k]; });
+  revealBeneath(made);
   const [first] = made;
   const endless = ({ at }: (typeof made)[number]): boolean => !Number.isFinite(at.end) && Number.isFinite(at.pass);
   if (made.every((m) => endless(m) && m.tracks.length === 1 && m.at.begin === 0 && m.at.pass === first.at.pass)) {

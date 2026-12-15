@@ -196,6 +196,24 @@ describe('imported SMIL against Chromium', () => {
     ], [500, 1500, 2500, 3500, 5000]);
   });
 
+  it('lets go back to the frozen animations beneath it, not the attribute', () => {
+    compare(doc(`
+      <rect id="r" x="7" y="3" width="10" height="10">
+        <animate attributeName="x" values="0;10" dur="1s" fill="freeze"/>
+        <animate attributeName="x" values="20;30" dur="2s" begin="1s"/>
+        <animate attributeName="y" values="0;10" dur="1s" fill="freeze"/>
+        <animate attributeName="y" values="40;50" dur="1.5s" begin="0.5s" fill="freeze"/>
+        <animate attributeName="y" values="100;200" dur="0.5s" begin="2.5s"/>
+        <animate attributeName="width" values="0;10" dur="1s" fill="freeze"/>
+        <animate attributeName="width" by="5" dur="1s" begin="0.5s" additive="sum" fill="freeze"/>
+        <animate attributeName="width" values="20;30" dur="1s" begin="2s"/>
+      </rect>`), [
+      { name: 'r.x', base: 7, browser: attr('r', 'x') },
+      { name: 'r.y', base: 3, browser: attr('r', 'y') },
+      { name: 'r.width', base: 10, browser: attr('r', 'width') },
+    ], [500, 2000, 2750, 3500, 5000]);
+  });
+
   it('adds an additive animation onto another animation of the attribute', () => {
     compare(doc(`
       <rect id="r" x="7" width="10" height="10">
