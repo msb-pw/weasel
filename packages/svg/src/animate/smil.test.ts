@@ -172,6 +172,15 @@ describe('serializeSmilAnimatedSvg', () => {
     expect(parsed.warnings).toEqual([]);
   });
 
+  it('blends path data of the same commands through an easing it expands, as SMIL blends it', () => {
+    const warnings: string[] = [];
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({
+      'a.d': [{ t: 0, value: 'M0 0L10 0' }, { t: 1000, value: 'M0 0L30 0', easing: { steps: 2 } }],
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(animateOf(out, 'd')).toMatchObject({ values: 'M0 0L10 0;M0 0L10 0;M0 0L20 0;M0 0L20 0;M0 0L30 0', keyTimes: '0;0.5;0.5;1;1' });
+    expect(warnings).toEqual([]);
+  });
+
   it('warns where it writes an easing between values it cannot blend as a linear tween', () => {
     const warnings: string[] = [];
     serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.font-family': [{ t: 0, value: 'serif' }, { t: 1000, value: 'sans', easing: { steps: 4 } }] }), { onWarn: (m) => warnings.push(m) });

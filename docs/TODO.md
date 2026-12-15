@@ -487,11 +487,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
-- **(P3) [agent] Smaller writer gaps:** trim values cast to number unchecked (`animate/trim.ts`); the `<style>` body
-  escaped by hand rather than through `escapeText`, and `stringsIn` doesn't scan `decorate`; an easing lost silently
-  when SMIL expands a track whose values can't be lerped; ids containing a `.trim` segment misread by the target
-  pattern; 4-decimal offsets round to 1e-4 of a path's length; the visibility span stays hidden when both trim edges
-  move with different easings and the length rises mid-span.
 - **(P3) [agent] Two inlined exports collide.** Their keyframe names and `#id` selectors are global to the page.
 
 - **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1

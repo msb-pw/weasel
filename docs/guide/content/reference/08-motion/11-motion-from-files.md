@@ -170,18 +170,23 @@ Both writers plan alike:
   a number that many times, else once.
 - **Transform tracks are skipped**: neither writer writes a transform yet.
 - **A track is skipped**, warned, when it names no property, names an id no node has, moves a property the format
-  cannot animate on that kind of node, or holds a value with no text form. Keys outside the pass are dropped.
+  cannot animate on that kind of node, or holds a value with no text form. Keys outside the pass are dropped. A
+  target's property is the part after its last dot, or `trim.start` / `trim.end`, so an id may hold dots.
 - **What moves**: SVG's presentation properties (`opacity`, `fill`, `stroke` and its lengths and opacities,
-  `visibility`, `display`, `color`, and the font and spacing properties) on any node, and `d` on a path. On text
+  `visibility`, `display`, `color`, and the font and spacing properties) on any node, and `d` on a path written as
+  one `<path>` of its own geometry: not an outline, not several elements, and not a stroke trim cut into it. On text
   with an inner or outer stroke, only `opacity`, `visibility`, and `display`.
-- **Values**: a number, a string, or a list of numbers; a four-number color as `rgba()`.
+- **Values**: a number, a string, or a list of numbers, to 4 decimals (a dash to 7); a four-number color as `rgba()`.
+  Path data whose commands match blends number by number under an easing written as points.
 - **A track of one key**, or a pass of 0 ms, holds that value throughout. Keys are held out to 0 and to the pass's
   end.
 - **Trims** become dashes. `dashTracksOf(clip, restOf?)` replaces each node's `<id>.trim.start` and `<id>.trim.end`
   with `<id>.stroke-dasharray`, `<id>.stroke-dashoffset`, and, where the trimmed span is ever empty,
-  `<id>.visibility`, and answers `{ clip, trimmed }`; `trimmed` names the nodes to draw on `pathLength="1"`. An edge
-  with no track rests where `restOf(id)` puts it (a `TrimEdges`, `[start, end]`), else at 0 or 1. A trim on a node
-  not written as one stroked `<path>` is skipped; a stroke's own dashes are dropped from a trimmed node.
+  `<id>.visibility`, and answers `{ clip, trimmed }`; `trimmed` names the nodes to draw on `pathLength="1"`. The new
+  tracks are keyed where either edge has a key, and sampled through a span where the edges move by different
+  easings. An edge with no track rests where `restOf(id)` puts it (a `TrimEdges`, `[start, end]`), else at 0 or 1;
+  an edge holding anything but numbers is left as it is. A trim on a node not written as one stroked `<path>`, or
+  holding anything but numbers, is skipped; a stroke's own dashes are dropped from a trimmed node.
 
 | | `serializeCssAnimatedSvg` | `serializeSmilAnimatedSvg` |
 |---|---|---|

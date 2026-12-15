@@ -30,9 +30,17 @@ describe('serializeSvg decorate', () => {
     expect(out).toMatch(/<x data-for="g"\/><\/g>/);
   });
 
-  it('puts style in a <style> right after the title, escaping < and &', () => {
+  it('puts style in a <style> right after the title, escaped as text', () => {
     const out = serializeSvg([path()], { title: 'T', decorate: { style: 'a>b{x:1}c<d&e' } });
-    expect(out).toContain('<title>T</title><style>a>b{x:1}c&lt;d&amp;e</style>');
+    expect(out).toContain('<title>T</title><style>a&gt;b{x:1}c&lt;d&amp;e</style>');
+  });
+
+  it('writes a character XML cannot hold in the style as U+FFFD, warning', () => {
+    const warnings: string[] = [];
+    const out = serializeSvg([path()], { decorate: { style: '#a{content:"\u0001"}' }, onWarn: (m) => warnings.push(m) });
+    expect(out).toContain('<style>#a{content:"\uFFFD"}</style>');
+    expect(warnings.filter((m) => m.includes('U+FFFD'))).toHaveLength(1);
+    expect(new DOMParser().parseFromString(out, 'image/svg+xml').querySelector('parsererror')).toBeNull();
   });
 
   it('escapes a CDATA terminator in the style, so the document parses', () => {

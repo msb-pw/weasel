@@ -14,6 +14,11 @@ export function numText(n: number): string {
   return String(Number(n.toFixed(4)) + 0);
 }
 
+/** A number with at most 7 decimals and no trailing zeros, for a fraction of a path's length. */
+export function fineText(n: number): string {
+  return String(Number(n.toFixed(7)) + 0);
+}
+
 /** A number with at most 4 decimals, as a number. */
 export function rounded(n: number): number {
   return Number(numText(n));

@@ -64,7 +64,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   const bounds = opts.viewBox ?? svgBoundsOf(nodes, opts.textLayout);
   const vb = `${trimNumber(bounds.x)} ${trimNumber(bounds.y)} ${trimNumber(bounds.width)} ${trimNumber(bounds.height)}`;
   const namespaces = opts.namespaces ?? {};
-  if (holdsNonXmlChar(stringsIn([given, opts.title, opts.documentMeta]))) {
+  if (holdsNonXmlChar(stringsIn([given, opts.title, opts.documentMeta, opts.decorate?.style]))) {
     warn('text holds characters XML cannot hold (a control character, U+FFFE, U+FFFF, or half a surrogate pair); each is written as U+FFFD');
   }
   // Written first: a marker's def is registered as an element references it,
@@ -95,7 +95,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
     ? `<title>${escapeText(opts.title)}</title>`
     : '';
 
-  const styleXml = opts.decorate?.style ? `<style>${opts.decorate.style.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/]]>/g, ']]&gt;')}</style>` : '';
+  const styleXml = opts.decorate?.style ? `<style>${escapeText(opts.decorate.style)}</style>` : '';
 
   const xml = `<svg ${rootAttrs.join(' ')}>${titleXml}${styleXml}${fontFacesXml(text.faces)}${defsXml}${docMetaXml}${bodyXml}</svg>`;
   return opts.pretty ? prettyXml(xml) : xml;

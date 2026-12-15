@@ -110,8 +110,40 @@ function visibilityKeys(moments: Moment[]): ClipKey[] | undefined {
   });
 }
 
+/** The samples a span takes where its edges' easings cannot carry the dash exactly. */
+const SAMPLES = 24;
+
+const isLinear = (easing: ClipKey['easing']): boolean => easing === undefined || easing === 'linear';
+
+/**
+ * Whether the dash moves exactly as the edges do from `from` to `to`, two times in a row of those either
+ * edge has a key at: each edge that moves there moves linearly, or every one moves over a whole key
+ * segment of its own by one easing, which the dash's length and offset then move by too.
+ */
+function easesExactly(edges: Edges, rest: TrimEdges, from: number, to: number): boolean {
+  const into: { keyed: boolean; easing: ClipKey['easing'] }[] = [];
+  edges.forEach((keys, k) => {
+    if (!keys || sideAt(keys, rest[k], from).after === sideAt(keys, rest[k], to).before) return;
+    const end = keys.find((key) => key.t >= to);
+    if (end) into.push({ keyed: keys.some((key) => key.t === from) && end.t === to, easing: end.easing });
+  });
+  if (into.every((e) => isLinear(e.easing))) return true;
+  return into.every((e) => e.keyed && deepEqual(e.easing, into[0].easing));
+}
+
+/** The times the lowered tracks are keyed at: every key time of either edge, with samples through each span
+ *  their easings cannot carry exactly. */
+function timesOf(edges: Edges, rest: TrimEdges): number[] {
+  const keyed = [...new Set(edges.flatMap((keys) => keys?.map((k) => k.t) ?? []))].sort((a, b) => a - b);
+  return keyed.flatMap((t, i) => {
+    const next = keyed[i + 1];
+    if (next === undefined || easesExactly(edges, rest, t, next)) return [t];
+    return Array.from({ length: SAMPLES }, (_, k) => t + ((next - t) * k) / SAMPLES);
+  });
+}
+
 function lowered(id: string, edges: Edges, rest: TrimEdges): ClipSampledTrack[] {
-  const times = [...new Set(edges.flatMap((keys) => keys?.map((k) => k.t) ?? []))].sort((a, b) => a - b);
+  const times = timesOf(edges, rest);
   const moments = times.map((t): Moment => ({ t, edges: [sideAt(edges[0], rest[0], t), sideAt(edges[1], rest[1], t)] }));
   const label = `#${id} trim`;
   const tracks: ClipSampledTrack[] = [
@@ -123,12 +155,19 @@ function lowered(id: string, edges: Edges, rest: TrimEdges): ClipSampledTrack[] 
   return tracks;
 }
 
+/** Whether every key of `keys` holds a finite number, as a trim edge's must. */
+export function holdsFractions(keys: readonly ClipKey[]): boolean {
+  return keys.every((k) => typeof k.value === 'number' && Number.isFinite(k.value));
+}
+
 /**
  * `clip` with each node's `<id>.trim.start` and `<id>.trim.end` tracks replaced by
  * `<id>.stroke-dasharray`, `<id>.stroke-dashoffset` and, where the trimmed span is ever empty,
- * `<id>.visibility` tracks, keyed at every time either edge has a key. An edge with no track rests
- * where `restOf(id)` puts it (see `trimEdgesOf`), else at 0 (start) or 1 (end). `trimmed` names the
- * nodes those tracks need drawn on `pathLength="1"`.
+ * `<id>.visibility` tracks, keyed at every time either edge has a key, and sampled through a span
+ * where the edges move by different easings. An edge with no track rests where `restOf(id)` puts it
+ * (see `trimEdgesOf`), else at 0 (start) or 1 (end). A trim edge holding anything but a finite
+ * number is left as it is, with its node's other edge. `trimmed` names the nodes those tracks need
+ * drawn on `pathLength="1"`.
  */
 export function dashTracksOf(
   clip: Clip, restOf: (id: string) => TrimEdges | undefined = () => undefined,
@@ -144,6 +183,12 @@ export function dashTracksOf(
     const pair = edges.get(m[1]) ?? edges.set(m[1], [undefined, undefined]).get(m[1])!;
     pair[m[2] === 'start' ? 0 : 1] = (track as ClipSampledTrack).keys;
   }
-  for (const [id, pair] of edges) tracks.push(...lowered(id, pair, restOf(id) ?? UNTRIMMED));
-  return { clip: { ...clip, tracks }, trimmed: new Set(edges.keys()) };
+  const numeric = [...edges].filter(([, pair]) => pair.every((keys) => !keys || holdsFractions(keys)));
+  const kept = new Set(numeric.map(([id]) => id));
+  tracks.push(...clip.tracks.filter((track) => {
+    const id = trimmedIdOf(track);
+    return id !== undefined && !kept.has(id);
+  }));
+  for (const [id, pair] of numeric) tracks.push(...lowered(id, pair, restOf(id) ?? UNTRIMMED));
+  return { clip: { ...clip, tracks }, trimmed: kept };
 }

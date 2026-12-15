@@ -261,7 +261,7 @@ function serializeSvg(nodes: SvgNode[], opts?: SerializeOptions): string
 | `documentMeta` | none | Namespaced `attrs` on the root, and `elements` placed before the geometry. |
 | `pretty` | `false` | One element per line, indented two spaces. Text and character data stay on one line. |
 | `textLayout` | none | Pass `layoutTextPose` (`@weasel-js/text`): each laid-out line is written as a `<tspan>` where the renderer puts it, justified words at their own `x`. Fonts must be warm. |
-| `decorate` | none | For animated output: a root `<style>` body, and per node id extra attributes (`attrsOf`) and children (`childrenOf`). `style` and children are raw markup. |
+| `decorate` | none | For animated output: a root `<style>` body, and per node id extra attributes (`attrsOf`) and children (`childrenOf`). `style` is escaped as text; children are raw markup. |
 
 Characters XML cannot hold are written as U+FFFD, with a warning. `escapeAttr` and `escapeText`, re-exported from
 `@weasel-js/registry`, are the escaping it uses. Two paints that are the same object share one `<defs>` entry.

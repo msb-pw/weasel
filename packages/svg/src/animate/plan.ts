@@ -3,16 +3,17 @@
  * long a pass is and how often it plays, each key's value as text, and how its own markup joins the
  * caller's decoration.
  */
-import type { Clip, ClipKey, ClipSampledTrack } from '@weasel-js/animator';
+import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
 import { serializeSvg } from '../serialize';
 import type { SerializeOptions } from '../serializeOptions';
 import { smilKind } from '../smilValues';
+import { pathPartsOf, sameCommands, writePathData } from '../smilPathData';
 import { withTrimsDrawn } from '../trimmedStroke';
 import { writesStrokeGroup } from '../alignedTextStroke';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
-import { numText } from './easing';
-import { dashTracksOf, trimEdgesOf, trimmedIdOf, writesOnePath } from './trim';
+import { fineText, numText } from './easing';
+import { dashTracksOf, holdsFractions, trimEdgesOf, trimmedIdOf, writesOnePath } from './trim';
 
 /** Where a writer reports what it could not write as given. */
 export type Warn = (message: string) => void;
@@ -83,16 +84,23 @@ const CARRIES: Record<ClipFormat, Partial<Record<SvgNode['kind'], ReadonlySet<st
 /** The element a node of each kind is written as, for warnings. */
 const ELEMENTS: Record<SvgNode['kind'], string> = { path: 'a path', group: 'a group', text: 'text', image: 'an image' };
 
+/**
+ * Dash properties, written to 7 decimals: a trim's dash is measured on `pathLength="1"`, where 4
+ * decimals would place its edges only to 1e-4 of the path's length.
+ */
+const FINE = new Set(['stroke-dasharray', 'stroke-dashoffset']);
+
 /** A key's value as `prop` takes it, or null where it has no text form. */
 export function valueText(prop: string, value: ClipKey['value']): string | null {
-  if (typeof value === 'number') return numText(value);
+  const text = FINE.has(prop) ? fineText : numText;
+  if (typeof value === 'number') return text(value);
   if (typeof value === 'string') return value;
   if (!Array.isArray(value) || !value.every((v) => typeof v === 'number')) return null;
   if (smilKind(prop) === 'color' && value.length === 4) {
     const [r, g, b, a] = value as number[];
     return `rgba(${[r * 255, g * 255, b * 255].map(numText).join(', ')}, ${numText(a)})`;
   }
-  return (value as number[]).map(numText).join(' ');
+  return (value as number[]).map(text).join(' ');
 }
 
 /** `frames` held out to 0 and `duration` where they stop short of them. */
@@ -123,8 +131,19 @@ export function createWarnOnce(onWarn: Warn | undefined): Warn {
   };
 }
 
-/** A track target split into its node id and property; a trim edge's property is `trim.start` or `trim.end`. */
-const TARGET = /^(.*?)\.((?:trim\.)?[^.]+)$/;
+const TRIM_EDGE = /^(.*)\.(trim\.(?:start|end))$/;
+
+/**
+ * A track target split into its node id and property: a trim edge's property is `trim.start` or
+ * `trim.end`, as `dashTracksOf` reads it, and any other is the part after the last dot, so an id may
+ * hold dots. Null where there is no dot.
+ */
+function targetOf(target: string): [id: string, prop: string] | null {
+  const edge = TRIM_EDGE.exec(target);
+  if (edge) return [edge[1], edge[2]];
+  const dot = target.lastIndexOf('.');
+  return dot < 0 ? null : [target.slice(0, dot), target.slice(dot + 1)];
+}
 
 /**
  * The tracks of `clip` a writer in `format` can put on the nodes in `kinds` (see `nodeKindsIn`),
@@ -146,12 +165,12 @@ export function planClip(
       warn(`${target} moves a transform, which this writer does not write yet; it is skipped`);
       continue;
     }
-    const split = TARGET.exec(target);
+    const split = targetOf(target);
     if (!split) {
       warn(`${target} names no property after its node id; it is skipped`);
       continue;
     }
-    const [, id, prop] = split;
+    const [id, prop] = split;
     const kind = kinds.get(id);
     if (kind === undefined) {
       warn(`the clip moves #${id}, which no node has; its tracks are skipped`);
@@ -205,8 +224,9 @@ function pathsIn(nodes: readonly SvgNode[], out = new Map<string, SvgPathNode>()
 
 const bareStroke = ({ trim: _trim, dash: _dash, dashOffset: _offset, ...rest }: SvgStroke): SvgStroke => rest;
 
-/** Why a trim on `id` cannot be drawn as a dash, warning as it goes; null where it can. */
-function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['kind']): string | null {
+/** Why a trim on `id`, whose edges' tracks are `tracks`, cannot be drawn as a dash; null where it can. */
+function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['kind'], tracks: readonly ClipTrack[]): string | null {
+  if (tracks.some((t) => t.kind === 'sampled' && !holdsFractions(t.keys))) return `#${id}'s trim holds a value that is not a number; its trim tracks are skipped`;
   if (!node) return `#${id}'s trim is drawn as a dash along one <path>, but the node is ${ELEMENTS[kind]}; its trim tracks are skipped`;
   if (!node.stroke) return strokelessTrimWarning(`#${id}`);
   if (!writesOnePath({ ...node, stroke: bareStroke(node.stroke) })) {
@@ -230,7 +250,7 @@ function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): {
     const kind = id === undefined ? undefined : kinds.get(id);
     if (id === undefined || kind === undefined) continue;
     const node = paths.get(id);
-    const refusal = trimRefusal(id, node, kind);
+    const refusal = trimRefusal(id, node, kind, clip.tracks.filter((t) => trimmedIdOf(t) === id));
     if (refusal) {
       warn(refusal);
       refused.add(id);
@@ -260,9 +280,9 @@ function morphRefusal(id: string, node: SvgPathNode): string | null {
 function withoutUnwritableMorphs(nodes: readonly SvgNode[], clip: Clip, warn: Warn): Clip {
   const paths = pathsIn(nodes);
   const tracks = clip.tracks.filter((track) => {
-    const split = track.kind === 'sampled' ? TARGET.exec(track.target ?? '') : null;
-    const node = split?.[2] === 'd' ? paths.get(split[1]) : undefined;
-    const refusal = node && morphRefusal(split![1], node);
+    const split = track.kind === 'sampled' ? targetOf(track.target ?? '') : null;
+    const node = split?.[1] === 'd' ? paths.get(split[0]) : undefined;
+    const refusal = node && morphRefusal(split![0], node);
     if (refusal) warn(refusal);
     return !refusal;
   });
@@ -302,9 +322,13 @@ export function serializeAnimated(
   });
 }
 
-/** `a` to `b` at `k`, or null where the values do not lerp. */
-export function lerpFor(a: ClipKey['value'], b: ClipKey['value'], k: number): ClipKey['value'] | null {
+/** `a` to `b` of `prop` at `k`, or null where the values do not lerp; path data lerps where its commands match. */
+export function lerpFor(prop: string, a: ClipKey['value'], b: ClipKey['value'], k: number): ClipKey['value'] | null {
   if (typeof a === 'number' && typeof b === 'number') return lerp(a, b, k);
+  if (prop === 'd' && typeof a === 'string' && typeof b === 'string') {
+    const [from, to] = [pathPartsOf(a), pathPartsOf(b)];
+    return sameCommands(from, to) ? writePathData(from, from.numbers.map((n, i) => lerp(n, to.numbers[i], k))) : null;
+  }
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v) => typeof v === 'number')) {
     return (a as number[]).map((v, i) => lerp(v, b[i] as number, k));
   }

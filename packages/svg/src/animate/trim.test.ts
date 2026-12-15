@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Clip, ClipKey, ClipSampledTrack } from '@weasel-js/animator';
+import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
 import type { SvgPathNode, SvgStroke } from '../types';
 import { dashTracksOf, trimEdgesOf } from './trim';
@@ -38,6 +38,19 @@ describe('dashTracksOf', () => {
       { t: 0, value: [0, 1.0001] }, { t: 500, value: [0, 1.0001] }, { t: 500, value: [0.5, 1.0001] },
     ]);
     expect(keysOf(clip, 'a.visibility')).toEqual([{ t: 0, value: 'hidden' }, { t: 500, value: 'hidden' }, { t: 500, value: 'visible' }]);
+  });
+
+  it('samples a span whose edges move by different easings, showing the stroke where they part', () => {
+    const { clip } = dashTracksOf(clipOf({
+      'a.trim.start': [{ t: 0, value: 0 }, { t: 1000, value: 1 }],
+      'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { bezier: [0, 1, 0, 1] } }],
+    }));
+    const sampled = (target: string, t: number) => sampleTrack({ kind: 'sampled', keys: keysOf(clip, target)! } as SampledTrack<unknown>, t);
+    const end = resolveKeyEasing({ bezier: [0, 1, 0, 1] })(0.5);
+    expect((sampled('a.stroke-dasharray', 500) as number[])[0]).toBeCloseTo(end - 0.5, 6);
+    expect(sampled('a.stroke-dashoffset', 500)).toBeCloseTo(-0.5, 6);
+    const shown = (t: number) => keysOf(clip, 'a.visibility')!.filter((k) => k.t <= t).at(-1)?.value;
+    expect([250, 500, 999].map(shown)).toEqual(['visible', 'visible', 'visible']);
   });
 
   it('rests an edge with no track where restOf puts it', () => {

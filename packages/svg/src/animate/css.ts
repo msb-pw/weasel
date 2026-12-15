@@ -43,7 +43,7 @@ function exactFramesOf(prop: string, frames: readonly Frame[]): Frame[] {
   for (let i = 1; i < frames.length; i++) {
     const [from, to] = [frames[i - 1], frames[i]];
     const pts = exactPointsOf(to.easing);
-    const inner = pts && from.t < to.t && from.text !== to.text ? pts.slice(1, -1).map((p) => ({ p, value: lerpFor(from.value, to.value, p.v) })) : [];
+    const inner = pts && from.t < to.t && from.text !== to.text ? pts.slice(1, -1).map((p) => ({ p, value: lerpFor(prop, from.value, to.value, p.v) })) : [];
     if (!pts || inner.length === 0 || inner.some((x) => x.value === null)) {
       out.push(to);
       continue;

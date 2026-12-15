@@ -183,6 +183,29 @@ describe('serializeCssAnimatedSvg', () => {
     expect([...out.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1])).toEqual(['plain-d']);
   });
 
+  it('skips with a warning a trim whose keys are not all numbers', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.trim.start': [{ t: 0, value: 0 }], 'a.trim.end': [{ t: 0, value: '0.5' }, { t: 1000, value: 1 }],
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(["#a's trim holds a value that is not a number; its trim tracks are skipped"]);
+    expect(out).not.toMatch(/pathLength|NaN|dash/);
+  });
+
+  it('reads a node id with a .trim segment as the id, moving its own property', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('x.trim')], clipOf({ 'x.trim.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }), {
+      onWarn: (m) => warnings.push(m),
+    });
+    expect(warnings).toEqual([]);
+    expect(out).toContain('#x\\2e trim { animation: x\\2e trim-opacity 1000ms linear 1 both }');
+  });
+
+  it('writes a trim edge to 7 decimals of the path, finer than other values', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.trim.end': [{ t: 0, value: 0.123456789 }, { t: 1000, value: 1 }] }));
+    expect(keyframes(out, 'a-stroke-dasharray')).toContain('stroke-dasharray: 0.1234568 1.0001');
+  });
+
   it('reads back as the clip it wrote, trim as the dash it lowered to', () => {
     const clip = clipOf({
       'a.opacity': [{ t: 0, value: 0 }, { t: 500, value: 1, easing: { bezier: [0.4, 0, 0.2, 1] } }, { t: 1000, value: 0.25 }],
