@@ -56,8 +56,9 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
     said.add(m);
     opts.onWarn(m);
   };
-  const text = withTextMode(given, opts.text ?? 'live', warn);
-  const nodes = strokesAsWritten(text.nodes);
+  const moded = withTextMode(given, opts.text ?? 'live', warn);
+  const nodes = strokesAsWritten(moded.nodes);
+  const text: TextWriting = { layoutOf: opts.textLayout, families: moded.families };
   registerPaintServers(nodes, registry);
 
   // Measured on what is written: a trim cuts a stroke short, and outlined text is its glyphs.
@@ -69,7 +70,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   }
   // Written first: a marker's def is registered as an element references it,
   // which decides whether its head is seated.
-  const bodyXml = nodes.map((n) => nodeXml(n, registry, namespaces, warn, opts.textLayout, NOTHING_PAINTED, opts.decorate)).join('');
+  const bodyXml = nodes.map((n) => nodeXml(n, registry, namespaces, warn, text, NOTHING_PAINTED, opts.decorate)).join('');
 
   const rootAttrs: string[] = [`xmlns="http://www.w3.org/2000/svg"`];
   // Only when something needs it, so a document of ordinary paints carries no
@@ -97,7 +98,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
 
   const styleXml = opts.decorate?.style ? `<style>${opts.decorate.style.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/]]>/g, ']]&gt;')}</style>` : '';
 
-  const xml = `<svg ${rootAttrs.join(' ')}>${titleXml}${styleXml}${fontFacesXml(text.faces)}${defsXml}${docMetaXml}${bodyXml}</svg>`;
+  const xml = `<svg ${rootAttrs.join(' ')}>${titleXml}${styleXml}${fontFacesXml(moded.faces)}${defsXml}${docMetaXml}${bodyXml}</svg>`;
   return opts.pretty ? prettyXml(xml) : xml;
 }
 
@@ -159,15 +160,20 @@ function registerTextPaint(
   if (paint && !isSolidPaint(paint)) registry.register(paint);
 }
 
-type LayoutOf = SerializeOptions['textLayout'];
+/** How text is written: the lines a node lays out into, and the family list each family its text is set in is
+ *  written as. */
+interface TextWriting {
+  layoutOf: SerializeOptions['textLayout'];
+  families: ReadonlyMap<string, string>;
+}
 type Decorate = SerializeOptions['decorate'];
 
 function nodeXml(
-  node: SvgNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, layoutOf: LayoutOf,
+  node: SvgNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, text: TextWriting,
   painted: ReadonlySet<string> = NOTHING_PAINTED, decorate?: Decorate,
 ): string {
   const drawn = node.kind === 'path' ? pathDrawn(node) : null;
-  const kind = drawn ? drawnXml(drawn, registry, namespaces, warn, layoutOf, painted, decorate) : kindXml(node, registry, namespaces, warn, layoutOf, painted, decorate);
+  const kind = drawn ? drawnXml(drawn, registry, namespaces, warn, text, painted, decorate) : kindXml(node, registry, namespaces, warn, text, painted, decorate);
   const leaf = node.kind === 'path' || node.kind === 'text' ? fitLeafXml(kind, leafInherits(node, drawn), painted) : kind;
   const { id } = node;
   const named = id === undefined ? leaf : leaf.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(id)}"`);
@@ -204,16 +210,17 @@ function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgG
 }
 
 function kindXml(
-  node: SvgNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, layoutOf: LayoutOf,
+  node: SvgNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, text: TextWriting,
   painted: ReadonlySet<string>, decorate?: Decorate,
 ): string {
-  if (node.kind === 'group') return groupXml(node, registry, namespaces, warn, layoutOf, painted, decorate);
+  if (node.kind === 'group') return groupXml(node, registry, namespaces, warn, text, painted, decorate);
   if (node.kind === 'text') {
-    const layout = layoutOf?.(node);
-    return alignedTextXml(node, registry, namespaces, warn, layout) ?? textXml(node, registry, namespaces, warn, layout);
+    const layout = text.layoutOf?.(node);
+    return alignedTextXml(node, registry, namespaces, warn, layout, text.families)
+      ?? textXml(node, registry, namespaces, warn, layout, text.families);
   }
   if (node.kind === 'image') return imageXml(node, namespaces, warn);
-  return drawnXml(pathDrawn(node), registry, namespaces, warn, layoutOf, painted, decorate);
+  return drawnXml(pathDrawn(node), registry, namespaces, warn, text, painted, decorate);
 }
 
 /** A path as SVG has to be told to draw it: see `pathAsSvgDraws` and `withSeatedHeads`. */
@@ -224,10 +231,10 @@ function pathDrawn(node: SvgPathNode): SvgPathNode | SvgGroupNode {
 
 function drawnXml(
   drawn: SvgPathNode | SvgGroupNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
-  layoutOf: LayoutOf, painted: ReadonlySet<string>, decorate?: Decorate,
+  text: TextWriting, painted: ReadonlySet<string>, decorate?: Decorate,
 ): string {
   return drawn.kind === 'group'
-    ? groupXml(drawn, registry, namespaces, warn, layoutOf, painted, decorate)
+    ? groupXml(drawn, registry, namespaces, warn, text, painted, decorate)
     : pathXml(drawn, registry, namespaces, warn);
 }
 
@@ -277,7 +284,7 @@ function imageXml(node: SvgImageNode, namespaces: Record<string, string>, warn: 
 }
 
 function groupXml(
-  node: SvgGroupNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, layoutOf: LayoutOf,
+  node: SvgGroupNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, text: TextWriting,
   painted: ReadonlySet<string> = NOTHING_PAINTED, decorate?: Decorate,
 ): string {
   const attrs: string[] = [];
@@ -301,7 +308,7 @@ function groupXml(
   const head = attrs.length > 0
     ? `<g ${attrs.join(' ')}${metaAttrs}>`
     : `<g${metaAttrs}>`;
-  const body = node.children.map((c) => nodeXml(c, registry, namespaces, warn, layoutOf, below, decorate)).join('');
+  const body = node.children.map((c) => nodeXml(c, registry, namespaces, warn, text, below, decorate)).join('');
   return `${head}${body}${metaElementsXml(node.meta, namespaces)}</g>`;
 }
 

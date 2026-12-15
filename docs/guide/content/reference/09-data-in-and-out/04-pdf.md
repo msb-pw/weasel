@@ -97,6 +97,7 @@ A hook that throws, or returns a pixel count that is not `width × height × 4`,
 | A path filled in a registered paint kind | The fill alone, vertex colors and all | The fill's bounds |
 | A group with a `composite` other than source-over | The page up to and including that group, less what was dropped | The group's bounds, or the whole page for an operator that clears what the group leaves empty |
 | An isolated group whose children hold such a composite | The group, as for `effects` | The group's bounds |
+| A `text` command with glyphs only the renderer draws ([below](#when-text-falls-back-to-outlines)) | The command, without its decorations, in a group carrying the page's frame and, when the rest of it is written as text, a rect clip around those glyphs' slots on their line | The group's drawn bounds |
 
 For a composite group the raster is the group composited onto what was drawn before it, so it is placed over white
 paper and replaces what is under it. The operators that take the whole page are those whose destination factor is
@@ -232,9 +233,13 @@ A glyph is drawn from its outline, as a path, and is not selectable, when its fa
 - or the face has no glyph for the code point.
 
 The outline comes from `fonts.outline(family, weight, style, cp)`, em-space SVG path data, or from the shaped cluster's
-own path, placed and faked bold or oblique as the renderer's outline tier places it. A glyph with no outline either is
-reported and left out, and the glyphs after it keep their positions. A color glyph, and a slot the layout left empty,
-are reported and left out whatever the face.
+own path, placed and faked bold or oblique as the renderer's outline tier places it. A glyph with no outline either,
+such as one in a canvas-tier face (set by name, with no file), is drawn through the `rasterize` hook and placed as an
+image: the whole command when none of it is written otherwise, else the command cut to those glyphs' slots on their
+line, so ink reaching past the line box is cut there too. It is reported once per face as a `font` skip saying its text
+is drawn as an image. Without the hook, or when the outline source threw, the glyph is reported and left out, and the
+glyphs after it keep their positions. A color glyph, and a slot the layout left empty, are reported and left out
+whatever the face.
 
 ### `PdfFontSource`
 

@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   addOnPages, boundsOfPath, createPageRun, createScene, pathFromD, placedPagesOf, type RectPose,
 } from '@weasel-js/core';
@@ -13,12 +15,9 @@ const BARS: OutlineFace = {
 
 const BOX = { x: 20, y: 20, width: 120, height: 60 };
 
-function headline() {
+function headline(style: Record<string, unknown> = { fontFamily: 'bars', fontSize: 100 }) {
   const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  const data = {
-    text: 'HEADLINE', style: { fontFamily: 'bars', fontSize: 100 },
-    fill: { paint: { kind: 'solid', color: '#000' } }, fit: 'shrink',
-  };
+  const data = { text: 'HEADLINE', style, fill: { paint: { kind: 'solid', color: '#000' } }, fit: 'shrink' };
   scene.untracked(() => scene.batch('Load', () => {
     createPageRun(scene, [{ id: 'p1', width: 200, height: 100 }]);
     addOnPages(scene, [{ id: 't', kind: 'mark', layer: 'main', pose: BOX, data }] as never);
@@ -54,5 +53,24 @@ describe("exportRegionSvg's text modes", () => {
     expect(b.x).toBeGreaterThanOrEqual(BOX.x - 1e-6);
     expect(b.x + b.width).toBeLessThanOrEqual(BOX.x + BOX.width + 1e-6);
     expect(b.y + b.height).toBeLessThanOrEqual(BOX.y + BOX.height + 1e-6);
+  });
+
+  it("embeds a face registered under a generic name without warning that the family it writes is unregistered", async () => {
+    const buf = readFileSync(resolve(import.meta.dirname, '../../../assets/fonts/inter/inter.ttf'));
+    // Built in this realm: the registry tells a buffer by `instanceof ArrayBuffer`.
+    const bytes = new ArrayBuffer(buf.byteLength);
+    new Uint8Array(bytes).set(buf);
+    registerFontOutlines('sans-serif', {}, bytes);
+    const { scene, page } = headline({ fontSize: 40 });
+    const diagnostics: string[] = [];
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const svg = await exportRegionSvg(scene, page, { text: 'embed', onDiagnostic: (d) => diagnostics.push(d.message) });
+      expect(svg).toContain('@font-face{font-family:"sans-serif"');
+      expect(diagnostics).toEqual([]);
+      expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

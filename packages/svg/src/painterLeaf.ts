@@ -22,6 +22,7 @@ import type { SvgKitInherited } from './kitInherits';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { documentPaintThrough, inDocumentSpace } from './paintThroughMatrix';
 import { fadeFill, fadeStroke } from './fadePaint';
+import { imageLeavesOf, textLeafOf } from './commandLeaves';
 import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode } from './types';
 
 /** Says `message` once for `key`. */
@@ -72,6 +73,13 @@ function lowerCommands(
     else if (cmd.kind === 'group') {
       const g = lowerGroup(cmd, frame, pose, painter, warn);
       if (g) out.push(g);
+    } else if (cmd.kind === 'text' || cmd.kind === 'text-layer') {
+      for (const text of cmd.kind === 'text' ? [cmd] : cmd.texts) {
+        const leaf = textLeafOf(text, frame.alpha);
+        if (leaf) out.push(leaf);
+      }
+    } else if (cmd.kind === 'image' || cmd.kind === 'sprites') {
+      for (const leaf of imageLeavesOf(cmd, frame.alpha)) out.push(leaf);
     } else {
       warn(`command:${cmd.kind}`, `a ${cmd.kind} draw command from painter ${painter} has no SVG lowering and is left out`);
     }

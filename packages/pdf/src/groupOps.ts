@@ -1,4 +1,4 @@
-import { mat3, type Rect } from '@weasel-js/geom';
+import { mat3, type Path, type Rect } from '@weasel-js/geom';
 import {
   commandsBounds,
   type DrawCommand,
@@ -8,6 +8,7 @@ import {
   type PathDrawCommand,
   readsBackdrop,
   type ShaderDrawCommand,
+  type TextDrawCommand,
 } from '@weasel-js/renderer';
 import { composeMatrix, foldPixels } from './color';
 import { ContentStream } from './content';
@@ -89,6 +90,14 @@ export function rasterFill(ctx: PageCtx, cmd: PathDrawCommand, state: DrawState,
   };
   const box = commandsBounds([wrapper], mat3.identity(), ctx);
   return drawRaster(ctx, [wrapper], box, state, `paint kind ${kind}`, `paint kind ${kind} needs a raster`);
+}
+
+/** A text command, drawn by the renderer in the page's frame and placed as an image: cut to `clip`, in the
+ *  command's own frame, when one is given. */
+export function rasterText(ctx: PageCtx, cmd: TextDrawCommand, clip: Path | undefined, state: DrawState): Promise<void> {
+  const wrapper: GroupDrawCommand = { kind: 'group', transform: state.transform, ...(clip ? { clip } : {}), children: [cmd] };
+  const box = commandsBounds([wrapper], mat3.identity(), ctx, RASTER_SCALE);
+  return drawRaster(ctx, [wrapper], box, state, 'text');
 }
 
 /** `cmd`'s drawing, without its alpha, color matrix or composite, moved into the page's frame. */
