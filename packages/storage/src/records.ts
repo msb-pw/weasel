@@ -97,7 +97,7 @@ export interface RecordCacheOptions {
 export interface CreateRecordCacheOptions extends RecordCacheOptions {
   /** The records the cache opens holding, each a name and its value. Default none. */
   initial?: Iterable<[string, unknown]>;
-  /** False opens the cache with writing off for good. Default true. */
+  /** False opens the cache with writing off for good, and with no listener on the page. Default true. */
   writable?: boolean;
 }
 
@@ -173,7 +173,9 @@ function buildCache(
   const subscription = createSubscription(storage, prefix, (changes) => remote.apply(changes));
   if (writable()) subscription.start();
 
-  const stopFlushingOnLeave = onLeave(() => void queue.flush(true));
+  // A cache opened unwritable never sends, so it has nothing to flush on leaving, and adds no listener a cache opened
+  // during a render React discards could leave behind.
+  const stopFlushingOnLeave = stopped ? () => {} : onLeave(() => void queue.flush(true));
 
   const local = createLocalWrites({
     values,
