@@ -162,6 +162,8 @@ const timeline = hosted.animator.timeline({ ...bindClip(imported.clip, binder), 
 `serializeSvg` does, with `clip` added as CSS keyframes or SMIL elements, and answer the document as a string. Each
 names tracks as the reader does, so a written file reads back to the same names. `opts` are `serializeSvg`'s
 `SerializeOptions`; `opts.decorate` is kept and added to, and each warning is said once through `opts.onWarn`.
+Keyframe names and `#id` selectors are global to a page, so two documents inlined in one page each take an
+`opts.idPrefix` of their own, which begins every id and every keyframe name written.
 
 Both writers plan alike:
 

@@ -48,7 +48,8 @@ import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
  * and marker heads included.
  */
 export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): string {
-  const registry = new PaintServerRegistry(nodeIdsIn(given));
+  const scope = idPrefixOf(opts);
+  const registry = new PaintServerRegistry(nodeIdsIn(given).map((id) => scope + id), scope);
   // Once per message: a hundred inner-aligned strokes are one fact.
   const said = new Set<string>();
   const warn: Warn = (m) => {
@@ -69,7 +70,8 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   }
   // Written first: a marker's def is registered as an element references it,
   // which decides whether its head is seated.
-  const bodyXml = nodes.map((n) => nodeXml(n, registry, namespaces, warn, opts.textLayout, NOTHING_PAINTED, opts.decorate)).join('');
+  const marks: Marks = { scope, decorate: opts.decorate };
+  const bodyXml = nodes.map((n) => nodeXml(n, registry, namespaces, warn, opts.textLayout, NOTHING_PAINTED, marks)).join('');
 
   const rootAttrs: string[] = [`xmlns="http://www.w3.org/2000/svg"`];
   // Only when something needs it, so a document of ordinary paints carries no
@@ -160,22 +162,38 @@ function registerTextPaint(
 }
 
 type LayoutOf = SerializeOptions['textLayout'];
-type Decorate = SerializeOptions['decorate'];
+
+/** What names and decorates a node as it is written: the scope its id is written under, and the caller's decoration. */
+interface Marks { scope: string; decorate?: SerializeOptions['decorate'] }
+const UNMARKED: Marks = { scope: '' };
+
+/** A prefix an XML id and an unquoted `url(#…)` hold as written: a letter or `_`, then letters, digits, `_`, `-`, or `.`. */
+const ID_PREFIX = /^[A-Za-z_][\w.-]*$/;
+
+/** `opts.idPrefix`, or `''`; throws a `RangeError` for one an id cannot begin with as written. */
+function idPrefixOf(opts: SerializeOptions): string {
+  const prefix = opts.idPrefix ?? '';
+  if (prefix !== '' && !ID_PREFIX.test(prefix)) {
+    throw new RangeError(`serializeSvg: idPrefix "${prefix}" must start with a letter or _, then hold only letters, digits, _, - and .`);
+  }
+  return prefix;
+}
 
 function nodeXml(
   node: SvgNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, layoutOf: LayoutOf,
-  painted: ReadonlySet<string> = NOTHING_PAINTED, decorate?: Decorate,
+  painted: ReadonlySet<string> = NOTHING_PAINTED, marks: Marks = UNMARKED,
 ): string {
   const drawn = node.kind === 'path' ? pathDrawn(node) : null;
-  const kind = drawn ? drawnXml(drawn, registry, namespaces, warn, layoutOf, painted, decorate) : kindXml(node, registry, namespaces, warn, layoutOf, painted, decorate);
+  const kind = drawn ? drawnXml(drawn, registry, namespaces, warn, layoutOf, painted, marks) : kindXml(node, registry, namespaces, warn, layoutOf, painted, marks);
   const leaf = node.kind === 'path' || node.kind === 'text' ? fitLeafXml(kind, leafInherits(node, drawn), painted) : kind;
   const { id } = node;
-  const named = id === undefined ? leaf : leaf.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(id)}"`);
+  const { scope, decorate } = marks;
+  const named = id === undefined ? leaf : leaf.replace(/^<[\w:]+/, (open) => `${open} id="${escapeAttr(scope + id)}"`);
   // Hidden before it is decorated, so a decoration's `display` replaces the hidden one rather than doubling it.
   const shown = node.hidden ? hiddenXml(named) : named;
   if (id === undefined || !decorate) return shown;
   const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? {};
-  if (renamed !== undefined && renamed !== id) {
+  if (renamed !== undefined && renamed !== id && renamed !== scope + id) {
     warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
   }
   const children = decorate.childrenOf?.(id);
@@ -205,15 +223,15 @@ function leafInherits(node: SvgPathNode | SvgTextNode, drawn: SvgPathNode | SvgG
 
 function kindXml(
   node: SvgNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, layoutOf: LayoutOf,
-  painted: ReadonlySet<string>, decorate?: Decorate,
+  painted: ReadonlySet<string>, marks: Marks = UNMARKED,
 ): string {
-  if (node.kind === 'group') return groupXml(node, registry, namespaces, warn, layoutOf, painted, decorate);
+  if (node.kind === 'group') return groupXml(node, registry, namespaces, warn, layoutOf, painted, marks);
   if (node.kind === 'text') {
     const layout = layoutOf?.(node);
     return alignedTextXml(node, registry, namespaces, warn, layout) ?? textXml(node, registry, namespaces, warn, layout);
   }
   if (node.kind === 'image') return imageXml(node, namespaces, warn);
-  return drawnXml(pathDrawn(node), registry, namespaces, warn, layoutOf, painted, decorate);
+  return drawnXml(pathDrawn(node), registry, namespaces, warn, layoutOf, painted, marks);
 }
 
 /** A path as SVG has to be told to draw it: see `pathAsSvgDraws` and `withSeatedHeads`. */
@@ -224,10 +242,10 @@ function pathDrawn(node: SvgPathNode): SvgPathNode | SvgGroupNode {
 
 function drawnXml(
   drawn: SvgPathNode | SvgGroupNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
-  layoutOf: LayoutOf, painted: ReadonlySet<string>, decorate?: Decorate,
+  layoutOf: LayoutOf, painted: ReadonlySet<string>, marks: Marks = UNMARKED,
 ): string {
   return drawn.kind === 'group'
-    ? groupXml(drawn, registry, namespaces, warn, layoutOf, painted, decorate)
+    ? groupXml(drawn, registry, namespaces, warn, layoutOf, painted, marks)
     : pathXml(drawn, registry, namespaces, warn);
 }
 
@@ -278,7 +296,7 @@ function imageXml(node: SvgImageNode, namespaces: Record<string, string>, warn: 
 
 function groupXml(
   node: SvgGroupNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, layoutOf: LayoutOf,
-  painted: ReadonlySet<string> = NOTHING_PAINTED, decorate?: Decorate,
+  painted: ReadonlySet<string> = NOTHING_PAINTED, marks: Marks = UNMARKED,
 ): string {
   const attrs: string[] = [];
   const paint = groupPaintAttrs(node, registry, warn, painted);
@@ -301,7 +319,7 @@ function groupXml(
   const head = attrs.length > 0
     ? `<g ${attrs.join(' ')}${metaAttrs}>`
     : `<g${metaAttrs}>`;
-  const body = node.children.map((c) => nodeXml(c, registry, namespaces, warn, layoutOf, below, decorate)).join('');
+  const body = node.children.map((c) => nodeXml(c, registry, namespaces, warn, layoutOf, below, marks)).join('');
   return `${head}${body}${metaElementsXml(node.meta, namespaces)}</g>`;
 }
 

@@ -206,6 +206,20 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-stroke-dasharray')).toContain('stroke-dasharray: 0.1234568 1.0001');
   });
 
+  it('scopes its keyframe names and selectors by idPrefix, so two exports in one page keep apart', () => {
+    const clip = clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] });
+    const [one, two] = ['one-', 'two-'].map((idPrefix) => serializeCssAnimatedSvg([path('a')], clip, { idPrefix, reducedMotion: 'end' }));
+    const names = (out: string) => [...out.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
+    const selectors = (out: string) => [...out.matchAll(/#([\w-]+) \{/g)].map((m) => m[1]);
+    expect(names(one)).toEqual(['one-a-opacity', 'one-a-stroke-dasharray', 'one-a-stroke-dashoffset', 'one-a-visibility']);
+    expect(new Set(selectors(one))).toEqual(new Set(['one-a']));
+    expect(names(two).filter((n) => names(one).includes(n))).toEqual([]);
+    expect(one).toMatch(/<path id="one-a" [^>]*pathLength="1"/);
+    const read = parseSvg(one).clip?.tracks.map((t) => (t as ClipSampledTrack).target) ?? [];
+    expect(read).toContain('one-a.opacity');
+    expect(read.every((target) => target?.startsWith('one-a.'))).toBe(true);
+  });
+
   it('reads back as the clip it wrote, trim as the dash it lowered to', () => {
     const clip = clipOf({
       'a.opacity': [{ t: 0, value: 0 }, { t: 500, value: 1, easing: { bezier: [0.4, 0, 0.2, 1] } }, { t: 1000, value: 0.25 }],

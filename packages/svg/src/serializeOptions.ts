@@ -68,6 +68,17 @@ export interface SerializeOptions {
    */
   textLayout?: (node: SvgTextNode) => TextPoseLayout | null | undefined;
   /**
+   * Begins every id the document writes: each node's, and each the writer
+   * mints for a gradient, pattern, clip path, marker, or cut. Give each
+   * document inlined in one page a prefix of its own, so their ids, and the
+   * keyframe names and `#id` selectors of a CSS-animated one, stay apart.
+   * The document reads back with its ids so prefixed; `decorate` is still
+   * asked by each node's own id. It must start with a letter or `_` and hold
+   * only letters, digits, `_`, `-` and `.`, else `serializeSvg` throws a
+   * `RangeError`. Default: none.
+   */
+  idPrefix?: string;
+  /**
    * Extra content for an animated document: a `<style>` body for the root, and
    * per node id, attributes to add to its outermost element and children to
    * write inside it. `style` is escaped as text, and `childrenOf` is raw

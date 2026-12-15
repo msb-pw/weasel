@@ -487,8 +487,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
 
 Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
-- **(P3) [agent] Two inlined exports collide.** Their keyframe names and `#id` selectors are global to the page.
-
 - **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1
   (`38a0f22e70`, 2026-11-30, scour D11) holds a paused timeline at its end until it plays, and changed three
   svgClipBinder tests to resume first. Closes on a ruling, with another fix of D11 if it should commit.

@@ -124,6 +124,12 @@ describe('serializeSmilAnimatedSvg', () => {
     }
   });
 
+  it('prefixes its nodes\' ids by idPrefix, keeping each animation inside its node', () => {
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }), { idPrefix: 'one-' });
+    expect(out).toMatch(/<path id="one-a"[^>]*><animate attributeName="opacity" [^>]*\/><\/path>/);
+    expect(trackIn(parseSvg(out).clip, 'one-a.opacity').keys).toHaveLength(2);
+  });
+
   it('writes a color as rgba', () => {
     const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.stroke': [{ t: 0, value: [1, 0, 0, 1] }, { t: 1000, value: [0, 0, 1, 0.5] }] }));
     expect(animateOf(out, 'stroke')?.values).toBe('rgba(255, 0, 0, 1);rgba(0, 0, 255, 0.5)');

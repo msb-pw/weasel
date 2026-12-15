@@ -12,6 +12,45 @@ function idsAndRefs(xml: string): { ids: string[]; refs: string[] } {
   return { ids, refs };
 }
 
+/** Nodes whose ids collide with those minted for a gradient, a clip, a pattern, and a marker. */
+function crowded(): SvgNode[] {
+  const [shape] = parseSvg(
+    `<svg ${NS}><linearGradient id="g"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#00f"/></linearGradient>`
+    + '<rect width="10" height="10" fill="url(#g)"/></svg>',
+  ).nodes as SvgPathNode[];
+  return [
+    { ...shape, id: 'grad0' },
+    { kind: 'group', id: 'clip0', clip: { kind: 'rect', x: 0, y: 0, width: 5, height: 5 }, children: [{ ...shape, id: 'pat1' }] },
+    {
+      kind: 'path', id: 'arrow', path: pathFromD('M0 0L50 0') as PolygonPath, fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#000000' }, width: 1, markerEnd: 'arrow' },
+    },
+  ];
+}
+
+describe('serializeSvg idPrefix', () => {
+  it('prefixes every id it writes, so two documents in one page share none, and reads back the same', () => {
+    const [a, b] = ['one-', 'two-'].map((idPrefix) => serializeSvg(crowded(), { idPrefix }));
+    const [ofA, ofB] = [a, b].map(idsAndRefs);
+    expect(ofA.ids.every((id) => id.startsWith('one-')), a).toBe(true);
+    expect(ofA.ids.filter((id) => ofB.ids.includes(id))).toEqual([]);
+    for (const r of ofA.refs) expect(ofA.ids, `#${r} in ${a}`).toContain(r);
+    expect(ofA.ids).toEqual(expect.arrayContaining(['one-grad0', 'one-clip0', 'one-pat1', 'one-arrow']));
+    const back = parseSvg(a).nodes;
+    expect((back[2] as SvgPathNode).stroke?.markerEnd).toBe('arrow');
+  });
+
+  it('asks the decoration by the node\'s own id', () => {
+    const asked: string[] = [];
+    serializeSvg(crowded(), { idPrefix: 'p-', decorate: { childrenOf: (id) => { asked.push(id); return undefined; } } });
+    expect(asked.sort()).toEqual(['arrow', 'clip0', 'grad0', 'pat1']);
+  });
+
+  it('refuses a prefix an id or a url(#…) cannot hold as written', () => {
+    for (const idPrefix of ['a b', '1a', 'a"', 'a)']) expect(() => serializeSvg(crowded(), { idPrefix }), idPrefix).toThrow(RangeError);
+  });
+});
+
 describe('the ids serializeSvg mints for its defs', () => {
   it('steer clear of the ids the nodes carry', () => {
     const [shape] = parseSvg(

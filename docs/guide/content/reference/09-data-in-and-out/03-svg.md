@@ -261,6 +261,7 @@ function serializeSvg(nodes: SvgNode[], opts?: SerializeOptions): string
 | `documentMeta` | none | Namespaced `attrs` on the root, and `elements` placed before the geometry. |
 | `pretty` | `false` | One element per line, indented two spaces. Text and character data stay on one line. |
 | `textLayout` | none | Pass `layoutTextPose` (`@weasel-js/text`): each laid-out line is written as a `<tspan>` where the renderer puts it, justified words at their own `x`. Fonts must be warm. |
+| `idPrefix` | none | Begins every id written: the nodes' and those minted for paint servers, clip paths, markers, and cuts. Give each document inlined in one page its own, so their ids (and a CSS-animated one's keyframe names and selectors) stay apart. It reads back with the prefixed ids; `decorate` is asked by the node's own. A prefix not of a letter or `_` then letters, digits, `_`, `-`, `.` throws a `RangeError`. |
 | `decorate` | none | For animated output: a root `<style>` body, and per node id extra attributes (`attrsOf`) and children (`childrenOf`). `style` is escaped as text; children are raw markup. |
 
 Characters XML cannot hold are written as U+FFFD, with a warning. `escapeAttr` and `escapeText`, re-exported from

@@ -26,16 +26,19 @@ export class PaintServerRegistry {
   // A marker def's id where its natural one is a node's, by natural id.
   private markerRenames = new Map<string, string>();
 
-  /** `nodeIds` are the ids the document's elements carry, which no def may repeat. */
-  constructor(nodeIds: Iterable<string> = []) {
+  /**
+   * `nodeIds` are the ids the document's elements carry, as written, which no def may repeat;
+   * `scope` begins every id the registry gives out (see `SerializeOptions.idPrefix`).
+   */
+  constructor(nodeIds: Iterable<string> = [], private readonly scope = '') {
     this.taken = new Set(nodeIds);
   }
 
-  /** A fresh `<prefix><n>` no node or def holds, `n` counting up per `series`. */
+  /** A fresh `<scope><prefix><n>` no node or def holds, `n` counting up per `series`. */
   mintId(prefix: string, series = prefix): string {
     let n = this.counts.get(series) ?? 0;
-    let id = `${prefix}${n++}`;
-    while (this.taken.has(id)) id = `${prefix}${n++}`;
+    let id = `${this.scope}${prefix}${n++}`;
+    while (this.taken.has(id)) id = `${this.scope}${prefix}${n++}`;
     this.counts.set(series, n);
     this.taken.add(id);
     return id;
@@ -99,7 +102,7 @@ export class PaintServerRegistry {
   markerId(ref: MarkerRef, seated = false, shaft?: number): string | undefined {
     if (getMarker(typeof ref === 'string' ? ref : ref.key) === undefined) return undefined;
     const { id: natural, def } = markerDefOf(ref, seated, shaft);
-    let id = this.markerRenames.get(natural) ?? natural;
+    let id = this.markerRenames.get(natural) ?? `${this.scope}${natural}`;
     if (!this.markers.has(id)) {
       // A def whose id is not its key records the key, so a renamed one still reads back as its marker.
       if (this.taken.has(id)) {
