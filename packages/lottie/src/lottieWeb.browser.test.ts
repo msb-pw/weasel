@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import lottie from 'lottie-web/build/player/lottie_svg';
 import { defaultDrawOne, pathFromD, renderSceneToPixels } from '@weasel-js/core';
-import type { SvgNode } from '@weasel-js/svg';
+import { serializeSvg, type SvgNode, type SvgPathNode } from '@weasel-js/svg';
 import layers from './__fixtures__/layers.json';
 import paths from './__fixtures__/paths.json';
 import precomp from './__fixtures__/precomp.json';
@@ -14,18 +14,7 @@ import shapes from './__fixtures__/shapes.json';
 import { playLottie } from './play.fixture';
 import { writeLottie } from './write';
 
-/** What `writeLottie` writes for a trim under a skew and an uneven scale, which its group's `tr` carries. */
-const skewedTrim = writeLottie([{
-  kind: 'group', transform: [1, 0, 0.8, 3, 10, 5], children: [{
-    kind: 'path', id: 'a', path: pathFromD('M0 0 L60 0 L60 25'), fill: { kind: 'none' },
-    stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 4 },
-  }],
-} as SvgNode], {
-  version: 1, loop: true, duration: 1000,
-  tracks: [{ kind: 'sampled', target: 'a.trim.end', keys: [{ t: 0, value: 0.1 }, { t: 1000, value: 1 }] }],
-});
-
-const FIXTURES = { shapes, layers, precomp, paths, skewedTrim } as const;
+const FIXTURES = { shapes, layers, precomp, paths } as const;
 const FRAMES = [0, 8, 17, 25, 33, 42, 50, 58];
 const BLOCK = 4;
 /** A block differs where a channel's average is this far apart, of 255. */
@@ -35,6 +24,22 @@ const TOLERANCE = 40;
 const ALLOWED = 0.015;
 
 type Rgba = { width: number; height: number; data: ArrayLike<number> };
+
+/** `svg` drawn at `w` by `h` on white. */
+async function svgPixels(svg: SVGSVGElement | string, w: number, h: number): Promise<Rgba> {
+  const xml = typeof svg === 'string' ? svg : new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, w, h);
+  g.drawImage(img, 0, 0, w, h);
+  return g.getImageData(0, 0, w, h);
+}
 
 async function lottieFrame(json: unknown, frame: number, w: number, h: number): Promise<Rgba> {
   const host = document.createElement('div');
@@ -49,17 +54,7 @@ async function lottieFrame(json: unknown, frame: number, w: number, h: number): 
     svg.setAttribute('width', String(w));
     svg.setAttribute('height', String(h));
     svg.removeAttribute('style');
-    const img = new Image();
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
-    await img.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const g = canvas.getContext('2d')!;
-    g.fillStyle = '#ffffff';
-    g.fillRect(0, 0, w, h);
-    g.drawImage(img, 0, 0, w, h);
-    return g.getImageData(0, 0, w, h);
+    return await svgPixels(svg, w, h);
   } finally {
     anim.destroy();
     host.remove();
@@ -129,4 +124,30 @@ describe('readLottie against lottie-web', () => {
       expect(worst, report).toBeLessThanOrEqual(ALLOWED);
     });
   }
+});
+
+describe('writeLottie against the SVG it writes from', () => {
+  it('trims a path under a skew and an uneven scale where SVG trims it, at every frame checked', async () => {
+    const [w, h] = [140, 100];
+    const box = { x: 0, y: 0, width: w, height: h };
+    const line: SvgPathNode = {
+      kind: 'path', id: 'a', path: pathFromD('M0 0 L60 0 L60 25'), fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#0000ff' }, width: 4 },
+    };
+    const under = (node: SvgPathNode): SvgNode[] => [{ kind: 'group', transform: [1, 0, 0.8, 3, 10, 5], children: [node] }];
+    const json = writeLottie(under(line), {
+      version: 1, loop: true, duration: 1000,
+      tracks: [{ kind: 'sampled', target: 'a.trim.end', keys: [{ t: 0, value: 0.1 }, { t: 1000, value: 1 }] }],
+    }, { viewBox: box });
+    const rows: string[] = [];
+    for (const frame of FRAMES) {
+      const expected = await svgPixels(serializeSvg(under({ ...line, stroke: { ...line.stroke!, trim: { start: 0, end: 0.1 + (0.9 * frame) / 60 } } }), {
+        viewBox: box, width: w, height: h,
+      }), w, h);
+      const actual = await lottieFrame(json, frame, w, h);
+      rows.push(`frame ${String(frame).padStart(2)}: ${(mismatch(expected, actual) * 100).toFixed(2).padStart(6)}% of blocks differ`);
+    }
+    const worst = Math.max(...rows.map((r) => Number(/([\d.]+)%/.exec(r)![1]) / 100));
+    expect(worst, rows.join('\n')).toBeLessThanOrEqual(ALLOWED);
+  });
 });
