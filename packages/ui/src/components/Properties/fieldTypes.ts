@@ -57,6 +57,12 @@ export interface PropertyBooleanFieldProps extends PropertyFieldBase {
   /** Absent reads as not set, as `unset` does: off and dimmed in a checkbox or switch, the dash in a readout. */
   value: boolean | undefined;
   onChange: (next: boolean) => void;
+  /**
+   * Given, not set is a value of its own, for a field that may hold neither: a `checkbox` draws it as the mixed
+   * mark, and a click steps it from not set to on, on to off, and off back to not set, calling this. A `switch` or
+   * `toggle`, which has no third state to show, ignores it.
+   */
+  onClear?: () => void;
   /** Shorter forms of `name`, longest first, for a `toggle` segment too
    *  narrow for the whole name. */
   short?: readonly string[];
@@ -198,6 +204,9 @@ export interface PropertyColorFieldProps extends PropertyFieldBase {
   onAlphaInput?: (next: number) => void;
   /** Draw the opacity track inert, for a consumer that drops alpha. */
   alphaDisabled?: boolean;
+  /** Given, a clear button beside the swatch unsets the color by calling this, for a field that may hold none. It is
+   *  drawn inert while the field is `unset`. */
+  onClear?: () => void;
 }
 
 /** A whole paint: a solid, a gradient, a pattern, or none. */

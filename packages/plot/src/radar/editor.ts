@@ -1,7 +1,7 @@
 /** Dragging a radar's points along their axes, and its title and labels edited in place. */
 import { withTitle } from '../chartTitle';
 import type { PlotEditor } from '../editing/editors';
-import { compileRadar } from './compile';
+import { compileRadar, radarDomain } from './compile';
 import { radarValueAt, setRadarAxisLabel, setRadarCurveLabel, setRadarValue } from './edit';
 import type { RadarData } from './types';
 
@@ -23,6 +23,7 @@ export const radarEditor: PlotEditor<RadarData> = {
     // With no `max`, the rim is the largest value, so a drag past it raises the value rather than stopping there.
     return (at) => setRadarValue(data, which.curve, which.axis, radarValueAt(layout, which.axis, at, data.max === undefined));
   },
+  hold: (data) => ({ domain: radarDomain(data) }),
   text(data, datum, text) {
     if (datum.edit === 'title') return withTitle(data, text);
     if (datum.edit === 'axis' && typeof datum.axis === 'number') return setRadarAxisLabel(data, datum.axis, text);

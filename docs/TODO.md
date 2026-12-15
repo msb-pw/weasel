@@ -866,45 +866,15 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Guided fix 219 added `useCommittedElement` in `packages/ui/src/components/FitLabel/FitLabel.tsx` to follow a new
   element rendered under the same ref; `useBarOverflow.ts` does the same inline. Closes when both use one hook.
 
-- **(P3) [agent] `PlotDataPanel` can't unset an optional color or boolean field** (ruled 2026-11-28).
-  `valueControl` (`packages/ui-canvas/src/components/PlotDataPanel/valueControl.ts`) clears a number or enum through
-  `onClear`; `@weasel-js/ui`'s color and boolean controls have no unset state. The color swatch gets the same clear
-  button, and the boolean becomes a three-state checkbox whose indeterminate state is unset. Closes when both write
-  `undefined` back for an optional field, with tests beside `valueControl`.
-
-- **(P3) [agent] A plot drag's preview can't show a mark its proposed spec adds** (2026-12-04). `plot.editValue`
-  (`packages/plot/src/editing/dragAction.ts`) previews through `OngoingHandle`'s `previewIds`, which name nodes
-  already in the scene, so a tick label the dragged value's new axis range adds appears only at commit; a mark the
-  spec drops is shown painting nothing. Needs a preview surface in core for nodes a gesture would add. Scour defect
-  plot.editing D4. Closes when a drag that adds a tick label shows it mid-drag, with a test in `dragAction.test.ts`.
-
-- **(P3) [agent] A pasted or duplicated chart's drag preview names marks it doesn't have** (2026-12-13). Paste mints
-  new ids for a chart's marks, but `dragAction`'s `redraw` (`packages/plot/src/editing/dragAction.ts`) builds its
-  preview from `markSpecs`, keyed `<root>/<key>`, so `previewIds` filters every one out and `droppedMarks` counts the
-  copy's real marks as dropped: mid-drag the copy should show no marks. Read, not run; found by the guide's Chapter
-  46 step. Either the paste keeps a plot's mark ids derived from its new root, or the preview matches marks by their
-  `plotMarkOf` key. Closes when a pasted chart's bar follows the pointer mid-drag, with a test in
-  `dragAction.test.ts`.
-
-- **(P3) [agent] A resized chart stretches its marks instead of laying them out again** (2026-12-13). Nothing in
-  `packages/plot/src` recompiles a plot when its root's box changes, so a chart resized with the select tool shows
-  its marks, text included, scaled to the new box until the next value edit recompiles them at the new size. Read,
-  not run; found by the guide's Chapter 46 step. Closes when resizing a plot root commits its marks compiled at the
-  new size in the same entry, with a test beside `plotScene.test.ts`.
-
-- **(P3) [agent] Five plot compilers spread an unbounded mark list into one `push`** (2026-12-06). sankey, xychart,
-  gitgraph, timeline, and packet in `packages/plot/src/` call `marks.push(...list)`, which throws a `RangeError` past
-  the engine's argument limit (about 500k under vitest). Gantt's compiler had the same mistake (scour plot.part1_2
-  D21, fixed in scour fix 228 by appending in a loop). Closes when each appends without a spread, with a test that
-  compiles a chart past the limit.
-
-- **(P3) [agent] Plot drag previews recompile with a new auto domain while the pointer maps through the press-time
-  axis** (ruled 2026-12-05). `ganttEditor.drag` compiles once at press, but `dragAction`'s `redraw` recompiles each
-  proposal with its own auto domain, so a lone gantt task's bar never moves and a task dragged past the domain's end
-  squashes the rest. Needs the editor protocol to carry the preview's frame (a domain held from the press and widened
-  on release, or a proposal that recompiles the scale it maps through): `PlotEditor.drag`, `dragAction`, and every
-  chart kind with an auto domain, xychart's value axis too. Scour defect plot.part1_2 D24. Closes when a lone gantt
-  task's bar follows the pointer mid-drag, with a test in `dragAction.test.ts`.
+- **(P3) [agent] A plot gesture's preview can't show a mark its proposed layout adds** (2026-12-04). `OngoingHandle`'s
+  `previewIds` and a `TransformFollower`'s `TransformPreviewNode`s name only nodes already in the scene, so a mark a
+  gesture would add appears only at commit; one it drops is shown painting nothing. Since 2026-12-14 a value drag
+  holds its axis (`PlotEditor.hold`), so `plot.editValue` no longer adds tick labels mid-drag; a resize does: a
+  gantt widened from 300 to 900 adds five ticks with their grid lines and labels (measured), which
+  `plotResizeFollower` cannot preview. Needs a core preview surface for nodes a gesture would add (insert's
+  `insertPreview` overlay works around the same gap), adopted by the ghost layer and the transform preview. Scour
+  defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
+  `plotResize.test.ts`.
 
 - **(P3) [agent] A `CurveEditor` key dragged back to the pixel it was pressed on commits a value it never had**
   (2026-11-27). In a `Timeline`'s graph mode, a key at value 0 pressed, dragged away and returned to its press point

@@ -13,6 +13,7 @@ import { linearScale, type LinearScale } from '@weasel-js/scale';
 import { ordinalScale, type OrdinalScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
 import type { JourneyData } from './types';
+import { appendMarks } from '../marks/append';
 
 /** Where a journey's parts landed: the plot area, the score scale up it, and each step's band across it. */
 export interface JourneyLayout {
@@ -163,8 +164,8 @@ export function compileJourney(
   const column = names.length === 0 ? 0 : 4 * DOT + GAP + maxOf(names, (n) => measure(n, theme.font).width);
   const placed = journeyLayout(data, size, top, { actors: names.length, column }, theme, measure);
   const { layout } = placed;
-  marks.push(...axisMarks({ key: 'axis:score', scale: layout.score, side: 'left', at: layout.plot.x, gridTo: layout.plot.x + layout.plot.width, theme, measure }));
-  marks.push(...sectionMarks(data, layout, theme, measure), ...stepMarks(data, placed, actors, theme, measure));
-  marks.push(...legendMarks(names, actors, placed.legend, layout.plot.x + layout.plot.width + 2 * GAP, layout.plot, theme, measure));
+  appendMarks(marks, axisMarks({ key: 'axis:score', scale: layout.score, side: 'left', at: layout.plot.x, gridTo: layout.plot.x + layout.plot.width, theme, measure }));
+  appendMarks(marks, sectionMarks(data, layout, theme, measure), stepMarks(data, placed, actors, theme, measure));
+  appendMarks(marks, legendMarks(names, actors, placed.legend, layout.plot.x + layout.plot.width + 2 * GAP, layout.plot, theme, measure));
   return { marks, layout };
 }

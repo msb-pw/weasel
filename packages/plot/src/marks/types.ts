@@ -10,6 +10,8 @@ export type PlotDatum = Readonly<Record<string, string | number | boolean>>;
 export interface PlotMarkTrait {
   kind: MarkKind;
   datum?: PlotDatum;
+  /** The mark's key within its plot, which a scene node keeps whatever id it is given (a paste mints new ones). */
+  key?: string;
 }
 
 /** A solid paint, as the kit's painters read one. */

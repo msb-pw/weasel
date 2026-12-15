@@ -10,6 +10,7 @@ import type { PlotMark, PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { seriesColor, type PlotTheme } from '../theme';
 import type { PieData } from './types';
+import { appendMarks } from '../marks/append';
 
 /** Where a pie's parts landed: its center and radius, and each slice's angles, clockwise from twelve o'clock. */
 export interface PieLayout {
@@ -118,6 +119,6 @@ export function compilePie(
       datum: { slice: i },
     }));
   });
-  marks.push(...legendMarks(data, grid, right + (legend > 0 ? LEGEND_GAP : 0), center.y, theme, measure));
+  appendMarks(marks, legendMarks(data, grid, right + (legend > 0 ? LEGEND_GAP : 0), center.y, theme, measure));
   return { marks, layout: { center, radius, angles } };
 }

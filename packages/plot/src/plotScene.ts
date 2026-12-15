@@ -3,7 +3,9 @@
  * children that `replacePlotData` rebuilds from it (not derived nodes). An edit replaces the spec and rebuilds the marks
  * as one undo entry.
  */
-import type { AddNodeSpec, NodeId, RectPose, Scene, AnyScene } from '@weasel-js/core';
+import type { AddNodeSpec, NodeId, Op, RectPose, Scene, SceneNode, AnyScene } from '@weasel-js/core';
+import { defaultCommitAdapter } from '@weasel-js/core/engine';
+import * as ops from '@weasel-js/core/ops';
 import type { PlotMark, PlotMarkData, PlotMarkTrait } from './marks/types';
 import { textMeasure, type PlotMeasure } from './measure';
 import { compilePlot, type PlotData } from './plotData';
@@ -55,15 +57,25 @@ export function plotMarkOf(node: { data: unknown } | undefined): PlotMarkTrait |
   return mark !== undefined && mark !== null && typeof mark.kind === 'string' ? mark : null;
 }
 
-/** The id of the mark keyed `key` under the root `rootId`. */
+/** The id of the mark keyed `key` under the root `rootId`, as {@link markSpecs} names it. */
 export const plotMarkId = (rootId: string, key: string): string => `${rootId}/${key}`;
 
-/** `marks` as children of the root `rootId`, in its frame. */
+/** The key of the plot mark `node` within its plot, whatever its id: its trait's, or, for a mark drawn before marks
+ *  kept their key, the part of its id {@link plotMarkId} put after its parent's. `null` for any other node. */
+export function plotMarkKeyOf(node: { id: string; parent?: string | null; data: unknown } | undefined): string | null {
+  const trait = plotMarkOf(node);
+  if (trait === null || node === undefined) return null;
+  if (trait.key !== undefined) return trait.key;
+  const prefix = node.parent == null ? null : `${node.parent}/`;
+  return prefix !== null && node.id.startsWith(prefix) ? node.id.slice(prefix.length) : null;
+}
+
+/** `marks` as children of the root `rootId`, in its frame, each trait keeping its mark's key. */
 export function markSpecs<TLayer extends string>(rootId: string, layer: TLayer, marks: readonly PlotMark[]): PlotSpec<TLayer>[] {
   return marks.map((m) => ({
     kind: 'mark', id: plotMarkId(rootId, m.key) as NodeId, parent: rootId as NodeId, layer,
     pose: { x: m.pose.x, y: m.pose.y, width: m.pose.width, height: m.pose.height, ...(m.pose.rotation ? { rotation: m.pose.rotation } : {}) },
-    data: m.data,
+    data: { ...m.data, plotMark: { ...m.data.plotMark, key: m.key } },
   }));
 }
 
@@ -95,7 +107,7 @@ export interface ReplacePlotOptions {
 function rootTrait(scene: AnyScene, rootId: string): { node: NonNullable<ReturnType<AnyScene['get']>>; trait: PlotRootTrait } {
   const node = scene.get(rootId as NodeId);
   const trait = plotRootOf(node);
-  if (node === undefined || trait === null) throw new Error(`replacePlotData: "${rootId}" is not a plot root`);
+  if (node === undefined || trait === null) throw new Error(`"${rootId}" is not a plot root`);
   return { node, trait };
 }
 
@@ -103,6 +115,21 @@ function rootTrait(scene: AnyScene, rootId: string): { node: NonNullable<ReturnT
 export function plotSizeOf(root: { pose: unknown }): { width: number; height: number } {
   const { width, height } = root.pose as RectPose;
   return { width, height };
+}
+
+/** The ops that replace the marks of plot root `rootId` with `marks`, as one batch labeled `label`: the new marks take
+ *  the old ones' place among the root's other children, below them all when there were none. */
+export function plotMarkOps(scene: AnyScene, rootId: string, marks: readonly PlotMark[], label: string): Op[] {
+  const { node } = rootTrait(scene, rootId);
+  const children = scene.childrenOf(node.id);
+  const old = children.filter((id) => plotMarkOf(scene.get(id)) !== null);
+  const first = old[0];
+  const at = first === undefined ? 0 : children.indexOf(first);
+  const out: Op[] = old.map((id) => ops.deleteNode(scene, scene.get(id)!, label));
+  markSpecs(rootId, node.layer, marks).forEach((spec, i) => {
+    out.push(ops.insertNode(spec as unknown as SceneNode<unknown, string, unknown>, at + i, label));
+  });
+  return out;
 }
 
 /** Replaces the spec of the plot rooted at `rootId` with `data` and rebuilds its marks, as one undo entry; the root's
@@ -114,18 +141,14 @@ export function replacePlotData<TData, TLayer extends string>(
   const s = scene as unknown as AnyScene;
   const { node, trait } = rootTrait(s, rootId);
   const theme = opts.theme ?? trait.theme;
+  const label = opts.label ?? 'Edit chart';
   const marks = compilePlot(data, plotSizeOf(node), theme, opts.measure ?? textMeasure);
-  s.batch(opts.label ?? 'Edit chart', () => {
+  s.batch(label, () => {
     s.update(node.id, { data: { ...(node.data as object), plot: { data, theme } } });
-    const children = s.childrenOf(node.id);
-    const old = children.filter((id) => plotMarkOf(s.get(id)) !== null);
-    // The new marks take the old ones' place among the root's other children, below them all when there were none.
-    const first = old[0];
-    const at = first === undefined ? 0 : children.indexOf(first);
-    if (old.length > 0) s.removeMany(old);
-    markSpecs(rootId, node.layer, marks).forEach((spec, i) => {
-      s.add({ ...spec, index: at + i } as never);
-    });
+    // Applied in place rather than through `applyBatch`, so a redraw inside `untracked` takes them too; the batch
+    // records their writes either way.
+    const adapter = defaultCommitAdapter(s);
+    for (const op of plotMarkOps(s, rootId, marks, label)) op.apply(adapter);
   });
 }
 
