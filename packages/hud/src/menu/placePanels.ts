@@ -5,6 +5,7 @@ import type { ResolvedTheme } from '@weasel-js/theme';
 import { measurePanel } from './panelCommands';
 import { estimateWidth, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
+import { maxScroll, type PanelView } from './menuScroll';
 
 type XY = { x: number; y: number };
 
@@ -19,32 +20,43 @@ export interface PlaceOptions {
   measure: TextMeasure;
 }
 
-/** An open level's panel: where it sits, and where its rows sit inside it. */
-export interface PlacedPanel {
-  readonly rect: MenuRect;
+/** An open level's panel: where it sits, no taller than the canvas, where its rows sit inside it, and how far they
+ *  are scrolled ({@link PanelView}). */
+export interface PlacedPanel extends PanelView {
   readonly layout: MenuPanelLayout;
 }
 
-interface Placed extends PlacedPanel {
+interface Placed {
   entries: readonly MenuEntry[];
   parentRow: number | null;
+  rect: MenuRect;
+  layout: MenuPanelLayout;
+  height: number;
+  scroll: number;
+}
+
+/** Places a menu's open levels ({@link createPlacer}), and scrolls them. */
+export interface Placer {
+  (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme): PlacedPanel[];
+  /** Scroll `level`'s rows to `y`, held between its top and as far as they run past its foot. Each level opened
+   *  from it is placed again, beside its row where that row now is. Whether the rows moved. */
+  scrollTo(level: number, y: number): boolean;
 }
 
 /**
- * Places each open level once, when it opens: a level keeps its rect for as
- * long as its entries and the parent row it hangs from stay the same. A new
- * font family or theme, or a face landing, re-measures everything, and a new
- * canvas size places everything again. With no family yet
- * — the hud has not drawn — widths are estimated rather than measured in a
- * guessed family.
+ * Places each open level once, when it opens: a level keeps its rect and its
+ * scroll for as long as its entries and the parent row it hangs from stay the
+ * same. A panel taller than the canvas is cut to the canvas's height, and its
+ * rows scroll inside it. A new font family or theme, or a face landing,
+ * re-measures everything, and a new canvas size places everything again. With
+ * no family yet — the hud has not drawn — widths are estimated rather than
+ * measured in a guessed family.
  */
-export function createPlacer(opts: PlaceOptions): (
-  c: MenuController, fontFamily: string | null, tokens: ResolvedTheme,
-) => PlacedPanel[] {
+export function createPlacer(opts: PlaceOptions): Placer {
   let placed: Placed[] = [];
   let measured: { family: string | null; faces: number; tokens: ResolvedTheme; width: number; height: number } | null = null;
 
-  return (c, fontFamily, tokens) => {
+  const place = (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme): PlacedPanel[] => {
     const faces = faceGeneration();
     const { width, height } = opts.canvasSize();
     if (
@@ -71,19 +83,32 @@ export function createPlacer(opts: PlaceOptions): (
       }
       kept = false;
       const box = measurePanel(entries, env);
+      const size = { width: box.width, height: Math.min(box.height, height) };
       let at: XY;
       if (level === 0) {
-        at = opts.under ? placeMenuUnder(box, opts.under, bounds, opts.side) : placeMenu(box, opts.anchor, bounds);
+        at = opts.under ? placeMenuUnder(size, opts.under, bounds, opts.side) : placeMenu(size, opts.anchor, bounds);
       } else {
-        const parent = next[level - 1]!.rect;
+        const parent = next[level - 1]!;
         const row = menuRowSpans(c.entriesAt(level - 1), m)[parentRow!]!;
-        at = placeSubmenu(box, { x: parent.x, y: parent.y + row.y, width: parent.width, height: row.h }, bounds);
+        at = placeSubmenu(size, {
+          x: parent.rect.x, y: parent.rect.y + row.y - parent.scroll, width: parent.rect.width, height: row.h,
+        }, bounds);
       }
-      const rect = { x: at.x, y: at.y, width: box.width, height: box.height };
-      next.push({ entries, parentRow, rect, layout: box.layout });
+      const rect = { x: at.x, y: at.y, ...size };
+      next.push({ entries, parentRow, rect, layout: box.layout, height: box.height, scroll: 0 });
       c.setPanel(level, rect);
     }
     placed = next;
-    return next.map(({ rect, layout }) => ({ rect, layout }));
+    return next.map(({ rect, layout, height: h, scroll }) => ({ rect, layout, height: h, scroll }));
   };
+  return Object.assign(place, {
+    scrollTo(level: number, y: number): boolean {
+      const p = placed[level];
+      const to = p ? Math.max(0, Math.min(maxScroll(p), y)) : 0;
+      if (!p || to === p.scroll) return false;
+      p.scroll = to;
+      placed.length = level + 1;
+      return true;
+    },
+  });
 }

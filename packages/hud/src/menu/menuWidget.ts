@@ -3,16 +3,18 @@ import { faceGeneration } from '@weasel-js/font';
 import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
 import { createEmitter, createPart } from '@weasel-js/registry';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { createRevision, type HudAccessibleTree, type HudTextInput, type HudKeyEvent, type HudPointerEvent, type Widget, type WidgetBounds } from '../widget';
+import { createRevision, type HudAccessibleTree, type HudTextInput, type HudKeyEvent, type Widget, type WidgetBounds } from '../widget';
 import { accessibleMenu } from './accessibleMenu';
-import { menuPanelMetrics, menuRowSpans, type MenuPanelLayout, type MenuPanelMetrics } from '@weasel-js/ui-logic';
+import { menuPanelMetrics, menuRowSpans, type MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
-import { panelCommands, rowAt, type MenuIcons } from './panelCommands';
+import { panelCommands, type MenuIcons } from './panelCommands';
+import { rowUnder, scrollShowing } from './menuScroll';
+import { createMenuPointer, fieldLeft } from './menuPointer';
 import { menuMeasureEnv } from './menuEnv';
 import { textLine, type TextLine, type TextMeasure } from './textWidth';
 import { createPlacer, type PlacedPanel } from './placePanels';
-import { caretAt, caretX } from './valueRows';
-import { createTextEditor, draftOffset, editMods, shownEdit } from './textEdit';
+import { caretX } from './valueRows';
+import { createTextEditor, editMods } from './textEdit';
 import { DEFAULT_MENU_PALETTE, pickerTexts, withColorPickers } from './colorPicker';
 import type { Point } from '@weasel-js/geom';
 import { chordKey } from '@weasel-js/gestures';
@@ -75,9 +77,9 @@ function createMenuTextInput(
       const entries = c.entriesAt(level);
       const i = entries.indexOf(edit.entry);
       if (i < 0) continue;
-      const { rect: p, layout } = ps[level]!, r = menuRowSpans(entries, m)[i]!;
+      const { rect: p, layout, scroll } = ps[level]!, r = menuRowSpans(entries, m)[i]!;
       const x = p.x + caretX(edit, p.width, m, lineOf, fieldLeft(layout, i));
-      return { rect: { x, y: p.y + r.y, width: Math.max(1, p.x + p.width - x), height: r.h }, label: edit.entry.label };
+      return { rect: { x, y: p.y + r.y - scroll, width: Math.max(1, p.x + p.width - x), height: r.h }, label: edit.entry.label };
     }
     return null;
   };
@@ -88,12 +90,6 @@ function createMenuTextInput(
     read, subscribe: edits.subscribe, compose: typing.compose, insert: typing.insert, selection: typing.selectedText,
     cut: typing.cut, drawn: () => { if (typing.current() && caretRect() !== heard) edits.emit(); },
   };
-}
-
-/** Where row `i`'s value column starts, panel-local: the column typed text stays in. */
-function fieldLeft(layout: MenuPanelLayout, i: number): number | undefined {
-  const box = layout.rows[i];
-  return box?.kind === 'row' ? box.trailing?.x : undefined;
 }
 
 let builtIn: ResolvedTheme | null = null;
@@ -115,8 +111,9 @@ function entryWithKey(entries: readonly MenuEntry[], key: string): MenuEntry | u
   return undefined;
 }
 
-/** A key pressed while the menu is open: the text row being typed into takes it first, then the menu. */
-function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>, evt: HudKeyEvent): boolean {
+/** A key pressed while the menu is open: the text row being typed into takes it first, then the menu, after which
+ *  `moved` hears that the highlight may have moved. */
+function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>, evt: HudKeyEvent, moved: () => void): boolean {
   if (evt.type !== 'keydown') return false;
   const mods = editMods(evt);
   const plain = !evt.ctrlKey && !evt.metaKey && !evt.altKey;
@@ -131,31 +128,9 @@ function menuKey(c: MenuController, typing: ReturnType<typeof createTextEditor>,
   const row = at == null ? undefined : c.entriesAt(level)[at];
   // Plain Enter and Space activate a row, as they do in the DOM menu; a chord activates none.
   if (plain && (evt.key === 'Enter' || evt.key === ' ') && row?.kind === 'text') typing.start(row);
-  else if (plain) c.key(evt.key);
+  else if (plain) { c.key(evt.key); moved(); }
   // Every key belongs to the open menu, so no canvas binding fires under it.
   return true;
-}
-
-/** Choose row `index` of `level`, pressed at panel-local `x` on `panel`: press it, and when it is a text row, type into
- *  it with the caret where `x` falls. `lineOf` lays out a run of the row's text. */
-function pressRow(
-  c: Pick<MenuController, 'entriesAt' | 'press'>, typing: ReturnType<typeof createTextEditor>, level: number,
-  index: number, x: number, panel: PlacedPanel, m: MenuPanelMetrics, lineOf: (text: string) => TextLine,
-): void {
-  const e = c.entriesAt(level)[index];
-  typing.leave(e);
-  c.press(level, index);
-  typing.start(e);
-  const left = fieldLeft(panel.layout, index);
-  // Hit the text as it is drawn, with any composition in it, then find that place in the draft.
-  typing.place(e, (edit) => {
-    const shown = shownEdit(edit).edit;
-    const field = left === undefined ? undefined : { left, caret: shown.caret, onNext: shown.onNext === true };
-    const hit = caretAt(shown.draft, panel.rect.width, m, x, lineOf, field);
-    if (hit === undefined) return undefined;
-    const at = draftOffset(edit, hit.at);
-    return at === hit.at ? hit : { at };
-  });
 }
 
 /** End `typing`'s edit, keeping what was typed, once its row is on no open level, as the DOM menu's field does when
@@ -199,56 +174,24 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let panels: MenuRect[] = placed.map((p) => p.rect);
   const replace = () => { placed = place(c, family, tokens); panels = placed.map((p) => p.rect); };
   let disposed = false;
-  let armed = false;
-  let hoverPanel: number | null = null;
-  // The row the pointer is over, if any: a disabled one keeps its highlight there but does not paint it.
-  let overRow: { level: number; index: number } | null = null;
   const lineOf = (s: string) => measure(s, metricsIn(tokens).font.size, family ?? '');
   const typing = createTextEditor(texts, rev.changed, lineOf);
-  const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y, (s) => lineOf(s).width), opts.repeat);
+  const chips = createChipHold(c, (x, y) => chipUnder(c, placed, metricsIn(tokens), x, y, (s) => lineOf(s).width), opts.repeat);
   c.subscribe(() => { leaveHidden(c, typing); replace(); rev.changed(); });
-
-  /** The pointer is now over `level` (null: no panel). Leaving a panel clears
-   *  its row, as the DOM menu's per-panel `pointerleave` does. */
-  const enter = (level: number | null) => {
-    if (hoverPanel !== null && hoverPanel !== level) c.hover(hoverPanel, null);
-    hoverPanel = level;
-  };
-
-  /** The pointer is now over row `at`; a move onto the row the keys highlighted redraws it with no change to the menu. */
-  const point = (at: { level: number; index: number } | null) => {
-    if (at?.level === overRow?.level && at?.index === overRow?.index) return;
-    overRow = at;
+  /** Scroll `level` to `y`, redrawing when its rows moved. */
+  const scrollTo = (level: number, y: number) => {
+    if (!place.scrollTo(level, y)) return;
+    replace();
     rev.changed();
   };
-
-  const pointer = (evt: HudPointerEvent) => {
-    if (evt.type === 'hoverleave') { point(null); enter(null); return; }
-    if (evt.type === 'cancel') { armed = false; chips.stop(); return; }
-    if (evt.type === 'down') {
-      // A number row's chips step it, since this menu has no field to type in: once on the press, then
-      // repeating while held, as a number field's steppers do. A press a chip takes chooses no row on release.
-      armed = !chips.press(evt.x, evt.y);
-      return;
-    }
-    if (evt.type !== 'hovermove' && evt.type !== 'move' && evt.type !== 'up') return;
-    chips.follow(evt.type === 'up' ? null : evt);
-    const level = levelAt(panels, evt.x, evt.y);
-    // Only a release that follows a press here chooses: the release of the
-    // right-click or long-press that opened the menu must not.
-    const choose = evt.type === 'up' && armed;
-    if (evt.type === 'up') armed = false;
-    if (!choose) enter(level < 0 ? null : level);
-    if (level < 0) { point(null); return; }
-    const entries = c.entriesAt(level);
-    const m = metricsIn(tokens);
-    const index = rowAt(entries, m, evt.y - panels[level]!.y);
-    point(index === null ? null : { level, index });
-    if (!choose) c.hover(level, index, { x: evt.x, y: evt.y });
-    else if (index !== null) {
-      pressRow(c, typing, level, index, evt.x - panels[level]!.x, placed[level]!, m, lineOf);
-    }
+  /** Scroll the level the keys move in to show its highlighted row. */
+  const showHighlight = () => {
+    const level = c.stack().length - 1, at = c.stack()[level], p = placed[level];
+    if (at != null && p) scrollTo(level, scrollShowing(c.entriesAt(level), metricsIn(tokens), p, at));
   };
+  const pointer = createMenuPointer({
+    c, typing, chips, placed: () => placed, metrics: () => metricsIn(tokens), lineOf, scrollTo, changed: rev.changed,
+  });
 
   const textInput = createMenuTextInput(
     c, typing, () => placed, () => metricsIn(tokens), lineOf, edits,
@@ -284,20 +227,21 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
         number: c.numberValue, text: texts.textValue, editing: typing.current(), swatch: pickers.swatchOf,
         measure, locale,
       };
-      return placed.flatMap(({ rect, layout }, level) =>
-        panelCommands(ctx, rect, c.entriesAt(level), paintedHighlight(c, level, overRow), opts.icons, values, layout));
+      return placed.flatMap(({ rect, layout, scroll, height }, level) => panelCommands(
+        ctx, rect, c.entriesAt(level), paintedHighlight(c, level, pointer.overRow()), opts.icons, values, layout, { scroll, height },
+      ));
     },
     hitTest: (x, y) => levelAt(panels, x, y) >= 0,
     cursorAt: (x, y) => {
       const level = levelAt(panels, x, y);
       if (level < 0) return 'default';
       const entries = c.entriesAt(level);
-      const index = rowAt(entries, metricsIn(tokens), y - panels[level]!.y);
+      const index = rowUnder(entries, metricsIn(tokens), placed[level]!, y);
       const entry = index === null ? undefined : entries[index];
       return entry && isChoosable(entry) ? 'pointer' : 'default';
     },
-    onPointer: pointer,
-    onKey: (evt) => menuKey(c, typing, evt),
+    onPointer: pointer.handle,
+    onKey: (evt) => menuKey(c, typing, evt, showHighlight),
     dispose() {
       chips.stop();
       disposed = true;

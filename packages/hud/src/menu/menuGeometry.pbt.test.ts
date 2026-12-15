@@ -86,7 +86,7 @@ describe('menu hit tests', () => {
       const row = numbers[py % Math.max(1, numbers.length)];
       const x = top.x + top.width - m.padX - (px % (4 * m.rowHeight + 4));
       const y = row ? top.y + row.y + (py % row.h) : top.y + (py % (top.height + 1));
-      const chip = chipUnder(c, panels, m, x, y);
+      const chip = chipUnder(c, panels.map((rect) => ({ rect, scroll: 0, height: rect.height })), m, x, y);
       const level = levelAt(panels, x, y);
       if (!chip) { seen.hit('none'); return; }
       seen.hit('chip');

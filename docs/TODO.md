@@ -956,15 +956,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Closes when the maintainer has looked at every beveled control under both themes and kept or retuned
   its hooks.
 
-- **(P3) [agent] A HUD menu taller than its canvas cannot reach its lower rows** (2026-12-06). Scour hud.menu_1 D11,
-  ruled filed. `placePanels` (packages/hud/src/menu/placePanels.ts) shifts a panel up to the canvas top but never
-  shortens it, and the widget claims the wheel without handling it, so rows below the canvas edge are unreachable.
-  Give each panel a viewport no taller than the canvas with a scroll offset: wheel scrolls it, moving the highlight
-  scrolls it into view, `panelCommands` clips and offsets the rows and draws an indicator at a cut edge, and `rowAt`,
-  `chipAt`, and submenu placement read the offset. Deferred because it touches placement, drawing, hit testing, and
-  key handling together. Closes when the 12-swatch color picker on a 240 px canvas reaches its Hex row by wheel and by
-  arrow keys.
-
 - **(P3) [agent] A plaque's muted and subtle text drop below 4.5:1 on midtone fills** (2026-12-06). Scour
   ui.components.MotifFrame_1 D12, ruled filed. plaque.module.css draws `--wzl-fg-muted` and `--wzl-fg-subtle` as the
   ink mixed 78% and 60% with the fill, and on a fill near the black-or-white switch, where the ink alone barely clears
