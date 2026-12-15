@@ -904,14 +904,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   spec drops is shown painting nothing. Needs a preview surface in core for nodes a gesture would add. Scour defect
   plot.editing D4. Closes when a drag that adds a tick label shows it mid-drag, with a test in `dragAction.test.ts`.
 
-- **(P3) [agent] A pasted or duplicated chart's drag preview names marks it doesn't have** (2026-12-13). Paste mints
-  new ids for a chart's marks, but `dragAction`'s `redraw` (`packages/plot/src/editing/dragAction.ts`) builds its
-  preview from `markSpecs`, keyed `<root>/<key>`, so `previewIds` filters every one out and `droppedMarks` counts the
-  copy's real marks as dropped: mid-drag the copy should show no marks. Read, not run; found by the guide's Chapter
-  46 step. Either the paste keeps a plot's mark ids derived from its new root, or the preview matches marks by their
-  `plotMarkOf` key. Closes when a pasted chart's bar follows the pointer mid-drag, with a test in
-  `dragAction.test.ts`.
-
 - **(P3) [agent] A resized chart stretches its marks instead of laying them out again** (2026-12-13). Nothing in
   `packages/plot/src` recompiles a plot when its root's box changes, so a chart resized with the select tool shows
   its marks, text included, scaled to the new box until the next value edit recompiles them at the new size. Read,

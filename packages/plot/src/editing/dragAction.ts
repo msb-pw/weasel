@@ -4,10 +4,10 @@
  * redraws, and commits the spec as one edit of the plot's root.
  */
 import type { Action, InvocationCtx, NodeId, OngoingHandle, RectPose, Scene, AnyScene } from '@weasel-js/core';
-import type { PlotPoint } from '../marks/types';
+import type { PlotMarkData, PlotPoint } from '../marks/types';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
-import { markSpecs, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
+import { markSpecs, plotMarkKeyOf, plotMarkOf, plotRootOf, plotSizeOf, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
 import { plotEditorOf } from './editors';
 import { createPlotFrame, plotHandleScratchOf, type PlotFrame } from './handleLayer';
 
@@ -70,14 +70,23 @@ function pressOf(ctx: InvocationCtx, measure: PlotMeasure, frame: PlotFrame): Pl
   };
 }
 
-/** Each mark of root `rootId` that `shown` leaves out, as data that paints nothing. */
-function droppedMarks(scene: AnyScene, rootId: string, shown: ReadonlyMap<string, unknown>): Map<string, PlotSceneData> {
-  const out = new Map<string, PlotSceneData>();
+/** What a proposed spec shows of root `rootId`'s marks, by the scene's ids: each mark the spec redraws, matched by
+ *  its key so it holds whatever ids the marks have, and each it leaves out as data that paints nothing. */
+function previewOf(scene: AnyScene, rootId: string, redrawn: readonly PlotSpec<string>[]): {
+  shown: Map<string, PlotSpec<string>>; dropped: Map<string, PlotSceneData>;
+} {
+  const byKey = new Map(redrawn.map((spec) => [(spec.data as PlotMarkData).plotMark.key, spec]));
+  const shown = new Map<string, PlotSpec<string>>();
+  const dropped = new Map<string, PlotSceneData>();
   for (const id of scene.childrenOf(rootId as NodeId)) {
-    const plotMark = plotMarkOf(scene.get(id));
-    if (plotMark !== null && !shown.has(id)) out.set(id, { plotMark });
+    const node = scene.get(id);
+    const key = plotMarkKeyOf(node);
+    if (key === null) continue;
+    const spec = byKey.get(key);
+    if (spec !== undefined) shown.set(id, spec);
+    else dropped.set(id, { plotMark: (node!.data as PlotMarkData).plotMark });
   }
-  return out;
+  return { shown, dropped };
 }
 
 /** The default commit: the spec into the root, its marks rebuilt, as one history entry, "Edit value". */
@@ -116,12 +125,11 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           kind: 'plot-drag-value',
           onMove(moveCtx: InvocationCtx): void {
             next = p.propose(p.toPlot(moveCtx.world));
-            shown = new Map(p.redraw(next).map((spec) => [spec.id as string, spec]));
-            dropped = droppedMarks(scene, p.rootId, shown);
+            ({ shown, dropped } = previewOf(scene, p.rootId, p.redraw(next)));
           },
           previewIds: () => {
             const specs = previewing();
-            return specs === null ? null : [...[...specs.keys()].filter((id) => scene.get(id as NodeId) !== undefined), ...dropped.keys()];
+            return specs === null ? null : [...specs.keys(), ...dropped.keys()];
           },
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
           previewData: (id) => (previewing() === null ? null : shown.get(id)?.data ?? dropped.get(id) ?? null),

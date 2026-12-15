@@ -216,3 +216,30 @@ describe('a drag that changes which marks the plot draws', () => {
     }
   });
 });
+
+describe('a pasted chart', () => {
+  it('previews its own marks mid-drag, whatever ids the paste gave them', () => {
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    // A paste mints a fresh id for every node it adds, the root's marks included.
+    const [root, ...marks] = plotSpecs(DATA, { id: 'copy', box: { x: 20, y: 30, width: 400, height: 300 }, measure });
+    scene.add(root as PlotSpec);
+    const ids = new Map(marks.map((m, i) => [m.id as string, `n${i}`]));
+    for (const m of marks) scene.add({ ...m, id: ids.get(m.id as string) as NodeId } as PlotSpec);
+    const barId = ids.get('copy/bar:0:1')!;
+    const bar = scene.get(barId as NodeId)!.pose;
+    const unit = bar.height / 6;
+    const handle = [...plotHandles(scene as never)].find((h) => h.markId === barId)!;
+    const ctx = (world: { x: number; y: number }) => ({
+      world, deps: { scene }, drag: { start: handle.at, affordance: { payload: handle } },
+    }) as unknown as InvocationCtx;
+    const drag = (createPlotDragAction({ measure }).invoker as { start(ctx: InvocationCtx): OngoingHandle }).start(ctx(handle.at));
+    drag.onMove!(ctx({ x: handle.at.x, y: handle.at.y - 2 * unit }));
+    const previewed = drag.previewIds!()!;
+    expect(previewed).toContain(barId);
+    expect((drag.previewPose!(barId) as RectPose).height).toBeCloseTo(8 * unit);
+    // Every mark the copy has is drawn by the proposed spec, so none is shown as dropped.
+    for (const id of ids.values()) expect(drag.previewData!(id)).toMatchObject({ plotMark: expect.anything() });
+    expect([...ids.values()].filter((id) => (drag.previewData!(id) as { path?: unknown; text?: unknown }).path === undefined
+      && (drag.previewData!(id) as { text?: unknown }).text === undefined)).toEqual([]);
+  });
+});

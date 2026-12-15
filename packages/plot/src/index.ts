@@ -61,7 +61,7 @@ export { setRadarAxisLabel, setRadarCurveLabel, setRadarValue } from './radar/ed
 export { CHART_PAD, chartTitle, withTitle } from './chartTitle';
 
 export {
-  markSpecs, plotMarkId, plotMarkOf, plotRootContaining, plotRootOf, plotRootsIn, plotSpecs, replacePlotData,
+  markSpecs, plotMarkId, plotMarkKeyOf, plotMarkOf, plotRootContaining, plotRootOf, plotRootsIn, plotSpecs, replacePlotData,
   type PlotRootData, type PlotRootTrait, type PlotSceneData, type PlotSpec, type PlotSpecsOptions, type ReplacePlotOptions,
 } from './plotScene';
 

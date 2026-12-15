@@ -55,15 +55,25 @@ export function plotMarkOf(node: { data: unknown } | undefined): PlotMarkTrait |
   return mark !== undefined && mark !== null && typeof mark.kind === 'string' ? mark : null;
 }
 
-/** The id of the mark keyed `key` under the root `rootId`. */
+/** The id of the mark keyed `key` under the root `rootId`, as {@link markSpecs} names it. */
 export const plotMarkId = (rootId: string, key: string): string => `${rootId}/${key}`;
 
-/** `marks` as children of the root `rootId`, in its frame. */
+/** The key of the plot mark `node` within its plot, whatever its id: its trait's, or, for a mark drawn before marks
+ *  kept their key, the part of its id {@link plotMarkId} put after its parent's. `null` for any other node. */
+export function plotMarkKeyOf(node: { id: string; parent?: string | null; data: unknown } | undefined): string | null {
+  const trait = plotMarkOf(node);
+  if (trait === null || node === undefined) return null;
+  if (trait.key !== undefined) return trait.key;
+  const prefix = node.parent == null ? null : `${node.parent}/`;
+  return prefix !== null && node.id.startsWith(prefix) ? node.id.slice(prefix.length) : null;
+}
+
+/** `marks` as children of the root `rootId`, in its frame, each trait keeping its mark's key. */
 export function markSpecs<TLayer extends string>(rootId: string, layer: TLayer, marks: readonly PlotMark[]): PlotSpec<TLayer>[] {
   return marks.map((m) => ({
     kind: 'mark', id: plotMarkId(rootId, m.key) as NodeId, parent: rootId as NodeId, layer,
     pose: { x: m.pose.x, y: m.pose.y, width: m.pose.width, height: m.pose.height, ...(m.pose.rotation ? { rotation: m.pose.rotation } : {}) },
-    data: m.data,
+    data: { ...m.data, plotMark: { ...m.data.plotMark, key: m.key } },
   }));
 }
 
