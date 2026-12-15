@@ -1,5 +1,6 @@
 /** What a parse records about the elements its clip animates, for a binder to lower sampled values against. */
 import type { Affine, Path } from '@weasel-js/geom';
+import type { SvgStroke } from './types';
 
 /** A shape element a clip animates, as the document wrote it. */
 export interface AnimatedShape {
@@ -17,8 +18,13 @@ export interface AnimatedShape {
  *  takes there: what moves the node when that element's `fill`, `stroke`, their opacity, or a stroke length moves.
  *  For `fill-opacity` and `stroke-opacity`, `alpha` is the opacity the node's paint has apart from it, its color's own;
  *  for `fill` and `stroke`, it is that color's own alpha, which the import folded into the paint's opacity. For `stroke`
- *  and a stroke length, `scale` is how much the parse scaled the node's lengths, where the node is a shape's. */
-export type SvgAnimatedFrom = Partial<Record<SvgAnimatedPaint, { id: string; value: number; alpha?: number; scale?: number }>>;
+ *  and a stroke length, `scale` is how much the parse scaled the node's lengths, where the node is a shape's. For a
+ *  `stroke` the node paints `none`, `latent` is the stroke it would draw in a color, lengths scaled as its own are,
+ *  which the animation gives it. */
+export type SvgAnimatedFrom = Partial<Record<SvgAnimatedPaint, { id: string; value: number; alpha?: number; scale?: number; latent?: SvgLatentStroke }>>;
+
+/** A stroke's lengths and shape without its paint: what an animated `stroke` takes where `none` leaves it no stroke. */
+export type SvgLatentStroke = Pick<SvgStroke, 'width' | 'cap' | 'join' | 'dash' | 'dashOffset' | 'miterLimit'>;
 
 /** The paint properties `SvgAnimatedFrom` follows. */
 export type SvgAnimatedPaint = 'fill' | 'stroke' | 'fill-opacity' | 'stroke-opacity' | 'stroke-width' | 'stroke-dasharray' | 'stroke-dashoffset';

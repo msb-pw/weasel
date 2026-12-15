@@ -149,7 +149,9 @@ export function svgClipBinder(
       const alpha = drafts.find((d) => d.id === node)?.animatedFrom?.[attribute]?.alpha ?? 1;
       return paintOpacityOf(scene.get(node as NodeId)?.data ?? {}, attribute, alpha);
     };
-    const target = createSpreadTarget(scene, nodes, (node) => paintLensFor(attribute, scaleOf(node, attribute), dashes, opacityOf(node))!) as Target<unknown> | undefined;
+    const latentOf = (node: string) => drafts.find((d) => d.id === node)?.animatedFrom?.[attribute]?.latent;
+    const lensOf = (node: string) => paintLensFor(attribute, scaleOf(node, attribute), dashes, opacityOf(node), latentOf(node))!;
+    const target = createSpreadTarget(scene, nodes, lensOf) as Target<unknown> | undefined;
     spreads.set(name, target);
     return target;
   };

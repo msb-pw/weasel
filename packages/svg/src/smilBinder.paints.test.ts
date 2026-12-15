@@ -42,6 +42,14 @@ describe('svgClipBinder on paints', () => {
     expect(shown.stroke).toMatchObject({ paint: { color: '#0000ff' }, width: 1 });
   });
 
+  it('gives a stroke `none` left the width, dashes and caps the shape writes, as it paints it', () => {
+    const { dataAt } = play('<rect id="r" width="5" height="5" stroke="none" stroke-width="4" stroke-dasharray="2 1" stroke-linecap="round">'
+      + '<set attributeName="stroke" to="blue" dur="1s"/></rect>'
+      + '<g transform="scale(2)"><rect id="s" width="5" height="5" stroke-width="3"><set attributeName="stroke" to="red" dur="1s"/></rect></g>');
+    expect(dataAt('r', 500).stroke).toMatchObject({ paint: { color: '#0000ff' }, width: 4, dash: [2, 1], cap: 'round' });
+    expect(dataAt('s', 500).stroke).toMatchObject({ paint: { color: '#ff0000' }, width: 6 });
+  });
+
   it('paints each color at its own alpha, under the shape\'s fill opacity alone', () => {
     const { dataAt } = play('<rect id="r" width="5" height="5" fill="rgba(255,0,0,0.5)"><animate attributeName="fill" from="rgba(255,0,0,0.5)" to="blue" dur="1s" fill="freeze"/></rect>'
       + '<rect id="s" width="5" height="5" fill="rgba(255,0,0,0.5)" fill-opacity="0.5"><animate attributeName="fill" from="rgba(255,0,0,0.5)" to="blue" dur="1s" fill="freeze"/></rect>');

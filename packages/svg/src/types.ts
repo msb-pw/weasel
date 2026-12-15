@@ -14,7 +14,7 @@ import type { Clip } from '@weasel-js/animator';
 import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './animationTypes';
 import type { NamespaceMeta } from './namespaceMeta';
 
-export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint } from './animationTypes';
+export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './animationTypes';
 
 export type { NamespaceMeta, NamespacedContent, NamespacedElement } from './namespaceMeta';
 

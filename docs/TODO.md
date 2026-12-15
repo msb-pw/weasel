@@ -481,8 +481,6 @@ import baked, and animated geometry attributes are re-lowered each sample (`svgC
   (2026-12-03), where SMIL's loops in a nested timeline on its own period (`animations.ts`). Closes when such a
   CSS animation loops in a nested timeline as SMIL's does, checked in `cssAnimation.browser.test.ts`.
 
-- **(P3) [agent] An animated stroke on a shape with `stroke="none"` takes width 1 and no dash, not its authored `stroke-width` and `stroke-dasharray`** (2026-12-06, found fixing scour 250 `svg.smil` D9; scour `svg.part4_1` D8). The parse keeps no stroke for `stroke="none"`, so the stroke a SMIL `stroke` animation creates (`colorLens`, `smilPaints.ts`) gets SVG's initial width and a solid line. Needs the parse to keep the latent stroke style for an element whose stroke is animated. Closes when it takes the authored width and dashes, checked beside `smilBinder.paints.test.ts`.
-
 - **(P3) [agent] A CSS animation with a finite iteration count is unrolled key by key** (2026-12-06), every
   iteration laid out before import returns (`cssKeys.ts`, `laidOut`), where SMIL's finite repeats now loop one pass
   in a nested timeline track (scour fix 240, `svg.smil` D33). Closes when a CSS animation repeated many times loops

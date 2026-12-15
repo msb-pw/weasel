@@ -75,6 +75,7 @@ export type {
   SvgInherits,
   SvgAnimatedFrom,
   SvgAnimatedPaint,
+  SvgLatentStroke,
   AnimatedShape,
   AnimatedTransform,
   Matrix,

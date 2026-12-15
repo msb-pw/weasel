@@ -6,11 +6,13 @@
 import { setOwn } from '@weasel-js/registry';
 import { invert, type Path } from '@weasel-js/geom';
 import type { ShapeGeometry } from './lowerLeaf';
-import { resolveCurrentColor, setsOwn } from './cascade';
+import { resolveCurrentColor, setsOwn, type StyleContext } from './cascade';
+import { isNonScalingStroke, readStroke } from './readPaint';
+import { scaleStroke } from './metricScale';
 import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
-import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint } from './types';
+import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './types';
 import { insideUse, instanceParentOf } from './useInstances';
 
 interface Watch {
@@ -90,6 +92,19 @@ function colorAlphaOf(el: Element, attr: 'fill' | 'stroke'): number {
   return paint?.kind === 'solid' ? paint.alpha : 1;
 }
 
+/** The stroke `el` would draw in a color, its lengths times `scale`, where its `stroke` is `none`; undefined where it
+ *  paints one already. */
+function latentStrokeOf(el: Element, scale: number): SvgLatentStroke | undefined {
+  const style = styleAt(el);
+  const paint = readProperty('stroke', style['stroke'] ?? 'none');
+  if (paint !== undefined && paint.kind !== 'none') return undefined;
+  const colored: StyleContext = { ...style, stroke: 'black' };
+  const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el));
+  if (!stroke) return undefined;
+  const { width, cap, join, dash, dashOffset, miterLimit } = scaleStroke(stroke, scale);
+  return { width, ...(cap ? { cap } : {}), ...(join ? { join } : {}), ...(dash ? { dash } : {}), ...(dashOffset ? { dashOffset } : {}), ...(miterLimit !== undefined ? { miterLimit } : {}) };
+}
+
 const PAINTS: readonly SvgAnimatedPaint[] = ['fill', 'stroke', 'fill-opacity', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset'];
 /** The paints whose lengths the parse scaled: a stroke's width, dashes, and the initial width of a stroke `none` left. */
 const LENGTHS: ReadonlySet<SvgAnimatedPaint> = new Set(['stroke', 'stroke-width', 'stroke-dasharray', 'stroke-dashoffset']);
@@ -111,7 +126,11 @@ export function animatedFromOf(el: Element): SvgAnimatedFrom | undefined {
         const color = prop === 'fill' || prop === 'stroke' ? prop : opacity ? (prop === 'fill-opacity' ? 'fill' : 'stroke') : null;
         const scale = LENGTHS.has(prop) ? watch.lengths.get(el) : undefined;
         out ??= {};
-        out[prop] = { id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color) } : {}), ...(scale !== undefined ? { scale } : {}) };
+        const latent = prop === 'stroke' ? latentStrokeOf(el, scale ?? 1) : undefined;
+        out[prop] = {
+          id: at.id, value, ...(color ? { alpha: colorAlphaOf(el, color) } : {}), ...(scale !== undefined ? { scale } : {}),
+          ...(latent ? { latent } : {}),
+        };
       }
       break;
     }
