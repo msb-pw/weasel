@@ -78,8 +78,9 @@ interface InputScopeProps { yoke?: Yoke; children: ReactNode }
 - **Only the kit's registries are parents.** The parent is the registry in scope only when it is one of the
   kit's (`actionsNodeOf`, `depNodeOf`). A hand-built `ActionsRegistry` or `DepRegistry` above a scope is not
   consulted from inside it.
-- **Rank carries in.** An `<InputScope>` mounted under a `<DepRank>` provides its own dep registry ranked the
-  same, so a source registered inside it joins at that rank ([§5.4](04-deps-dependencies.md)).
+- **Ranks start afresh.** Ranks order the sources of one scope, so an `<InputScope>` mounted under a `<DepRank>`
+  provides its own dep registry unranked: a source registered inside it joins at 0 unless it names a rank
+  ([§5.4](04-deps-dependencies.md)).
 - **Its nodes are made once** per parent, `yoke`, and whether it owns a tool. Changing any of these builds a
   new set and a new registry in context.
 - **Menus.** The scope provides its view of its tree's menu host: the tree's menus, with rows that resolve and
@@ -128,8 +129,9 @@ its parent in all three trees.
 - **Activation goes to the innermost surface.** A press, wheel, or context menu activates the scope of the
   innermost surface that runs that channel ([§5.6](06-the-dispatcher.md)); activating an inner scope makes
   the outer scope its ancestors' active child as well.
-- **The inner scope joins at the outer canvas's child rank.** A canvas's `children` render under
-  `<DepRank rank={2}>`, and an `<InputScope>` under a `<DepRank>` takes that rank for what registers inside it.
+- **The inner canvas ranks its own deps.** The outer canvas's `children` render under `<DepRank rank={2}>`, but
+  the inner canvas's scope starts its ranks afresh, so its presets still cover its own sources and its children
+  cover both, as on a canvas of its own.
 
 ## Roots { .react }
 

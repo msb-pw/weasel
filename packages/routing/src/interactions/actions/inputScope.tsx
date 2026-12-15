@@ -4,7 +4,6 @@
 import { useContext, useEffect, useMemo, type ReactElement, type ReactNode } from 'react';
 import { ActionsContext, ActionsNode, actionsNodeOf, useActionsRegistry } from './ActionsProvider';
 import { DepNode, DepRegistryContext, depNodeOf, useOptionalDepRegistry } from './depRegistry';
-import { rankedLike } from './depNode';
 import { ActiveToolNodeContext, ToolNode } from './activeToolContext';
 import { MenuHostContext } from '../../menus/MenuHostContext';
 
@@ -57,10 +56,8 @@ function useNodes(
 /** Puts a tier's nodes in scope, and its view of its tree's menu host unless a host of another tree is in scope. */
 function Provide({ nodes, children }: { nodes: Yoke; children: ReactNode }): ReactElement {
   const menuHost = nodes.actions.menuHostUnder(useContext(MenuHostContext));
-  const outerDeps = useOptionalDepRegistry();
-  const deps = useMemo(() => rankedLike(outerDeps, nodes.deps.registry), [outerDeps, nodes]);
   return (
-    <DepRegistryContext.Provider value={deps}>
+    <DepRegistryContext.Provider value={nodes.deps.registry}>
       <ActionsContext.Provider value={nodes.actions.registry}>
         <ActiveToolNodeContext.Provider value={nodes.tools}>
           <MenuHostContext.Provider value={menuHost}>{children}</MenuHostContext.Provider>
