@@ -1262,11 +1262,6 @@ these entries are what is left of them.
   only the point pick today: a region query takes no view state); `<SceneViewCanvas>` and the worker view
   holding a `LodState` of their own (both pick statelessly now), the worker posting the ids whose rung
   enters or leaves a skipping one. Closes when each of those has shipped with a test.
-- **(P3) [agent] A canvas cannot set its tile budget** (2026-12-12). `TileBudgetOptions`
-  (`packages/core/src/core/layers/tiles.ts`) describes what a canvas's tiled layers share, but `frameTileHost`
-  (`packages/core/src/canvas/tileHosts.ts`) calls `createTileHost(renderer.tiles)` with no budget and no prop
-  reaches it, so every canvas runs on `DEFAULT_TILE_BUDGET`. Found writing the reference's §4.12. Closes when
-  `<SceneCanvas>` takes a budget that reaches `createTileHost`, with a test.
 - **(P3) [agent] Tiled layers in detached and worker views.** Tile pyramids landed on 2026-11-21
   (`docs/concepts.md`, "Tiled layers"): `<SceneCanvas tiles>`, `RenderLayer.tiles` and the page-painted
   layers of a worker canvas. Left: `<SceneViewCanvas tiles>` (it paints through `sceneViewFrame`, not
@@ -1295,30 +1290,6 @@ these entries are what is left of them.
   takes `(view, dims) => Effect[]` (`layerGroup.ts`), so an effect sized in CSS pixels on one layer needs `dims.dpr`
   and Chapter 39's page shadow builds its group by hand inside `draw`. Closes when `RenderLayer.effects` takes the
   same function form and the example uses it.
-
-- **(P3) [agent] `tilePreviewSvg` writes a negative or infinite width for such a tile size** (2026-12-07). Found by
-  guided fix 377 on renderer.patterns, outside its area: `packages/paint-kinds/src/tileSvg.ts` passes the tile size
-  straight into the preview's `width`, where the renderer's tile now guards it. Closes when the preview clamps or
-  refuses a non-finite or non-positive size the way the renderer does, with a test.
-
-- **(P3) [agent] WebGL's render target `bytes` ignores mip levels** (2026-12-07). Found by guided fix 376: WebGPU's
-  counts them since that run's D16, so the two backends' memory figures differ for a mipmapped target. Closes when
-  WebGL's `bytes` counts every level and a test pins both backends equal.
-
-- **(P3) [agent] PDF applies an image's opacity after a color matrix, the renderer before it** (2026-12-09). Found by
-  guided fix 432 (pdf.fonts D11 moved gradient stops' opacity before the matrix): image, sprite and texture opacity
-  under a color matrix still apply after it, while the renderer's image path puts group alpha into the tint first.
-  Matching means one image XObject per opacity, a design question. Closes when PDF and the renderer agree on a
-  translucent image under a color matrix, with a test.
-
-- **(P3) [agent] A PDF command dropped for a non-finite number leaves its finished objects in the file** (2026-12-06).
-  Scour pdf_1 D16, ruled filed. A command the writer drops for a non-finite number rolls back its content operators
-  and nulls only the objects it allocated but never wrote, so a completed shading, image, or pattern object and its
-  page resource name stay in the file unused (a rejected path with a conic fill keeps its shading's data). Real but
-  low severity, since only paths rejected for non-finite input pay it. Deferred because a true rollback has to span
-  the object table, the page's resource registry, and the image memo in images.ts, which hands a cached object to
-  later commands, so nulling written objects would break later references; it needs a transactional mark/rollback
-  across all three.
 
 - **(P3) [waiting] Gradient ramp resolution at print scale** — 1×256 LINEAR ramps verified adequate for 8-bit
   output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.

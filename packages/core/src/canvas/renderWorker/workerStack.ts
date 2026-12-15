@@ -7,6 +7,7 @@ import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from
 import { drawLayers, isLayerVisible, type LayerCommandCache, type LayerDrawSpan, type LayerRetainPolicy, type RenderLayer } from '../../core/layers/render';
 import type { LayerGroup } from '../../core/layers/layerGroup';
 import type { View } from '../../core/viewport/view';
+import type { TileBudgetOptions } from '../../core/layers/tiles';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import type { CanvasPaintOptions, CanvasRendererLease } from '../canvasRenderer';
 import type { LayerRun } from './layerRuns';
@@ -49,6 +50,8 @@ export interface StackFrame {
   inputs: ReturnType<CanvasWorkerSurface['inputs']>;
   /** Set when the frame is timed: each page run adds what its renderer drew, bottom first. */
   timed?: TimedRun[];
+  /** What each page run's tiled layers share: `CanvasProps.tileBudget`. */
+  tileBudget?: TileBudgetOptions;
 }
 
 /** What each page canvas drew last, for an id read of it. */
@@ -94,7 +97,7 @@ export function paintPageRun(
   const commands = drawLayers(
     layers, frame.helpers, frame.visibility,
     frame.order?.filter((id) => ids.has(id)), frame.view, frame.dims, frame.cache, undefined,
-    groupsFor(frame.groups, ids, frame.paints, memory.warnedGroups), spans, frame.retain, frameTileHost(renderer, layers),
+    groupsFor(frame.groups, ids, frame.paints, memory.warnedGroups), spans, frame.retain, frameTileHost(renderer, layers, frame.tileBudget),
   );
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });

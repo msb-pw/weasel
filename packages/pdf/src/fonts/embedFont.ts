@@ -51,6 +51,14 @@ function subsetTag(baseFont: string, gids: Iterable<number>, salt: number): stri
   return tag;
 }
 
+interface FaceMark {
+  used: number;
+  codes: number;
+  spare: number;
+  low: number;
+  ref: PdfRef | undefined;
+}
+
 class Face implements EmbeddedFont {
   /** Every glyph drawn, for the subset. */
   readonly used = new Set<number>();
@@ -114,6 +122,22 @@ class Face implements EmbeddedFont {
     if (this.spare <= MAX_CODE) return this.spare++;
     while (this.low > 0 && this.codes.has(this.low)) this.low--;
     return this.low > 0 ? this.low-- : null;
+  }
+
+  /** Where its glyphs, codes and font object stand, for `rollback`. */
+  mark(): FaceMark {
+    return { used: this.used.size, codes: this.codes.size, spare: this.spare, low: this.low, ref: this.fontRef };
+  }
+
+  /** Takes back every glyph, code and font object since `mark` answered `m`, or since it loaded. */
+  rollback(m: FaceMark = { used: 0, codes: 0, spare: this.glyphs, low: this.glyphs - 1, ref: undefined }): void {
+    for (const gid of [...this.used].slice(m.used)) this.used.delete(gid);
+    const gone = new Set([...this.codes.keys()].slice(m.codes));
+    for (const code of gone) this.codes.delete(code);
+    for (const [key, code] of this.codeOf) if (gone.has(code)) this.codeOf.delete(key);
+    this.spare = m.spare;
+    this.low = m.low;
+    this.fontRef = m.ref;
   }
 
   readsAs(code: number): string | undefined {
@@ -210,6 +234,8 @@ class Face implements EmbeddedFont {
 /** One document's embedded fonts: each face is written once, its program, `/W` and `/ToUnicode` covering the glyphs used. */
 export class DocumentFonts {
   private readonly faces = new Map<string, Promise<Face | null>>();
+  /** The faces loaded so far, for a rollback that cannot wait on `faces`. */
+  private readonly loaded: Face[] = [];
 
   constructor(
     private readonly objects: PdfObjects,
@@ -250,7 +276,19 @@ export class DocumentFonts {
     } catch (err) {
       return skip('is not a well-formed TrueType font', err);
     }
-    return new Face(this.objects, emb, baseFontName(emb, family, weight, style), subset);
+    const face = new Face(this.objects, emb, baseFontName(emb, family, weight, style), subset);
+    this.loaded.push(face);
+    return face;
+  }
+
+  /** Where every loaded face stands, for `rollback`. */
+  mark(): Map<Face, FaceMark> {
+    return new Map(this.loaded.map((face) => [face, face.mark()]));
+  }
+
+  /** Takes back what every face drew since `mark` answered `at`, a face loaded since then whole. */
+  rollback(at: ReadonlyMap<Face, FaceMark>): void {
+    for (const face of this.loaded) face.rollback(at.get(face));
   }
 
   /** Writes every face's objects; call before `PdfObjects.settle`. */

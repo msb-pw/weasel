@@ -4,6 +4,7 @@ import type React from 'react';
 import type { Paint } from '@weasel-js/paint';
 import type { FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { LayerGroup, RedrawSource, RenderLayer } from 'core/layers/render';
+import type { TileBudgetOptions } from 'core/layers/tiles';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
@@ -68,6 +69,11 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    *  `RenderLayer.retain` and `LayerRetainPolicy`. `false` retains no layer on
    *  this canvas, whatever the layer asks. */
   retain?: false | CanvasRetainOptions;
+
+  /** What this canvas's tiled layers share each frame: the time and tiles they may bake, and the bytes they
+   *  may hold. Unset fields take `DEFAULT_TILE_BUDGET`'s; a change applies from the next frame, keeping
+   *  the tiles held. See `TileBudgetOptions`. */
+  tileBudget?: TileBudgetOptions;
 
   /** The version of whatever content this canvas draws, sampled at paint time
    *  and reported by {@link CanvasExtensionApi.getPaintedVersion}.

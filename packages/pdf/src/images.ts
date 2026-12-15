@@ -50,6 +50,12 @@ function memo(ctx: PageCtx): Map<string, PdfRef> {
   return embeddedIn(ctx.objects);
 }
 
+/** Forgets every image and pattern the memo holds past object `at`, which `PdfObjects.rollback` is taking back. */
+export function forgetImagesPast(ctx: PageCtx, at: number): void {
+  const cache = memo(ctx);
+  for (const [key, ref] of cache) if (ref.id > at) cache.delete(key);
+}
+
 function imageObject(ctx: PageCtx, dict: PdfDict, data: Uint8Array): PdfRef {
   const ref = ctx.objects.alloc();
   ctx.objects.streamDeflated(ref, { Type: name('XObject'), Subtype: name('Image'), ...dict }, data);

@@ -6,7 +6,7 @@ import type {
 import type { GlCache } from './glCache';
 import { withFlagHonoringSource } from './bitmapCanvas';
 import { packedStride } from '../vertexLayout';
-import { textureSize } from '../textureSize';
+import { fullMipLevels, textureSize } from '../textureSize';
 import { bytesOf, checkBufferWrite } from '../bufferWrite';
 import { mergeSampling } from '../samplingMerge';
 import { checkAttachmentWrite, checkTextureWrite } from '../textureWrite';
@@ -33,7 +33,10 @@ export interface GlTexture extends GpuTexture {
   width: number;
   height: number;
   /** Whether levels past 0 hold mipmaps of level 0's image; until they do, sampling reads level 0 alone. */
-  mipmapped: boolean;  /** Whether a target draws into it, which fixes its size. */
+  mipmapped: boolean;
+  /** The levels it holds storage for: 1 until mipmaps are first generated, then the full chain until a resize. */
+  mipLevels: number;
+  /** Whether a target draws into it, which fixes its size. */
   attachment: boolean;
 }
 
@@ -187,7 +190,7 @@ export function createTexture(
   const handle = gl.createTexture();
   if (!handle) throw new Error('createTexture returned null');
   const texture: GlTexture = {
-    kind: 'texture', handle, format, sampling, deleted: false, ...textureSize(data), mipmapped: false, attachment: false,
+    kind: 'texture', handle, format, sampling, deleted: false, ...textureSize(data), mipmapped: false, mipLevels: 1, attachment: false,
   };
   try {
     cache.withTexture(handle, () => {
@@ -222,6 +225,7 @@ export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture
     upload(gl, texture.format, data);
     dropMips(gl, texture);
   });
+  if (width !== texture.width || height !== texture.height) texture.mipLevels = 1;
   texture.width = width;
   texture.height = height;
 }
@@ -251,6 +255,7 @@ export function generateMipmaps(gl: WebGL2RenderingContext, cache: GlCache, text
     gl.generateMipmap(gl.TEXTURE_2D);
   });
   texture.mipmapped = true;
+  texture.mipLevels = fullMipLevels(texture.width, texture.height);
 }
 
 export function setSampling(

@@ -5,7 +5,7 @@ import { solidColor } from './color';
 import type { ContentStream } from './content';
 import type { DocumentFonts } from './fonts/embedFont';
 import { rasterFill, writeGroup, writeShader } from './groupOps';
-import { type TextureFill, texturePattern, writeImage } from './images';
+import { forgetImagesPast, type TextureFill, texturePattern, writeImage } from './images';
 import type { PdfObjects } from './objects';
 import { NonFiniteNumber } from './num';
 import { fillPathOps, fillsAnything } from './pathOps';
@@ -190,6 +190,8 @@ function finitePath(path: Path): boolean {
 async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promise<void> {
   const line = ctx.out.mark();
   const object = ctx.objects.mark();
+  const names = ctx.resources.mark();
+  const faces = ctx.fonts.mark();
   const skips = ctx.skipped.length;
   const langs = ctx.langs.size;
   if (cmd.kind === 'group' && ctx.trail.length > NESTING_LIMIT) {
@@ -202,8 +204,12 @@ async function writeOne(ctx: PageCtx, cmd: DrawCommand, state: DrawState): Promi
     await writeCommand(ctx, cmd, state);
   } catch (err) {
     if (!(err instanceof NonFiniteNumber)) throw err;
+    // Everything the command made goes, finished or not, and so does every ref to it something kept.
     ctx.out.rollback(line);
-    ctx.objects.nullUnset(object);
+    ctx.objects.rollback(object);
+    ctx.resources.rollback(names);
+    forgetImagesPast(ctx, object);
+    ctx.fonts.rollback(faces);
     ctx.dropped.add(cmd);
     // The languages only this command's text had leave with it.
     for (const key of [...ctx.langs.keys()].slice(langs)) ctx.langs.delete(key);
