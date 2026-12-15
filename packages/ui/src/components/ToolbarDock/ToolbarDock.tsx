@@ -102,6 +102,7 @@ export function ToolbarDock({ docks, bars, layout, onLayoutChange, movable = fal
               return (
                 <div key={dock.id} className={[s.dock, dock.className].filter(Boolean).join(' ')} data-dock={dock.id} data-dock-wrap={dock.wrap ? '' : undefined} data-dock-unavailable={view?.unavailable.has(dock.id) ? '' : undefined}>
                   {rows.map((row, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a row has no id of its own; it is its place in the dock, as `index` says, and its bars come and go.
                     <DockRow key={i} index={i} dock={dock.id} view={view}>
                       {row.map((id, at) => {
                         const lifted = view?.barId === id && view.float !== null;

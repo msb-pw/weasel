@@ -101,6 +101,12 @@ function Harness({ initial, onChange, later }: { initial: ToolbarLayout; onChang
   );
 }
 
+/** `offered` docked as the layout it moves to, starting from `initial`. */
+function Held({ initial, offered, onChange }: { initial: ToolbarLayout; offered: DockBar[]; onChange?: (l: ToolbarLayout) => void }) {
+  const [layout, setLayout] = useState(initial);
+  return <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={(next) => { onChange?.(next); setLayout(next); }} />;
+}
+
 const start = (top: string[][], floating: ToolbarLayout['floating'] = {}, bottom: string[][] = []): ToolbarLayout => ({ docks: { top, bottom }, floating });
 const setup = (initial: ToolbarLayout, later?: boolean) => {
   const onChange = vi.fn<(l: ToolbarLayout) => void>();
@@ -312,11 +318,8 @@ describe('Alt+Enter on a handle', () => {
   it('docks into the first dock of the bar’s own list, not the first declared', () => {
     const later = vi.fn<(l: ToolbarLayout) => void>();
     const bottomFirst = { ...bars[2]!, docks: ['bottom', 'top'] };
-    function Own() {
-      const [layout, setLayout] = useState(start([['view']], { shape: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } }, [['file']]));
-      return <ToolbarDock docks={docks} bars={[bars[0]!, bars[1]!, bottomFirst]} layout={layout} movable onLayoutChange={(n) => (later(n), setLayout(n))} />;
-    }
-    render(<Own />);
+    const initial = start([['view']], { shape: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } }, [['file']]);
+    render(<Held initial={initial} offered={[bars[0]!, bars[1]!, bottomFirst]} onChange={later} />);
     key(handle('Shape'));
     expect(later.mock.calls[0]![0].docks).toEqual({ top: [['view']], bottom: [['file', 'shape']] });
     expect(document.querySelector('[data-dock-announce]')).toHaveTextContent('Shape toolbar docked, bottom dock, row 1, position 2 of 2');
@@ -331,24 +334,20 @@ describe('Alt+Enter on a handle', () => {
   });
 });
 
+// Counts every render of each bar: a fresh element from its `render`, or a new handle from the dock's context.
+const renders: Record<string, number> = {};
+function Counted({ id, orientation }: { id: string; orientation: BarOrientation }) {
+  renders[id] = (renders[id] ?? 0) + 1;
+  useDockHandle();
+  return bar(id).render(orientation);
+}
+
 describe('a drag in progress', () => {
-  // Counts every render of each bar: a fresh element from its `render`, or a new handle from the dock's context.
-  const renders: Record<string, number> = {};
-  function Counted({ id, orientation }: { id: string; orientation: BarOrientation }) {
-    renders[id] = (renders[id] ?? 0) + 1;
-    useDockHandle();
-    return bar(id).render(orientation);
-  }
   const counted = (id: string): DockBar => ({ ...bar(id), render: (o) => <Counted id={id} orientation={o} /> });
   const offered = [counted('file'), counted('view'), counted('shape')];
 
-  function Counting({ initial }: { initial: ToolbarLayout }) {
-    const [layout, setLayout] = useState(initial);
-    return <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={setLayout} />;
-  }
-
   it('re-renders no bar as the pointer moves, the floating one included', () => {
-    render(<Counting initial={start([['view', 'shape']], { file: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } })} />);
+    render(<Held initial={start([['view', 'shape']], { file: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } })} offered={offered} />);
     press(handle('File'), [350, 215], [[360, 215], [380, 230]]);
     const before = { ...renders };
     for (let i = 1; i <= 5; i++) fireEvent.pointerMove(document, pt(380 + 10 * i, 230 + 10 * i));
@@ -358,22 +357,19 @@ describe('a drag in progress', () => {
   });
 });
 
+// A draft held in the bar's own state: a remount would empty the field.
+function Draft({ orientation }: { orientation: BarOrientation }) {
+  const [text, setText] = useState('');
+  const field = <input aria-label="File draft" value={text} onChange={(e) => setText(e.target.value)} />;
+  return <Bar label="File" lead="label" orientation={orientation}>{barNodeChildren([{ kind: 'cell', path: 'file.draft', content: field }], { cells: () => [] })}</Bar>;
+}
+
 describe('a bar that moves', () => {
-  // A draft held in the bar's own state: a remount would empty the field.
-  function Draft({ orientation }: { orientation: BarOrientation }) {
-    const [text, setText] = useState('');
-    const field = <input aria-label="File draft" value={text} onChange={(e) => setText(e.target.value)} />;
-    return <Bar label="File" lead="label" orientation={orientation}>{barNodeChildren([{ kind: 'cell', path: 'file.draft', content: field }], { cells: () => [] })}</Bar>;
-  }
   const drafted: DockBar = { ...bar('file'), render: (o) => <Draft orientation={o} /> };
-  function Drafting({ initial }: { initial: ToolbarLayout }) {
-    const [layout, setLayout] = useState(initial);
-    return <ToolbarDock docks={docks} bars={[drafted, bar('view')]} layout={layout} movable onLayoutChange={setLayout} />;
-  }
   const draft = () => screen.getByRole('textbox', { name: 'File draft' }) as HTMLInputElement;
 
   it('keeps its state when torn off, and when docked again', () => {
-    render(<Drafting initial={start([['file', 'view']])} />);
+    render(<Held initial={start([['file', 'view']])} offered={[drafted, bar('view')]} />);
     const field = draft();
     fireEvent.change(field, { target: { value: 'half typed' } });
     press(handle('File'), [50, 15], [[50, 50], [300, 200]]);

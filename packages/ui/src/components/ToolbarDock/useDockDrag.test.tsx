@@ -317,10 +317,11 @@ describe('a left dock', () => {
   });
 });
 
+function Nothing() {
+  return null;
+}
+
 describe('a bar drawn as nothing', () => {
-  function Nothing() {
-    return null;
-  }
   const ghost = bar('ghost', { render: () => null });
   const nil = bar('nil', { render: () => <Nothing /> });
   const offered = [...bars, ghost, nil];
