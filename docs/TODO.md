@@ -42,13 +42,6 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
-- **(P3) [agent] one answer for "which layer does a new top-level node go on"** (2026-12-13). Core's `siteIn`
-  (`packages/core/src/canvas/deps/insertSite.ts`) now skips a locked or hidden layer, but other writers still
-  take `scene.layers[0]`, locked or not, and a locked layer throws on insert: diagram's `sequence/commit.ts`,
-  `connect.ts`, and `stencilTool.ts`; svg's `unpackFiles.ts`; symmetry's `controller.ts`; d3's `bind.ts`;
-  path-tools' `sceneOutlinesAdapter.ts`; kernel3d's `insert.ts`; core's `pageNodes.ts`. Closes when core exports
-  one query for it (`siteIn`'s rule) and every one of these defaults through it.
-
 - **(P3) [agent] core: `useScene` cannot make a scene that has pages** (2026-12-13). A page run is added by
   `createPageRun(scene, pages)`, after the scene exists, and neither `useScene` nor `createScene` takes pages or
   a setup step. So the guide's Stoat step 23-containers leaves `useScene` for `createScene` plus its own

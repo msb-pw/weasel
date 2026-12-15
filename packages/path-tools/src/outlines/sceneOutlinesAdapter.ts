@@ -4,7 +4,7 @@
  * consumer replaces it with `useCreateOutlinesAdapter` from under the canvas.
  */
 import { useMemo } from 'react';
-import { contentKeysOf, pieceData, UNION_OF_CHILDREN, unionOfChildren, useLiveOperands, type OpsApplier, type PresetComponentProps } from '@weasel-js/core';
+import { contentKeysOf, insertLayerOf, pieceData, UNION_OF_CHILDREN, unionOfChildren, useLiveOperands, type OpsApplier, type PresetComponentProps } from '@weasel-js/core';
 import { asNodeId, type OperandsDep, type PoseDescriptor, type Scene } from '@weasel-js/core/engine';
 import { createSceneBooleansAdapter, createScenePiece, useSceneLeafReads, type SceneLeafReads } from '@weasel-js/editing';
 import { useDepSource } from '@weasel-js/routing/react';
@@ -37,7 +37,7 @@ export function createSceneOutlinesAdapter(reads: SceneLeafReads): CreateOutline
       return {
         id: scene.mintId(),
         kind: 'group',
-        layer: source?.layer ?? scene.layers[0]?.id,
+        layer: source?.layer ?? insertLayerOf(scene),
         parent,
         // The group derives its pose from its members: this world envelope is only its first.
         pose: bounds,

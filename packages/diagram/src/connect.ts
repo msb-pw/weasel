@@ -22,6 +22,7 @@ import {
   followerHome,
   type Action,
   type DropVerdict,
+  insertLayerOf,
   type GestureBinding,
   type InvocationCtx,
   type OngoingHandle,
@@ -216,7 +217,7 @@ export function commitEdgeToScene(
   const dependsOn = [edge.from.nodeId as never, edge.to.nodeId as never];
   scene.add({
     kind: 'mark',
-    layer: source?.layer ?? scene.layers[0]!.id,
+    layer: source?.layer ?? insertLayerOf(scene)!,
     parent: followerHome(scene as never, { dependsOn }) as never,
     pose: { x: 0, y: 0, width: 0, height: 0 } as never,
     data: { diagram: trait, stroke: opts.stroke ?? DEFAULT_EDGE_STROKE } as never,

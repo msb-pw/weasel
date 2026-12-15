@@ -5,6 +5,7 @@
 import { maxOf } from '@weasel-js/geom';
 import { composeWorldPose } from '../scene/composePose';
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
+import { insertLayerOf } from '../scene/insertLayer';
 import type { NodeId, RectPose, Scene } from '../scene/types';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
@@ -205,7 +206,7 @@ export function requireValidPages(pages: readonly Page[], caller: string): void 
 export type CreatePageRunOptions<TLayer extends string> = PageLayoutOptions & {
   /** Content may sit outside every page. Default off. */
   pasteboard?: boolean;
-  /** The layer the run and its pages go on. Default the scene's lowest, since nothing may sit below its parent. */
+  /** The layer the run and its pages go on. Default the lowest that takes an insert (`insertLayerOf`), since nothing may sit below its parent. */
   layer?: TLayer;
 };
 
@@ -227,7 +228,7 @@ export function createPageRun<TData, TLayer extends string, TPose>(
 ): NodeId {
   requireValidPages(pages, 'createPageRun');
   if (pageRunOf(scene) !== null) throw new Error('createPageRun: the scene already has a page run; change its pages with setPages');
-  const { pasteboard, layer = scene.layers[0]!.id, ...layout } = options;
+  const { pasteboard, layer = insertLayerOf(scene)!, ...layout } = options;
   const s = asAny(scene);
   return s.batch('Add pages', () => {
     const run = s.add({

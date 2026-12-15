@@ -76,6 +76,7 @@ export { SCENE_HISTORY_FORM } from '../core/scene/historyForm';
 export type { SceneHistoryPersistence, SceneReplay, SerializedSceneHistory } from '../core/scene/historyForm';
 export { inheritedPaintIn, inheritedPaintOf, inheritsPaint, paintInheritors, withInheritedPaint } from '../core/scene/inheritedPaint';
 export type { InheritedPaint, ResolvedPaintFields } from '../core/scene/inheritedPaint';
+export { insertLayerOf } from '../core/scene/insertLayer';
 export { UNION_OF_CHILDREN, unionOfChildren } from '../core/scene/kitRegistry';
 export type { AddLayerSpec, LayerRecord, LayerRecordBase, SceneLayerMembers, SystemLayerRecord, SystemLayerSpec, UserLayerRecord } from '../core/scene/layerTypes';
 export type { LayoutFrame, LayoutMove } from '../core/scene/layoutTypes';
