@@ -44,7 +44,8 @@ async function start(plugins: Plugin[], files: Record<string, string>, hmr?: fal
     customLogger: logger,
   });
   const http: Server = createHttpServer(server.middlewares);
-  await new Promise<void>((done) => http.listen(0, 'localhost', done));
+  // One address on both sides: `localhost` lets fetch try `::1` for 250 ms and then a family nothing listens on.
+  await new Promise<void>((done) => http.listen(0, '127.0.0.1', done));
   const { port } = http.address() as AddressInfo;
   const pushed: HotPayload[] = [];
   vi.spyOn(server.environments.client.hot, 'send').mockImplementation((payload: unknown) => {
@@ -55,7 +56,7 @@ async function start(plugins: Plugin[], files: Record<string, string>, hmr?: fal
     await server.close();
     rmSync(root, { recursive: true, force: true, maxRetries: 3 });
   });
-  const get = async (url: string) => (await fetch(`http://localhost:${port}${url}`)).text();
+  const get = async (url: string) => (await fetch(`http://127.0.0.1:${port}${url}`)).text();
   return { root, server, get, warnings, pushed };
 }
 
@@ -124,7 +125,7 @@ describe('watchRecovery', () => {
 
   it('pushes an unreported edit to a stylesheet another one imports once it has been quiet', async () => {
     const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
-    const { root, get, warnings, pushed } = await start([watchRecovery({ quietMs: QUIET_MS })], files, undefined, ['**/part.css']);
+    const { root, get, warnings, pushed } = await start([watchRecovery({ quietMs: QUIET_MS })], files, undefined, ['**/*.css']);
     expect(await get('/sheet.css')).toContain('top: 0px');
     await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
     await expect.poll(() => pushed.length, PUSHED).toBeGreaterThan(0);
@@ -134,7 +135,7 @@ describe('watchRecovery', () => {
 
   it('serves an unreported edit to a stylesheet another one imports on the next request for the importer', async () => {
     const files = { 'sheet.css': "@import './part.css';\n", 'part.css': '.part { top: 0px; }\n' };
-    const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 })], files, undefined, ['**/part.css']);
+    const { root, get, warnings } = await start([watchRecovery({ quietMs: 60_000 })], files, undefined, ['**/*.css']);
     expect(await get('/sheet.css')).toContain('top: 0px');
     await editAfterReads(join(root, 'part.css'), '.part { top: 1px; }\n');
     expect(await get('/sheet.css')).toContain('top: 1px');

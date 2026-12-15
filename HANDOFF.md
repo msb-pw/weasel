@@ -10,40 +10,30 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now (written 2026-12-14 ~22:40):** the agent P2s are done, and three P3 batches went out:
-`2026-12-14c` (the P2s) and `2026-12-14d` (biome ×9, plot ×5) are on `main`. Batch `2026-12-14e` is open in
-`.worktrees/batch-2026-12-14e` (branch `batch/2026-12-14e`): `p3-guides-layout` (5 entries; its core changes were
-benchmarked, overhead cut to noise, figures in `.worktrees/p3-guides-layout-bench-compare.txt`) and
-`p3-itemlist-cuts` (3 entries). Its preflight was green at 798c89cf05. Its `test:batch` (log
-`.worktrees/batch-2026-12-14e-batch.log`) failed postbuild on two steps:
-- `check:unnameable`: hud didn't export `CutMarks` and `ListCutOptions`. Fixed on the batch in 43d2e7dbe4.
-- `check:forge-stories`: fixed on branch `forge-stories-runner` at e014ef83d6 (`.worktrees/forge-stories-runner`,
-  from 798c89cf05). The check's dev server watched the repo, and `prebundleWorkspace` restarted it mid-load on a
-  file event. Its server is now unwatched (`unwatched()` in `scripts/vite-watch.ts`). Under load on teitou it
-  passed 20 of 20 runs, against 0 of 4 before (`.worktrees/forge-stories-runner-race.log`). It changes
-  `vitest.config.ts`, so the batch it joins gets a full run.
+**Now (written 2026-12-15 ~00:40):** batches `2026-12-14c`, `-d` and `-e` are on `main` (`-e` at 811e385e8a: guides
+layout ×5, ItemList cuts ×3, svg import ×7, the forge-stories race fix, and a forge test flake: the servers in
+`watchRecovery.test.ts` and `plugin.test.ts` listened on `localhost`, which under load refused fetch's IPv4
+fallback; trap in `docs/traps/testing.md`). `[agent]` P2+P3 count: 115 in TODO.md, 3 in PERF.md.
 
-**Next:** merge `forge-stories-runner` and `p3-svg-import` into `batch/2026-12-14e` (its tip already carries the hud
-export fix 43d2e7dbe4), then merge `main` in (handoff-only commits). Run
-`npm run test:fleet -- HEAD --since 798c89cf05` there, then `npm run test:batch`. Green, fast-forward `main` and
-remove the worktrees and branches `batch-2026-12-14e`, `p3-guides-layout`, `p3-itemlist-cuts`,
-`forge-stories-runner` and `p3-svg-import`. Then the next pair of P3 agents.
+Three P3 agents, each in its own worktree branched from 811e385e8a or its parent bafee46cfb (not `main`'s old tip):
+- `p3-text-export` (`.worktrees/p3-text-export`): **ready to batch.** Three Text & fonts export entries (svg `'embed'`
+  generic family, svg painter text/image commands, pdf raster of fileless faces). Step 40's
+  `Stoat.browser.test.tsx` changed and has not run anywhere yet.
+- `p3-hud-menu`: the three HUD menu entries (menu scroll, RTL caret, measuring through the text layout). Running.
+- `p3-anim-export`: the seven "Animation export follow-ups" entries. Running.
 
-**Ready for the next batch:** `p3-svg-import` (`.worktrees/p3-svg-import`): seven `packages/svg` import/animation
-entries fixed, its branch fleet runs green through fea920d74b; the markers and geometry-plus-transform entries stay
-open with their designs written into them (1207e97da6, not yet fleet-run, TODO text only). `rotate="auto"` was
-left out: it needs blits' `face`.
+**Next:** when the two running agents report, batch all three branches (`batch/<date>` from `main`), preflight with
+`npm run test:fleet -- HEAD --since 811e385e8a`, then `test:batch`. Then the next agents.
 
 **Decisions and loose ends:**
 - ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
-- `p3-guides-layout`'s `layout-hooks-decline` changeset is `major` (a strategy's `arrive`/`depart` may return
-  `undefined`). That's honest, and fine to merge; the release level is still set at versioning.
-- The plot entry "A plot gesture's preview can't show a mark its proposed layout adds" was left open with a design
-  (a list of would-be-added nodes on `OngoingHandle`, painted by the ghost layer): a core arc of its own.
-- FYI: forge's `watchRecovery.test.ts` failed once on teitou at `main` (whole `forge-node` project, 2026-12-14),
-  then passed at the batch tip. Not chased.
-- Agent brief template: `/private/tmp/claude-501/s/526862773736/scratchpad/brief-common.md` (scratch; copy it
-  before it goes). Its Claude-Session line names the session that wrote it; update it.
+- `layout-hooks-decline` (on `main` now) is a `major` changeset; the release level is still set at versioning.
+- The plot entry "A plot gesture's preview can't show a mark its proposed layout adds" stays open with a design:
+  a core arc of its own.
+- Several HUD/ui P3s near "A plaque's muted and subtle text" are deferred to rulings (muted-text contrast, Radio
+  `disabledReason` with `useRovingTabIndex`, translucent tint ink): not agent work until Mike rules.
+- Agent brief template: `/private/tmp/claude-501/s/376618675835/scratchpad/brief-common.md` (scratch; copy it
+  before it goes).
 
 **Then the P3s,** 145 `[agent]` P3s at the start of the run; `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` reads it now. Two agents at a time at most (CPU on this machine),
 each in its own worktree from `main`, and a batch per pair or so. Every brief says: run

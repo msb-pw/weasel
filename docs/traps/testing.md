@@ -140,3 +140,8 @@ there with a forced GC: 6,000 parses of those documents held 740 MB more than be
 same parses each followed by `doc.documentElement.remove()` held 30 MB. `parseSvg` removes its tree when it is
 done for this reason; a test parsing thousands of documents itself does the same. The cause inside jsdom was not
 hunted.
+
+**A test server on `localhost` can refuse its own fetch under load.** `listen(0, 'localhost')` binds one family
+(`::1` on macOS), and Node's fetch tries `::1` and then `127.0.0.1`, giving each attempt 250 ms. On a busy fleet node
+the first attempt timed out and the second was refused, so forge's `watchRecovery.test.ts` failed with `fetch failed`
+(2026-12-15). Listen on `127.0.0.1` and fetch that address.
