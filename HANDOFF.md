@@ -10,17 +10,42 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now:** the agent P2s are done: batch `2026-12-14c` (gitrefs watch, fleet heap) merged to `main` at
-c8d0d239e6, with one fix of its own (the prefs vite test now reports its file change to the watcher itself;
-chokidar on a loaded teitou went 15 s without one). Batch `2026-12-14d` (`p3-biome`: nine biome entries;
-`p3-plot`: five plot entries, the sixth rewritten around a core preview surface for added nodes) merged at
-a09bcfb3a8; `[agent]` P3s 145 → 131. In flight, each in `.worktrees/<branch>`:
-- `p3-itemlist-cuts`: ItemList cut at the end of the list, measure with cuts/heads/axis, HUD list cuts. The
-  ARIA entry beside them is left out: it closes on an axe check, which needs Mike's go-ahead.
-- `p3-guides-layout`: the five guides layout entries (tileDrop, zero-height shelf, pre-resize bounds,
-  per-container arrive/depart, per-scene strategy state), core's layout pass included.
+**Now (written 2026-12-14 ~22:40):** the agent P2s are done, and three P3 batches went out:
+`2026-12-14c` (the P2s) and `2026-12-14d` (biome ×9, plot ×5) are on `main`. Batch `2026-12-14e` is open in
+`.worktrees/batch-2026-12-14e` (branch `batch/2026-12-14e`): `p3-guides-layout` (5 entries; its core changes were
+benchmarked, overhead cut to noise, figures in `.worktrees/p3-guides-layout-bench-compare.txt`) and
+`p3-itemlist-cuts` (3 entries). Its preflight was green at 798c89cf05. Its `test:batch` (log
+`.worktrees/batch-2026-12-14e-batch.log`) failed postbuild on two steps:
+- `check:unnameable`: hud didn't export `CutMarks` and `ListCutOptions`. Fixed on the batch in 43d2e7dbe4.
+- `check:forge-stories`: fixed on branch `forge-stories-runner` at e014ef83d6 (`.worktrees/forge-stories-runner`,
+  from 798c89cf05). The check's dev server watched the repo, and `prebundleWorkspace` restarted it mid-load on a
+  file event. Its server is now unwatched (`unwatched()` in `scripts/vite-watch.ts`). Under load on teitou it
+  passed 20 of 20 runs, against 0 of 4 before (`.worktrees/forge-stories-runner-race.log`). It changes
+  `vitest.config.ts`, so the batch it joins gets a full run.
 
-**Then the P3s,** 145 `[agent]` P3s when this was written. Two agents at a time at most (CPU on this machine),
+**Next:** merge `forge-stories-runner` and `p3-svg-import` into `batch/2026-12-14e` (its tip already carries the hud
+export fix 43d2e7dbe4), then merge `main` in (handoff-only commits). Run
+`npm run test:fleet -- HEAD --since 798c89cf05` there, then `npm run test:batch`. Green, fast-forward `main` and
+remove the worktrees and branches `batch-2026-12-14e`, `p3-guides-layout`, `p3-itemlist-cuts`,
+`forge-stories-runner` and `p3-svg-import`. Then the next pair of P3 agents.
+
+**Ready for the next batch:** `p3-svg-import` (`.worktrees/p3-svg-import`): seven `packages/svg` import/animation
+entries fixed, its branch fleet runs green through fea920d74b; the markers and geometry-plus-transform entries stay
+open with their designs written into them (1207e97da6, not yet fleet-run, TODO text only). `rotate="auto"` was
+left out: it needs blits' `face`.
+
+**Decisions and loose ends:**
+- ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
+- `p3-guides-layout`'s `layout-hooks-decline` changeset is `major` (a strategy's `arrive`/`depart` may return
+  `undefined`). That's honest, and fine to merge; the release level is still set at versioning.
+- The plot entry "A plot gesture's preview can't show a mark its proposed layout adds" was left open with a design
+  (a list of would-be-added nodes on `OngoingHandle`, painted by the ghost layer): a core arc of its own.
+- FYI: forge's `watchRecovery.test.ts` failed once on teitou at `main` (whole `forge-node` project, 2026-12-14),
+  then passed at the batch tip. Not chased.
+- Agent brief template: `/private/tmp/claude-501/s/526862773736/scratchpad/brief-common.md` (scratch; copy it
+  before it goes). Its Claude-Session line names the session that wrote it; update it.
+
+**Then the P3s,** 145 `[agent]` P3s at the start of the run; `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` reads it now. Two agents at a time at most (CPU on this machine),
 each in its own worktree from `main`, and a batch per pair or so. Every brief says: run
 `node scripts/link-workspaces.mjs` first in the worktree (vitest won't start without it; it installs nothing);
 no `npm install` or builds; one test file at a time locally with `--maxWorkers=1`; typecheck through
