@@ -1,6 +1,7 @@
 /** A command dropped for a non-finite number leaves nothing of itself in the file, and breaks nothing later commands share. */
 import { loadFontOutlines, registerFontOutlines } from '@weasel-js/font';
 import { _resetFontOutlinesForTests } from '@weasel-js/font/test-seams';
+import type { CommandPaint } from '@weasel-js/paint';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { readFileSync } from 'node:fs';
@@ -23,7 +24,7 @@ async function write(commands: DrawCommand[], opts: Partial<WritePdfOptions> = {
 }
 
 const rect = { kind: 'rect', x: 10, y: 10, width: 40, height: 40 } as const;
-const conic = { kind: 'conic-gradient', center: { x: 5, y: 10 }, angle: 0, units: 'local', stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }] } as const;
+const conic: CommandPaint = { kind: 'conic-gradient', center: { x: 5, y: 10 }, angle: 0, units: 'local', stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }] };
 const bitmap = { width: 2, height: 2 } as unknown as ImageBitmap;
 
 afterEach(() => {
