@@ -100,7 +100,7 @@ describe('laneStackLayout', () => {
     const grown = rows.arrive!(POOL, [A, B, C], new Set(['c']))!;
     expect(grown.bounds).toEqual({ x: 0, y: 0, width: 330, height: 260 });
     expect(grown.poses.get('c')).toEqual({ x: 30, y: 200, width: 300, height: 60 });
-    const shrunk = rows.depart!(POOL, [B], new Set(['a']));
+    const shrunk = rows.depart!(POOL, [B], new Set(['a']))!;
     expect(shrunk.bounds).toEqual({ x: 0, y: 0, width: 330, height: 120 });
     expect(shrunk.poses.get('b')).toEqual({ x: 30, y: 0, width: 300, height: 120 });
   });
@@ -113,7 +113,7 @@ describe('laneStackLayout', () => {
   });
 
   it('keeps a pool its size when its last lane leaves', () => {
-    const left = rows.depart!(POOL, [], new Set(['a']));
+    const left = rows.depart!(POOL, [], new Set(['a']))!;
     expect(left.bounds ?? POOL.bounds).toEqual(POOL.bounds);
   });
 
