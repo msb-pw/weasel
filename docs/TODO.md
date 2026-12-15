@@ -1548,6 +1548,14 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
+- **(P3) [agent] `check:forge-stories` can fail at setup under load with a closed module runner** (2026-12-14). In
+  the postbuild of batch `6c07b5a02a` on msb-uai, beside another job, `server.ssrLoadModule` of
+  `packages/forge/src/story/load.ts` failed with `transport was disconnected, cannot call "fetchModule"` right after
+  the index loaded; alone on the fleet the same commit passed (225 files, 0 faults), and nothing forge-related had
+  changed since a green run. That error is the module-runner trap in `docs/traps/build-dev.md` (an `import()` made
+  through the config's runner after it closed). Closes when the `import()` that raced the runner is found and loaded
+  through `createRequire`, or when 20 runs of the step beside a loaded node pass.
+
 - **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
   its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
   filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
