@@ -1,20 +1,20 @@
-import { cachedFontVariant, glyphMetricsOf, isDefaultIgnorable } from '@weasel-js/font';
+import { cachedFontVariant, faceGeneration, glyphMetricsOf, isDefaultIgnorable } from '@weasel-js/font';
 import {
   DEFAULT_TEXT_FILL, DEFAULT_TEXT_STYLE, cachedLayoutRuns, paragraphDirection, resolveRuns, resolveTextStyleInto,
-  type LaidOutRuns, type LayoutRunsOptions, type ResolvedTextStyle,
+  textEngineGeneration, type LaidOutRuns, type LayoutRunsOptions, type ResolvedTextStyle,
 } from '@weasel-js/text';
 import { clusterStops } from './segments';
 
 /** Where one code point of a laid-out line sits: the left edge of the room it takes and that room's width, from
  *  the line's left end, and whether it reads right to left. */
-export interface TextCell { x: number; width: number; rtl: boolean }
+export interface TextCell { readonly x: number; readonly width: number; readonly rtl: boolean }
 
 /** Text as the text command lays it out on one line: its width, white space at either end included, whether its
  *  paragraph reads right to left, and a {@link TextCell} for each of its code points, in logical order. */
 export interface TextLine {
-  width: number;
-  rtl: boolean;
-  cells: readonly TextCell[];
+  readonly width: number;
+  readonly rtl: boolean;
+  readonly cells: readonly TextCell[];
 }
 
 /** How the hud lays out a run of text at `fontSize` in `fontFamily` and `weight` (400 when not given). */
@@ -52,10 +52,14 @@ export function estimateWidth(text: string, fontSize: number): number {
  *  registered shaper, with what the face lacks drawn from the fallback faces. A face not loaded yet gives an
  *  estimate; `faceGeneration` moves when it lands. */
 export function textWidth(text: string, fontSize: number, fontFamily: string, weight = 400): number {
+  const key = keyOf(text, fontSize, fontFamily, weight);
+  const hit = keptAt(key);
+  if (hit !== undefined) return hit.width;
   const laid = laidOut(text, fontSize, fontFamily, weight);
-  if (laid === null) return estimateWidth(text, fontSize);
   let width = 0;
-  for (const l of laid.lines) width = Math.max(width, l.x1 - l.x0);
+  if (laid === null) width = estimateWidth(text, fontSize);
+  else for (const l of laid.lines) width = Math.max(width, l.x1 - l.x0);
+  keep(key, { width });
   return width;
 }
 
@@ -63,6 +67,56 @@ export function textWidth(text: string, fontSize: number, fontFamily: string, we
  *  where each code point landed: what a caret, a selection, or a click in drawn text is placed by. A code point
  *  the layout gives no room (a line break) sits at the end of the one before it. */
 export const textLine: TextMeasure = (text, fontSize, fontFamily, weight = 400) => {
+  const key = keyOf(text, fontSize, fontFamily, weight);
+  const hit = keptAt(key)?.line;
+  if (hit !== undefined) return hit;
+  const line = layLine(text, fontSize, fontFamily, weight);
+  keep(key, { width: line.width, line });
+  return line;
+};
+
+/** How many runs of text the hud keeps measured: every label of a large menu, with the prefixes `ellipsize` tries.
+ *  Its own store, since the layout cache's structural tier is shared with all other text and holds far fewer, so a
+ *  menu redrawn lays out none of its text again. */
+const KEPT = 1024;
+/** A run measured: its width, the line when one was asked for, and whether it was read since it last came up for
+ *  eviction. */
+interface Measured { width: number; line?: TextLine; read: boolean }
+/** What was measured under {@link keptUnder}, oldest first. */
+const kept = new Map<string, Measured>();
+const keptUnder = { faces: -1, engines: -1 };
+
+const keyOf = (text: string, fontSize: number, fontFamily: string, weight: number) =>
+  `${weight}\u0000${fontSize}\u0000${fontFamily}\u0000${text}`;
+
+/** What is kept at `key`, marked read; nothing once a face, the shaper, or the bidi engine has changed. */
+function keptAt(key: string): Measured | undefined {
+  const faces = faceGeneration(), engines = textEngineGeneration();
+  if (keptUnder.faces !== faces || keptUnder.engines !== engines) {
+    kept.clear();
+    keptUnder.faces = faces;
+    keptUnder.engines = engines;
+    return undefined;
+  }
+  const hit = kept.get(key);
+  if (hit !== undefined) hit.read = true;
+  return hit;
+}
+
+/** Keep `measured` at `key`, making room by the second-chance rule: the oldest entry goes, unless it was read since
+ *  it last came up, when it moves to the back unread and the next oldest comes up. */
+function keep(key: string, measured: Omit<Measured, 'read'>): void {
+  kept.delete(key);
+  for (const [k, e] of kept) {
+    if (kept.size < KEPT) break;
+    kept.delete(k);
+    if (e.read) { e.read = false; kept.set(k, e); }
+  }
+  kept.set(key, { ...measured, read: false });
+}
+
+/** {@link textLine}, laid out afresh. */
+function layLine(text: string, fontSize: number, fontFamily: string, weight: number): TextLine {
   const laid = laidOut(text, fontSize, fontFamily, weight);
   if (laid === null) return estimatedLine(text, fontSize);
   // The code point each UTF-16 offset falls in.
@@ -89,7 +143,7 @@ export const textLine: TextMeasure = (text, fontSize, fontFamily, weight = 400) 
     cells[k] = p === undefined ? { x: 0, width: 0, rtl: false } : { x: p.rtl ? p.x : p.x + p.width, width: 0, rtl: p.rtl };
   }
   return { width, rtl: paragraphDirection(text) === 'rtl', cells: cells as TextCell[] };
-};
+}
 
 const ELLIPSIS = '…';
 

@@ -4,6 +4,6 @@
 
 `textWidth` measures text as the renderer lays it out, shaped by the registered shaper and with fallback faces.
 
-It lays the text out through the layout cache, so a string it has not seen costs a layout: about 10 times what summing advances cost, and a repeated one about twice.
+A string it has not measured since the last face or engine change costs a shaped layout, about 15 times what summing advances cost; one it has is read from what the hud keeps, about a quarter of what summing cost.
 
 <!-- entry: fix -->
