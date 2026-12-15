@@ -75,4 +75,26 @@ describe('a CSS animation with a finite iteration count', () => {
     const got = opacityAt(parsed.clip!, [0, 20, 2700, 2749, 2800], 0.5);
     [0.5, 0.7, 0.5, 0.99, 0.5].forEach((v, i) => expect(got[i]).toBeCloseTo(v, 6));
   });
+
+  it('eases a pass it cuts short, at either end, along the part of its curve it runs', () => {
+    // A cut pass is 2.5's last, from 200 ms; a negative delay cuts the first, 30 ms in.
+    const cut = parseSvg(doc(`${FADE}#r { animation: f 100ms ease-in 2.5 }`, RECT));
+    expect(opacityAt(cut.clip!, [230], 0.5)[0]).toBeCloseTo(easeIn(0.3), 4);
+    const early = parseSvg(doc(`${FADE}#r { animation: f 100ms ease-in -30ms 2 }`, RECT));
+    const got = opacityAt(early.clip!, [10, 40], 0.5);
+    [easeIn(0.4), easeIn(0.7)].forEach((v, i) => expect(got[i]).toBeCloseTo(v, 4));
+  });
 });
+
+/** CSS's `ease-in`, cubic-bezier(0.42, 0, 1, 1), at `x` of its time. */
+function easeIn(x: number): number {
+  const at = (a: number, b: number, s: number) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(0.42, 1, mid) < x) lo = mid;
+    else hi = mid;
+  }
+  return at(0, 1, (lo + hi) / 2);
+}

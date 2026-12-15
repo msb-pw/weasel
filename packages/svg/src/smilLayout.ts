@@ -80,13 +80,27 @@ export function bezierUpTo(bezier: Bezier, u: number): Bezier | null {
 
 /** The easing of a key cut at `cut` into the pass `keys`, from the key before it: the part of the next key's curve
  *  up to there. */
-function cutEasing(keys: readonly ClipKey[], cut: number): ClipKey['easing'] | undefined {
+export function cutEasing(keys: readonly ClipKey[], cut: number): ClipKey['easing'] | undefined {
   const i = keys.findIndex((k) => k.t > cut);
   const next = keys[i];
   const easing = next?.easing as { bezier?: Bezier } | undefined;
   if (i <= 0 || !easing?.bezier) return undefined;
   const part = bezierUpTo(easing.bezier, (cut - keys[i - 1].t) / (next.t - keys[i - 1].t));
   return part ? { bezier: part } : undefined;
+}
+
+/** The easing into the first key of `keys` past `cut`, from a key cut there: the part of its curve from there on, or
+ *  to `end` where that comes first. `undefined` where it does not ease by a curve; null where the part does not move. */
+export function easingPastCut(keys: readonly ClipKey[], cut: number, end = Infinity): ClipKey['easing'] | null | undefined {
+  const i = keys.findIndex((k) => k.t > cut);
+  const next = keys[i];
+  const easing = next?.easing as { bezier?: Bezier } | undefined;
+  if (i <= 0 || !easing?.bezier) return undefined;
+  const span = next.t - keys[i - 1].t;
+  const from = bezierParamAt(easing.bezier, 0, (cut - keys[i - 1].t) / span);
+  const to = end < next.t ? bezierParamAt(easing.bezier, 0, (end - keys[i - 1].t) / span) : 1;
+  const part = bezierPart(easing.bezier, from, to);
+  return part ? { bezier: part } : null;
 }
 
 /** The keys of every pass from `at.begin` to `at.end`, the last cut where the active duration ends, each moved by `p.step`. */
