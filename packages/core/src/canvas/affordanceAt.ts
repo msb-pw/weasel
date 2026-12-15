@@ -193,11 +193,11 @@ export function buildClassifyTarget(
 }
 
 /** A registered layer's claim on a point, as the affordance the dispatcher
- *  routes: its kind names the layer, and it carries what the layer's hit-test
- *  resolved. */
+ *  routes: its kind is the claim's, else names the layer, and it carries what
+ *  the layer's hit-test resolved. */
 export function layerAffordance(layerId: string, claim: LayerHit): AffordanceHit {
   return {
-    kind: `layer:${layerId}`,
+    kind: claim.kind ?? `layer:${layerId}`,
     owner: layerId,
     strength: claim.strength ?? 'shared',
     ...(claim.claimedKinds !== undefined ? { claimedKinds: claim.claimedKinds } : {}),

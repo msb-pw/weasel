@@ -6,7 +6,7 @@ import {
 import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {
-  KERNEL3D_TOOLS, createAreaSelect3dDep, createCameraDep, createCameraRigContribution, createPickNearest,
+  KERNEL3D_TOOLS, createAreaSelect3dDep, createAxisMove, createCameraDep, createCameraRigContribution, createPickNearest,
   createPoseDescriptor, useOrbitTool, type Viewport3d, type World3d,
 } from '@weasel-js/kernel3d';
 import { icons as kernel3dIcons } from '@weasel-js/kernel3d/icons';
@@ -73,15 +73,23 @@ function RoomApp() {
   // double click home.
   const poseDescriptor = useMemo(() => createPoseDescriptor(world), [world]);
   const geometry = useMemo(() => ({ pickEvery: createPickNearest(world) }), [world]);
-  const ambient = useMemo(() => [createCameraRigContribution(createCameraDep(world, {
+  const rig = useMemo(() => createCameraRigContribution(createCameraDep(world, {
     set: setCamera, limits: () => LIMITS, home: () => HOME,
-  }))], [world]);
+  })), [world]);
   // The orbit tool beside the select tool. kernel3d answers no lasso, so the one the select preset brings is left out.
   const orbit = useOrbitTool();
   const tools = useMemo(() => ({ orbit, lasso: false }), [orbit]);
   // --8<-- [end:pose-descriptor]
-  // The renderer, in the scene's place, drawn again whenever the camera changes.
-  const layers = useMemo(() => ({ scene: { layer: createRoomLayer(scene, camera) } }), [scene, camera]);
+  // --8<-- [start:axis-move]
+  // The axis move: an arrow out of the selection's middle for each world axis, dragging it along that axis. Its entry
+  // joins the camera rig's, and its layer, over the renderer below, draws the arrows and takes a press on one.
+  const axisMove = useMemo(() => createAxisMove(world, { selection }), [world, selection]);
+  const ambient = useMemo(() => [rig, axisMove.contribution], [rig, axisMove]);
+  // --8<-- [end:axis-move]
+  // The renderer, in the scene's place, drawn again whenever the camera changes, and the axis handles over it.
+  const layers = useMemo(() => ({
+    scene: { layer: createRoomLayer(scene, camera) }, axes: { layer: axisMove.layer },
+  }), [scene, camera, axisMove]);
 
   const [height, setHeight] = useState(CANVAS.value);
   const picked = selection.current.length === 1 ? selection.current[0]! : null;

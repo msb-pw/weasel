@@ -99,13 +99,6 @@ Owner tags, after the priority (2026-10-26):
   asking view on `SnapBegin` and have `createSnap3dDep` cast through it when no `viewId` is pinned, as
   `createAreaSelect3dDep` does. Spans core and kernel3d. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] `createAxisMove` cannot be mounted on a `<SceneCanvas>`** (2026-12-13, from the guide's Chapter
-  45). Its doc (`kernel3d/src/axisMove/action.ts`) says to hand `handleAt` to the dispatcher's `affordanceAt`, but
-  `<SceneCanvas>` builds its own (`useSceneGestureDispatcher.ts`) from layers, markers, and chrome, with no hook for
-  an app's; a registered layer's hit comes back as kind `layer:<id>` (`layerAffordance`), which the binding's
-  `isAxisHandle` never matches. Only labkit's 3d lab, on its own dispatcher, can use it. Closes when a
-  `<SceneCanvas>` app mounts the axis move with its handles, and Chapter 45's room drags a box up its Y axis.
-
 - **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
   session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only
   the action that asked hears it; anything else infers a snap from the readout store's marks going from none to

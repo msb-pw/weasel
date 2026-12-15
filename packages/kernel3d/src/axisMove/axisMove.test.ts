@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IDENTITY_POSE_COMPOSITION, createScene, type InvocationCtx, type NodeId, type OngoingInvoker,
+  IDENTITY_POSE_COMPOSITION, createScene, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
 import type { SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
@@ -203,5 +203,21 @@ describe('the axis move', () => {
       drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, delta: { x: 0, y: 0 } },
     } as unknown as InvocationCtx;
     expect((r.move.action.invoker as OngoingInvoker).start(ctx, undefined)).toEqual({});
+  });
+});
+
+describe("the axis move's layer", () => {
+  it('draws the handles, and is hit on one as that axis once a canvas makes its claim an affordance', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
+    const handle = r.move.handles(r.vp).find((h) => h.axis === 'y')!;
+    const press = { x: (handle.from.x + handle.to.x) / 2, y: (handle.from.y + handle.to.y) / 2 };
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const { layer } = r.move;
+    expect(layer.draw(undefined, view, { ...r.vp, dpr: 1 }).length).toBe(r.move.handles(r.vp).length);
+    const claim = layer.hitTest!(press.x, press.y, undefined, view, r.vp)!;
+    const hit = layerAffordance(layer.id, claim);
+    expect(axisOfHit(hit)).toBe('y');
+    expect(hit.strength).toBe('exclusive');
+    expect(layer.hitTest!(-1000, -1000, undefined, view, r.vp)).toBeNull();
   });
 });
