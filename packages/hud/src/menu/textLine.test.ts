@@ -39,7 +39,7 @@ function expectLinedUp(draft: string, family: string, stops: readonly number[]):
   for (const at of stops) {
     const { edges, caretX: x, lineOf } = drawn(draft, family, 0, at);
     expect(x(at) - 1).toBeCloseTo(edges[at]!, 6);
-    expect(caretAt(draft, W, m, edges[at]! + 0.2, lineOf)).toBe(at);
+    expect(caretAt(draft, W, m, edges[at]! + 0.2, lineOf)?.at).toBe(at);
     if (at === 0) continue;
     const { sel } = drawn(draft, family, 0, at);
     expect(sel!.x).toBeCloseTo(edges[0]!, 6);

@@ -5,7 +5,7 @@ import type { WidgetBounds } from '../widget';
 import type { MenuPanelMetrics } from '@weasel-js/ui-logic';
 import { selectionOf, shownEdit, type HudTextEdit } from './textEdit';
 import { clusterStops } from './segments';
-import { typedLine, type TypedLine } from './typedLine';
+import { typedLine, type CaretPlace, type TypedLine } from './typedLine';
 import { ellipsize, type TextLine } from './textWidth';
 import { solidFill } from '@weasel-js/paint';
 
@@ -108,8 +108,9 @@ export function textCommands(
 }
 
 
-/** Where a text row's value column starts, panel-local, and the caret typed text is scrolled to keep in it. */
-export interface TypedField { left: number; caret: number }
+/** Where a text row's value column starts, panel-local, and the caret typed text is scrolled to keep in it, drawn
+ *  before the character after it with `onNext`. */
+export interface TypedField { left: number; caret: number; onNext?: boolean }
 
 /** `draft` laid out in a row of panel width `w`: set against the row's end, and with `field`, slid right just far
  *  enough that the caret stays inside the value column. `lineOf` lays out a run of the row's text. */
@@ -119,16 +120,17 @@ function fieldLine(
   const right = typedRight(w, m);
   const laid = lineOf(draft);
   const line = typedLine(draft, right, laid);
-  const slide = field === undefined ? 0 : Math.max(0, field.left - line.xAt(field.caret));
+  const slide = field === undefined ? 0 : Math.max(0, field.left - line.xAt(field.caret, field.onNext));
   return slide === 0 ? { ...line, right } : { ...typedLine(draft, right + slide, laid), right: right + slide };
 }
 
-/** The code-point offset in `draft`, typed into a row of panel width `w`, at the grapheme cluster boundary nearest
- *  panel-local `x`, or undefined when `x` is left of the text, over the row's label. `lineOf` lays out a run of the
+/** The place in `draft`, typed into a row of panel width `w`, at the grapheme cluster boundary nearest panel-local
+ *  `x`, on the side of it that is nearest where the direction changes there, or undefined when `x` is left of the
+ *  text, over the row's label. `lineOf` lays out a run of the
  *  row's text; `field` is the row's value column and caret, as {@link typingCommands} draws them. */
 export function caretAt(
   draft: string, w: number, m: MenuPanelMetrics, x: number, lineOf: (text: string) => TextLine, field?: TypedField,
-): number | undefined {
+): CaretPlace | undefined {
   const line = fieldLine(draft, w, m, lineOf, field);
   if (x < Math.max(line.left, field?.left ?? -Infinity) - m.padX) return undefined;
   return line.nearest(x, clusterStops(draft));
@@ -138,7 +140,8 @@ export function caretAt(
  *  at panel-local `left`. */
 export function caretX(edit: HudTextEdit, w: number, m: MenuPanelMetrics, lineOf: (text: string) => TextLine, left?: number): number {
   const shown = shownEdit(edit).edit;
-  return fieldLine(shown.draft, w, m, lineOf, left === undefined ? undefined : { left, caret: shown.caret }).xAt(shown.caret) + 1;
+  const onNext = shown.onNext === true;
+  return fieldLine(shown.draft, w, m, lineOf, left === undefined ? undefined : { left, caret: shown.caret, onNext }).xAt(shown.caret, onNext) + 1;
 }
 
 /** A text row being typed into: what is typed at the row's end, the selection behind it in `selection`, an input
@@ -150,8 +153,9 @@ export function typingCommands(
   lineOf: (text: string) => TextLine, left?: number,
 ): DrawCommand[] {
   const { edit: shown, preedit } = shownEdit(edit);
-  const line = fieldLine(shown.draft, b.width, m, lineOf, left === undefined ? undefined : { left, caret: shown.caret });
-  const xAt = (i: number) => b.x + line.xAt(i);
+  const onNext = shown.onNext === true;
+  const line = fieldLine(shown.draft, b.width, m, lineOf, left === undefined ? undefined : { left, caret: shown.caret, onNext });
+
   // Room after the last character, so a caret at the end clears it.
   const right = b.x + line.right;
   const half = ink.font.fontSize * 0.6;
@@ -171,7 +175,7 @@ export function typingCommands(
   for (const [x0, x1] of preedit ? line.spans(preedit[0], preedit[1]) : []) {
     out.push(mark(`M ${b.x + x0} ${cy + half} L ${b.x + x1} ${cy + half}`, ink.fg));
   }
-  const x = xAt(shown.caret) + 1;
+  const x = b.x + line.xAt(shown.caret, onNext) + 1;
   out.push(mark(`M ${x} ${cy - half} L ${x} ${cy + half}`, ink.fg));
   if (left === undefined) return out;
   const x0 = b.x + left;

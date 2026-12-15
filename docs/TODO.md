@@ -965,13 +965,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   key handling together. Closes when the 12-swatch color picker on a 240 px canvas reaches its Hex row by wheel and by
   arrow keys.
 
-- **(P3) [agent] HUD text rows move the caret logically, not visually, in right-to-left text** (2026-12-06). Scour
-  hud.menu_2 D10, ruled filed. `editKey`/`moveFor` (packages/hud/src/menu/textEdit.ts) step by logical cluster, so in
-  Hebrew or Arabic text ArrowLeft moves the caret visibly right, unlike macOS, whose Ctrl edits the HUD already copies
-  and whose arrows move visually. Fixing it means handing key edits the `TypedLine` from valueRows.ts so arrows can
-  step by x, and deciding what word steps, Home and End, and a caret at a direction boundary do. Deferred: it reshapes
-  the edit API, not one function.
-
 - **(P3) [agent] A plaque's muted and subtle text drop below 4.5:1 on midtone fills** (2026-12-06). Scour
   ui.components.MotifFrame_1 D12, ruled filed. plaque.module.css draws `--wzl-fg-muted` and `--wzl-fg-subtle` as the
   ink mixed 78% and 60% with the fill, and on a fill near the black-or-white switch, where the ink alone barely clears

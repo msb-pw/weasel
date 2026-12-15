@@ -43,7 +43,7 @@ export const lineBy = (width: (text: string) => number) => (text: string): TextL
   const at = [width('')];
   let prefix = '';
   for (const ch of chars) at.push(width(prefix += ch));
-  return { width: at[chars.length]!, cells: chars.map((_, k) => ({ x: at[k]!, width: at[k + 1]! - at[k]!, rtl: false })) };
+  return { width: at[chars.length]!, rtl: false, cells: chars.map((_, k) => ({ x: at[k]!, width: at[k + 1]! - at[k]!, rtl: false })) };
 };
 
 /** A {@link TextMeasure} whose text lays out as {@link lineBy} does with `width`. */

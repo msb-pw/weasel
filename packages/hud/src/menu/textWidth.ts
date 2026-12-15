@@ -1,6 +1,6 @@
 import { cachedFontVariant, glyphMetricsOf, isDefaultIgnorable } from '@weasel-js/font';
 import {
-  DEFAULT_TEXT_FILL, DEFAULT_TEXT_STYLE, cachedLayoutRuns, resolveRuns, resolveTextStyleInto,
+  DEFAULT_TEXT_FILL, DEFAULT_TEXT_STYLE, cachedLayoutRuns, paragraphDirection, resolveRuns, resolveTextStyleInto,
   type LaidOutRuns, type LayoutRunsOptions, type ResolvedTextStyle,
 } from '@weasel-js/text';
 import { clusterStops } from './segments';
@@ -9,10 +9,11 @@ import { clusterStops } from './segments';
  *  the line's left end, and whether it reads right to left. */
 export interface TextCell { x: number; width: number; rtl: boolean }
 
-/** Text as the text command lays it out on one line: its width, white space at either end included, and a
- *  {@link TextCell} for each of its code points, in logical order. */
+/** Text as the text command lays it out on one line: its width, white space at either end included, whether its
+ *  paragraph reads right to left, and a {@link TextCell} for each of its code points, in logical order. */
 export interface TextLine {
   width: number;
+  rtl: boolean;
   cells: readonly TextCell[];
 }
 
@@ -39,7 +40,7 @@ function estimatedLine(text: string, fontSize: number): TextLine {
     cells.push({ x, width, rtl: false });
     x += width;
   }
-  return { width: x, cells };
+  return { width: x, rtl: false, cells };
 }
 
 /** A width for `text` with no face to measure it in. */
@@ -87,7 +88,7 @@ export const textLine: TextMeasure = (text, fontSize, fontFamily, weight = 400) 
     const p = cells[k - 1];
     cells[k] = p === undefined ? { x: 0, width: 0, rtl: false } : { x: p.rtl ? p.x : p.x + p.width, width: 0, rtl: p.rtl };
   }
-  return { width, cells: cells as TextCell[] };
+  return { width, rtl: paragraphDirection(text) === 'rtl', cells: cells as TextCell[] };
 };
 
 const ELLIPSIS = '…';

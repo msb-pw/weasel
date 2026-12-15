@@ -36,6 +36,17 @@ function hebrewRow() {
 }
 
 describe('a HUD text row typed into in Hebrew', () => {
+  it('moves the caret right with ArrowRight, back through the text', () => {
+    const { w, type } = hebrewRow();
+    type(['ArrowDown', 'Enter', 'ש', 'ל', 'ו', 'ם']);
+    const at = () => w.textInput!.read()!.rect.x;
+    const start = at();
+    type(['ArrowRight']);
+    expect(at()).toBe(start + 7);
+    type(['ArrowLeft', 'ArrowLeft']);
+    expect(at()).toBe(start);
+  });
+
   it('puts the caret at the line\'s left end, and a click on a character\'s left half after it', () => {
     const { row, w, type, click } = hebrewRow();
     type(['ArrowDown', 'Enter', 'ש', 'ל', 'ו', 'ם']);
@@ -61,9 +72,10 @@ describe('typedLine', () => {
     expect(line.spans(1, 3)).toEqual([[79, 86], [93, 100]]);
   });
 
-  it('puts a click at the right edge of the first Hebrew letter after a Latin stretch before that letter', () => {
+  it('puts a click at the right edge of the first Hebrew letter after a Latin stretch before that letter, on that side', () => {
     const right = 200 - m.padX - 3;
-    expect(caretAt('abשם', 200, m, right, lineOf)).toBe(2);
+    expect(caretAt('abשם', 200, m, right, lineOf)).toEqual({ at: 2, onNext: true });
+    expect(caretAt('abשם', 200, m, right - 14, lineOf)).toEqual({ at: 2 });
   });
 
   it('places offsets left to right with no engine registered', () => {

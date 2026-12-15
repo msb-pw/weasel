@@ -118,7 +118,7 @@ describe('caretAt', () => {
         const stops = clusterStops(draft);
         let last = -1;
         for (const x of [...xs].sort((a, b) => a - b)) {
-          const at = caretAt(draft, w, m, x, lineBy(measure));
+          const at = caretAt(draft, w, m, x, lineBy(measure))?.at;
           if (x < xAt(0) - m.padX) { expect(at).toBeUndefined(); seen.hit('over label'); continue; }
           expect(at).toBeDefined();
           expect(stops).toContain(at);

@@ -150,8 +150,11 @@ function pressRow(
   // Hit the text as it is drawn, with any composition in it, then find that place in the draft.
   typing.place(e, (edit) => {
     const shown = shownEdit(edit).edit;
-    const at = caretAt(shown.draft, panel.rect.width, m, x, lineOf, left === undefined ? undefined : { left, caret: shown.caret });
-    return at === undefined ? undefined : draftOffset(edit, at);
+    const field = left === undefined ? undefined : { left, caret: shown.caret, onNext: shown.onNext === true };
+    const hit = caretAt(shown.draft, panel.rect.width, m, x, lineOf, field);
+    if (hit === undefined) return undefined;
+    const at = draftOffset(edit, hit.at);
+    return at === hit.at ? hit : { at };
   });
 }
 
@@ -200,8 +203,8 @@ export function createMenuWidget(opts: MenuWidgetOptions): MenuWidget {
   let hoverPanel: number | null = null;
   // The row the pointer is over, if any: a disabled one keeps its highlight there but does not paint it.
   let overRow: { level: number; index: number } | null = null;
-  const typing = createTextEditor(texts, rev.changed);
   const lineOf = (s: string) => measure(s, metricsIn(tokens).font.size, family ?? '');
+  const typing = createTextEditor(texts, rev.changed, lineOf);
   const chips = createChipHold(c, (x, y) => chipUnder(c, panels, metricsIn(tokens), x, y, (s) => lineOf(s).width), opts.repeat);
   c.subscribe(() => { leaveHidden(c, typing); replace(); rev.changed(); });
 

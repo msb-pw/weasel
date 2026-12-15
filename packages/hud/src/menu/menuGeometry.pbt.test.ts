@@ -117,7 +117,7 @@ describe('typed text', () => {
         // Trailing spaces hang past `right`, as the renderer hangs them.
         const hung = measure(draft.slice(draft.trimEnd().length));
         const xAt = (i: number) => right + hung - measure(Array.from(draft).slice(i).join(''));
-        const at = caretAt(draft, w, m, x, lineBy(measure));
+        const at = caretAt(draft, w, m, x, lineBy(measure))?.at;
         if (x < xAt(0) - m.padX) { expect(at).toBeUndefined(); seen.hit('left'); return; }
         const stops = clusterStops(draft);
         expect(stops).toContain(at);

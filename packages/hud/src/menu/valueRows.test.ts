@@ -132,14 +132,14 @@ describe('caretAt', () => {
     const measure = (text: string) => Array.from(text).length * 10;
     const draft = 'ae\u0301';
     const between = 200 - m.padX - 3 - measure('\u0301');
-    expect(caretAt(draft, 200, m, between, lineBy(measure))).toBe(1);
+    expect(caretAt(draft, 200, m, between, lineBy(measure))?.at).toBe(1);
   });
 
   it('hangs a draft\'s trailing space past the row\'s edge, as the renderer does, so the caret after `A` is at the edge', () => {
     const edit = startEdit(text, 'A ');
     const right = 200 - m.padX - 3;
     expect(caretX({ ...edit, caret: 1, anchor: 1 }, 200, m, lineBy(measure))).toBe(right + 1);
-    expect(caretAt('A ', 200, m, right - 1, lineBy(measure))).toBe(1);
+    expect(caretAt('A ', 200, m, right - 1, lineBy(measure))?.at).toBe(1);
   });
 
   it('finds the nearest boundary from one layout of the draft, as a search of every boundary would', () => {
@@ -154,7 +154,7 @@ describe('caretAt', () => {
         const xAt = (i: number) => right - (n - i) * 7;
         let best = 0;
         for (const i of clusterStopsOf(draft)) if (Math.abs(xAt(i) - x) < Math.abs(xAt(best) - x)) best = i;
-        expect(caretAt(draft, 400, m, x, lineBy((t) => Array.from(t).length * 7))).toBe(best);
+        expect(caretAt(draft, 400, m, x, lineBy((t) => Array.from(t).length * 7))?.at).toBe(best);
       }
     }
   });
