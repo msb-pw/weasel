@@ -61,4 +61,21 @@ describe('useAreaSelectDepSource', () => {
     expect(dep.hitTestArea({ x: 90, y: 90, width: 30, height: 30 })).toEqual(['b']);
     expect(dep.hitTestArea({ x: 200, y: 200, width: 5, height: 5 })).toEqual([]);
   });
+
+  it('passes over a node the asking view drew nothing of', () => {
+    const view = {};
+    const asked: unknown[] = [];
+    let reg!: DepRegistry;
+    function Wire() {
+      useAreaSelectDepSource(makeScene(), makeSelection(), undefined, undefined, undefined, undefined, (v) => {
+        asked.push(v);
+        return { rungOf: (id) => (id === 'a' ? 'none' : undefined), skips: () => false, collapsedAbove: () => null };
+      });
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /><Capture onR={(r) => { reg = r; }} /></DepRegistryProvider>);
+    const dep = (reg.get as any)('areaSelect');
+    expect(dep.hitTestArea({ x: -5, y: -5, width: 200, height: 200 }, view)).toEqual(['b']);
+    expect(asked).toEqual([view]);
+  });
 });

@@ -11,8 +11,9 @@
  *   5. the query's own shape test
  *   6. every ancestor clip admits the query region, and for a query with an
  *      extent so does their common part
+ *   7. level of detail drew the node, and no ancestor in its place
  *
- * 2, 3 and 6 are all "the renderer did not put this on screen". A pick path
+ * 2, 3, 6 and 7 are all "the renderer did not put this on screen". A pick path
  * that skips one answers for a node the user cannot see. 4 is the other axis:
  * a locked node is on screen and still out of reach.
  */
@@ -20,12 +21,15 @@
 import { invert, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import type { CopiesFromPoseFn } from 'core/scene/types';
+import { DRAWS_STAND_IN, drawnParts, partsAtRung } from 'core/scene/drawnParts';
+import { ownCopiesOf } from './copiesAbove';
 import { ownClipOf, type ClipBearing } from './ownClip';
 import { inheritedPaintOf, inheritsPaint, type InheritedPaint } from 'core/scene/inheritedPaint';
 import { rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import { clipCarrier, copyCarrier } from './planeClips';
 import type { NodeShapes } from './nodeShapeRegistry';
-import { reaches } from './pickReach';
+import { inPaintOrder, paintedLater, type PaintPlace } from './paintPlace';
+import { AS_AUTHORED, reaches } from './pickReach';
 import type { LodState } from './lod/lodState';
 
 /** The subset of a node the walk itself reads. Deliberately structural: a
@@ -40,6 +44,8 @@ export interface PickCandidate<TPose> extends ClipBearing<TPose> {
   /** Read for an `'inherit'` fill or stroke, which takes its containers'. */
   data?: unknown;
   copiesFromPose?: CopiesFromPoseFn<TPose>;
+  /** It draws itself in place of its children, so it draws no copies of them. */
+  consumesChildren?: boolean;
 }
 
 /**
@@ -92,7 +98,10 @@ export interface PickSource<TPose> {
   /** What the asking view drew each node as last frame. A node drawn at `'none'` or inside a
    *  subtree drawn as one rung cannot be hit; the group drawn as that rung is one item even to a
    *  query that excludes groups. Omit for a view with no level of detail. */
-  lod?: Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove'>;
+  lod?: Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver'>;
+  /** What `node` paints over its children, or null for nothing: a query landing there ranks it above them.
+   *  Asked only of a node already hit. Omit for a source that cannot say. */
+  overOf?(node: PickCandidate<TPose>): Path | null;
 }
 
 /** The box a query cannot hit outside of, for a source's index to look up. */
@@ -170,7 +179,8 @@ interface CommonMemo { path?: Path; next: Map<Path, CommonMemo> }
 
 /**
  * Collect every candidate the query hits, back-to-front — the last element is
- * the topmost, which is the order `topmostOf` expects.
+ * the topmost, which is the order `topmostOf` expects. Under a container that draws copies, a
+ * node ranks where the last of it the query lands on was painted.
  */
 export function pickWalk<TPose>(
   src: PickSource<TPose>,
@@ -203,9 +213,8 @@ export function pickWalk<TPose>(
   const copiesOf = (ancestor: PickCandidate<TPose>): readonly Affine[] => {
     let found = copyMaps.get(ancestor.id);
     if (found === undefined) {
-      const fn = ancestor.copiesFromPose;
-      const copies = fn ? fn(src.poseOf(ancestor), ancestor as never) ?? [] : [];
-      found = copies.map(invert).filter((m): m is Affine => m !== null);
+      found = ancestor.copiesFromPose === undefined ? []
+        : ownCopiesOf(ancestor, src.poseOf(ancestor)).map(invert).filter((m): m is Affine => m !== null);
       copyMaps.set(ancestor.id, found);
     }
     return found;
@@ -245,10 +254,11 @@ export function pickWalk<TPose>(
     const query = queryFor(layer);
     return query === null ? null : query.broad;
   }) : null) ?? order;
-  const lod = src.lod;
+  const { lod, overOf } = src;
+  // Only what tree order does not place: null while it places every hit.
+  let places: Map<string, PaintPlace> | null = null;
   for (const node of visit) {
     if (!includeGroups && node.kind === 'group' && lod?.skips(node.id) !== true) continue;
-    if (lod !== undefined && lod.rungOf(node.id) === 'none') continue;
     if (!passesPickGates(src, node, q.includeLocked === true)) continue;
 
     const query = queryFor(node.layer);
@@ -256,13 +266,30 @@ export function pickWalk<TPose>(
     const pose = src.poseOf(node);
     const derived = src.derivedPathOf?.(node, pose);
     const inherited = inheritsPaint(node) ? inheritedPaintOf(node, src.parentsOf(node)) : undefined;
-    if (!reaches(node, pose, derived, inherited, query, parentsOf, copying, lookups, src.shapes)) continue;
-    // Drawn as part of a collapsed ancestor, which answers for it as its own candidate.
-    if (lod !== undefined && lod.collapsedAbove(src.parentsOf(node)) !== null) continue;
+    const standIn = node.copiesFromPose !== undefined && lod !== undefined && standsIn(node, lod);
+    const passes = reaches(node, pose, derived, inherited, query, parentsOf, copying, lookups, src.shapes, standIn);
+    if (passes === null) continue;
+    // Not drawn, or drawn as part of a collapsed ancestor, which answers for it as its own candidate.
+    if (lod !== undefined && (lod.rungOf(node.id) === 'none' || lod.collapsedAbove(src.parentsOf(node)) !== null)) continue;
     out.push(node.id);
+    if (passes !== AS_AUTHORED) (places ??= new Map()).set(node.id, { passes, over: false });
+    if (overOf === undefined) continue;
+    const over = overOf(node);
+    if (over === null) continue;
+    // Tested as a group is: all of the region it covers.
+    const painted: PickCandidate<TPose> = { id: node.id, kind: 'group', layer: node.layer, pose, data: null };
+    const on = reaches(painted, pose, over, undefined, query, () => src.parentsOf(node), copying, lookups, src.shapes);
+    if (on !== null && paintedLater(on, passes)) (places ??= new Map()).set(node.id, { passes: on, over: true });
   }
 
-  return out;
+  return places === null ? out : inPaintOrder(out, visit, places, parentsOf);
+}
+
+/** Whether `node` was drawn in place of its children, and so in each copy it draws. */
+function standsIn<TPose>(node: PickCandidate<TPose>, lod: NonNullable<PickSource<TPose>['lod']>): boolean {
+  const rung = lod.rungOf(node.id);
+  if (rung === undefined) return false;
+  return (partsAtRung(drawnParts(node as { consumesChildren?: boolean }, true), { rung, skip: lod.skips(node.id) }) & DRAWS_STAND_IN) !== 0;
 }
 
 /**

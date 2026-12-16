@@ -1,6 +1,7 @@
 /** The rung choice a scene walk makes for each node it visits. */
 import { boundsOfPath } from '@weasel-js/geom';
 import { createPart, getOwn } from '@weasel-js/registry';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { findNodeShape } from '../NodeShape';
@@ -13,6 +14,8 @@ import type { LodPick, LodState } from './lodState';
 export interface LodWalk<TNode, TPose> {
   /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. */
   pick(node: TNode, pose: TPose, view: View): LodPick | null;
+  /** `id` painted `commands` over its children, for the view's record. */
+  paintedOver?(id: string, commands: readonly DrawCommand[]): void;
   /** The walk is over: what it chose becomes the view's last frame. */
   end(): void;
 }
@@ -144,6 +147,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
       rec?.record(node.id, pick);
       return pick;
     },
+    paintedOver(id, commands) { rec?.recordOver?.(id, commands); },
     end() { rec?.end(); },
   };
 }

@@ -2,6 +2,7 @@
  *  and, given a descriptor, the pick index that narrows the walk. */
 import { nodeShapesOf } from './nodeShapeRegistry';
 import type { Path } from '@weasel-js/geom';
+import { commandsBox, type DrawCommand } from '@weasel-js/renderer';
 import type { DerivedDep, Node, NodeId, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { annotationLayerIds } from 'core/scene/annotation';
@@ -136,6 +137,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
   return {
     ...(planeOf ? { planeOf } : {}),
     ...(opts.lod ? { lod: opts.lod } : {}),
+    ...(opts.lod?.paintedOver ? { overOf: (node: PickCandidate<TPose>) => overPathOf(opts.lod!.paintedOver!(node.id)) } : {}),
     ...(index ? {
       candidates: (broadFor: (layer: string | undefined) => PickBroad | null | undefined) => {
         const found = indexedCandidates(scene as never, index.descriptor, broadFor) as readonly PickCandidate<TPose>[] | null;
@@ -158,6 +160,12 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
       }
       : {}),
   };
+}
+
+/** The box `commands` cover, or null for nothing or one nothing bounds. */
+function overPathOf(commands: readonly DrawCommand[] | undefined): Path | null {
+  const box = commands === undefined ? null : commandsBox(commands);
+  return box === null ? null : { kind: 'rect', ...box };
 }
 
 /** Each parallax layer's plane map under `camera`, or null when no layer is a

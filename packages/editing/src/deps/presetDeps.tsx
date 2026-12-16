@@ -10,8 +10,8 @@ import { resizePolicyOptions, useResizePolicyDepSource } from './resizePolicy';
 export function RegionSelectDeps({ canvas }: PresetComponentProps) {
   const { pick } = canvas;
   const alphaOf = pick.alphaOf();
-  useAreaSelectDepSource(canvas.scene(), canvas.selection(), canvas.poseDescriptor(), alphaOf, pick.reachable, pick.targetOf);
-  useLassoSelectDepSource(canvas.scene(), canvas.selection(), canvas.poseDescriptor(), alphaOf, pick.reachable, pick.targetOf);
+  useAreaSelectDepSource(canvas.scene(), canvas.selection(), canvas.poseDescriptor(), alphaOf, pick.reachable, pick.targetOf, pick.lodFor);
+  useLassoSelectDepSource(canvas.scene(), canvas.selection(), canvas.poseDescriptor(), alphaOf, pick.reachable, pick.targetOf, pick.lodFor);
   return null;
 }
 

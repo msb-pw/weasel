@@ -102,18 +102,42 @@ describe('what a ghost draws beside what the painter draws', () => {
 });
 
 describe('what a press lands on beside what is painted on top', () => {
-  it.fails('7: a copy drawn over a later sibling is the one pressed', () => {
+  it('7: a copy drawn over a later sibling is the one pressed', () => {
     // n1's copy lands on n2, and a container draws its copies after all its children.
     const spec = drawn([{ group: true, copies: right(20) }, { parent: 0, pose: box(0) }, { parent: 0, pose: box(20) }]);
     expect(brief(itemsOf(buildDrawnScene(spec), spec)).slice(1)).toEqual(['n1 self 0,0', 'n2 self 20,0', 'n1 self 20,0', 'n2 self 40,0']);
     expect(pressed(spec, 25.5, 5.5)).toBe('n1');
   });
 
-  it.fails('11: a container drawn as its box is pressed where the box stands in for a copy', () => {
+  it('11: a container drawn as its box is pressed where the box stands in for a copy', () => {
     expect(pressed(drawn([{ group: true, copies: right(20), lod: COLLAPSED }]), 25.5, 5.5)).toBe('n0');
   });
 
-  it.fails('12: a group’s paint over its children is pressed before them', () => {
+  it('11: so does a press the pick index narrows', () => {
+    const spec = drawn([{ group: true, copies: right(20), lod: COLLAPSED }, ...Array.from({ length: 20 }, (_, k) => ({ pose: box(1000 + 20 * k) }))]);
+    const scene = buildDrawnScene(spec);
+    const lod = createLodState();
+    itemsOf(scene, spec, { lod: { state: lod } });
+    const src = scenePickSource(scene as unknown as AnyScene, { camera: spec.view, lod, index: { descriptor } });
+    const q = pointPick(descriptor, 25.5, 5.5, spec.view.scale, 0);
+    // The first pick only records the scene; the second builds the index.
+    pickWalk(src, q);
+    expect(src.candidates!(() => q.broad)?.length).toBe(1);
+    expect(pickWalk(src, q)).toEqual(['n0']);
+  });
+
+  it('12: a group is pressed before its children only where it paints over them', () => {
+    const scene = buildDrawnScene(drawn([{ group: true, pose: box(0, 0, 40, 40) }, { parent: 0, pose: box(0, 0, 40, 40) }]));
+    const lod = createLodState();
+    const walk = lod.begin('scene');
+    walk.recordOver!(nodeIdOf(0), [{ kind: 'path', path: { kind: 'rect', ...box(0) } }]);
+    walk.end();
+    const at = (x: number) => pickWalk(scenePickSource(scene as unknown as AnyScene, { lod }), pointPick(descriptor, x, 5.5, { x: 1, y: 1 }, 0));
+    expect(at(5.5)).toEqual(['n1', 'n0']);
+    expect(at(25.5)).toEqual(['n0', 'n1']);
+  });
+
+  it('12: a group’s paint over its children is pressed before them', () => {
     expect(pressed(drawn([{ group: true, badge: true }, { parent: 0 }]), 5.5, 5.5)).toBe('n0');
   });
 });

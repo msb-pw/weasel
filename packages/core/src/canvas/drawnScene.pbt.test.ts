@@ -24,7 +24,8 @@ import { drawnAabbOf } from './drawnBounds';
 import { createLodState, type LodState } from './lod/lodState';
 import { defaultPaintBounds } from './defaultDrawOne';
 import { modelLocked, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
-import { pickWalk, scenePickSource, type PickQuery } from './pickWalk';
+import { rungsNow } from './lod/rungsNow';
+import { pickWalk, scenePickSource, type PickQuery, type PickSource } from './pickWalk';
 import { pointPick, regionPick } from './pickIndex/pickIndexFixture';
 import { PRUNE_FROM_NODES } from './reach/sceneVisibility';
 import { createSceneDiff } from './renderWorker/sceneDiff';
@@ -71,10 +72,17 @@ function expectCounted(seen: ReturnType<typeof tally>, ...what: string[]): void 
   for (const w of what) expect(seen.get(w), `${w} in ${seen.dump()}`).toBeGreaterThan(0);
 }
 
-/** `spec` with every container that draws copies drawn in full. */
-const wholeWhereCopying = (spec: DrawnSpec): DrawnSpec => ({ ...spec, nodes: spec.nodes.map((n) => (n.copies.length > 0 ? { ...n, lod: null } : n)) });
+/** Each id once, where it comes last. */
+const lastOfEach = (ids: readonly string[]): string[] => ids.filter((id, k) => ids.lastIndexOf(id) === k);
 
-const pick = (scene: DrawnScene, spec: DrawnSpec, q: PickQuery<unknown>, indexed: boolean, lod?: LodState): string[] =>
+type ViewRungs = NonNullable<PickSource<unknown>['lod']>;
+
+/** What the page works out for a canvas a worker paints, with what `state` says is painted over children: the page can
+ *  only take that for the kit's own label. */
+const workedOut = (scene: DrawnScene, spec: DrawnSpec, state: LodState): ViewRungs =>
+  ({ ...rungsNow(scene, { view: spec.view, dpr: 1 }), paintedOver: state.paintedOver! });
+
+const pick = (scene: DrawnScene, spec: DrawnSpec, q: PickQuery<unknown>, indexed: boolean, lod?: ViewRungs): string[] =>
   pickWalk(scenePickSource(scene as unknown as AnyScene, { camera: spec.view, ...(lod ? { lod } : {}), ...(indexed ? { index: { descriptor } } : {}) }), q);
 
 /** A world point inside the visible part of one of `items`, off every edge a scene can have. */
@@ -164,9 +172,7 @@ describe('the painter', () => {
 describe('a point pick', () => {
   it('answers with what is drawn under the point', () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (full, at, u, v) => {
-      // Defect 11: a container drawn as its box misses where it stands in for its copies.
-      const spec = wholeWhereCopying(full);
+    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (spec, at, u, v) => {
       const scene = buildDrawnScene(spec);
       const state = createLodState();
       const items = itemsOf(scene, spec, { lod: { state } });
@@ -185,44 +191,51 @@ describe('a point pick', () => {
 
   it('puts what is painted last on top', () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (full, at, u, v) => {
-      // Defects 7 and 12: what is drawn under a copy, and over its children, ranks by its place in the tree.
-      const spec = without(full, 'copies', 'badges');
+    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (spec, at, u, v) => {
       const scene = buildDrawnScene(spec);
       const state = createLodState();
       const items = itemsOf(scene, spec, { lod: { state } });
+      const rank = new Map(scene.renderOrderNodes().map((n, k) => [n.id as string, k]));
       const [x, y] = pointIn(items, at, u, v);
       const under = items.filter((t) => { const b = visibleBox(t); return b !== null && x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height; });
-      const want = reached(spec, under, tally()).map(nodeIdOf);
-      expect(withoutOperands(spec, pick(scene, spec, pointPick(descriptor, x, y, spec.view.scale, 0), true, state), tally())).toEqual(want);
+      const want = lastOfEach(reached(spec, under, tally()).map(nodeIdOf));
+      for (const indexed of [false, true]) {
+        for (const lod of [state, workedOut(scene, spec, state)]) {
+          expect(withoutOperands(spec, pick(scene, spec, pointPick(descriptor, x, y, spec.view.scale, 0), indexed, lod), tally())).toEqual(want);
+        }
+      }
       if (want.length > 1) seen.count('stacked');
+      if (want.join() !== [...want].sort((a, b) => rank.get(a)! - rank.get(b)!).join()) seen.count('out of tree order');
     }), runs(RUNS));
-    expectCounted(seen, 'stacked');
+    expectCounted(seen, 'stacked', 'out of tree order');
   }, timeoutFor(RUNS, 60));
 });
 
 describe('a marquee', () => {
-  it('takes what is drawn in it, each node at its full detail', () => {
+  it('takes what is drawn in it, in the order it is painted', () => {
     const seen = tally();
     const q = fc.integer({ min: -100, max: 300 }).map((n) => n + 0.4);
     const side = fc.integer({ min: 1, max: 200 }).map((n) => n + 0.2);
     fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
       const scene = buildDrawnScene(spec);
       const area = { x, y, width, height };
-      const inside = (of: DrawnSpec) => itemsOf(of === spec ? scene : buildDrawnScene(of), of)
-        .filter((t) => { const b = visibleBox(t); return b !== null && meets(b, area); });
-      // Region selects ignore level of detail, by the guide.
-      const items = inside(without(spec, 'lod'));
-      const want = asIds(reached(spec, items, seen));
+      const state = createLodState();
+      const inside = (of: readonly DrawnItem[]) => of.filter((t) => { const b = visibleBox(t); return b !== null && meets(b, area); });
+      const full = without(spec, 'lod');
+      const query = { ...regionPick(rectRegion(area), 'intersect', descriptor, true), scale: spec.view.scale.x };
+      const items = inside(itemsOf(scene, spec, { lod: { state } }));
+      const want = lastOfEach(reached(spec, items, seen).map(nodeIdOf));
       for (const indexed of [false, true]) {
-        const query = { ...regionPick(rectRegion(area), 'intersect', descriptor, true), scale: spec.view.scale.x };
-        expect(asIds(withoutOperands(spec, pick(scene, spec, query, indexed), seen).map(indexOf))).toEqual(want);
+        expect(withoutOperands(spec, pick(scene, spec, query, indexed, state), seen)).toEqual(want);
       }
-      if (want.join() !== asIds(reached(spec, inside(spec), tally())).join()) seen.count('detail ignored');
+      // Handed no record, as a view that keeps none does, it takes each node at its full detail.
+      const whole = asIds(reached(spec, inside(itemsOf(buildDrawnScene(full), full)), tally()));
+      expect(asIds(withoutOperands(spec, pick(scene, spec, query, true), tally()).map(indexOf))).toEqual(whole);
+      if (whole.join() !== [...want].sort((a, b) => indexOf(a) - indexOf(b)).join()) seen.count('detail honored');
       if (want.length > 0) seen.count('hit');
       if (want.length < asIds(items.map((t) => t.i)).length) seen.count('some out of reach');
     }), runs(RUNS));
-    expectCounted(seen, 'hit', 'detail ignored', 'locked', 'unpickable', 'annotation', 'operand', 'some out of reach');
+    expectCounted(seen, 'hit', 'detail honored', 'locked', 'unpickable', 'annotation', 'operand', 'some out of reach');
   }, timeoutFor(RUNS, 60));
 });
 

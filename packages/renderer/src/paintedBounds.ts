@@ -1,4 +1,4 @@
-import { type Path, mat3, type GlMat3 } from '@weasel-js/geom';
+import { type Path, mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { markerReach, widestStrokeWidth } from '@weasel-js/stroke';
 import {
@@ -28,6 +28,16 @@ export function listBox(cmds: readonly DrawCommand[], m: GlMat3, scale: DeviceSc
     if (acc === ANYWHERE) break;
   }
   return acc;
+}
+
+/**
+ * The box everything `cmds` can paint fits in, in the space they are drawn in, or null where they paint
+ * nothing or nothing bounds them, as under a custom vertex shader. A `{ px }` length is read at scale 1.
+ */
+export function commandsBox(cmds: readonly DrawCommand[]): Rect | null {
+  const b = listBox(cmds, mat3.identity(), 1);
+  const box = { x: b.minX, y: b.minY, width: b.maxX - b.minX, height: b.maxY - b.minY };
+  return Object.values(box).every(Number.isFinite) ? box : null;
 }
 
 export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale): ScreenBox {

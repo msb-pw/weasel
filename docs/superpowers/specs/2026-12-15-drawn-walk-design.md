@@ -69,9 +69,9 @@ Reading the current code against the painter turned up nine more. None is in the
    selection crop makes room for it.
 6. **A region SVG loses copies drawn by a nested group.** `include` in `packages/svg/src/regionSvgNodes.ts` tests a
    node's own box and the copies above it, not the copies drawn further down.
-7. **A click on a copy can select the node behind it.** The painter draws a container's copies after all its authored
+7. (Fixed in stage 5.) **A click on a copy can select the node behind it.** The painter draws a container's copies after all its authored
    children. `pickWalk` answers in tree order, so where child A's copy covers child B, it ranks B on top.
-8. **In worker mode a press picks inside a collapsed group.** Only the page's scene layers write the page's `LodState`,
+8. (Fixed in stage 5.) **In worker mode a press picks inside a collapsed group.** Only the page's scene layers write the page's `LodState`,
    and a worker paints those layers.
 9. **The symmetry knob ignores visible children of a container on a hidden layer.** `reachUnder` in
    `packages/symmetry/src/frames.ts` skips the node and its subtree on `scene.isHidden`.
@@ -81,10 +81,11 @@ them, but `buildSceneTree` draws its stand-in under each copy when a rung skips 
 
 Stage 1 confirmed all ten by running them, and found seven more:
 
-11. **A press misses a collapsed container where its box stands in for a copy.** `reaches` carries a query into the copies
-    the ancestors of a node draw, never into its own. Stage 5.
-12. **A press on a group's paint over its children lands on the child.** The painter draws `overChildren` last, and
-    `pickWalk` answers in tree order. Stage 5.
+11. (Fixed in stage 5.) **A press misses a collapsed container where its box stands in for a copy.** `reaches` carries a query into the copies
+    the ancestors of a node draw, never into its own.
+12. (Fixed in stage 5.) **A press on a group's paint over its children lands on the child.** The painter draws `overChildren` last, and
+    `pickWalk` answered in tree order. A source has no painter to ask, so the view's record keeps what each container
+    painted over its children (`LodState.paintedOver`), and the pick tests that paint's box.
 13. (Fixed in stage 2.) **The cull drops a collapsed container whose copy alone is in view.** The visibility index carries a container's
     children through its copies and not its own box, which a rung that skips children paints there.
 14. **A ghost ignores an override's alpha.** `buildSceneLayer` applies `slot.alphaFor`, and no ghost does. Stage 3.
@@ -288,6 +289,9 @@ The traversal stays. Three changes:
 - In worker mode the pick source computes rungs on the page with `createLodWalk` and no record. The worker does exactly
   that (`serveSceneRender.ts` passes options and no state), so both choose the same rung.
 
+Ruling 2 adds a fourth: the marquee and the lasso are handed the same answer, through `CanvasPickers.lodFor`, for the
+canvas's own view. `hitTestRect` and `hitTestLassoPolygon` called without one still test every node in full.
+
 `passesPickGates` is unchanged. Lock, `pickable`, alpha and annotation layers are reasons not to pick something that is
 drawn. They are not part of what is drawn.
 
@@ -384,7 +388,7 @@ Each stage merges alone and leaves the tree consistent.
 | 2. Rules. **Landed**: no case rose past 5%; fixes 10 and 13. See "Stage 2's measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
 | 4. Bounds and SVG | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'` | Medium |
-| 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
+| 5. Picking. **Landed**: no case rose past 5% at fifteen runs a side; fixes 7, 8, 11 and 12, and ruling 2. See "Stage 5's measurement" | Paint position under copies; page-side rungs in worker mode; the marquee and lasso read the view's rungs | Nothing | Adds `LodState.paintedOver`, `PickSource.overOf`, `CanvasPickers.lodFor`, a third argument to `regionPickOptions`, and the renderer's `commandsBox`; a click on a copy can now select a different node | Medium |
 
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
 `08-what-a-container-does-for-its-children.md`, and stage 5 its `16-picking.md`.
@@ -438,6 +442,33 @@ more than 1.6%.
 The output held: command trees for 200 seeded scenes matched, 191 of them exactly and the other nine but for pick-id
 numbers, since a consuming node on a hidden layer is no longer given one before it paints.
 
+### Stage 5's measurement
+
+`tests/perf/bench/hit-test.bench.ts` on teitou on 2026-12-16, before (`5ba67da02f`) and after (`782d78b966`)
+alternating, fifteen runs a side. Figures are medians of the runs' medians in microseconds. Every case is in the raw
+runs, with the script that made them, in `tests/perf/recorded/drawn-pick-2026-12-16/`; this is a selection.
+
+| Case | Before | After | Change |
+|---|---:|---:|---:|
+| Point pick under 64 copies, on a copy | 2524 | 2538 | +0.6% |
+| Point pick under 64 copies, on the original | 2372 | 2410 | +1.6% |
+| Point pick, indexed, 100 nodes | 0.917 | 0.958 | +4.5% |
+| Point pick, indexed, 1,000 nodes | 1.291 | 1.292 | +0.1% |
+| Point pick, indexed, 10,000 nodes | 8.167 | 8.042 | -1.5% |
+| Point pick, full walk, 10,000 nodes | 3664 | 3667 | +0.1% |
+| Marquee, 1,000 24-gons, 25% of the area | 60.71 | 62.96 | +3.7% |
+| Marquee, 1,000 24-gons, all of them hit | 162.5 | 168.3 | +3.6% |
+| Area pick, full walk, 10,000 nodes, 25% of the area | 493.0 | 465.5 | -5.6% |
+
+The largest rise, 4.5%, is one 42 ns tick of the timer. The first five runs a side had one case over the limit, the
+indexed point pick at 10,000 nodes by 8.8% (7.583 to 8.250); at fifteen it read -1.5%. Between the two sets the walk
+took to reading `overOf` once, so the second set is of slightly different code. The marquee over 24-gons rose in both
+sets, by 2.3 to 5.0%, so part of that is likely real. Not timed: a pick handed a view's rungs, and one that works them
+out for a worker's canvas, which none of these cases does.
+
+A scene without copies allocates nothing for paint position: `reaches` answers one shared empty array, and the walk
+makes its map of positions only at the first hit under a copy or on paint over children.
+
 ### Order with the other specs
 
 Stage 4 here and stage 5 of `2026-12-15-format-coverage-design.md` both change how `packages/svg` reads a scene.
@@ -486,6 +517,8 @@ import them.
 | Operands are answered by the raw pick walk | Scene picks, 3D picks | `reachableInGroup` admits them only while their node is entered |
 | A node at alpha 0 counts | Bounds, crop, SVG | Alpha is a view's, or a passing override's |
 | Level of detail is ignored | Bounds, crop, SVG, minimap | Content does not change size with zoom |
+| Level of detail is ignored | A region select handed no record, as one in a view that is not the canvas's own | That view keeps no record of what it drew |
+| A container's paint over its children ranks it above them, and does not reach past its own box | Picks | The order is the painter's; what is hit is the container's own region |
 | Overrides are ignored, annotation layers left out | Crop, SVG; overrides also by the minimap's `'scene'` fit | They read the document, and annotations are not exported |
 | Copies are left out | `drawnAabbOf` | Selection chrome sits on the original |
 | A group's pose box counts though it paints nothing | `sceneContentBounds`, `drawnAabbOf`, crop | Today's contract for a container's box |

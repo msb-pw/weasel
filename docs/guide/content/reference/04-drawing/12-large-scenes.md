@@ -172,8 +172,9 @@ picking both read. `<SceneCanvas>` makes one per canvas.
 | `rungOf(id)` | The rung the view drew `id` at last frame; `undefined` for a node not visited or with one rung. |
 | `skips(id)` | Whether `id` was drawn at a rung that skips its children. |
 | `collapsedAbove(ancestors)` | The outermost of `ancestors` (innermost first) drawn at a skipping rung, or `null`. |
-| `size()` | Entries held: at most what the last frame's walks visited. |
-| `begin(key)` | Start a walk under `key`, one per scene layer painted; answers a `LodWalkRecord` (`prev(id)`, `record(id, pick)`, `end()`), and `end` replaces the key's record whole. |
+| `paintedOver?(id)` | What `id` painted over its children last frame (`overChildren`), or `undefined`. |
+| `size()` | Rungs held: at most what the last frame's walks visited. |
+| `begin(key)` | Start a walk under `key`, one per scene layer painted; answers a `LodWalkRecord` (`prev(id)`, `record(id, pick)`, `recordOver?(id, commands)`, `end()`), and `end` replaces the key's record whole. |
 | `keep(keys)` | Drop the record of every walk key not in `keys`, as when a scene layer stops being painted. |
 
 A walk with no `state` picks each rung afresh, with no hysteresis. That is what a tile bake, an export, and a
@@ -185,7 +186,8 @@ A pick on a `<SceneCanvas>` reads the canvas's `LodState`:
 
 - **A node drawn at `'none'` cannot be hit.**
 - **A node inside a subtree drawn as one skipping rung cannot be hit;** the group drawn as that rung answers for
-  it, as one candidate even to a query that leaves groups out.
+  it, as one candidate even to a query that leaves groups out, so the marquee and the lasso take it as one item.
+- **A canvas a render worker paints has no record on the page,** so each pick works out the rungs the worker chooses.
 - **Only for the canvas's own view.** A pick asking through another view (another scale or offset, its own
   `alphaOf` or layer gate, or a registered view id) reads no level of detail.
 

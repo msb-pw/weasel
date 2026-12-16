@@ -271,7 +271,10 @@ export function buildSceneTree<
     if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, node, pose, drawn, v, ancestorClips, parentFrame, copied);
     else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? drawOne(node, drawn, v, pick?.rung), pickId, ancestorClips, node.layer, carry);
 
-    if (bucket && over.length > 0) bucket.push(wrap(over));
+    if (bucket && over.length > 0) {
+      bucket.push(wrap(over));
+      lod?.paintedOver?.(id, over);
+    }
   }
 
   const roots = adapter.getChildren(null);

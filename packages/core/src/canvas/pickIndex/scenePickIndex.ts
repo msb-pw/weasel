@@ -118,8 +118,9 @@ class PickIndex implements ScenePickIndex {
         // Boxed as shown, so a data override that grows a node's ink is met where it is painted.
         const node = nodeAsShown(scene.overrides, raw) as unknown as PickCandidate<unknown>;
         const parents = parentsOf(node);
-        // Also hit wherever an ancestor paints a copy of it, which its own box does not cover.
-        if (hasCopyingAncestor(parents)) return BOX_ALL;
+        // Also hit wherever a copy of it is painted, which its own box does not cover: an ancestor's, or
+        // its own where it is drawn in place of its children.
+        if (typeof node.copiesFromPose === 'function' || hasCopyingAncestor(parents)) return BOX_ALL;
         let outsetPx: number;
         try {
           const inherited = inheritsPaint(node) ? inheritedPaintOf(node, parents) : undefined;

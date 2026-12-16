@@ -15,9 +15,14 @@ import type { SceneCanvasProps } from './props';
 import { useBestHit } from './useBestHit';
 import type { NodeKinds } from './useNodeKinds';
 import { useScenePickers, type UseScenePickersArgs } from './useScenePickers';
-import { useOptionalViewRegistry } from '../viewRegistry';
+import { useOptionalViewRegistry, type ViewRegistration } from '../viewRegistry';
 import { useViewLayerGate } from '../useViewLayerGate';
 import { createLodState } from '../lod/lodState';
+import { rungsNow } from '../lod/rungsNow';
+import { resolveDpr } from '../canvasRenderer';
+import type { WorkerLod } from './useSceneWorkerSurface';
+import type { PickingView } from 'core/adapters/types';
+import type { PickSource } from '../pickWalk';
 
 type PickingProps<TData, TLayer extends string, TPose> = Pick<
   SceneCanvasProps<TData, TLayer, TPose>,
@@ -38,8 +43,10 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
   kinds: NodeKinds<TData>;
   /** The surface's handle, whose id frames `geometry.picking: 'pixels'` reads. */
   canvasApiRef: RefObject<CanvasExtensionApi | null>;
+  /** Null while the page paints the scene layers. */
+  workerLodRef: RefObject<WorkerLod | null>;
 }) {
-  const { scene, selection, descriptor, viewRef, canvasApiRef } = args;
+  const { scene, selection, descriptor, viewRef, canvasApiRef, workerLodRef } = args;
   const readIds = useCallback(() => canvasApiRef.current?.readIdsSync ?? null, [canvasApiRef]);
   const { geometry, alphaFor, layerVisibility, layerOrder, isPointerInteractive } = args.props;
   const { kindOf, kindOfNode } = args.kinds;
@@ -78,6 +85,17 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
 
   // What this canvas drew each node as last frame: its scene layers write it, its picking reads it.
   const [lodState] = useState(createLodState);
+  const lodNow = useCallback((): NonNullable<PickSource<TPose>['lod']> => {
+    const worker = workerLodRef.current;
+    if (!worker) return lodState;
+    return rungsNow(scene, {
+      view: viewRef.current, dpr: resolveDpr(worker.dpr),
+      ...(worker.options ? { options: worker.options } : {}), ...(viewLayerGate ? { layerIsPainted: viewLayerGate } : {}),
+    });
+  }, [workerLodRef, lodState, scene, viewRef, viewLayerGate]);
+  const lodFor = useCallback((view?: PickingView) => (
+    asksOwnView(view, viewRef.current, surfaceViewRegistry?.list() ?? []) ? lodNow() : undefined
+  ), [lodNow, viewRef, surfaceViewRegistry]);
   // Stable, so the pickers keyed on it are not rebuilt every render.
   const getView = useCallback(() => viewRef.current, [viewRef]);
   const selectTool = useScenePickers({
@@ -94,7 +112,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     ...(viewLayerGate ? { layerIsPainted: viewLayerGate } : {}),
     isPointerInteractive: reachable,
     readIds,
-    lod: lodState,
+    lod: lodNow,
     selectTool: args.selectTool,
   });
 
@@ -111,9 +129,20 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     ...selectTool, adapter, kindOfNode, lodState, doubleClickNames, getNodeAtPoint, viewLayerGate, enteredGroup,
     /** What a press or a region select can reach. */
     reachable,
+    /** What `view` draws each node as, for a region select in it; undefined for a view that is not this canvas's own. */
+    lodFor,
     /** The composed paint alpha, only when the consumer fades anything. */
     alphaOf: alphaFor ? composedAlphaFor : undefined,
   };
+}
+
+/** Whether a region select in `view` is in the surface's own: its camera, and not one of the views declared on it. */
+function asksOwnView(view: PickingView | undefined, own: View, declared: readonly ViewRegistration[]): boolean {
+  if (!view) return true;
+  if (view.viewId != null && declared.some((r) => r.id === view.viewId)) return false;
+  if (declared.some((r) => r.target.deps?.().view === view)) return false;
+  const at = view.get?.();
+  return at === undefined || (at.x === own.x && at.y === own.y && at.scale.x === own.scale.x && at.scale.y === own.scale.y);
 }
 
 /** The node a double-click on a hit names, inside whichever group is entered when it lands. */
