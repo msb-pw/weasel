@@ -22,8 +22,8 @@ export interface EditSubject<V> {
   holds?: false;
   /** What the control draws of its value, to tell a draft from the value: equal where it draws alike. */
   drawn(): unknown;
-  /** A control that only draws its edits, telling no `onInput` of one until it commits. */
-  drafts?: true;
+  /** A control that only draws its edits, telling no `onInput` of one, or telling it the final value just before the commit. */
+  drafts?: true | 'told at commit';
   /** A pointer drag: what is pressed, and where. `to` and `past` each leave a value apart from the start's and from
    *  the other's, and `from` again leaves the start's exactly. */
   drag?: {
@@ -93,7 +93,7 @@ function mount<V>(subject: EditSubject<V>, caller: Caller) {
       expect(last[0]).toBe('change');
       expect(last[1]).not.toEqual(subject.value);
       if (echoes) expect(log.at(-2)).toEqual(['input', last[1]]);
-      else expect(log).toHaveLength(1);
+      else expect(log.slice(0, -1)).toEqual(listens && subject.drafts === 'told at commit' ? [['input', last[1]]] : []);
     },
   };
 }

@@ -6024,3 +6024,13 @@ Calls the lanes made without a ruling:
   watches for the release after an Escape. `Properties/sliderStops.ts` stays too: it watches a native range and starts nothing.
 - 2026-12-16 (the builder's call): drags the driver cannot express are left as they were rather than watched by listeners of their own
   beside it, as the curve layers and the segmented sweep do for their one missing fact each.
+## One edit session, protocol runs (2026-12-16)
+
+- 2026-12-16 (the builder's call): text typed into a slider row's readout and still held when the row unmounts commits, as a
+  `UnitField`'s does. A field given its own `readOnly` mid-typing draws a plain readout instead, which is an unmount, so it commits
+  too; held by a scope or `disabled`, it cancels.
+- 2026-12-16 (the builder's call): text typed into a control that `useActionEdit` drives is dropped when the two unmount
+  together, since the hook ends its run unkept before the field can settle. Only the field unmounting still commits.
+- 2026-12-16 (the builder's call): `InlineRange` gained a public `unset`, as it could not tell a value from a place to draw its thumb.
+- 2026-12-16 (the builder's call): a native range refuses its stepping keys while a pointer is down on it, and after an Escape until
+  that pointer is let go.

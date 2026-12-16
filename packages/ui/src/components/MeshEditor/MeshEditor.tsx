@@ -1,11 +1,12 @@
-import type { ReactElement } from 'react';
-import type { EditPart } from '@weasel-js/ui-input';
+import { useLayoutEffect, useRef, type ReactElement, type RefObject } from 'react';
+import type { EditCallbacks, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 import type { MeshGradientPaint } from '@weasel-js/renderer/mesh';
 import { asPaint } from '@weasel-js/paint-kinds';
 import { ColorField } from '../ColorField';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { heldState } from '../Disabled/controlHold';
+import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { paintPreviewCss, type ColorSpace, type Paint } from '@weasel-js/paint';
 import s from './MeshEditor.module.css';
@@ -37,6 +38,40 @@ function cornerPart(mesh: MeshGradientPaint, patchIndex: number, corner: number)
       }),
     }),
   };
+}
+
+/**
+ * One corner's field. React runs a removed field's cleanup before any effect of the render that removed it, so a cancel
+ * the field sent from there would write its patch back: a corner that goes sends nothing, and leaves `part` in `left`
+ * for the editor to end.
+ */
+function CornerField({ part, left, edit, color, label }: {
+  part: string;
+  left: RefObject<string[]>;
+  edit: Required<EditCallbacks<string>>;
+  color: string;
+  label: string;
+}): ReactElement {
+  const gone = useRef(false);
+  useLayoutEffect(() => {
+    gone.current = false;
+    const parts = left.current;
+    return () => {
+      gone.current = true;
+      parts.push(part);
+    };
+  }, [part, left]);
+  return (
+    <ColorField
+      value={color}
+      alpha
+      aria-label={label}
+      className={s.corner}
+      onInput={(next) => { if (!gone.current) edit.onInput(next); }}
+      onChange={edit.onChange}
+      onCancel={() => { if (!gone.current) edit.onCancel(); }}
+    />
+  );
 }
 
 /** Props for {@link MeshEditor}. `onInput` fires throughout a gesture and
@@ -77,9 +112,15 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
     onCancel: props.onCancel,
   }, { refuses: access.state !== 'enabled' });
   const space = value.interpolate ?? 'rgb';
+  const root = useRef<HTMLDivElement>(null);
+  const left = useRef<string[]>([]);
+  // After the edits have seen this render's value, which ends one whose corner is gone.
+  useLayoutEffect(() => {
+    for (const part of left.current.splice(0)) edits.nested(part, () => null).onCancel();
+  });
 
   return (
-    <div className={[s.root, className].filter(Boolean).join(' ')} data-held={heldState(access)}>
+    <div ref={root} className={[s.root, className].filter(Boolean).join(' ')} data-held={heldState(access)}>
       {holdScope(
         props,
         <>
@@ -94,16 +135,11 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
               />
               <div className={s.corners}>
                 {patch.colors.map((color, corner) => {
-                  const edit = edits.nested(`${patchIndex}.${corner}`, () => edits.begin(cornerPart(value, patchIndex, corner)));
-                  return <ColorField
-                    key={corner}
-                    value={color}
-                    alpha
-                    aria-label={`Patch ${patchIndex + 1} corner ${corner + 1}`}
-                    className={s.corner}
-                    onInput={edit.onInput}
-                    onChange={edit.onChange}
-                    onCancel={edit.onCancel}
+                  const part = `${patchIndex}.${corner}`;
+                  const edit = edits.nested(part, () => edits.begin(cornerPart(value, patchIndex, corner)));
+                  return <CornerField
+                    key={corner} part={part} left={left} edit={edit} color={color}
+                    label={`Patch ${patchIndex + 1} corner ${corner + 1}`}
                   />;
                 })}
               </div>
@@ -116,7 +152,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
               value={space}
               size="sm"
               aria-label="Blend space"
-              onChange={(next) => next && edits.step(next, SPACE)}
+              onChange={(next) => next && !pressedRangeIn(root.current) && edits.step(next, SPACE)}
             />
           )}
         </>,

@@ -473,6 +473,14 @@ started from against the branch (`scripts/bench-control-drags.mjs`, raw runs bes
 
 A timeline's move is its 200 keys rendering again, so the driver's few microseconds there sit under the run's own noise.
 
+The four controls with no run of their own got one on 2026-12-16. `ColorField` (57 cases) and `useActionEdit` (88, run by a
+`Slider`, an `InlineRange`, a `ColorField` and a `UnitField`) passed as they were. The number row failed 14 of its first 82: its readout
+ended typing without a word when held, unmounted or left back at its start; a key step landed on a track pressed but not yet
+moved; an arrow stepped a native range under its drag; and a field with no value was sent its track's start at a cancel.
+`MeshEditor` failed 4 of 50: a corner removed mid-drag wrote its patch back, and the blend space stepped under a pressed track.
+On teitou, a number row's move took 0.2394 ms after the fixes against 0.2400 and 0.2365 before (15 rounds), and a mesh
+editor's 0.6577 ms against 0.6687 and 0.6527 (5 rounds), within the 0.01 ms limit.
+
 Stage 6 as measured: `ToolbarDock`'s bars, `SpanStrip`'s seek, and prefs-editor's palette and ghost sample run on
 `useControlDrags`. The non-test sources under `ui`, `routing` and `prefs-editor` gained 254 lines and lost 193. It found one live bug in
 the driver: a `'travel'` drag whose release the page never saw, short of the threshold, committed wherever the pointer came back. On
@@ -559,7 +567,7 @@ no click and no `drag`, and survives a second finger. The existing dispatcher an
 |---|---|
 | Mounting and unmounting a panel of 200 sliders | over 15% slower |
 | Memory held per mounted slider | over 8 KB more |
-| Script time per move, one slider drag and one 200-key Timeline drag | over 0.01 ms slower (Mike, 2026-12-16; it was the run-to-run noise) |
+| Script time per move, any control's drag | over 0.01 ms slower (Mike, 2026-12-16; it was the run-to-run noise) |
 | Script time per move, a core canvas drag | slower by more than the run-to-run noise |
 
 The 15% and 8 KB are limits I chose, not measurements. The risk is one dispatcher per control. If mounting fails, the
