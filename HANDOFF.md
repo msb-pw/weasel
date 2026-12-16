@@ -4,9 +4,9 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Architecture from the skulkr defects: four approved specs, none built (2026-12-15); next: the first stages
+## Architecture from the skulkr defects: four approved specs, first stages building (2026-12-15)
 
-Branch `arch-specs`, worktree `.worktrees/arch-specs`. Specs only; no code has changed.
+Specs: branch `arch-specs` (worktree of the same name), docs only. Builds started 2026-12-15 ~22:50 EST, an agent each, in worktrees `drawn-walk`, `ownership-tokens`, `edit-session`, and `format-coverage`, all branched from `arch-specs` with `main` merged in. `inflight ls` lists them; if their session is gone, resume each from its branch log and the spec's migration table.
 
 Mike's words (2026-12-15, ~22:23 EST): "look through our skulkr records. categorize all found defects like we did for
 windease. then analyze them for patterns and see if they suggest architectural changes we should make". Then, offered
