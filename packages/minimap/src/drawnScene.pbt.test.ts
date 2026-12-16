@@ -7,13 +7,14 @@ import fc from 'fast-check';
 import { AUTO_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import {
-  buildDrawnSceneForTests as buildDrawnScene, drawnSpecForTests as drawnSpec, itemsOfForTests as itemsOf, pbtRunsForTests as runs,
+  buildDrawnSceneForTests as buildDrawnScene, drawnSpecFromForTests as drawnSpecFrom, itemsOfForTests as itemsOf, pbtRunsForTests as runs,
   pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor, roundedForTests as rounded, unionOfItemsForTests as unionOfItems,
   withoutForTests as without, type DrawnItemForTests as DrawnItem, type DrawnSpecForTests as DrawnSpec,
 } from '@weasel-js/core/test-seams';
 import { computeFitView, FALLBACK_FIT_VIEW } from './minimapMath';
 
 const RUNS = 300;
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 const DIMS = { width: 160, height: 120 };
 
 const fitted = (scene: unknown, fit: 'scene' | 'live' | { kind: 'world'; rect: Rect }) =>

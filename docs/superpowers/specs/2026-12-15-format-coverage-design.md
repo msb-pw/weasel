@@ -4,8 +4,8 @@ For whoever changes a file format's reader or writer, or adds a field to a model
 Answers: how a codec declares what it can carry, what makes that declaration complete and true, and
 which parts are shared between `diagram-formats`, `svg`, `lottie`, `p-touch` and `pdf`.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Nothing is built. Nothing here was run: claims about the tree come from
-reading it, and figures marked *estimate* are not measured.
+Status: approved, its questions ruled (Mike, 2026-12-15). Stage 1 is built. Claims about the tree come from reading it
+before that, and figures marked *estimate* are not measured.
 
 ## The problem
 
@@ -106,7 +106,7 @@ A new `coverage.ts`, about 80 lines *(estimate)*, knowing nothing of any model:
 export type FieldRule<V, T> =
   | 'kept'                        // written, or written as near as the codec warns of itself
   | { readonly inert: string }    // carries nothing here; the string says why
-  | { readonly lost: string;      // the sentence reported
+  | { readonly lost: string | ((value: V) => string);      // the sentence reported
       readonly unless?: (value: V, item: T) => boolean };  // true where the value says nothing
 
 /** A rule for every field of `T`. A field the model gains, or loses, fails to typecheck. */
@@ -154,7 +154,7 @@ const NODE: Coverage<DataNode> = {
   ...textGraphNode('DOT'),                       // SharedLosses<DataNode>: marks, ports, portLabels, padding, …
   id: 'kept', lines: 'kept', rows: 'kept', outline: 'kept', at: 'kept', width: 'kept', height: 'kept',
   collapsed: 'kept', colors: 'kept',
-  style: { inert: 'written as the colors it resolves to' },
+  style: 'kept',                                 // written as the colors it resolves to, so it changes the text
 };
 ```
 
@@ -267,7 +267,8 @@ a new router or arrowhead is swept too. This is what catches the value-level hal
 neither text nor warnings is a silent loss by definition, whatever the code looks like.
 
 Readers get the same sweep over their `'read'` keys: a minimal file, then the same file with one key set,
-must read as a different document or warn.
+must read as a different document or warn. A sample also takes `given`, the other fields its own needs to count (the
+header row that `collapsed` folds to).
 
 ### Warnings stay sentences
 
@@ -347,6 +348,11 @@ stage fixes the losses its tables turn up instead of declaring them away.
    DOT's tables and vocabularies. Deletes `READ`, `DROPPED_ATTRS` and `warnDropped`. `graphOut` takes its
    tables as a parameter, and keeps its own checks for Mermaid until stage 2. *Public, additive:*
    registry's coverage exports, diagram's body defaults.
+   **Landed 2026-12-15.** Eight of the nine reverted fixes are caught (below). Read and write of 5,000 items are no
+   slower (`tests/perf/recorded/dot-coverage-2026-12-15/`). Its tables turned up nine silent losses on write (pins and
+   reorder axes, body spacing, row fonts, header colors, label placement, marker sizes, box sizes, diagram type, and
+   places dropped because one shape had none), a group's heading rows, now written, and one false warning on read
+   (`colorscheme`, reported as dropped by the reader that reads it).
 2. **The other graph formats** (large). Mermaid's graph notations, draw.io and Diagram JSON. Deletes
    `dropPorts`, `dropEndLabels`, `dropEdgeColors`, `KEPT`, `checkProps` and `graphOut`'s field checks.
    Fixes state and requirement diagrams' lost fields, and outline paths in Diagram JSON.
@@ -376,6 +382,22 @@ all add to `packages/registry`, in separate files.
 - **It would have worked:** for the nine silent losses in the table under "The problem", revert
   the fix in a scratch worktree and record whether typecheck or the sweep fails. If fewer than seven do,
   stop and rework the design before stage 2.
+  **Measured 2026-12-15: 8 of 9**, so the design stands. The six outside DOT were tried against throwaway tables, written
+  as their stages would write them; each was checked on the fixed code first, so a catch is a fault that appeared only
+  with the fix out.
+
+  | Fix reverted | Caught by |
+  |---|---|
+  | d-7c54e1ad4c, DOT layout | typecheck, with the rule gone; the sweep, with the field claimed `'kept'` |
+  | d-860dd54ed5, scene marks | sweep |
+  | d-03ff8381bb, Lottie group clip | sweep |
+  | d-5de98db49b, p-touch `lang` | sweep |
+  | d-408583466d, DOT `fontsize` and others | sweep: an undeclared key must be reported |
+  | d-06e06e8aea, draw.io turns and flips | sweep, on a shape that a flip changes |
+  | d-a785f5a30a, SVG `<use>` opacity and clip | sweep |
+  | d-14bbd71211, flowchart path outline | **not caught**: `graphOut` already warned of it, so the loss was never silent. With that check out too, the sweep catches it |
+  | d-1e6ea7b720, DOT `inv` | sweep, for `inv` alone; `oinv` and `invempty` read as another arrowhead than the default, which differs and passes |
+
 - **Quiet:** exporting each chart template from `templates/` to every format, and importing a set of real
   files saved by draw.io, Graphviz, Inkscape and Illustrator, with every warning read by a person. Each
   one that is not a visible loss is fixed in the table.

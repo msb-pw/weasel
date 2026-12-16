@@ -5,7 +5,6 @@
  *
  * A node's fill names it (see {@link colorOf}), so what any reader wrote can be traced back to the node.
  */
-import fc from 'fast-check';
 import type { Affine, Rect } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION } from 'core/scene/composePose';
@@ -17,7 +16,7 @@ import type { View } from 'core/viewport/view';
 import { defaultDrawOne } from './defaultDrawOne';
 import type { NodePaintCtx } from './nodeShapeTypes';
 import { overChildren } from './overChildren';
-import { LAYERS, clipBox, intBox, nodeIdOf, nodeSpec, rare, resolveParents, type LayerId, type LayerSpec, type NodeSpec } from './pbt.fixture';
+import { LAYERS, clipBox, nodeIdOf, resolveParents, type LayerId, type LayerSpec, type NodeSpec } from './boxScene.fixture';
 
 /** One copy: a turn of `turn` quarters about the container's corner, then a move. */
 export interface CopySpec { turn: 0 | 1 | 2 | 3; dx: number; dy: number }
@@ -53,53 +52,57 @@ export interface DrawnSpec {
 /** How far the output grid draws a node from its stored pose. */
 export const GRID_SHIFT = 1 / 64;
 
-const copySpec: fc.Arbitrary<CopySpec> = fc.record({
-  turn: fc.constantFrom(0 as const, 1 as const, 2 as const, 3 as const),
-  dx: fc.integer({ min: -150, max: 150 }).map((n) => (n === 0 ? 7 : n)),
-  dy: fc.integer({ min: -150, max: 150 }),
-});
+/** Where a generated scene's choices come from: a whole number from `min` to `max`. The smaller one is the simpler scene. */
+export type DrawInt = (min: number, max: number) => number;
 
-const some = (oneIn: number) => fc.integer({ min: 1, max: oneIn }).map((n) => n === oneIn);
-/** `of` one time in `oneIn`, else null. */
-const one = <T>(oneIn: number, of: fc.Arbitrary<T>): fc.Arbitrary<T | null> => fc.tuple(some(oneIn), of).map(([on, v]) => (on ? v : null));
+const oneIn = (int: DrawInt, n: number): boolean => int(1, n) === n;
+const listOf = <T>(int: DrawInt, min: number, max: number, of: () => T): T[] => Array.from({ length: int(min, max) }, of);
 
-const drawnNode: fc.Arbitrary<DrawnNodeSpec> = fc.tuple(nodeSpec, fc.record({
-  holds: some(3),
-  consumes: some(5),
-  copies: fc.oneof({ weight: 2, arbitrary: fc.constant<CopySpec[]>([]) }, { weight: 1, arbitrary: fc.array(copySpec, { minLength: 1, maxLength: 2 }) }),
-  badge: some(4),
-  bare: some(3),
-  lod: one(4, fc.record({ none: fc.integer({ min: 0, max: 30 }), box: fc.integer({ min: 31, max: 120 }) })),
-  poseOverride: one(6, intBox),
-  dataOverride: some(6),
-})).map(([n, { holds, ...more }]) => {
-  const group = n.group || holds;
+const boxFrom = (int: DrawInt): Rect => ({ x: int(0, 180), y: int(0, 180), width: int(1, 120), height: int(1, 120) });
+
+const copyFrom = (int: DrawInt): CopySpec => ({ turn: int(0, 3) as CopySpec['turn'], dx: int(-150, 150) || 7, dy: int(-150, 150) });
+
+function nodeFrom(int: DrawInt): DrawnNodeSpec {
+  const group = oneIn(int, 2);
+  const consumes = group && oneIn(int, 3);
   return {
-    ...n, ...more, group,
-    consumes: group && more.consumes,
-    copies: group ? more.copies : [],
-    bare: group && !more.consumes && more.bare,
-    badge: group && more.badge,
+    group, consumes,
+    parent: oneIn(int, 3) ? null : int(0, 13),
+    layer: LAYERS[int(0, LAYERS.length - 1)]!,
+    pose: boxFrom(int),
+    hidden: oneIn(int, 10),
+    locked: oneIn(int, 10),
+    unpickable: oneIn(int, 10),
+    faded: oneIn(int, 10),
+    clip: !oneIn(int, 4),
+    copies: group && oneIn(int, 3) ? listOf(int, 1, 2, () => copyFrom(int)) : [],
+    bare: group && !consumes && oneIn(int, 3),
+    badge: group && oneIn(int, 4),
+    lod: oneIn(int, 4) ? { none: int(0, 30), box: int(31, 120) } : null,
+    poseOverride: oneIn(int, 6) ? boxFrom(int) : null,
+    dataOverride: oneIn(int, 6),
   };
-});
+}
 
-/** A scene with every feature that decides what is drawn, and the view it is asked through. */
-export const drawnSpec: fc.Arbitrary<DrawnSpec> = fc.record({
-  layers: fc.tuple(...LAYERS.map((id) => fc.record({
-    id: fc.constant(id),
-    visible: some(6).map((hidden) => !hidden),
-    locked: rare,
-    annotation: some(8),
-    parallax: fc.tuple(some(6), fc.integer({ min: -50, max: 50 }), fc.integer({ min: -50, max: 50 }))
-      .map(([on, x, y]) => (on ? { pan: 0.5, anchor: { x, y } } : null)),
-  }))).map((ls) => [...ls]),
-  nodes: fc.array(drawnNode, { minLength: 2, maxLength: 14 }).map(resolveParents),
-  composes: fc.boolean(),
-  grid: some(4),
-  view: fc.record({
-    x: fc.integer({ min: -100, max: 100 }), y: fc.integer({ min: -100, max: 100 }), scale: fc.constantFrom(0.5, 1, 2).map((k) => ({ x: k, y: k })),
-  }),
-});
+/**
+ * A scene with every feature that decides what is drawn, and the view it is asked through, its choices made by `int`.
+ * A property test draws one with `fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })))`.
+ */
+export function drawnSpecFrom(int: DrawInt): DrawnSpec {
+  return {
+    layers: LAYERS.map((id) => ({
+      id,
+      visible: !oneIn(int, 6),
+      locked: oneIn(int, 10),
+      annotation: oneIn(int, 8),
+      parallax: oneIn(int, 6) ? { pan: 0.5, anchor: { x: int(-50, 50), y: int(-50, 50) } } : null,
+    })),
+    nodes: resolveParents(listOf(int, 2, 14, () => nodeFrom(int))),
+    composes: oneIn(int, 2),
+    grid: oneIn(int, 4),
+    view: ((k: number) => ({ x: int(-100, 100), y: int(-100, 100), scale: { x: k, y: k } }))([1, 0.5, 2][int(0, 2)]!),
+  };
+}
 
 /** What a scene can do to a node's drawing, each of which {@link without} takes back out. */
 export const FEATURES = [

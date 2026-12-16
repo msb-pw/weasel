@@ -5,7 +5,7 @@
  */
 import type { MarkerRef } from '@weasel-js/core';
 import type { DataEdge, NodeStyle } from '@weasel-js/diagram';
-import type { Warnings } from '../../graphRead';
+import type { Warnings } from '@weasel-js/registry';
 import { checkedColor } from '../../colorCheck';
 import { hexColor } from '../../graphWrite';
 import { mermaidNumber } from './number';

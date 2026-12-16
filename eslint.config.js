@@ -9,6 +9,7 @@ import noDynamicIn from './scripts/eslint/no-dynamic-in.mjs';
 import noHandLerp from './scripts/eslint/no-hand-lerp.mjs';
 import noPackageStarExport from './scripts/eslint/no-package-star-export.mjs';
 import noRenderRefWrite from './scripts/eslint/no-render-ref-write.mjs';
+import releaseOwnHold from './scripts/eslint/release-own-hold.mjs';
 
 /**
  * Core's internal path aliases, read off the root's generated `paths` (tsconfig.base.json) rather
@@ -46,7 +47,7 @@ const plugins = {
   'react-hooks': reactHooks,
   weasel: { rules: { 'no-render-ref-write': noRenderRefWrite, 'glob-literal-args': globLiteralArgs, 'no-package-star-export': noPackageStarExport,
     'no-arrow-strict-wrapper': noArrowStrictWrapper, 'no-dynamic-in': noDynamicIn, 'no-hand-lerp': noHandLerp,
-    'effect-cleanup': effectCleanup } },
+    'effect-cleanup': effectCleanup, 'release-own-hold': releaseOwnHold } },
 };
 
 /**
@@ -378,6 +379,12 @@ export default [
       'packages/geom/src/scalar.ts', 'packages/paint/src/lerp.ts', 'packages/audio/src/lerp.ts',
     ],
     rules: { 'weasel/no-hand-lerp': 'error' },
+  },
+  {
+    /** A stand-in registry in a test or a fixture holds each value once. */
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec}.{ts,tsx}', '**/*.fixture.{ts,tsx}', '**/*.fixtures.{ts,tsx}', '**/testing/**', 'tests/**', '**/tests-e2e/**'],
+    rules: { 'weasel/release-own-hold': 'error' },
   },
   {
     files: ['**/*.{ts,tsx}'],

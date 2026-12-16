@@ -166,7 +166,7 @@ class BlockWriter {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid block diagram. */
 export function writeBlockDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid', false, holdsLayout);
+  const out = graphOut(doc, opts, 'Mermaid', { layout: holdsLayout });
   if (out === null) return { text: 'block-beta\n', warnings: [] };
   if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
   dropEndLabels(out.edges, 'block diagrams', (m) => out.warnings.add(m));

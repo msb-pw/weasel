@@ -1535,6 +1535,15 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-15 (my call, format coverage stage 1): writing DOT reports a container's own box and a lane's size, so a
+  scene with any container not fitted to its members warns on every export: a cluster is fit to what it holds, and the
+  size is gone. Excusing it is one `unless` in `textGraphCoverage.ts`, which stage 2 gives Mermaid too.
+- 2026-12-15 (my call, format coverage stage 1): writing DOT reports every label placement but the default one, a
+  `near` point included. `layered` writes `near` on labels itself, so a laid-out scene can warn though nobody moved a
+  label; a label someone dragged is stored the same way, and the two cannot be told apart.
+- 2026-12-15 (my call, format coverage stage 1): a DOT attribute set as a default (`node [xlabel=x]`) that no shape or
+  connector takes is no longer reported, nor is any attribute set to `""`, Graphviz's default.
+
 - 2026-12-10 (my call, guided scour fix 697): a `TrialOverview`'s box takes focus and moves the stage's camera from the
   keyboard: each arrow moves the visible rect a tenth of its extent that way, and Home centers it on what the overview
   frames. A modifier held passes the key on, and the keys it takes never reach the stage's own keyboard.
@@ -5778,3 +5787,32 @@ Calls the lanes made without a ruling:
   show (editing.booleans D2). With no `initial`, that is `DEFAULT_ACTIVE_PAINTS` (a white fill and a black stroke) in
   place of each shape tool's own default. Leaving `values` alone and giving the shape tools a default to read from
   the active paints was the alternative; nothing in routing's tool options offers such a hook.
+
+## One edit session, stage 1 (2026-12-15)
+
+- 2026-12-15 (the builder's call): a `useActionEdit` run still going when the hook unmounts or takes another
+  `actionId` ends unkept, and the rest of the control's drag does nothing, as the edit session's endings table has it
+  for every control. `useOngoingAction`, which it runs on, still commits in both cases for its other callers.
+- 2026-12-15 (the builder's call): `useActionEdit` takes every commit its control sends as a change, rather than
+  comparing it with `value`, which may be one of several values a mixed selection holds.
+- 2026-12-15 (the builder's call): an edit's start is the value as its first input finds it, not as the press did, so
+  a value the owner changes between the two is what a cancel puts back.
+- 2026-12-15 (the builder's call): a press on a held gradient or mesh handle starts no drag at all, so an Escape
+  during it reaches whatever else listens, such as the dialog around it.
+
+## One edit session, stage 2 (2026-12-15)
+
+- 2026-12-15 (the builder's call): a `TokenPanel` scale slider with no `onInput` draws its drag and commits once, as
+  "Edit callbacks" has it for every control. It used to call `onChange` on every move, and its docs said so. The theme
+  editor relied on that and now passes the same handler as `onInput`.
+- 2026-12-15 (the builder's call): a thumb, region or pane dragged back to the exact point it was pressed at is back at
+  its start, so it cancels, even where the step grid would round that point to another value. The step beside an
+  off-grid start is still reachable by any other point.
+- 2026-12-15 (the builder's call): `Slider` keys a thumb with an `id` by it, so focus follows the thumb through a
+  reorder, and a drag on it also survives thumbs being added or removed around it.
+- 2026-12-15 (the builder's call): a `UnitField` preview that ends in an offset or a clear is canceled before `onOffset`
+  or `onClear` runs, so each is an edit of its own.
+- 2026-12-15 (the builder's call): an outer edit does not send a start its nested control has just put back, unless the
+  owner has written something else since.
+- 2026-12-15 (the builder's call): `ColorField` still composes its color and its opacity itself, on its own drafts, over a
+  chip and a range that are both edits. One edit over both would refuse the opacity slider while a picker window is open.

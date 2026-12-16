@@ -228,6 +228,14 @@ Equality goes through registry too: `deepEqual` for plain data, never
 `JSON.stringify` (which is key-order sensitive and drops `undefined` keys), and
 `sameList` for two lists in order.
 
+## A registration releases only itself
+
+Whatever registers, subscribes, or holds returns a release that ends that one call and no other, however many owners
+hand in the same value, and calling it twice does nothing. Something kept while anyone needs it goes in `createHolds()`
+from registry rather than a `Set` or a hand-written count; a registry that keeps a value per entry compares an object
+made by the call. `weasel/release-own-hold` reports a release that deletes its function's own argument. It cannot see a
+release that compares the registered *value* (`if (m.get(id) === send)`), which has the same fault.
+
 ## Bundling registry
 
 A package that depends on no other weasel package (geom, paint, audio) still calls registry's helpers the way
@@ -375,7 +383,38 @@ one edit there (a drag, a key step, a typed entry) and point here for the rest.
   and a curve layer's `onChange` also takes the state the edit began from. Callbacks that report a pick or an
   event rather than an edit (`onSelect`, `onSeek`) are outside this protocol.
 
-`useEditDraft` (`packages/ui/src/useEditDraft.ts`) is the draft rule above for a controlled control, and
+### How each ending reports
+
+"Sent" means the edit has sent something to `onInput`. "Drafted" means it has only been drawn by the control, as for
+a caller with no `onInput`. Callbacks fire left to right (2026-12-15).
+
+| Ending | Nothing input yet | Sent | Drafted only |
+|---|---|---|---|
+| Release, value changed | – | `onInput(release point)` if it differs from the last, `onChange(final)` | `onChange(final)` |
+| Release where it began | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
+| Escape (the key goes no further) | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
+| `pointercancel`, lost capture, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
+| Release the document never saw | nothing | as a release, at the move that showed it | as a release |
+| Focus leaves, during a drag | – | nothing; the drag goes on | nothing |
+| Focus leaves, while typing | nothing | commits, as a release | commits |
+| Disabled or read-only | nothing | as Escape, after that render | as Escape |
+| Owner changed | nothing | as Escape, to the old owner's callbacks | as Escape |
+| Target removed from the value | nothing | `onCancel()` alone | `onCancel()` |
+| Unmount, or the drag's row no longer drawn | nothing | as Escape | as Escape |
+| Second pointer | ignored | ignored | ignored |
+| Key edit during a drag | refused, default prevented | same | same |
+
+A mixed value sends `onCancel()` alone. An edit changes only its own part of the value, so a change the owner makes to
+the rest during a drag is in everything sent after it, the putback included.
+
+`createControlEdits` (`@weasel-js/ui-input`) keeps this table for whatever drives the edit, and `useControlEdits`
+(`packages/ui/src/useControlEdits.ts`) is it for a controlled control. A new control is written on it and runs
+`describeEditProtocol` (`packages/ui/src/testing/describeEditProtocol.fixtures.tsx`), which tests every row it has a
+gesture for. `useEditDrag` (`packages/ui/src/useEditDrag.ts`) drives an edit from a pointer, and places the release point
+only where the pointer has moved since it was last placed. The controls not yet on these are the timeline, the curve
+editor, `SpanStrip` and `TimeRuler`, `labkit`'s `LensZoom`, and `hud`'s drags, until
+`docs/superpowers/specs/2026-12-15-edit-session-design.md` moves them.
+
 `openPointerSession`'s `escape` option (and `useHandleDrag`'s) is the Escape rule for a drag.
 `useActionEdit(actionId, toParams, value)` (`@weasel-js/ui/components/ActionEdit`) hands back the three callbacks
 running an ongoing action and the value to draw, so a drag is one run and one undo step, and a key step a run of its

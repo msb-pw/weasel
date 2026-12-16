@@ -182,7 +182,7 @@ class StateWriter {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid `stateDiagram-v2`. */
 export function writeStateDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid', true);
+  const out = graphOut(doc, opts, 'Mermaid', { pools: true });
   if (out === null) return { text: 'stateDiagram-v2\n', warnings: [] };
   if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
   const w = new StateWriter(out);

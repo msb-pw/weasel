@@ -5,9 +5,9 @@
  */
 import type { MarkerRef } from '@weasel-js/core';
 import type { DataContainer, DataEdge, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, Warnings } from '@weasel-js/registry';
 import type { ImportResult } from '../../document';
-import { Warnings, decodeEntities, graphPage } from '../../graphRead';
+import { decodeEntities, graphPage } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { readPageName } from '../common/lines';
 import { mermaidColor } from '../common/styles';

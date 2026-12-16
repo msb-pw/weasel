@@ -163,9 +163,10 @@ describe('TokenPanel', () => {
       { name: '--s-lg', type: 'dimension', group: 's', value: '32px', overridden: true },
     ];
     const byFactors: TokenScale = { tokens: ['--s-sm', '--s-md'], base: 16, rule: { kind: 'factors', factors: [0.5, 1] } };
-    const onChange = vi.fn();
-    const onScaleChange = vi.fn();
-    renderWithIcons(<TokenPanel tokens={steps} onChange={onChange} scales={{ s: byFactors }} onScaleChange={onScaleChange} />);
+    const [onInput, onScaleInput, onChange, onScaleChange] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()];
+    renderWithIcons(
+      <TokenPanel tokens={steps} scales={{ s: byFactors }} onInput={onInput} onScaleInput={onScaleInput} onChange={onChange} onScaleChange={onScaleChange} />,
+    );
     const slider = (name: string) => within(screen.getByRole('group', { name: 's' })).getByRole('slider', { name });
     const rail = slider('--s-md').parentElement!;
     rail.getBoundingClientRect = () =>
@@ -180,9 +181,11 @@ describe('TokenPanel', () => {
     };
 
     cancelDrag('--s-md', 16, 20);
-    expect(onScaleChange.mock.calls.at(-1)).toEqual(['s', byFactors]);
+    expect(onScaleInput.mock.calls.at(-1)).toEqual(['s', byFactors]);
     cancelDrag('--s-lg', 32, 40);
-    expect(onChange.mock.calls.at(-1)).toEqual(['--s-lg', '32px']);
+    expect(onInput.mock.calls.at(-1)).toEqual(['--s-lg', '32px']);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onScaleChange).not.toHaveBeenCalled();
   });
 
   describe('a generated scale', () => {

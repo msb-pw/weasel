@@ -11,15 +11,19 @@ describe('createEmitter', () => {
     expect(seen).toEqual(['a1', 'b1']);
   });
 
-  it('holds a listener once however often it subscribes, and drops it on unsubscribe', () => {
+  it('calls a listener subscribed twice once per emit, until both subscriptions end', () => {
     const e = createEmitter();
     const fn = vi.fn();
-    e.subscribe(fn);
-    const off = e.subscribe(fn);
+    const first = e.subscribe(fn);
+    const second = e.subscribe(fn);
     expect(e.size).toBe(1);
-    off();
+    second();
+    second();
     e.emit();
-    expect(fn).not.toHaveBeenCalled();
+    expect(fn).toHaveBeenCalledOnce();
+    first();
+    e.emit();
+    expect(fn).toHaveBeenCalledOnce();
     expect(e.size).toBe(0);
   });
 
@@ -102,6 +106,20 @@ describe('createKeyedEmitter', () => {
     off();
     e.emit('k');
     expect(later).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a listener under a key until every subscription to it ends, and clear ends them all', () => {
+    const e = createKeyedEmitter<string>();
+    const fn = vi.fn();
+    const first = e.subscribe('k', fn);
+    e.subscribe('k', fn);
+    first();
+    e.emit('k');
+    expect(fn).toHaveBeenCalledOnce();
+    e.clear('k');
+    e.emit('k');
+    expect(fn).toHaveBeenCalledOnce();
+    expect(e.size('k')).toBe(0);
   });
 
   it('does not call a listener a clear during the pass removed before its turn', () => {

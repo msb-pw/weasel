@@ -112,6 +112,36 @@ spanZoom(window, 2500, 0.5, { from: 0, to: 10_000 });        // { from: 2250, to
 `@weasel-js/ui`'s `Timeline` runs its lanes and ruler on these: a lane is a track windowed onto the
 timeline, its keys the thumbs and every other key's time a stop.
 
+## Edits
+
+`createControlEdits(host)` is one edit of a control's value, whatever drives it: what `onInput`, `onChange` and
+`onCancel` are each sent, and when. `begin(part)` opens an edit of one part of the value, `input` previews, and
+`commit` or `cancel` ends it. A commit that changed nothing is a cancel, a cancel puts back the exact start, and every
+value sent keeps the owner's own changes to the rest. The host answers the value, the callbacks, and whether the
+control refuses edits, read live.
+
+```ts
+import { createControlEdits } from '@weasel-js/ui-input';
+
+let value = { x: 10, y: 20 };
+const edits = createControlEdits<typeof value>({
+  value: () => value,
+  callbacks: () => ({ onInput: (v) => { value = v; }, onChange: save }),
+  refuses: () => locked,
+  redraw: draw,
+});
+
+const x = { read: (v: typeof value) => v.x, write: (v: typeof value, x: number) => ({ ...v, x }) };
+const drag = edits.begin(x);       // null while another edit runs, or while locked
+drag?.input(14);                   // onInput({ x: 14, y: 20 })
+drag?.commit(15);                  // onInput({ x: 15, … }), onChange({ x: 15, … })
+edits.step(16, x);                 // a key step: a whole edit at once
+```
+
+For a caller with no `onInput`, the edit is a draft and `shown()` is what to draw. `nested(key, open)` gives a control
+drawn inside this one its three callbacks, driving an edit of this value. `@weasel-js/ui`'s gradient and mesh handles
+run on it.
+
 ## Text fields
 
 `editEnd(cause, shape)` says how a text field's edit ends: Enter and blur commit, Escape cancels.

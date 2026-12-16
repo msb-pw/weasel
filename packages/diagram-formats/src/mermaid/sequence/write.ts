@@ -1,7 +1,7 @@
 /** `writeMermaidSequence` — a sequence page as a Mermaid `sequenceDiagram`. */
 import type { SeqParticipant, SeqStep, SequenceData } from '@weasel-js/diagram';
 import type { ExportResult, SequencePage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { ACC_WORDS } from '../common/lines';
 import { mermaidIds } from '../common/text';
 import { arrowOf, leadingColor, mermaidSeqText, typeOf } from './syntax';

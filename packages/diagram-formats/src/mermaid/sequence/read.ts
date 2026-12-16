@@ -4,14 +4,13 @@
  */
 import { sequenceLayout, type NodeStyle, type SeqBox, type SeqFragment, type SeqParticipant, type SeqStep, type SequenceData } from '@weasel-js/diagram';
 import type { ImportResult, SequencePage } from '../../document';
-import { Warnings } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { readPageName } from '../common/lines';
 import { mermaidColor } from '../common/styles';
 import { PAGE_MARGIN } from '../../pageLayout';
 import { FRAGMENTS, parseSequence, type SeqStmt } from './parse';
 import { TYPE_OUTLINES, leadingColor, plainText } from './syntax';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, Warnings } from '@weasel-js/registry';
 
 type Draft = Omit<SeqFragment, 'sections'> & { sections: { label?: string; steps: SeqStep[] }[] };
 type Open = { kind: 'fragment'; frag: Draft; line: number } | { kind: 'box'; box: SeqBox & { members: string[] }; line: number };

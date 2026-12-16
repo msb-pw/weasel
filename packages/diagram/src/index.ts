@@ -383,7 +383,7 @@ export { ORG_GROUP, ORG_STENCILS } from './stencils/org';
 export { MIND_MAP_GROUP, MIND_MAP_STENCILS } from './stencils/mindMap';
 export { layoutDiagram } from './layoutAction';
 export type { LayoutDiagramOptions } from './layoutAction';
-export { DIVIDER_HEIGHT, HEADER_ASIDE_GAP, HEADER_PAD } from './body';
+export { DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, DIVIDER_HEIGHT, HEADER_ASIDE_GAP, HEADER_PAD } from './body';
 export { HEADER_ASIDE_OPACITY } from './dataColors';
 export { roundRectOutline } from './outlines/figures';
 export type { BodyDivider, BodyLayout, BodyRoom, HeaderBand } from './types';

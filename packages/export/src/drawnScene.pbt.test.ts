@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  buildDrawnSceneForTests as buildDrawnScene, drawnSpecForTests as drawnSpec, isOperandForTests as isOperand, itemsOfForTests as itemsOf,
+  buildDrawnSceneForTests as buildDrawnScene, drawnSpecFromForTests as drawnSpecFrom, isOperandForTests as isOperand, itemsOfForTests as itemsOf,
   nodeIdOfForTests as nodeIdOf, pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor, roundedForTests as rounded,
   selfAndAboveForTests as selfAndAbove, unionOfItemsForTests as unionOfItems, withoutForTests as without, type DrawnItemForTests as DrawnItem,
   type DrawnSpecForTests as DrawnSpec,
@@ -13,6 +13,7 @@ import {
 import { selectionRegion } from './selectionRegion';
 
 const RUNS = 300;
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 
 /** `spec` with no copies drawn by what a crop of `ids` starts from: each of them, and in place of one on a layer not
  *  exported, its children. Defect 4: the crop carries such a container's own box through its copies. */

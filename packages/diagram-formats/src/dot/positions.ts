@@ -1,13 +1,10 @@
 /** Where a DOT graph's nodes sit, read from their `pos` attributes. */
 import { dataNodeSize, type DataNode, type MeasureRowText } from '@weasel-js/diagram';
-import type { DotValue } from './parse';
-
-export type Attrs = Map<string, DotValue>;
+import { str, type Attrs } from './vocabulary';
 
 export const POINTS_PER_INCH = 72;
 /** `n` to the four places the writer gives a number. */
 export const round = (n: number) => Math.round(n * 10000) / 10000;
-export const str = (attrs: Attrs, key: string) => attrs.get(key)?.value;
 
 /** A comma list's numbers, an empty entry as `NaN` rather than the 0 `Number('')` gives. */
 const numbers = (list: string) => list.split(',').map((v) => (v.trim() === '' ? NaN : Number(v)));
@@ -18,7 +15,7 @@ const most = (m: number, v: number) => Math.max(m, v);
 /** Each node's place from its `pos`, and the page's size, when every node has one; else `null`. A graph with a `bb` is
  *  layout output, its `pos` in points; one without is input to neato, its `pos` in inches. A `pos` is the box's center:
  *  with `measure`, the box a label grows past its width is centered there; without, the box at its least size is. */
-export function positions(nodes: DataNode[], attrs: ReadonlyMap<string, Attrs>, bb: string | undefined, measure?: MeasureRowText) {
+export function positions(nodes: DataNode[], attrs: ReadonlyMap<string, Attrs<'pos'>>, bb: string | undefined, measure?: MeasureRowText) {
   const unit = bb === undefined ? POINTS_PER_INCH : 1;
   const centers = nodes.map((n) => {
     const pos = str(attrs.get(n.id)!, 'pos')?.replace(/!$/, '');

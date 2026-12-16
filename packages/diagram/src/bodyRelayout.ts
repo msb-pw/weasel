@@ -5,7 +5,7 @@
  * back from the scene and handed to the same layout `buildBody` used.
  */
 import {
-  headerOf, layoutBody, rowHeights, stackRows, type BodySpec, type MeasureRowText, type Row, type RowBox, type RowTextStyle,
+  DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, headerOf, layoutBody, rowHeights, stackRows, type BodySpec, type MeasureRowText, type Row, type RowBox, type RowTextStyle,
 } from './body';
 import { growToFit } from './bodyFit';
 import type { Bounds } from './outline';
@@ -20,7 +20,7 @@ export function bodyLayoutOf(spec: BodySpec, trait: DiagramNode, measure?: Measu
   const rooms = roomsOf(spec.rows);
   return {
     body: {
-      padding: spec.padding ?? 8, gap: spec.gap ?? 4, verticalAlign: spec.verticalAlign ?? 'center', rows: spec.rows.length,
+      padding: spec.padding ?? DEFAULT_BODY_PADDING, gap: spec.gap ?? DEFAULT_BODY_GAP, verticalAlign: spec.verticalAlign ?? DEFAULT_BODY_ALIGN, rows: spec.rows.length,
       heights: rowHeights(spec, measure), ...(dividers.length > 0 ? { dividers } : {}), ...(rooms.length > 0 ? { rooms } : {}),
     },
   };

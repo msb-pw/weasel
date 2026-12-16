@@ -1,7 +1,7 @@
 /** A Mermaid gantt as a one-page document holding a plot page. */
 import type { GanttData, GanttTask } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { readPageName, statementsOf } from '../common/lines';
 import { parseGanttTask } from './parse';

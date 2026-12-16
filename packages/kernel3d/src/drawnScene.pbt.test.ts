@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { createScene, DRAWS_SELF, IDENTITY_POSE_COMPOSITION, nodeGates } from '@weasel-js/core';
 import {
-  drawnSpecForTests as drawnSpec, isOperandForTests as isOperand, modelLockedForTests as modelLocked, modelPartsForTests as modelParts,
+  drawnSpecFromForTests as drawnSpecFrom, isOperandForTests as isOperand, modelLockedForTests as modelLocked, modelPartsForTests as modelParts,
   nodeIdOfForTests as nodeIdOf, selfAndAboveForTests as selfAndAbove, type DrawnSpecForTests as DrawnSpec,
 } from '@weasel-js/core/test-seams';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -15,6 +15,7 @@ import { aabbOfPose, pose3, type Pose3 } from './pose3';
 import type { World3d } from './world';
 
 const RUNS = 300;
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 /** How far apart along the ray the nodes sit, the later nearer. */
 const STEP = 3;
 

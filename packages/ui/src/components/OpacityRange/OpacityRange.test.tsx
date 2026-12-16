@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { OpacityRange } from './OpacityRange';
 import s from './OpacityRange.module.css';
 
@@ -24,6 +25,24 @@ function Rounding({ onInput }: { onInput: (alpha: number) => void }) {
   );
 }
 
+const at = (clientX: number) => ({ clientX, clientY: 0 });
+
+describeEditProtocol<number>('OpacityRange', {
+  value: 0.404,
+  render: (value, { onInput, onChange, onCancel }, hold) => (
+    <OpacityRange aria-label="Fill" value={value} onInput={onInput} onChange={onChange!} onCancel={onCancel} {...hold} />
+  ),
+  drawn: () => [range().value, range().nextElementSibling!.textContent],
+  drag: {
+    target: range, from: at(40), to: at(55), past: at(70),
+    // A browser sends an input only where the value moves.
+    native: {
+      input: ({ clientX }) => { if (range().value !== String(clientX)) slide(clientX); },
+      change: () => { fireEvent.change(range()); },
+    },
+  },
+});
+
 describe('OpacityRange', () => {
   it('shows the drag in its readout and commits the alpha once at the end', () => {
     const onChange = vi.fn();
@@ -35,20 +54,6 @@ describe('OpacityRange', () => {
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(range(), { target: { value: '70' } });
     expect(onChange.mock.calls).toEqual([[0.7]]);
-  });
-
-  it('Escape puts the alpha back and reports the cancel', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const onCancel = vi.fn();
-    render(<OpacityRange aria-label="Fill" value={0.4} onInput={onInput} onChange={onChange} onCancel={onCancel} />);
-    fireEvent.pointerDown(range());
-    slide(80);
-    fireEvent.keyDown(range(), { key: 'Escape' });
-    expect(onInput.mock.calls.map((c) => c[0])).toEqual([0.8, 0.4]);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    fireEvent.pointerUp(range());
-    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('puts back the exact alpha it began from, where the track holds only whole percents', () => {

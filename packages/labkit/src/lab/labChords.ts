@@ -75,14 +75,14 @@ export function useLabChordActions(
   const focused = useLatest(focusedTrialId);
   const owns = useLatest(useOwnsTrial());
   const [chords] = useState(() => createKeyClaims<ChordClaim>());
-  const read = () => claimedChords(chords.all);
+  const read = () => claimedChords(chords.all.keys());
   const claimed = useSyncExternalStore(chords.subscribe, read, read);
   useEffect(() => {
     if (!claimed) return;
     const answered = new Set(claimed.split(' '));
     const byOwner = (owner: Owner): ChordTarget | undefined => {
       let found: ChordTarget | undefined;
-      for (const c of chords.all) if (c.owner === owner) found = c.target;
+      for (const c of chords.all.keys()) if (c.owner === owner) found = c.target;
       return found;
     };
     const target = (): ChordTarget | undefined =>

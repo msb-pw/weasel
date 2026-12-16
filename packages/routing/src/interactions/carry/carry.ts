@@ -9,6 +9,7 @@ import {
   type PointerSessionCancelReason,
 } from '../pointerSession';
 import { pastDragThreshold } from '@weasel-js/gestures';
+import { createHolds } from '@weasel-js/registry';
 import { canHitTest, containsComposed, elementAt } from '../elementAt';
 
 /** What a carry brings. `type` is what a `carry` spec's `types` globs filter. */
@@ -71,14 +72,11 @@ export interface Carry {
   cancel(): void;
 }
 
-const surfaces = new Set<CarrySurface>();
+const surfaces = createHolds<CarrySurface>();
 
 /** Register `surface`; the returned function removes it. */
 export function addCarrySurface(surface: CarrySurface): () => void {
-  surfaces.add(surface);
-  return () => {
-    surfaces.delete(surface);
-  };
+  return surfaces.hold(surface);
 }
 
 function contains(r: DOMRect, x: number, y: number): boolean {
@@ -90,7 +88,7 @@ function contains(r: DOMRect, x: number, y: number): boolean {
 function surfaceAt(doc: Document, x: number, y: number): CarrySurface | null {
   const hits = new Map<Node, Element | null>();
   let best: CarrySurface | null = null;
-  for (const s of surfaces) {
+  for (const s of surfaces.keys()) {
     if (s.element.ownerDocument !== doc) continue;
     const root = s.element.getRootNode();
     if (!hits.has(root)) hits.set(root, elementAt(s.element, x, y));

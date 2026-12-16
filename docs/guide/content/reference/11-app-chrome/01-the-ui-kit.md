@@ -205,8 +205,9 @@ color or paint field, a typed number or text field) reports an edit through the 
 `EditCallbacks<V>` is the three as a type. `useActionEdit(actionId, toParams, value)` returns them running the
 ongoing action `actionId`, plus `shown`, the value to draw: `onInput` begins and moves the action, `onChange` ends
 it, and `onCancel` ends it unkept, so one drag is one run and one undo step. With no action reachable, all three do
-nothing. Inside the kit, `useEditDraft` holds the draft for a commit-only caller and `useTextDraft` the typed text
-of a field, which settles on blur, Enter, or a rest; neither is exported.
+nothing, and a run still going when the control unmounts or takes another action ends unkept. Inside the kit,
+`useControlEdits` runs a control's edits over ui-input's `createControlEdits`, `useEditDrag` drives one from a pointer,
+and `useTextDraft` holds the typed text of a field, which settles on blur, Enter, or a rest; none is exported.
 
 ## Focus
 
@@ -545,7 +546,7 @@ prop names", "Edit callbacks", "A primitive over one native element takes that e
 axes", "Appearance props", and "Motifs"); and in `packages/ui/src/`, `components/appearance.ts`,
 `components/MotifFrame/` (`MotifFrame.tsx`, `types.ts`, `motifs/index.ts`), `components/ControlSize/ControlSize.tsx`,
 `components/Disabled/Disabled.tsx`, `packages/ui-logic/src/hold.ts`, `components/Field/Field.tsx` and
-`fieldSemantics.tsx`, `useEditDraft.ts`, `useTextDraft.ts`, `components/ActionEdit/useActionEdit.ts`,
+`fieldSemantics.tsx`, `useControlEdits.ts`, `useEditDrag.ts`, `useTextDraft.ts`, `components/ActionEdit/useActionEdit.ts`,
 `useRovingTabIndex.ts`, `useRowNavigation.ts`, `createDomFocusScope.ts`, `selectionRoving.ts`, `tiling.ts`,
 `useRemovedRowFocus.ts`, `overlays/portalHost.tsx`, `useFieldLocale.ts`, `components/FitLabel/FitLabel.tsx` and
 `fitScale.ts`, `useReorderDragList.ts`, `dropTarget.ts`, `components/DragGhost/DragGhost.tsx`,

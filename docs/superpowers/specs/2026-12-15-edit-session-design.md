@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Nothing here is built. Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 and 2 are built (see Migration). Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -137,13 +137,17 @@ export interface Edit<P> {
 
 export interface ControlEdits<V> {
   /** Null while another edit is open, or while the control refuses edits. */
-  begin(): Edit<V> | null;
+  begin(part?: undefined, opts?: BeginOptions<V>): Edit<V> | null;
   begin<P>(part: EditPart<V, P>, opts?: BeginOptions<P>): Edit<P> | null;
   /** A whole edit at once: a key step, a click that inserts. False when `begin` would refuse. */
-  step<P>(next: P, part: EditPart<V, P>): boolean;
+  step(next: V): boolean;
+  step<P>(next: P, part: EditPart<V, P>, opts?: BeginOptions<P>): boolean;
+  /** Callbacks for a control nested in this one, whose edits drive the edits `open` begins. `key` names the nested
+   *  control. `over` says the edit it was driving has ended without it. */
+  nested<P>(key: unknown, open: () => Edit<P> | null): Required<EditCallbacks<P>> & { readonly over: boolean };
   readonly active: boolean;
   /** What to draw: the owner's value, or the draft over it for a caller with no `onInput`. */
-  shown(): V;
+  shown(over?: V): V;                          // `over`: the value of the render in progress
   /** After each render: cancels if the control now refuses, drops the edit if its part is gone. */
   sync(): void;
   /** Cancels what is open. For an unmount or a change of owner. */
@@ -185,6 +189,26 @@ Six rules hold it together:
 
 A nested control puts back its own start, which can be rounded, and then calls `onCancel`. The outer edit then puts
 back its exact start. This replaces the hand-kept starts in `OpacityRange`, `ColorField` and `useDetents`.
+
+**What stage 1 changed here.** The hook's `callbacks` edit the whole value, so a nested control that edits one stop or
+one lane's keys could not have kept rule 3. `nested` is that with a part, and `callbacks` is `nested` over the whole.
+It also ignores what a nested control goes on sending after the outer edit has ended, which would otherwise open a new
+edit on the new owner. `from` is read at the first input, not at `begin`, by rule 1.
+
+**What the later stages have to mind**, from writing each on paper against this API:
+
+- **Timeline on the driver (stage 5).** Its keys are refused from the press (ruled 2026-11-20), through
+  `edits.active`. An `opens: 'travel'` drag calls `begin` only after the threshold, so between the press and the
+  threshold nothing is active. Either `ControlDrag` gains a hook at the press, or the key drag opens on `'press'` and
+  keeps its own threshold, which costs it the click.
+- **`editRun` (stage 4).** It must place the release point only if that differs from where the pointer last was, the
+  press included. Placing it always would make a plain click on a thumb at 4.2 commit the step at 4.
+- **A pointer drag, until the driver (stages 3 to 5).** `useEditDrag` (`packages/ui/src/useEditDrag.ts`) follows a press
+  with an edit and already keeps `editRun`'s release rule. It takes `released`, for a release that means something a move
+  there does not (a thumb dropped off its track), and the driver needs the same.
+- **A control that sends whole lists (stage 3).** A nested slider hands its owner every thumb, so the outer part has to be
+  the entries its first input moved. `GradientStops`, `useBandEdits` and `useScaleEdits` each work that out by
+  comparing that input with what is drawn; a part over the whole list would put back entries the owner changed.
 
 ## How each ending reports
 
@@ -368,8 +392,8 @@ Each stage merges alone, with one changeset per visible change.
 
 | Stage | Work | Deleted | Public API | Size |
 |---|---|---|---|---|
-| 1 | `createControlEdits`, `useControlEdits`, the conformance suite, the table in `docs/conventions.md`. Move `useActionEdit`, the gradient and mesh handles | `useOverlayEdit`, its `EditSession` | Adds to `ui-input` | medium |
-| 2 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
+| 1, landed 2026-12-15 | `createControlEdits`, `useControlEdits`, the conformance suite, the table in `docs/conventions.md`. Move `useActionEdit`, the gradient and mesh handles | `useOverlayEdit`, its `EditSession` | Adds to `ui-input` | medium |
+| 2, landed 2026-12-15 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `useLatestHandlers`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
 | 3 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row | large |
 | 4 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing` | medium |
 | 5 | Every value drag onto the driver | Their `openPointerSession` calls | None | large |
@@ -378,6 +402,17 @@ Each stage merges alone, with one changeset per visible change.
 
 Stages 2 and 3 can go in either order. Stage 6 closes the TODO entry "the kit's own drags run outside a dispatcher".
 The exceptions above go into `packages/ui/docs/concepts.md` with it.
+
+Stage 1 as measured: `handleOverlay.tsx` went from 297 lines to 149. Both handle overlays pass all 38 cases of
+`describeEditProtocol`. The property test passes 500 runs and fails when the putback is broken by hand. It also added
+`meshHandlePoints` to `@weasel-js/renderer/mesh`, which a mesh handle's part needs to name the points it moves.
+
+Stage 2 as measured: the non-test sources under `ui` and `ui-input` gained 1,048 lines and lost 1,195. `describeEditProtocol`
+runs against a slider's thumb, region and whole list, `useDetents`, `InlineRange`, `OpacityRange`, `ColorChip`, a gradient
+stop's place, color and opacity, a band editor's seam, band and range end, `UnitField`, `ResizeHandle`, and a token scale's
+step and factor. It gained an entry, for typing and a color pick, and a drag that a native input runs. It found one live
+bug: a `TokenPanel` held mid-drag swallowed the putback. `MeshEditor` and the number row's slider moved too, since they used
+`useEditDraft`. `ColorField` keeps its own start over the two edits inside it.
 
 ### Order with the other specs
 

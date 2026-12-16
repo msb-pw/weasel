@@ -97,7 +97,7 @@ class KanbanWriter {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid kanban board: its first pool's lanes as columns. */
 export function writeKanban(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid', true);
+  const out = graphOut(doc, opts, 'Mermaid', { pools: true });
   if (out === null) return { text: 'kanban\n', warnings: [] };
   const pools = (out.page.data.containers ?? []).filter((c) => c.role === 'pool');
   const w = new KanbanWriter(out, pools[0]);

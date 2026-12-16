@@ -30,12 +30,13 @@ import { PRUNE_FROM_NODES } from './reach/sceneVisibility';
 import { createSceneDiff } from './renderWorker/sceneDiff';
 import { createSceneMirror, wireOverrides } from './renderWorker/sceneMirror';
 import { buildSceneViewCommands } from './sceneViewRender';
-import { FEATURES, GRID_SHIFT, buildDrawnScene, dataOf, drawMarked, drawnSceneOptions, drawnSpec, without, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
+import { FEATURES, GRID_SHIFT, buildDrawnScene, dataOf, drawMarked, drawnSceneOptions, drawnSpecFrom, without, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
 import {
   isOperand, itemsOf, lineOf, meets, modelItems, paintCommands, paintedItems, rounded, selfAndAbove, unionOfItems, visibleBox, type DrawnItem,
 } from './drawnItems.fixture';
 
 const RUNS = 300;
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 const indexOf = (id: string) => Number(id.slice(1));
 const asIds = (is: Iterable<number>): string[] => [...new Set(is)].sort((a, b) => a - b).map(nodeIdOf);
 

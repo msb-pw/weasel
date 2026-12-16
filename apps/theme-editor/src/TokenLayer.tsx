@@ -88,7 +88,7 @@ export function TokenLayer({ layer, draft, result, merged, selection, highlight,
   }
   return (
     <div ref={ref} className={styles.tableScroll}>
-      <TokenPanel tokens={entries} onChange={write} namePrefix={layer === 'seeds' ? 'seeds.' : ''} />
+      <TokenPanel tokens={entries} onInput={write} onChange={write} namePrefix={layer === 'seeds' ? 'seeds.' : ''} />
     </div>
   );
 }

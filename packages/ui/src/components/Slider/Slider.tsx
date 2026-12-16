@@ -4,10 +4,9 @@ import { QuantityText } from '../QuantityText';
 import { useFieldLocale } from '../../useFieldLocale';
 import { SliderBody } from './SliderBody';
 import { READOUT } from './stops';
-import { retagThumb, sameThumbValues, thumbDisplay, untagThumb, type PlainThumb } from './tagged';
+import { retagThumb, thumbDisplay, untagThumb, type PlainThumb } from './tagged';
 import type { SliderProps, Thumb } from './types';
 import { useSpan } from './useSpan';
-import { useEditDraft } from '../../useEditDraft';
 
 export type { BoundsCtx, SliderProps, SliderRegionCtx, SliderStop, Thumb, ThumbRenderCtx, ThumbShape, TrackCtx } from './types';
 
@@ -36,8 +35,7 @@ export function Slider<T extends Thumb<Quantity>>(props: SliderProps<T>): ReactE
 export function Slider<T extends Thumb = Thumb>(props: SliderProps<T>): ReactElement;
 export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>): ReactElement {
   const { endless, display, renderReadout, renderRegion, keyStep, onAddThumb, scale } = props;
-  const edit = useEditDraft<T[]>(props.thumbs as T[], props, sameThumbValues);
-  const { onInput, onChange, onCancel } = edit;
+  const { onInput, onChange } = props;
   const span = useSpan(props);
   const locale = useFieldLocale();
   const { stopList } = span;
@@ -57,8 +55,8 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
   const upper = endlessTrack(span.min, span.max, gap(last, Math.max(0, last - 1), 1), endless);
   const track = { min: lower.min, max: upper.max };
   const fromTrack = (v: number) => (v > span.max ? upper.fromTrack(v) : lower.fromTrack(v));
-  const tagged = edit.shown.some(t => typeof t.value !== 'number');
-  const thumbs = useMemo(() => edit.shown.map(t => onTrack(untagThumb(t), track.min, track.max)), [edit.shown, track.min, track.max]);
+  const tagged = props.thumbs.some(t => typeof t.value !== 'number');
+  const thumbs = useMemo(() => props.thumbs.map(t => onTrack(untagThumb(t), track.min, track.max)), [props.thumbs, track.min, track.max]);
   // The infinity stops join whatever stops there are, so arrow keys and a
   // strict drag can land on them; they are labeled only among labeled stops.
   const stops = useMemo(() => {
@@ -72,18 +70,16 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
     ];
   }, [span.even, stopList, track.min, track.max, span.min, span.max, display, locale]);
   const plain = props as unknown as SliderProps<PlainThumb>;
-  const handlers = { onInput, onChange, onCancel } as unknown as Pick<SliderProps<PlainThumb>, 'onInput' | 'onChange' | 'onCancel'>;
-  if (endless === undefined && !tagged && !onAddThumb) return <SliderBody {...plain} {...handlers} thumbs={thumbs} />;
+  if (endless === undefined && !tagged && !onAddThumb) return <SliderBody {...plain} thumbs={thumbs} />;
   const shown = (t: PlainThumb): T => retagThumb<T>(endless === undefined ? t : { ...t, value: fromTrack(t.value) });
   const outward = (next: PlainThumb[]) => next.map(shown);
   return (
     <SliderBody<PlainThumb>
       {...plain}
-      onCancel={onCancel}
       {...(endless === undefined ? {} : { min: track.min, max: track.max, stops, range: [span.min, span.max] as const })}
       thumbs={thumbs}
-      onInput={next => onInput(outward(next))}
-      onChange={next => onChange(outward(next))}
+      onInput={onInput && (next => onInput(outward(next)))}
+      onChange={onChange && (next => onChange(outward(next)))}
       keyStep={keyStep && ((t, steps, i) => {
         const next = keyStep(shown(t), steps, i);
         if (Number.isFinite(next) || endless === undefined) return next;

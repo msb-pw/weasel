@@ -82,8 +82,8 @@ interface World {
   offs: (() => void)[];
   latest: Map<string, () => void>;
   fns: Record<Surface, (() => void)[]>;
-  /** Listeners on each surface, as the readers' emitters hold them: by subscription token. */
-  on: Record<Surface, Map<number, object>>;
+  /** Listeners on each surface, each by the subscriptions keeping it. */
+  on: Record<Surface, Map<number, Set<object>>>;
   heard: string[];
   acts: readonly Act[];
   depth: number;
@@ -131,10 +131,12 @@ function world(): World {
 function subscribe(w: World, surface: Surface, who: number): void {
   const target = surface === 'scope' ? w.scope : w.decor;
   const on = w.on[surface];
-  if (!on.has(who)) on.set(who, {});
-  const token = on.get(who)!;
+  const keeping = on.get(who) ?? new Set<object>();
+  on.set(who, keeping);
+  const token = {};
+  keeping.add(token);
   const off = target.subscribe(w.fns[surface][who]!);
-  const tracked = () => { if (on.get(who) === token) on.delete(who); off(); };
+  const tracked = () => { if (keeping.delete(token) && keeping.size === 0) on.delete(who); off(); };
   w.offs.push(tracked);
   w.latest.set(`${surface}:${who}`, tracked);
 }

@@ -102,7 +102,7 @@ export function useTransportKeyActions(
   useEffect(() => {
     if (!keyed) return;
     const act = (key: string): (() => void) | null => {
-      const all = [...keys.all];
+      const all = [...keys.all.keys()];
       const at = focusAmong(all);
       if (focusOwnsKey(at, key)) return null;
       const owner = owningTrial(at, owns.current) ?? focused.current;

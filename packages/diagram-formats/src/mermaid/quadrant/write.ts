@@ -2,7 +2,7 @@
 import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import { quadrantClassEntries, type QuadrantAxis, type QuadrantPointStyle } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { mermaidIds, mermaidQuoted, oneLine } from '../common/text';
 import { warnDroppedPageName } from '../common/lines';
 
