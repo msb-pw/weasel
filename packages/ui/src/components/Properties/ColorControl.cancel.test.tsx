@@ -21,6 +21,7 @@ describe('PropertyField color with an apart alpha, after a canceled drag', () =>
       />,
     );
     const track = screen.getByRole('slider', { name: 'Tint opacity' });
+    fireEvent.pointerDown(track);
     fireEvent.input(track, { target: { value: '25' } });
     fireEvent.keyDown(track, { key: 'Escape' });
     expect(onCancel).toHaveBeenCalledTimes(1);

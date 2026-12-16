@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { Edit, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 import type { Thumb } from '../Slider';
@@ -73,6 +73,9 @@ const factorsOf = (scale: TokenScale | undefined): readonly number[] | null => (
 /** Step `name`'s factor, where a `factors` rule gives it one. */
 const factorAt = ({ rule }: ScaleState, name: string): number | undefined => factorsOf(rule)?.[rule!.tokens.indexOf(name)];
 
+/** Step `name`'s own value, or null where it has none. */
+const overrideOf = ({ overrides }: ScaleState, name: string): string | null => getOwn(overrides, name) ?? null;
+
 function stepPart(name: string): EditPart<ScaleState, StepPart> {
   return {
     read: (scale) => (Object.hasOwn(scale.overrides, name) ? { override: scale.overrides[name]!, factor: factorAt(scale, name) } : undefined),
@@ -119,13 +122,15 @@ export function useScaleEdits(a: ScaleEditArgs) {
         return;
       }
     }
-    if (next.overrides[name] !== told.overrides[name]) a.onInput?.(name, next.overrides[name]!);
+    const override = overrideOf(next, name);
+    if (override !== overrideOf(told, name)) a.onInput?.(name, override);
   };
   const commit = (next: ScaleState): void => {
     const { start, name } = gesture.current!;
     // The rule first, since a host regenerates the steps from it.
     if (factorAt(next, name) !== factorAt(start, name)) onScaleChange?.(group, next.rule!);
-    if (next.overrides[name] !== start.overrides[name]) onChange(name, next.overrides[name]!);
+    const override = overrideOf(next, name);
+    if (override !== overrideOf(start, name)) onChange(name, override);
   };
   const { shown, edits } = useControlEdits<ScaleState>(value, { onInput: a.onInput && preview, onChange: commit, onCancel: a.onCancel });
 
@@ -138,8 +143,8 @@ export function useScaleEdits(a: ScaleEditArgs) {
   });
 
   const drawn = tokens.map((token, i) => {
-    const override = shown.overrides[token.name];
-    if (override && override !== value.overrides[token.name]) return splitUnit(override)?.amount ?? amounts[i]!;
+    const override = overrideOf(shown, token.name);
+    if (override && override !== overrideOf(value, token.name)) return splitUnit(override)?.amount ?? amounts[i]!;
     const factor = factorAt(shown, token.name);
     return factor === undefined || factor === factorAt(value, token.name) ? amounts[i]! : round(shown.rule!.base * factor);
   });
