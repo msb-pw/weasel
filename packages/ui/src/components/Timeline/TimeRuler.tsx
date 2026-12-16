@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
-import { openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
+import type { ControlDrag } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import s from './Timeline.module.css';
 import { decimalsOf, type TickSet } from '@weasel-js/scale';
 import { sliderAt, sliderKey, spanMap, spanPan, spanZoom, wheelPixels } from '@weasel-js/ui-input';
 import { Ruler, RulerMark, type RulerSpacing } from '../Ruler';
 import { markPlacesOf, markTimeText, MIN_SPAN_MS, TICK_SPACING_PX, timeText, windowScale, type TimeWindow } from './timeScale';
-import { isPrimaryPress } from '@weasel-js/gestures';
 import { alongTrack } from '../../alongTrack';
 import { useFieldLocale } from '../../useFieldLocale';
 
@@ -36,14 +36,53 @@ function formatMs(ms: number, { step, decimals }: TickSet, locale: string): stri
   return timeText(ms, whole ? 0 : Math.max(2, decimalsOf(step / 1000)), decimals, locale);
 }
 
+/** A ruler as last rendered, as its scrub reads it. */
+interface RulerNow {
+  playhead: number;
+  /** Whether it has an `onSeek`: without one no scrub starts, and one under way ends where it is. */
+  seeks: boolean;
+  /** Seeks the time under client `x`. */
+  scrubTo(x: number): void;
+  seekTo(t: number): void;
+}
+
+/** The ruler's one drag: the press seeks there and the pointer carries the playhead on. Only Escape puts it back, so a
+ *  scrub whose pointer is lost stays where it was last seen. */
+function scrubDrag(now: () => RulerNow): ControlDrag {
+  let held = false;
+  return {
+    id: 'timeline.scrub',
+    label: 'Scrub',
+    opens: 'press',
+    begin({ at }) {
+      const { playhead: before, seeks } = now();
+      if (!seeks || held) return null;
+      held = true;
+      let last = at;
+      now().scrubTo(at.x);
+      return {
+        move(to) {
+          // A modifier pressed over a still pointer sends its place again.
+          if (to.x === last.x && to.y === last.y) return;
+          last = to;
+          now().scrubTo(to.x);
+        },
+        end(_, release, why) {
+          held = false;
+          // A move missed for a release that came earlier carries no release point.
+          if (why === 'release') now().scrubTo(release!.at.x);
+          else if (why === 'escape') now().seekTo(before);
+        },
+        live: () => now().seeks,
+      };
+    },
+  };
+}
+
 /** A {@link Ruler} over time: a playhead line, scrubbing by pointer, and wheel pan and zoom. */
 export function TimeRuler(props: TimeRulerProps): ReactElement {
   const { window: win, bounds, playhead, onSeek, onWindowChange } = props;
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const sessionRef = useRef<PointerSession | null>(null);
-  useEffect(() => () => { sessionRef.current?.cancel(); }, []);
-  const seeks = onSeek !== undefined;
-  useEffect(() => { if (!seeks) sessionRef.current?.cancel(); }, [seeks]);
 
   const locale = useFieldLocale();
   const ticks = useMemo((): RulerSpacing => ({ minSpacing: TICK_SPACING_PX, format: (ms, set) => formatMs(ms, set, locale) }), [locale]);
@@ -55,34 +94,12 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
     return at ? sliderAt(at.f, { min: win.from, max: win.to, ...spanMap(win) }) : win.from;
   };
 
-  // Read as the pointer moves: the window may change under a scrub.
   // A time with no place on the ruler is never sought.
-  const seekTo = useLatest((t: number): void => { if (Number.isFinite(t)) onSeek?.(t); });
-  const scrubTo = useLatest((clientX: number): void => seekTo.current(msAt(clientX)));
-
-  // `capture: false`: the session tracks the pointer off the ruler on its own,
-  // and capture would retarget pointerup and kill the click on non-native
-  // children of the scrubbed track.
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (!onSeek || !isPrimaryPress(e) || sessionRef.current?.active) return;
-    const before = playhead;
-    const at = msAt(e.clientX);
-    const end = (): void => { sessionRef.current = null; };
-    sessionRef.current = openPointerSession(e.currentTarget, e, {
-      onMove: (ev) => { scrubTo.current(ev.clientX); },
-      // A move missed for a release that came earlier carries no release point.
-      onEnd: (ev) => {
-        end();
-        if (ev.type === 'pointerup') scrubTo.current(ev.clientX);
-      },
-      onCancel: (reason) => {
-        end();
-        if (reason === 'escape') seekTo.current(before);
-      },
-    }, { capture: false });
-    // After the session opens, so an `onSeek` that unmounts the ruler ends it in the unmount's cleanup.
-    seekTo.current(at);
-  };
+  const seekTo = (t: number): void => { if (Number.isFinite(t)) onSeek?.(t); };
+  // Read as the pointer moves: the window may change under a scrub.
+  const latest = useLatest<RulerNow>({ playhead, seeks: onSeek !== undefined, seekTo, scrubTo: (clientX) => { seekTo(msAt(clientX)); } });
+  const [drags] = useState(() => [scrubDrag(() => latest.current)]);
+  useControlDrags(trackRef, drags);
 
   // The arrows step a hundredth of the window (ten with Shift, as the Page keys do), and Home and End go to the bounds.
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -91,7 +108,7 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
     const to = sliderKey(e.key, e.shiftKey, shape);
     if (to === null) return;
     e.preventDefault();
-    seekTo.current(to);
+    seekTo(to);
   };
 
   const onWheel = useLatest((e: WheelEvent): void => {
@@ -129,7 +146,6 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
       scale={scale}
       ticks={ticks}
       data-testid="timeline-ruler"
-      onPointerDown={onPointerDown}
       {...(onSeek ? {
         role: 'slider', tabIndex: 0, 'aria-label': 'Playhead', 'aria-valuemin': bounds.from, 'aria-valuemax': bounds.to,
         'aria-valuenow': playhead, 'aria-valuetext': markTimeText(playhead, locale, markPlacesOf(win)), onKeyDown,
