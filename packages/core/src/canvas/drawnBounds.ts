@@ -93,7 +93,7 @@ export function inkExtentsOf(
   if (!node) return NO_INK_EXTENTS;
   const own = framedBounds(pose, descriptorFor(scene, id, opts));
   const unframed = { x: own.x, y: own.y, width: own.width, height: own.height };
-  const members = (opts as ReaderOptions).alone ? [] : paintedMembers(scene, node);
+  const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   const reached = members.length > 0 ? membersExtents(scene, id, members, own, opts) : NO_INK_EXTENTS;
   const ctx = inkCtx(opts.scale, own);
   const drawn = node.kind === 'group'
@@ -111,17 +111,25 @@ export function inkExtentsOf(
 
 /** The nodes the walk paints under `node`, which draws itself: each child that does, and in place of one that only
  *  draws its children, what it paints of them. */
-function paintedMembers(scene: DrawnBoundsScene, node: Node<unknown, string, unknown>): NodeId[] {
-  if (node.consumesChildren === true) return [];
+function paintedMembers(scene: DrawnBoundsScene, node: Node<unknown, string, unknown>): readonly NodeId[] {
+  if (node.consumesChildren === true) return NO_MEMBERS;
+  const children = scene.childrenOf?.(node.id);
+  if (children === undefined || children.length === 0) return NO_MEMBERS;
   const hiddenLayers = hiddenLayerIds(scene);
-  const under = (id: NodeId): NodeId[] => (scene.childrenOf?.(id) ?? []).flatMap((m) => {
-    const member = scene.get(m);
-    const parts = member === undefined ? 0 : drawnParts(member, hiddenLayers?.has(member.layer) !== true);
-    if ((parts & DRAWS_SELF) !== 0) return [m];
-    return (parts & DRAWS_CHILDREN) !== 0 ? under(m) : [];
-  });
-  return under(node.id);
+  const out: NodeId[] = [];
+  const under = (ids: readonly NodeId[]): void => {
+    for (const m of ids) {
+      const member = scene.get(m);
+      const parts = member === undefined ? 0 : drawnParts(member, hiddenLayers?.has(member.layer) !== true);
+      if ((parts & DRAWS_SELF) !== 0) out.push(m);
+      else if ((parts & DRAWS_CHILDREN) !== 0) under(scene.childrenOf?.(m) ?? NO_MEMBERS);
+    }
+  };
+  under(children);
+  return out;
 }
+
+const NO_MEMBERS: readonly NodeId[] = [];
 
 /** The box of a node drawn along `path`: the path's own, grown by the stroke
  *  its painter reports and turned by the frame painting draws the path in,
@@ -135,7 +143,7 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   const ctx = { ...withInherited(scene, node, inkCtx(opts.scale, { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
   const drawn = findShapeDrawnBounds(node, pose, ctx);
   const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
-  const members = (opts as ReaderOptions).alone ? [] : paintedMembers(scene, node);
+  const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   return members.length > 0 ? outsetBox(box, membersExtents(scene, id, members, box, opts)) : box;
 }
 
