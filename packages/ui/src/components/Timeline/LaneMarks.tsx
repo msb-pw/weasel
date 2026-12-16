@@ -57,7 +57,7 @@ export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, 
   mark: MarkHold;
   selection: number | null;
   draggedIndex: number | undefined;
-  onKeyPointerDown: (i: number) => (e: ReactPointerEvent<HTMLDivElement>) => void;
+  onKeyPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void;
   onKeyDown: (i: number, t: number) => (e: ReactKeyboardEvent<HTMLDivElement>) => void;
   /** A click with no press behind it, as assistive technology sends to activate a button. */
   onSelect: (i: number) => void;
@@ -81,7 +81,7 @@ export function KeyMarks({ row, times, win, pct, mark, selection, draggedIndex, 
           data-off-window={inWindow(win, t + row.offset) ? undefined : 'true'}
           className={event ? s.eventMark : s.key}
           style={{ left: pct(t) }}
-          onPointerDown={onKeyPointerDown(i)}
+          onPointerDown={onKeyPointerDown}
           onClick={(e) => { if (e.detail === 0) onSelect(i); }}
           onDoubleClick={(e) => e.stopPropagation()}
           onKeyDown={onKeyDown(i, t)}

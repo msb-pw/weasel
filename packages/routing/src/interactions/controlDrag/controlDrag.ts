@@ -43,7 +43,9 @@ export interface ControlDrag {
   id: string;
   label: string;
   /** When the run hears its first move: `'press'` at any travel, `'travel'` once the pointer passes the drag threshold
-   *  (`gestures.dragPx`), leaving a click a click. Both begin, and own the pointer, at the press. */
+   *  (`gestures.dragPx`), leaving a click a click. Both begin, and own the pointer, at the press. A `'press'` drag
+   *  captures the pointer at once where the root itself is pressed, and never for a press on something inside it, which
+   *  keeps its own click and cursor; a `'travel'` one captures it past the threshold. */
   opens: 'press' | 'travel';
   /** Begins a run, or with null leaves the press to the next drag, and past the last one to whatever is around the root. */
   begin(press: ControlPress, ctx: InvocationCtx): ControlDragRun | null;

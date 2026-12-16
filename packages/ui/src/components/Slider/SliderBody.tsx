@@ -66,7 +66,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   });
   const scale = useScale(span, strict, step, { scale: props.scale, stopSnapPx: props.stopSnapPx, range: props.range });
   const { valueToFraction } = scale;
-  const { dragged, regions, pointer, keyDown } = useSliderInput<T>({ props, edits, hold, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
+  const { dragged, regions, onThumbPointerDown, onThumbContextMenu, keyDown } = useSliderInput<T>({ props, edits, hold, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
 
   const placement = props.readoutPlacement ?? 'none';
   const locale = useFieldLocale();
@@ -106,9 +106,9 @@ export function SliderBody<T extends Thumb = Thumb>(
           active={dragged === i}
           box={{ width: boxes[i + 3]?.width ?? 0, height: boxes[i + 3]?.height ?? 0 }}
           elRef={(el) => { thumbEls.current[i] = el; }}
-          onPointerDown={pointer.onThumbPointerDown(i)}
+          onPointerDown={onThumbPointerDown}
           onKeyDown={keyDown(i)}
-          onContextMenu={pointer.onThumbContextMenu(i)}
+          onContextMenu={onThumbContextMenu(i)}
         />,
       ]), regions.at(thumbs.length)]}
     </>
@@ -118,7 +118,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   if (curved) {
     return hold.wrap(
       <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} ref={trackRef} data-shape={shape.kind} data-held={hold.held}>
-        <SliderBand shape={shape} faceRef={bandRef} onPointerDown={pointer.onTrackPointerDown} />
+        <SliderBand shape={shape} faceRef={bandRef} />
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
@@ -131,7 +131,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   return hold.wrap(
     <div className={rootClass} style={rootVarsOf(props, stopLabelsH)} data-held={hold.held}>
       <div className={s.row}>
-      <div className={s.track} ref={trackRef} onPointerDown={pointer.onTrackPointerDown} data-slider-track>
+      <div className={s.track} ref={trackRef} data-slider-track>
         {props.renderTrack && <div className={s.trackInner} ref={paintRef}>{painted}</div>}
         <div className={s.rail} ref={railRef} data-slider-rail>
           <svg className={s.railFrame} ref={railFrameRef} aria-hidden="true" />

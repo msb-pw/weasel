@@ -215,11 +215,12 @@ describe('GradientHandles edits', () => {
 
   const linear: GradientPaint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, stops: STOPS, units: 'local' };
 
-  it('cancels a press that previewed without moving the handle', () => {
+  it('cancels a drag that previewed and brought the handle back', () => {
     const onInput = vi.fn();
     const onCancel = vi.fn();
     render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} onCancel={onCancel} width={400} height={300} />);
     const handle = press('Gradient end');
+    fireEvent.pointerMove(handle, { clientX: 111, clientY: 20, pointerId: 1 });
     fireEvent.pointerMove(handle, { clientX: 110, clientY: 20, pointerId: 1 });
     fireEvent.pointerUp(handle, { clientX: 110, clientY: 20, pointerId: 1 });
     expect(onInput).toHaveBeenCalled();

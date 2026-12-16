@@ -42,11 +42,17 @@ export function ReadoutsBelow({ readouts, place }: { readouts: readonly Readout[
   });
 
   // The row, for its width, and each readout, which can resize alone: a font loading, a custom readout's content.
+  // Restaggered a frame later: the row's new height, written inside the observer, would be a ResizeObserver loop.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a readout added or removed is a child to watch or drop
   useLayoutEffect(() => {
     const row = ref.current;
-    if (!row) return;
-    return watchResize([row, ...row.children], () => stagger(row));
+    const view = row?.ownerDocument.defaultView;
+    if (!row || !view) return;
+    let due = 0;
+    const stop = watchResize([row, ...row.children], () => {
+      if (!due) due = view.requestAnimationFrame(() => { due = 0; stagger(row); });
+    });
+    return () => { stop(); view.cancelAnimationFrame(due); };
   }, [readouts.length]);
 
   return (

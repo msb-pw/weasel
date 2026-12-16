@@ -120,6 +120,17 @@ describe('useControlDrags', () => {
     expect(capture).toHaveBeenCalledTimes(2);
   });
 
+  // PROXY: jsdom's capture has no consequence. In a browser it would take the click, and the cursor, of what is inside.
+  it('never captures a press drag begun on something inside the root', () => {
+    const { getByRole, getByTestId } = render(<Root drags={[logged([], 'a', 'press')]}><button type="button" /></Root>);
+    const capture = getByTestId('root').setPointerCapture = vi.fn();
+    const button = getByRole('button');
+    fire(button, 'pointerdown', 0);
+    fire(button, 'pointermove', 50);
+    fire(button, 'pointerup', 50);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   it('leaves a press it does not take to the root around it, and keeps one it does', () => {
     const log: string[] = [];
     const inner = logged(log, 'inner', 'press', { begin: (p) => (p.at.x > 50 ? null : { move: () => {}, end: () => { log.push('inner end'); } }) });

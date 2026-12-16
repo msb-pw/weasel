@@ -64,6 +64,8 @@ export interface PointerInput {
   cancel(pointerId: number): void;
   /** Capture a held pointer left uncaptured until it traveled. */
   capture(pointerId: number): void;
+  /** Leave such a pointer uncaptured however far it travels. */
+  neverCapture(pointerId: number): void;
   /** Where the pointer held longest is, in client pixels; `null` with none held. */
   heldAt(): { clientX: number; clientY: number } | null;
   /** Send every held pointer's last move again, as of now: under a view that
@@ -216,6 +218,7 @@ function pressClaims(canvas: Element | null, dragPx: () => number | undefined) {
   const takenOnMove = new Set<number>();
   return {
     uncaptured: (press: PointerSample): void => { uncaptured.set(press.pointerId, press); },
+    /** It is captured, or is not to be. */
     captured: (pointerId: number): void => { uncaptured.delete(pointerId); },
     drop: (pointerId: number): void => { uncaptured.delete(pointerId); takenOnMove.delete(pointerId); },
     tookOnMove: (pointerId: number): void => { takenOnMove.add(pointerId); },
@@ -386,6 +389,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       claims.captured(id);
       sessions.get(id)?.capture();
     },
+    neverCapture: claims.captured,
     ...heldMoves(lastSample, (s) => { routeAt(s.pointerId, s.clientX, s.clientY); recognizer.move(s); }),
     dispose() {
       recognizer.reset();

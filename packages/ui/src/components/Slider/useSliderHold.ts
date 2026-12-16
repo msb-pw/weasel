@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
+import { type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import type { ControlAccess } from '@weasel-js/ui-logic';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
@@ -22,21 +22,11 @@ export interface SliderHold {
   held: 'disabled' | 'readOnly' | undefined;
   /** Follows the slider with its reason's description and tooltip. */
   wrap(node: ReactNode): ReactElement;
-  /** The slider's presses, or, held, presses that move, add, and remove nothing. */
-  pointer(live: SliderPresses): SliderPresses;
   /** The thumbs' key handlers, or, held, ones that step nothing. */
   keys(live: (index: number) => (e: KeyboardEvent) => void): (index: number) => (e: KeyboardEvent) => void;
 }
 
-/** The press handlers a slider hands its thumbs and track. */
-export interface SliderPresses {
-  onThumbPointerDown: (index: number) => (e: PointerEvent) => void;
-  onThumbContextMenu: (index: number) => (e: MouseEvent) => void;
-  onTrackPointerDown: (e: PointerEvent<Element>) => void;
-}
-
 const ignore = (): void => {};
-const REFUSED: SliderPresses = { onThumbPointerDown: () => ignore, onThumbContextMenu: () => ignore, onTrackPointerDown: ignore };
 
 /** A slider's hold, from its own props and the scopes around it. */
 export function useSliderHold(own: HoldProps): SliderHold {
@@ -49,7 +39,6 @@ export function useSliderHold(own: HoldProps): SliderHold {
     thumb,
     held: hold.held,
     wrap: hold.wrap,
-    pointer: (live) => (refuses ? REFUSED : live),
     keys: (live) => (refuses ? () => ignore : live),
   };
 }

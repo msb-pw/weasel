@@ -3,7 +3,6 @@ import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
@@ -17,16 +16,16 @@ import {
   type AxesSettings,
   type TickSettings,
 } from '../Plot2D';
-import { dlog } from '../../dlog';
 import { fromKeyboard, watchMenuKeys } from '../Menu/useContextMenu';
 import s from './CurveEditor.module.css';
-import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerPoint } from './layerDispatch';
+import { dispatchContextMenu, dispatchKey, type LayerPoint } from './layerDispatch';
 import { LayerHostContext, openLayer, useLayerRegistry, type LayerEntry, type LayerHost } from './layerHost';
 import { readModifiers, usePlotLayerCtx } from './layerCtx';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { useLayerHistory, type LayerSnapshot } from './useLayerHistory';
 import { useLayerGesture } from './useLayerGesture';
+import { useLayerPresses } from './useLayerPresses';
 
 /** Props for {@link LayeredCurveEditor}. Disabled or read-only, no press, key, or context menu reaches a layer
  *  (read-only, see `readOnlyPresses`), and undo and redo do nothing; disabled with no reason, the plot and every mark in it leave the tab order. */
@@ -127,19 +126,12 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
   useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);
 
-  const onSvgPointerDown = useCallback((
-    e: ReactPointerEvent<SVGSVGElement>,
-    coords: LayerPoint,
-  ) => {
-    if (busy()) return; // ignore secondary touches mid-gesture
-    const ls = layers();
-    dlog('layered-curve-editor', 'pointerdown', { plot: coords.plot, model: coords.model, layers: ls.length });
-    const before = snapshot();
-    const press = dispatchPress(ls, coords, e.nativeEvent, makeCtx(readModifiers(e)), opening(before));
-    if (!press) return;
-    e.stopPropagation();
-    if (press.drag) start(press.entry, e, press.drag.gesture, press.drag.edit);
-  }, [busy, start, makeCtx, snapshot, opening, layers]);
+  const onSvgPointerDown = useLayerPresses({
+    plotRef,
+    // A second touch mid-gesture is ignored.
+    refused: () => busy() || (hold.refuses && !presses),
+    layers, snapshot, ctxFor: makeCtx, opening, start,
+  });
 
   const onSvgKeyDown = useCallback((e: ReactKeyboardEvent<SVGSVGElement>) => {
     // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it. A key a mark inside
@@ -200,7 +192,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
       aria-describedby={hold.focus['aria-describedby']}
       data-held={hold.held}
       inert={hold.unreachable || undefined}
-      onPointerDown={presses ? onSvgPointerDown : hold.gate(onSvgPointerDown)}
+      onPointerDown={onSvgPointerDown}
       onContextMenu={hold.gate(onSvgContextMenu)}
       onKeyDown={presses ? onSvgKeyDown : hold.gate(onSvgKeyDown)}
     >
