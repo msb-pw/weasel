@@ -21,7 +21,8 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { boundsOfPath, meanScale, type Path, type Scale2 } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { findNodeShape, type NodeInkCtx, type NodeShapes } from './NodeShape';
-import { groupBoxDrawnBounds } from './nodeShapes/groupBoxPainter';
+import { groupBoxDrawnBounds, paintsGroupBox } from './nodeShapes/groupBoxPainter';
+import { overlaidLabelOf } from './overlaidLabel';
 
 /** The scene reads {@link drawnBoundsOf} makes. `childrenOf` absent: every
  *  node is a leaf. `derivedPathOf` absent: every node is measured by its pose,
@@ -92,7 +93,7 @@ export function inkExtentsOf(
   if (!node) return NO_INK_EXTENTS;
   const own = framedBounds(pose, descriptorFor(scene, id, opts));
   const unframed = { x: own.x, y: own.y, width: own.width, height: own.height };
-  const members = paintedMembers(scene, node);
+  const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   const reached = members.length > 0 ? membersExtents(scene, id, members, own, opts) : NO_INK_EXTENTS;
   const ctx = inkCtx(opts.scale, own);
   const drawn = node.kind === 'group'
@@ -110,17 +111,25 @@ export function inkExtentsOf(
 
 /** The nodes the walk paints under `node`, which draws itself: each child that does, and in place of one that only
  *  draws its children, what it paints of them. */
-function paintedMembers(scene: DrawnBoundsScene, node: Node<unknown, string, unknown>): NodeId[] {
-  if (node.consumesChildren === true) return [];
+function paintedMembers(scene: DrawnBoundsScene, node: Node<unknown, string, unknown>): readonly NodeId[] {
+  if (node.consumesChildren === true) return NO_MEMBERS;
+  const children = scene.childrenOf?.(node.id);
+  if (children === undefined || children.length === 0) return NO_MEMBERS;
   const hiddenLayers = hiddenLayerIds(scene);
-  const under = (id: NodeId): NodeId[] => (scene.childrenOf?.(id) ?? []).flatMap((m) => {
-    const member = scene.get(m);
-    const parts = member === undefined ? 0 : drawnParts(member, hiddenLayers?.has(member.layer) !== true);
-    if ((parts & DRAWS_SELF) !== 0) return [m];
-    return (parts & DRAWS_CHILDREN) !== 0 ? under(m) : [];
-  });
-  return under(node.id);
+  const out: NodeId[] = [];
+  const under = (ids: readonly NodeId[]): void => {
+    for (const m of ids) {
+      const member = scene.get(m);
+      const parts = member === undefined ? 0 : drawnParts(member, hiddenLayers?.has(member.layer) !== true);
+      if ((parts & DRAWS_SELF) !== 0) out.push(m);
+      else if ((parts & DRAWS_CHILDREN) !== 0) under(scene.childrenOf?.(m) ?? NO_MEMBERS);
+    }
+  };
+  under(children);
+  return out;
 }
+
+const NO_MEMBERS: readonly NodeId[] = [];
 
 /** The box of a node drawn along `path`: the path's own, grown by the stroke
  *  its painter reports and turned by the frame painting draws the path in,
@@ -134,7 +143,7 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   const ctx = { ...withInherited(scene, node, inkCtx(opts.scale, { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
   const drawn = findShapeDrawnBounds(node, pose, ctx);
   const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
-  const members = paintedMembers(scene, node);
+  const members = (opts as ReaderOptions).alone ? NO_MEMBERS : paintedMembers(scene, node);
   return members.length > 0 ? outsetBox(box, membersExtents(scene, id, members, box, opts)) : box;
 }
 
@@ -151,7 +160,11 @@ function turnedBy(box: Bounds, frame: Bounds): Bounds {
 }
 
 /** The options of a {@link contentBoxes} reader, which keeps what each container's members cover as it is measured. */
-interface ReaderOptions extends DrawnBoundsOptions { readonly childrenBoxes?: Map<NodeId, Bounds | null> }
+interface ReaderOptions extends DrawnBoundsOptions {
+  readonly childrenBoxes?: Map<NodeId, Bounds | null>;
+  /** Leave out what a node holds, and measure it alone. */
+  readonly alone?: boolean;
+}
 
 /** A parent's member extents: its members' drawn boxes, taken into its own frame,
  *  past its own box. */
@@ -193,13 +206,46 @@ export function drawnAabbOf(
   return axisAlignedBounds(drawnBoundsOf(scene, id, pose, opts));
 }
 
-/** The boxes one reader takes of a scene's nodes, upright and in world, strokes included and copies left out. */
+/** Whether `node` at `pose` paints anything itself, as the kit paints it: a mark is taken to, and a group paints its box
+ *  (`paintsGroupBox`) or a label. */
+export function paintsOwn(node: Node<unknown, string, unknown>, pose: unknown): boolean {
+  return node.kind !== 'group' || paintsGroupBox(node.data, pose) || overlaidLabelOf(node) !== undefined;
+}
+
+/**
+ * {@link drawnBoundsOf} for what a node draws apart from what it holds. `clips` is true for a container that clips its
+ * children: one that paints nothing itself (`paints`, by default {@link paintsOwn}) then answers null, as its box bounds
+ * nothing that is seen. One that does not clip keeps its box whatever it paints, as `drawnBoundsOf` does.
+ */
+export function ownDrawnBoundsOf(
+  scene: DrawnBoundsScene,
+  id: NodeId,
+  pose: unknown,
+  clips: boolean,
+  opts: DrawnBoundsOptions = {},
+  paints: PaintsOwn = paintsOwn,
+): Bounds | null {
+  return boundsAlone(scene, id, pose, clips, { ...opts, alone: true }, paints);
+}
+
+function boundsAlone(scene: DrawnBoundsScene, id: NodeId, pose: unknown, clips: boolean, alone: ReaderOptions, paints: PaintsOwn): Bounds | null {
+  const node = clips ? scene.get(id) : undefined;
+  return node !== undefined && !paints(node, pose) ? null : drawnBoundsOf(scene, id, pose, alone);
+}
+
+/** Whether a node drawn at a pose paints anything itself; see {@link paintsOwn}. */
+export type PaintsOwn = (node: Node<unknown, string, unknown>, pose: unknown) => boolean;
+
+/** The boxes one reader takes of a scene's nodes, upright and in world, strokes included and copies and clips left out. */
 export interface ContentBoxes {
   /** The box of a node with everything under it, or `null` for one with no pose. */
   boxOf(id: NodeId): Bounds | null;
   /** What a container's children cover, with nothing of its own: the union of the boxes of what it paints of them, or
    *  `null` where it paints none. */
   childrenBoxOf(id: NodeId): Bounds | null;
+  /** The box of a node apart from what its children cover. `clips` says it clips them: a group that paints neither a box
+   *  nor a label then answers `null`. */
+  ownBoxOf(id: NodeId, clips: boolean): Bounds | null;
 }
 
 /**
@@ -210,10 +256,14 @@ export interface ContentBoxes {
 export function contentBoxes(
   scene: DrawnBoundsScene,
   poseOf: (id: NodeId) => unknown,
-  opts: Pick<DrawnBoundsOptions, 'descriptor' | 'scale'> = {},
+  opts: Pick<DrawnBoundsOptions, 'descriptor' | 'scale'> & {
+    /** What `ownBoxOf` asks of a container that clips. Default: whether the kit's painter paints it anything. */
+    paints?: PaintsOwn;
+  } = {},
 ): ContentBoxes {
   const childrenBoxes = new Map<NodeId, Bounds | null>();
   const read: ReaderOptions = { ...opts, worldPoseOf: poseOf, childrenBoxes };
+  let alone: ReaderOptions | null = null;
   const boxOf = (id: NodeId): Bounds | null => {
     const pose = poseOf(id);
     return pose === null || pose === undefined ? null : drawnAabbOf(scene, id, pose, read);
@@ -223,6 +273,11 @@ export function contentBoxes(
     childrenBoxOf(id) {
       if (!childrenBoxes.has(id)) boxOf(id);
       return childrenBoxes.get(id) ?? null;
+    },
+    ownBoxOf(id, clips) {
+      const pose = poseOf(id);
+      const own = pose === null || pose === undefined ? null : boundsAlone(scene, id, pose, clips, alone ??= { ...read, alone: true }, opts.paints ?? paintsOwn);
+      return own === null ? null : axisAlignedBounds(own);
     },
   };
 }

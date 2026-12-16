@@ -34,13 +34,16 @@ function DepGrabber({ out }: { out: { current: DepRegistry | null } }) {
 }
 
 /** A 200×150 canvas over a scene with one 100×100 rect at the origin, zoomed 4×, so it shows 50×37.5 of the world. */
-async function mount(viewBounds: SceneCanvasProps<D, L, P>['viewBounds'], defaultView: View = { x: 0, y: 0, scale: { x: 4, y: 4 } }) {
+async function mount(
+  viewBounds: SceneCanvasProps<D, L, P>['viewBounds'], defaultView: View = { x: 0, y: 0, scale: { x: 4, y: 4 } },
+  props: Pick<SceneCanvasProps<D, L, P>, 'layers' | 'geometry'> = {},
+) {
   const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
   scene.add({ kind: 'mark', data: { kind: 'rect' }, layer: 'main', pose: { x: 0, y: 0, width: 100, height: 100 } });
   const apiRef = { current: null as SceneCanvasApi | null };
   const deps = { current: null as DepRegistry | null };
   render(
-    <SceneCanvas<D, L, P> ref={apiRef} scene={scene} width={200} height={150} defaultView={defaultView} viewBounds={viewBounds}>
+    <SceneCanvas<D, L, P> ref={apiRef} scene={scene} width={200} height={150} defaultView={defaultView} viewBounds={viewBounds} {...props}>
       <DepGrabber out={deps} />
     </SceneCanvas>,
   );
@@ -79,6 +82,28 @@ describe("SceneCanvas viewBounds: 'content'", () => {
       scene.add({ kind: 'mark', data: { kind: 'rect' }, layer: 'main', hidden: true, pose: { x: 300, y: 0, width: 20, height: 20 } });
     });
     expect(view().contentBounds?.()).toMatchObject({ x: 0, y: 0, width: 100, height: 100 });
+  });
+
+  it('leaves out what a group clips away, and its box where the canvas paints none', async () => {
+    const drawOne = (node: { kind: string }, pose: P) => (node.kind === 'group' ? [] : [{ kind: 'path' as const, path: { kind: 'rect' as const, ...pose } }]);
+    const box = { x: 0, y: 0, width: 400, height: 10 };
+    const read = async (props: Parameters<typeof mount>[2]) => {
+      const { scene, view } = await mount('content', undefined, props);
+      act(() => {
+        const g = scene.add({
+          kind: 'group', data: { kind: 'rect' }, layer: 'main', pose: { x: 0, y: 0, width: 400, height: 10 },
+          clipFromPose: () => ({ kind: 'rect', x: 0, y: 0, width: 150, height: 150 }),
+        });
+        scene.add({ kind: 'mark', data: { kind: 'rect' }, layer: 'main', pose: { x: 0, y: 0, width: 400, height: 10 }, parent: g });
+      });
+      const bounds = view().contentBounds!();
+      cleanup();
+      return bounds?.width;
+    };
+    expect(await read({})).toBe(150);
+    expect(await read({ layers: { scene: { drawOne: drawOne as never } } })).toBe(150);
+    expect(await read({ layers: { scene: { drawOne: ((_n: unknown, pose: P) => drawOne({ kind: 'mark' }, pose)) as never } } })).toBe(400);
+    expect(await read({ geometry: { boundsOf: () => box } })).toBe(400);
   });
 
   it('leaves a view outside the content where it is, and lets it move only back toward it', async () => {

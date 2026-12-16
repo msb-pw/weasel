@@ -8,10 +8,12 @@ import { boundsOfPath, multiply, type Affine, type Rect } from '@weasel-js/geom'
 import {
   buildDrawnSceneForTests as buildDrawnScene, carriedForTests as carried, drawnSpecFromForTests as drawnSpecFrom, itemsOfForTests as itemsOf,
   nodeOfColorForTests as nodeOfColor, pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor,
-  roundedForTests as rounded, withoutForTests as without, type DrawnSpecForTests as DrawnSpec,
+  roundedForTests as rounded, seenItemsForTests as seenItems, withoutForTests as without, type DrawnSpecForTests as DrawnSpec,
 } from '@weasel-js/core/test-seams';
+import { selectionRegion } from '@weasel-js/export';
 import { regionSvgNodes } from './regionSvgNodes';
 import { sceneSvgNodes } from './sceneSvgWalk';
+import { svgBoundsOf } from './serializeBounds';
 import type { SvgNode } from './types';
 
 const RUNS = 300;
@@ -67,6 +69,23 @@ describe('a document export', () => {
   }, timeoutFor(RUNS, 60));
 });
 
+describe('the box of a document export', () => {
+  it('is the crop of everything in it, where every group paints its box', () => {
+    const seen = tally();
+    fc.assert(fc.property(drawnSpec, (full) => {
+      const spec = without(full, 'bare');
+      const scene = buildDrawnScene(spec);
+      const nodes = sceneSvgNodes(scene as never, { roots: scene.roots });
+      const crop = selectionRegion(scene as never, scene.roots);
+      const box = svgBoundsOf(nodes);
+      expect(rounded(crop ?? { x: 0, y: 0, width: 0, height: 0 })).toBe(rounded(box));
+      seen.count(crop === null ? 'nothing' : 'something');
+      if (rounded(svgBoundsOf(sceneSvgNodes(buildDrawnScene(without(spec, 'clips')) as never, { roots: scene.roots }))) !== rounded(box)) seen.count('clips');
+    }), runs(RUNS));
+    for (const w of ['something', 'nothing', 'clips']) expect(seen.get(w), `${w} in ${seen.dump()}`).toBeGreaterThan(0);
+  }, timeoutFor(RUNS, 60));
+});
+
 describe('a region export', () => {
   it('writes everything painted in the region, and nothing the painter does not draw', () => {
     const seen = tally();
@@ -80,7 +99,7 @@ describe('a region export', () => {
       const out = lines(written(regionSvgNodes(buildDrawnScene(spec) as never, region)).filter((t) => !t.hidden));
       const painted = new Set(lines(items));
       for (const l of out) expect(painted).toContain(l);
-      for (const t of items) if (inside(t.box)) {
+      for (const t of items) if (seenItems(doc, [t]).some((s) => inside(s.box))) {
         expect(out).toContain(lines([t])[0]);
         seen.count(t.copied ? 'a copy' : 'authored');
       }

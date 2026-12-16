@@ -5949,3 +5949,24 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a `pathLength` is not read where its dash is animated, which is reported, since a clip's samples
   would not be scaled with it.
 - 2026-12-16 (the builder's call): an unused `<filter>` or `<mask>` is no longer reported; each element that uses one is.
+
+## What is drawn, ruling 1 (2026-12-16)
+
+- 2026-12-16 (the builder's call): each child is cut to a clip by itself rather than the box around all of them, so a
+  child out of the clip widens nothing and a fit matches `svgBoundsOf`. Past 4,096 places the copies under a clip are cut
+  as one box.
+- 2026-12-16 (the builder's call): copies still compose up to the nearest clip above rather than one container at a time,
+  since boxing each level widens nested turned copies that no clip touches.
+- 2026-12-16 (the builder's call): a group that clips and has a label keeps its box in a fit. A group under another
+  `drawOne` is asked of that `drawOne`; under a render worker, or a scene slot that is one layer, it keeps its box.
+- 2026-12-16 (the builder's call): a box whose edge is all that touches a clip adds nothing. `svgBoundsOf` still counts it.
+- 2026-12-16 (the builder's call): a fit of a document with pages still frames every page, through the page run's own box,
+  and no longer what hangs over a page's edge.
+- 2026-12-16 (the controller's call, not Mike's): a container's own paint is boxed apart from what its children cover
+  (`ownBoxOf`), and only the children's part is cut by its clip; its own paint takes only the clips above it, as the
+  painter clips.
+- 2026-12-16 (the controller's call, not Mike's): a clipping container that paints nothing itself counts as what its clip
+  leaves of its children, not as its pose box. One that does not clip keeps its pose box.
+- 2026-12-16 (the controller's call, not Mike's): clips apply from the bottom up, each before its own container's copies:
+  the innermost clip cuts first, the cut boxes are then carried through that container's copies, and the next clip up
+  cuts those.

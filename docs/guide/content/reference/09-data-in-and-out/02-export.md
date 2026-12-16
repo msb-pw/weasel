@@ -70,7 +70,8 @@ function selectionRegion(scene: ExportScene, ids: readonly string[], opts?: stri
 ```
 
 The world box `ids` cover as the document draws them: each node's drawn bounds at its world pose, strokes included,
-and every copy a container above or within it draws. A string third argument is the name.
+and every copy a container above or within it draws, cut to the clips above what each draws. A string third argument is
+the name.
 
 | `SelectionRegionOptions` | Default | Meaning |
 |---|---|---|

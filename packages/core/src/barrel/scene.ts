@@ -202,3 +202,4 @@ export { drawnParts, partsAtRung, DRAWS_NOTHING, DRAWS_SELF, DRAWS_CHILDREN, DRA
 export type { DrawnParts, PartsNode } from 'core/scene/drawnParts';
 export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
 export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
+export { keptWorldPoses } from '../core/scene/keptWorldPoses';

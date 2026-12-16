@@ -8,7 +8,7 @@ import type { RuleCtx } from 'domains/chrome-caps';
 import type { Affordance } from 'affordances/types';
 import type { SelectionChrome } from '../selectionChrome';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { useContext, useEffect, useInsertionEffect, type MutableRefObject, type RefObject } from 'react';
+import { useContext, useEffect, useInsertionEffect, useMemo, type MutableRefObject, type RefObject } from 'react';
 import { SnapSourceRegistryContext } from 'domains/snap/registry';
 import type { SnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { SnapSource } from 'domains/snap/types';
@@ -27,7 +27,8 @@ import type { BridgeAdapter, SceneCanvasProps } from './props';
 import type { BestHitPicker } from './useBestHit';
 import type { useSceneCanvasTools } from './useSceneCanvasTools';
 import { useEdgePan } from './useEdgePan';
-import { useContentBounds } from './useContentBounds';
+import { paintsOwnIn, useContentBounds } from './useContentBounds';
+import type { LayersMap } from '../layerSlots';
 import type { GestureSource } from '../gestureBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { useSceneGestureDispatcher } from './useSceneGestureDispatcher';
@@ -57,7 +58,10 @@ export interface ContentSource {
   publish: (read: () => Bounds | null) => void;
   gestureSource: GestureSource | undefined;
   previewPoseExtra: ((id: string) => unknown) | undefined;
-  picking: Pick<Picking, 'boundsOf' | 'boundsOfPose' | 'adapter'>;
+  picking: Pick<Picking, 'boundsOf' | 'boundsOfPose' | 'ownBoundsOf' | 'adapter'>;
+  /** The scene slot the canvas paints through, and whether a worker paints it instead. */
+  sceneSlot: LayersMap<{ id: string }, unknown>['scene'];
+  inWorker: boolean;
 }
 
 /** What `<SceneCanvas>` hands {@link SceneCanvasInput}. */
@@ -122,8 +126,10 @@ export interface SceneCanvasInputProps {
 export function SceneCanvasInput(p: SceneCanvasInputProps) {
   const { props, scene, selection, picking, chrome, overlay, canvas } = p;
   const { viewState } = p.camera;
-  const { publish, picking: source, ...gestures } = p.content;
-  const contentBounds = useContentBounds({ scene, ...source, ...gestures, getView: viewState.getView });
+  const { publish, picking: source, sceneSlot, inWorker, ...gestures } = p.content;
+  const { getView } = viewState;
+  const paintsOwn = useMemo(() => paintsOwnIn(sceneSlot, inWorker, getView), [sceneSlot, inWorker, getView]);
+  const contentBounds = useContentBounds({ scene, ...source, ...gestures, paintsOwn, getView });
   useInsertionEffect(() => { publish(contentBounds); });
   const { enableKeybindings = true } = props;
   const snapRegistry = useContext(SnapSourceRegistryContext);

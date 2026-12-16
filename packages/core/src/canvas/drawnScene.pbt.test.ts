@@ -20,7 +20,7 @@ import { worldPoses } from 'interactions/actions/poseFrame';
 import { tally } from 'interactions/actions/pbtScene.fixture';
 import { sceneContentBounds } from './contentBounds';
 import { drawnBoundsScene } from './derivedPath';
-import { drawnAabbOf, contentBoxes } from './drawnBounds';
+import { drawnAabbOf, contentBoxes, type DrawnBoundsScene } from './drawnBounds';
 import { createLodState, type LodState } from './lod/lodState';
 import { defaultPaintBounds } from './defaultDrawOne';
 import { modelLocked, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
@@ -31,9 +31,9 @@ import { PRUNE_FROM_NODES } from './reach/sceneVisibility';
 import { createSceneDiff } from './renderWorker/sceneDiff';
 import { createSceneMirror, wireOverrides } from './renderWorker/sceneMirror';
 import { buildSceneViewCommands } from './sceneViewRender';
-import { FEATURES, GRID_SHIFT, buildDrawnScene, dataOf, drawMarked, drawnSceneOptions, drawnSpecFrom, without, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
+import { FEATURES, GRID_SHIFT, buildDrawnScene, dataOf, drawMarked, drawnSceneOptions, drawnSpecFrom, without, type DrawnData, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
 import {
-  isOperand, itemsOf, lineOf, meets, modelItems, paintCommands, paintedItems, rounded, selfAndAbove, unionOfItems, visibleBox, type DrawnItem,
+  isOperand, itemsOf, lineOf, meets, modelItems, paintCommands, paintedItems, rounded, seenItems, selfAndAbove, unionOfItems, visibleBox, type DrawnItem,
 } from './drawnItems.fixture';
 
 const RUNS = 300;
@@ -249,6 +249,17 @@ function expectCovers(got: Rect | null, items: readonly DrawnItem[], seen: Retur
   if (rounded(got) !== rounded(want)) seen.count('drawn off the stored pose');
 }
 
+/** `got` holds all of `want`, to within the output grid's shift. */
+function expectHolds(got: Rect | null, want: Rect | null): void {
+  if (want === null) return;
+  const off = GRID_SHIFT + 1e-6;
+  expect(got).not.toBeNull();
+  expect(got!.x).toBeLessThanOrEqual(want.x + off);
+  expect(got!.y).toBeLessThanOrEqual(want.y + off);
+  expect(got!.x + got!.width).toBeGreaterThanOrEqual(want.x + want.width - off);
+  expect(got!.y + got!.height).toBeGreaterThanOrEqual(want.y + want.height - off);
+}
+
 describe('bounds', () => {
   const boxer = (scene: DrawnScene) => {
     const world = worldPoses(scene);
@@ -256,26 +267,37 @@ describe('bounds', () => {
     return { world, boxOf: (id: NodeId): Rect => { const { x, y, width, height } = drawnAabbOf(reads, id, world(id), { worldPoseOf: world as never }); return { x, y, width, height }; } };
   };
 
-  it('of the content are the union of everything drawn, in every copy', () => {
+  // The kit cannot know of the paint `drawMarked` adds over a bare group, so what a group paints is said here.
+  const paints = (node: { kind: string; data: unknown }) => node.kind !== 'group' || !(node.data as DrawnData).bare || (node.data as DrawnData).badge;
+  const boxesOf = (scene: DrawnScene, layers?: DrawnBoundsScene['layers']) =>
+    contentBoxes({ ...drawnBoundsScene(scene), ...(layers ? { layers } : {}) }, worldPoses(scene), { paints });
+
+  it('of the content are the union of everything drawn, in every copy, cut to the clips above it', () => {
     const seen = tally();
     fc.assert(fc.property(drawnSpec, (full) => {
       const spec = without(full, 'lod');
       const scene = buildDrawnScene(spec);
       const { world, boxOf } = boxer(scene);
-      const items = itemsOf(scene, spec, { camera: null });
-      expectCovers(sceneContentBounds(scene, boxOf, (n) => world(n.id)), items, seen);
+      const whole = itemsOf(scene, spec, { camera: null });
+      const items = seenItems(spec, whole);
+      const { boxOf: read, ...rest } = boxesOf(scene);
+      expectCovers(sceneContentBounds(scene, read, (n) => world(n.id), rest), items, seen);
+      // Told only whole boxes, it can answer a larger box and never cuts off something drawn.
+      expectHolds(sceneContentBounds(scene, boxOf, (n) => world(n.id)), unionOfItems(items));
       const differs = (what: string, of: readonly DrawnItem[]) => { if (rounded(unionOfItems(of)) !== rounded(unionOfItems(items))) seen.count(what); };
       differs('faded counts', items.filter((t) => t.alpha > 0));
       differs('an unpainted group box counts', items.filter((t) => t.part !== 'frame'));
-      differs('clips ignored', items.flatMap((t) => { const box = visibleBox(t); return box ? [{ ...t, box }] : []; }));
-      differs('detail ignored', itemsOf(buildDrawnScene(full), full, { camera: null }));
+      differs('clips', whole.filter((t) => t.part !== 'frame' || !spec.nodes[t.i]!.clip));
+      differs('a clipping group that paints no box', whole.flatMap((t) => { const box = visibleBox(t); return box ? [{ ...t, box }] : []; }));
+      differs('detail ignored', seenItems(full, itemsOf(buildDrawnScene(full), full, { camera: null })));
+      if (items.some((t) => t.copied && t.clips.length > 1)) seen.count('copies between clips');
       differs('copies', items.filter((t) => !t.copied));
       if (items.length === 0) seen.count('nothing');
     }), runs(RUNS));
-    expectCounted(seen, 'drawn off the stored pose', 'faded counts', 'an unpainted group box counts', 'clips ignored', 'detail ignored', 'copies', 'nothing');
+    expectCounted(seen, 'drawn off the stored pose', 'faded counts', 'an unpainted group box counts', 'clips', 'a clipping group that paints no box', 'copies between clips', 'detail ignored', 'copies', 'nothing');
   }, timeoutFor(RUNS, 60));
 
-  it('of some nodes are the union of what is drawn at and under them, in every copy, on the layers asked for', () => {
+  it('of some nodes are the union of what is drawn at and under them, in every copy, cut to the clips above them, on the layers asked for', () => {
     const seen = tally();
     fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { maxLength: 3 }), (full, at) => {
       const spec = without(full, 'lod');
@@ -284,19 +306,22 @@ describe('bounds', () => {
       const shown = without(spec, 'annotations');
       const off = new Set<string>(shown.layers.filter((l) => !l.visible).map((l) => l.id));
       const world = worldPoses(scene);
-      const reads = { ...drawnBoundsScene(scene), layers: shown.layers.map((l) => ({ id: l.id, visible: l.visible })) };
+      const layers = shown.layers.map((l) => ({ id: l.id, visible: l.visible }));
+      const reads = { ...drawnBoundsScene(scene), layers };
       const boxOf = (id: NodeId) => drawnAabbOf(reads, id, world(id), { worldPoseOf: world as never });
       const ids = at.map((k) => k % spec.nodes.length);
-      const under = itemsOf(buildDrawnScene(shown), shown, { camera: null }).filter((t) => selfAndAbove(spec, t.i).some((k) => ids.includes(k)));
+      const whole = itemsOf(buildDrawnScene(shown), shown, { camera: null }).filter((t) => selfAndAbove(spec, t.i).some((k) => ids.includes(k)));
+      const under = seenItems(spec, whole);
       const asked = { of: ids.map(nodeIdOf), layerDraws: (l: string) => !off.has(l) };
-      expectCovers(sceneContentBounds(scene, boxOf, (n) => world(n.id), asked), under, seen);
-      const boxes = contentBoxes(reads, world);
-      expectCovers(sceneContentBounds(scene, boxes.boxOf, (n) => world(n.id), { ...asked, childrenBoxOf: boxes.childrenBoxOf }), under, seen);
+      expectHolds(sceneContentBounds(scene, boxOf, (n) => world(n.id), asked), unionOfItems(under));
+      const { boxOf: read, ...rest } = boxesOf(scene, layers);
+      expectCovers(sceneContentBounds(scene, read, (n) => world(n.id), { ...asked, ...rest }), under, seen);
+      if (rounded(unionOfItems(whole)) !== rounded(unionOfItems(under))) seen.count('clips');
       if (under.some((t) => t.copied)) seen.count('copies');
       if (ids.length > 0 && under.length === 0) seen.count('nothing');
       if (spec.layers.some((l) => l.visible && l.annotation) && under.length > 0) seen.count('a layer left out');
     }), runs(RUNS));
-    expectCounted(seen, 'copies', 'nothing', 'a layer left out');
+    expectCounted(seen, 'copies', 'clips', 'nothing', 'a layer left out');
   }, timeoutFor(RUNS, 60));
 
   it('of a node are the union of what is drawn at and under it, its copies left out', () => {
