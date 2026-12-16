@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, type CSSProperties } from 'react';
-import { adoptCssOnce, assignRef } from '@weasel-js/react';
+import { adoptCssOnce, relayRef } from '@weasel-js/react';
 
 /** The CSS size of a canvas the kit renders: its `width` and `height` props,
  *  and its parent's box on an axis given neither. Zero specificity, so a class
@@ -46,7 +46,7 @@ export const SurfaceCanvas = forwardRef<HTMLCanvasElement, SurfaceCanvasProps>(
     // Stable while `ref` is, so a commit does not detach the element.
     const setRef = useCallback((el: HTMLCanvasElement | null) => {
       if (el) adoptSurfaceRule(el);
-      assignRef(ref, el);
+      return relayRef(ref, el);
     }, [ref]);
     const sized = {
       ...style,

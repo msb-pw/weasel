@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { assignRef, attachRef } from './assignRef';
+import { assignRef, attachRef, relayRef } from './assignRef';
 
 describe('assignRef', () => {
   it('calls a callback ref with the value', () => {
@@ -45,6 +45,24 @@ describe('attachRef', () => {
     const detach = attachRef(ref, 'el');
     expect(ref.current).toBe('el');
     detach();
+    expect(ref.current).toBeNull();
+  });
+});
+
+describe('relayRef', () => {
+  it('returns a cleanup that releases the component and then runs the callback ref\'s own cleanup', () => {
+    const order: string[] = [];
+    const ref = vi.fn(() => () => { order.push('ref'); });
+    const cleanup = relayRef(ref, 'el', () => { order.push('own'); });
+    cleanup?.();
+    expect(order).toEqual(['own', 'ref']);
+    expect(ref).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes null into the ref when handed null, as React 18 detaches', () => {
+    const ref = createRef<string>();
+    relayRef(ref, 'el');
+    expect(relayRef(ref, null)).toBeUndefined();
     expect(ref.current).toBeNull();
   });
 });

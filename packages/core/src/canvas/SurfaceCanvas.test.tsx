@@ -3,7 +3,7 @@
  * `:where()` into a layout, so these assert the rule's text and where it is
  * held; the size it gives the element is `DrawCanvas.browser.test.tsx`'s job.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { __resetAdoptedCss } from '@weasel-js/react/test-seams';
 import { SURFACE_RULE, SurfaceCanvas, adoptSurfaceRule } from './SurfaceCanvas';
@@ -59,6 +59,15 @@ describe('<SurfaceCanvas>', () => {
     let seen: HTMLCanvasElement | null = null;
     const { container } = render(<SurfaceCanvas width={1} height={1} ref={(el) => { seen = el; }} />);
     expect(seen).toBe(container.querySelector('canvas'));
+  });
+
+  it('detaches a forwarded callback ref through the cleanup it returned', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn(() => cleanup);
+    const { unmount } = render(<SurfaceCanvas width={1} height={1} ref={ref} />);
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -1,4 +1,4 @@
-export { assignRef, attachRef } from './assignRef';
+export { assignRef, attachRef, relayRef } from './assignRef';
 export { adoptCss, adoptCssOnce, styleRootOf } from './adoptCss';
 export type { AdoptedCss, StyleRoot } from './adoptCss';
 export { isDev } from '@weasel-js/registry';

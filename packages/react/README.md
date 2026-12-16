@@ -7,6 +7,7 @@ React pieces the weasel packages share, and the kit settings store each package 
 | `useLatest` | A ref holding the value of the last committed render |
 | `useStableByContent` | One identity for a value rebuilt equal every render |
 | `assignRef` | Writes a value into a ref prop of either shape |
+| `attachRef`, `relayRef` | Forward a component's own callback ref to a ref prop, detaching it through the cleanup a callback ref returned |
 | `useVisibleRaf` | A frame loop that runs only while the document, and optionally an element, is visible |
 | `useElapsedRaf`, `useElapsed` | `useVisibleRaf` handed the milliseconds it has run, leaving out time spent suspended; `useElapsed` holds them as state |
 | `useNearViewport` | Whether an element is within a margin of the viewport |

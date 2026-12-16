@@ -11,7 +11,7 @@
  */
 import { useCallback, useRef } from 'react';
 import type { Ref } from 'react';
-import { assignRef } from '@weasel-js/react';
+import { relayRef } from '@weasel-js/react';
 import type { Paint } from '@weasel-js/paint';
 import { useCanvasSurface } from './useCanvasSurface';
 import { SurfaceCanvas } from './SurfaceCanvas';
@@ -69,7 +69,7 @@ export function DrawCanvas(props: DrawCanvasProps) {
   const canvasElRef = useRef<HTMLCanvasElement | null>(null);
   const setRefs = useCallback((el: HTMLCanvasElement | null) => {
     canvasElRef.current = el;
-    assignRef(canvasRef, el);
+    return relayRef(canvasRef, el, () => { canvasElRef.current = null; });
   }, [canvasRef]);
   const { width, height } = useSurfaceSize(props, canvasElRef);
 
