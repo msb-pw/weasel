@@ -1,20 +1,25 @@
-import type { Action, ResolvedBindingOverrides, Tool, ToolDef, ToolsApi } from '@weasel-js/core';
+import type { Action, Contribution, ResolvedBindingOverrides, Tool, ToolDef, ToolsApi } from '@weasel-js/core';
 import { buildRouteRegistry, type Conflict, type RegistryEntry } from '@weasel-js/core/routing';
 import { overriddenBindings, reportRouteConflicts, type ToolShortcuts } from '@weasel-js/routing';
 import { useMemo, useRef, useState } from 'react';
-import { hasOwnKey } from '@weasel-js/registry';
 
-/** The ids a canvas mounted in each of its two tool slots, sorted. */
-export interface ToolSlots { registry: readonly string[]; ambient: readonly string[] }
+/** The ids a canvas mounted in each of its two tool slots, sorted, and those of the entries its presets brought
+ *  beside its tools. */
+export interface ToolSlots {
+  registry: readonly string[];
+  ambient: readonly string[];
+  contribution?: readonly string[];
+}
 
-/** Which of a canvas's two tool slots holds a tool: the registry's, or the ambient one. */
-export type ToolSlot = 'registry' | 'ambient';
+/** Where a canvas holds an entry: its tool registry, its ambient slot, or beside both, as a preset's contribution. */
+export type ToolSlot = 'registry' | 'ambient' | 'contribution';
 
-/** What {@link useToolReflection} reads off a canvas: its tools, their slots and keys, and its routes and their conflicts. */
+/** What {@link useToolReflection} reads off a canvas: its tools and its presets' entries, their slots and keys, and its routes and their conflicts. */
 export interface ToolReflection {
   /** Hand to `<SceneCanvas onToolsCreated>`. */
-  onToolsCreated: (api: ToolsApi) => void;
+  onToolsCreated: (api: ToolsApi, presetEntries?: readonly Contribution[]) => void;
   defs: readonly ToolDef[];
+  /** Every entry the dispatcher walks: the tools, then what the presets brought beside them. */
   tools: readonly Tool[];
   slots: ToolSlots;
   /** The keys that switch to each tool, as the canvas reads them (`ToolsApi.shortcuts`). */
@@ -27,18 +32,23 @@ export interface ToolReflection {
   hotkeyStack: readonly string[];
 }
 
-/** The slot a dev page shows for tool `id`: the registry when it is mounted there, as {@link slottedTools} keeps it. */
+/** The slot a dev page shows for tool `id`: the first holding it, in the order {@link slottedTools} keeps them. */
 export function toolSlotOf(slots: ToolSlots, id: string): ToolSlot {
-  return slots.registry.includes(id) ? 'registry' : 'ambient';
+  if (slots.registry.includes(id)) return 'registry';
+  return !slots.ambient.includes(id) && slots.contribution?.includes(id) ? 'contribution' : 'ambient';
 }
 
-/** Every tool `api` mounts, once each: an id in both slots keeps its registry entry. */
-export function slottedTools(api: Pick<ToolsApi, 'registry' | 'ambient'>): readonly { slot: ToolSlot; tool: Tool }[] {
+/** Every tool `api` mounts and every one of `presetEntries`, once each: an id in several keeps its registry entry,
+ *  else its ambient one. */
+export function slottedTools(
+  api: Pick<ToolsApi, 'registry' | 'ambient'>, presetEntries: readonly Contribution[] = [],
+): readonly { slot: ToolSlot; tool: Tool }[] {
   const seen = new Set<string>();
   const out: { slot: ToolSlot; tool: Tool }[] = [];
   const tagged = [
     ...Object.values(api.registry).map((tool) => ({ slot: 'registry' as const, tool })),
     ...api.ambient.map((tool) => ({ slot: 'ambient' as const, tool: tool as Tool })),
+    ...presetEntries.map((tool) => ({ slot: 'contribution' as const, tool: tool as Tool })),
   ];
   for (const entry of tagged) {
     if (seen.has(entry.tool.id)) continue;
@@ -55,11 +65,13 @@ function signatureReplacer(_key: string, value: unknown): unknown {
   return value;
 }
 
-/** What `api`'s tool set declares, serialized: it changes when a tool joins, leaves, or changes
+/** What `api`'s tool set and `presetEntries` declare, serialized: it changes when a tool joins, leaves, or changes
  *  slot, and when one keeps its id but declares new bindings, cursor, keys or presentation. */
-export function toolSetSignature(api: Pick<ToolsApi, 'registry' | 'ambient'> & { shortcuts?: ToolsApi['shortcuts'] }): string {
-  const slots = [...Object.keys(api.registry), ...api.ambient.map((t) => `~${t.id}`)].sort();
-  const tools = slottedTools(api).map(({ slot, tool }) => {
+export function toolSetSignature(
+  api: Pick<ToolsApi, 'registry' | 'ambient'> & { shortcuts?: ToolsApi['shortcuts'] }, presetEntries: readonly Contribution[] = [],
+): string {
+  const slots = [...Object.keys(api.registry), ...api.ambient.map((t) => `~${t.id}`), ...presetEntries.map((t) => `+${t.id}`)].sort();
+  const tools = slottedTools(api, presetEntries).map(({ slot, tool }) => {
     const def = tool.def as ToolDef | undefined;
     return {
       id: tool.id, slot, bindings: tool.bindings, keybinding: tool.keybinding, presentation: tool.presentation,
@@ -82,38 +94,43 @@ const NO_ACTIONS: readonly Action[] = [];
 const SILENT = (): void => {};
 const NO_SHORTCUTS: ToolShortcuts = {};
 
-/** What a canvas's live tool set declares: its defs, its routes, and where two of them tie. */
+/** The canvas's tool set as last reported. */
+interface Reported { api: ToolsApi; presetEntries: readonly Contribution[] }
+
+const slottedIn = (r: Reported | null): ReturnType<typeof slottedTools> => (r ? slottedTools(r.api, r.presetEntries) : []);
+
+/** What a canvas's live tool set and its presets' entries declare: their defs, their routes, and where two of them tie. */
 export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: ToolReflectionScope = {}): ToolReflection {
   // `useTools` rebuilds the api literal each render, so track what it declares rather than
   // its identity, and the routed tool apart, so we don't spin in a render loop.
-  const toolsRef = useRef<ToolsApi | null>(null);
+  const toolsRef = useRef<Reported | null>(null);
   const lastToolsRef = useRef<readonly Tool[]>([]);
   const generationRef = useRef(0);
   const [toolsSig, setToolsSig] = useState<string>('');
   const [activeToolId, setActiveToolId] = useState<string>('');
   const [heldToolId, setHeldToolId] = useState<string>('');
-  const onToolsCreated = (api: ToolsApi) => {
-    toolsRef.current = api;
+  const onToolsCreated = (api: ToolsApi, presetEntries: readonly Contribution[] = []) => {
+    toolsRef.current = { api, presetEntries };
     setActiveToolId(api.active ?? '');
     setHeldToolId(api.hotkeyEngaged ?? '');
     // The signature cannot see a function or eligibility change, but `useTools` keeps a tool's object
-    // while it is unchanged, so a new object is a new tool.
+    // while it is unchanged, so a new object is a new tool. A preset's entry is rebuilt with the host's select
+    // options, inline ones each render, so those go by the signature alone.
     const tools = slottedTools(api).map(({ tool }) => tool);
     const last = lastToolsRef.current;
     if (tools.length !== last.length || tools.some((t, i) => t !== last[i])) {
       lastToolsRef.current = tools;
       generationRef.current += 1;
     }
-    const sig = `${generationRef.current}:${toolSetSignature(api)}`;
+    const sig = `${generationRef.current}:${toolSetSignature(api, presetEntries)}`;
     setToolsSig((prev) => (prev === sig ? prev : sig));
   };
 
-  // Both slots get reflected — ambient is where resize / rotate / wheel-zoom live. Routes live
-  // on the Tool (`bindings`), not the authored def, so the reflection consumers take the Tools.
+  // Every slot gets reflected: wheel zoom is ambient, and move, resize and rotate are a preset's. Routes live on
+  // the Tool (`bindings`), not the authored def, so the reflection consumers take the Tools.
   const toolList = useMemo<readonly Tool[]>(() => {
     void toolsSig;
-    const tools = toolsRef.current;
-    return tools ? slottedTools(tools).map(({ tool }) => tool) : [];
+    return slottedIn(toolsRef.current).map(({ tool }) => tool);
   }, [toolsSig]);
 
   const toolDefs = useMemo<readonly ToolDef[]>(
@@ -123,21 +140,15 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
 
   const toolSlots = useMemo(() => {
     void toolsSig;
-    const tools = toolsRef.current;
-    if (!tools) return { registry: [] as string[], ambient: [] as string[] };
-    return {
-      registry: Object.keys(tools.registry).sort(),
-      // A tool in both slots counts as registry, as `slottedTools` lists it.
-      ambient: tools.ambient.map((t) => t.id).filter((id) => !hasOwnKey(tools.registry, id)).sort(),
-    };
+    const slotted = slottedIn(toolsRef.current);
+    const idsIn = (slot: ToolSlot) => slotted.filter((e) => e.slot === slot).map((e) => e.tool.id).sort();
+    return { registry: idsIn('registry'), ambient: idsIn('ambient'), contribution: idsIn('contribution') };
   }, [toolsSig]);
 
   // The bindings as the dispatcher reads them, overrides laid over each tool's own.
   const slottedInForce = useMemo(() => {
     void toolsSig;
-    const tools = toolsRef.current;
-    if (!tools) return [];
-    return slottedTools(tools).map(({ slot, tool }) => ({
+    return slottedIn(toolsRef.current).map(({ slot, tool }) => ({
       slot,
       tool: bindingOverrides?.size
         ? { ...tool, bindings: overriddenBindings(tool.bindings ?? [], tool.id, bindingOverrides) }
@@ -148,12 +159,12 @@ export function useToolReflection({ actions = NO_ACTIONS, bindingOverrides }: To
   // Registry tools take turns in the active slot, so only ties one scope can hold at once count.
   const conflicts = useMemo(() => reportRouteConflicts({
     registry: slottedInForce.filter((e) => e.slot === 'registry').map((e) => e.tool),
-    ambient: slottedInForce.filter((e) => e.slot === 'ambient').map((e) => e.tool),
+    ambient: slottedInForce.filter((e) => e.slot !== 'registry').map((e) => e.tool),
     actions,
   }, SILENT), [slottedInForce, actions]);
   const shortcuts = useMemo<ToolShortcuts>(() => {
     void toolsSig;
-    return toolsRef.current?.shortcuts ?? NO_SHORTCUTS;
+    return toolsRef.current?.api.shortcuts ?? NO_SHORTCUTS;
   }, [toolsSig]);
   const hotkeyStack = useMemo(() => (heldToolId ? [heldToolId] : []), [heldToolId]);
 

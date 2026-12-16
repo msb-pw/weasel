@@ -1,6 +1,6 @@
 import { identityKeyOf } from '@weasel-js/registry';
-import { useEffect, useMemo, useState } from 'react';
-import { isDev, useLatest } from '@weasel-js/react';
+import { useMemo, useState } from 'react';
+import { isDev } from '@weasel-js/react';
 import type { Action } from '@weasel-js/routing';
 import { createLongPressFeedbackContribution } from '../../domains/longPress/longPressFeedback';
 import { createViewMarkerContribution } from '../../domains/viewports/viewMarkerDrag';
@@ -62,7 +62,6 @@ export function useCanvasTools(args: {
   pressFeedback: NonNullable<Props['longPress']>['feedback'];
   defaultActiveTool: Props['defaultActiveTool'];
   modes: Props['modes'];
-  onToolsCreated: Props['onToolsCreated'];
   /** Whether an insert of a kind builds a node here: a preset's tool that could insert nothing is left out. */
   insertBuilds?: (kind: string) => boolean;
   /** What the enabled presets' `build`s make on this canvas. */
@@ -79,7 +78,7 @@ export function useCanvasTools(args: {
   /** What the canvas paints: `tools`, plus `surface`'s overlays under a takeover. */
   painted: ToolsApi;
 } {
-  const { enabled, tools: toolsProp, defaultTools, inertia, defaultActiveTool, modes, onToolsCreated } = args;
+  const { enabled, tools: toolsProp, defaultTools, inertia, defaultActiveTool, modes } = args;
   const ambient = useWithProvidedAmbient(args.ambient);
 
   const takeover = toolsProp && isToolsApi(toolsProp) ? toolsProp : null;
@@ -124,9 +123,6 @@ export function useCanvasTools(args: {
     () => (takeover ? withSurfaceOverlays(takeover, internal, surface) : internal),
     [takeover, internal, surface],
   );
-
-  const onToolsCreatedRef = useLatest(onToolsCreated);
-  useEffect(() => { onToolsCreatedRef.current?.(tools); }, [tools, onToolsCreatedRef]);
 
   return { tools, internal, takeover, surface, painted };
 }

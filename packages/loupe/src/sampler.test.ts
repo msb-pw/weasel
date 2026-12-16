@@ -79,6 +79,24 @@ describe('canvasPixelSource', () => {
     expect(pixel).toHaveBeenCalledWith({ x: 100, y: 75 });
   });
 
+  it.each([
+    ['an image', { naturalWidth: 200, naturalHeight: 150 }],
+    ['a video', { videoWidth: 200, videoHeight: 150 }],
+    ['a video frame', { displayWidth: 200, displayHeight: 150 }],
+  ])('scales to the intrinsic size of %s, not to the size it is laid out at', (_, size) => {
+    const pixel = vi.fn(() => Uint8ClampedArray.from([1, 2, 3, 255]));
+    const source = { frame: () => ({ width: 50, height: 25, ...size }), pixel } as unknown as CanvasSource;
+    canvasPixelSource(source, () => ({ x: 10, y: 20, width: 100, height: 50 })).pixel({ x: 60, y: 45 });
+    expect(pixel).toHaveBeenCalledWith({ x: 100, y: 75 });
+  });
+
+  it('reads nothing from a frame with no size yet, as a video has before it loads', () => {
+    const pixel = vi.fn();
+    const source = { frame: () => ({ width: 50, height: 25, videoWidth: 0, videoHeight: 0 }), pixel } as unknown as CanvasSource;
+    expect(canvasPixelSource(source, () => ({ x: 0, y: 0, width: 100, height: 50 })).pixel({ x: 1, y: 1 })).toBeNull();
+    expect(pixel).not.toHaveBeenCalled();
+  });
+
   it('reads nothing from a box with no width or height, so a layer below shows through', () => {
     const pixel = vi.fn(() => Uint8ClampedArray.from([1, 2, 3, 255]));
     const canvas = { width: 200, height: 150 };

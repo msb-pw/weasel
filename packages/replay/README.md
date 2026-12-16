@@ -45,7 +45,7 @@ not a recording, saying what it lacks.
 
 ## A session on a canvas
 
-`createRecordingSession(host, { recordKey, filePrefix })` puts the two together: `toggle()` starts a
+`createRecordingSession(host, { recordKey, filePrefix, throttleMs })` puts the two together: `toggle()` starts a
 recording and, on the second call, saves it through `host.save`; `play()` asks `host.pick` for a file
 and replays it over the attached element, restoring its baseline through `host.restore` first. A function
 `host.restore` returns runs once the replay ends, to put the app back as it was before Play.

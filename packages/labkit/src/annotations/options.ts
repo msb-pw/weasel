@@ -1,5 +1,5 @@
 import type { PrefLeaf } from '@weasel-js/prefs';
-import { createEmitter, createPart, getOwn } from '@weasel-js/registry';
+import { createChangeBatch, createEmitter, createPart, getOwn } from '@weasel-js/registry';
 import { type ToolOptionsSpec, type ToolOptionValues, toolOptionParams } from '@weasel-js/routing';
 import type { RecordCache } from '@weasel-js/storage';
 import { valueRecord } from '../state/labRecords';
@@ -81,9 +81,10 @@ const NONE: Readonly<Record<string, unknown>> = Object.freeze({});
 export const labToolOptionValues = createPart((records: RecordCache): ToolOptionValues => {
   const name = valueRecord(null, TOOL_OPTIONS_RECORD);
   const held = (): Held => (records.has(name) ? (records.get(name) as Held) : {});
-  const changed = createEmitter();
+  const told = createEmitter();
+  const edits = createChangeBatch(told.emit);
   records.subscribe((changes) => {
-    if (changes.some((c) => c.name === name)) changed.emit();
+    if (changes.some((c) => c.name === name)) edits.changed();
   });
   const values: ToolOptionValues = {
     get: (owner) => getOwn(held(), owner) ?? NONE,
@@ -91,7 +92,8 @@ export const labToolOptionValues = createPart((records: RecordCache): ToolOption
       const all = held();
       records.set(name, { ...all, [owner]: { ...getOwn(all, owner), [key]: value } });
     },
-    subscribe: changed.subscribe,
+    batch: edits.batch,
+    subscribe: told.subscribe,
   };
   return values;
 });

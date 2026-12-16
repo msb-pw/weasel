@@ -67,5 +67,6 @@ export type { ElementSize, ElementSizeOptions } from './viewport/useElementSize'
 export {
   useCanvasToolOptionValues, useToolOptionParams, useToolOptionTunings, useToolOptionValues,
 } from './tools/useToolOptionValues';
-export { useContributions, useOffhandAction } from './contributions/useContributions';
+export { useContributions } from './contributions/useContributions';
+export { useOffhandAction } from './contributions/useOffhandAction';
 export type { ContributionsApi, UseContributionsOptions } from './contributions/useContributions';

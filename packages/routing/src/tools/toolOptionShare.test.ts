@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ImmediateInvoker } from '../interactions/actions/invoker';
 import {
   createToolOptionValues, heldToolOptions, keepToolOptions, setToolOption, shareToolOptions, SHARED_TOOL_OPTIONS,
@@ -101,5 +101,14 @@ describe('shared tool options', () => {
     expect(values.get('rect')).toEqual({ sides: 8 });
     keepToolOptions('rect', rect, values, { fill: BLUE });
     expect(values.get(SHARED_TOOL_OPTIONS)).toEqual({ fill: BLUE });
+  });
+
+  it('tells a subscriber once of every option one call writes', () => {
+    const values = createToolOptionValues();
+    const heard = vi.fn();
+    values.subscribe(heard);
+    keepToolOptions('rect', shape(RED), values, { fill: BLUE, sides: 8 });
+    expect(heard).toHaveBeenCalledOnce();
+    expect(values.get('rect')).toEqual({ sides: 8 });
   });
 });

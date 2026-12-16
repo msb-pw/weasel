@@ -47,9 +47,11 @@ export function startCloneBehaviors(
     scratch: {},
   };
   const place = ({ dx, dy }: Delta): void => {
+    const current = new Map<string, unknown>();
     for (const [id, pose] of origins) {
-      gctx.current.set(id as string, translatePoseViaDescriptor(pose, dx, dy, descriptorOf(id)));
+      current.set(id as string, translatePoseViaDescriptor(pose, dx, dy, descriptorOf(id)));
     }
+    gctx.current = current;
   };
   runBehaviorStart(list, gctx);
   return {

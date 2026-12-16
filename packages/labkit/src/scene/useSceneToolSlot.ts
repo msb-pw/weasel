@@ -1,4 +1,4 @@
-import type { ToolsApi } from '@weasel-js/core';
+import type { Contribution, ToolsApi } from '@weasel-js/core';
 import { useLatest } from '@weasel-js/react';
 import { getOwn } from '@weasel-js/registry';
 import { useEffect, useRef } from 'react';
@@ -30,9 +30,9 @@ export type TrialToolSlot = Pick<RenderContext['trial'], 'activeToolId' | 'setAc
  */
 export function useSceneToolSlot(
   slot: TrialToolSlot,
-  onToolsCreated?: (tools: ToolsApi) => void,
+  onToolsCreated?: (tools: ToolsApi, presetEntries: readonly Contribution[]) => void,
   opening?: string,
-): (tools: ToolsApi) => void {
+): (tools: ToolsApi, presetEntries?: readonly Contribution[]) => void {
   const tools = useRef<ToolsApi | null>(null);
   // The last active tool the canvas reported, `undefined` before its first report.
   const sceneSaw = useRef<string | null | undefined>(undefined);
@@ -44,9 +44,9 @@ export function useSceneToolSlot(
   const latest = useLatest(slot);
   useEffect(() => () => latest.current.setToolShortcuts?.(undefined), [latest]);
 
-  const reported = (next: ToolsApi): void => {
+  const reported = (next: ToolsApi, presetEntries: readonly Contribution[] = []): void => {
     tools.current = next;
-    onToolsCreated?.(next);
+    onToolsCreated?.(next, presetEntries);
     slot.setToolShortcuts?.(
       Object.fromEntries(
         Object.keys(next.registry).map((id) => [id, getOwn(next.shortcuts, id) ?? []]),

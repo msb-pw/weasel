@@ -1,6 +1,7 @@
 /** The rows the registry inspector's tree lists, one shape per category. */
 import type { IconRef, IconSpec } from '@weasel-js/icons';
 import type { GestureSpec, ShortcutInput } from '@weasel-js/gestures';
+import type { ToolSlot } from '@weasel-js/devtools';
 
 /** Discriminated leaf entry. One of these per row in the tree's right pane. */
 export type TreeEntry =
@@ -95,8 +96,8 @@ export interface ToolEntry {
   declaredRoutes: readonly DeclaredRoute[];
   /** Where the tool currently sits in the mounted SceneCanvas. `registry`
    *  covers the regular active/hotkey slots; `ambient` is the always-on
-   *  slot. */
-  slot: 'registry' | 'ambient';
+   *  slot; `contribution` is what a preset brings beside both. */
+  slot: ToolSlot;
   /** The key that switches to the tool now (`ToolsApi.shortcuts`). Distinct from
    *  gesture shortcuts inside the tool. */
   switchShortcut?: ShortcutInput;
@@ -255,8 +256,8 @@ export interface OpKindEntry { kind: 'opKind'; id: string; label: string }
 
 
 /** Mounting slot for a tool — `registry` covers active/hotkey routing,
- *  `ambient` is the always-on slot. */
-export const TOOL_SLOTS: readonly ToolEntry['slot'][] = ['registry', 'ambient'];
+ *  `ambient` is the always-on slot, and `contribution` is a preset's entries. */
+export const TOOL_SLOTS: readonly ToolSlot[] = ['registry', 'ambient', 'contribution'];
 
 export interface SlotEntry { kind: 'slot'; id: ToolEntry['slot']; label: string }
 

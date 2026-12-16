@@ -159,9 +159,10 @@ active-tool node in scope (`<ActiveToolContextProvider>`, `<WeaselProvider>`, or
 | `routed` | The newest hold the mode allows, else the focused entry if the mode allows it, else `null`. |
 | `overlays(position?)` | Every live entry's overlay layers at `position` (default `'top'`), ordered active, then hotkey, then ambient. An entry the mode bars draws nothing. |
 
-- **It registers `tool.offhand`** for every entry declaring `offhand`, into the nearest actions registry, by
+- **It binds `tool.offhand`** for every entry declaring `offhand`, in the nearest actions registry, by
   `useOffhandAction(entries)`. A host that assembles above its own registry calls `useOffhandAction` itself, as
-  `<SceneCanvas>` does; with no registry it registers nothing.
+  `<SceneCanvas>` does; with no registry it registers nothing. Callers over one registry share one action holding
+  the keys of all of them, and a key two of them bind goes to the newest.
 - **In dev it runs the route-conflict check** over its entries, the registry's actions, overrides, and modes,
   again whenever the registry changes ([§5.5](05-bindings.md)).
 - **The result is memoized**, so it is safe as an effect dependency.

@@ -164,6 +164,8 @@ describe('createLoupeModel', () => {
               loupe.resample();
               if (!m.disposed && world.gone) teardown();
               if (m.disposed) break;
+              // Hidden, the lens reads nothing, so the color it had is forgotten.
+              if (world.hidden) { if (m.color !== null) { m.color = null; m.colors.push(null); } break; }
               if (sampleAim()) m.unsampled = false;
               break;
             case 'frame':

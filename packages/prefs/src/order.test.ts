@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type PrefActions, pref, type PrefGroup } from '@weasel-js/prefs-schema';
-import { orderPrefGroup, resolveOrder } from './order';
+import { orderPrefGroup } from './order';
 
 const run: PrefActions = { kind: 'actions', name: 'Run', description: '', default: undefined, group: 'run' };
-
-describe('resolveOrder', () => {
-  it('keeps stored keys that still exist, in stored order', () =>
-    expect(resolveOrder(['a', 'b', 'c'], ['c', 'x', 'a'], 'schema')).toEqual(['c', 'b', 'a']));
-  it('puts a key the store lacks at its schema index', () =>
-    expect(resolveOrder(['a', 'n', 'b', 'c'], ['c', 'b', 'a'], 'schema')).toEqual(['c', 'n', 'b', 'a']));
-  it("'end' puts a key the store lacks last", () =>
-    expect(resolveOrder(['a', 'n', 'b'], ['b', 'a'], 'end')).toEqual(['b', 'a', 'n']));
-  it('is the schema order with nothing stored', () =>
-    expect(resolveOrder(['a', 'b'], undefined, 'schema')).toEqual(['a', 'b']));
-});
 
 describe('orderPrefGroup', () => {
   it('returns the group itself where an actions leaf already holds the stored order', () => {

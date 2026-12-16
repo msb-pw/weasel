@@ -61,6 +61,28 @@ describe('recording session', () => {
     expect(rec.scene).toEqual(SNAPSHOT);
   });
 
+  it('spaces moves by the throttle it is given, 16 ms by default', async () => {
+    const t = setup();
+    const movesAt = async (throttleMs?: number): Promise<number> => {
+      const saved: Blob[] = [];
+      const session = createRecordingSession({ ...t.host, save: (blob) => { saved.push(blob); } }, { ...(throttleMs === undefined ? {} : { throttleMs }) });
+      const detach = session.attach(() => t.canvas);
+      vi.spyOn(performance, 'now').mockReturnValue(0);
+      await session.toggle();
+      const send = (type: string, x: number) => t.canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, buttons: 1, clientX: x, clientY: 0 }));
+      send('pointerdown', 0);
+      for (const x of [1, 2, 3]) send('pointermove', x);
+      send('pointerup', 3);
+      vi.mocked(performance.now).mockRestore();
+      await session.toggle();
+      detach();
+      const { events } = await deserializeRecording(saved[0]!);
+      return events.filter((e) => e.type === 'pointermove').length;
+    };
+    expect(await movesAt(0)).toBe(3);
+    expect(await movesAt()).toBe(1);
+  });
+
   it('plays a picked recording onto the canvas, after putting its baseline back', async () => {
     const recorded = setup();
     await recorded.session.toggle();

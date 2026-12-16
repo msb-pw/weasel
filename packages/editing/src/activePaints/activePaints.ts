@@ -6,7 +6,7 @@
 import {
   DEFAULT_FILL_COLOR, DEFAULT_STROKE_COLOR, paintAlpha, paintWithAlpha, paintWithColor, type Paint, type PaintSlot,
 } from '@weasel-js/paint';
-import { createToolOptionValues, SHARED_TOOL_OPTIONS, type ToolOptionValues } from '@weasel-js/routing';
+import { batchToolOptions, createToolOptionValues, SHARED_TOOL_OPTIONS, type ToolOptionValues } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import { toolOptionPaint } from '../tools/shared/styleOptions';
 
@@ -99,8 +99,10 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   // The shape tools read their paints from `values`, so a slot it holds none of starts there, or the first shape
   // would take the tool's own default while the swatch shows `start`.
   const held = values.get(SHARED_TOOL_OPTIONS);
-  if (held.fill === undefined) values.set(SHARED_TOOL_OPTIONS, 'fill', start.fill);
-  if (held.stroke === undefined) values.set(SHARED_TOOL_OPTIONS, 'stroke', start.stroke);
+  batchToolOptions(values, () => {
+    if (held.fill === undefined) values.set(SHARED_TOOL_OPTIONS, 'fill', start.fill);
+    if (held.stroke === undefined) values.set(SHARED_TOOL_OPTIONS, 'stroke', start.stroke);
+  });
   let focused: PaintSlot = options.focus ?? 'fill';
   const focusChanged = createEmitter();
 
@@ -108,15 +110,18 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     const held = values.get(SHARED_TOOL_OPTIONS);
     return { fill: heldOr(held.fill, start.fill), stroke: heldOr(held.stroke, start.stroke) };
   };
-  // A write of both paints is two sets on `values`; a subscriber here hears it once, after the second.
+  // A write of both paints is two sets, which a store with no `batch` tells of each; a subscriber here hears it
+  // once, after the second.
   let writing = false;
   const wrote = createEmitter();
   const write = (next: ActivePaintPair): ActivePaintPair => {
     const cur = paints();
     writing = true;
     try {
-      if (next.fill !== cur.fill) values.set(SHARED_TOOL_OPTIONS, 'fill', next.fill);
-      if (next.stroke !== cur.stroke) values.set(SHARED_TOOL_OPTIONS, 'stroke', next.stroke);
+      batchToolOptions(values, () => {
+        if (next.fill !== cur.fill) values.set(SHARED_TOOL_OPTIONS, 'fill', next.fill);
+        if (next.stroke !== cur.stroke) values.set(SHARED_TOOL_OPTIONS, 'stroke', next.stroke);
+      });
     } finally {
       writing = false;
     }

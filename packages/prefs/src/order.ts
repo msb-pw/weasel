@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import { type PrefActions, type PrefGroup, isPrefLeaf, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { type PrefActions, type PrefGroup, isPrefLeaf, type PrefLeaf, resolveOrder } from '@weasel-js/prefs-schema';
 import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
 
 /**
@@ -8,27 +8,6 @@ import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
  * (the last path segment) or, for an `actions` leaf, action keys.
  */
 export type PrefOrder = Readonly<Record<string, readonly string[]>>;
-
-/**
- * `keys` in the order `stored` gives. A stored key that no longer exists is
- * dropped. A key the store lacks goes at its place in `keys` (`schema`, held
- * to the end of the list) or last (`end`).
- */
-export function resolveOrder(
-  keys: readonly string[],
-  stored: readonly string[] | undefined,
-  missing: 'schema' | 'end',
-): string[] {
-  const known = new Set(keys);
-  const out = [...new Set(stored?.filter((k) => known.has(k)))];
-  const placed = new Set(out);
-  keys.forEach((key, index) => {
-    if (placed.has(key)) return;
-    if (missing === 'end') out.push(key);
-    else out.splice(Math.min(index, out.length), 0, key);
-  });
-  return out;
-}
 
 const join = (path: string, key: string): string => (path ? `${path}.${key}` : key);
 

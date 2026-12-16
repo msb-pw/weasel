@@ -38,8 +38,8 @@ import { GESTURE_CATALOG_KEYS } from './registryEntries';
 
 describe('RegistryProbe', () => {
   it('reports tool and action entries after mount', async () => {
-    const snapshots: { tools: readonly { id: string }[]; actions: readonly { id: string }[] }[] = [];
-    const onSnapshot = (s: { tools: readonly { id: string }[]; actions: readonly { id: string }[] }) => {
+    const snapshots: RegistrySnapshot[] = [];
+    const onSnapshot = (s: RegistrySnapshot) => {
       snapshots.push(s);
     };
     render(
@@ -56,6 +56,8 @@ describe('RegistryProbe', () => {
     const last = snapshots[snapshots.length - 1]!;
     const toolIds = last.tools.map((t) => t.id);
     expect(toolIds).toContain('rect');
+    // The presets' own entries too, which hold the selection's resize.
+    expect(last.tools.filter((t) => t.slot === 'contribution').flatMap((t) => t.declaredRoutes.map((r) => r.actionId))).toContain('resize');
   });
 
   it("reports the property kinds its canvas merges, draw's presets' own included", async () => {

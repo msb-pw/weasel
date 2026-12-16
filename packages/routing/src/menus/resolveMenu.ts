@@ -1,7 +1,7 @@
 import type { MenuEntry } from '@weasel-js/menu';
 import {
   isBuiltinPref, isPrefLeaf, isPrefSection, ROOT_PREF_STATUS, prefAliasedLeaf, prefAliasTarget, prefConditionHolds, prefLeafAt,
-  prefStatusAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolvePrefGroupConditions,
+  prefStatusAt, prefStatusIn, prefStatusUnder, prefSwitchOf, prefValueAt, resolveOrder, resolvePrefGroupConditions,
   type PrefConditionJudge, type PrefOwner,
   type PrefAction, type PrefActions, type PrefBoolean, type PrefColor, type PrefConditionReader, type PrefEnum, type PrefGroup,
   type PrefField, type PrefGroupAs, type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject,
@@ -196,13 +196,7 @@ function actionRows(ctx: Ctx, leaf: PrefAction, key: string, off: boolean): Menu
 /** The items of an `actions` leaf's group, in registry order but for the keys its `order` names, which lead. */
 function groupItems(ctx: Ctx, leaf: PrefActions): ActionItem[] {
   const items = ctx.src.actions().filter((a) => a.group === leaf.group).flatMap(actionItems);
-  const order = leaf.order;
-  if (!order?.length) return items;
-  const rank = (it: ActionItem): number => {
-    const at = order.indexOf(it.key);
-    return at < 0 ? order.length : at;
-  };
-  return items.map((it, i) => ({ it, i, r: rank(it) })).sort((a, b) => a.r - b.r || a.i - b.i).map(({ it }) => it);
+  return resolveOrder(items, leaf.order, 'end', (it) => it.key);
 }
 
 /** `key` names the row; `path` is where its value lives, which differs from

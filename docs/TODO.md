@@ -116,8 +116,6 @@ Owner tags, after the priority (2026-10-26):
   the probe README and `bake.ts`, or on 2027-01-31 with no driver Safari's cursor follows, delete it.
 
 ---
-- **(P3) [agent] routing: sibling `useContributions` callers hide each other's offhand holds** (2026-12-07). Scour routing D44, ruled filed: each `useOffhandAction` caller registers its own `tool.offhand` descriptor, and the actions registry answers only the newest, so under one `<ActionsProvider>` a second canvas's L-held loupe hides the first's Space-held hand until it unmounts. Either merge every live caller's bindings into one action whose invoker engages the tool in the caller that declared it, or give each caller its own id, keeping `tool.offhand.<toolId>` as the override id. Closes when two callers under one provider both engage their hold tools, with a test.
-- **(P3) [agent] routing: `browserReservedChord` misses chords named by a non-Latin letter** (2026-12-07). Scour routing.interactions D33, ruled filed: `keysOf` in `browserReservedKeys.ts` reads a spec's `key` literally, so a Mod+`к` binding reads as free though on a Russian layout the same press is the browser's Ctrl+R. Map each letter of the common non-Latin layouts (Cyrillic, Greek, Hebrew, Arabic) to the US key on its physical position before matching. Closes when Mod+`к` reports reload, with a test.
 
 ## Paths & booleans
 
@@ -416,18 +414,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P3) [agent] An input recording can't be counted while it records, and a recording session can't set its
-  throttle** (2026-12-13, seen in the guide's Chapter 50 example). `InputRecorder` (`replay/src/recording.ts`) hands its
-  events over only from `stop()`, so a readout of events captured so far updates only on Stop; and
-  `createRecordingSession` starts its recorder without `throttleMs` (`replay/src/session.ts`), so a session always
-  drops moves inside 16 ms. Closes when the recorder offers a live count with a subscription and the session
-  passes `throttleMs` through, and Chapter 50's Events readout counts during a recording.
-- **(P3) [agent] devtools' `useToolReflection` misses every binding a preset brings** (2026-12-13, seen in the
-  guide's Chapter 49 example). It reflects a canvas's two tool slots, and its comment says resize and rotate live in
-  the ambient one, but a preset's move, resize, and rotate bindings reach the dispatcher as the canvas's
-  contributions (`useFeatureBindings` in `SceneCanvas/useSceneCanvasTools.ts`), which only the inspection dep's
-  `contributions()` lists. The devtools panel reads that (`page/attach.ts`); the hook, `ToolTable`, and `RouteTable`
-  don't. Closes when the hook's routes include the contributions' bindings, pinned by a test with `presets.draw`.
 - **(P3) [design] A preset has no role for resize behavior, and the `resizePolicy` dep can't be written without a
   cast** (2026-12-13, seen in the guide's Chapter 48 example). `FeaturePreset` folds `moveBehaviors` into every move
   (`SceneCanvas/features.ts`), but a resize reads its constraints only from the `resizePolicy` dep, so a packaged
@@ -470,14 +456,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
 
 
-- **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
-  `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
-  same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
-  they differ on duplicate keys. Routing depends only on `prefs-schema`, so one definition means moving `resolveOrder`
-  down into it (found beside guided fix 413's D18).
-- **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
-  fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
-  subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
 - **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
   ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
   both decide it, found by guided fix 331. Closes when both callers use one definition.
@@ -496,31 +474,15 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
   `useDockDrag.keys.test.tsx`.
 
-- **(P3) [agent] Move and rotate end a run the way resize did before scour 277** (2026-12-06, found fixing scour 277
-  `editing.actions.resize` D13, D31, and D35). Their release calls `snap.end()` unguarded before `closeRun` (D13: a
-  throwing teardown leaves the preview installed); their release resample compares only coordinates, not modifiers
-  (D31); move does not restore `ctx.current` when a frame is refused (D35), and rotate is unchecked for it. Closes when
-  move and rotate get resize's fixes, each with a test.
-
 - **(P3) [agent] Forge sends `rendered` from inside a frame callback, before the paint** (2026-12-06, found fixing
   scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
   fixed in the shell's capture. Closes when both send it after the paint.
-
-- **(P3) [agent] loupe's `canvasPixelSource` reads a frame's `width` for its size** (2026-12-07, found fixing scour 324
-  `labkit.loupe.sources`). labkit's lens sources now take a frame's intrinsic size (`drawCanvasLens`'s `sourceSize`,
-  a per-axis scale in `lensSourceRect`); `@weasel-js/loupe`'s `canvasPixelSource` still reads `frame.width`, so the same
-  wrong-size sampling may apply there. Closes when it reads the intrinsic size, with a test.
 
 - **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
   `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced
   colors and leaves its focus outline transparent, so keyboard focus vanishes in Windows high contrast; Switch had the
   same fault (fixed in be3a4df632). Closes when a checked, focused Checkbox shows a system-color outline under
   forced colors, with a browser test.
-
-- **(P3) [agent] `ui-input`'s typecheck fails in `selection.pbt.test.ts`** (2026-12-06, found fixing scour 285
-  `ui.components.Slider.hooks`). `npx tsc --noEmit -p packages/ui-input` exits 2 with TS2322 at
-  `packages/ui-input/src/selection.pbt.test.ts:44:95` and `:44:127`; nothing else in the package errors. Closes when
-  that project typechecks clean.
 
 - **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
   ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row

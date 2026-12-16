@@ -1,3 +1,4 @@
+import { createChangeBatch } from './changeBatch';
 import { createEmitter } from './emitter';
 import { isDev } from './isDev';
 
@@ -172,28 +173,13 @@ function keyText(key: unknown): string {
 function createChanges() {
   const listeners = createEmitter();
   let version = 0;
-  let depth = 0;
-  let pending = false;
-  const step = (): void => {
+  const { changed, batch } = createChangeBatch(() => {
     version++;
     listeners.emit();
-  };
+  });
   return {
-    changed(): void {
-      if (depth > 0) pending = true;
-      else step();
-    },
-    batch<T>(fn: () => T): T {
-      depth++;
-      try {
-        return fn();
-      } finally {
-        if (--depth === 0 && pending) {
-          pending = false;
-          step();
-        }
-      }
-    },
+    changed,
+    batch,
     subscribe: listeners.subscribe,
     getVersion: () => version,
   };

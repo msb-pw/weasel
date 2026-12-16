@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createMemoryAdapter } from '@weasel-js/storage';
+import { createActivePaints } from '@weasel-js/editing';
 import { openDrawPrefs } from './prefs';
 import { drawToolOptionValues } from './toolOptions';
 
@@ -15,6 +16,19 @@ describe('drawToolOptionValues', () => {
     const reopened = drawToolOptionValues(openDrawPrefs(createMemoryAdapter(backing)));
     expect(reopened.get('knead').radiusPx).toBe(64);
     expect(reopened.get('sand').tolerance).toBe(3);
+  });
+
+  it('tells a prefs subscriber of a paint swap and a reset once each', () => {
+    const prefs = openDrawPrefs(createMemoryAdapter(new Map()));
+    const paints = createActivePaints({ values: drawToolOptionValues(prefs) });
+    paints.setFillColor('#ff0000');
+    paints.setStrokeColor('#0000ff');
+    const heard = vi.fn();
+    prefs.subscribe(heard);
+    paints.swap();
+    expect(heard).toHaveBeenCalledTimes(1);
+    paints.reset();
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
   it('answers the same values for a prefs store whichever stores were asked for between', () => {

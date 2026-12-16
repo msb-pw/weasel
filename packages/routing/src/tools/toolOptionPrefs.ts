@@ -16,6 +16,8 @@ export interface OptionedTool {
 export interface ToolOptionPrefsStore {
   values(): Record<string, unknown>;
   set(path: string, value: unknown): void;
+  /** Runs `write`, telling subscribers once of every `set` it made. */
+  batch?(write: () => void): void;
   subscribe(listener: () => void): () => void;
 }
 
@@ -271,6 +273,7 @@ export function prefsToolOptionValues(store: ToolOptionPrefsStore, base: string)
       return out;
     },
     set: (owner, key, value) => store.set(pathOf(base, owner, key), value),
+    ...(store.batch ? { batch: (write) => store.batch!(write) } : {}),
     subscribe: (listener) => store.subscribe(listener),
   };
 }
