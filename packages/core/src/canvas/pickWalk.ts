@@ -101,7 +101,7 @@ export interface PickSource<TPose> {
   lod?: Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver'>;
   /** What `node` paints over its children, or null for nothing: a query landing there ranks it above them.
    *  Asked only of a node already hit. Omit for a source that cannot say. */
-  overOf?: (node: PickCandidate<TPose>) => Path | null;
+  overOf?(node: PickCandidate<TPose>): Path | null;
 }
 
 /** The box a query cannot hit outside of, for a source's index to look up. */
