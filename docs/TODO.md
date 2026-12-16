@@ -659,12 +659,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
   `plotResize.test.ts`.
 
-- **(P3) [agent] A `CurveEditor` key dragged back to the pixel it was pressed on commits a value it never had**
-  (2026-11-27). In a `Timeline`'s graph mode, a key at value 0 pressed, dragged away and returned to its press point
-  commits value `-1.5e-16`: the drag reads its value back from the pointer's y through the plot's scale, so the
-  round trip misses, and `onLayerCommit`'s `deepEqual` sees an edit. Found writing `Lane.test.tsx`'s offset-row snap
-  test. Closes when a key returned to its press point commits nothing, with a test in `createKeyframeLayer.test.tsx`.
-
 - **(P3) [agent] Check whether a `Timeline` graph lane's curve marks draw over its label column** (2026-12-06).
   Unverified: scour fix 234 (`ui.components.Timeline_2` D13) widened the track's clip margin so edge keys and focus
   rings show whole; in graph mode the curve editor's marks just outside the window may now paint over the label
