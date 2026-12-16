@@ -1,13 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
-
-/** The edit callbacks a control reports through, as `docs/conventions.md` ("Edit callbacks") defines them. */
-export interface EditCallbacks<V> {
-  onInput?: (next: V) => void;
-  onChange?: (next: V) => void;
-  onCancel?: () => void;
-}
+import type { EditCallbacks } from '@weasel-js/ui-input';
 
 /**
  * What a controlled control draws while an edit runs. Given `onInput`, the consumer owns the preview and the

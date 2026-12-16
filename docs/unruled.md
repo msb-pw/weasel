@@ -5778,3 +5778,15 @@ Calls the lanes made without a ruling:
   show (editing.booleans D2). With no `initial`, that is `DEFAULT_ACTIVE_PAINTS` (a white fill and a black stroke) in
   place of each shape tool's own default. Leaving `values` alone and giving the shape tools a default to read from
   the active paints was the alternative; nothing in routing's tool options offers such a hook.
+
+## One edit session, stage 1 (2026-12-15)
+
+- 2026-12-15 (the builder's call): a `useActionEdit` run still going when the hook unmounts or takes another
+  `actionId` ends unkept, and the rest of the control's drag does nothing, as the edit session's endings table has it
+  for every control. `useOngoingAction`, which it runs on, still commits in both cases for its other callers.
+- 2026-12-15 (the builder's call): `useActionEdit` takes every commit its control sends as a change, rather than
+  comparing it with `value`, which may be one of several values a mixed selection holds.
+- 2026-12-15 (the builder's call): an edit's start is the value as its first input finds it, not as the press did, so
+  a value the owner changes between the two is what a cancel puts back.
+- 2026-12-15 (the builder's call): a press on a held gradient or mesh handle starts no drag at all, so an Escape
+  during it reaches whatever else listens, such as the dialog around it.

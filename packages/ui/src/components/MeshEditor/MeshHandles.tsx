@@ -1,20 +1,19 @@
 import { useState, type ReactElement } from 'react';
 import type { Paint } from '@weasel-js/paint';
-import { meshGuides, meshHandles, moveMeshHandle, type MeshGradientPaint, type MeshHandle } from '@weasel-js/renderer/mesh';
+import { meshGuides, meshHandlePoints, meshHandles, moveMeshHandle, type MeshGradientPaint, type MeshHandle, type MeshPoint } from '@weasel-js/renderer/mesh';
+import type { EditPart } from '@weasel-js/ui-input';
 import { asPaint } from '@weasel-js/paint-kinds';
 import { useTints } from '@weasel-js/theme/react';
+import { useControlEdits } from '../../useControlEdits';
 import { handleHalf } from '../../handles';
-import { ownHold } from '../Disabled/controlHold';
+import { ownHold, useControlHold } from '../Disabled/controlHold';
 import type { HoldProps } from '../Disabled';
 import {
   DragPoint,
   Edge,
   Guide,
   HandleOverlay,
-  useOverlayEdit,
-  type EditPhase,
   type OverlayPoint as Point,
-  type PointEdit,
 } from '../GradientEditor/handleOverlay';
 import '@weasel-js/paint-kinds/mesh';
 
@@ -52,42 +51,22 @@ export interface MeshHandlesProps extends HoldProps {
  */
 export function MeshHandles(props: MeshHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
-  const { shown: value, emit: emitMesh, session } = useOverlayEdit<MeshGradientPaint>(props.value, {
+  const hold = useControlHold(ownHold(props), { readonlyRole: false });
+  const { shown: value, edits } = useControlEdits<MeshGradientPaint>(props.value, {
     onInput: props.onInput && ((next) => props.onInput!(asPaint(next))),
     onChange: (next) => props.onChange(asPaint(next)),
     onCancel: props.onCancel,
-  });
+  }, { refuses: hold.refuses });
   const { edges, arms } = meshGuides(value);
-  // Which points are one handle is settled when a gesture starts, so a point carried onto another keeps its own
-  // handle, and its focus and pointer, until the gesture ends.
-  const [frozen, setFrozen] = useState<readonly MeshHandle[] | null>(null);
-  const groups = frozen ?? meshHandles(value);
-  const handles = frozen ? frozen.map((h) => ({ ...h, at: pointOf(value, h.refs[0]) ?? h.at })) : groups;
+  // Which points are one handle is settled when a drag starts, so a point carried onto another keeps its own
+  // handle, and its focus and pointer, until the drag ends.
+  const [frozen, setFrozen] = useState<readonly MeshHandle[]>([]);
+  const groups = edits.active && frozen.length > 0 ? frozen : meshHandles(value);
+  const handles = groups.flatMap((h) => {
+    const at = pointOf(value, h.refs[0]);
+    return at ? [{ ...h, at }] : [];
+  });
   const { resolved } = useTints();
-
-  const emit = (handle: MeshHandle, p: Point, phase: EditPhase): void => {
-    // A point whose patch the value lost mid-drag has nothing to move: its gesture ends, keeping the new value.
-    if (!handle.refs.every((ref) => pointOf(value, ref) !== undefined)) {
-      session.abandon();
-      setFrozen(null);
-      return;
-    }
-    if (phase === 'input') setFrozen(groups);
-    emitMesh(moveMeshHandle(value, handle, toLocal(p)), phase);
-    // Another pointer's drag still under way keeps the handles as they were settled.
-    if (phase === 'commit' && !session.active()) setFrozen(null);
-  };
-  const overlaySession = {
-    ...session,
-    end: (edit: PointEdit) => {
-      session.end(edit);
-      if (!session.active()) setFrozen(null);
-    },
-    cancel: (edit: PointEdit) => {
-      setFrozen(null);
-      session.cancel(edit);
-    },
-  };
 
   // Corners last, so where a control collapses onto its corner the corner
   // is the one on top.
@@ -97,7 +76,7 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
   ];
 
   return (
-    <HandleOverlay width={width} height={height} className={className} session={overlaySession} hold={ownHold(props)}>
+    <HandleOverlay width={width} height={height} className={className} hold={hold}>
       {edges.map((edge, i) => (
         // Guides have no identity beyond their place in the walk.
         <Edge key={`e${i}`} points={[toScreen(edge[0]), toScreen(edge[1]), toScreen(edge[2]), toScreen(edge[3])]} />
@@ -114,11 +93,35 @@ export function MeshHandles(props: MeshHandlesProps): ReactElement {
           label={labelOf(handle)}
           radius={handleHalf(handle.kind === 'corner' ? '--wzl-handle-size-lg' : '--wzl-handle-size', resolved)}
           variant={handle.kind === 'corner' ? 'handle' : 'control'}
-          onDrag={(p, phase) => emit(handle, p, phase)}
+          {...handleEdit(value, handle, toLocal)}
+          edits={edits}
+          onStart={() => setFrozen(groups)}
         />
       ))}
     </HandleOverlay>
   );
+}
+
+/** What dragging `handle` edits: every point it moves, its own copies and the ones a corner carries. */
+function handleEdit(value: MeshGradientPaint, handle: MeshHandle, toLocal: (p: Point) => Point): {
+  part: EditPart<MeshGradientPaint, readonly MeshPoint[]>;
+  place: (p: Point, from: readonly MeshPoint[]) => readonly MeshPoint[];
+} {
+  const refs = meshHandlePoints(value, handle);
+  const read = (mesh: MeshGradientPaint): readonly MeshPoint[] | undefined => {
+    const points = refs.flatMap((ref) => pointOf(mesh, ref) ?? []);
+    return points.length === refs.length ? points : undefined;
+  };
+  const write = (mesh: MeshGradientPaint, points: readonly MeshPoint[]): MeshGradientPaint => ({
+    ...mesh,
+    patches: mesh.patches.map((patch, p) => (refs.some((ref) => ref.patch === p) ? {
+      ...patch,
+      points: patch.points.map((point, i) => points[refs.findIndex((ref) => ref.patch === p && ref.index === i)] ?? point),
+    } : patch)),
+  });
+  // Moved from where the edit began, not from the last preview, so the points a corner carries gather no rounding error.
+  const place = (p: Point, from: readonly MeshPoint[]) => read(moveMeshHandle(write(value, from), handle, toLocal(p))) ?? from;
+  return { part: { read, write }, place };
 }
 
 function pointOf(mesh: MeshGradientPaint, ref: MeshHandle['refs'][number] | undefined): Point | undefined {

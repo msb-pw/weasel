@@ -6,7 +6,7 @@ const edits = vi.hoisted(() => new Map<string, { input: ReturnType<typeof vi.fn>
 vi.mock('@weasel-js/routing/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@weasel-js/routing/react')>()),
   useOngoingAction: (id: string) => {
-    if (!edits.has(id)) edits.set(id, { input: vi.fn(), commit: vi.fn(), cancel: vi.fn() });
+    if (!edits.has(id)) edits.set(id, { input: vi.fn(() => true), commit: vi.fn(), cancel: vi.fn() });
     return edits.get(id)!;
   },
 }));

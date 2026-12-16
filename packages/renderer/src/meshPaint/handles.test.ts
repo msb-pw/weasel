@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { meshGuides, meshHandles, moveMeshHandle, type MeshHandle } from './handles';
+import { meshGuides, meshHandlePoints, meshHandles, moveMeshHandle, type MeshHandle } from './handles';
 import { meshFromStops, meshStops, seedMeshPatch, type MeshGradientPaint } from './meshPaint';
 import { evalPatch, type MeshPatch, type MeshPoint } from './surface';
 
@@ -206,6 +206,15 @@ describe('mesh handles along a seam', () => {
   it('keeps distinct points apart far from the origin', () => {
     const far = (p: MeshPatch): MeshPatch => ({ ...p, points: p.points.map((q) => ({ x: q.x * 0.5 + 1e9, y: q.y * 0.5 })) });
     expect(meshHandles(mesh(far(square(0)), far(square(1))))).toHaveLength(meshHandles(mesh(square(0), square(1))).length);
+  });
+
+  it('lists exactly the points moving a handle writes', () => {
+    const m = mesh(square(0), square(1), tensor());
+    for (const handle of meshHandles(m)) {
+      const moved = moveMeshHandle(m, handle, { x: handle.at.x + 5, y: handle.at.y + 7 });
+      const changed = m.patches.flatMap((p, patch) => p.points.flatMap((q, index) => (moved.patches[patch].points[index] === q ? [] : [`${patch}:${index}`])));
+      expect(meshHandlePoints(m, handle).map((r) => `${r.patch}:${r.index}`).sort()).toEqual(changed.sort());
+    }
   });
 
   it("carries a corner's controls by the step from where the mesh has it when a handle is reused", () => {

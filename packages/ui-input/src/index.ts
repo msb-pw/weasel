@@ -18,6 +18,8 @@ export { usableStops, attract, evenMap, sliderAt, clampOrdered, sliderKey } from
 export type { SliderStop, SliderKeyShape, SliderAtShape, TrackMap } from './slider';
 export { spanFraction, spanValue, spanShare, spanMap, spanClamp, spanPan, spanZoom } from './span';
 export type { Span } from './span';
+export { createControlEdits } from './controlEdits';
+export type { BeginOptions, ControlEdits, Edit, EditCallbacks, EditHost, EditPart, NestedEdit } from './controlEdits';
 export { editEnd, imeKey } from './textCommit';
 export type { EditCause, EditEnd, EditEndShape, KeySource } from './textCommit';
 export {

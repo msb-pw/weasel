@@ -5,7 +5,7 @@ import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { createDispatcher, dynamicActionId, type Action, type ActionsRegistry } from '@weasel-js/routing';
 import { InlineRange } from '../InlineRange';
 import { Slider } from '../Slider';
-import { useActionEdit } from './useActionEdit';
+import { useActionEdit, type ActionEdit } from './useActionEdit';
 
 interface Runs {
   start: unknown[];
@@ -103,6 +103,29 @@ describe('useActionEdit', () => {
     fireEvent.keyDown(thumb, { key: 'ArrowRight' });
     expect(runs.start).toEqual([{ width: 6 }, { width: 6 }]);
     expect(runs.end).toEqual(['commit', 'commit']);
+  });
+
+  it('ends its run unkept when it takes another action or unmounts, and ignores the rest of the edit', () => {
+    const runs: Runs = { start: [], move: [], end: [] };
+    let edit!: ActionEdit<number>;
+    function Bound({ id }: { id: string }) {
+      edit = useActionEdit(dynamicActionId(id), (width: number) => ({ width }), 5);
+      return <output>{edit.shown}</output>;
+    }
+    const at = (id: string | null) => <ActionsProvider><Wire runs={runs} />{id && <Bound id={id} />}</ActionsProvider>;
+    const { rerender } = render(at('width'));
+    act(() => edit.onInput(7));
+    expect(screen.getByText('7')).toBeInTheDocument();
+    rerender(at('other'));
+    expect(runs.end).toEqual(['cancel']);
+    expect(screen.getByText('5')).toBeInTheDocument();
+    rerender(at('width'));
+    act(() => { edit.onInput(8); edit.onChange(9); });
+    expect(runs.start).toHaveLength(1);
+    act(() => edit.onInput(8));
+    expect(runs.start).toHaveLength(2);
+    rerender(at(null));
+    expect(runs.end).toEqual(['cancel', 'cancel']);
   });
 
   it('leaves the control at its value while a drag has no action to run', () => {
