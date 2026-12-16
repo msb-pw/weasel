@@ -23,15 +23,16 @@ The last batch was `batch/2026-12-16i` (`322c0b69b2`), green on 2026-12-16.
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
 their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**Being built** (2026-12-16), one agent each, worktree `.worktrees/<branch>`, all from `322c0b69b2`. They go in one batch when
-all are ready. Each branch name is in `inflight ls`.
+**The batch being gathered** is `batch/2026-12-16j`, in `.worktrees/batch-16f`. It holds `main` plus `drawn-walk-3`, `format-coverage-4`,
+`-5` and `-67`, spec conflicts resolved, each source diff read by the controller, no suite run yet. It takes a full run: p-touch gains
+`@weasel-js/registry`. These branches are still being written, each in `.worktrees/<branch>`; merge the later commits in again:
 
-| Branch | Work |
+| Branch | What is left |
 |---|---|
-| `drawn-clip-fits` | `drawn-walk` ruling 1: fits and crops honor clips |
-| `format-coverage-4` | Charts and sequences |
-| `format-coverage-5` | SVG |
-| `format-coverage-67` | Lottie, then p-touch and pdf. Adds a registry dependency to p-touch, so check `package-lock.json`; the batch gets a full run |
+| `format-coverage-4` | Three small fixes: `timeline LR`'s false warning, a packet's bits per row, two doubled colons |
+| `format-coverage-5` | A table for a scene node's own fields, and a browser test of a nested `<svg>`'s clip |
+| `drawn-clip-fits` | `drawn-walk` ruling 1. Built, but four clip-group cases were over 5% (up to +46.5%, a region SVG), so it is being made faster. The controller's brief wrongly gave those cases no limit; only Mike can |
+| `edit-session-5` | Every value drag onto the driver. Goes in a later batch if it is not ready |
 
 **Ruling 1's three open questions, answered by the controller, not Mike:** a container's own paint is boxed apart from what its
 children cover, and only the children's part is clipped; a clipping container that paints nothing counts as its clipped
@@ -40,15 +41,15 @@ children, not its pose box; clips are applied from the bottom up, each before it
 
 **Ruled (Mike, 2026-12-16): "yes to both, land drawn-walk-3 and restate the limit".**
 - **`drawn-walk-3`, ghosts,** lands though a drag of one node is 10.3% slower. That one case only: 5% holds for the rest. It is
-  merged onto `main` in `batch/2026-12-16j` (`.worktrees/batch-16f`), spec conflicts resolved, and the four branches above join it.
+  in the batch above.
   Once it lands, `drawnDefects.test.ts` has no expected failure left.
 - **`edit-session` 5 to 7** may go ahead: the limit for a slider or Timeline drag is now 0.01 ms a move, and the spec says so. A core
-  canvas drag still allows nothing past noise. Not started: it takes the first agent slot that frees.
+  canvas drag still allows nothing past noise. Stage 5 is being built.
 
 **`format-coverage`'s "Quiet" check** was done on two real draw.io files and the templates. No file saved by Graphviz was on this
 machine, so that half is open. Documents saved before stage 2 have no `laidOut` mark, so they warn until laid out again.
 
-**Next:** read each branch's diff as it reports and batch the four with `drawn-walk-3`; start `edit-session` 5 when a slot frees.
+**Next:** merge what is left above, typecheck, then run the batch. After it, `edit-session` 6 and 7.
 
 **Briefing agents:** `.worktrees/arch-brief-common.md`, then `.worktrees/arch-brief-addendum-2.md`, which names the shell forms that
 hang them and who owns which files.
