@@ -3,18 +3,12 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalSto
 import { activeModeOf, type ModeRegistry } from '@weasel-js/modes';
 import { ActiveToolNodeContext, useActiveToolContext, type ActiveToolContextValue } from '../interactions/actions/activeToolContext';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
-import {
-  buildToolOffhandBindings,
-  createToolOffhandAction,
-  offhandKeyFor,
-  type ToolOffhandBindingSpec,
-} from '../interactions/actions/toolOffhand';
 import { reportRouteConflicts } from '../tools/routing/reflection/conflicts';
 import { NO_OVERRIDES } from '../interactions/actions/bindingOverrides';
-import type { HotkeyTrigger } from './types';
 import { assembleEntries } from './assemble';
 import { conflictSigOf } from './conflictSig';
 import { liveScope, type EligibilityState } from './eligibility';
+import { useOffhandAction } from './useOffhandAction';
 import { useInnermostKeymap } from '../keymaps/useInnermostKeymap';
 import type { Contribution, OverlayPosition } from './types';
 import { sameList, useStableByContent } from '@weasel-js/react';
@@ -218,26 +212,4 @@ function useRouteConflictReport(entries: readonly Contribution<unknown>[], modes
     check();
     return actionsRegistry?.subscribe(check);
   }, [entries, actionsRegistry, modesRegistry]);
-}
-
-/**
- * Registers the consolidated `tool.offhand` action for every entry declaring
- * an `offhand` trigger, into the nearest `<ActionsProvider>`; its invoker
- * reads `params.toolId` off the matched binding. `useContributions` calls it,
- * and so does any host that assembles its entries above its own provider —
- * `<SceneCanvas>` does — since a null registry here registers nothing.
- */
-export function useOffhandAction(entries: readonly Contribution<unknown>[]): void {
-  const actionsRegistry = useActionsRegistry();
-  const offhandSig = JSON.stringify(entries
-    .filter((e) => e.eligibility?.offhand)
-    .map((e) => [e.id, e.eligibility.offhand]));
-  useEffect(() => {
-    const pairs = JSON.parse(offhandSig) as [string, HotkeyTrigger][];
-    if (!actionsRegistry || pairs.length === 0) return;
-    const specs: ToolOffhandBindingSpec[] = pairs.map(([toolId, trigger]) => (
-      { toolId, key: offhandKeyFor(trigger) }
-    ));
-    return actionsRegistry.register(createToolOffhandAction(buildToolOffhandBindings(specs)));
-  }, [actionsRegistry, offhandSig]);
 }
