@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactElement } from 'react';
-import { useLatest } from '@weasel-js/react';
+import { useRef, type InputHTMLAttributes, type ReactElement } from 'react';
+import type { Edit } from '@weasel-js/ui-input';
+import { useControlEdits } from '../../useControlEdits';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
 import { usePickerClose } from './usePickerClose';
 
@@ -12,17 +13,10 @@ export function useRecordApplied(): (applied: AppliedColor, picked: string) => v
   return (applied, picked) => record(applied ?? picked);
 }
 
-interface Draft {
-  rgb: string;
-  from: string;
-  /** Whether the pick began on a placeholder: a gesture keeps the scope it started with. */
-  placeholder: boolean;
-}
-
 /** Props for {@link ColorChip}. */
 export interface ColorChipProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'placeholder' | 'onInput' | 'onChange' | 'onBlur'> {
-  /** The color shown while no pick is under way, `#rrggbb`. */
+  /** The color shown, `#rrggbb`: a caller that takes `onInput` writes each pick back here. */
   value: string;
   /** `value` stands in for colors that are not one (a mixed or unset field), so every pick is a change. */
   placeholder?: boolean;
@@ -38,64 +32,51 @@ export interface ColorChipProps
   refuses?: boolean;
 }
 
+const sameHex = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
 /**
- * The native color input every kit picker opens: it holds the pick through a gesture, commits once when the
- * picker closes (or on blur), and records what was applied in the recent colors. `ColorField` draws one, and so
+ * The native color input every kit picker opens: each pick is one edit, committed once when the picker closes (or on
+ * blur), and records what was applied in the recent colors. `ColorField` draws one, and so
  * does every paint editor built on it.
  */
 export function ColorChip(
   { value, placeholder = false, onInput, onChange, onCancel, refuses = false, onClick, ...input }: ColorChipProps,
 ): ReactElement {
-  // Tracks the picker through a pick, and the color it began from; the prop only catches up on commit.
-  const [draft, setDraftState] = useState<Draft | null>(null);
-  // The picker's last input and its closing change can arrive in one task, before the draft renders.
-  const held = useRef<Draft | null>(null);
-  const setDraft = (next: Draft | null): void => {
-    held.current = next;
-    setDraftState(next);
-  };
   const recordApplied = useRecordApplied();
-  const abandon = (): void => {
-    const draft = held.current;
-    if (draft === null) return;
-    setDraft(null);
-    if (!draft.placeholder) onInput?.(draft.from, false);
-    onCancel?.();
-  };
-  const commit = (): void => {
-    const draft = held.current;
-    if (draft === null) return;
-    if (refuses) {
-      abandon();
-      return;
-    }
-    setDraft(null);
-    if (draft.placeholder || draft.rgb.toLowerCase() !== draft.from.toLowerCase())
-      recordApplied(onChange(draft.rgb, draft.placeholder), draft.rgb);
-    else onCancel?.();
-  };
-  const latestAbandon = useLatest(abandon);
-  useEffect(() => {
-    if (refuses) latestAbandon.current();
-  }, [refuses, latestAbandon]);
-  useEffect(() => () => latestAbandon.current(), [latestAbandon]);
-  const picker = usePickerClose(commit);
+  // The pick under way: its edit, the last color it reported, and whether it began on a placeholder, which a gesture
+  // keeps though a preview makes the value a real one.
+  const pick = useRef<{ edit: Edit<string>; rgb: string; placeholder: boolean } | null>(null);
+  const began = (): boolean => pick.current?.placeholder ?? false;
+  const { shown, edits } = useControlEdits<string>(value, {
+    onInput: onInput && ((rgb) => onInput(rgb, began())),
+    onChange: (rgb) => recordApplied(onChange(rgb, began()), rgb),
+    onCancel,
+  }, { refuses });
+  const picker = usePickerClose(close);
+  function close(): void {
+    const done = pick.current;
+    done?.edit.commit(done.rgb);
+    pick.current = null;
+  }
 
   return (
     <input
       {...input}
       ref={picker}
       type="color"
-      value={draft?.rgb ?? value}
+      value={shown}
       onClick={refuses ? (e) => e.preventDefault() : onClick}
       onInput={(e) => {
-        if (refuses) return;
         const rgb = (e.target as HTMLInputElement).value;
-        const began = held.current ?? { from: value, placeholder };
-        setDraft({ rgb, from: began.from, placeholder: began.placeholder });
-        onInput?.(rgb, began.placeholder);
+        if (pick.current === null) {
+          const edit = edits.begin(undefined, { mixed: placeholder, same: sameHex });
+          if (edit) pick.current = { edit, rgb, placeholder };
+        }
+        if (pick.current === null) return;
+        pick.current.rgb = rgb;
+        pick.current.edit.input(rgb);
       }}
-      onBlur={commit}
+      onBlur={close}
     />
   );
 }

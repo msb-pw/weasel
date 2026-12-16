@@ -116,7 +116,7 @@ export function ColorField(props: ColorFieldProps) {
       <ColorChip
         id={id}
         className={s.color}
-        value={rgb6}
+        value={visibleRgb}
         placeholder={mixed || unset}
         refuses={hold.refuses}
         {...hold.attrs}

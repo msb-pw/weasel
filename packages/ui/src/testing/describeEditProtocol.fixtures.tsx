@@ -30,6 +30,14 @@ export interface EditSubject<V> {
      *  down, and once it is let go. */
     native?: { input(at: DragPoint): void; change(): void };
   };
+  /** An entry that runs until it is left: typed text, or a native color input's pick. `to` and `past` each leave a value
+   *  apart from the start's and from each other's, and `from` again leaves the start's exactly. */
+  entry?: {
+    enter(text: string): void; from: string; to: string; past: string;
+    leave(): void; escape?(): void;
+    /** What an unmount does with it: typed text is kept. */
+    unmount: 'commits' | 'cancels';
+  };
   /** A key that steps the value, as it is pressed on the control. */
   key?: { target(): Element; key: string };
   /** `value` with what the drag edits gone from it. */
@@ -294,18 +302,81 @@ function interruptionCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
   });
 }
 
+/** An entry's endings: how it is left, and what can end it first. */
+function entryCases<V>(subject: EditSubject<V>, setup: () => ReturnType<typeof mount<V>>): void {
+  const { enter, from, to, past, leave, escape, unmount } = subject.entry!;
+
+  it('commits once when it is left, and draws each value as it is entered', () => {
+    const { log, start, expectCommitted } = setup();
+    enter(to);
+    const there = subject.drawn();
+    expect(there).not.toEqual(start);
+    enter(past);
+    expect(subject.drawn()).not.toEqual(there);
+    expect(log.some(([kind]) => kind === 'change')).toBe(false);
+    leave();
+    expectCommitted();
+    leave();
+    expectCommitted();
+  });
+
+  it('sends nothing where it is left untouched', () => {
+    const { log } = setup();
+    leave();
+    expect(log).toEqual([]);
+  });
+
+  it('cancels where it is left back at its start', () => {
+    const { start, expectCanceled } = setup();
+    enter(to);
+    enter(from);
+    leave();
+    expectCanceled();
+    expect(subject.drawn()).toEqual(start);
+  });
+
+  if (escape) it('cancels on Escape', () => {
+    const { start, expectCanceled } = setup();
+    enter(to);
+    escape();
+    expectCanceled();
+    expect(subject.drawn()).toEqual(start);
+  });
+
+  it.each(HOLDS)('cancels on %s, and leaving it then does nothing', (_, end) => {
+    const m = setup();
+    enter(to);
+    end(m);
+    m.expectCanceled();
+    expect(subject.drawn()).toEqual(m.start);
+    leave();
+    m.expectCanceled();
+  });
+
+  it(`${unmount} on unmount`, () => {
+    const m = setup();
+    enter(to);
+    m.unmount();
+    if (unmount === 'commits') m.expectCommitted();
+    else m.expectCanceled();
+  });
+}
+
 /**
  * The endings table of `docs/conventions.md` ("Edit callbacks"), run against a control for a caller that echoes
- * `onInput` and for one that passes only `onChange` and `onCancel`. A subject is tested on what it has: a drag, a key.
+ * `onInput` and for one that passes only `onChange` and `onCancel`. A subject is tested on what it has: a drag, an
+ * entry, a key.
  */
 export function describeEditProtocol<V>(name: string, subject: EditSubject<V>): void {
-  const { drag, key } = subject;
+  const { drag, entry, key } = subject;
   describe.each<Caller>(['a caller that echoes onInput', 'a commit-only caller'])(`${name} edits, for %s`, (caller) => {
     if (drag) describe('dragged', () => {
       const setup: Setup<V> = () => ({ ...mount(subject, caller), pointer: pointerOf(subject) });
       releaseCases(subject, setup);
       interruptionCases(subject, setup);
     });
+
+    if (entry) describe('entered', () => entryCases(subject, () => mount(subject, caller)));
 
     if (key) it('commits each key step as an edit of its own', () => {
       const { log, expectCommitted } = mount(subject, caller);
