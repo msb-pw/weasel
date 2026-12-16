@@ -90,6 +90,17 @@ export function sweepCoverage<T extends object>(o: {
   });
 }
 
+/** {@link sweepCoverage} for a codec that writes asynchronously: each item is written, then all of them are held to their rules. */
+export async function sweepCoverageAsync<T extends object>(o: {
+  base: T; table: Coverage<T>; samples: Samples<T>; write(item: T): Promise<Swept>;
+}): Promise<readonly string[]> {
+  const writes: Promise<Swept>[] = [];
+  sweepCoverage({ ...o, write: (item) => (writes.push(o.write(item)), { out: null, warnings: [] }) });
+  const written = await Promise.all(writes);
+  let next = 0;
+  return sweepCoverage({ ...o, write: () => written[next++]! });
+}
+
 /** A {@link Sample} of values for every key `R` names, `given` the other keys it needs beside it. */
 export type KeySamples<R> = { readonly [K in keyof R]: Sample<string, Readonly<Record<string, string>>> };
 

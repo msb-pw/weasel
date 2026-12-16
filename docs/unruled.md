@@ -5906,3 +5906,17 @@ Calls the lanes made without a ruling:
   Nodes leaving together still fade as one group.
 - 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
   a boolean group above it are.
+
+## Format coverage, stages 6 and 7 (2026-12-16)
+
+- 2026-12-16 (the builder's call): `writeLottie` writes a stroke's dashes, where the spec kept them among its losses, since
+  Lottie holds them and the reader already read them. Lottie starts a dash where a trim does, not where the path does, so a
+  dashed stroke trimmed at its start warns.
+- 2026-12-16 (the builder's call): Lottie's markers are a clip's `ranges`, both ways. A marker with no length is a range of
+  no length, so it comes back as it was.
+- 2026-12-16 (the builder's call): `writeLottie` says in one sentence that what nodes hold in other XML namespaces was
+  dropped, though it draws nothing, as DOT says of pins.
+- 2026-12-16 (the builder's call): a hidden or null Lottie layer, and one of a type the import skips, has none of its fields
+  reported, since nothing of it is drawn.
+- 2026-12-16 (the builder's call): an effect is still reported whatever its kind, though a slider or other control, which only
+  an expression reads, draws nothing.

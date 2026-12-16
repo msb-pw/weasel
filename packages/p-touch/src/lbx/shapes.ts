@@ -3,19 +3,29 @@
  * returns undefined for a command it cannot state exactly, and the writer rasterizes that one.
  */
 import { mat3, PATH_CMD_LENGTHS, PATH_L, PATH_M, type PolygonPath, maxOf, minOf } from '@weasel-js/geom';
-import type { PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
+import { placedMarkerCommands, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
+import { hasMarker, resolveScreenLength } from '@weasel-js/paint';
+import { lossesOf } from '@weasel-js/registry';
 import { DEFAULT_TEXT_STYLE, paragraphDirection } from '@weasel-js/text';
 import type { ArrowStyle, HorizontalAlignment, LabelObject, LineObject, RectObject, TextObject, VerticalAlignment } from 'bil-lbx';
+import { RUN } from './coverage';
 import { axisMap, fillColor, mitersAt, plainStroke, uniformScale, type DrawState, type PlainStroke } from './style';
 
 const NO_PEN = { style: 'NULL' as const };
 const NO_BRUSH = { style: 'NULL' as const };
 
+/** Whether `cmd`'s stroke paints no line and still draws heads, each in a paint of its own. */
+function drawsOnlyHeads({ path, stroke }: PathDrawCommand, scale: number): boolean {
+  if (!stroke || stroke.paint !== undefined || !hasMarker(stroke)) return false;
+  const width = resolveScreenLength(stroke.width ?? 1, scale);
+  return width > 0 && placedMarkerCommands(path, stroke, width, undefined, {}, 'own').length > 0;
+}
+
 /** An axis-aligned rect path, filled and stroked in solid colors, as a `draw:rect`. `[]` draws nothing. */
 export function rectObject(cmd: PathDrawCommand, state: DrawState): RectObject[] | undefined {
   if (cmd.path.kind !== 'rect' || cmd.vertexColors) return undefined;
   const map = axisMap(state.transform);
-  if (!map) return undefined;
+  if (!map || drawsOnlyHeads(cmd, map.sx)) return undefined;
   const fill = fillColor(cmd.fill, state.alpha);
   if (fill === undefined) return undefined;
   const scale = cmd.stroke?.paint === undefined ? map.sx : uniformScale(map);
@@ -161,11 +171,7 @@ export function textObject(cmd: TextDrawCommand, state: DrawState): TextObject |
     if (run.fontFamily !== first!.fontFamily || run.fontSize !== first!.fontSize) return undefined;
     if (run.fontWeight !== first!.fontWeight || run.fontStyle !== first!.fontStyle) return undefined;
     if (run.underline !== first!.underline || run.strikethrough !== first!.strikethrough) return undefined;
-    if (run.stroke?.paint !== undefined || run.overline || run.sizeMap || run.rotate) return undefined;
-    if (run.letterSpacing !== 0 || run.baselineShift !== 0 || run.fontFeatures?.length) return undefined;
-    // A `text:text` names no language, so P-touch would draw the face's default forms.
-    if (run.lang) return undefined;
-    if (run.strutSize !== undefined && run.strutSize !== run.fontSize) return undefined;
+    if (lossesOf(RUN, run).length > 0) return undefined;
     const hex = fillColor(run.fill, state.alpha);
     if (!hex || (color !== undefined && hex !== color)) return undefined;
     color = hex;
