@@ -1,0 +1,398 @@
+# Format coverage: a reader or writer says what it drops
+
+For whoever changes a file format's reader or writer, or adds a field to a model one of them reads.
+Answers: how a codec declares what it can carry, what makes that declaration complete and true, and
+which parts are shared between `diagram-formats`, `svg`, `lottie`, `p-touch` and `pdf`.
+
+Status: approved, its questions ruled (Mike, 2026-12-15). Nothing is built. Nothing here was run: claims about the tree come from
+reading it, and figures marked *estimate* are not measured.
+
+## The problem
+
+A codec warns about a loss only where someone thought to write the warning. A field nobody thought of
+is lost with no word. The ruling is already that "a writer never silently loses data"
+(`docs/unruled.md`, 2026-11-10); nothing enforces it.
+
+The evidence file holds 292 defects. I read each record and kept the ones where the source carried a
+fact, the output lost or changed it, and nothing said so, or where a loss was reported that had not
+happened. **108 belong (37%)**, judged by hand from the record, not by rerunning anything:
+
+| | Count |
+|---|---|
+| Lost on write (or scene to document, or kit to SVG) | 60 |
+| Lost on read | 40 |
+| Reported a loss that did not happen | 8 |
+
+By package: `diagram-formats` 73, `svg` 26, `p-touch` 5, `lottie` 3, `pdf` 1. The other 184 are parsing
+bugs, cascade and SMIL semantics, PDF rollback state, and `text-dom` and `theme`, which are no codec.
+
+About 54 of the 100 real losses are a **whole field, key, or element property** nobody declared. The
+other 46 are a **value** inside a field the code does handle (one marker name, one outline). The split
+is my judgment, and it matters: the two need different enforcement.
+
+| Defect | What was lost |
+|---|---|
+| d-7c54e1ad4c | DOT writes `rankdir` and drops the page's `layout`, while warning of every other loss |
+| d-860dd54ed5 | `documentFromScene` drops a shape's `marks`, so even Diagram JSON loses them |
+| d-03ff8381bb | the Lottie writer flattens a group and ignores its `clip` |
+| d-5de98db49b | a label's text box ignores a run's `lang`, where an unstatable run should be rasterized |
+| d-408583466d | the DOT reader drops `fontsize`, `fontname` and `xlabel` |
+| d-06e06e8aea | the draw.io reader drops `rotation`, `flipH` and `flipV` |
+| d-a785f5a30a | the SVG reader drops `opacity` and `clip-path` on a `<use>`, having read both on a `<g>` |
+| d-14bbd71211 | *value:* the flowchart writer warns of an unknown outline name, but not of an outline path |
+| d-1e6ea7b720 | *value:* DOT's `inv` arrowhead reads as one pointing the other way |
+| d-2e52ce6f94 | *false:* the block writer reports a grid skip of 0 as dropped; 0 is no skip |
+
+Fixing these one at a time has not closed the class. These are in the tree now, found by comparing the
+model's fields with each codec:
+
+- `writeStateDiagram` never reads an edge's `endLabels`, `fromPort` or `toPort`, nor the `stroke`,
+  `label` and `width` of its `colors`. `writeRequirementDiagram` names neither end labels nor ports.
+  Both helpers that would warn, `dropEndLabels` and `dropPorts`, exist and are called by their siblings.
+- No DOT or Mermaid writer reads `DataEdge.labelPlacement`, or a node's `padding`, `gap`,
+  `verticalAlign` or `pinned`.
+- `readCluster` in `sceneReaders.ts` returns no `rows` and no `padding`, so a cluster's heading rows
+  leave the document. `textRow` keeps a row's font size and drops its family, weight, slant and tracking.
+- The draw.io reader has no catch-all: `gradientColor`, `opacity` and `shadow` vanish. So does a
+  `filter` or `mask` set on an SVG element (only its definition in `<defs>` is reported), and a blend mode (`bm`) on a Lottie paint item.
+- Diagram JSON says it "carries everything the model holds". An outline that is a `Path` holds typed
+  arrays, which `JSON.stringify` writes as `{"0":…}` and the reader does not rebuild.
+
+## How it works today
+
+**Diagram writers.** `graphOut` (`diagram-formats/src/graphWrite.ts`) warns by hand for what no text
+graph format holds: embeds, outline paths, marks, ports, routes, layout, router, trim. Each writer adds
+its own, through `dropPorts`, `dropEndLabels`, `dropEdgeColors` and `warnDash`
+(`mermaid/common/styles.ts`) or inline. A writer that forgets to call one loses the field. Outside
+tests the package has 257 `warnings.add`/`warnings.list` calls in 42 files and 74 `warn(` calls in 20.
+
+**Diagram readers** each have an allowlist of their own, or none. DOT has `READ`
+(`dot/scopes.ts`), checked by `DotReader.dropUnread`. Mermaid styles have `KEPT` and `checkProps`.
+draw.io has nothing. `READ` is a second copy of what the code reads, joined to it by nothing: the
+`DROPPED_ATTRS` list beside it in `dot/read.ts` warns again for three keys `READ` already omits.
+
+**SVG** has the best of these. `PROPERTIES` (`svg/src/properties.ts`) is one table of properties, and
+`readProperty` and `ownValue` take only a `PropertyName`, so no code can read an undeclared one. What
+it lacks is the other axis: which *elements* honor `opacity` or `clip-path`. That is decided in each
+branch of `parseElement`, and most of the SVG read losses are there.
+
+**p-touch** has the right default in one place. `plainStroke` (`p-touch/src/lbx/style.ts`) refuses a
+stroke carrying any key outside `PLAIN_STROKE_KEYS`, so a new stroke field falls to the rasterizer. Its
+neighbor `textObject` lists what it *cannot* state, so a new run field is dropped. The defects are all
+in the second. pdf's `isNative` (`pdf/src/strokeOps.ts`) is the same kind of list of exceptions.
+
+**Reporting types.** Diagram codecs return `warnings: readonly string[]`; `parseSvg` returns
+`warnings: string[]`; `serializeSvg` and `writeLottie` take `onWarn(string)`; `writePdf` and `writeLbx`
+return `skipped: { kind, detail }[]`. `@weasel-js/export` turns SVG's and PDF's into an
+`ExportDiagnostic`, which `strict` exports refuse on.
+
+## The design
+
+Two declarations, one per direction, because the two sources differ.
+
+- **Writing**, the source is a closed TypeScript type. A table keyed by its fields can be checked
+  complete by the compiler.
+- **Reading**, the source is an open bag of names in a file. No type lists them. But the reader can be
+  stopped from reading a name it has not declared, and every undeclared name that arrives can be reported.
+
+A third piece, a test, checks that the tables tell the truth. Nothing tracks reads at run time.
+
+### The shared part: `@weasel-js/registry`
+
+A new `coverage.ts`, about 80 lines *(estimate)*, knowing nothing of any model:
+
+```ts
+/** What a codec does with one field or key. */
+export type FieldRule<V, T> =
+  | 'kept'                        // written, or written as near as the codec warns of itself
+  | { readonly inert: string }    // carries nothing here; the string says why
+  | { readonly lost: string;      // the sentence reported
+      readonly unless?: (value: V, item: T) => boolean };  // true where the value says nothing
+
+/** A rule for every field of `T`. A field the model gains, or loses, fails to typecheck. */
+export type Coverage<T extends object> =
+  { readonly [K in keyof T]-?: FieldRule<Exclude<T[K], undefined>, T> };
+
+/** One table per member of a union told apart by `kind`: a new kind fails to typecheck. */
+export type CoverageByKind<U extends { kind: string }> =
+  { readonly [K in U['kind']]: Coverage<Extract<U, { kind: K }>> };
+
+/** What a family of formats shares: some fields, none `'kept'`. Checked with `satisfies`, so the
+ *  fields it leaves out stay missing from a table that spreads it. */
+export type SharedLosses<T extends object> =
+  { readonly [K in keyof T]?: Exclude<FieldRule<Exclude<T[K], undefined>, T>, 'kept'> };
+
+export interface Loss { readonly field: string; readonly lost: string }
+
+/** Every `lost` field `item` sets, less those its `unless` excuses. */
+export function lossesOf<T extends object>(table: Coverage<T>, item: T): Loss[];
+```
+
+`lossesOf` walks the table's `lost` rules, not the item's keys, so it costs one property read per lossy
+field. It returns losses rather than warning, because callers differ: DOT reports them, while p-touch
+rasterizes the command when there are any.
+
+`Warnings` (`diagram-formats/src/graphRead.ts`), which says each sentence once and folds repeats into
+one list, moves to registry beside it. `parseSvg` pushes a warning per element today, and an undeclared
+key on 1,000 elements must be one sentence.
+
+**Why registry.** The file needs no other package, and registry already holds the small shared pieces
+codecs use (`deepEqual`, `escapeAttr`, `getOwn`). `@weasel-js/export` cannot own it: readers are not
+exports, and lottie depends on neither export nor core. Registry is `base` and marked side-effect free,
+so a player that loads no codec ships none of it. **Tables live in the codec's own package, beside the
+code they describe**, so a player reading Lottie bundles no writer's table.
+
+**One mechanism, one table per source model.** Diagram, SVG and PDF do not share a model, and no common
+model is wanted: each would be lossy to it, which is the defect again. Where they do share a type, as
+all of them do `Stroke` from `paint`, each declares its own table over it.
+
+### Writers
+
+```ts
+// dot/coverage.ts
+const NODE: Coverage<DataNode> = {
+  ...textGraphNode('DOT'),                       // SharedLosses<DataNode>: marks, ports, portLabels, padding, …
+  id: 'kept', lines: 'kept', rows: 'kept', outline: 'kept', at: 'kept', width: 'kept', height: 'kept',
+  collapsed: 'kept', colors: 'kept',
+  style: { inert: 'written as the colors it resolves to' },
+};
+```
+
+- **A shared base cannot say `'kept'`.** Each notation spells out what it keeps. So a claim of keeping a
+  field is always made next to the writer that keeps it. A field new to the model fails every table until
+  the base calls it `lost` or `inert`, and then each notation that can hold it overrides that.
+- **A table is run on the value the writer reads, after defaults and theme are applied.** An edge's trim
+  may come from its theme role, so `EDGE_STYLE: Coverage<EdgeStyle>` is run on `edgeStyleIn(out, e)`, as
+  `graphOut` already checks trim.
+- **Losses within a value stay in the writer.** "DOT draws only dashed and dotted lines" needs the dash
+  table to decide, so `dashWord` keeps its warning. The field is `'kept'`, and the sweep below checks it.
+
+How the current call sites map:
+
+| Today | Becomes |
+|---|---|
+| `graphOut`'s checks for marks, ports, routes, router, trim, layout, embeds | `lost` rules in `textGraphNode`, `textGraphEdge`, `textGraphPage` |
+| `dropPorts`, `dropEndLabels`, `dropEdgeColors` | `lost` rules; the functions are deleted |
+| `rowLines`' `dropped` and `folded` callbacks | `CoverageByKind<Row>`, and `collapsed` stays the writer's |
+| `nodeStyle` and `fontParts` in draw.io's `writeStyle.ts` | `Coverage<DataNode>` and `Coverage<RowTextStyle>` |
+| lottie's `strokeOf` `dropped` list, `leavesOf`'s clip warning | `Coverage<SvgStroke>`, `Coverage<SvgGroupNode>` |
+| `svgStrokeFromKit` and `strokeDataFromSvg` | `Coverage<Stroke>` and `Coverage<SvgStroke>` beside the two copies |
+| p-touch's `PLAIN_STROKE_KEYS` and `textObject`'s run checks | `Coverage<CommandStroke>`, `Coverage<ResolvedRun>`; any loss rasterizes |
+| pdf's `isNative` | `Coverage<CommandStroke>` for the native operator; any loss fills the outline |
+| chart and sequence writers | `CoverageByKind<PlotData>`, `Coverage<SequenceData>` and its steps |
+
+**Scene to document.** A scene node's `data` is `unknown`, so there is no closed source to key on. Its
+output is closed. `sceneReaders.ts` gets tables over `DataNode`, `DataEdge`, `DataContainer` and
+`DataCluster` where `'kept'` means "recovered from the scene" and `lost` names a field the scene does
+not hold. `documentFromScene` already takes a `warn` option for what it reports.
+
+### Readers
+
+```ts
+export type KeyRule = 'read' | { readonly inert: string }
+  | { readonly lost: string; readonly unless?: (value: string) => boolean };
+
+export interface Vocabulary<R extends Record<string, KeyRule>> { readonly rules: R }
+export type ReadKey<R> = { [K in keyof R & string]: R[K] extends 'read' ? K : never }[keyof R & string];
+
+/** A file's pairs, readable only by the keys the vocabulary declares `'read'`. */
+export interface Bag<R, V> { get(key: ReadKey<R>): V | undefined; has(key: ReadKey<R>): boolean }
+
+/** Takes `pairs`; reports each `lost` key set, and each key not in the vocabulary, to `warnings`. */
+export function bagOf<R extends Record<string, KeyRule>, V>(
+  vocabulary: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string,
+  warnings: Warnings, unknown: string,
+): Bag<R, V>;
+```
+
+This is SVG's `PROPERTIES` idea made general. Reading `attrs.get('xlabel')` does not compile until
+`xlabel` is declared `'read'`, so the declaration cannot fall behind the code. A key that is declared
+nowhere joins one sentence: "DOT attributes a diagram does not hold were dropped: …".
+
+- **DOT**: one vocabulary each for root, cluster, node and edge, in place of `READ`, `dropUnread`'s set
+  and `DROPPED_ATTRS`. `setGraph`'s rule stays: a cluster key set at the root is reported only when no
+  cluster inherits it. `Attrs` becomes a `Bag`.
+- **draw.io**: one each for vertex, region and edge styles. Most of its keys are editor state that draws
+  nothing (`html`, `whiteSpace`, `jettySize`), declared `inert`; many more matter only at some values,
+  such as `shadow` unless `0`.
+- **Mermaid**: `KEPT` becomes a vocabulary, and so do node metadata (`@{ … }`) and front matter. Whole
+  statements a reader does not know are already reported by each reader's fallback branch.
+- **Lottie**: `RawShape` loses its index signature and becomes one interface per `ty`, each with a
+  vocabulary, as does `RawLayer`.
+- **Diagram JSON**: its keys are the model's, so the writer's all-`'kept'` tables are its vocabulary.
+- **SVG** needs both axes. For the properties that do not inherit:
+
+```ts
+type OwnProperty = Exclude<PropertyName, InheritedPropertyName>;
+/** What each element kind does with each property that does not inherit. */
+const OWN: { readonly [E in DrawnTag]: { readonly [P in OwnProperty]: KeyRule } };
+function ownOf<E extends DrawnTag>(el: Element, tag: E, prop: ReadKey<(typeof OWN)[E]>): …;
+```
+
+  Adding `opacity` for one element then asks about every other: `<use>`, the root, a nested `<svg>`, a
+  `<tspan>`. `PROPERTIES` also gains the rest of SVG 2's presentation attributes as `lost` (`filter`,
+  `mask`, `mix-blend-mode`) or `inert` (`cursor`). Namespaced, vendor-prefixed, `data-*` and `aria-*`
+  names are skipped without a word.
+
+### The sweep: what makes a table true
+
+A table can be complete and wrong: `'kept'` on a field the writer ignores typechecks. So each table has
+a test that changes one field at a time and watches the output.
+
+```ts
+// registry/src/testing/sweepCoverage.ts, test-only and not exported, as react/testing is
+/** Values for each field, all different from what `base` means by leaving it out. */
+export type Samples<T> = { readonly [K in keyof T]-?: {
+  readonly changes: readonly Exclude<T[K], undefined>[];
+  readonly same?: readonly Exclude<T[K], undefined>[];   // values that mean the field unset
+} };
+export function sweepCoverage<T extends object>(o: {
+  base: T; table: Coverage<T>; samples: Samples<T>;
+  write(item: T): { text: string; warnings: readonly string[] };
+}): readonly string[];   // each fault as a sentence
+```
+
+For each field, each value is set alone on `base`, written, and compared with `base` written:
+
+| Rule | Must hold |
+|---|---|
+| `'kept'` | every `changes` value alters the text **or** the warnings, and at least one alters the text |
+| `lost` | the sentence appears, and does not where `unless` excuses the value |
+| `inert` | text and warnings are both unchanged |
+| any | every `same` value leaves both unchanged: no false warning |
+
+`Samples` is total over the type, so a new field needs a value as well as a rule. String unions are
+sampled through a helper taking `Record<Union, true>`, and outlines and markers from their registries, so
+a new router or arrowhead is swept too. This is what catches the value-level half. A change that alters
+neither text nor warnings is a silent loss by definition, whatever the code looks like.
+
+Readers get the same sweep over their `'read'` keys: a minimal file, then the same file with one key set,
+must read as a different document or warn.
+
+### Warnings stay sentences
+
+I looked at one structured loss type across the codecs and **do not propose it**. Every reader of a
+diagram or SVG warning shows the sentence. The place that needs structure is a strict export, and
+`exportReporter` already has it: `exportRegionsPdf` and `regionSvg` each map their own report into an
+`ExportDiagnostic` at that boundary. `PdfSkip` and `LbxSkip` say *which command* went, which a sentence
+about a field does not replace. What is unified is how a loss is found, not the result types.
+
+### False warnings
+
+This decides whether people keep reading the warnings at all. `readShape` writes `padding`, `gap` and
+`verticalAlign` on every shape whose trait holds a body, and `readEdge` a `router` on every edge. "The
+field is set" would therefore warn on nearly every export of a scene. So:
+
+- `unless` compares with the drawn default (`padding` of 8, `gap` of 4, `'center'`). `diagram` exports
+  those defaults, so a codec does not restate them. `DEFAULT_PADDING` in `body.ts` is private today.
+- A field computed from others, such as `routedPorts` where the format routes for itself, is `inert`,
+  with the reason in the table.
+- The sweep's `same` values fail the test when a default warns.
+
+## Cost
+
+Writing adds one property read per lossy field per item, about 10–20 a node *(estimate)*; writers already
+do most of these by hand. Reading adds one lookup per pair in the file. No codec runs in a frame.
+
+## 3D
+
+Nothing in the shared part names a dimension. These formats draw 2D pages, and their tables say what a
+page holds. If `DataNode.at` gains a `z`, the field list is unchanged and the compiler says nothing,
+so the place type gets its own `Coverage<Vec2>`. The added field then fails there.
+
+## Alternatives considered
+
+**Track what a writer consumes, at run time.** Wrap the source in a recording proxy and report what was
+never read. It loses on correctness. Reading is not writing: `graphOut` reads `marks` only to warn, and
+`{ ...node }` or `deepEqual` reads everything. Not reading is not losing: `waypoints` makes `routed`
+irrelevant. Writers also key sets by object identity (`MermaidWriter.named`, `clusterTree`'s maps), which
+proxies break. In a reader it is closer to right, but a file that sets `fillcolor` without
+`style=filled` would be told its color was dropped, when Graphviz draws none either.
+
+**Round-trip every write and compare.** Read the output back and report the difference. It finds real
+losses, and the property tests already do it. As the mechanism it fails: PDF and `.lbx` have no reader
+here, it blames the writer for the reader's losses, and it cannot phrase a difference as a sentence
+about the user's diagram. Two codecs that make the same mistake also agree, as when DOT dropped a
+cluster's dash in both directions (d-4bb6857648).
+
+**The table alone.** It is complete, but it trusts `'kept'`, and 46 of the 100 losses are inside a kept
+field. **The sweep alone** finds a loss only for a field someone thought to sample, which is the original
+fault moved into the tests. Each covers the other's gap.
+
+**One interchange model for all codecs.** Every source would first be lowered into it, dropping whatever
+it does not hold before any table runs.
+
+## What it does not fix
+
+- **Wrong output that differs.** The sweep sees that something changed, not that it changed correctly.
+  Mirrored trapezoids (d-55e5e8f88d) and a mind map's cloud written as a bang (d-554da09f21) still pass.
+  Round-trip tests and other tools' renderings cover those.
+- **Two fields together.** The sweep changes one at a time. A container with `lanes` losing their members
+  (d-dbf4940b91) and the class writer losing a second name only with two dividers (d-2978200147) would
+  still occur. The existing random-graph tests get the same law over one random change, which finds some.
+- **Losses of whole items.** An edge whose end is missing (d-e7c47075b2) is a relation between items, not
+  a field. `graphOut`'s checks for those stay by hand.
+- **Text spelling**: trimmed spaces, undecoded entities, a label that reads as syntax.
+- **A record inside a field.** `'kept'` on `colors` does not force a table for `NodeStyle`. The compiler
+  cannot tell a model record from a `Path`, so this stays a review point.
+- **A `lost` rule a writer never runs.** The compiler does not see it; the sweep does.
+- The other 184 defects, PDF's and SMIL's among them.
+
+## Migration
+
+Each stage merges alone. Sentences move word for word, so existing tests of them keep passing. Every
+stage fixes the losses its tables turn up instead of declaring them away.
+
+1. **Shared part and DOT, both directions** (medium). `coverage.ts`, `Warnings` and the sweep in registry;
+   DOT's tables and vocabularies. Deletes `READ`, `DROPPED_ATTRS` and `warnDropped`. `graphOut` takes its
+   tables as a parameter, and keeps its own checks for Mermaid until stage 2. *Public, additive:*
+   registry's coverage exports, diagram's body defaults.
+2. **The other graph formats** (large). Mermaid's graph notations, draw.io and Diagram JSON. Deletes
+   `dropPorts`, `dropEndLabels`, `dropEdgeColors`, `KEPT`, `checkProps` and `graphOut`'s field checks.
+   Fixes state and requirement diagrams' lost fields, and outline paths in Diagram JSON.
+3. **Scene to document** (medium). Restores cluster `rows` and `padding` and the row styles, or reports
+   them. Needs no file format change: the document model already has these fields.
+4. **Charts and sequences** (medium). `PlotData` by kind and `SequenceData`, both directions.
+5. **SVG** (large). `OWN`, the remaining presentation attributes, and the two stroke copies. Deletes the
+   loose `ownValue` calls for properties that do not inherit.
+6. **Lottie** (small). Both directions. Deletes `FEATURES` and `RawShape`'s index signature.
+7. **p-touch and pdf** (small). Deletes `PLAIN_STROKE_KEYS` and `isNative`'s list. p-touch gains a
+   registry dependency.
+
+No stage breaks a public type. All of them change which warnings a caller hears.
+
+### Order with the other specs
+
+Stage 5 here follows stage 4 of `2026-12-15-drawn-walk-design.md`: that one decides which nodes SVG writes, and this
+one what is said about each one's fields. Stage 1 here and stages 1 to 3 of `2026-12-15-ownership-tokens-design.md`
+all add to `packages/registry`, in separate files.
+
+## How it is proven
+
+- **Complete:** a `@ts-expect-error` test that a `Coverage` missing a field, and one naming a removed
+  field, each fail to compile; the same for reading an undeclared key from a `Bag`.
+- **True:** `sweepCoverage` returns no faults for every table. The sweep itself is tested against small
+  writers that ignore a kept field, warn at a default, and forget a `lost` rule.
+- **It would have worked:** for the nine silent losses in the table under "The problem", revert
+  the fix in a scratch worktree and record whether typecheck or the sweep fails. If fewer than seven do,
+  stop and rework the design before stage 2.
+- **Quiet:** exporting each chart template from `templates/` to every format, and importing a set of real
+  files saved by draw.io, Graphviz, Inkscape and Illustrator, with every warning read by a person. Each
+  one that is not a visible loss is fixed in the table.
+- **Cost:** `readDot`, `writeDot`, `parseSvg`, `readLottie` and `writeLbx` on a 5,000-item document,
+  before and after, on one fleet node. Over 5% slower past noise stops the stage. The sweep is about
+  3,000 writes of a one-node page *(estimate)*, and its test files should stay under a few seconds.
+
+## Rulings
+
+Mike answered yes to every question here on 2026-12-15, so each recommendation below is the decision.
+
+1. **Do settings that only affect editing warn?** Pins and reorder axes change nothing in the picture, but
+   are gone when the file is read back. *Recommended:* yes, as one sentence for all of them ("Pins and
+   reorder axes were dropped"), and nothing at their defaults.
+2. **Does a file's unknown key warn?** A draw.io file from a newer version, or one a plugin wrote, names
+   keys no table lists. *Recommended:* yes, in one sentence naming them. Silence there is the same defect,
+   and vendor-prefixed and namespaced names stay quiet.
+3. **May a `strict` SVG or PDF export start refusing scenes it accepts now?** Each newly reported loss
+   becomes a diagnostic, and strict refuses on any. *Recommended:* yes, since those files are already
+   missing something, stated in each stage's changeset.

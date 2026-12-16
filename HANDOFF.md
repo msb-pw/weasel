@@ -4,6 +4,41 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Architecture from the skulkr defects: four approved specs, first stages building (2026-12-15)
+
+Specs: branch `arch-specs` (worktree of the same name), docs only. Builds started 2026-12-15 ~22:50 EST, an agent each, in worktrees `drawn-walk`, `ownership-tokens`, `edit-session`, and `format-coverage`, all branched from `arch-specs` with `main` merged in. `inflight ls` lists them; if their session is gone, resume each from its branch log and the spec's migration table.
+
+Mike's words (2026-12-15, ~22:23 EST): "look through our skulkr records. categorize all found defects like we did for
+windease. then analyze them for patterns and see if they suggest architectural changes we should make". Then, offered
+the design of the first one: "yes. let's design all of them now, in whatever order you want".
+
+**The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
+`ownership-tokens`. Each has its stages, proof, and an "Order with the other specs" section.
+
+**Ruled:** Mike answered "yes to all" (2026-12-15, ~22:50 EST) to the nine open questions, so every recommendation
+under "Rulings" in the specs stands. The numbers to move are the four entries under "Architecture from the skulkr
+defects" in `docs/TODO.md`.
+
+**Next, in this order:**
+
+1. Put `arch-specs` in the next batch; it is docs only. Branch the build worktrees from it until it lands.
+2. Build in parallel, a worktree each: `drawn-walk` 1 then 2; `ownership-tokens` 1 then 2; `edit-session` 1;
+   `format-coverage` 1. I proposed this order in the message Mike answered; he did not object to it.
+3. `drawn-walk` 2 and `ownership-tokens` 1 need before and after benchmarks on one fleet node, one job at a time.
+   `format-coverage` 1 has a stop rule: under seven of its nine reverted fixes caught means a redesign.
+
+What the code and specs do not say:
+
+- Categories: `skulkr categorize --tenant weasel`, kept in `~/.local/state/weasel-skulkr/categories.json`, shown on
+  skulkr's Dredge page. Complete for the registry as of 2026-12-15.
+- The analysis told Mike a shared *walk* for drawing. The spec rejects that for shared *rules*, and its count is 59
+  defects, where the analysis said up to 257 with about half fitting. The other counts also fell when read by hand:
+  135 (edits), 108 (formats), 120 (ownership). Use the specs' numbers.
+- Live bugs in the specs come from reading, not running. I traced two in the source myself: the preview ghost never
+  reads `consumesChildren`, and labkit's `inertOutside` makes the page live when the lower of two lightboxes closes
+  first. Write a failing test before fixing any of them.
+- windease is getting real transactions from the same exercise, in its own repo. Nothing here depends on it.
+
 ## In flight: the TODO list's `[agent]` entries (2026-12-14 evening)
 
 Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number it moves:
