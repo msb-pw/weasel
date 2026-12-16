@@ -70,7 +70,8 @@ type Line = 'start' | 'end' | undefined;
 /** Moves `handle`'s paused clock to `at`, as far as it can go. */
 function place(spec: ClockCapability, handle: TrialClockHandle, at: number, line: Line): void {
   const { clock } = handle;
-  if (clock.seekable) clock.seek(at, line ?? (endsPass(clock.duration, at) ? 'end' : 'start'));
+  const side = line ?? (endsPass(clock.duration, at) ? 'end' : 'start');
+  if (clock.seekable) clock.seek(at, side);
   else if (!runs(handle))
     warnOnce(
       spec,
@@ -83,7 +84,7 @@ function place(spec: ClockCapability, handle: TrialClockHandle, at: number, line
       'before',
       `[labkit] a clock that is not seekable opens at ${clock.elapsed}ms and cannot run back to ${at}ms; a time held before it shows where it opens`,
     );
-  else runTo(clock, at, handle.step);
+  else runTo(handle, at, side);
 }
 
 /** Has a paused clock's next sync report a frame, which it reports only for a change, and placing it may make none.

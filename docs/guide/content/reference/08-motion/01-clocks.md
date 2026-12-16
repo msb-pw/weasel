@@ -120,6 +120,7 @@ What `createClock` returns: the clock, and what its host does with it.
 | `clock` | The `Clock`. |
 | `mix` | The mix `ClockSpec.mix` made, or `null`. |
 | `step` | `ClockSpec.step`. |
+| `runTo(elapsed, { step?, speed?, line? })` | Plays the clock forward to `elapsed`, at most `step` ms a frame (default `ClockSpec.step`), as frames nothing shows, and leaves it paused there. How a clock that is not seekable reaches a time. `line` is `seek`'s: which side of a pass's line it stands on. |
 | `reset()` | Back to where it opened, at the last declared rate. Allowed on a clock that is not seekable. |
 | `declare(spec)` | Takes up a new declaration. See "Shown time". |
 | `override(span)` | Lays `{ duration?, origin? }` over the declared ones, until called with `null`. |

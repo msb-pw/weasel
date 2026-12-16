@@ -719,14 +719,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   clock reopens its mix (the entries 'How should a clock learn that its mix changed?' and 'ClockFrames over a clock
   that is not seekable replays the run from 0'). Closes when that replay starts at 0.
 
-- **(P3) [agent] A HeldClock held at a pass boundary shows the next pass's start on a clock that is not seekable**
-  (2026-12-06). Scour labkit.clock_1 D17, ruled filed. A seekable clock is placed with `seek(at, 'end')` and shows
-  pass 0 at phase 1; a non-seekable one runs there with `runTo` and lands at pass 1, phase 0, because only `seek`,
-  `placeIn`, and `reset` set `run.edge` (packages/clock/src/clock.ts, run.ts). Deferred because it needs a published
-  clock API for a run that stops on a pass's end (a `line` argument to a stepped stop, or a paused clock's edge), not
-  a labkit change. Closes when `ClockFrames` shows the same frame at each pass boundary for a seekable and a
-  forward-only clock.
-
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing

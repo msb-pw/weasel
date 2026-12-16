@@ -130,6 +130,17 @@ export interface ClockPosition {
   ramp?: { to: number; left: number };
 }
 
+/** How `ClockHandle.runTo` gets there. */
+export interface RunToOptions {
+  /** ms of the run a frame, at most. Default `ClockSpec.step`; with neither, `runTo` throws a `RangeError`. */
+  step?: number;
+  /** The unsigned rate it runs at, which what hears the clock sees it play at. Default `Clock.speed`. */
+  speed?: number;
+  /** As `Clock.seek`'s: on the line between two passes, the start of the later (the default) or the `'end'` of the
+   *  earlier, until the clock next moves. */
+  line?: 'start' | 'end';
+}
+
 /** A clock, and what its host does with it. */
 export interface ClockHandle {
   clock: Clock;
@@ -140,6 +151,12 @@ export interface ClockHandle {
   /** Back to where it opened, at the last declared rate — a Reset,
    *  allowed on a clock that is not seekable. */
   reset(): void;
+  /** Plays the clock forward to `elapsed` ms from the start, clamped to the run, in frames nothing shows, and leaves
+   *  it paused there, exactly. How a clock that is not seekable reaches a time: where `seek` moves there at once, this
+   *  runs what is built up by running. It never goes back: a time already passed only pauses it. The host times it
+   *  syncs to are its own, so the next real sync counts from nothing. Throws a `RangeError` on a time that is NaN or,
+   *  for a run that never ends, `Infinity`. */
+  runTo(elapsed: number, options?: RunToOptions): void;
   /** Takes up `spec`'s `duration`, `origin` and `speed`, its `rate` as the one `reset` opens at, and its `loop` when
    *  that differs from the last declaration's. Keeps the pass and the time
    *  shown within it (`origin` plus ms into the pass), clamped to the new pass
