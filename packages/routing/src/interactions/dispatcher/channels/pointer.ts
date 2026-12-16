@@ -15,6 +15,7 @@ import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';
 import { underPointer } from '../underPointer';
 import type { HoverCursorInput } from './hoverCursor';
+import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { menuHeldPointer, nativeMenus } from './nativeMenus';
 import { touchView } from './touchView';
 
@@ -263,23 +264,6 @@ function pressSampleOf(core: PointerDispatchCore, e: PointerEvent, button: Point
   return {
     ...sampleOf(e), x: w.x, y: w.y, pointerType: e.pointerType, ...underPointer(core.target(), e, w),
     ...(button !== 'primary' ? { pointerButton: button } : {}),
-  };
-}
-
-/** Whether the browser's own `dblclick` after a double click stands for one this channel acted on, which is spent: it is
- *  marked handled, so a container that opens or toggles on double-click leaves it alone. */
-function nativeDoubleClicks(observed: () => boolean) {
-  let claimed = false;
-  return {
-    pressed: (): void => { claimed = false; },
-    released: ({ doubleClick }: { doubleClick?: 'handled' | 'unhandled' }): void => {
-      if (doubleClick) claimed = doubleClick === 'handled' || observed();
-    },
-    take(e: MouseEvent): void {
-      if (!claimed) return;
-      claimed = false;
-      e.preventDefault();
-    },
   };
 }
 
