@@ -51,6 +51,15 @@ describe('createControlEdits', () => {
     expect(log).toEqual([['input', 2], ['change', 2], ['input', 3], ['input', 4], ['change', 4]]);
   });
 
+  it('asks for no redraw after a step, which drew nothing of its own', () => {
+    const { edits, state } = control(1);
+    edits.step(2);
+    expect(state.redraws).toBe(0);
+    edits.begin()!.input(3);
+    edits.end();
+    expect(state.redraws).toBe(1);
+  });
+
   it('puts the start back once where a nested control already has, and again where the owner has moved off it', () => {
     const { edits, log, state } = control(1);
     const edit = edits.begin()!;

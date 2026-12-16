@@ -208,6 +208,8 @@ function openEdit<V, P>(
       // A value the owner wrote back is not sent to it again.
       const tell = fresh || (sent !== null && (given || drafting) && !same(final, sent.at));
       last = final;
+      // A whole edit at once drew nothing to take down.
+      if (fresh) touched = false;
       close();
       try {
         if (tell) onInput?.(whole);
