@@ -136,6 +136,10 @@ menu.
 | `catalogAttributes(all)` | An aggregate as the action catalog shows it. |
 | `isObjectField(schema, attr)`, `setObjectField(root, paths, attr, value, schema?)` | Whether `attr` names a field inside an object attribute (`frame.edge`), and setting it on every node at `paths` in one edit. |
 | `AutoRow`, `setAutoRow(root, paths, row, value)` | `'can' | 'on' | 'value'`: the Auto panel's rows, kept in a leaf's one `auto` field, and setting one on several nodes. |
+| `benchKinds(custom?, types?)` | The kinds a kind editor offers, in three runs: `builtin` (every built-in kind but `union` and `alias`), `custom` (the host's), and `types`, each `KindChoice[]`. |
+| `sampleLeafOf(choice, types?, custom?)` | A new leaf of a kind or a type to draw on a bench, a kind's named `Sample <kind>`; a type keeps its declared name. |
+| `benchSchemas(leaf)`, `BenchSchemas`, `BENCH_PATHS`, `SAMPLE_KEY` | The schema each surface draws `leaf` from (`form`, `bar`, `popover`, `menu`, `panel`), and the value path it sits at on each: `sample`, but `open.sample` in the popover and `data.sample` in the panel. |
+| `differingValue(leaf, value)` | A value `leaf` can hold that is not `value`, for a second target that disagrees: the next step of a number, the other boolean, another option. `undefined` for a kind with no plain one. |
 
 ### Printing and diffing
 
@@ -341,6 +345,34 @@ with it in the same step. A read-only asset takes no edit. It takes `PrefSchemaE
 The set's `actions` asset is the catalog the Actions list shows. Its rows are dragged to sort and group them, and
 dragged out onto the tree or preview to land as a copy of the pref.
 
+### KindEditor
+
+`KindEditor` is a bench for one leaf kind. A list of kinds sits on the left: the built-in ones, the host's own from
+`kinds`, and its `types`. Picking one draws a sample leaf of it on every surface a schema draws a leaf on at once, each
+in a card: a preferences form (`PrefsForm` in `list` layout), a node's properties (`SelectionPanel` over two scratch
+nodes), a framed bar (`PrefsBar`), tool options (`ToolOptionsBar`), a popover opened from a bar's button, a menu
+(`BarMenu`), and the ghost a schema editor drags, which can itself be dragged to watch it follow the pointer. Every
+surface holds one value, so an edit on any of them shows on the rest; Reset value puts them all back on the sample's
+default. The sample's attributes are edited beside the list with the schema editor's own Attributes pane, so changing a
+bound, an option, or the kind shows on every surface as it is made.
+
+The states across the top hold every surface at once: Disabled and Read-only through `holdScope`, Mixed (the form, the
+bars, and the panel mark the value mixed, the panel by holding another value on its second node; a menu has no mixed
+state and shows nothing), Error (the form's row shows `SAMPLE_ERROR`), and Changed (the form marks the row). Picking a
+kind, an attribute edit, a value, and a state are each one undo step, taken back by Undo and Redo or Mod+Z and
+Shift+Mod+Z; a run of edits to one control is one step.
+
+`AssetEditor`, and so `PrefSchemaEditor`, opens the bench from Kinds in its bar, with the editor's custom kinds,
+types, and renderers, and returns from Back to the schema. The bench starts afresh each time it opens.
+
+| Prop | Type | Default | Meaning |
+|---|---|---|---|
+| `kinds`, `types`, `renderers` | | none | As `PrefSchemaEditor`'s. A renderer keyed by a kind draws it on every surface. |
+| `startOn` | `string` | `'number'` | The kind, or a type's picker value, shown on mount. |
+| `surfaces` | `readonly BenchSurface[]` | none | The host's own surfaces, drawn after the kit's: `{ id, title, note?, draw(ctx) }`, where `BenchSurfaceContext` is `{ leaf, value, setValue, holds, renderers }`. |
+| `prefs` | `PrefSchemaEditorPrefs` | none | Where the two panes' widths are kept: `layout.kindListWidth` and `layout.kindAttributesWidth`. |
+| `bar`, `className` | | none | The host's controls, first in the bar, and a class. |
+
 ### PrefConditionEditor
 
 `PrefConditionEditor` edits one `PrefCondition`, as a `showIf` or `enableIf` holds it. Each test is a row: the pref it
@@ -370,7 +402,8 @@ dropped. A page without a clipboard, such as one not served securely, draws neit
 `PrefSchemaEditorPrefs` is `PrefsStore<typeof PREF_SCHEMA_EDITOR_PREFS>`. `preview.selectDropped` (default `true`)
 makes a node dropped into the preview the selection. `layout` holds hidden pane sizes in pixels: `structureWidth`
 300, `attributesWidth` 320, `sidebarWidth` 240, `previewWidth` 800, `previewRailWidth` 176, `unplacedHeight` 180,
-`shelfHeight` 180, `shelfSettingsWidth` 240, and `shelfActionsWidth` 240.
+`shelfHeight` 180, `shelfSettingsWidth` 240, `shelfActionsWidth` 240, and the kind editor's `kindListWidth` 200 and
+`kindAttributesWidth` 320.
 
 ## Read from
 
@@ -378,7 +411,7 @@ makes a node dropped into the preview the selection. `layout` holds hidden pane 
 `AssetEditor.tsx`, `editorActions.ts`, `editorPrefs.tsx`, `EditorNotice.tsx`, `useRowMarks.tsx`, and the doc comments
 and labels of `ExportPanel.tsx`, `useAssetChanges.ts`, `EditorBar.tsx`, `StructurePane.tsx`, `SettingsTree.tsx`,
 `Palette.tsx`, `Shelf.tsx`, `PreviewPane.tsx`, `UnplacedTree.tsx`, `ActionList.tsx`, `AssetList.tsx`, and
-`IconPicker.tsx`; `src/PrefConditionEditor/PrefConditionEditor.tsx` and `ConditionClipboard.tsx`.
+`IconPicker.tsx`; `src/PrefConditionEditor/PrefConditionEditor.tsx` and `ConditionClipboard.tsx`; `src/KindEditor/`.
 `packages/prefs/package.json`, `src/edit.entry.ts`, and the exported signatures, types, and doc comments of every
 file under `src/edit/`; `draft.ts` in part (2026-12-13).
 

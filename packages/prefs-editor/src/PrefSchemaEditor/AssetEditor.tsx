@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactN
 import { historyKey, useLatest } from '@weasel-js/core';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { ResizeHandle } from '@weasel-js/ui';
+import { useKindsAnnex } from '../KindEditor/useKindsAnnex';
 import { AssetList } from './AssetList';
 import { attrKeyOf, createAssetEdits } from './assetEdits';
 import { AttributesPane } from './AttributesPane';
@@ -23,7 +24,7 @@ import { usePreviewDrag } from './usePreviewDrag';
 import { usePreviewDropZone } from './usePreviewDropZone';
 import { useRowMarks } from './useRowMarks';
 import { StructurePane } from './StructurePane';
-import { useDocument } from './useDocument';
+import { useDocument, type EditorDocument } from './useDocument';
 import { useAssetChanges, type SubmitAssets, type AssetSetChanges } from './useAssetChanges';
 import { useActionCatalog } from './useActionCatalog';
 import { useBundleView } from './useBundleView';
@@ -53,6 +54,15 @@ function onEditorKey(e: KeyboardEvent<HTMLDivElement>, step: (to: 'undo' | 'redo
     e.preventDefault();
     remove();
   }
+}
+
+/** A step back or forward through `doc` that shows the asset it changed. */
+function createStepper(doc: EditorDocument<AssetSet>, view: { stepped(before: AssetSet, after: AssetSet): void }): (to: 'undo' | 'redo') => void {
+  return (to) => {
+    const before = doc.current();
+    doc.step(to);
+    view.stepped(before, doc.current());
+  };
 }
 
 /** Props for {@link AssetEditor}: {@link PrefSchemaEditorProps} over an asset set in place of one schema. */
@@ -136,11 +146,7 @@ export function AssetEditor(
     value: assetSet, onChange: (next) => onChange(withRoots(latest.current.assetSet, next)), base, same, codec, opened, draftKey, draftStorage, taken, onCommit: (before, after) => changedAssets.follow(before, after),
     selection: { get: () => [...view.recorded(beforeOpening.current ?? latest.current.paths), ...(catalog?.recorded() ?? [])], set: (ids) => { view.restore(ids); catalog?.restore(ids); } },
   });
-  const step = (to: 'undo' | 'redo') => {
-    const before = doc.current();
-    doc.step(to);
-    view.stepped(before, doc.current());
-  };
+  const step = createStepper(doc, view);
 
   const changedAssets = useAssetChanges(base, assetSet, same, onChangedAssets, sends);
   const { exported, changes, changed, changedAttrs } = useShownChanges(changedAssets, assetId, types, selection.lead);
@@ -185,14 +191,15 @@ export function AssetEditor(
     onAlias: (paths, target) => aliasTo(paths, target, beforePress.current),
   });
   const attrKey = attrKeyOf(selection.paths);
+  const annex = useKindsAnnex({ bar, kinds: kindsShown, types, renderers, prefs, className });
 
-  return (
+  return annex.editor ?? (
     <EditorPrefsProvider value={editorPrefs}>
     {/* Capture: React Aria's fields and tree stop a keydown from bubbling past them. */}
     <div className={[s.editor, list && s.listed, className].filter(Boolean).join(' ')}
       style={widths.style}
       onKeyDownCapture={(e) => onEditorKey(e, step, ofActions ? catalog.remove : selection.paths.length > 0 ? remove : null)}>
-      <EditorBar lead={bar} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
+      <EditorBar lead={annex.lead} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
         draftSavedAt={doc.draftSavedAt} onDiscard={() => { doc.commit(base); select([]); }} prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}
         expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove} onFiltered={onFiltered}
