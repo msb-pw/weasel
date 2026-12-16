@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import type { ReactNode, PointerEvent as ReactPointerEvent, RefCallback } from 'react';
+import type { ReactNode, PointerEvent as ReactPointerEvent, RefCallback, RefObject } from 'react';
 import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { gapByMidpoint, isNoopDrop, nudgeGap } from '@weasel-js/ui-input';
@@ -205,6 +205,99 @@ function ghostPlacer(
   return (ev) => ({ ids: ids(), left: ev.clientX - grab.x, top: ev.clientY - grab.y, width: row.width });
 }
 
+/** The line `opts` lays its rows along. */
+const lineOf = (opts: UseReorderDragListOptions): ReorderLine => opts.line ?? screenLine(opts.axis === 'x');
+
+/** The drop index for a pointer `at` along the line, for a row now at `sourceIndex`. */
+function targetIndexAt(container: HTMLElement, opts: UseReorderDragListOptions, at: number, sourceIndex: number): number {
+  const line = lineOf(opts);
+  const [lo, hi] = unlockedSegment(opts.items, sourceIndex);
+  const mids = rowElements(container, opts).map((row) => {
+    const { start, length } = line.row(row);
+    return start + length / 2;
+  });
+  return Math.max(lo, Math.min(gapByMidpoint(mids, at), hi));
+}
+
+/** What a list's drags work with. */
+interface RowDragHost {
+  container: RefObject<HTMLElement | null>;
+  /** Whether a row is pressed: one drag at a time. */
+  pressed: RefObject<boolean>;
+  /** The list's options as last rendered, its threshold settled. */
+  opts: RefObject<UseReorderDragListOptions>;
+  show(state: ReorderDragState): void;
+}
+
+/** The drag of the row `id`, pressed at `index` through a handler on `handle`. */
+const rowDrag = ({ container: list, pressed, opts, show }: RowDragHost, id: string, index: number, handle: Element): ControlDrag => ({
+  id: 'list.row.reorder',
+  label: 'Reorder',
+  // Its threshold is the list's own, which a locked row's press never passes.
+  opens: 'press',
+  begin({ element, at: from, event }) {
+    const container = list.current;
+    if (!container || pressed.current || isInControlWithin(element, handle)) return null;
+    pressed.current = true;
+    const letGo = holdPointer(container, event.pointerId);
+    const mods = modsOf(event);
+    const press = client(from);
+    const threshold = opts.current.items[index]?.locked ? Number.POSITIVE_INFINITY : opts.current.threshold;
+    // Rows can come and go above the grabbed one during the drag, so find it again rather than trust `index`.
+    const sourceIndex = () => {
+      const at = opts.current.items.findIndex((it) => it.id === id);
+      return at < 0 ? index : at;
+    };
+    // Read from the press on, so each reading of a closed line unwraps about the one before.
+    let along = lineOf(opts.current).pointer(press);
+    const targetAt = (to: Point): number => targetIndexAt(container, opts.current, along = lineOf(opts.current).pointer(client(to), along), sourceIndex());
+    // Null until the press is a drag.
+    let dragged: string[] | null = null;
+    const ghostAt = ghostPlacer(container, opts.current, handle, from, () => dragged ?? []);
+    const reaches = (to: Point): string[] | null => {
+      if (dragged === null && pastDragThreshold(press, client(to), threshold)) {
+        dragged = draggedIdsFor(opts.current.items, opts.current.selectedIds, id, sourceIndex());
+      }
+      return dragged;
+    };
+    const drop = (ids: string[], to: Point): void => {
+      const { items, onReorder } = opts.current;
+      const at = indicesOf(items, ids);
+      const target = targetAt(to);
+      // A dragged row the list dropped mid-drag leaves the drop aimed at rows that are no longer the ones grabbed.
+      const gone = at.length === 0 || at.length < ids.length;
+      if (!gone && !isNoopDrop(at, target, items.length)) onReorder(ids, target);
+    };
+    return {
+      move(to) {
+        const ids = reaches(to);
+        if (!ids) return;
+        const target = targetAt(to);
+        const { items } = opts.current;
+        show({ draggedIds: ids, targetIndex: isNoopDrop(indicesOf(items, ids), target, items.length) ? null : target, ghost: ghostAt(client(to)) });
+      },
+      end(_, release, why) {
+        letGo();
+        pressed.current = false;
+        if (release) {
+          // Where an unseen release came is unknown, so it makes no drag of a press that was not one.
+          const ids = why === 'missed' ? dragged : reaches(release.at);
+          const { onPress } = opts.current;
+          if (ids) drop(ids, release.at);
+          // A press reports its row whether or not the document saw the release.
+          else if (onPress) {
+            onPress(id, mods);
+            // The pointer was captured on the container, so the release's click may still reach the row,
+            // which `onPress` has already reported.
+            swallowNextClick(container, { keepDefault: true });
+          }
+        }
+        show(IDLE);
+      },
+    };
+  },
+});
+
 /**
  * Drag-to-reorder for a list of rows, a column by default or a row with `axis: 'x'`. Dragging a row that is part of
  * the current selection drags the whole selection; dragging any other row
@@ -228,96 +321,11 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   const pressedRef = useRef(false);
   const [state, setState] = useState<ReorderDragState>(IDLE);
 
-  const lineOf = useCallback((): ReorderLine => optsRef.current.line ?? screenLine(optsRef.current.axis === 'x'), [optsRef]);
-
-  /** The drop index for a pointer `at` along the line. */
-  const computeTargetIndex = useCallback((at: number, sourceIndex: number): number => {
-    const line = lineOf();
-    const [lo, hi] = unlockedSegment(optsRef.current.items, sourceIndex);
-    const c = containerRef.current;
-    if (!c) return lo;
-    const mids = rowElements(c, optsRef.current).map((row) => {
-      const { start, length } = line.row(row);
-      return start + length / 2;
-    });
-    const raw = gapByMidpoint(mids, at);
-    return Math.max(lo, Math.min(raw, hi));
-  }, [optsRef, lineOf]);
-
   const refCb = useCallback<RefCallback<HTMLElement>>((el) => {
     containerRef.current = el;
   }, []);
 
   const start = useControlDrags(containerRef, NO_DRAGS);
-
-  /** The drag of the row `id`, pressed at `index` through a handler on `handle`. */
-  const rowDrag = (id: string, index: number, handle: Element): ControlDrag => ({
-    id: 'list.row.reorder',
-    label: 'Reorder',
-    // Its threshold is the list's own, which a locked row's press never passes.
-    opens: 'press',
-    begin({ element, at: from, event }) {
-      const container = containerRef.current;
-      if (!container || pressedRef.current || isInControlWithin(element, handle)) return null;
-      pressedRef.current = true;
-      const letGo = holdPointer(container, event.pointerId);
-      const mods = modsOf(event);
-      const press = client(from);
-      const threshold = optsRef.current.items[index]?.locked ? Number.POSITIVE_INFINITY : optsRef.current.threshold;
-      // Rows can come and go above the grabbed one during the drag, so find it again rather than trust `index`.
-      const sourceIndex = () => {
-        const at = optsRef.current.items.findIndex((it) => it.id === id);
-        return at < 0 ? index : at;
-      };
-      // Read from the press on, so each reading of a closed line unwraps about the one before.
-      let along = lineOf().pointer(press);
-      const targetAt = (to: Point): number => computeTargetIndex(along = lineOf().pointer(client(to), along), sourceIndex());
-      // Null until the press is a drag.
-      let dragged: string[] | null = null;
-      const ghostAt = ghostPlacer(container, optsRef.current, handle, from, () => dragged ?? []);
-      const reaches = (to: Point): string[] | null => {
-        if (dragged === null && pastDragThreshold(press, client(to), threshold)) {
-          dragged = draggedIdsFor(optsRef.current.items, optsRef.current.selectedIds, id, sourceIndex());
-        }
-        return dragged;
-      };
-      const drop = (ids: string[], to: Point): void => {
-        const { items, onReorder } = optsRef.current;
-        const at = indicesOf(items, ids);
-        const target = targetAt(to);
-        // A dragged row the list dropped mid-drag leaves the drop aimed at rows that are no longer the ones grabbed.
-        const gone = at.length === 0 || at.length < ids.length;
-        if (!gone && !isNoopDrop(at, target, items.length)) onReorder(ids, target);
-      };
-      return {
-        move(to) {
-          const ids = reaches(to);
-          if (!ids) return;
-          const target = targetAt(to);
-          const { items } = optsRef.current;
-          setState({ draggedIds: ids, targetIndex: isNoopDrop(indicesOf(items, ids), target, items.length) ? null : target, ghost: ghostAt(client(to)) });
-        },
-        end(_, release, why) {
-          letGo();
-          pressedRef.current = false;
-          if (release) {
-            // Where an unseen release came is unknown, so it makes no drag of a press that was not one.
-            const ids = why === 'missed' ? dragged : reaches(release.at);
-            const { onPress } = optsRef.current;
-            if (ids) drop(ids, release.at);
-            // A press reports its row whether or not the document saw the release.
-            else if (onPress) {
-              onPress(id, mods);
-              // The pointer was captured on the container, so the release's click may still reach the row,
-              // which `onPress` has already reported.
-              swallowNextClick(container, { keepDefault: true });
-            }
-          }
-          setState(IDLE);
-        },
-      };
-    },
-  });
 
   const nudge = useCallback((id: string, index: number, delta: -1 | 1): boolean => {
     const { items, selectedIds, onReorder } = optsRef.current;
@@ -334,7 +342,7 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   return {
     nudge,
     rowProps: (id, index) => ({
-      onPointerDown: (e) => { start(e, [rowDrag(id, index, e.currentTarget)]); },
+      onPointerDown: (e) => { start(e, [rowDrag({ container: containerRef, pressed: pressedRef, opts: optsRef, show: setState }, id, index, e.currentTarget)]); },
     }),
     containerProps: {
       ref: refCb,

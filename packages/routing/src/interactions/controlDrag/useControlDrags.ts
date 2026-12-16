@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import type { ControlDrag } from './controlDrag';
 import { createControlDragInput, type ControlDragPress } from './controlDragInput';
@@ -23,7 +23,7 @@ export type StartControlDrag = (press: ControlDragPress, drags?: readonly Contro
  * Call it below the hooks holding what its runs drive, so `live` is asked once they have taken in each render.
  */
 export function useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[]): StartControlDrag {
-  const latest = useLatest({ drags, kitSettings: useKitSettings() });
+  const latest = useLatest({ drags, root, kitSettings: useKitSettings() });
   const [input] = useState(() => createControlDragInput({
     drags: () => latest.current.drags,
     kitSettings: () => latest.current.kitSettings,
@@ -33,9 +33,10 @@ export function useControlDrags(root: RefObject<HTMLElement | null>, drags: read
   // Not a layout effect: a parent's ref is attached only after its children's have run.
   useEffect(() => { input.listenOn(root.current); });
   useLayoutEffect(() => () => { input.listenOn(null); }, [input]);
-  return useCallback((press, own) => {
+  const [start] = useState((): StartControlDrag => (press, own) => {
     // The root may have been attached, or replaced, by a render that was not this component's.
-    input.listenOn(root.current);
+    input.listenOn(latest.current.root.current);
     return input.start(press, own ?? latest.current.drags);
-  }, [input, root, latest]);
+  });
+  return start;
 }

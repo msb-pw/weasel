@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type RefObject } from 'react';
-import { swallowNextClick, type ControlDrag, type ControlPress } from '@weasel-js/routing';
+import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { modHeld, DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
 import { clamp, lerp, type RunSpot, type TrackRun } from '@weasel-js/geom';
@@ -67,8 +67,6 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   // Where the run is drawn mid-glide, and the frame time the glide last stepped from.
   const drawn = useRef(0);
   const last = useRef<number | null>(null);
-  // The press that has the run. A later one takes it over, and the one before hears nothing more.
-  const holder = useRef<object | null>(null);
 
   const show = (at: number): void => {
     drawn.current = at;
@@ -124,48 +122,8 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     return () => el.removeEventListener('wheel', onWheel);
   } : null);
 
-  const begin = useLatest(({ element, at: press, event }: ControlPress): ReturnType<ControlDrag['begin']> => {
-    const el = root.current;
-    const live = latest.current;
-    if (live.max <= 0 || el === null || (live.modReorders && modHeld(event)) || live.ownsPress?.(element)) return null;
-    // A press in a scrolling row nested in this one is that row's to drag, though it left this one.
-    const nested = element.closest(`[${SCROLLS}]`);
-    if (nested !== null && nested !== el && el.contains(nested)) return null;
-    const mine = {};
-    holder.current = mine;
-    const held = (): boolean => holder.current === mine;
-    const travelOf = createTravelReader(frame?.current ?? el, live.run, client(press));
-    // A press stops a glide where it is drawn, so a drag carries the items from there rather than from its target.
-    scrollTo(drawn.current, 'jump');
-    const from = now();
-    // Set once the press has traveled far enough along the run to scroll it.
-    let letGo: (() => void) | null = null;
-    const follow = (to: { x: number; y: number }): void => {
-      if (!held()) return;
-      const travel = travelOf(client(to), latest.current.run);
-      if (Math.abs(travel) >= (latest.current.dragPx ?? DRAG_THRESHOLD_PX)) {
-        // Once it is a drag the root takes the pointer, so the release lands off the item and its press cancels.
-        letGo ??= holdPointer(el, event.pointerId);
-      }
-      if (letGo) scrollTo(from - travel, 'jump');
-    };
-    return {
-      move: follow,
-      end(_, release, why) {
-        if (release?.moved && why === 'release') follow(release.at);
-        letGo?.();
-        if (!held()) return;
-        holder.current = null;
-        if (!letGo) return;
-        if (release) swallowNextClick(el.ownerDocument);
-        else if (why === 'escape') scrollTo(from, 'jump');
-      },
-    };
-  });
-  const [drags] = useState((): readonly ControlDrag[] => [
-    // Its threshold is travel along the run, not across the screen.
-    { id: 'run.scroll', label: 'Scroll', opens: 'press', begin: (press) => begin.current(press) },
-  ]);
+  const host = useLatest<ScrollDragHost>({ root, frame, now: () => latest.current, stop: () => { scrollTo(drawn.current, 'jump'); return now(); }, scrollTo: (to) => { scrollTo(to, 'jump'); } });
+  const [drags] = useState((): readonly ControlDrag[] => [scrollDrag(() => host.current)]);
   useControlDrags(root, max > 0 ? drags : NO_DRAGS);
 
   const onFocusCapture = (e: ReactFocusEvent): void => {
@@ -185,6 +143,65 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   };
 
   return { offset, onFocusCapture };
+}
+
+/** What a run's drag works with, as last rendered. */
+interface ScrollDragHost {
+  root: RefObject<HTMLElement | null>;
+  frame: RunScrollArgs['frame'];
+  now(): Pick<RunScrollArgs, 'run' | 'modReorders' | 'ownsPress'> & { max: number; dragPx: number | undefined };
+  /** Stops a glide where it is drawn, and answers the offset there. */
+  stop(): number;
+  scrollTo(offset: number): void;
+}
+
+/** The drag that scrolls a run. Its threshold is travel along the run, not across the screen. */
+function scrollDrag(host: () => ScrollDragHost): ControlDrag {
+  // The press that has the run. A later one takes it over, and the one before hears nothing more.
+  let holder: object | null = null;
+  return {
+    id: 'run.scroll',
+    label: 'Scroll',
+    opens: 'press',
+    begin({ element, at: press, event }) {
+      const { root, frame, now, stop } = host();
+      const el = root.current;
+      const { max, run, modReorders, ownsPress } = now();
+      if (max <= 0 || el === null || (modReorders && modHeld(event)) || ownsPress?.(element)) return null;
+      // A press in a scrolling row nested in this one is that row's to drag, though it left this one.
+      const nested = element.closest(`[${SCROLLS}]`);
+      if (nested !== null && nested !== el && el.contains(nested)) return null;
+      const mine = {};
+      holder = mine;
+      const travelOf = createTravelReader(frame?.current ?? el, run, client(press));
+      // A press stops a glide where it is drawn, so a drag carries the items from there rather than from its target.
+      const from = stop();
+      // Set once the press has traveled far enough along the run to scroll it.
+      let letGo: (() => void) | null = null;
+      const follow = (to: { x: number; y: number }): void => {
+        if (holder !== mine) return;
+        const live = host();
+        const travel = travelOf(client(to), live.now().run);
+        if (Math.abs(travel) >= (live.now().dragPx ?? DRAG_THRESHOLD_PX)) {
+          // Once it is a drag the root takes the pointer, so the release lands off the item and its press cancels.
+          letGo ??= holdPointer(el, event.pointerId);
+        }
+        if (letGo) live.scrollTo(from - travel);
+      };
+      return {
+        move: follow,
+        end(_, release, why) {
+          if (release?.moved && why === 'release') follow(release.at);
+          letGo?.();
+          if (holder !== mine) return;
+          holder = null;
+          if (!letGo) return;
+          if (release) swallowNextClick(el.ownerDocument);
+          else if (why === 'escape') host().scrollTo(from);
+        },
+      };
+    },
+  };
 }
 
 const client = (p: { x: number; y: number }): { clientX: number; clientY: number } => ({ clientX: p.x, clientY: p.y });
