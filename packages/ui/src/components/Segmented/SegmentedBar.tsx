@@ -26,6 +26,7 @@ import { ButtonTooltip, useButtonAccess, type TooltipFields } from '../Tooltip/b
 import { holdScope, type DisableableProps, type ReadOnlyProps } from '../Disabled';
 import type { Orientation } from '../Run';
 import { useFieldControl } from '../Field/fieldSemantics';
+import { elementKeyFor } from '../../optionKey';
 
 /** What a press on a {@link SegmentedBar}'s segment does: choose one value (`'single'`), flip one of a list of
  *  values (`'multiple'`), flip a segment that owns its own state (`'each'`), or fire and select nothing
@@ -128,9 +129,6 @@ function useWarnCapped(capped: boolean, label: string | undefined): void {
     console.warn(`weasel: SegmentedBar${label ? ` "${label}"` : ''} draws only the first ${SWEEP_CAP} steps of its \`steps\`, a sweep that does not end by then. Give it a sweep that ends, or pass \`cap\` if cutting it short is meant.`);
   });
 }
-
-/** A segment's key, its value's type and text, so `1` and `'1'` stay two segments. */
-const segmentKeyOf = (value: string | number): string => `${typeof value}:${value}`;
 
 /** How a bar's mode reads in its markup and its keys. */
 interface Behavior {
@@ -237,7 +235,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
       segments={items.map((item, i) => {
         const state = behavior.model?.stateOf(i) ?? 'off';
         return {
-          key: segmentKeyOf(item.value),
+          key: elementKeyFor(item.value),
           state,
           draw: (place) => {
             const button = (
