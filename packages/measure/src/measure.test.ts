@@ -193,7 +193,7 @@ describe('transform by the measurement', () => {
     rig.ms.picked.set(rig.ids()[0]!);
     rig.run(MEASURE_ACTION_IDS.moveBy);
     expect(rig.pose(rig.box)).toMatchObject({ x: 30, y: 40 });
-    expect(lastTransform(rig.scene)).toEqual({ kind: 'translate', dx: 30, dy: 40 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'translate', dx: 30, dy: 40, lead: { to: { x: 30, y: 40 } } });
     rig.scene.undo();
     expect(rig.pose(rig.box)).toMatchObject({ x: 0, y: 0 });
   });
