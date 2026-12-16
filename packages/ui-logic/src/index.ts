@@ -5,13 +5,13 @@
  * @packageDocumentation
  */
 export type { FocusScope, FocusScopeOptions } from './focus';
-export { UNBOUNDED, exactly, fixedWidth, envPx, envNumber, envFontWeight, envFamily, centeredBaseline, offsetRect } from './measure';
-export type { Constraints, FontSpec, TextExtent, MeasureEnv, Measured, HeadlessComponent } from './measure';
+export { UNBOUNDED, exactly, fixedWidth, envPx, envNumber, envFontWeight, envFamily, centeredBaseline, offsetRect, mirrorRect } from './measure';
+export type { Constraints, FontSpec, InlineDirection, TextExtent, MeasureEnv, Measured, HeadlessComponent } from './measure';
 export { controlSizeBelow, resolveControlSize } from './controlSize';
 export type { ControlSize } from './controlSize';
 export { buttonParts, buttonMetrics, measureButton, BUTTON_SPINNER_SIZE } from './button';
 export type { ButtonFace, ButtonPart, ButtonMetrics, ButtonLayout, ButtonSize } from './button';
-export { listMode, LIST_ROLES, ROW_GAP, rowListMetrics, measureRowList, rowAtY, rowSpansOf } from './rowList';
+export { listMode, LIST_ROLES, ROW_GAP, rowListMetrics, measureRowList, rowAtY, rowListAlong, rowSpansOf } from './rowList';
 export type {
   ListMode, ListModeInput, RowFace, RowListFace, RowListCutsFace, RowListMetrics, RowBox, RowListLayout,
 } from './rowList';

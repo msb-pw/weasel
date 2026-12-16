@@ -5,8 +5,8 @@ import {
 } from '@weasel-js/ui-logic';
 import { drawCutParts, type CutMarks } from './drawCuts';
 import { resolveCurrentColor } from '@weasel-js/theme';
-import { hudMeasureEnv } from '../../measureEnv';
-import { ellipsize } from '../../menu/textWidth';
+import { hudMeasureEnv, startX } from '../../measureEnv';
+import { ellipsize, textWidth } from '../../menu/textWidth';
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
 import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
@@ -67,9 +67,11 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
     const { layout } = measureRowList(state, exactly(b.width, b.height), env);
     const font = { fontFamily: target.fontFamily ?? ctx.defaultFont, fontSize: layout.metrics.font.size };
     // ItemList.module.css's `.label`: one line, `text-overflow: ellipsis` at its box's width.
-    const text = (s: string, x: number, y: number, w: number, h: number, color: string): DrawCommand => textCommandFromRuns(
-      x, y, [{ text: ellipsize(s, w, font.fontSize, font.fontFamily), fill: solidFill(color) }], font, undefined, h, 'center',
-    );
+    const text = (s: string, x: number, y: number, w: number, h: number, color: string): DrawCommand => {
+      const shown = ellipsize(s, w, font.fontSize, font.fontFamily);
+      const at = ctx.direction === 'rtl' ? startX({ x, width: w }, textWidth(shown, font.fontSize, font.fontFamily), 'rtl') : x;
+      return textCommandFromRuns(at, y, [{ text: shown, fill: solidFill(color) }], font, undefined, h, 'center');
+    };
     if (layout.empty) {
       const e = layout.empty;
       const lineHeight = layout.metrics.lineHeight;

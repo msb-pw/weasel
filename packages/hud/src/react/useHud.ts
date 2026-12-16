@@ -24,11 +24,11 @@ import { createStyledHudContribution } from '../tool';
  */
 export function useHud(
   canvasRef?: { current: CanvasExtensionApi | null },
-  options: Pick<AttachHudOptions, 'font'> = {},
+  options: Pick<AttachHudOptions, 'font' | 'direction'> = {},
 ): Hud {
   const [hud] = useState(() => createHud());
   const font = useHudFont(options.font);
-  const style = useHudStyle();
+  const style = useHudStyle(options.direction);
 
   const attached = useRef<{ api: CanvasExtensionApi; font: AttachHudOptions['font']; detach: () => void } | null>(null);
   // Every commit, not on deps: a canvas mounted after the first effect fills the same ref object and changes no dep.
@@ -64,9 +64,11 @@ function useHudFont(font: AttachHudOptions['font']): AttachHudOptions['font'] {
 /** The app's theme as a HUD style, in one store for the life of the component, which a theme change writes in
  *  place. Widgets are drawn into the canvas, so they can't inherit the cascade — handing them the resolved
  *  record is what keeps HUD chrome in step with a mode switch. */
-function useHudStyle(): ValueStore<HudStyle> {
+function useHudStyle(direction: AttachHudOptions['direction']): ValueStore<HudStyle> {
   const provided = useThemeOptional();
-  const style = useMemo(() => hudStyleFor({ theme: provided?.resolved, ...(provided ? { tints: provided } : {}) }), [provided]);
+  const style = useMemo(
+    () => hudStyleFor({ theme: provided?.resolved, direction, ...(provided ? { tints: provided } : {}) }), [provided, direction],
+  );
   const [store] = useState(() => createValueStore(style));
   useEffect(() => { store.set(style); }, [store, style]);
   return store;
@@ -90,9 +92,9 @@ function useHudStyle(): ValueStore<HudStyle> {
  */
 export function useHudContribution(
   hud?: Hud,
-  options: Pick<AttachHudOptions, 'font'> = {},
+  options: Pick<AttachHudOptions, 'font' | 'direction'> = {},
 ): SurfaceContribution {
   const font = useHudFont(options.font);
-  const style = useHudStyle();
+  const style = useHudStyle(options.direction);
   return useMemo(() => createStyledHudContribution(hud, font, style), [hud, font, style]);
 }

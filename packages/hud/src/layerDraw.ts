@@ -15,8 +15,8 @@ export function createLayerDraw(
   const cache = new WeakMap<Widget, CachedFrame>();
 
   return (data, view, dims): DrawCommand[] => {
-    const { tokens: theme, color } = style.get();
-    const ctx = { dims, defaultFont, tokens: theme, color, focusVisible: hud.focusVisible };
+    const { tokens: theme, color, direction = 'ltr' } = style.get();
+    const ctx = { dims, defaultFont, tokens: theme, color, direction, focusVisible: hud.focusVisible };
     const out: DrawCommand[] = [];
     // Pass 1: interiors. All content precedes all frames so one window's
     // content can never paint over another window's border.
@@ -25,7 +25,7 @@ export function createLayerDraw(
       const rect = w.contentRect;
       if (rect.width <= 0 || rect.height <= 0) continue;
       const children = w.content({
-        data, view, dims, rect, defaultFont, tokens: theme, color,
+        data, view, dims, rect, defaultFont, tokens: theme, color, direction,
       });
       if (children.length === 0) continue;
       out.push({
@@ -61,6 +61,7 @@ function cachedCommands(
   const b = w.bounds;
   const hit = cache.get(w);
   if (hit && hit.focus === focus && hit.tokens === ctx.tokens && hit.color === ctx.color && hit.font === ctx.defaultFont
+    && hit.direction === ctx.direction
     && hit.canvasWidth === ctx.dims.width && hit.canvasHeight === ctx.dims.height
     && hit.x === b.x && hit.y === b.y && hit.width === b.width && hit.height === b.height
     && depsUnchanged(hit.deps, deps)) {
@@ -69,13 +70,13 @@ function cachedCommands(
   const cmds = w.draw(ctx);
   if (!hit) {
     cache.set(w, {
-      deps, cmds, focus, tokens: ctx.tokens, color: ctx.color, font: ctx.defaultFont,
+      deps, cmds, focus, tokens: ctx.tokens, color: ctx.color, font: ctx.defaultFont, direction: ctx.direction,
       canvasWidth: ctx.dims.width, canvasHeight: ctx.dims.height, x: b.x, y: b.y, width: b.width, height: b.height,
     });
     return cmds;
   }
   // Refilled in place, so a widget redrawn every frame leaves no entry behind.
-  hit.deps = deps; hit.cmds = cmds; hit.focus = focus; hit.tokens = ctx.tokens; hit.color = ctx.color; hit.font = ctx.defaultFont;
+  hit.deps = deps; hit.cmds = cmds; hit.focus = focus; hit.tokens = ctx.tokens; hit.color = ctx.color; hit.font = ctx.defaultFont; hit.direction = ctx.direction;
   hit.canvasWidth = ctx.dims.width; hit.canvasHeight = ctx.dims.height; hit.x = b.x; hit.y = b.y; hit.width = b.width; hit.height = b.height;
   return cmds;
 }
@@ -89,6 +90,7 @@ interface CachedFrame {
   tokens: ResolvedTheme;
   color: HudDrawCtx['color'];
   font: string;
+  direction: HudDrawCtx['direction'];
   canvasWidth: number; canvasHeight: number;
   x: number; y: number; width: number; height: number;
 }

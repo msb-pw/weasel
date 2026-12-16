@@ -1,4 +1,4 @@
-import type { MeasureEnv } from '@weasel-js/ui-logic';
+import type { InlineDirection, MeasureEnv } from '@weasel-js/ui-logic';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import { hudMeasureEnv, lineExtent } from '../measureEnv';
 
@@ -13,10 +13,12 @@ export const HUD_MENU_WEIGHTS: Readonly<Record<string, string>> = {
  *  `family`'s face, and are estimated while `family` is `''`. */
 export function menuMeasureEnv(
   tokens: ResolvedTheme, family: string, width: (text: string, fontSize: number, weight: number) => number,
+  direction: InlineDirection = 'ltr',
 ): MeasureEnv {
   const { token } = hudMeasureEnv({ tokens, defaultFont: family }, undefined, HUD_MENU_WEIGHTS);
   return {
     token,
+    direction: () => direction,
     text: (text, font) => ({
       width: width(text, font.size, font.weight ?? 400),
       ...(family === '' ? { ascent: font.size * 0.8, descent: font.size * 0.2 } : lineExtent(family, font.size)),

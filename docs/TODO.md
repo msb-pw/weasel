@@ -363,6 +363,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1
   (`38a0f22e70`, 2026-11-30, scour D11) holds a paused timeline at its end until it plays, and changed three
   svgClipBinder tests to resume first. Closes on a ruling, with another fix of D11 if it should commit.
+
 ## Audio
 
 - **(P3) [maintainer] Decide whether audio's scheduling runs on blits** (2026-12-13, from the guide's Chapter 44).
@@ -456,13 +457,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   inside a `row` and `gridcell`, or groups as `role="group"` labeled by `cutLabel`), and nesting rows changes the flat
   sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
   when every mode with cuts passes an axe check with a focused bar still moving by key.
-
-- **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
-  ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
-  lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
-  optional `direction?()` on `MeasureEnv`, read from computed style by `createDomMeasureEnv`, honored by each measure
-  that returns part rects (Button, ItemList and the rest), which is a cross-component change. Closes when the scour
-  defects' scenarios pass, with tests.
 
 - **(P3) [agent] Stale replay: keep skip state and node identity durable across history save/restore and coalescing**
   (2026-12-05). Scour core.core.scene.part3_2 D20, D23, D24, ruled filed: Real: `staleReplay`'s skip state lives in a

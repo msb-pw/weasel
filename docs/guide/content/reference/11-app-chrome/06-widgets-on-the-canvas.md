@@ -71,6 +71,7 @@ back samples there. A host bound by hand gets redraw requests and frames, never 
 | `theme` | `ResolvedTheme` | The built-in theme's default mode. Pass `useTheme().resolved` to follow a live theme. |
 | `tints` | `ColorSourceContext` | The built-in theme and its tint list, resolved against `theme`. What a widget's color sources resolve against. |
 | `font` | `string | FontAtlasUrls` | The bundled atlas, fetched and registered. A family name is one the host registered, and nothing is fetched. A `{ metricsUrl, atlasUrl }` pair registers the HUD's family from the host's copy. |
+| `direction` | `InlineDirection` | The canvas element's own computed `direction`, read each time the canvas draws. Under `'rtl'` a button, a list row, and a menu line start at the right, and a menu opens leftward and swaps its left and right arrow keys. |
 
 Detaching sends the hovered widget its `hoverleave`, blurs the focused widget, and unbinds; the widgets
 stay in the HUD. In React, `useHud` and `useHudContribution` install it ([below](#react)).
@@ -104,6 +105,7 @@ passes:
 | `defaultFont` | The family text draws in when a widget names none. |
 | `tokens` | The `ResolvedTheme`, keyed by custom-property name, supplied rather than read off the DOM. |
 | `color(source)` | A `ColorSource` resolved against the theme, tint list, and palette to a hex; `undefined` for one nothing answers. |
+| `direction` | Which way the HUD reads. Absent means `'ltr'`. |
 | `focusVisible` | Whether the HUD shows focus. Absent means false. |
 
 `HudContentCtx`, what `content` is handed, is the one place a HUD sees the scene: `data`, the outer `view`, `dims`,
@@ -336,7 +338,7 @@ returns draw commands. `HudButtonState` is a `ButtonFace<string>` plus `press: P
 
 `hudMeasureEnv(ctx, font?, overrides?)` is the `MeasureEnv` they measure with: tokens from `ctx.tokens`, with
 `overrides` set over them and `var()` references expanded, and text measured in `font` (default
-`ctx.defaultFont`). The atlas has one weight, so weight is not measured.
+`ctx.defaultFont`), in `ctx.direction`. The atlas has one weight, so weight is not measured.
 
 ### Drawing helpers
 
@@ -428,13 +430,14 @@ separates from GL content by a frame during a resize (the window README's reason
 
 | Hook | Signature | Rule |
 |---|---|---|
-| `useHud(canvasRef?, options?)` | `({ current: CanvasExtensionApi | null }, { font? }) => Hud` | Returns the HUD at once, unbound, and attaches it in the first commit that finds the ref filled; a different canvas or font re-attaches. Omit the ref when the HUD installs through `useHudContribution`. Detaches on unmount. |
-| `useHudContribution(hud?, options?)` | `(Hud, { font? }) => SurfaceContribution` | `createHudContribution` memoized on the HUD and font, for `<SceneCanvas ambient>`. |
+| `useHud(canvasRef?, options?)` | `({ current: CanvasExtensionApi | null }, { font?, direction? }) => Hud` | Returns the HUD at once, unbound, and attaches it in the first commit that finds the ref filled; a different canvas or font re-attaches. Omit the ref when the HUD installs through `useHudContribution`. Detaches on unmount. |
+| `useHudContribution(hud?, options?)` | `(Hud, { font?, direction? }) => SurfaceContribution` | `createHudContribution` memoized on the HUD and font, for `<SceneCanvas ambient>`. |
 | `useLoupe(ref, hud, source, settings, events)` | `({ current: SceneCanvasApi | null }, Hud, RenderLayer[] | null, LoupeSettings, LoupeEvents) => void` | A loupe kept to `settings`, built in the first commit that finds `ref` filled and rebuilt over a different canvas, HUD, or `shape`. `source` is the layers vector mode paints, or `null` for the canvas's own stack. |
 | `useThemeUiFont()` | `() => string` | The theme's `--wzl-font-ui` face, registered as a canvas font, for `useHud(ref, { font })`. |
 
 - **Both HUD hooks follow the app's theme in place**, from `useThemeOptional()`: a mode switch restyles the HUD
   without re-attaching, so focus, an open menu, and a running edit survive it.
+- **`direction` is applied in place**, as a theme is; unset, the HUD follows the canvas element's CSS.
 - **`font` is compared by value**, so an atlas pair written inline does not re-attach every render. An app that has
   registered a bitmap family should pass it, or the HUD fetches its own copy of the atlas.
 - **`useLoupe` reads settings and handlers through refs**: fresh objects each render do not rebuild the lens.

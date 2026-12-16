@@ -53,6 +53,17 @@ export interface MeasureEnv {
   /** The family the target sets its text in, where it takes one from around it: a DOM element's computed
    *  `font-family`, which its container chose. A target with none, such as a HUD, draws in `--wzl-font-ui`. */
   family?(): string | undefined;
+  /** Which way the target reads: a DOM element's computed `direction`. Absent, left to right. */
+  direction?(): InlineDirection;
+}
+
+/** Which way a line reads, and so which side its first part is on. */
+export type InlineDirection = 'ltr' | 'rtl';
+
+/** `r` in a box `width` wide laid out from its right side: where a part measured from the left sits in one that reads
+ *  right to left. */
+export function mirrorRect(r: Rect, width: number): Rect {
+  return { x: width - r.x - r.width, y: r.y, width: r.width, height: r.height };
 }
 
 /** A CSS number, as `1e+21`, `-.5`, and `+3` are, with an optional `px` in either case. */
@@ -110,7 +121,8 @@ export interface Measured<L> {
   /** From the box's top to its first line of text's alphabetic baseline, as CSS `align-items: baseline` reads
    *  it; the bottom edge for a box with no text. */
   readonly baseline: number;
-  /** Where each part sits, relative to the box's top left. Its shape is the component's own. */
+  /** Where each part sits, relative to the box's top left whichever way the target reads: one that reads right to
+   *  left has its first part at the right. Its shape is the component's own. */
   readonly layout: L;
 }
 

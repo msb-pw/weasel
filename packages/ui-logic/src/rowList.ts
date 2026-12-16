@@ -1,7 +1,7 @@
 import { clamp, type Rect, maxOf } from '@weasel-js/geom';
 import {
-  collapseLabelWhitespace, centeredBaseline, envFontWeight, envNumber, envFamily, envPx,
-  type Constraints, type FontSpec, type MeasureEnv, type Measured,
+  collapseLabelWhitespace, centeredBaseline, envFontWeight, envNumber, envFamily, envPx, mirrorRect,
+  type Constraints, type FontSpec, type InlineDirection, type MeasureEnv, type Measured,
 } from './measure';
 import { cutPlacesIn, groupsOf, type CutGroup, type CutPlace, type RowSpan } from './cuts';
 import {
@@ -123,6 +123,8 @@ export interface RowBox {
 /** Where a row list's rows, cut bars, and group heads sit, or its empty state when it has no rows. */
 export interface RowListLayout {
   readonly axis: 'x' | 'y';
+  /** The direction it was laid out in: `'rtl'` starts a line of rows, and each row, at the right. */
+  readonly direction: InlineDirection;
   readonly rows: readonly RowBox[];
   /** In list order. */
   readonly cuts: readonly CutBarBox[];
@@ -171,6 +173,23 @@ function partsOf(face: RowListFace, m: RowListMetrics, env: MeasureEnv, rowWidth
   return out;
 }
 
+/** `layout` in a list `width` wide that starts at the right. */
+function mirroredLayout(layout: RowListLayout, width: number): RowListLayout {
+  const at = (r: Rect) => mirrorRect(r, width);
+  return {
+    ...layout,
+    direction: 'rtl',
+    rows: layout.rows.map((r) => ({
+      ...r, rect: at(r.rect), label: at(r.label), ...(r.leading ? { leading: at(r.leading) } : {}), ...(r.trailing ? { trailing: at(r.trailing) } : {}),
+    })),
+    cuts: layout.cuts.map((c) => ({
+      ...c, rect: at(c.rect), lines: c.lines.map(at), ...(c.grip ? { grip: at(c.grip) } : {}), ...(c.label ? { label: at(c.label) } : {}),
+      ...(c.spinner ? { spinner: at(c.spinner) } : {}),
+    })),
+    heads: layout.heads.map((h) => ({ ...h, rect: at(h.rect), content: at(h.content) })),
+  };
+}
+
 /** A row's parts in `box`: the leading decoration and the controls at its ends, the label filling what they leave. */
 function rowBoxOf(r: RowFace, box: Rect, m: RowListMetrics): RowBox {
   const { y, height: h } = box;
@@ -199,7 +218,7 @@ function measureEmpty(face: RowListFace, c: Constraints, env: MeasureEnv, m: Row
   const empty = { x: m.padX, y: m.emptyPadY, width: lineWidth, height: contentHeight };
   return {
     width, height, baseline: m.emptyPadY + centeredBaseline(line, line, t),
-    layout: { axis: face.axis ?? 'y', rows: [], cuts: [], heads: [], empty, emptyLines, metrics: m },
+    layout: { axis: face.axis ?? 'y', direction: env.direction?.() ?? 'ltr', rows: [], cuts: [], heads: [], empty, emptyLines, metrics: m },
   };
 }
 
@@ -208,7 +227,8 @@ function measureEmpty(face: RowListFace, c: Constraints, env: MeasureEnv, m: Row
  * height tall stack {@link ROW_GAP} apart with each group's cut bar and head ahead of it, everything as wide as the
  * widest part's content with its gaps and padding; along `x` the same parts run in a line, each as wide as its own
  * content, and the list is as tall as its tallest part. Held to `c`: a list stretched to its column passes that width
- * as both bounds. With no rows it is the empty state's line, padded.
+ * as both bounds. With no rows it is the empty state's line, padded. Where the env reads right to left, every part
+ * starts from the right.
  */
 export function measureRowList(face: RowListFace, c: Constraints, env: MeasureEnv): Measured<RowListLayout> {
   const m = rowListMetrics(env);
@@ -246,7 +266,8 @@ export function measureRowList(face: RowListFace, c: Constraints, env: MeasureEn
     }
   }
   const baseline = rows[0]!.rect.y + centeredBaseline(m.rowHeight, m.lineHeight, extents[0]!);
-  return { width, height, baseline, layout: { axis, rows, cuts, heads, metrics: m } };
+  const layout: RowListLayout = { axis, direction: 'ltr', rows, cuts, heads, metrics: m };
+  return { width, height, baseline, layout: env.direction?.() === 'rtl' ? mirroredLayout(layout, width) : layout };
 }
 
 /** Index of the row under list-local `y`, or null between rows and past either end. For a list along `y`. */
@@ -255,7 +276,17 @@ export function rowAtY(layout: RowListLayout, y: number): number | null {
   return i < 0 ? null : i;
 }
 
-/** Each row's extent along the list's axis, in list order: what `gapAt` reads a point against. */
+const runsLeft = (layout: RowListLayout): boolean => layout.axis === 'x' && layout.direction === 'rtl';
+
+/** Each row's extent along the list's axis, in list order: what `gapAt` reads {@link rowListAlong} of a point against.
+ *  They ascend whichever way the rows run, so a line of rows running left has its extents negated. */
 export function rowSpansOf(layout: RowListLayout): RowSpan[] {
+  if (runsLeft(layout)) return layout.rows.map(({ rect: r }) => ({ start: -(r.x + r.width), end: -r.x }));
   return layout.rows.map(({ rect: r }) => (layout.axis === 'y' ? { start: r.y, end: r.y + r.height } : { start: r.x, end: r.x + r.width }));
+}
+
+/** Where list-local `at` is along the list's axis, on the scale of {@link rowSpansOf}. */
+export function rowListAlong(layout: RowListLayout, at: { x: number; y: number }): number {
+  if (layout.axis === 'y') return at.y;
+  return runsLeft(layout) ? -at.x : at.x;
 }

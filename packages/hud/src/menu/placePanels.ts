@@ -1,6 +1,6 @@
 import { placeMenu, placeMenuUnder, placeSubmenu, type MenuController, type MenuEntry, type MenuRect, type MenuSide } from '@weasel-js/menu';
 import { faceGeneration } from '@weasel-js/font';
-import { menuPanelMetrics, menuRowSpans, type MenuPanelLayout } from '@weasel-js/ui-logic';
+import { menuPanelMetrics, menuRowSpans, type InlineDirection, type MenuPanelLayout } from '@weasel-js/ui-logic';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import { measurePanel } from './panelCommands';
 import { estimateWidth, type TextMeasure } from './textWidth';
@@ -37,7 +37,7 @@ interface Placed {
 
 /** Places a menu's open levels ({@link createPlacer}), and scrolls them. */
 export interface Placer {
-  (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme): PlacedPanel[];
+  (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme, direction?: InlineDirection): PlacedPanel[];
   /** Scroll `level`'s rows to `y`, held between its top and as far as they run past its foot. Each level opened
    *  from it is placed again, beside its row where that row now is. Whether the rows moved. */
   scrollTo(level: number, y: number): boolean;
@@ -47,27 +47,27 @@ export interface Placer {
  * Places each open level once, when it opens: a level keeps its rect and its
  * scroll for as long as its entries and the parent row it hangs from stay the
  * same. A panel taller than the canvas is cut to the canvas's height, and its
- * rows scroll inside it. A new font family or theme, or a face landing,
+ * rows scroll inside it. Under `'rtl'` a level opens to the left. A new font family, theme or direction, or a face landing,
  * re-measures everything, and a new canvas size places everything again. With
  * no family yet — the hud has not drawn — widths are estimated rather than
  * measured in a guessed family.
  */
 export function createPlacer(opts: PlaceOptions): Placer {
   let placed: Placed[] = [];
-  let measured: { family: string | null; faces: number; tokens: ResolvedTheme; width: number; height: number } | null = null;
+  let measured: { family: string | null; faces: number; tokens: ResolvedTheme; direction: InlineDirection; width: number; height: number } | null = null;
 
-  const place = (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme): PlacedPanel[] => {
+  const place = (c: MenuController, fontFamily: string | null, tokens: ResolvedTheme, direction: InlineDirection = 'ltr'): PlacedPanel[] => {
     const faces = faceGeneration();
     const { width, height } = opts.canvasSize();
     if (
       measured?.family !== fontFamily || measured.faces !== faces || measured.tokens !== tokens
-      || measured.width !== width || measured.height !== height
+      || measured.direction !== direction || measured.width !== width || measured.height !== height
     ) {
       placed = [];
-      measured = { family: fontFamily, faces, tokens, width, height };
+      measured = { family: fontFamily, faces, tokens, direction, width, height };
     }
     const env = menuMeasureEnv(tokens, fontFamily ?? '',
-      (t, s, w) => (fontFamily === null ? estimateWidth(t, s) : opts.measure(t, s, fontFamily, w).width));
+      (t, s, w) => (fontFamily === null ? estimateWidth(t, s) : opts.measure(t, s, fontFamily, w).width), direction);
     const m = menuPanelMetrics(env);
     const bounds = { x: 0, y: 0, width, height };
     const stack = c.stack();
@@ -86,13 +86,13 @@ export function createPlacer(opts: PlaceOptions): Placer {
       const size = { width: box.width, height: Math.min(box.height, height) };
       let at: XY;
       if (level === 0) {
-        at = opts.under ? placeMenuUnder(size, opts.under, bounds, opts.side) : placeMenu(size, opts.anchor, bounds);
+        at = opts.under ? placeMenuUnder(size, opts.under, bounds, opts.side, direction) : placeMenu(size, opts.anchor, bounds, direction);
       } else {
         const parent = next[level - 1]!;
         const row = menuRowSpans(c.entriesAt(level - 1), m)[parentRow!]!;
         at = placeSubmenu(size, {
           x: parent.rect.x, y: parent.rect.y + row.y - parent.scroll, width: parent.rect.width, height: row.h,
-        }, bounds);
+        }, bounds, direction);
       }
       const rect = { x: at.x, y: at.y, ...size };
       next.push({ entries, parentRow, rect, layout: box.layout, height: box.height, scroll: 0 });

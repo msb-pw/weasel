@@ -1,6 +1,6 @@
 import { clamp, type Rect } from '@weasel-js/geom';
 import {
-  collapseLabelWhitespace, centeredBaseline, envFontWeight, envFamily, envPx,
+  collapseLabelWhitespace, centeredBaseline, envFontWeight, envFamily, envPx, mirrorRect,
   type Constraints, type FontSpec, type MeasureEnv, type Measured, type TextExtent,
 } from './measure';
 import type { ControlSize } from './controlSize';
@@ -33,7 +33,7 @@ export type ButtonPart = 'spinner' | 'icon' | 'leading' | 'label' | 'trailing';
 
 const hasDecoration = (value: unknown): boolean => value != null && typeof value !== 'boolean' && value !== '';
 
-/** Which parts `face` shows, left to right. Both targets draw exactly these. */
+/** Which parts `face` shows, in reading order. Both targets draw exactly these. */
 export function buttonParts(face: ButtonFace): ButtonPart[] {
   if (face.iconOnly) return [face.loading ? 'spinner' : 'icon'];
   const out: ButtonPart[] = [];
@@ -94,7 +94,7 @@ export interface ButtonLayout {
 
 /**
  * A button's box: its control height, and its parts' widths plus gaps plus side padding (square when icon-only),
- * held to `c`. The parts are centered in the box, as flex centers them. In a box too narrow for them, the label
+ * held to `c`. The parts are centered in the box, as flex centers them, in the env's reading direction. In a box too narrow for them, the label
  * gives up width first, down to none.
  */
 export function measureButton(face: ButtonFace, c: Constraints, env: MeasureEnv): Measured<ButtonLayout> {
@@ -123,13 +123,14 @@ export function measureButton(face: ButtonFace, c: Constraints, env: MeasureEnv)
   // A label trimmed to its capitals is a box from cap height to baseline, so centering it centers the capitals.
   const cap = (text as TextExtent | null)?.capHeight;
   const labelHeight = cap ?? m.font.size;
+  const rtl = env.direction?.() === 'rtl';
   let x = (width - fitted) / 2;
   const laid = parts.map((part, i) => {
     const w = widths[i]!;
     const h = part === 'label' ? labelHeight : part === 'spinner' ? m.spinnerSize : m.iconSize;
     const rect = { x, y: (height - h) / 2, width: w, height: h };
     x += w + m.gap;
-    return { part, rect };
+    return { part, rect: rtl ? mirrorRect(rect, width) : rect };
   });
   // Untrimmed, the label's line height is its font size: the DOM button sets `line-height: 1`.
   const baseline = !text ? height : cap !== undefined ? (height + cap) / 2 : centeredBaseline(height, m.font.size, text);
