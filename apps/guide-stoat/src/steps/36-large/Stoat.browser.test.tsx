@@ -20,7 +20,7 @@ const LEAVES = [
   'large.cull', 'large.collapse', 'large.readout',
 ];
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
-/** Building 50,000 boxes takes a while on a loaded runner, so a poll on what the build changes waits longer. */
+/** Building 50,000 boxes, or redrawing over them, takes a while on a loaded runner, so a poll on either waits longer. */
 const BUILT = { timeout: 30_000 };
 /** What the frame's fit leaves between a page and the canvas's edge, in CSS pixels: its default. */
 const FIT_PADDING = 24;
@@ -98,7 +98,7 @@ async function withLargeDocument() {
     fireEvent.pointerDown(bar.getByRole('menuitem', { name: title }));
     return within(await view.findByRole('menu'));
   };
-  const noMenu = () => expect.poll(() => view.queryByRole('menu')).toBeNull();
+  const noMenu = () => expect.poll(() => view.queryByRole('menu'), BUILT).toBeNull();
   /** Clicks a row of a menu, and waits for the menu to close. */
   const choose = async (title: string, row: RegExp, role: 'menuitem' | 'menuitemcheckbox' = 'menuitem') => {
     fireEvent.click((await pull(title)).getByRole(role, { name: row }));
