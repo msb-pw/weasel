@@ -88,14 +88,6 @@ Owner tags, after the priority (2026-10-26):
   Closes when an Alt-drag clone and a duplicate-then-drag in a 3D host repeat by the same world displacement, with
   tests beside `axisMove.test.ts`'s Transform Again case.
 
-- **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
-  session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only
-  the action that asked hears it; anything else infers a snap from the readout store's marks going from none to
-  some. A candidate with no mark, such as a grid's, is never heard, and every other writer of that store (the
-  alignment preset's Alt-hover distances) reads as a snap. Chapter 44's `SnapClick` turns the alignment readout off
-  for this reason. Closes when a subscriber can hear a snap take and let go, a grid's included, and `SnapClick`
-  uses it.
-
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts

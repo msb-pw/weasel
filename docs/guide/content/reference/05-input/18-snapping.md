@@ -375,9 +375,12 @@ A mark's own `color` wins. A point mark draws its `glyph` (a path-snap kind's; a
 `anchor`) with `label` beside it. A gap or distance is a segment ticked at both ends with its `value`, rounded, on a
 pill at its middle. `tickedSegment`, `pillCommands`, and `measuredSegmentCommands` are those pieces, in screen px.
 
-`createSnapOutcomeStore()` is `{ get, set, subscribe }`; setting an empty list on an empty store notifies no one.
-The `snapReadout` dep (`SnapReadoutDep`, `{ store }`) is the canvas's store, so other writers share the readout:
-guides' Alt-hover `createDistanceReadoutContribution` writes there.
+`createSnapOutcomeStore()` is `{ get, set, held, setHeld, subscribe }`; setting an empty list on an empty store
+notifies no one. The `snapReadout` dep (`SnapReadoutDep`, `{ store }`) is the canvas's store, so other writers share
+the readout: guides' Alt-hover `createDistanceReadoutContribution` writes there. `held()` says whether a snap holds
+the gesture in flight, a grid line that draws no mark included; only a snap session sets it, true on the frame a
+target takes hold and false on the frame it lets go or the gesture ends, and `subscribe` hears each change. A
+subscriber listening for a snap taking hold reads it rather than marks appearing, which another writer can cause.
 
 The debug overlay's `snap` feature records every candidate of the last frame where it would put its probe, marked
 accepted when the result met it ([§4.13](../04-drawing/13-the-debug-overlay.md)).

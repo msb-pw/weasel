@@ -36,11 +36,9 @@ const LOG = { value: 260, min: 200, max: 360 };
 const VOLUME = { start: 25, min: 0, max: 100 };
 
 // --8<-- [start:alignment]
-/** Lines through the other boxes', lanes', and groups' edges and centers, and the gaps between them. The Alt-hover
- *  readout is off: it writes its distances to the store the click listens to. */
+/** Lines through the other boxes', lanes', and groups' edges and centers, and the gaps between them. */
 const ALIGNMENT = createSpacingHintsPreset({
   align: true,
-  readout: false,
   filter: (node) => {
     const role = (node.data as { role?: string } | undefined)?.role;
     return role === 'box' || role === 'lane' || (node.kind === 'group' && !isPageStructure(node));

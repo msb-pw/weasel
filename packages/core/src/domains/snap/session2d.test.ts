@@ -105,6 +105,19 @@ describe('createSession2d', () => {
     near(mark.from, TARGET);
   });
 
+  it('announces a snap taking hold and letting go, a grid line with no mark included', () => {
+    const { s, store } = session({ sources: [grid] });
+    const heard: boolean[] = [];
+    store.subscribe(() => heard.push(store.held()));
+    s.at({ x: 51, y: 49 }, FREE);
+    expect(store.held()).toBe(true);
+    s.at({ x: 52, y: 48 }, FREE);
+    s.at({ x: 52, y: 48 }, { suspend: true, constrain: false });
+    s.at({ x: 51, y: 49 }, FREE);
+    s.end();
+    expect(heard).toEqual([true, false, true, false]);
+  });
+
   it('clears the store on end', () => {
     const { s, store } = session();
     s.at({ x: 51, y: 49 }, FREE);

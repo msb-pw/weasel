@@ -162,20 +162,20 @@ pipeline that decided it. That place differs by sound:
 
 The click marks a snap, and the action that runs the drag does not decide snaps: it asks its snap session for a
 point on each frame and takes the answer (Chapter 19). The session writes the marks of what each frame's answer met
-to the **`snapReadout` dep's** store, which the readout layer draws, and clears them when nothing is met and when the
-drag ends. weasel has no snap event, and the canvas's dispatcher hears the drag, not the snap. So the store is the
-one place that knows a snap took hold: its marks going from none to some.
+to the **`snapReadout` dep's** store, which the readout layer draws, and says on the same store whether a snap holds
+the drag: its `held()` turns true on the frame a target takes hold and false on the frame it lets go or the drag
+ends. The canvas's dispatcher hears the drag, not the snap, so the store is where a snap is heard.
 
 `SnapClick` reads that store from inside the canvas, where the canvas's deps are in scope (Chapter 10), and books a
-click on each such change:
+click each time `held()` turns true:
 
 ```tsx
 --8<-- "stoat/src/steps/44-sound/SnapClick.tsx:snap-click"
 ```
 
-The store holds marks from other writers too. The alignment preset's Alt-hover readout writes its distances there,
-so the example turns it off with `readout: false`. A grid offers no marks, which is why the example snaps to the
-other boxes' edges, centers, and gaps and leaves the grid out: a snap to a grid line would be silent.
+The store holds marks from other writers too, such as the alignment preset's Alt-hover distances, so its marks
+going from none to some is not a snap; `held()` is written only by the snap session. A grid line, which draws no
+mark, takes hold like any other target.
 
 For an animation, a timeline takes `booking: { clock: engine }`, and an event with a `book` callback is handed its
 true time on the engine's clock, a lookahead ahead of the playhead
@@ -186,7 +186,7 @@ true time on the engine's clock, a lookahead ahead of the playhead
 `Sound.tsx` lays out a toolbar, the canvas beside the log, and the lab under them, with a seam between each. The
 toolbar holds the Sound button, the volume slider, the Snap checkbox, and the status, last because its words change.
 The canvas is Stoat's first document from Chapter 40's step, its painters, preset, theme, and glyphs imported by path,
-with snapping on and the alignment preset's readout off:
+with snapping on:
 
 ```tsx
 --8<-- "stoat/src/steps/44-sound/Sound.tsx:alignment"

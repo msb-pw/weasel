@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapSource } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapSource } from '@weasel-js/core';
 import { add, distance, intersectRayPlane, pointOnRay, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, createCamera } from '../camera';
@@ -220,6 +220,21 @@ describe('createSnap3dDep: a 3D move', () => {
     expect(out.held).toBe(false);
     expect(out.marks).toEqual([]);
     expect(move.landed(out.point).position.x).toBeCloseTo(2.02, 6);
+  });
+
+  it('says on its store when a snap takes hold and lets go', () => {
+    const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 }), pose3({ x: 3, y: 0.5, z: 0 })]);
+    const store = createSnapOutcomeStore<Vec3>();
+    const move = moveOf(world, ids[0]!);
+    const session = createSnap3dDep(world, { sources: [boxSnapSource(world)], store })
+      .begin({ gesture: 'move', ids: [ids[0]!], press: move.press });
+    session.at(move.pointerFor({ x: 2.02, y: 0, z: 0.015 }), FREE);
+    expect(store.held()).toBe(true);
+    session.at(move.pointerFor({ x: 2.02, y: 0, z: 0.015 }), { suspend: true, constrain: false });
+    expect(store.held()).toBe(false);
+    session.at(move.pointerFor({ x: 2.02, y: 0, z: 0.015 }), FREE);
+    session.end();
+    expect(store.held()).toBe(false);
   });
 
   it('looks for targets around where a Shift move is held to, not the raw pointer', () => {
