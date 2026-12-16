@@ -3,7 +3,7 @@
 For whoever changes how the scene is painted, picked, measured or exported, and for the maintainer deciding whether to
 build this. Answers: why other readers keep disagreeing with the painter, and what they should share.
 
-Status: proposed (2026-12-15). Nothing here is built. Every statement about current behavior was read from the source
+Status: approved, its questions ruled (Mike, 2026-12-15). Nothing here is built. Every statement about current behavior was read from the source
 at `0f26843f71`; nothing was run.
 
 Paths starting `canvas/`, `core/` or `interactions/` are under `packages/core/src/`.
@@ -460,7 +460,9 @@ I expect no measurable change in stage 2 (an estimate): `drawnParts` does the fl
 returns a number. Stage 3 adds one bucket map per call and a wrapper group per ghosted node. If `ghost.bench.ts` shows
 more than 5% at 10k roots, batch the roots differently before merging. Do not keep a second walk.
 
-## Open questions for Mike
+## Rulings
+
+Mike answered yes to every question here on 2026-12-15, so each recommendation below is the decision.
 
 1. **Should zoom to fit and the selection crop honor clips?** Today `sceneContentBounds` boxes a clipped child whole,
    and the guide says so. A whole-document SVG already cuts to clips (`svgBoundsOf`), so one picture gets two frames.

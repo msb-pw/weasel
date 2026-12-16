@@ -4,7 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Architecture from the skulkr defects: four specs, none built (2026-12-15); next: Mike's rulings, then stage 1 of each
+## Architecture from the skulkr defects: four approved specs, none built (2026-12-15); next: the first stages
 
 Branch `arch-specs`, worktree `.worktrees/arch-specs`. Specs only; no code has changed.
 
@@ -15,12 +15,17 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 **The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
 `ownership-tokens`. Each has its stages, proof, and an "Order with the other specs" section.
 
-**Waiting on Mike:** the "Open questions for Mike" at the end of each spec, nine in all, each with a recommendation of
-yes. None is ruled. When he rules, write the ruling into the spec and drop the question.
+**Ruled:** Mike answered "yes to all" (2026-12-15, ~22:50 EST) to the nine open questions, so every recommendation
+under "Rulings" in the specs stands. The numbers to move are the four entries under "Architecture from the skulkr
+defects" in `docs/TODO.md`.
 
-**Order I recommend** (not ruled): first stages 1 and 2 of `drawn-walk`, 1 and 2 of `ownership-tokens`, 1 of
-`edit-session` and 1 of `format-coverage`, in parallel worktrees, since they barely touch each other's files. None of
-those depends on an open question.
+**Next, in this order:**
+
+1. Put `arch-specs` in the next batch; it is docs only. Branch the build worktrees from it until it lands.
+2. Build in parallel, a worktree each: `drawn-walk` 1 then 2; `ownership-tokens` 1 then 2; `edit-session` 1;
+   `format-coverage` 1. I proposed this order in the message Mike answered; he did not object to it.
+3. `drawn-walk` 2 and `ownership-tokens` 1 need before and after benchmarks on one fleet node, one job at a time.
+   `format-coverage` 1 has a stop rule: under seven of its nine reverted fixes caught means a redesign.
 
 What the code and specs do not say:
 
@@ -32,8 +37,6 @@ What the code and specs do not say:
 - Live bugs in the specs come from reading, not running. I traced two in the source myself: the preview ghost never
   reads `consumesChildren`, and labkit's `inertOutside` makes the page live when the lower of two lightboxes closes
   first. Write a failing test before fixing any of them.
-- `edit-session` reverses a 2026-11-26 fixer's call in `docs/unruled.md` about a Timeline unmounted mid-drag (its
-  question 3). Update that line when it is ruled.
 - windease is getting real transactions from the same exercise, in its own repo. Nothing here depends on it.
 
 ## In flight: the TODO list's `[agent]` entries (2026-12-14 evening)

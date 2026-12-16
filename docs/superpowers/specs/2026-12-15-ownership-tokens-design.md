@@ -5,7 +5,7 @@ widget that can hold another of its kind.
 Answers: which "wrong instance" defects share a cause, what registry, react and gestures gain to remove
 it, and which of these defects are already handled or are better left to review.
 
-Status: proposed (2026-12-15). Nothing here is built.
+Status: approved, its questions ruled (Mike, 2026-12-15). Nothing here is built.
 
 ## Verdict
 
@@ -441,7 +441,9 @@ kept. An `emit` slower by more than the run's noise stops the stage. Stage 3 put
 on a reflectable, so it is measured publishing 10,000 ids from two canvases; more than 5% slower stops that
 one conversion, not the stage. The others run at mount or at a press, and need no benchmark.
 
-## Open questions for Mike
+## Rulings
+
+Mike answered yes to every question here on 2026-12-15, so each recommendation below is the decision.
 
 None block the work. One changes something a user could notice:
 

@@ -4,7 +4,7 @@ For whoever changes a file format's reader or writer, or adds a field to a model
 Answers: how a codec declares what it can carry, what makes that declaration complete and true, and
 which parts are shared between `diagram-formats`, `svg`, `lottie`, `p-touch` and `pdf`.
 
-Status: proposed (2026-12-15). Nothing is built. Nothing here was run: claims about the tree come from
+Status: approved, its questions ruled (Mike, 2026-12-15). Nothing is built. Nothing here was run: claims about the tree come from
 reading it, and figures marked *estimate* are not measured.
 
 ## The problem
@@ -383,7 +383,9 @@ all add to `packages/registry`, in separate files.
   before and after, on one fleet node. Over 5% slower past noise stops the stage. The sweep is about
   3,000 writes of a one-node page *(estimate)*, and its test files should stay under a few seconds.
 
-## Open questions for Mike
+## Rulings
+
+Mike answered yes to every question here on 2026-12-15, so each recommendation below is the decision.
 
 1. **Do settings that only affect editing warn?** Pins and reorder axes change nothing in the picture, but
    are gone when the file is read back. *Recommended:* yes, as one sentence for all of them ("Pins and

@@ -414,6 +414,20 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ---
 
+## Architecture from the skulkr defects (2026-12-15)
+
+Four approved designs, each in stages that merge alone. Each spec says how it orders against the others.
+
+- **(P2) [agent] core: every reader answers what is drawn by one set of rules.** `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`.
+  Closes when its five stages are merged and the differential test has no expected failures.
+- **(P2) [agent] ui: one edit session for every control that drags, types or steps a value.**
+  `docs/superpowers/specs/2026-12-15-edit-session-design.md`. Closes when its seven stages are merged and every control it names passes
+  `describeEditProtocol`.
+- **(P2) [agent] formats: a reader or writer says what it drops.** `docs/superpowers/specs/2026-12-15-format-coverage-design.md`.
+  Closes when its seven stages are merged and `sweepCoverage` finds no fault in any table.
+- **(P2) [agent] registry: every registration, slot and nested widget has one owner.**
+  `docs/superpowers/specs/2026-12-15-ownership-tokens-design.md`. Closes when its six stages are merged with its three lint rules on.
+
 ## Selection, actions & UI panels
 
 - **(P3) [agent] An input recording can't be counted while it records, and a recording session can't set its

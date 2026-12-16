@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: proposed (2026-12-15). Nothing here is built. Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Nothing here is built. Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -416,7 +416,9 @@ no click and no `drag`, and survives a second finger. The existing dispatcher an
 The 15% and 8 KB are limits I chose, not measurements. The risk is one dispatcher per control. If mounting fails, the
 next design to try is one dispatcher per panel, and stage 5 waits for it. Stages 1 to 3 do not depend on the result.
 
-## Open questions for Mike
+## Rulings
+
+Mike answered yes to every question here on 2026-12-15, so each recommendation below is the decision.
 
 1. **Should a canceled `ResizeHandle` drag put the pane back?** Today switching windows mid-drag keeps and saves the
    new size, and Escape reports the old size through `onChange`. **Recommend yes**: every cancel restores the size and
