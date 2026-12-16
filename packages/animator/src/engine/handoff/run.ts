@@ -189,6 +189,8 @@ export function launch(
     const value = motion.at(local());
     commitAndLetGo(value, () => (s.discard ? s.axes.to(s.get()) : value));
   };
+  // Once taken back, its continuation holds its key and answers for both.
+  seed.stopsAt = (at) => (gone ? at : motion.at(local()));
   seed.onRate = (paused, timeScale) => {
     if (child) {
       if (paused) child.pause(); else child.resume();

@@ -86,6 +86,7 @@ export type {
   UnresolvedOp,
   HistoryEntry,
   EvictedEntry,
+  ReplayMemory,
   SerializedOp,
   SerializedHistoryEntry,
   SerializedHistory,

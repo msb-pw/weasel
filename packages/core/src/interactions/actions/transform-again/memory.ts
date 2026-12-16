@@ -1,6 +1,8 @@
 import type { ResizeAnchor } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { TranslateLead } from 'core/geometry/poseDescriptor';
+import type { ActionDeps } from '@weasel-js/routing';
+import { translatePoseViaDescriptor, type TranslateLead } from 'core/geometry/poseDescriptor';
+import { poseDescriptorOf } from '../poseDescriptorDep';
 
 /**
  * A transform the selection underwent, kept relative so it can be applied to
@@ -17,7 +19,8 @@ import type { TranslateLead } from 'core/geometry/poseDescriptor';
  *   anchor the resize held fixed, and `aspect: true` when it held the aspect
  *   (Shift), so a minimum the repeat meets grows both axes together.
  * - `duplicate`: copy the selection, offset by the world offset `(dx, dy)`, and
- *   select the copies.
+ *   select the copies. `lead` is the world pose change from the first node to
+ *   its copy, which a repeat offsets its own copies by, as a translate's does.
  *
  * Offsets are world, so a repeat inside a turned group steps the way the drag
  * or nudge it repeats did on screen.
@@ -26,7 +29,10 @@ export type RepeatableTransform =
   | { readonly kind: 'translate'; readonly dx: number; readonly dy: number; readonly lead?: TranslateLead<unknown> }
   | { readonly kind: 'rotate'; readonly angle: number; readonly pivot: 'union' | 'each' }
   | { readonly kind: 'scale'; readonly to: Bounds; readonly anchor: ResizeAnchor; readonly aspect?: boolean }
-  | { readonly kind: 'duplicate'; readonly dx: number; readonly dy: number };
+  | { readonly kind: 'duplicate'; readonly dx: number; readonly dy: number; readonly lead?: TranslateLead<unknown> };
+
+type Duplicate = Extract<RepeatableTransform, { kind: 'duplicate' }>;
+type Translate = Extract<RepeatableTransform, { kind: 'translate' }>;
 
 interface Entry {
   readonly transform: RepeatableTransform;
@@ -49,17 +55,29 @@ export function lastTransform(scene: object): RepeatableTransform | undefined {
   return LAST.get(scene)?.transform;
 }
 
+/** `made` with its copies then moved by `moved`: one duplicate that lands them there at once. */
+function followedBy(made: Duplicate, moved: Translate, deps: Pick<ActionDeps, 'poseDescriptor'> | undefined): Duplicate {
+  const dx = made.dx + moved.dx;
+  const dy = made.dy + moved.dy;
+  if (made.lead === undefined || deps === undefined) return { kind: 'duplicate', dx, dy };
+  // The move may have been led by another of the copies, so the first one's pose is moved by that lead's change.
+  const to = translatePoseViaDescriptor(made.lead.to, moved.dx, moved.dy, poseDescriptorOf(deps.poseDescriptor), moved.lead);
+  return { kind: 'duplicate', dx, dy, lead: { from: made.lead.from, to } };
+}
+
 /**
  * Remember `transform` as the last one `scene` underwent, `subject` being the
  * ids selected once it landed. A translate of exactly the copies a
  * `duplicate` just made folds into it, so the copies' offset from their
  * sources is what repeats: duplicate, drag the copy, and each repeat steps
- * one more copy along.
+ * one more copy along. `deps` is where the fold finds the `poseDescriptor` that
+ * adds their leads; without it the folded duplicate keeps only its offset.
  */
 export function recordTransform(
   scene: object,
   transform: RepeatableTransform,
   subject: readonly string[],
+  deps?: Pick<ActionDeps, 'poseDescriptor'>,
 ): void {
   const prev = LAST.get(scene);
   if (
@@ -67,10 +85,7 @@ export function recordTransform(
     && prev?.transform.kind === 'duplicate'
     && sameMembers(prev.subject, subject)
   ) {
-    LAST.set(scene, {
-      transform: { kind: 'duplicate', dx: prev.transform.dx + transform.dx, dy: prev.transform.dy + transform.dy },
-      subject: [...subject],
-    });
+    LAST.set(scene, { transform: followedBy(prev.transform, transform, deps), subject: [...subject] });
     return;
   }
   LAST.set(scene, { transform, subject: [...subject] });

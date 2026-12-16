@@ -116,6 +116,13 @@ export function comeOut<T>(s: TargetState<T>, b: Behind, left: readonly number[]
   return b.kept ? scaleOffsetBy(s.axes, left, b.kept) : left.slice();
 }
 
+/** The axes a target at `at` stands at once an animation behind its holds stops, `own` its offset and `left` what is left
+ *  of its move: what {@link commitOffset} leaves committed and beside it, together. */
+export function stoppedAt(ax: TargetAxes<unknown>, at: readonly number[], b: Behind, own: readonly number[], left: readonly number[]): number[] {
+  const shown = b.kept ? scaleOffsetBy(ax, left, b.kept) : left;
+  return applyOffset(ax, at, composeOffsets(ax, shown, offsetUnder(ax, own, left)));
+}
+
 /** Commits an animation where it stopped: `left` of its move into the committed value, and
  *  the rest of its offset, `own`, where `keep` leaves it. */
 export function commitOffset<T>(s: TargetState<T>, own: readonly number[], left: readonly number[], shown: readonly number[]): void {

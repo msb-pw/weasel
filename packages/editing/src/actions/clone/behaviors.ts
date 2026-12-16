@@ -2,7 +2,7 @@ import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routi
 import type { Op, NodeId, Scene } from '@weasel-js/core';
 import { gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, runBehaviorStart, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
 import type { CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext, GroupTransform } from '@weasel-js/core/engine';
-import { defaultCommitAdapter, operandMethods, translatePoseViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
+import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
 
 type Delta = { dx: number; dy: number };
 
@@ -18,7 +18,8 @@ export interface CloneBehaviors {
 
 /**
  * Start the binding's behaviors over the poses the copies are measured from:
- * `origins`, in world, keyed by the original's id.
+ * `origins`, in world, keyed by the original's id. `landed` is where a drag
+ * puts the copy of one of them.
  */
 export function startCloneBehaviors(
   ctx: InvocationCtx,
@@ -26,7 +27,7 @@ export function startCloneBehaviors(
   scene: Scene<unknown, string, unknown>,
   roots: readonly NodeId[],
   origins: ReadonlyMap<NodeId, unknown>,
-  descriptorOf: (id: NodeId) => PoseDescriptor<unknown>,
+  landed: (id: NodeId, dx: number, dy: number) => unknown,
 ): CloneBehaviors {
   const list = (opts?.behaviors ?? []) as CloneBehavior<unknown>[];
   const readers: GestureReaders = gestureReaders(ctx.deps as Pick<ActionDeps, 'view' | 'kitSettings'>);
@@ -48,9 +49,7 @@ export function startCloneBehaviors(
   };
   const place = ({ dx, dy }: Delta): void => {
     const current = new Map<string, unknown>();
-    for (const [id, pose] of origins) {
-      current.set(id as string, translatePoseViaDescriptor(pose, dx, dy, descriptorOf(id)));
-    }
+    for (const id of origins.keys()) current.set(id as string, landed(id, dx, dy));
     gctx.current = current;
   };
   runBehaviorStart(list, gctx);

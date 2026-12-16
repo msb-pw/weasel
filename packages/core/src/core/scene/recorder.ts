@@ -12,6 +12,7 @@ import type { ArrivalWindow } from './arrivalWindow';
 import { bindOpToAdapter, unwind } from './boundOps';
 import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
+import type { OpMemory } from './opMemory';
 import type { Notifier } from './notifier';
 import type { NodeId } from './types';
 
@@ -23,10 +24,13 @@ export interface RecorderEnv {
   engine: History;
   /** The journal edits go to now, ahead of `engine`, or null. */
   journal(): Journal | null;
-  /** Apply a registered op's forward half. */
-  runOp(kind: string, payload: unknown): void;
-  /** A registered op as the engine holds it. */
+  /** Apply a registered op's forward half, and answer what `ranOp` makes it from. */
+  runOp(kind: string, payload: unknown): OpMemory;
+  /** A registered op as the engine holds it: one to run, or one `runOp` has. */
   makeOp(kind: string, payload: unknown): Op;
+  ranOp(ran: OpMemory): Op;
+  /** An op ran that no entry will hold. */
+  unrecorded(kind: string): void;
   log: AppliedLog;
   arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'mark' | 'restore'>;
   passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon' | 'mark' | 'restore'>;
@@ -229,10 +233,11 @@ export function createRecorder(env: RecorderEnv): Recorder {
       pushOwn(env, env.makeOp(kind, payload), label);
     } else {
       env.labeled(label, 'call', () => {
-        env.runOp(kind, payload);
-        log.logApplied(kind, payload);
-        if (mode.records()) collecting!.ops.push(env.makeOp(kind, payload));
-        else if (!mode.untracked()) captured?.push(env.makeOp(kind, payload));
+        const ran = env.runOp(kind, payload);
+        log.logApplied(ran, false);
+        const into = mode.records() ? collecting!.ops : mode.untracked() ? null : captured;
+        if (into) into.push(env.ranOp(ran));
+        else env.unrecorded(kind);
       });
     }
     notifier.notify();

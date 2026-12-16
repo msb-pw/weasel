@@ -6,7 +6,7 @@ import { rowUnder } from './menuScroll';
 import type { PlacedPanel } from './placePanels';
 import { draftOffset, shownEdit, type createTextEditor } from './textEdit';
 import type { TextLine } from './textWidth';
-import { caretAt } from './valueRows';
+import { caretAt, valueEdge } from './valueRows';
 
 /** A row of an open level. */
 export interface MenuRowAt { level: number; index: number }
@@ -24,10 +24,10 @@ export interface MenuPointerDeps {
   changed(): void;
 }
 
-/** Where row `i`'s value column starts, panel-local: the column typed text stays in. */
-export function fieldLeft(layout: MenuPanelLayout, i: number): number | undefined {
+/** The panel-local edge, next to the label, of row `i`'s value column, which typed text stays in. */
+export function fieldEdge(layout: MenuPanelLayout, i: number): number | undefined {
   const box = layout.rows[i];
-  return box?.kind === 'row' ? box.trailing?.x : undefined;
+  return box?.kind === 'row' ? valueEdge(box.trailing, layout.metrics) : undefined;
 }
 
 /** A menu's pointer: hovering highlights the row under it, a press and release there chooses it (a press on a number
@@ -99,11 +99,11 @@ function pressRow(
   typing.leave(e);
   c.press(level, index);
   typing.start(e);
-  const left = fieldLeft(panel.layout, index);
+  const edge = fieldEdge(panel.layout, index);
   // Hit the text as it is drawn, with any composition in it, then find that place in the draft.
   typing.place(e, (edit) => {
     const shown = shownEdit(edit).edit;
-    const field = left === undefined ? undefined : { left, caret: shown.caret, onNext: shown.onNext === true };
+    const field = edge === undefined ? undefined : { edge, caret: shown.caret, onNext: shown.onNext === true };
     const hit = caretAt(shown.draft, panel.rect.width, m, x, lineOf, field);
     if (hit === undefined) return undefined;
     const at = draftOffset(edit, hit.at);

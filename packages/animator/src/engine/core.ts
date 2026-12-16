@@ -8,7 +8,7 @@ import { createCodec, type Codec } from './codec';
 import type { ActiveAnimation, AnimationContext, AnimationSeed } from './context';
 import { createFrame, type AnimatorClock } from './frame';
 import { createHandoffs, type Handoffs } from './handoff/handoffs';
-import { createTargetBook } from './offsets';
+import { createTargetBook, takeUp } from './offsets';
 import { createIds } from './ids';
 import { createTable, each, type Table } from './table';
 import { createUnshown } from './unshown';
@@ -174,7 +174,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
 
 /** How a start registers and interrupts its key: the voices the interrupt stops play on until
  *  the start registers, having cued its own, which may take them over. */
-function createClaims(table: Pick<Table, 'register' | 'cancelByKey'>, codec: Pick<Codec, 'park' | 'flush'>, registered: (id: number) => void) {
+function createClaims(table: Pick<Table, 'register' | 'cancelByKey' | 'under'>, codec: Pick<Codec, 'park' | 'flush'>, registered: (id: number) => void) {
   return {
     register(seed: AnimationSeed): AnimationHandle {
       let handle: AnimationHandle;
@@ -190,6 +190,14 @@ function createClaims(table: Pick<Table, 'register' | 'cancelByKey'>, codec: Pic
         codec.flush(by.id);
         throw error;
       }
+    },
+    standing(key: string, s: TargetState): number[] | null {
+      let at: number[] | null = null;
+      for (const a of table.under(key)) {
+        at ??= takeUp(s);
+        if (a.target === s && a.stopsAt) at = a.stopsAt(at);
+      }
+      return at;
     },
   };
 }

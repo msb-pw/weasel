@@ -1,6 +1,6 @@
 import type { Action, ActionDeps } from '@weasel-js/routing';
-import { commitOps, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame } from '@weasel-js/core/engine';
-import { copyOps, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
+import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
+import { copyOps, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
@@ -20,18 +20,19 @@ export const DUPLICATE_PARAMS = pref.group('Duplicate', {
 
 const offsetOf = (v: unknown): number => (isFiniteNumber(v) ? v : DUPLICATE_OFFSET);
 
-/**
- * Copy each selected node, with its subtree, offset by `(dx, dy)` in world
- * space whatever frame it is stored in, as one
- * undoable batch labeled `label`, and select the copies. Returns the copies'
- * ids, or null when nothing was copied or the scene refused the copies.
- */
-export function duplicateSelection(
+/** How far copies land from their sources: {@link RepeatableTransform}'s duplicate, with or without its lead. */
+interface CopyOffset {
+  readonly dx: number;
+  readonly dy: number;
+  readonly lead?: TranslateLead<unknown>;
+}
+
+/** {@link duplicateSelection}, offset by `offset.lead` where it has one, answering also the lead the copies took. */
+export function copySelection(
   deps: ActionDeps,
-  dx: number,
-  dy: number,
-  label = 'Duplicate',
-): string[] | null {
+  { dx, dy, lead: given }: CopyOffset,
+  label: string,
+): { copies: string[]; lead: TranslateLead<unknown> | undefined } | null {
   const selection = deps.operands;
   const scene = deps.scene;
   if (!selection || !scene) return null;
@@ -40,20 +41,42 @@ export function duplicateSelection(
 
   const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor));
   const frame = scenePoseFrame(scene);
+  // As a drag moves them: a child is left to its frame, unless its group is not one, as a boolean group isn't.
+  const moved = new Set(translateTargets(scene, frame, ids));
+  // The first copy leads the rest, as the first node of a move does.
+  let lead = given;
   const { ops, copies } = copyOps(
     scene,
     ids,
-    (id, node, isRoot) => {
-      // A child's pose is relative to its frame, which the root's offset carries.
-      if (!isRoot) return node.pose;
-      const l = storedDelta(frame, descriptorOf(id), id, dx, dy);
-      return l === null ? node.pose : translatePoseViaDescriptor(node.pose, l.dx, l.dy, descriptorOf(id));
+    (id, node) => {
+      if (!moved.has(id)) return node.pose;
+      const d = descriptorOf(id);
+      lead ??= translateLead(frame, d, id, dx, dy);
+      const l = storedDelta(frame, d, id, dx, dy);
+      return l === null ? node.pose : translatePoseViaDescriptor(node.pose, l.dx, l.dy, d, leadUnder(frame.pc, frame.parentWorld(id), lead));
     },
     label,
   );
 
   if (ops.length === 0) return null;
-  return commitOps(deps, ops, label, { select: copies }) ? copies as string[] : null;
+  return commitOps(deps, ops, label, { select: copies }) ? { copies, lead } : null;
+}
+
+/**
+ * Copy each selected node, with its subtree, offset by `(dx, dy)` in world
+ * space whatever frame it is stored in, as one
+ * undoable batch labeled `label`, and select the copies. Where `(dx, dy)`
+ * is a different world step for each pose, as under a 3D camera, every copy
+ * takes the first one's. Returns the copies'
+ * ids, or null when nothing was copied or the scene refused the copies.
+ */
+export function duplicateSelection(
+  deps: ActionDeps,
+  dx: number,
+  dy: number,
+  label = 'Duplicate',
+): string[] | null {
+  return copySelection(deps, { dx, dy }, label)?.copies ?? null;
 }
 
 /**
@@ -83,8 +106,8 @@ export const duplicateAction: Action & { requires: string[] } = {
       if (!scene || !selection) return;
       const dx = offsetOf(params?.dx);
       const dy = offsetOf(params?.dy);
-      const copies = duplicateSelection(deps, dx, dy);
-      if (copies) recordTransform(scene, { kind: 'duplicate', dx, dy }, copies);
+      const made = copySelection(deps, { dx, dy }, 'Duplicate');
+      if (made) recordTransform(scene, { kind: 'duplicate', dx, dy, ...(made.lead ? { lead: made.lead } : {}) }, made.copies);
     },
   },
   enabled: requiresContent(1),

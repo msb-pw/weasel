@@ -60,7 +60,7 @@ describe('transformAgain', () => {
   it('repeats a nudge', () => {
     const rig = setup();
     rig.immediate(nudgeRightAction);
-    expect(lastTransform(rig.scene)).toEqual({ kind: 'translate', dx: 1, dy: 0 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'translate', dx: 1, dy: 0 });
     rig.again();
     expect(rig.pose(rig.ids[0])).toMatchObject({ x: 2, y: 0 });
   });
@@ -152,7 +152,7 @@ describe('transformAgain', () => {
     // The copy lands at (12, 12); dragging it to (30, 0) sets the step.
     drag(rig, moveAction, { x: 15, y: 15 }, { x: 33, y: 3 });
     expect(rig.pose(first)).toMatchObject({ x: 30, y: 0 });
-    expect(lastTransform(rig.scene)).toEqual({ kind: 'duplicate', dx: 30, dy: 0 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 30, dy: 0 });
 
     rig.again();
     const [second] = rig.selection.get();

@@ -51,6 +51,9 @@ export interface ActiveAnimation extends Timed {
   due?: number;
   /** Called when the animation is canceled, and stops its voices. Skips onDone. */
   onCancel?(): void;
+  /** The axes its `target` would stand at were it canceled now, from `at`, where it stands without it. Reads only.
+   *  Absent where canceling it leaves the target standing where it did. */
+  stopsAt?(at: number[]): number[];
   /** Called when its pause state or time scale is set, by handle or by key, and when the
    *  animator turns direction. `rate` is what its voices play at: 0 while paused, below 0
    *  backward. */
@@ -109,6 +112,9 @@ export interface AnimationContext {
    *  voices they stop play on until `by` registers, so a spring of `by`'s cued first can take them
    *  over with blits' `replaces`. */
   interrupt(key: string, by: AnimationSeed): void;
+  /** The axes `s` would stand at, as {@link takeUp} reads them, once `interrupt(key)` had stopped what holds `key`;
+   *  null where nothing does. Stops nothing. What an `onCancel` or the target's setter makes of it is not foreseen. */
+  standing(key: string, s: TargetState): number[] | null;
 }
 
 /** Commits `value` on `s`, just attached; a setter that throws leaves `s` as it was found. */

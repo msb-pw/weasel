@@ -262,13 +262,13 @@ function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TDat
     revert: (p) => {
       for (const n of p.nodes) if (state.nodes.has(n.id)) throw new Error(`Scene: id collision on "${n.id}"`);
       for (const d of p.detached) if (d.parent !== null && !p.nodes.some((n) => n.id === d.parent)) requireNode(d.parent);
-      const keys = new Map((p.fnKeys ?? []).map((k) => [k.id, k]));
+      const keys = p.fnKeys && new Map(p.fnKeys.map((k) => [k.id, k]));
       // Order-independent: every clone carries its own parent and children.
       for (const n of p.nodes) {
         const clone = (n.children ? { ...n, children: [...n.children] } : { ...n }) as MutableNode<TData, TLayer, TPose>;
         own(clone.pose);
         own(clone.data);
-        restoreNodeFunctions(clone, keys.get(n.id), p);
+        restoreNodeFunctions(clone, keys?.get(n.id), p);
         state.nodes.set(n.id, clone);
         env.noteWritten(clone);
         dependents.add(n.id, clone.dependsOn === 'children' ? [] : clone.dependsOn ?? []);

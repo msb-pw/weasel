@@ -113,7 +113,7 @@ function withTrialEdits(
   const op = (o: SerializedOp): SerializedOp => {
     if (o.name !== TRIAL_EDIT_OP) return o;
     const args = map(o.args as TrialEditArgs);
-    return args === o.args ? o : { name: o.name, args };
+    return args === o.args ? o : { ...o, args };
   };
   const entry = (e: SerializedHistoryEntry): SerializedHistoryEntry => ({
     ...e,

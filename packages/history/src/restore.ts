@@ -3,7 +3,7 @@
  * and what happens to one nothing can rebuild.
  */
 import { deepEqual } from '@weasel-js/registry';
-import type { Op } from './op';
+import type { Op, ReplayMemory } from './op';
 import { rollingBack } from './rollback';
 import {
   entryTouchedIds,
@@ -82,11 +82,13 @@ export interface RebuildContext {
  *  name it does not know, or an {@link UnresolvableOp}. */
 export type RebuildOp = (name: string, args: unknown, context: RebuildContext) => Op | UnresolvableOp | null;
 
-/** A placeholder's apply changes nothing and reports itself; it is its own inverse. */
+/** A placeholder's apply changes nothing and reports itself; it is its own inverse. It is saved again as it was. */
 function placeholderOp(so: SerializedOp, label: string, skip: () => void): Op {
+  const replayMemory: ReplayMemory = { save: () => so.state, load: () => {}, pass: () => {} };
   const op: Op = {
     name: so.name,
     args: so.args,
+    replayMemory,
     label,
     apply: () => {
       skip();
@@ -106,6 +108,8 @@ export function rebuilt(
 ): { stacks: Stacks; unresolved: UnresolvedOp[] } {
   const recovery = options.recovery ?? 'strict';
   const unresolved: UnresolvedOp[] = [];
+  const memories: ReplayMemory[] = [];
+  const saved: unknown[] = [];
   const issue = (se: SerializedHistoryEntry, name: string, args: unknown, reason: string): UnresolvedOp =>
     ({ entryId: se.id, label: se.label, name, args, reason });
 
@@ -116,7 +120,13 @@ export function rebuilt(
       skipped: (name, args, reason) => { if (!rollingBack()) options.onSkip?.(issue(se, name, args, reason)); },
     };
     const got = rebuild?.(so.name, so.args, context) ?? null;
-    if (got !== null && !('unresolved' in got)) return got;
+    if (got !== null && !('unresolved' in got)) {
+      if (got.replayMemory) {
+        memories.push(got.replayMemory);
+        saved.push(so.state);
+      }
+      return got;
+    }
     const u = issue(se, so.name, so.args, got === null ? 'unknown' : got.unresolved);
     unresolved.push(u);
     logger.log(`restore: cannot rebuild "${so.name}" (${u.reason}) — substituting no-op placeholder`);
@@ -136,6 +146,7 @@ export function rebuilt(
     else forks.set(b.at, [entries]);
   }
   if (unresolved.length > 0 && recovery === 'strict') throw new HistoryRestoreError({ restored: false, unresolved });
+  memories.forEach((memory, i) => memory.load(saved[i]));
   // Seed nextEntryId from the snapshot, then bump past every id it names, the
   // floor and fork points included: a new entry taking one would inherit its branches.
   let nextEntryId = snapshot.nextEntryId;

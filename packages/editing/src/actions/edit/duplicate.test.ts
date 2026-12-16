@@ -28,6 +28,7 @@ function makeScene(spec: Array<[string, { parent?: string | null; kind?: 'mark' 
     applyBatch: vi.fn((): boolean => true),
     mintId: () => asNodeId(`copy-${++minted}`),
     composition: RIGID_POSE_COMPOSITION as { closure: string },
+    overrides: { read: () => undefined },
   };
 }
 

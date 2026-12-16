@@ -1,7 +1,7 @@
 import { modHeld } from '@weasel-js/gestures';
 import { cutKey } from '@weasel-js/ui-input';
 import {
-  LIST_END, cutPlacesIn, cutRangeIn, gapAt, rowSpansOf, withCut, withCutMoved, withoutCut,
+  LIST_END, cutPlacesIn, cutRangeIn, gapAt, rowListAlong, rowSpansOf, withCut, withCutMoved, withoutCut,
   type CutGroup, type CutPlace, type CutRules, type RowListCutsFace, type RowListHeadFace, type RowListLayout,
 } from '@weasel-js/ui-logic';
 import type { HudAccessibleNode, HudKeyEvent, HudPointerEvent } from '../../widget';
@@ -169,7 +169,7 @@ export function createListCuts(opts: ListCutOptions, ids: () => readonly string[
     const d = live();
     if (!d) return false;
     const before = shown().join('\n');
-    d.gap = gapAt(rowSpansOf(layout), layout.axis === 'y' ? at.y : at.x);
+    d.gap = gapAt(rowSpansOf(layout), rowListAlong(layout, at));
     return shown().join('\n') !== before;
   };
 

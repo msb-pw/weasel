@@ -11,6 +11,7 @@ import { axesFor } from '../offsets';
 import { applyOffset, offsetBetween } from '../offsetMath';
 import { constantsFor, startOffsetPhysics } from '../offsetPhysics';
 import { startOffsetTween } from '../offsetTween';
+import { standsAt } from '../tweenPath';
 import { eligible, free, refuse } from './eligible';
 import type { Handoffs } from './handoffs';
 import { physicsMotion, tweenMotion, type Motion } from './motion';
@@ -70,10 +71,20 @@ export function handOffTween<T>(hs: Handoffs, o: TargetTweenOptions<T>): Animati
   }
   let to: number[] = [];
   let easing: (u: number) => number = easeOutQuad;
+  const blendFrom = (from: T): ((u: number) => T) | null => (o.interpolator ? o.interpolator(from, o.to)
+    : o.interpolate ? (u: number) => o.interpolate!(from, o.to, u) : null);
+  let standing: number[] | null = null;
+  let early: ((u: number) => T) | null = null;
   const begun = begin(hs, o as TargetTweenOptions<unknown>, 'tween', (s) => {
     to = axesFor(s.axes, o.to, 'to');
     if (o.from !== undefined) axesFor(s.axes, o.from, 'from');
     easing = resolveKeyEasing(o.easing ?? easeOutQuad);
+    // A factory that throws leaves what the call would interrupt running.
+    if (o.from !== undefined) early = blendFrom(o.from);
+    else if ((o.interpolator || o.interpolate) && o.cancelKey != null && o.interrupt !== false) {
+      standing = hs.host.ctx.standing(o.cancelKey, s);
+      if (standing) early = blendFrom(s.axes.from(standing) as T);
+    }
   });
   if (begun === null) return null;
   const { ctx } = hs.host;
@@ -82,8 +93,7 @@ export function handOffTween<T>(hs: Handoffs, o: TargetTweenOptions<T>): Animati
   const ax = s.axes as TargetState<T>['axes'];
   const fromValue = o.from ?? (s.get() as T);
   const from = axesFor(ax, fromValue, 'from');
-  const blend = o.interpolator ? o.interpolator(fromValue, o.to)
-    : o.interpolate ? (u: number) => o.interpolate!(fromValue, o.to, u) : null;
+  const blend = o.from !== undefined || (standing && standsAt(standing, from)) ? early : blendFrom(fromValue);
   const motion = tweenMotion({
     ms: o.ms,
     easing,

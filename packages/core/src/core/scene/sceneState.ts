@@ -6,6 +6,7 @@ import { createDocStore, type SerializedDoc } from './docValues';
 import { createLayerStack } from './layerStack';
 import { createLockGuard } from './lockGuard';
 import { createNodeFnFields } from './nodeFnFields';
+import { createNodeLineage } from './nodeLineage';
 import { createNodeStore } from './nodeStore';
 import { createRenderOrder } from './renderOrder';
 import { registerSharedJSON } from './owned';
@@ -40,6 +41,7 @@ export function createSceneState<TData, TLayer extends string, TPose>(
   const layers = createLayerStack(state, order.invalidate);
   layers.reset(initialLayers);
   const locks = createLockGuard(state);
+  const lineage = createNodeLineage(state.nodes);
   const docValues = createDocStore(state.docValues);
   docValues.reset(initialDoc);
 
@@ -73,7 +75,8 @@ export function createSceneState<TData, TLayer extends string, TPose>(
     state,
     order,
     locks,
-    stale: createStaleReplay(state.nodes, state.layerIndex, store.dependents),
+    stale: createStaleReplay(state.nodes, state.layerIndex, store.dependents, lineage),
+    memory: { lineage, nodes: state.nodes },
     fnFields,
     store,
     layers,

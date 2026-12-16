@@ -53,13 +53,6 @@ Owner tags, after the priority (2026-10-26):
   outside it, and no finite sphere covers that cone. The fix changes core's `SnapCollect.reachWorld` contract, which
   the 2D snap sources share. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] Transform Again replays a 3D duplicate as a screen offset** (2026-12-15). A move records its lead's
-  world pose change and repeats it (`RepeatableTransform`'s `translate.lead`), but a `duplicate` still holds only
-  `(dx, dy)`: an Alt-drag clone in a 3D host records a screen offset, and a drag of fresh copies folds into the
-  duplicate's offset without its lead, since adding two leads needs the pose descriptor `memory.ts` does not have.
-  Closes when an Alt-drag clone and a duplicate-then-drag in a 3D host repeat by the same world displacement, with
-  tests beside `axisMove.test.ts`'s Transform Again case.
-
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts
@@ -370,11 +363,7 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [maintainer] Should a paused svgClipBinder timeline at its end commit its end state?** Spot fix batch 1
   (`38a0f22e70`, 2026-11-30, scour D11) holds a paused timeline at its end until it plays, and changed three
   svgClipBinder tests to resume first. Closes on a ruling, with another fix of D11 if it should commit.
-- **(P3) [agent] A target tween with no `from` still cancels its key before its interpolator factory runs.**
-  `startOffsetTween` (`packages/animator/src/engine/offsetTween.ts`) builds the path first only when `from` is given
-  (`163d03e6ae`, scour D13 of `animator.engine.offsets`); without one, `from` is the value the interrupt commits, so a
-  factory that throws leaves the prior animation canceled and nothing started. Closes when that case reads the
-  would-be committed value without interrupting, or restores the canceled animation on a throw.
+
 ## Audio
 
 - **(P3) [maintainer] Decide whether audio's scheduling runs on blits** (2026-12-13, from the guide's Chapter 44).
@@ -468,21 +457,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   inside a `row` and `gridcell`, or groups as `role="group"` labeled by `cutLabel`), and nesting rows changes the flat
   sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
   when every mode with cuts passes an axe check with a focused bar still moving by key.
-
-- **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
-  ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
-  lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
-  optional `direction?()` on `MeasureEnv`, read from computed style by `createDomMeasureEnv`, honored by each measure
-  that returns part rects (Button, ItemList and the rest), which is a cross-component change. Closes when the scour
-  defects' scenarios pass, with tests.
-
-- **(P3) [agent] Stale replay: keep skip state and node identity durable across history save/restore and coalescing**
-  (2026-12-05). Scour core.core.scene.part3_2 D20, D23, D24, ruled filed: Real: `staleReplay`'s skip state lives in a
-  `WeakMap` keyed by payload object, so it is lost when history is serialized and restored, and is missed when
-  coalesced moves carry different base and forward payloads; redo then applies a move whose undo was skipped. Fixing
-  it needs the skip state carried in the history engine's serialized form and restore/walk (packages/history) as well
-  as core's op table, the same redesign D23 and D24 need. One entry for all three. Closes when the scour defects'
-  scenarios pass, with tests.
 
 - **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
   `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and

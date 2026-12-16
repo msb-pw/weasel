@@ -13,6 +13,7 @@ import { claimsOf, cursorOf, type Widget, type HudDrawCtx } from './widget';
 import type { HudHitPayload } from './tool';
 import { resolveTheme, weaselTheme, type ColorSourceContext, type ResolvedTheme } from '@weasel-js/theme';
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
+import type { InlineDirection } from '@weasel-js/ui-logic';
 import type { ColorSource } from '@weasel-js/paint';
 import { hudColor } from './colors';
 import { wireFocus } from './domFocus';
@@ -45,18 +46,44 @@ export interface AttachHudOptions {
    * other URLs.
    */
   readonly font?: string | FontAtlasUrls;
+  /** Which way the HUD reads. Unset, it reads the way the canvas element does, as CSS computes its `direction`, asked
+   *  each time the canvas draws. */
+  readonly direction?: InlineDirection;
 }
 
 /** The theme a bound HUD draws with, and the color resolution its widgets' color sources go through. */
 export interface HudStyle {
   readonly tokens: ResolvedTheme;
   readonly color: (source: ColorSource) => string | undefined;
+  /** Unset, the canvas element's own. */
+  readonly direction?: InlineDirection;
 }
 
-/** The style `options` give: their theme and tints, else the built-in theme's. */
-export function hudStyleFor(options: Pick<AttachHudOptions, 'theme' | 'tints'>): HudStyle {
+/** The style `options` give: their theme and tints, else the built-in theme's, and their direction. */
+export function hudStyleFor(options: Pick<AttachHudOptions, 'theme' | 'tints' | 'direction'>): HudStyle {
   const tokens = options.theme ?? resolveTheme(weaselTheme);
-  return { tokens, color: hudColor(options.tints ?? { theme: weaselTheme, resolved: tokens }) };
+  return {
+    tokens, color: hudColor(options.tints ?? { theme: weaselTheme, resolved: tokens }),
+    ...(options.direction ? { direction: options.direction } : {}),
+  };
+}
+
+/** `style`, reading the way `element` does where it names no direction. */
+function directedStyle(style: ValueStore<HudStyle>, element: Element | null | undefined): { get(): Required<HudStyle> } {
+  const computed = element?.ownerDocument.defaultView?.getComputedStyle(element);
+  let last: HudStyle | null = null;
+  let held: Required<HudStyle> | null = null;
+  return {
+    get() {
+      const now = style.get();
+      const direction = now.direction ?? (computed?.direction === 'rtl' ? 'rtl' : 'ltr');
+      if (held === null || now !== last || held.direction !== direction) {
+        last = now;
+        held = { ...now, direction };
+      }
+      return held;
+    },
+  };
 }
 
 /**
@@ -139,20 +166,22 @@ function bindHud(api: CanvasExtensionApi, hud: Hud, font: AttachHudOptions['font
   const hover = createHover(() => api.requestRedraw(), (w) => onHud(hud, w));
 
   const layerDeps = createLayerDeps(hud);
-  const depsCtx: HudDrawCtx = { dims: { width: 0, height: 0 }, defaultFont, ...style.get() };
+  const directed = directedStyle(style, api.element);
+  const depsCtx: HudDrawCtx = { dims: { width: 0, height: 0 }, defaultFont, ...directed.get() };
   const layer: RenderLayer<unknown> = {
     id: 'weasel-hud',
     label: 'HUD',
     space: 'screen',
     deps: (_data, _view, dims) => {
-      const { tokens, color } = style.get();
+      const { tokens, color, direction } = directed.get();
+      depsCtx.direction = direction;
       depsCtx.dims = dims;
       depsCtx.tokens = tokens;
       depsCtx.color = color;
       depsCtx.focusVisible = hud.focusVisible;
       return layerDeps(depsCtx);
     },
-    draw: createLayerDraw(hud, defaultFont, style),
+    draw: createLayerDraw(hud, defaultFont, directed),
     hitTest: (worldX, worldY, _data, view, _dims): LayerHit | null => {
       // Convert world to screen so we can hit-test widget bounds.
       const t = viewToTransform(view);

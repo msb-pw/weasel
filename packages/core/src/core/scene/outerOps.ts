@@ -55,7 +55,7 @@ export interface OuterOps {
  *  when their outer ops would have. */
 function keyed(kit: Op, outerKey: string | undefined): Op {
   const key = outerKey === undefined || kit.coalesceKey === undefined ? undefined : `${outerKey}>${kit.coalesceKey}`;
-  return { name: kit.name, args: kit.args, coalesceKey: key, apply: kit.apply, invert: kit.invert };
+  return { name: kit.name, args: kit.args, coalesceKey: key, replayMemory: kit.replayMemory, apply: kit.apply, invert: kit.invert };
 }
 
 export function createOuterOps(env: OuterOpsEnv): OuterOps {
@@ -74,6 +74,7 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
       get coalesceKey() { return op.coalesceKey; },
       get elideNoop() { return op.elideNoop; },
       get sessionOnly() { return op.sessionOnly; },
+      get replayMemory() { return op.replayMemory; },
       apply(adapter) {
         const { result, ops } = env.recorder().capturing(() => given.apply(adapter));
         if (ops.length > 0) caused = ops.map((kit) => keyed(kit, op.coalesceKey));

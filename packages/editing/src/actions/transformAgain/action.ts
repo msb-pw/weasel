@@ -1,6 +1,6 @@
 import { ActionDisabledReason, eligibleNow, type Action, type ActionDeps, type ActionUnavailable, BETWEEN_GESTURES } from '@weasel-js/routing';
 import type { Scene } from '@weasel-js/core/engine';
-import { duplicateAction, duplicateSelection } from '../edit/duplicate';
+import { copySelection, duplicateAction } from '../edit/duplicate';
 import { DUPLICATE_OFFSET, operandContent, requiresContent, requiresOperands, lastTransform, recordTransform, type RepeatableTransform } from '@weasel-js/core';
 import { selectionTransformAnswer, selectionTransformOps } from './transformSelection';
 import { icon } from '../../icons.gen';
@@ -25,13 +25,16 @@ function canRepeat(deps: ActionDeps, t: RepeatableTransform): true | ActionUnava
   return selectionTransformAnswer(deps, t, LABEL);
 }
 
-/** Apply `t` to the selection as one undo entry. Returns the ids selected
- *  afterwards, or null when nothing changed. */
-function replay(deps: ActionDeps, scene: AnyScene, t: RepeatableTransform): readonly string[] | null {
-  if (t.kind === 'duplicate') return duplicateSelection(deps, t.dx, t.dy, LABEL);
+/** Apply `t` to the selection as one undo entry. Returns what to repeat next
+ *  and the ids selected afterwards, or null when nothing changed. */
+function replay(deps: ActionDeps, scene: AnyScene, t: RepeatableTransform): { next: RepeatableTransform; subject: readonly string[] } | null {
+  if (t.kind === 'duplicate') {
+    const made = copySelection(deps, t, LABEL);
+    return made && { next: made.lead ? { ...t, lead: made.lead } : t, subject: made.copies };
+  }
   const selected = [...operandContent(deps)] as string[];
   const ops = selectionTransformOps(deps, scene, selected, t, LABEL);
-  return commitTransform(deps, scene, ops, LABEL) ? selected : null;
+  return commitTransform(deps, scene, ops, LABEL) ? { next: t, subject: selected } : null;
 }
 
 /**
@@ -59,8 +62,8 @@ export const transformAgainAction: Action & { requires: string[] } = {
       if (!scene || !deps.operands || deps.operands.get().length === 0) return;
       const t = lastTransform(scene) ?? FIRST;
       if (canRepeat(deps, t) !== true) return;
-      const subject = replay(deps, scene, t);
-      if (subject) recordTransform(scene, t, subject);
+      const done = replay(deps, scene, t);
+      if (done) recordTransform(scene, done.next, done.subject, deps);
     },
   },
   enabled: (deps) => {

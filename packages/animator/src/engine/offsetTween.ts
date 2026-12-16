@@ -4,8 +4,9 @@ import { stateOf } from '../target';
 import type { AnimationHandle, TargetTweenOptions } from '../types';
 import { voiceMs } from './tweenAnimation';
 import type { AnimationContext, AnimationSeed } from './context';
-import { axesFor, comeOut, commitOffset, commitOver, goBehind, leaveTarget, requireShape, takeUp } from './offsets';
-import { applyOffset, offsetBetween, withoutOffset } from './offsetMath';
+import { axesFor, comeOut, commitOffset, commitOver, goBehind, leaveTarget, stoppedAt, takeUp } from './offsets';
+import { standsAt, tweenPath } from './tweenPath';
+import { applyOffset, offsetBetween } from './offsetMath';
 import { createTweenVoices } from './tweenVoices';
 
 /** A tween on a target: its destination is committed as it starts, and its voices are what is
@@ -23,37 +24,25 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
     id, kind: 'tween', cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
   } as AnimationSeed;
   ctx.targets.check(s as never);
-  const pathFrom = (from: T): ((u: number) => T) | null => (o.interpolator ? o.interpolator(from, o.to)
-    : o.interpolate ? (u: number) => o.interpolate!(from, o.to, u)
-      : null);
-  // A factory that throws leaves what it would interrupt running, wherever its `from` is known first.
-  const early = o.from === undefined ? undefined : pathFrom(o.from);
+  const easing = resolveKeyEasing(o.easing ?? easeOutQuad);
+  const ms = voiceMs(o.ms);
+  // One with no end starts at its start all the same.
+  const atEnd = ctx.atEnd() && o.ms < Infinity;
+  const pathFrom = (from: T) => tweenPath(ax, o, from, to, easing, atEnd);
+  const claims = interrupted === undefined && o.cancelKey != null && interrupts;
+  // Ahead of the interrupt, so a path that throws leaves what it would stop running: from its `from`, or from where
+  // the interrupt will leave the target.
+  const standing = o.from === undefined && claims && (o.interpolator || o.interpolate) ? ctx.standing(o.cancelKey!, s as never) : null;
+  const early = o.from !== undefined ? pathFrom(o.from) : standing && pathFrom(ax.from(standing));
   // Ahead of reading the committed value: an interrupted animation commits where it stopped.
-  if (interrupted === undefined && o.cancelKey != null && interrupts) ctx.interrupt(o.cancelKey, seed);
+  if (claims) ctx.interrupt(o.cancelKey!, seed);
   s.handoff?.release();
   const committed = ax.to(s.get());
   const base = takeUp(s);
   const from = o.from === undefined ? ax.from(base) : o.from;
-  const path = early === undefined ? pathFrom(from) : early;
-  const easing = resolveKeyEasing(o.easing ?? easeOutQuad);
-  const ms = voiceMs(o.ms);
-
-  // One with no end starts at its start all the same.
-  const atEnd = ctx.atEnd() && o.ms < Infinity;
-  const offsetAt = (u: number): number[] => withoutOffset(ax, requireShape(ax, ax.to(path!(easing(u))), 'interpolator'), to);
-  /** Its path's ends, read where a throw from them still finds the target as it was, and handed
-   *  to its voice in place of reading them again once the target is taken. */
-  const ends = new Map<number, number[]>();
-  const pathAt = (u: number): number[] => {
-    const end = ends.get(u);
-    if (!end) return offsetAt(u);
-    ends.delete(u);
-    return end;
-  };
+  const path = o.from !== undefined || (standing && standsAt(standing, base)) ? early : pathFrom(from);
   /** Its offset at its start, where a run backward ends. */
-  const first = path ? offsetAt(0) : offsetBetween(ax, given ?? base, to);
-  if (path) ends.set(0, first.slice());
-  if (path && atEnd) ends.set(1, offsetAt(1));
+  const first = path?.first ?? offsetBetween(ax, given ?? base, to);
 
   ctx.targets.attach(s as never);
   commitOver(ctx, s as never, o.to);
@@ -63,7 +52,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   const move = offsetBetween(ax, committed, to);
   const behind = goBehind(s, () => voices.moved(), () => voices.moved(), new Array<number>(ax.count).fill(1));
   const voices = createTweenVoices(codec, s as never, {
-    id, nextId: ctx.nextId, ms, ease: easing, atEnd, behind, move, first, at: path ? pathAt : null, tag: o.cancelKey,
+    id, nextId: ctx.nextId, ms, ease: easing, atEnd, behind, move, first, at: path && path.at, tag: o.cancelKey,
   });
 
   let left = false;
@@ -95,6 +84,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   // same, since played backward it ends at its start, which no `due` marks.
   if (!o.onTick && o.ms < Infinity) seed.due = Math.max(o.ms, 0);
   seed.onCancel = () => leave(true);
+  seed.stopsAt = (at) => (left || codec.own(id) === undefined ? at : stoppedAt(ax, at, behind, voices.own(), voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }
     if (scale < 0 && (nowMs <= 0 || voices.rewound())) return end(true);

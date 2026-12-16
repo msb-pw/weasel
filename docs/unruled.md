@@ -6110,3 +6110,17 @@ Calls the lanes made without a ruling:
   own value is a number or a color today. The other way was for the form to swap the row's leaf, which left nowhere to store a pinned `calc()`.
 - 2026-12-16 (the builder's call): labkit's declarations are emitted by TypeScript 7, where the rest of the packages' come from 6.0
   through tsup. Its bundle differs from 6.0's only in quote style and the order of two unions.
+
+## Transform Again in 3D, stale replay, measured direction and interpolator throws (2026-12-16)
+
+- 2026-12-16 (the builder's call): what an op remembers between replays (`Op.replayMemory`) belongs to the op, and `packages/history`
+  carries it unread. The alternative, the engine skipping the return of any op that reported a no-op, would have silenced
+  `onSkip` for a placeholder on the way back.
+- 2026-12-16 (the builder's call): only adds and removals tell a node from a replacement under its id. An edit of one (`kit:setPose`,
+  `kit:setData`) still replays onto whatever holds the id, so an untracked edit that rebuilds a node keeps its older entries.
+- 2026-12-16 (the builder's call): a HUD reads the direction its canvas element computes unless told otherwise, so a HUD already on a
+  right-to-left page changes sides. Its windows, labels and loupe stay as they were.
+- 2026-12-16 (the builder's call): a tween's interpolator is made from where the interrupt will leave the target, and made again only
+  when the target turns out to stand elsewhere, as under a setter that rounds. One that throws only then leaves the key canceled.
+- 2026-12-16 (the builder's call): duplicating a group in a scene that stores world poses (`IDENTITY_POSE_COMPOSITION`) leaves the
+  copied children where the originals are, as dragging the group does.

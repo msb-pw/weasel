@@ -12,6 +12,15 @@ import { solidFill } from '@weasel-js/paint';
 /** A span across a panel, from its left edge. */
 export interface Span { x: number; width: number }
 
+const readsLeft = (m: MenuPanelMetrics): boolean => m.direction === 'rtl';
+
+/** How text at a row's end is aligned in a box spanning the row. */
+export const endAlign = (m: MenuPanelMetrics): 'left' | 'right' => (readsLeft(m) ? 'left' : 'right');
+
+/** The edge of a row's value column `trailing` next to the row's label, panel-local. */
+export const valueEdge = (trailing: Span | undefined, m: MenuPanelMetrics): number | undefined =>
+  (trailing && (readsLeft(m) ? trailing.x + trailing.width : trailing.x));
+
 /** The width of a number row's value cell: two rows, or as wide as the widest text the row shows at its value and
  *  its finite bounds, so stepping moves nothing. `measure` gives the width of a run of the row's text; without it,
  *  two rows. */
@@ -24,17 +33,19 @@ export function numberCell(e: MenuNumberEntry, m: MenuPanelMetrics, measure?: (t
 
 /**
  * Where a number row's step chips and value sit, at the row's end: a minus chip, the value in a cell `cell` wide
- * ({@link numberCell}), and a plus chip. `width` is all three.
+ * ({@link numberCell}), and a plus chip, in the panel's reading order. `width` is all three.
  */
 export function numberChips(
   panelW: number, m: MenuPanelMetrics, cell = 2 * m.rowHeight,
 ): { minus: Span; value: Span; plus: Span; width: number } {
   const s = m.rowHeight;
+  const width = 2 * s + cell;
   const end = panelW - m.padX;
-  return {
-    minus: { x: end - 2 * s - cell, width: s }, value: { x: end - s - cell, width: cell }, plus: { x: end - s, width: s },
-    width: 2 * s + cell,
-  };
+  if (readsLeft(m)) {
+    const start = m.padX;
+    return { plus: { x: start, width: s }, value: { x: start + s, width: cell }, minus: { x: start + s + cell, width: s }, width };
+  }
+  return { minus: { x: end - width, width: s }, value: { x: end - s - cell, width: cell }, plus: { x: end - s, width: s }, width };
 }
 
 /** Which way the chip under panel-local `x` steps a number row whose value cell is `cell` wide: 1, -1, or null off
@@ -58,7 +69,8 @@ export function valueRowWidth(e: MenuEntry, m: MenuPanelMetrics, measure: (text:
 /** Room left after a text row's value for a caret at its end. */
 const CARET_ROOM = 3;
 
-/** The right edge a text row's value is set against in a row of panel width `w`, resting or typed into. */
+/** The right edge a text row's value is set against in a row of panel width `w` that reads left to right, resting or
+ *  typed into; one that reads right to left sets it as far from its left edge. */
 const typedRight = (w: number, m: MenuPanelMetrics) => w - m.padX - CARET_ROOM;
 
 const mark = (d: string, color: string): DrawCommand => ({
@@ -93,68 +105,82 @@ export function numberCommands(
 }
 
 /** A text row's value at the row's end, set where typing into it sets it, muted while disabled, and clipped, as typing is, to the value column that
- *  starts at panel-local `left`. */
+ *  ends by the label at panel-local `edge`. */
 export function textCommands(
   b: WidgetBounds, r: { y: number; height: number }, value: string | undefined, m: MenuPanelMetrics, ink: ValueInk,
-  mode: 'off' | 'live' = 'live', left?: number,
+  mode: 'off' | 'live' = 'live', edge?: number,
 ): DrawCommand[] {
-  const text = textCommandFromRuns(
-    b.x + m.padX, b.y + r.y, [{ text: value ?? '—', fill: solidFill(mode === 'off' ? ink.muted : ink.fg) }],
-    { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, typedRight(b.width, m) - m.padX,
-  );
-  if (left === undefined) return [text];
-  const x0 = b.x + left;
-  return [{ kind: 'group', clip: { kind: 'rect', x: x0, y: b.y + r.y, width: b.x + b.width - x0, height: r.height }, children: [text] }];
+  const runs = [{ text: value ?? '—', fill: solidFill(mode === 'off' ? ink.muted : ink.fg) }];
+  const text = readsLeft(m)
+    ? textCommandFromRuns(b.x + m.padX + CARET_ROOM, b.y + r.y, runs, ink.font, undefined, r.height, 'center')
+    : textCommandFromRuns(
+      b.x + m.padX, b.y + r.y, runs, { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, typedRight(b.width, m) - m.padX,
+    );
+  return clippedToColumn(b, r, m, [text], edge);
+}
+
+/** `children` clipped to a row's value column, from `edge` to the row's end; unclipped without one. */
+function clippedToColumn(
+  b: WidgetBounds, r: { y: number; height: number }, m: MenuPanelMetrics, children: DrawCommand[], edge: number | undefined,
+): DrawCommand[] {
+  if (edge === undefined) return children;
+  const [x, width] = readsLeft(m) ? [b.x, edge] : [b.x + edge, b.width - edge];
+  return [{ kind: 'group', clip: { kind: 'rect', x, y: b.y + r.y, width, height: r.height }, children }];
 }
 
 
-/** Where a text row's value column starts, panel-local, and the caret typed text is scrolled to keep in it, drawn
- *  before the character after it with `onNext`. */
-export interface TypedField { left: number; caret: number; onNext?: boolean }
+/** The edge of a text row's value column by its label ({@link valueEdge}), and the caret typed text is scrolled to keep
+ *  in it, drawn before the character after it with `onNext`. */
+export interface TypedField { edge: number; caret: number; onNext?: boolean }
 
-/** `draft` laid out in a row of panel width `w`: set against the row's end, and with `field`, slid right just far
+/** `draft` laid out in a row of panel width `w`: set against the row's end, and with `field`, slid that way just far
  *  enough that the caret stays inside the value column. `lineOf` lays out a run of the row's text. */
 function fieldLine(
   draft: string, w: number, m: MenuPanelMetrics, lineOf: (text: string) => TextLine, field?: TypedField,
 ): TypedLine & { right: number } {
-  const right = typedRight(w, m);
   const laid = lineOf(draft);
+  // At the left end, the line's ink starts where it ends at the right one.
+  const right = readsLeft(m) ? m.padX + CARET_ROOM - typedLine(draft, 0, laid).left : typedRight(w, m);
   const line = typedLine(draft, right, laid);
-  const slide = field === undefined ? 0 : Math.max(0, field.left - line.xAt(field.caret, field.onNext));
+  const past = field === undefined ? 0 : line.xAt(field.caret, field.onNext) - field.edge;
+  // The caret is drawn a pixel past its place, and a pixel and a half wide.
+  const slide = field === undefined ? 0 : readsLeft(m) ? Math.min(0, -(past + CARET_ROOM)) : Math.max(0, -past);
   return slide === 0 ? { ...line, right } : { ...typedLine(draft, right + slide, laid), right: right + slide };
 }
 
 /** The place in `draft`, typed into a row of panel width `w`, at the grapheme cluster boundary nearest panel-local
- *  `x`, on the side of it that is nearest where the direction changes there, or undefined when `x` is left of the
- *  text, over the row's label. `lineOf` lays out a run of the
+ *  `x`, on the side of it that is nearest where the direction changes there, or undefined when `x` is past the text,
+ *  over the row's label. `lineOf` lays out a run of the
  *  row's text; `field` is the row's value column and caret, as {@link typingCommands} draws them. */
 export function caretAt(
   draft: string, w: number, m: MenuPanelMetrics, x: number, lineOf: (text: string) => TextLine, field?: TypedField,
 ): CaretPlace | undefined {
   const line = fieldLine(draft, w, m, lineOf, field);
-  if (x < Math.max(line.left, field?.left ?? -Infinity) - m.padX) return undefined;
+  if (readsLeft(m) ? x > Math.min(line.right, field?.edge ?? Infinity) + m.padX : x < Math.max(line.left, field?.edge ?? -Infinity) - m.padX) {
+    return undefined;
+  }
   return line.nearest(x, clusterStops(draft));
 }
 
-/** Panel-local x of the caret `edit` draws, after any composition in progress, in a row whose value column starts
- *  at panel-local `left`. */
-export function caretX(edit: HudTextEdit, w: number, m: MenuPanelMetrics, lineOf: (text: string) => TextLine, left?: number): number {
+/** Panel-local x of the caret `edit` draws, after any composition in progress, in a row whose value column has
+ *  its edge at panel-local `edge`. */
+export function caretX(edit: HudTextEdit, w: number, m: MenuPanelMetrics, lineOf: (text: string) => TextLine, edge?: number): number {
   const shown = shownEdit(edit).edit;
   const onNext = shown.onNext === true;
-  return fieldLine(shown.draft, w, m, lineOf, left === undefined ? undefined : { left, caret: shown.caret, onNext }).xAt(shown.caret, onNext) + 1;
+  return fieldLine(shown.draft, w, m, lineOf, edge === undefined ? undefined : { edge, caret: shown.caret, onNext }).xAt(shown.caret, onNext) + 1;
 }
 
 /** A text row being typed into: what is typed at the row's end, the selection behind it in `selection`, an input
  *  method's composition underlined in place of the selection, and a caret where `edit` has it. `lineOf` lays out a
- *  run of the row's text. With `left`, the panel-local start of the row's value column, the text scrolls
+ *  run of the row's text. With `edge`, the panel-local edge of the row's value column by its label, the text scrolls
  *  to keep the caret in that column and is clipped to it. */
 export function typingCommands(
   b: WidgetBounds, r: { y: number; height: number }, edit: HudTextEdit, m: MenuPanelMetrics, ink: ValueInk, selection: string,
-  lineOf: (text: string) => TextLine, left?: number,
+  lineOf: (text: string) => TextLine, edge?: number,
 ): DrawCommand[] {
   const { edit: shown, preedit } = shownEdit(edit);
   const onNext = shown.onNext === true;
-  const line = fieldLine(shown.draft, b.width, m, lineOf, left === undefined ? undefined : { left, caret: shown.caret, onNext });
+  const line = fieldLine(shown.draft, b.width, m, lineOf, edge === undefined ? undefined : { edge, caret: shown.caret, onNext });
 
   // Room after the last character, so a caret at the end clears it.
   const right = b.x + line.right;
@@ -168,18 +194,18 @@ export function typingCommands(
       fill: solidFill(selection),
     });
   }
+  // Aligned by its right end whichever way the row reads, as `line` is, in a box no narrower than the text.
+  const box = readsLeft(m) ? lineOf(shown.draft).width + m.padX : right - b.x - m.padX;
   out.push(textCommandFromRuns(
-    b.x + m.padX, b.y + r.y, [{ text: shown.draft, fill: solidFill(ink.fg) }],
-    { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, right - b.x - m.padX,
+    right - box, b.y + r.y, [{ text: shown.draft, fill: solidFill(ink.fg) }],
+    { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, box,
   ));
   for (const [x0, x1] of preedit ? line.spans(preedit[0], preedit[1]) : []) {
     out.push(mark(`M ${b.x + x0} ${cy + half} L ${b.x + x1} ${cy + half}`, ink.fg));
   }
   const x = b.x + line.xAt(shown.caret, onNext) + 1;
   out.push(mark(`M ${x} ${cy - half} L ${x} ${cy + half}`, ink.fg));
-  if (left === undefined) return out;
-  const x0 = b.x + left;
-  return [{ kind: 'group', clip: { kind: 'rect', x: x0, y: b.y + r.y, width: b.x + b.width - x0, height: r.height }, children: out }];
+  return clippedToColumn(b, r, m, out, edge);
 }
 
 /** A swatch of `color` in a row's icon column, outlined in `edge`; `width` 2 marks the color a picker holds. */
@@ -187,7 +213,8 @@ export function swatchCommand(
   b: WidgetBounds, r: { y: number; height: number }, color: string, m: MenuPanelMetrics, edge: string, width = 1,
 ): DrawCommand {
   const size = 12;
-  const x = b.x + m.padX + (m.iconSize - size) / 2;
+  const icon = readsLeft(m) ? b.width - m.padX - m.iconSize : m.padX;
+  const x = b.x + icon + (m.iconSize - size) / 2;
   const y = b.y + r.y + (r.height - size) / 2;
   return {
     kind: 'path', path: { kind: 'rect', x, y, width: size, height: size },
@@ -202,7 +229,7 @@ export function colorCommands(
   const out: DrawCommand[] = e.value === undefined ? [] : [swatchCommand(b, r, e.value, m, ink.border)];
   out.push(textCommandFromRuns(
     b.x + m.padX, b.y + r.y, [{ text: e.value ?? '—', fill: solidFill(ink.muted) }],
-    { ...ink.font, align: 'right' }, undefined, r.height, 'center', undefined, b.width - m.padX * 2,
+    { ...ink.font, align: endAlign(m) }, undefined, r.height, 'center', undefined, b.width - m.padX * 2,
   ));
   return out;
 }
