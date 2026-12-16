@@ -385,7 +385,7 @@ Each stage merges alone and leaves the tree consistent.
 | 1. Differential test. **Landed**: 17 disagreements confirmed; 1,500 to 3,000 scenes an arm | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
 | 2. Rules. **Landed**: no case rose past 5%; fixes 10 and 13. See "Stage 2's measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
-| 4. Bounds and SVG. **Built, not cleared**: one case rose 7.5%, past the limit, and ruling 1 is not built. See "Stage 4's measurement" | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9, 17 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'`; adds `paintsGroupBox` and `contentBoxes` | Medium |
+| 4. Bounds and SVG. **Landed, but for ruling 1**: no case rose past 5%. See "Stage 4's measurement" | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9, 17 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'`; adds `paintsGroupBox` and `contentBoxes` | Medium |
 | 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
 
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
@@ -444,48 +444,44 @@ numbers, since a consuming node on a hidden layer is no longer given one before 
 
 Measured on teitou on 2026-12-16, before and after alternating, each job alone on the node. Figures are medians of the runs'
 medians in ms, over scenes of 10,000 marks. Both sides gave the same answer in every case. The raw runs, the profiles and the
-scripts are in `tests/perf/recorded/drawn-walk-bounds-2026-12-16/`; there `after3` is what was committed.
+scripts are in `tests/perf/recorded/drawn-walk-bounds-2026-12-16/`; the table is `one-answer.runs.jsonl`,
+where `after4` is what was committed.
 
 | Case | Runs a side | Before | After | Change |
 |---|---:|---:|---:|---:|
-| content flat | 5 | 6.566 | 6.455 | -1.7% |
-| selection flat: every mark | 5 | 8.505 | 6.102 | -28.2% |
-| selection flat: one mark, 1000 times | 5 | 1.245 | 0.898 | -27.8% |
-| region svg flat: 1% | 5 | 9.124 | 8.966 | -1.7% |
-| content 100 groups | 5 | 9.326 | 9.383 | +0.6% |
-| selection 100 groups: groups | 5 | 7.928 | 7.596 | -4.2% |
-| selection 100 groups: every mark | 5 | 11.546 | 7.976 | -30.9% |
-| selection 100 groups: one mark, 1000 times | 5 | 1.616 | 1.178 | -27.1% |
-| region svg 100 groups: 1% | 5 | 10.080 | 10.017 | -0.6% |
-| content 100 groups of 8 copies | 15 | 17.702 | 17.218 | -2.7% |
-| selection 100 groups of 8 copies: groups | 15 | 7.966 | 7.997 | +0.4% |
-| selection 100 groups of 8 copies: every mark | 5 | 34.691 | 24.506 | -29.4% |
-| selection 100 groups of 8 copies: one mark, 1000 times | 5 | 3.784 | 3.502 | -7.4% |
-| region svg 100 groups of 8 copies: 1% | 15 | 11.673 | 11.777 | +0.9% |
-| content 10 of 4 copies, 10 of 8 in each | 15 | 29.863 | 29.335 | -1.8% |
-| selection 10 of 4 copies, 10 of 8 in each: groups | 15 | 8.921 | 8.714 | -2.3% |
-| selection 10 of 4 copies, 10 of 8 in each: every mark | 5 | 108.350 | 87.084 | -19.6% |
-| selection 10 of 4 copies, 10 of 8 in each: one mark, 1000 times | 5 | 11.116 | 10.934 | -1.6% |
-| region svg 10 of 4 copies, 10 of 8 in each: 1% | 15 | 19.585 | 21.060 | +7.5% |
+| content flat | 15 | 6.513 | 6.342 | -2.6% |
+| selection flat: every mark | 15 | 8.402 | 6.088 | -27.5% |
+| selection flat: one mark, 1000 times | 15 | 1.216 | 0.893 | -26.6% |
+| region svg flat: 1% | 15 | 9.133 | 8.987 | -1.6% |
+| content 100 groups | 15 | 9.258 | 9.670 | +4.4% |
+| selection 100 groups: groups | 15 | 7.716 | 7.627 | -1.2% |
+| selection 100 groups: every mark | 15 | 11.399 | 8.286 | -27.3% |
+| selection 100 groups: one mark, 1000 times | 15 | 1.589 | 1.190 | -25.2% |
+| region svg 100 groups: 1% | 15 | 10.018 | 10.324 | +3.1% |
+| content 100 groups of 8 copies | 15 | 19.984 | 19.207 | -3.9% |
+| selection 100 groups of 8 copies: groups | 15 | 8.091 | 8.211 | +1.5% |
+| selection 100 groups of 8 copies: every mark | 15 | 39.193 | 23.948 | -38.9% |
+| selection 100 groups of 8 copies: one mark, 1000 times | 15 | 4.038 | 3.524 | -12.7% |
+| region svg 100 groups of 8 copies: 1% | 15 | 11.125 | 11.447 | +2.9% |
+| content 10 of 4 copies, 10 of 8 in each | 15 | 30.693 | 29.757 | -3.0% |
+| selection 10 of 4 copies, 10 of 8 in each: groups | 15 | 9.163 | 9.211 | +0.5% |
+| selection 10 of 4 copies, 10 of 8 in each: every mark | 15 | 126.815 | 84.841 | -33.1% |
+| selection 10 of 4 copies, 10 of 8 in each: one mark, 1000 times | 15 | 11.982 | 10.855 | -9.4% |
+| region svg 10 of 4 copies, 10 of 8 in each: 1% | 15 | 19.769 | 16.257 | -17.8% |
 
-**One case is over the 5% limit: a region SVG of nested copies, +7.5%.** The limit has no exception for it, so the stage is
-not cleared. The region SVG of one level of copies read +0.9% over fifteen runs a side and +8.7% over the five in the same
-job, so it is near the limit rather than clear of it.
+**The region SVG asks of each node once.** The walk asks whether a node reaches the region again for every copy it writes the
+node in, and the answer counts all the copies. Asked each time, a region SVG of nested copies rose 7.5%
+(`children-rerun.runs.jsonl`); answered once and kept, it falls 17.8%. What is left of the rise at one level is the visit under
+each node whose own box misses the region, for containers there that draw copies: what defect 6 left out. In a profile taken
+before the answer was kept, that took 0.50 ms a call where the base took 0.09, of about 10.
 
-**Where the region SVG's rest goes.** In a profile of the one-level scene, what `include` does besides measuring a node's box
-went from 0.09 to 0.50 ms a call, of about 10. `addCopiesFrom` and the node and child lookups it makes are most of that. It
-visits every node under each one whose own box misses the region, to find containers there that draw copies: what defect 6
-left out. The nested scene was not profiled. There `include` is asked again for each copy of a group written, so the same
-visit should repeat (an inference from the code). Marking once, for the whole export, which nodes have a copying container
-under them would spare the visit; it was not tried.
-
-**Two earlier versions cost more.** The first measured a copying group's members twice, once for its box and once for its
+**Three earlier versions cost more.** The first measured a copying group's members twice, once for its box and once for its
 copies, and the four cases over copying groups rose 62 to 85% (`first.runs.jsonl`). The second kept each member's box in a
 map, and they rose 10 to 17% (`member-map-rerun.runs.jsonl`). Its profile put 0.6 ms a crop in `membersExtents`, where the map was
 written, and 0.65 ms in boxing the members a second time. `contentBoxes` now keeps one box a container, what its children
 cover, which measuring the container works out anyway. Both crop cases are level with the base.
 
-A selection of every mark takes 20 to 31% less, as the crop no longer climbs each id's ancestors for its gates and again for
+A selection of every mark takes 27 to 39% less, as the crop no longer climbs each id's ancestors for its gates and again for
 its copies.
 
 ### Order with the other specs
