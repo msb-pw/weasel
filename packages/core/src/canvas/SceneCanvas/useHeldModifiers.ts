@@ -1,17 +1,13 @@
-/** The modifier keys held, for a surface's rule context. */
+/** The modifier keys held, for a surface's rule context and its `heldModifiers` dep. */
 import { useMemo } from 'react';
-import type { ModifierState } from '../../core/modifierState';
-import type { RedrawSource } from '../../core/layers/render';
+import type { HeldModifiers } from '../../core/modifierState';
 import { useKeyState } from '../../input/useKeyState';
-
-export interface HeldModifiers extends RedrawSource {
-  /** Read when a rule is evaluated. The same object until a modifier changes. */
-  get(): ModifierState;
-}
 
 /** The modifiers held anywhere in the window, a text field included: a rule
  *  is asked about the keyboard, not about where focus is. `subscribe` reports
- *  a modifier going down or up and no other key. */
+ *  a modifier going down or up and no other key. `<SceneCanvas>` publishes one
+ *  as the `heldModifiers` dep; a host of its own does with
+ *  `useDepSource('heldModifiers', () => held)`. */
 export function useHeldModifiers(): HeldModifiers {
   const keys = useKeyState({ skipInEditable: false });
   return useMemo(() => ({

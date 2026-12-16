@@ -176,6 +176,7 @@ whose subject has its own section gets its shape here and the rest there.
 | `rootView` | `ViewApi`: the surface's own camera, unchanged inside a view | The canvas |
 | `pointer?` | `PointerContextValue`: where the pointer is, in which view | The canvas |
 | `longPress?` | `LongPressState` | The canvas |
+| `heldModifiers?` | `HeldModifiers`: the modifier keys held, between gestures too, and when they change | The canvas |
 | `worldToClient?` | `(x, y) => { x, y } | null`: viewport point of a world point, `null` before mount | The canvas |
 | `enteredGroup?` | `EnteredGroupApi`: the group the user has entered. Absent means inside none. | The canvas |
 | `selectRange?` | `SelectRangeDep`: what a range click covers | The canvas |

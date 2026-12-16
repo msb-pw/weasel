@@ -68,6 +68,29 @@ describe('useSpiroTool', () => {
     expect(committed).toHaveLength(1);
   });
 
+  it('snaps its cursor with the modifiers held, again when one changes', () => {
+    let mods = { alt: false, ctrl: false, meta: false, shift: false };
+    const heard = new Set<() => void>();
+    const asked: unknown[] = [];
+    const deps = {
+      insert: { commit: () => 'n' },
+      pointer: { get: () => ({ world: { x: 40, y: 10 } }), subscribe: () => () => {} },
+      heldModifiers: { get: () => mods, subscribe: (fn: () => void) => { heard.add(fn); return () => { heard.delete(fn); }; } },
+      snap: { begin: () => ({ at: (p: { x: number; y: number }, m: unknown) => { asked.push(m); return { point: p }; }, end: () => {} }) },
+      operands: { get: () => [], set: () => {} },
+      view: { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }) },
+    } as unknown as ActionDeps;
+    const { result } = renderHook(() => useSpiroTool());
+    const place = result.current.actions!.find((a) => a.id === 'spiro.placePoint')!;
+    act(() => { (place.invoker as ImmediateInvoker).run(deps, { press: { x: 0, y: 0 } }); });
+    expect(asked.at(-1)).toEqual({ suspend: false, constrain: false });
+    mods = { ...mods, shift: true, ctrl: true };
+    act(() => { heard.forEach((fn) => { fn(); }); });
+    expect(asked.at(-1)).toEqual({ suspend: true, constrain: true });
+    act(() => { result.current.onDeactivate?.(); });
+    expect(heard.size).toBe(0);
+  });
+
   it('ends its pointer follow and its cursor\'s snap session when deactivated', () => {
     const insert = { commit: () => 'n' } as unknown as InsertDep;
     let subscribed = 0;

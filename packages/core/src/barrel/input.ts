@@ -31,6 +31,8 @@ export { createKeyState } from '../input/keyState';
 export type { KeyState, KeyStateAttachOptions } from '../input/keyState';
 export { useKeyState } from '../input/useKeyState';
 export { useKeyModifiers } from '../input/useKeyModifiers';
+export { useHeldModifiers } from '../canvas/SceneCanvas/useHeldModifiers';
+export type { HeldModifiers } from '../core/modifierState';
 export type { UseKeyStateOptions } from '../input/useKeyState';
 
 // ─── Long-press feedback: the pending press as state, and the default ring ──

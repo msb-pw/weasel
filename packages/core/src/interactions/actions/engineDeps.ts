@@ -261,6 +261,12 @@ declare module '@weasel-js/routing' {
      */
     pointer?: import('@weasel-js/routing/react').PointerContextValue;
     /**
+     * The modifier keys held, between gestures as well as in one: what a tool trailing the pointer
+     * reads to show where a press there would land, and hears change under a still pointer. A
+     * press's own handler reads its `ctx.modifiers`. Sourced by `<SceneCanvas>`.
+     */
+    heldModifiers?: import('core/modifierState').HeldModifiers;
+    /**
      * The touch or pen long-press being held, if any: where, since when, how
      * far through, and whether any binding would fire on it. Sourced by
      * `<SceneCanvas>` from its gesture dispatcher; press feedback reads it.

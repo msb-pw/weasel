@@ -939,7 +939,7 @@ Written up: [Recognizing and matching](reference/05-input/02-recognizing-and-mat
 - **Long-press feedback.** `createLongPressStore`, `pressRingAt`, `pressRingWaitAt`.
 - **Pointer sessions.** `openPointerSession`: capture, which events belong to the pointer, yielding to a session
   inside a surface, lost releases, and teardown under a drag; `swallowNextClick`.
-- **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`.
+- **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`; `useHeldModifiers`.
 - **Leaving controls alone.** `isEditableTarget`, `focusedControlOwnsKey`, `isInControlWithin`,
   `activatesFocusedControl`, `textOwnsChord`.
 - **Reading drops and pastes.** `itemsFromDataTransfer`, `itemsFromClipboardData`, `itemsFromFiles`.

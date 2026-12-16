@@ -166,7 +166,7 @@ other.
 | Helper | Does |
 |---|---|
 | `createLazySnapSession(dep, req)` | A session that calls `begin` on its first `at` or `angle`, so a press that never moves reads nothing of the scene. Null without a dep. The move and the clone use it. |
-| `pointSnap()` | A drawing tool's point-by-point snapping: `place(dep, p, mods, origin?)` runs a one-frame `point` session, `trail(dep, p, origin?)` keeps one open for the cursor while `dep` and `origin` stand, and `stop()` ends it. |
+| `pointSnap()` | A drawing tool's point-by-point snapping: `place(dep, p, mods, origin?)` runs a one-frame `point` session, `trail(dep, p, origin?, mods?)` keeps one open for the cursor while `dep` and `origin` stand, snapping with `mods` held (none by default), and `stop()` ends it. |
 | `createSpanSnap(dep, constrain?, common?)` | A two-point gesture (a line, a measurement, a box): `start`, `carry`, `end`, `anchor`, `startHeld`, `landingAt`, `close`. The end's session has the snapped start as its `origin`; a new `constrain` value reopens it. `common` (`parent`) goes into every request. |
 | `createPointerSnapSession(req, { sources, view, reachPx?, store? })` | A session for a host with no scene: a `point` gesture's pointer is snapped, and every gesture is held to `H`. |
 | `gatherSnapCandidates`, `resolveHolding`, `resolvedSnapMarks`, `snapSourcesFor` | The parts of a host's own session over `resolveSnap`: ask the sources, resolve without members that do not hold, read the marks, and filter sources by gesture. |

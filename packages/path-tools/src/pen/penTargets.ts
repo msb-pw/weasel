@@ -1,8 +1,11 @@
 /** What a pen press lands on: the first anchor's close zone, an open path's end, or a snapped point. */
-import { planeMap, planeMatrix, planeToPlane, type PlaneMap } from '@weasel-js/core';
+import { planeMap, planeMatrix, planeToPlane, type ModifierState, type PlaneMap } from '@weasel-js/core';
 import type { ActionDeps } from '@weasel-js/routing';
 import { nearestPathAnchor, pxExtent, transformPath, withinPxRadius, type PathAnchorHit, type Point, type PolygonPath } from '@weasel-js/geom';
 import type { PenScratch } from './usePenTool';
+
+/** No modifier held. */
+export const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 
 /** Where an anchor lands, the open subpath end it landed on, if any, and
  *  whether it closes the subpath being drawn onto its first anchor. */

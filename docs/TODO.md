@@ -308,11 +308,6 @@ Owner tags, after the priority (2026-10-26):
   `packages/core/src/domains/paths/pathSnap/`).
   Closes when the maintainer has driven snapping hands-on and the defaults and keys he picks are
   committed.
-- **(P3) [agent] Snap the pen's and spiro's cursor with the modifiers held.** `PointSnap.trail` always snaps with
-  none held, so under Ctrl or Shift the rubber band's end sits where a click would not land
-  (`packages/core/src/domains/snap/pointSnap.ts`). The pointer dep the trail follows carries no modifiers and is
-  not re-read when one changes; the canvas's `useHeldModifiers` is the source, and needs a way into a tool's deps.
-  Closes when the pen and spiro trails snap with the held modifiers and redraw when one changes.
 - **(P3) [design] A round or square line cap shows inside hollow marker heads and past open ones** (scour stroke_2
   D12 D14). `triangle-hollow` and `diamond-hollow` cut the line at their back edge, so the cap reaches into the
   hollow; `arrow-open` and the crow's feet cut at or near the tip, so it pokes past (`strokeMarkerShapes.ts`). Cutting
