@@ -1039,8 +1039,8 @@ too small.
 
 **State.** Hysteresis needs what each node showed last frame, which differs per view, so a
 `LodState` belongs to the view: `<SceneCanvas>` holds one, its scene layers write it (one map per scene
-layer, replaced whole by each walk, so it holds at most what the last frame visited) and its point pick
-reads it. A render with no state (`buildSceneViewCommands` without one, `renderSceneToPixels`) takes
+layer, replaced whole by each walk, so it holds at most what the last frame visited) and its point pick,
+marquee and lasso read it. Where a render worker paints the canvas, `rungsNow` works the rungs out on the page. A render with no state (`buildSceneViewCommands` without one, `renderSceneToPixels`) takes
 the rung each size reaches, which is deterministic for a scale.
 
 **What is drawn is what is hit.** The pick walk (`PickSource.lod`) passes over a node drawn at `none`

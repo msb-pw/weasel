@@ -1248,8 +1248,8 @@ Written up: [Picking](reference/05-input/16-picking.md).
   from the binding's `params.mode`. `hitTestRect`, `hitTestLassoPolygon`, `regionPickOptions`.
 - **Routing traits.** `createNodeRouting` and `NodeRoutingEntry`, `routeKind`, and the shipped entries: what
   kind of target a node is.
-- **Level of detail and picking.** A collapsed group is one item, for a point pick on the canvas's own view
-  only.
+- **Level of detail and picking.** A collapsed group is one item, for a point pick or a region select on the
+  canvas's own view only.
 - **Seeing it.** `PickHud`.
 
 ### 5.17 Cursors

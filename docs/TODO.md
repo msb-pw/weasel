@@ -1016,15 +1016,15 @@ Arcs toward scenes far larger than a screen (2026-11-19, from comparing pezlie's
 pyramids and streaming on 2026-11-21 (`docs/concepts.md`, "Visibility index" and the sections after it);
 these entries are what is left of them.
 
-- **(P3) [agent] Level of detail past `kit:text` and the point pick.** The rung choice, `node.lod`,
+- **(P3) [agent] Level of detail past `kit:text` and picking.** The rung choice, `node.lod`,
   `collapseBelowPx`, `kit:text`'s rungs and the point pick landed on 2026-11-21 (`docs/concepts.md`, "Level
   of detail"). Left: diagram containers' ladder (`none 0`, `box 4`, `header 24` reusing the `collapsed: true`
   painter without writing it, `full 80`); the plot root's `aggregate` rung, binning marks in its scales'
   frame at a power-of-two bin size, its cache bounded per view; kernel3d's `pixelsPerUnitAt` (focal length
   over the box's nearest depth, the camera's scale when orthographic) and a 3D consumer; a `fadeMs`
-  crossfade between rungs; the marquee, lasso and snapping reading the asking view's `LodState` (it reaches
-  only the point pick today: a region query takes no view state); `<SceneViewCanvas>` and the worker view
-  holding a `LodState` of their own (both pick statelessly now), the worker posting the ids whose rung
+  crossfade between rungs; snapping reading the asking view's `LodState` (the point pick, marquee and lasso
+  do); `<SceneViewCanvas>` and the worker view
+  holding a `LodState` of their own (both draw statelessly now), the worker posting the ids whose rung
   enters or leaves a skipping one. Closes when each of those has shipped with a test.
 - **(P3) [agent] Tiled layers in detached and worker views.** Tile pyramids landed on 2026-11-21
   (`docs/concepts.md`, "Tiled layers"): `<SceneCanvas tiles>`, `RenderLayer.tiles` and the page-painted

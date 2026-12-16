@@ -69,9 +69,9 @@ Reading the current code against the painter turned up nine more. None is in the
    selection crop makes room for it.
 6. **A region SVG loses copies drawn by a nested group.** `include` in `packages/svg/src/regionSvgNodes.ts` tests a
    node's own box and the copies above it, not the copies drawn further down.
-7. **A click on a copy can select the node behind it.** The painter draws a container's copies after all its authored
+7. (Fixed in stage 5.) **A click on a copy can select the node behind it.** The painter draws a container's copies after all its authored
    children. `pickWalk` answers in tree order, so where child A's copy covers child B, it ranks B on top.
-8. **In worker mode a press picks inside a collapsed group.** Only the page's scene layers write the page's `LodState`,
+8. (Fixed in stage 5.) **In worker mode a press picks inside a collapsed group.** Only the page's scene layers write the page's `LodState`,
    and a worker paints those layers.
 9. **The symmetry knob ignores visible children of a container on a hidden layer.** `reachUnder` in
    `packages/symmetry/src/frames.ts` skips the node and its subtree on `scene.isHidden`.
@@ -81,10 +81,11 @@ them, but `buildSceneTree` draws its stand-in under each copy when a rung skips 
 
 Stage 1 confirmed all ten by running them, and found seven more:
 
-11. **A press misses a collapsed container where its box stands in for a copy.** `reaches` carries a query into the copies
-    the ancestors of a node draw, never into its own. Stage 5.
-12. **A press on a group's paint over its children lands on the child.** The painter draws `overChildren` last, and
-    `pickWalk` answers in tree order. Stage 5.
+11. (Fixed in stage 5.) **A press misses a collapsed container where its box stands in for a copy.** `reaches` carries a query into the copies
+    the ancestors of a node draw, never into its own.
+12. (Fixed in stage 5.) **A press on a group's paint over its children lands on the child.** The painter draws `overChildren` last, and
+    `pickWalk` answered in tree order. A source has no painter to ask, so the view's record keeps what each container
+    painted over its children (`LodState.paintedOver`), and the pick tests that paint's box.
 13. (Fixed in stage 2.) **The cull drops a collapsed container whose copy alone is in view.** The visibility index carries a container's
     children through its copies and not its own box, which a rung that skips children paints there.
 14. **A ghost ignores an override's alpha.** `buildSceneLayer` applies `slot.alphaFor`, and no ghost does. Stage 3.
@@ -288,6 +289,9 @@ The traversal stays. Three changes:
 - In worker mode the pick source computes rungs on the page with `createLodWalk` and no record. The worker does exactly
   that (`serveSceneRender.ts` passes options and no state), so both choose the same rung.
 
+Ruling 2 adds a fourth: the marquee and the lasso are handed the same answer, through `CanvasPickers.lodFor`, for the
+canvas's own view. `hitTestRect` and `hitTestLassoPolygon` called without one still test every node in full.
+
 `passesPickGates` is unchanged. Lock, `pickable`, alpha and annotation layers are reasons not to pick something that is
 drawn. They are not part of what is drawn.
 
@@ -486,6 +490,8 @@ import them.
 | Operands are answered by the raw pick walk | Scene picks, 3D picks | `reachableInGroup` admits them only while their node is entered |
 | A node at alpha 0 counts | Bounds, crop, SVG | Alpha is a view's, or a passing override's |
 | Level of detail is ignored | Bounds, crop, SVG, minimap | Content does not change size with zoom |
+| Level of detail is ignored | A region select handed no record, as one in a view that is not the canvas's own | That view keeps no record of what it drew |
+| A container's paint over its children ranks it above them, and does not reach past its own box | Picks | The order is the painter's; what is hit is the container's own region |
 | Overrides are ignored, annotation layers left out | Crop, SVG; overrides also by the minimap's `'scene'` fit | They read the document, and annotations are not exported |
 | Copies are left out | `drawnAabbOf` | Selection chrome sits on the original |
 | A group's pose box counts though it paints nothing | `sceneContentBounds`, `drawnAabbOf`, crop | Today's contract for a container's box |

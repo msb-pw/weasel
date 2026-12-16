@@ -198,6 +198,7 @@ gesture runs. Turning one preset on or off runs no other preset's `build` again.
 | `reachable(id)` | `=> boolean` | Whether `id` takes hits, so a region select may take it. |
 | `targetOf(id)` | `=> string` | The node a hit on `id` selects, inside the entered group, as a click picks. |
 | `alphaOf()` | `=> ((id: string) => number) | undefined` | The composed paint alpha where the canvas fades anything, so a region select passes over what paints at zero; absent, everything paints whole. |
+| `lodFor(view?)` | `=> ScenePickSourceOptions['lod']` | What `view` (the surface's, absent) draws each node as, so a region select takes a group drawn as one box as one item; `undefined` for a view that is not the canvas's own. |
 
 ### `selection` and `selectionChrome`
 

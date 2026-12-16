@@ -5866,3 +5866,15 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a resting pointer shows the cursor of an ongoing `pointerDown` action ahead of the
   drag's, since the press would go to it.
 - 2026-12-16 (the builder's call): a `sweep` function is asked at the press, so a click on a segment asks it too.
+
+## The drawn walk, stage 5 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a pick learns what a container paints over its children from the view's record
+  (`LodState.paintedOver`), since a scene source has no painter to ask. A pick with no record, as in a `<CanvasView>`,
+  ranks by tree order there. Where a worker paints, the page takes it to be the kit's own label.
+- 2026-12-16 (the builder's call): that paint only moves a container the query already hits. A label reaching past its
+  group's box is not a hit there, and it is tested by its box, not its glyphs.
+- 2026-12-16 (the builder's call): `topmostOf` still prefers a child to its own container, so a plain click on a group's
+  label over a child still resolves to the child; only `pickEvery`'s order changed.
+- 2026-12-16 (the builder's call): a marquee's and a lasso's hits come in paint order too, not tree order.
+- 2026-12-16 (the builder's call): a region select in a `<CanvasView>`, and a shift range, still ignore level of detail.
