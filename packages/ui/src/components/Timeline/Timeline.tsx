@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import type { EasingSpec } from '@weasel-js/geom';
 import { isEditableTarget } from '@weasel-js/gestures';
 import type { Keyframe, SampledTrack, Track } from '@weasel-js/animator';
 import type { HoldProps } from '../Disabled';
+import { shows } from '../Field/fieldSemantics';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { Lane, type LaneHold } from './Lane';
@@ -73,7 +74,12 @@ export interface TimelineProps extends HoldProps {
   window?: TimeWindow;
   onWindowChange?: (w: TimeWindow) => void;
 
+  /** Drawn above the timeline, and its accessible name unless one is given. */
   label?: ReactNode;
+  /** Names the timeline, a `group`. Default: its `label`, or `'Timeline'` without one. */
+  'aria-label'?: string;
+  /** The id of an element naming it in place of `aria-label`. */
+  'aria-labelledby'?: string;
   className?: string;
 }
 
@@ -83,6 +89,9 @@ export interface TimelineProps extends HoldProps {
 export function Timeline(props: TimelineProps): ReactElement {
   const { tracks, duration, playhead, onSeek, renderKeyEditor, label, className } = props;
 
+  const labelId = useId();
+  const named = shows(label);
+  const labelledBy = props['aria-labelledby'] ?? (named && !props['aria-label'] ? labelId : undefined);
   const hold = useControlHold(props, { readonlyRole: false });
   const extent = useMemo(() => rulerExtent(tracks, duration), [tracks, duration]);
   const { win, bounds, setWindow } = useTimeWindow(props.window, extent, props.onWindowChange);
@@ -119,13 +128,16 @@ export function Timeline(props: TimelineProps): ReactElement {
     <div
       ref={root}
       className={[s.root, className].filter(Boolean).join(' ')}
+      role="group"
+      aria-label={labelledBy ? undefined : props['aria-label'] || 'Timeline'}
+      aria-labelledby={labelledBy}
       data-testid="timeline-root"
       {...{ [TIMELINE_ROOT]: '' }}
       data-held={hold.held}
       tabIndex={-1}
       onKeyDown={onRootKeyDown}
     >
-      {label != null && label !== false && label !== '' ? <div className={s.label}>{label}</div> : null}
+      {named ? <div id={labelId} className={s.label}>{label}</div> : null}
 
       {props.transport === false ? null : (
         <TransportRow

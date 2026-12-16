@@ -817,11 +817,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   to run the height between, so the guide's Chapter 41 eases a drawer around a panel with its fold off
   (2026-12-13). Closes when a panel's fold can be animated through the animator, with a story showing it.
 
-- **(P3) [agent] The kit's `Timeline` has no accessible name.** Its root carries no role or label
-  (`packages/ui/src/components/Timeline/Timeline.tsx`; only its graph switch is labeled), so the guide's Chapter 43
-  wraps it in `<section aria-label="Timeline">` (2026-12-13). Closes when the component takes a label and gives its
-  root a role, with a test that finds it by role and name.
-
 ## forge
 
 `@weasel-js/forge` is the component workshop built on labkit: each story renders
