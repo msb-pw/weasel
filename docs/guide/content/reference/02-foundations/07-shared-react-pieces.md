@@ -62,6 +62,7 @@ re-renders every frame while visible.
 | `useLatest(value)` | A ref holding the `value` of the last committed render, for event handlers, frame loops, and other code that runs outside render and must not re-subscribe when the value changes. |
 | `useStableByContent(value, same)` | `value`, or the one the last committed render returned when `same` says the two are equal, so a caller rebuilding an equivalent object every render hands its readers one identity. |
 | `useLatestOnly()` | A `Latest` (from `@weasel-js/registry`) for one component, dropped when it unmounts: an answer that lands after is no one's. |
+| `useClaim(claims, value, { raise }?)` | Nothing. Holds a claim on a slot made by `createClaims` ([§2.3](03-registries.md)) while mounted. A new `value` keeps the component's place among the slot's owners, or with `raise` makes it the newest. `claims` of `null` claims nothing. |
 | `useNotified(source)` | Re-renders on each change `source.subscribe` reports, and returns how many there have been. For a `Notifier` read as plain properties, with no snapshot of its own. `null` subscribes to nothing. |
 
 - **`useLatest` writes from `useInsertionEffect`**, so only a render that commits ever lands, and it lands
@@ -83,10 +84,11 @@ root or else its document.
 | `adoptCss(root, css, styleId?)` | A sheet of its own in `root`: an adopted constructed sheet where the root takes one, else a `<style>`. Returns an `AdoptedCss`: `write(css)` replaces the text and `release()` takes the sheet out. |
 | `adoptCssOnce(el, css)` | Holds `css` in the element's root once per root, however many elements ask, and never takes it back out. |
 
-## Refs and listeners
+## Refs, attributes, and listeners
 
 | Function | What it does |
 |---|---|
+| `claimAttribute(el, name, value)` | Sets an attribute that several owners may set on one element, showing the newest claim's value. Returns a `Claim`. Once the last is released, the element has what it had before the first, unless something else has written the attribute since. |
 | `assignRef(ref, value)` | Writes a value into a ref of either shape: calls a callback ref, sets an object ref's `current`, and ignores `null` or `undefined`. For a component that keeps the element and also forwards it. |
 | `attachRef(ref, value)` | The same, returning what takes the value out again: the cleanup a callback ref returned, else writing `null`. |
 | `useListenOn(ref, attach, key = '')` | Runs `attach` on the element `ref` holds after each commit, and its teardown when that element changes, `key` changes, `attach` turns null, or the component unmounts. Listeners so follow a root that is replaced under the same ref object. |
@@ -141,7 +143,7 @@ sets it. Nothing here holds a default: a reader falls back to its own constant. 
 
 `packages/react/src/index.ts`, `test-seams.ts`, and the exported signatures and doc comments of
 `useVisibleRaf.ts`, `visibleRafTarget.ts`, `scheduledFrame.ts`, `useElapsed.ts`, `useLatest.ts`,
-`useLatestOnly.ts`, `useStableByContent.ts`, `useNotified.ts`, `adoptCss.ts`, `assignRef.ts`,
+`useLatestOnly.ts`, `useClaim.ts`, `claimAttribute.ts`, `useStableByContent.ts`, `useNotified.ts`, `adoptCss.ts`, `assignRef.ts`,
 `useListenOn.ts`, `useWindowEvent.ts`, `useCanvasFocus.ts`, `useNearViewport.ts`, `watchElementMove.ts`,
 `watchResize.ts`, `watchDevicePixelRatio.ts`, `media.ts`, `colorScheme.ts`, `reducedMotion.ts`,
 `copyText.ts`, `cssPx.ts`, `pageStorage.ts`, `kitSettings.ts`, and `useKitSetting.ts`; and the package's

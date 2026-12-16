@@ -5778,3 +5778,10 @@ Calls the lanes made without a ruling:
   show (editing.booleans D2). With no `initial`, that is `DEFAULT_ACTIVE_PAINTS` (a white fill and a black stroke) in
   place of each shape tool's own default. Leaving `values` alone and giving the shape tools a default to read from
   the active paints was the alternative; nothing in routing's tool options offers such a hook.
+
+## Ownership tokens, stages 3 and 5 (2026-12-16)
+
+- 2026-12-16 (my call): `useClaim` takes `null` for its `claims`, not its `value`, where the spec's comment reads "`null`
+  claims nothing": a slot may hold `null` as a value, as the field label's target does.
+- 2026-12-16 (my call): when a claim is made or changed over a value an app wrote while the attribute was claimed, the last
+  release gives back the app's value, not the one from before the first claim. Ruling 1 covers only a release.

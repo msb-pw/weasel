@@ -233,7 +233,8 @@ Equality goes through registry too: `deepEqual` for plain data, never
 Whatever registers, subscribes, or holds returns a release that ends that one call and no other, however many owners
 hand in the same value, and calling it twice does nothing. Something kept while anyone needs it goes in `createHolds()`
 from registry rather than a `Set` or a hand-written count. One slot that the newest of several owners holds goes in
-`createClaims()`, which a component claims through `useClaim` (`@weasel-js/react`). A registry that keeps a value per
+`createClaims()`, which a component claims through `useClaim` (`@weasel-js/react`), and one attribute several owners set
+on an element goes through `claimAttribute` there. A registry that keeps a value per
 entry compares an object made by the call. `weasel/release-own-hold` reports a release that deletes its function's own
 argument, or filters it out of a list. It cannot see a release that compares the registered *value* (`if (m.get(id) === send)`), which has the same fault.
 

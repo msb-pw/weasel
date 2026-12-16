@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { liftStack } from './modal';
+import { inertOutside, liftStack } from './modal';
 
 // jsdom has no popover support: track the top layer here, in show order.
 const topLayer: HTMLElement[] = [];
@@ -80,5 +80,42 @@ describe('liftStack', () => {
     undoOuter();
     expect(topLayer).toEqual([]);
     expect(buffer.hasAttribute('popover')).toBe(false);
+  });
+});
+
+describe('inertOutside', () => {
+  const inert = (el: Element) => el.hasAttribute('inert');
+
+  it('keeps the page inert behind a lightbox still open when the one under it closes first', () => {
+    const page = attached();
+    const lower = attached();
+    const upper = lower.appendChild(document.createElement('div'));
+    const beside = lower.appendChild(document.createElement('div'));
+    const releaseLower = inertOutside([lower]);
+    const releaseUpper = inertOutside([upper]);
+    expect([page, beside].map(inert)).toEqual([true, true]);
+    releaseLower();
+    expect([page, beside].map(inert)).toEqual([true, true]);
+    releaseUpper();
+    expect([page, beside].map(inert)).toEqual([false, false]);
+  });
+
+  it('gives the page back once both have closed, the upper first', () => {
+    const page = attached();
+    const lower = attached();
+    const upper = lower.appendChild(document.createElement('div'));
+    const releaseLower = inertOutside([lower]);
+    const releaseUpper = inertOutside([upper]);
+    releaseUpper();
+    expect(inert(page)).toBe(true);
+    releaseLower();
+    expect(inert(page)).toBe(false);
+  });
+
+  it('leaves inert what was inert before it', () => {
+    const page = attached();
+    page.setAttribute('inert', '');
+    inertOutside([attached()])();
+    expect(inert(page)).toBe(true);
   });
 });

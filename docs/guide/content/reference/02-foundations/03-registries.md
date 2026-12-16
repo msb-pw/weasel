@@ -203,7 +203,7 @@ hundred thousand arguments. `GRADES` is the list of grades (`info`, `success`, `
 
 ## Read from
 
-`packages/registry/src/index.ts`, `reflectable.ts`, `extensionRegistry.ts`, `emitter.ts`, `holds.ts`, `valueStore.ts`,
+`packages/registry/src/index.ts`, `reflectable.ts`, `extensionRegistry.ts`, `emitter.ts`, `holds.ts`, `claims.ts`, `valueStore.ts`,
 `deepEqual.ts`, `sameList.ts`, `compositeKey.ts`, `part.ts`, `freshId.ts`, `isPlainObject.ts`, `getOwn.ts`,
 `setOwn.ts`, `isFiniteNumber.ts`, `mixed.ts`, `after.ts`, `latest.ts`, `isDev.ts`, `warnOnce.ts`, `match.ts`,
 `xmlEscape.ts`, `codePoint.ts`, `appendAll.ts`, and `grade.ts`; `docs/conventions.md` ("Stores notify through

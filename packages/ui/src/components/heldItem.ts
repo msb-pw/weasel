@@ -1,5 +1,6 @@
 import { createElement, useCallback, useContext, useEffect, useLayoutEffect, useRef, type Context, type ReactElement, type RefCallback, type RefObject } from 'react';
 import type { Key } from 'react-aria-components';
+import { claimAttribute } from '@weasel-js/react';
 
 /**
  * React Aria props that keep a disabled list row in reach of the arrow keys but out of selection, as the ARIA guide
@@ -8,16 +9,6 @@ import type { Key } from 'react-aria-components';
  */
 export function heldItemProps(disabled: boolean | undefined): { isDisabled?: boolean } {
   return disabled ? ({ isDisabled: true, disabledBehavior: 'selection' } as { isDisabled?: boolean }) : {};
-}
-
-/** Sets `name` on `el` to `value`, returning what puts back the value it had before, or its absence. */
-function markAttribute(el: HTMLElement, name: string, value: string): () => void {
-  const was = el.getAttribute(name);
-  el.setAttribute(name, value);
-  return () => {
-    if (was === null) el.removeAttribute(name);
-    else el.setAttribute(name, was);
-  };
 }
 
 /** A ref that marks its element `aria-disabled` and `data-disabled`, the kit's styling hook, while `held`, with
@@ -35,15 +26,15 @@ export function useHeldAriaRef(
     unmark.current = null;
     if (intoRef) intoRef.current = el;
     if (!el || !held) return;
-    const restores = [
-      markAttribute(el, 'aria-disabled', 'true'),
-      markAttribute(el, 'data-disabled', ''),
-      ...(reason ? [markAttribute(el, 'aria-description', reason)] : []),
+    const claims = [
+      claimAttribute(el, 'aria-disabled', 'true'),
+      claimAttribute(el, 'data-disabled', ''),
+      ...(reason ? [claimAttribute(el, 'aria-description', reason)] : []),
     ];
     const undo = (): void => {
       if (unmark.current === undo) unmark.current = null;
       if (intoRef?.current === el) intoRef.current = null;
-      for (const restore of restores) restore();
+      for (const claim of claims) claim.release();
     };
     unmark.current = undo;
     return undo;

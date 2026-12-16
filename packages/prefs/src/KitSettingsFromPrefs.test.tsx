@@ -89,4 +89,13 @@ describe('KitSettingsFromPrefs', () => {
     expect(root.getAttribute('data-wzl-kit-look-mode')).toBe('dark');
     root.removeAttribute('data-wzl-kit-look-mode');
   });
+
+  it('with `css`, leaves a root attribute an app has written since alone when it unmounts', () => {
+    const root = document.documentElement;
+    const { unmount } = render(<KitSettingsFromPrefs store={open()} at="kit" css />);
+    root.setAttribute('data-wzl-kit-look-mode', 'app');
+    unmount();
+    expect(root.getAttribute('data-wzl-kit-look-mode')).toBe('app');
+    root.removeAttribute('data-wzl-kit-look-mode');
+  });
 });

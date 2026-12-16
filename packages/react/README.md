@@ -16,6 +16,7 @@ React pieces the weasel packages share, and the kit settings store each package 
 | `useCanvasFocus` | DOM focus on a canvas, as state and as a getter for per-frame code |
 | `KitSettingsProvider`, `useKitSetting`, `createKitSettingsStore` | Kit-wide settings a package augments `KitSettings` with |
 | `usePrefersReducedMotion`, `useSystemColorScheme` | The system's motion and color-scheme preferences |
+| `claimAttribute` | An attribute several owners set on one element, given back once the last lets go |
 | `adoptCss`, `adoptCssOnce` | A stylesheet in an element's document or shadow root |
 
 Part of [weasel](https://github.com/orochi235/weasel), a domain-agnostic

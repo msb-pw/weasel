@@ -5,7 +5,7 @@ widget that can hold another of its kind.
 Answers: which "wrong instance" defects share a cause, what registry, react and gestures gain to remove
 it, and which of these defects are already handled or are better left to review.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are built; what they
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 and 5 are built; what they
 measured and found is under Migration.
 
 ## Verdict
@@ -398,7 +398,7 @@ Each stage merges alone.
 | 2. Holds (landed 2026-12-15) | small | `createHolds`, eight conversions, the nine by-value releases, rule A for the `delete` form | Eight hand counts | Added: `createHolds`, `Holds` |
 | 3. Claims (landed 2026-12-16) | medium | `Reflectable.replace`, `createClaims`, `useClaim`, the conversions above; rule A's `filter` form | `ToolsSlot`, `pushOwner`, `slotsOf`, five labkit stacks | Added: `replace`, `createClaims`, `useClaim` and types |
 | 4. Own elements | medium | The three queries, eight conversions, six unscoped queries read, a nesting test for each | Eight filters | Added in `gestures` |
-| 5. Attributes | small | `claimAttribute`, both `inertOutside` helpers, Orbit, prefs | The body of `hostAttributes.ts`; ui's `holds` map | Added in `react` |
+| 5. Attributes (landed 2026-12-16) | small | `claimAttribute`, both `inertOutside` helpers, Orbit, prefs | The body of `hostAttributes.ts`; ui's `holds` map | Added in `react` |
 | 6. Pointers and documents | medium | `onPointerEnd`, its conversions, rules B and C with their fixes | Four hand-written endings | Added in `gestures` |
 
 **Stage 1, measured.** Medians of 15 processes each on msb-uai, old and new code interleaved in one job, with the old
@@ -442,6 +442,11 @@ to a layout effect.
 `useLabelTarget`'s does. `Claim.set` with the value already held notifies no one. Rule A's `filter` form also reads a list
 rebuilt with a spread or pushed to, and a React state setter's updater. `useMountedHistory` and `useLabelTarget` now read
 their slot through `useSyncExternalStore`.
+
+**Stage 5, as built.** The `inertOutside` bug was real: its test failed first, and so did one for a contained dialog over a
+lightbox that closes first. An app's write is also left alone when a claim uncovers the one beneath it, and a claim
+written over it gives it back at the end. One equal to the claim's own value cannot be told from it. ui's `heldItem.ts` had
+the same hand-written save and restore for its disabled rows, and claims too.
 
 Stage 1 comes first because 2 and 3 notify through the emitter. Stage 5 needs 3. Stages 4 and 6 stand alone.
 
