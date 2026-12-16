@@ -1403,11 +1403,6 @@ these entries are what is left of them.
   right of `pos`, where Graphviz centers it. The reader can't measure text; the fix is either measuring at read time
   or recording the center for the scene to honor. Scour defect diagram-formats D68. Closes on a ruling either way.
 
-- **(P3) [agent] A shape whose only text row is its header loses its own text color on export** (2026-11-28).
-  `diagramScene` paints the text color only on body rows below a header, so a collapsed class box, or one with no
-  fields, has nowhere in the scene that holds it, and `readShape` (`diagram-formats/src/sceneReaders.ts`) cannot read
-  it back; expanding the shape after a round trip shows the theme's text color. Needs the trait to carry the own text
-  color (as `folded` carries hidden rows). Closes when `documentFromScene` returns `colors.text` for such a shape.
 - **(P3) [maintainer] Check `@weasel-js/rig`'s and `@weasel-js/diagram-formats`' trusted-publisher
   registration.** Both are on the registry at 1.11.1 under `latest` and `pre` (`npm view`,
   2026-10-21); whether each is registered as a trusted publisher (`docs/releasing.md`, "Setting up a

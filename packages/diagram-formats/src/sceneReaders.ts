@@ -158,7 +158,7 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const themed = dataNodeStyle({ style: trait.style as string | undefined }, theme);
   const fill = colorOf(data.fill);
   const colors = ownColors<NodeStyle>({
-    fill, stroke: colorOf(data.stroke), text: colorOf(dataOf(rows.find((r) => !isHeader(r))).fill),
+    fill, stroke: colorOf(data.stroke), text: colorOf(dataOf(rows.find((r) => !isHeader(r))).fill) ?? (trait.textColor as string | undefined),
     strokeWidth: data.stroke?.width as number | undefined, dash: data.stroke?.dash as number[] | undefined,
     header: colorOf(data.headerFill), headerText: colorOf(dataOf(rows.find(isHeader)).fill),
   }, {
