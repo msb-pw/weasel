@@ -53,13 +53,6 @@ Owner tags, after the priority (2026-10-26):
   outside it, and no finite sphere covers that cone. The fix changes core's `SnapCollect.reachWorld` contract, which
   the 2D snap sources share. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] Transform Again replays a 3D duplicate as a screen offset** (2026-12-15). A move records its lead's
-  world pose change and repeats it (`RepeatableTransform`'s `translate.lead`), but a `duplicate` still holds only
-  `(dx, dy)`: an Alt-drag clone in a 3D host records a screen offset, and a drag of fresh copies folds into the
-  duplicate's offset without its lead, since adding two leads needs the pose descriptor `memory.ts` does not have.
-  Closes when an Alt-drag clone and a duplicate-then-drag in a 3D host repeat by the same world displacement, with
-  tests beside `axisMove.test.ts`'s Transform Again case.
-
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's
   `tools={{ rect: myRectTool }}` when its `insert` binding names a kind nothing on the canvas builds, but mounts

@@ -60,7 +60,7 @@ describe('transformAgain', () => {
   it('repeats a nudge', () => {
     const rig = setup();
     rig.immediate(nudgeRightAction);
-    expect(lastTransform(rig.scene)).toEqual({ kind: 'translate', dx: 1, dy: 0 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'translate', dx: 1, dy: 0 });
     rig.again();
     expect(rig.pose(rig.ids[0])).toMatchObject({ x: 2, y: 0 });
   });

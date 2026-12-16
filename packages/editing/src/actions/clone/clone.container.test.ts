@@ -109,7 +109,7 @@ describe('what a clone leaves Transform Again to repeat', () => {
     handle.onMove!(f.at(45, 5));
     handle.onEnd!(f.at(45, 5), 'commit');
     expect(f.copies()[0]!.parent).toBe(f.bin);
-    expect(lastTransform(f.scene)).toEqual({ kind: 'duplicate', dx: SLOT.x, dy: SLOT.y });
+    expect(lastTransform(f.scene)).toMatchObject({ kind: 'duplicate', dx: SLOT.x, dy: SLOT.y, lead: { from: { x: 0, y: 0 }, to: SLOT } });
   });
 
   it('nothing when a behavior claims the commit with no ops', async () => {

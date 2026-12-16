@@ -102,7 +102,7 @@ export const moveAction: Action = inPlane(defineAction({
               // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
               if (commit.translated) {
                 const lead = worldLeadOf(session, frame.delta.dx, frame.delta.dy);
-                recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject);
+                recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject, ctx.deps);
               }
               else if (committed) forgetTransform(session.scene);
             } else {

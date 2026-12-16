@@ -2,7 +2,7 @@ import type { ActionDeps } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/core';
 import type { AnyScene } from '@weasel-js/core/engine';
 import { ActionDisabledReason, type ActionUnavailable } from '@weasel-js/routing';
-import { moveNodesOps, operandContent, recordTransform, withoutPageStructure, type RepeatableTransform } from '@weasel-js/core';
+import { moveLead, moveNodesOps, operandContent, recordTransform, withoutPageStructure, type RepeatableTransform } from '@weasel-js/core';
 import { resizeSelectionOps } from '../resize/replay';
 import { rotateSelectionOps } from '../rotate/replay';
 import { commitTransform, transformAnswer } from '../lockedWrites';
@@ -48,7 +48,8 @@ export function transformSelection(deps: ActionDeps, t: SelectionTransform, labe
   if (!scene || !operands) return false;
   const selected = [...operandContent(deps)] as string[];
   const ops = selectionTransformOps(deps, scene, selected, t, label);
+  const lead = t.kind === 'translate' ? t.lead ?? moveLead(scene, withoutPageStructure(scene, selected), t, deps) : undefined;
   if (!commitTransform(deps, scene, ops, label)) return false;
-  recordTransform(scene, t, selected);
+  recordTransform(scene, lead ? { ...t, lead } as SelectionTransform : t, selected, deps);
   return true;
 }

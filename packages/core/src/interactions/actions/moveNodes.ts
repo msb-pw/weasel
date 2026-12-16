@@ -10,10 +10,37 @@ import type { Op } from 'core/ops/types';
 import type { NodeId } from 'core/scene/types';
 import { createGeometryDataOp, type GeometryProjection } from './geometryProjection';
 import { nodeDescriptors, poseDescriptorOf } from './poseDescriptorDep';
-import { scenePoseFrame } from './poseFrame';
+import { scenePoseFrame, type PoseFrame } from './poseFrame';
 import { moveSources, storedDelta, translateTargets } from './selectionSubtree';
 import { commitTransformOps } from './transformFinish';
 import type { AnyScene } from 'core/scene/anyScene';
+
+/** `id`'s world pose now and moved by `(dx, dy)`: what leads the rest of a move, copy or repeat it is the first of. */
+export function translateLead(
+  frame: PoseFrame<unknown>, descriptor: PoseDescriptor<unknown>, id: NodeId, dx: number, dy: number,
+): TranslateLead<unknown> {
+  const from = frame.world(id);
+  return { from, to: translatePoseViaDescriptor(from, dx, dy, descriptor) };
+}
+
+/** The first of `targets` a move of `sources` is led by. */
+const firstOf = (sources: readonly NodeId[], targets: readonly NodeId[]): NodeId | undefined =>
+  targets.find((id) => id === sources[0]) ?? targets[0];
+
+/** The world pose change {@link moveNodesOps} makes the first node when it moves `ids` by `(dx, dy)`, for
+ *  `RepeatableTransform` to keep; undefined when nothing leads. Read before the move is committed. */
+export function moveLead(
+  scene: AnyScene,
+  ids: readonly string[],
+  { dx, dy }: { dx: number; dy: number },
+  deps?: Pick<ActionDeps, 'poseDescriptor'>,
+): TranslateLead<unknown> | undefined {
+  const frame = scenePoseFrame(scene);
+  const sources = moveSources(scene, ids);
+  const first = firstOf(sources, translateTargets(scene, frame, sources));
+  if (first === undefined) return undefined;
+  return translateLead(frame, nodeDescriptors(scene, poseDescriptorOf(deps?.poseDescriptor))(first), first, dx, dy);
+}
 
 /** The deps {@link moveNodes} reads; an action calling it declares these. */
 export const MOVE_NODES_REQUIRES = [
@@ -99,11 +126,8 @@ export function moveEachOps(
     for (const id of targets) claimed.add(id);
     if (dx === 0 && dy === 0) continue;
     // The first one leads the rest, as in a drag: each is moved by its world change.
-    const first = targets.find((id) => id === sources[0]) ?? targets[0];
-    const from = first === undefined ? undefined : frame.world(first);
-    const lead: TranslateLead<unknown> | undefined = given ?? (first === undefined
-      ? undefined
-      : { from, to: translatePoseViaDescriptor(from, dx, dy, descriptorOf(first)) });
+    const first = firstOf(sources, targets);
+    const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));
     ops.push(...translateNodeOps(
       scene,
       targets,
