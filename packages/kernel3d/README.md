@@ -209,8 +209,8 @@ pass.draw(
   places it, through geom's length table and stroke's `resolveTrim`, as a 2D
   stroke's is. It is applied when packing, so an animated trim repacks.
 - **A head caps each open run's end**: `HEAD` by default, a `HeadShape` to set
-  one, `null` for none. It is capped at a share of the line's length on screen,
-  and the shaft narrows by what the cap took. It is aimed at the tip from the
+  one, `null` for none. It is capped at a share of its run's length on screen,
+  summed over every segment, and the shaft narrows by what the cap took. It is aimed at the tip from the
   point a head's length back along the run, so at a bend near the tip it
   covers the bend and meets the shaft, where a 2D marker follows the last
   segment alone. A closed subpath, or a run cut from one, has no head.

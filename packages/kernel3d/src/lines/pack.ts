@@ -42,7 +42,17 @@ export interface VisibleRun3 {
 }
 
 /** Floats per vertex; see {@link packLines} for the layout. */
-export const LINE_FLOATS = 29;
+export const LINE_FLOATS = 23;
+
+/** The first of a vertex's four shape floats: half the shaft's width, then the head's `lenRatio`, `maxShare` and
+ *  `aspect`. */
+export const LINE_SHAPE = 11;
+/** The float of a vertex that marks it as the first of its segment, run or line: a sum of the flags below. */
+export const LINE_STARTS = 18;
+/** Marks the first vertex of a segment's: every vertex up to the next one belongs to that segment. */
+export const STARTS_SEGMENT = 1;
+/** Marks the first vertex of a run's. */
+export const STARTS_RUN = 2;
 
 /** Which point of its segment a vertex sits at. */
 export const ROLE_BACK = 0;
@@ -127,12 +137,12 @@ function windowRun(
  * | 0–2, 3–5 | the segment's two ends, in the world less `origin` |
  * | 6–8 | the point past this vertex's own end, so the shaft can miter; for a bevel, the point after the joint |
  * | 9, 10 | role and side |
- * | 11–13 | the segment's length, its end's distance from the run's end, and the run's length, in the line's own units |
- * | 14–17 | half the shaft's width in pixels, then the head's `lenRatio`, `maxShare` and `aspect` (`lenRatio` 0: no head) |
- * | 18–20, 21–23, 24 | the run's tip, the start of its last segment, and that segment's length: one screen scale for every vertex of the run |
- * | 25–28 | straight RGBA |
+ * | 11–14 | half the shaft's width in pixels, then the head's `lenRatio`, `maxShare` and `aspect` (`lenRatio` 0: no head) |
+ * | 15–17 | the run's tip |
+ * | 18 | whether the vertex starts its segment or its run ({@link LINE_STARTS}) |
+ * | 19–22 | straight RGBA |
  *
- * Every position (the ends, the neighbor, the tip and its segment's start) is
+ * Every position (the ends, the neighbor and the tip) is
  * the world point less `origin`, subtracted in doubles before the float32
  * write, and the pass draws them under a `cameraFrame` relative to the same
  * origin. Near the eye a float32 holds a point to a fraction of a millimeter
@@ -180,31 +190,23 @@ function packRun(out: Float32Array, k: number, { run, placed, shaftHalf, head, c
   const n = placed.length;
   const segments = run.closed ? n : n - 1;
   const at = (i: number) => placed[wrapPositive(i, n)];
-  // Each length is taken in doubles, and neither is a difference of two run lengths, which float32 rounds alike.
-  const lengths = Array.from({ length: segments }, (_, i) => dist(run.points[i], run.points[(i + 1) % n]));
-  const toEnd = new Array<number>(segments);
-  let total = 0;
-  for (let i = segments - 1; i >= 0; i--) {
-    toEnd[i] = total;
-    total += lengths[i];
-  }
   const apex = at(segments);
-  const apexBack = at(segments - 1);
-  const reach = lengths[segments - 1];
   const [lenRatio, maxShare, aspect] = head ? [head.lenRatio, head.maxShare, head.aspect] : [0, 0, 0];
   const [r, g, bl, alpha] = color;
-  const put = (a: Vec3, b: Vec3, adj: Vec3, role: number, side: number, i: number) => {
+  let starts = STARTS_RUN | STARTS_SEGMENT;
+  const put = (a: Vec3, b: Vec3, adj: Vec3, role: number, side: number) => {
     out[k++] = a.x; out[k++] = a.y; out[k++] = a.z;
     out[k++] = b.x; out[k++] = b.y; out[k++] = b.z;
     out[k++] = adj.x; out[k++] = adj.y; out[k++] = adj.z;
     out[k++] = role; out[k++] = side;
-    out[k++] = lengths[i]; out[k++] = toEnd[i]; out[k++] = total;
     out[k++] = shaftHalf; out[k++] = lenRatio; out[k++] = maxShare; out[k++] = aspect;
     out[k++] = apex.x; out[k++] = apex.y; out[k++] = apex.z;
-    out[k++] = apexBack.x; out[k++] = apexBack.y; out[k++] = apexBack.z; out[k++] = reach;
+    out[k++] = starts;
     out[k++] = r; out[k++] = g; out[k++] = bl; out[k++] = alpha;
+    starts = 0;
   };
   for (let i = 0; i < segments; i++) {
+    starts |= STARTS_SEGMENT;
     const a = at(i);
     const b = at(i + 1);
     const meets = run.closed || i + 2 <= n - 1;
@@ -213,10 +215,10 @@ function packRun(out: Float32Array, k: number, { run, placed, shaftHalf, head, c
     const after = meets ? at(i + 2) : b;
     const corners = head ? [...SHAFT_CORNERS, ...HEAD_CORNERS] : SHAFT_CORNERS;
     for (const [role, side] of corners) {
-      put(a, b, role === ROLE_BACK ? before : role === ROLE_SHAFT_END ? after : b, role, side, i);
+      put(a, b, role === ROLE_BACK ? before : role === ROLE_SHAFT_END ? after : b, role, side);
     }
     // The bevel at b carries the segment coming into it, so it is cut under the head where that segment's end is.
-    if (meets) for (const [role, side] of JOIN_CORNERS) put(a, b, after, role, side, i);
+    if (meets) for (const [role, side] of JOIN_CORNERS) put(a, b, after, role, side);
   }
   return k;
 }

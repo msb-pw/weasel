@@ -2,7 +2,9 @@
  * kernel3d's line pass, timed in Chromium on the node's GPU: packing, a whole
  * frame that repacks (frame, pack, draw, finish), a frame drawing a buffer
  * packed once, and the draw alone with log depth off and on, for 1k, 10k and
- * 100k segments 6.4e6 m from the origin.
+ * 100k segments 6.4e6 m from the origin. The kept buffer is also timed with a
+ * head on every run (`kept-headed`), every line at half alpha
+ * (`kept-translucent`), and every eighth line at half alpha (`kept-mixed`).
  *
  * Run on the fleet:
  *   onto do --kind bench --gui --task k3d-lines-bench --expect 10m -- npx vitest run --config tests/perf/vitest.kernel3d-lines.config.ts
@@ -31,8 +33,10 @@ const WARM = 5;
 
 const emit = (record: Record<string, unknown>) => console.log(`BENCH ${JSON.stringify(record)}`);
 
-/** `n` segments in runs of ten, scattered over a 40 m square 6.4e6 m up. */
-function linesOf(n: number): kernel.Line3[] {
+type Style = 'plain' | 'headed' | 'translucent' | 'mixed';
+
+/** `n` segments in runs of ten, scattered over a 40 m square 6.4e6 m up: opaque and headless unless `style` says. */
+function linesOf(n: number, style: Style = 'plain'): kernel.Line3[] {
   let seed = 1;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const out: kernel.Line3[] = [];
@@ -44,7 +48,8 @@ function linesOf(n: number): kernel.Line3[] {
       x += rand() - 0.5;
       z += rand() - 0.5;
     }
-    out.push({ runs: [{ points }], color: [rand(), rand(), rand(), 1], width: 3, head: null });
+    const alpha = style === 'translucent' || (style === 'mixed' && i % 8 === 0) ? 0.5 : 1;
+    out.push({ runs: [{ points }], color: [rand(), rand(), rand(), alpha], width: 3, head: style === 'plain' ? null : undefined });
   }
   return out;
 }
@@ -84,7 +89,8 @@ it('times the line pass', { timeout: 900_000 }, () => {
       },
     },
   ];
-  const cases = SIZES.length * (impls.length * 3 + 4);
+  const STYLES: Style[] = ['headed', 'translucent', 'mixed'];
+  const cases = SIZES.length * (impls.length * (3 + STYLES.length) + 4);
   let done = 0;
   const clear = (depth = 1) => {
     gl.viewport(0, 0, W, H);
@@ -135,6 +141,20 @@ it('times the line pass', { timeout: 900_000 }, () => {
       }] : []),
       { name: 'after', run: () => pass.draw(kept, kernel.cameraFrame(camera, W / H, undefined, anchor).viewProjection, size) },
     ], true);
+    for (const style of STYLES) {
+      const styled = linesOf(n, style);
+      const keptStyled = kernel.packLines(styled, anchor);
+      const keptStyledBefore = oldPack?.(styled);
+      measure(`kept-${style}`, n, [
+        ...(keptStyledBefore && prior ? [{
+          name: 'before', run: () => prior.draw(keptStyledBefore, kernel.cameraViewProjection(camera, W / H), size),
+        }] : []),
+        {
+          name: 'after',
+          run: () => pass.draw(keptStyled, kernel.cameraFrame(camera, W / H, undefined, anchor).viewProjection, size),
+        },
+      ], true);
+    }
     const packed = kernel.packLines(lines, frame.origin);
     measure('draw', n, [
       { name: 'log-off', run: () => pass.draw(packed, frame.viewProjection, size) },

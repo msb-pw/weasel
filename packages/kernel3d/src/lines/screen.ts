@@ -1,0 +1,85 @@
+/**
+ * The lengths a line's head is laid out by, measured on screen once a frame. A vertex shader sees one segment, and a
+ * head is capped by its whole run's length on screen and set back from the tip along it, a sum over every segment.
+ */
+import { lerp } from '@weasel-js/geom';
+import type { Mat4 } from '@weasel-js/geom/3d';
+import { LINE_FLOATS, LINE_SHAPE, LINE_STARTS, STARTS_RUN, STARTS_SEGMENT } from './pack';
+
+/** Floats per vertex that {@link writeScreenLengths} writes. */
+export const SCREEN_FLOATS = 3;
+
+/**
+ * Writes, for each vertex of `vertices` as `packLines` lays them out, three floats into `out`: its run's length on
+ * screen, then how far back along that run on screen from the tip its segment's end and its start lie, all in
+ * pixels. `half` is half the viewport in pixels. A segment counts only its stretch in front of the near plane, as the
+ * line pass draws it. One segment's start and the next one's end are the same number, and a run's last segment ends
+ * at exactly 0. A run with no head reads none of them, so its floats are left as they were. Returns how many runs it
+ * measured.
+ */
+export function writeScreenLengths(
+  vertices: Float32Array, vp: Mat4, half: { x: number; y: number }, out: Float32Array,
+): number {
+  const count = vertices.length / LINE_FLOATS;
+  let measured = 0;
+  let run = 0;
+  while (run < count) {
+    let end = run + 1;
+    while (end < count && !(vertices[end * LINE_FLOATS + LINE_STARTS]! & STARTS_RUN)) end++;
+    const shape = run * LINE_FLOATS + LINE_SHAPE;
+    if (!(vertices[shape + 1]! > 0 && vertices[shape + 2]! > 0)) {
+      run = end;
+      continue;
+    }
+    measured++;
+    // Each segment's length, parked on its first vertex until the run's whole length is known.
+    let total = 0;
+    for (let v = run; v < end; v++) {
+      if (!(vertices[v * LINE_FLOATS + LINE_STARTS]! & STARTS_SEGMENT)) continue;
+      const px = segmentPx(vertices, v * LINE_FLOATS, vp, half);
+      out[v * SCREEN_FLOATS] = px;
+      total += px;
+    }
+    let along = 0;
+    let fromEnd = total;
+    let fromStart = total;
+    for (let v = run; v < end; v++) {
+      const o = v * SCREEN_FLOATS;
+      if (vertices[v * LINE_FLOATS + LINE_STARTS]! & STARTS_SEGMENT) {
+        fromStart = total - along;
+        along += out[o]!;
+        fromEnd = total - along;
+      }
+      out[o] = total;
+      out[o + 1] = fromEnd;
+      out[o + 2] = fromStart;
+    }
+    run = end;
+  }
+  return measured;
+}
+
+/** The length on screen of the segment the vertex at float `k` carries, cut at the near plane. */
+function segmentPx(v: Float32Array, k: number, m: Mat4, half: { x: number; y: number }): number {
+  const ax = v[k]!, ay = v[k + 1]!, az = v[k + 2]!;
+  const bx = v[k + 3]!, by = v[k + 4]!, bz = v[k + 5]!;
+  let x0 = m[0]! * ax + m[4]! * ay + m[8]! * az + m[12]!;
+  let y0 = m[1]! * ax + m[5]! * ay + m[9]! * az + m[13]!;
+  const z0 = m[2]! * ax + m[6]! * ay + m[10]! * az + m[14]!;
+  let w0 = m[3]! * ax + m[7]! * ay + m[11]! * az + m[15]!;
+  let x1 = m[0]! * bx + m[4]! * by + m[8]! * bz + m[12]!;
+  let y1 = m[1]! * bx + m[5]! * by + m[9]! * bz + m[13]!;
+  const z1 = m[2]! * bx + m[6]! * by + m[10]! * bz + m[14]!;
+  let w1 = m[3]! * bx + m[7]! * by + m[11]! * bz + m[15]!;
+  const na = z0 + w0;
+  const nb = z1 + w1;
+  if (na < 0 && nb < 0) return 0;
+  // The end past the near plane moves to where the segment crosses it, as the shader cuts it.
+  if (na < 0 || nb < 0) {
+    const t = na / (na - nb);
+    const cx = lerp(x0, x1, t), cy = lerp(y0, y1, t), cw = lerp(w0, w1, t);
+    if (na < 0) { x0 = cx; y0 = cy; w0 = cw; } else { x1 = cx; y1 = cy; w1 = cw; }
+  }
+  if (!(w0 > 0 && w1 > 0)) return 0;
+  return Math.hypot((x1 / w1 - x0 / w0) * half.x, (y1 / w1 - y0 / w0) * half.y);
+}

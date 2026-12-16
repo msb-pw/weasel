@@ -20,15 +20,32 @@ function ahead(depth: number, right: number, up = 0): Vec3 {
 }
 
 describe('the line pass’s head', () => {
-  it('makes one layout for a run whose last segment lies along a ray from the eye: no head, shafts to the end', () => {
+  it('gives a long run its whole head where its last segment is seen end-on, or nearly', () => {
     const a: Vec3 = { x: -2, y: 0, z: 0 };
     const b: Vec3 = { x: 1, y: 0, z: 0.5 };
-    const c = lerp3(cameraEye(camera), b, 1.05);
-    const px = drawLines([{ runs: [{ points: [a, b, c] }], color: INK, width: 4 }]);
-    const sb = screen(b);
-    const back = unit(sb, screen(a));
-    for (const along of [2, 6, 10, 14]) expect(inked(px, offset(sb, back, along, 0))).toBe(true);
-    expect(inked(px, offset(sb, back, 6, 4))).toBe(false);
+    const endOn = lerp3(cameraEye(camera), b, 1.05);
+    for (const c of [endOn, { ...endOn, x: endOn.x + 0.02 }]) {
+      const px = drawLines([{ runs: [{ points: [a, b, c] }], color: INK, width: 4 }]);
+      const st = screen(c);
+      const back = unit(st, screen(a));
+      // 12 px back the 16 px head is 5.25 px either side; 30 px back the shaft is its full 2.
+      expect(inked(px, offset(st, back, 12, 4)), 'the head').toBe(true);
+      expect(inked(px, offset(st, back, 12, -4)), 'the head').toBe(true);
+      expect(inked(px, offset(st, back, 30, 1.5)), 'a full-width shaft').toBe(true);
+      expect(inked(px, offset(st, back, 30, 3)), 'no wider than its width').toBe(false);
+    }
+  });
+
+  it('caps the head at its share of the run on screen where an early segment is seen nearly end-on', () => {
+    // A leg 24 units deep that shows 1 px, then 20 px across to the tip: 21 px of run, so a 10.5 px head.
+    const b = ahead(6, 0);
+    const tip = ahead(6, 0.83);
+    const px = drawLines([{ runs: [{ points: [ahead(30, 0.2), b, tip] }], color: INK, width: 4 }], { cam: level });
+    const st = screen(tip, level);
+    const back = unit(st, screen(b, level));
+    expect(inked(px, offset(st, back, 6, 2)), 'the capped head').toBe(true);
+    expect(inked(px, offset(st, back, 13, 3.5)), 'past the capped head').toBe(false);
+    expect(inked(px, offset(st, back, 15, 0)), 'the shaft').toBe(true);
   });
 
   it('runs the shaft of a segment coming at the camera on into its head, with no gap', () => {

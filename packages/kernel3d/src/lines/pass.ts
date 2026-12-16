@@ -2,6 +2,7 @@ import type { Mat4 } from '@weasel-js/geom/3d';
 import { logDepthUniform, type LogDepth } from '../logDepth';
 import { LINE_FLOATS } from './pack';
 import { LINE_FS, LINE_FS_LOG_DEPTH, LINE_VS } from './pass.glsl';
+import { SCREEN_FLOATS, writeScreenLengths } from './screen';
 
 /** Options for {@link LinePass.draw}. */
 export interface LineDrawOptions {
@@ -36,10 +37,12 @@ export interface LinePass {
   dispose(): void;
 }
 
-/** `[size, offset]` per attribute location, in floats, in `LINE_FLOATS` order. */
+/** `[size, offset]` per attribute location read from the packed vertices, in floats, in `LINE_FLOATS` order. */
 const ATTRIBUTES: readonly (readonly [number, number])[] = [
-  [3, 0], [3, 3], [3, 6], [2, 9], [3, 11], [4, 14], [3, 18], [4, 21], [4, 25],
+  [3, 0], [3, 3], [3, 6], [2, 9], [4, 11], [3, 15], [4, 19],
 ];
+/** The location of the lengths on screen the pass measures each draw, from a buffer of its own. */
+const SCREEN_LOCATION = ATTRIBUTES.length;
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)!;
@@ -94,12 +97,13 @@ function createLineProgram(gl: WebGL2RenderingContext, fragment: string): LinePr
   };
 }
 
-/** A {@link LinePass} on `gl`: a program per depth mode, the log one built on first use, one vertex array, and one
- *  buffer refilled each draw. */
+/** A {@link LinePass} on `gl`: a program per depth mode, the log one built on first use, one vertex array, and two
+ *  buffers refilled each draw: the packed vertices, and the lengths on screen measured from them. */
 export function createLinePass(gl: WebGL2RenderingContext): LinePass {
   const standard = createLineProgram(gl, LINE_FS);
   let log: LineProgram | null = null;
   const buffer = gl.createBuffer();
+  const screenBuffer = gl.createBuffer();
   const vao = gl.createVertexArray();
 
   const prevVao = gl.getParameter(gl.VERTEX_ARRAY_BINDING) as WebGLVertexArrayObject | null;
@@ -110,10 +114,14 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, size, gl.FLOAT, false, LINE_FLOATS * 4, offset * 4);
   });
+  gl.bindBuffer(gl.ARRAY_BUFFER, screenBuffer);
+  gl.enableVertexAttribArray(SCREEN_LOCATION);
+  gl.vertexAttribPointer(SCREEN_LOCATION, SCREEN_FLOATS, gl.FLOAT, false, SCREEN_FLOATS * 4, 0);
   gl.bindVertexArray(prevVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, prevBuffer);
 
   const matrix = new Float32Array(16);
+  let screen = new Float32Array(0);
 
   return {
     draw(vertices, vp, size, options = {}) {
@@ -137,7 +145,8 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
       gl.useProgram(p.program);
       matrix.set(vp);
       gl.uniformMatrix4fv(p.viewProjection, false, matrix);
-      gl.uniform2f(p.halfViewport, Math.max(1, size.width) / 2, Math.max(1, size.height) / 2);
+      const half = { x: Math.max(1, size.width) / 2, y: Math.max(1, size.height) / 2 };
+      gl.uniform2f(p.halfViewport, half.x, half.y);
       if (logDepth) gl.uniform3fv(p.logDepth, logDepthUniform(logDepth));
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.FUNC_ADD);
@@ -150,7 +159,16 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.TRIANGLES, 0, vertices.length / LINE_FLOATS);
+      const count = vertices.length / LINE_FLOATS;
+      gl.bindBuffer(gl.ARRAY_BUFFER, screenBuffer);
+      // Headless runs read nothing from it, so a buffer that only they fill is uploaded only as it grows.
+      if (screen.length < count * SCREEN_FLOATS) {
+        screen = new Float32Array(count * SCREEN_FLOATS);
+        gl.bufferData(gl.ARRAY_BUFFER, screen.byteLength, gl.DYNAMIC_DRAW);
+      }
+      const lengths = screen.subarray(0, count * SCREEN_FLOATS);
+      if (writeScreenLengths(vertices, vp, half, lengths) > 0) gl.bufferSubData(gl.ARRAY_BUFFER, 0, lengths);
+      gl.drawArrays(gl.TRIANGLES, 0, count);
 
       gl.useProgram(was.program);
       gl.bindVertexArray(was.vao);
@@ -167,6 +185,7 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
     dispose() {
       gl.deleteVertexArray(vao);
       gl.deleteBuffer(buffer);
+      gl.deleteBuffer(screenBuffer);
       gl.deleteProgram(standard.program);
       if (log) gl.deleteProgram(log.program);
     },

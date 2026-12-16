@@ -48,7 +48,7 @@ export {
 } from './axisMove/action';
 export { collectOverlayBoxes } from './overlays';
 export {
-  HEAD, HEAD_OVERDRAW, headFor, layoutLine, type HeadShape, type HeadSize, type LineLayout, type TipSegment,
+  HEAD, HEAD_OVERDRAW, headFor, layoutLine, type HeadShape, type HeadSize, type LineLayout,
 } from './lines/head';
 export {
   LINE_FLOATS, packLines, visibleRuns, type Line3, type LineRun3, type VisibleRun3,

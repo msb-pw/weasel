@@ -3,6 +3,7 @@
  * and what it frees when building a program fails. Pixels are pass.browser.test.ts's.
  */
 import { describe, expect, it } from 'vitest';
+import { LINE_FLOATS } from './pack';
 import { createLinePass } from './pass';
 
 type Call = [string, ...unknown[]];
@@ -53,7 +54,7 @@ function fakeGl(opts: { fails?: (source: string) => boolean } = {}) {
   return { gl, calls, live, params, constant };
 }
 
-const ONE_VERTEX = new Float32Array(29);
+const ONE_VERTEX = new Float32Array(LINE_FLOATS);
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 describe('createLinePass', () => {
