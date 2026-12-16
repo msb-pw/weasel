@@ -120,6 +120,12 @@ it('pins a mark with a status to the route, which Undo takes back, a lever that 
   slide(radius, [0]);
   await expect.poll(() => radius.value).toBe('0');
   expect(within(trial).queryByText('stale')).toBeNull();
+  // Straight up moves the route and no lever; back down, the mark is on its corner again.
+  const box = within(trial).getByRole('button', { name: 'Move the second box' });
+  fireEvent.keyDown(box, { key: 'ArrowUp' });
+  await expect.poll(() => within(trial).queryByText('stale')).not.toBeNull();
+  fireEvent.keyDown(box, { key: 'ArrowDown' });
+  await expect.poll(() => within(trial).queryByText('stale')).toBeNull();
   fireEvent.click(within(trial).getByRole('radio', { name: 'Curved' }));
   await expect.poll(() => within(trial).queryByText('stale')).not.toBeNull();
 

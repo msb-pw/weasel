@@ -64,6 +64,8 @@ export interface AnnotationData {
    *  against the live config to answer whether the mark still describes the
    *  same picture. */
   seen?: Readonly<Record<string, unknown>>;
+  /** The target's `positionValues` when the mark was made, compared the same way. */
+  positionValues?: Readonly<Record<string, unknown>>;
 }
 
 /** A mark, as the store reports it. `id` is `<target>/<node>`: one scene per
@@ -157,6 +159,11 @@ export interface AnnotationTargetInfo {
    *  same picture. labkit snapshots and compares them without knowing what any
    *  of them mean. */
   positionDependsOn?: readonly string[];
+  /** What else the picture's position was worked out from, each value under a name of its own: the parts of the
+   *  instrument's state that move it (`{ from: state.from, to: state.to }`), or anything computed from them. labkit
+   *  keeps them beside a new mark, and the mark is stale once one differs. Values a mark can save as JSON, with
+   *  `null` for none: `undefined` is kept nowhere and compared with nothing. */
+  positionValues?: Readonly<Record<string, unknown>>;
   /** The target's own picture, for an export to draw marks over. A target
    *  declaring none exports its marks on transparency, which fails visibly
    *  rather than producing a blank brick.

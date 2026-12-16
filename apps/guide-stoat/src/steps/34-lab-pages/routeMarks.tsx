@@ -56,8 +56,9 @@ function pictureCanvas(state: RouteState, config: RoutingConfig): CaptureSource 
 // --8<-- [end:picture-canvas]
 
 // --8<-- [start:route-marks]
-/** One target, the route's picture, whose marks follow the trial's camera. A mark goes stale when a lever that
- *  moves the route changes; the corner radius only rounds the turns, which stay where they were, so it is left out. */
+/** One target, the route's picture, whose marks follow the trial's camera. A mark goes stale when a box or a lever
+ *  that moves the route changes; the corner radius only rounds the turns, which stay where they were, so it is left
+ *  out. */
 export const ROUTE_MARKS: AnnotationsCapability<RouteState, RoutingConfig> = {
   meaning: { statuses: STATUSES },
   targets: (state, config, trial) => [
@@ -67,6 +68,7 @@ export const ROUTE_MARKS: AnnotationsCapability<RouteState, RoutingConfig> = {
       content: PICTURE,
       view: as2DView(trial.view) ?? DEFAULT_VIEW,
       positionDependsOn: ['style', 'side', 'stub', 'tension'],
+      positionValues: { from: state.from, to: state.to },
       base: () => pictureCanvas(state, config),
     },
   ],

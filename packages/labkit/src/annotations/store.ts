@@ -9,7 +9,7 @@ import { createMarkReads } from './markReads';
 import { createMarkScenes, type MarkScene } from './markScenes';
 import { createMarkWrites } from './markWrites';
 import { matchesQuery } from './query';
-import { isStale as isStaleAgainst } from './staleness';
+import { isMarkStale } from './staleness';
 import type {
   AnnotationMeaning,
   AnnotationSelectionMode,
@@ -160,8 +160,7 @@ export function createMarkStore(opts: AnnotationStoreOptions): AnnotationsApi {
     },
 
     isStale(a, config) {
-      const keys = targetOf(a.target)?.positionDependsOn ?? [];
-      return isStaleAgainst(a.seen, asRun(config), keys);
+      return isMarkStale(a, asRun(config), targetOf(a.target));
     },
 
     // Only scenes that exist: asking for one would create it, and the

@@ -2,15 +2,15 @@ import type { DrawCommand, SceneNode, View } from '@weasel-js/core';
 import type { WorldRect } from './frac';
 import { settledMarkData } from './markShape';
 import { type MarkStyle, markCommands } from './paint';
-import { isStale } from './staleness';
-import type { AnnotationData, AnnotationMeaning } from './types';
+import { isMarkStale } from './staleness';
+import type { AnnotationData, AnnotationMeaning, AnnotationTargetInfo } from './types';
 
-/** What resolving a mark's appearance needs beyond the mark itself. */
-export interface MarkDrawOptions {
+/** What resolving a mark's appearance needs beyond the mark itself. The target's `positionDependsOn` and
+ *  `positionValues` are what a mark is judged stale against. */
+export interface MarkDrawOptions
+  extends Pick<AnnotationTargetInfo, 'positionDependsOn' | 'positionValues'> {
   /** The target's content box — the world a mark's geometry is in. */
   content: { width: number; height: number };
-  /** The target's `positionDependsOn`, for staleness. */
-  positionDependsOn?: readonly string[];
   /** The trial's config at the time of the draw. */
   config: unknown;
   /** The instrument's vocabulary, for a status's color. */
@@ -47,6 +47,6 @@ export function resolveMarkStyle(data: AnnotationData, opts: MarkDrawOptions): M
     color: opts.meaning?.statuses?.find((s) => s.id === data.status)?.color,
     // Read off the node rather than through the store's `isStale`, which
     // wants a projected Annotation this path does not have.
-    stale: isStale(data.seen, opts.config, opts.positionDependsOn ?? []),
+    stale: isMarkStale(data, opts.config, opts),
   };
 }

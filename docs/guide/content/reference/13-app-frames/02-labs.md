@@ -314,10 +314,11 @@ button.
 | `onCapture(result)` | Fires after every export. |
 | `selection` | `'exclusive'` (default) or `'per-target'`. |
 
-A target (`AnnotationTarget`) has `id`, `ref`, `content` (CSS px at zoom 1), `positionDependsOn`, `base()` (the picture
+A target (`AnnotationTarget`) has `id`, `ref`, `content` (CSS px at zoom 1), `positionDependsOn`, `positionValues`, `base()` (the picture
 an export draws marks over: SVG markup, an image `src`, or a canvas), and `view` or `shown`. A mark's position is
 stored as fractions of `content`, so it stays on its feature at any size. **Staleness:** labkit snapshots the
-`positionDependsOn` config values beside each mark, and a mark whose values have changed draws dashed and reports
+`positionDependsOn` config values beside each mark, with the target's `positionValues` (anything else that moves the
+picture, such as parts of the state, by name), and a mark whose values have changed draws dashed and reports
 `isStale`.
 
 `useAnnotations()` reaches the store from `render` or chrome and re-renders on change. Its API holds `query`, `get`,

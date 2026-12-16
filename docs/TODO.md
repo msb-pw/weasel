@@ -594,11 +594,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   palette restyles only the focused trial's marks (scour labkit.annotations.panels D15, ruled fix). Closes when a lab
   can declare one shared history and a cross-trial edit undoes in one step.
 
-- **(P3) [agent] A mark target's `positionDependsOn` names config paths only.** A target whose picture moves with
-  the instrument's state (a box in the guide's step 34 dragged straight up, which moves no lever) cannot say so, so a mark there never goes stale
-  (`annotations/types.ts`). Wants a state-path or a function form beside the config keys. Closes when a target can
-  make its marks stale on a state change.
-
 - **(P3) [agent] A `canvas` instrument cannot offer its canvas as a mark target or as an export's `base()`.** The
   guide's step 34 draws an element of its own over the canvas for marks and redraws its layers by hand for `base()`
   (`steps/34-lab-pages/routeMarks.tsx`). Wants a public target for an instrument's own canvas stack and a base that
