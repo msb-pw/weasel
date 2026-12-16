@@ -43,6 +43,8 @@ const subpaths = fc.oneof(fc.constant(0), fc.integer({ min: -1e6, max: 1e6 })).c
     subs[0] = { ...subs[0], start: subs[0].start ?? shift([0, 0]) };
     for (let i = 1; i < subs.length; i++) {
       if (subs[i].start === null && !subs[i - 1].close) subs[i] = { ...subs[i], start: shift([0, 0]) };
+      // A close with no subpath open draws nothing, and `pathToD` leaves it out.
+      if (subs[i].start === null && subs[i].segs.length === 0) subs[i] = { ...subs[i], close: false };
     }
     return subs;
   });
