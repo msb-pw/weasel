@@ -2,7 +2,7 @@ import { pathLengthTable, lerp, type CurvePosition, type Path } from '@weasel-js
 import { anchorParamsBetween, type Mesh, polylineAtCurve } from '@weasel-js/geom/tessellate';
 import type { StrokeTrim } from '@weasel-js/paint';
 import type { MeasuredPolyline } from '../tessellate/dash';
-import { expandPolyline, type RibbonOut } from '../tessellate/expandPolyline';
+import { expandPolyline, type RibbonOut, type RibbonStyle } from '../tessellate/expandPolyline';
 import { emitCap, makeSeg, stepAt } from '../tessellate/ribbon';
 import { ribbonMesh } from '../tessellate/stroke';
 import { coordsOutOfMetric } from '../tessellate/metric';
@@ -147,8 +147,10 @@ function drawSpan(ribbon: ClipRibbon, a: number, b: number, capA: boolean, capB:
     }
     if (s1 - s0 > EPS) expandPolyline(sliced(piece, s0, s1), butt, out);
     if (style.cap === 'butt') continue;
-    if (s0 === p0 || capA) capAt(piece, s0, false, ribbon, out);
-    if (s1 === p1 || capB) capAt(piece, s1, true, ribbon, out);
+    if (s0 === p0) capAt(endStation(piece, false, style.width), false, style.cap, out);
+    else if (capA) capAt(stationAt(piece, s0, true, style.width), false, style.cap, out);
+    if (s1 === p1) capAt(endStation(piece, true, style.width), true, style.cap, out);
+    else if (capB) capAt(stationAt(piece, s1, false, style.width), true, style.cap, out);
   }
 }
 
@@ -193,7 +195,27 @@ function stationAt(piece: MeasuredPolyline, s: number, leaving: boolean, width: 
   };
 }
 
-/** `piece` between lengths `s0` and `s1`, which it runs past. */
+/** `piece`'s own last point (`atEnd`) or first, facing along the chord there, however short: the one the whole
+ *  ribbon caps. */
+function endStation(piece: MeasuredPolyline, atEnd: boolean, width: number): Station | null {
+  const p = piece.points;
+  const n = p.length / 2;
+  const at = atEnd ? n - 1 : 0, inward = atEnd ? -1 : 1;
+  let j = at + inward;
+  while (j >= 0 && j < n && p[j * 2] === p[at * 2] && p[j * 2 + 1] === p[at * 2 + 1]) j += inward;
+  if (j < 0 || j >= n) return null;
+  const x = p[at * 2], y = p[at * 2 + 1];
+  const dx = (x - p[j * 2]) * -inward, dy = (y - p[j * 2 + 1]) * -inward;
+  const len = Math.hypot(dx, dy);
+  const { widths: W, offsets: O, anchorA: A, anchorB: B, anchorT: T } = piece;
+  return {
+    x, y, ux: dx / len, uy: dy / len, w: W ? W[at] : width, o: O ? O[at] : 0,
+    a: A ? A[at] : 0, b: B ? B[at] : 0, t: T ? T[at] : 0,
+  };
+}
+
+/** `piece` between lengths `s0` and `s1`. Where either is the piece's own end its points there are kept
+ *  as they are, a last chord too short to measure and the corner before it included. */
 function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyline {
   const L = piece.lengths!;
   const p = piece.points;
@@ -204,14 +226,16 @@ function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyli
   const push = (x: number, y: number, s: number, w: number, o: number, a: number, b: number, t: number, v: number) => {
     points.push(x, y); lengths.push(s); widths.push(w); offsets.push(o); as.push(a); bs.push(b); ts.push(t); bevels.push(v);
   };
-  const first = stationAt(piece, s0, true, 0)!;
+  const n = L.length;
+  const ownStart = s0 <= L[0], ownEnd = s1 >= L[n - 1];
+  const first = ownStart ? endStation(piece, false, 0)! : stationAt(piece, s0, true, 0)!;
   push(first.x, first.y, s0, first.w, first.o, first.a, first.b, first.t, 0);
-  for (let i = 0; i < L.length; i++) {
-    if (L[i] > s0 + EPS && L[i] < s1 - EPS) {
+  for (let i = 1; i < n - 1; i++) {
+    if ((ownStart || L[i] > s0 + EPS) && (ownEnd || L[i] < s1 - EPS)) {
       push(p[i * 2], p[i * 2 + 1], L[i], W ? W[i] : 0, O ? O[i] : 0, A ? A[i] : 0, B ? B[i] : 0, T ? T[i] : 0, V ? V[i] : 0);
     }
   }
-  const last = stationAt(piece, s1, false, 0)!;
+  const last = ownEnd ? endStation(piece, true, 0)! : stationAt(piece, s1, false, 0)!;
   push(last.x, last.y, s1, last.w, last.o, last.a, last.b, last.t, 0);
   return {
     points, closed: false,
@@ -223,9 +247,8 @@ function sliced(piece: MeasuredPolyline, s0: number, s1: number): MeasuredPolyli
   };
 }
 
-/** A cap at length `s` of `piece`, facing back along the line (`atEnd`) or forward. */
-function capAt(piece: MeasuredPolyline, s: number, atEnd: boolean, ribbon: ClipRibbon, out: RibbonOut): void {
-  const st = stationAt(piece, s, !atEnd, ribbon.style.width);
+/** A cap at `st`, past the end of the line there (`atEnd`) or before its start. */
+function capAt(st: Station | null, atEnd: boolean, cap: RibbonStyle['cap'], out: RibbonOut): void {
   if (!st) return;
   const { x, y, ux, uy } = st;
   const pos = st.w / 2 + st.o, neg = st.w / 2 - st.o;
@@ -236,5 +259,5 @@ function capAt(piece: MeasuredPolyline, s: number, atEnd: boolean, ribbon: ClipR
   const left = out.verts.length / 2;
   out.verts.push(x + seg.nxUnit * pos, y + seg.nyUnit * pos, x - seg.nxUnit * neg, y - seg.nyUnit * neg);
   out.anchorA.push(st.a, st.a); out.anchorB.push(st.b, st.b); out.anchorT.push(st.t, st.t);
-  emitCap(seg, left, left + 1, atEnd, pos, neg, ribbon.style.cap, out.verts, out.idx, out.anchorA, out.anchorB, out.anchorT, st.a, st.b, st.t);
+  emitCap(seg, left, left + 1, atEnd, pos, neg, cap, out.verts, out.idx, out.anchorA, out.anchorB, out.anchorT, st.a, st.b, st.t);
 }
