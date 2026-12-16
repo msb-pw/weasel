@@ -16,7 +16,7 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 `ownership-tokens`. Each one's migration table marks what has landed, with its measurement. The numbers to move are the
 four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; each closes when its spec's stages are done.
 
-**On `main`:** `ownership-tokens` whole, `edit-session` 1 to 4, `drawn-walk` 1 and 2, `format-coverage` 1.
+**On `main`:** `ownership-tokens` whole, `edit-session` 1 to 4, `drawn-walk` 1 and 2, `format-coverage` 1. Built and waiting: the table below.
 
 **One combined batch (Mike, 2026-12-16, ~00:45 EST):** "we want to combine as many of these branches as possible because
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
@@ -24,23 +24,28 @@ their touched test files as one fleet job and typecheck once at the end, and no 
 
 **Landed 2026-12-16:** `batch/2026-12-16h`, six branches. Not pushed.
 
-**Four branches wait for one batch** (state at ~07:00 EST; each worktree is `.worktrees/<branch>`):
+**Four branches wait for one batch** (2026-12-16, ~07:50 EST). All are built, committed, clean and reviewed by the controller; each
+worktree is `.worktrees/<branch>`, its benchmark is in its spec, and no agent or job is running.
 
-| Branch | Tip | State |
-|---|---|---|
-| `format-coverage-2` | `3ba11d4bee` | Ready, reviewed. Every codec case is within 5%. |
-| `drawn-walk-3`, ghosts | `19f6abed11` | Reviewed. Held on one case, for Mike: below. |
-| `drawn-walk-4`, bounds and SVG | `02515e005b` | Reviewed. One case was +7.5% at `570e9b3836`; `02515e005b` is the controller's fix, benchmark in `.worktrees/drawn-walk-4-bench5.log`, raw runs in its `.playwright-mcp/keep4/`. |
-| `drawn-walk-5`, picking | see `git log` | Not reviewed. Both typechecks pass; its fifteen-a-side benchmark is `.worktrees/drawn-walk-5-bench2.log`. |
+| Branch | State |
+|---|---|
+| `format-coverage-2` | Ready. Every codec case is within 5%. |
+| `drawn-walk-4`, bounds and SVG | Ready, but for ruling 1. No case over 5%. Its last code commit, `02515e005b`, is the controller's: eslint and `regionSvgNodes.test.ts` pass, not typechecked. |
+| `drawn-walk-5`, picking | Ready. No case over 5%. |
+| `drawn-walk-3`, ghosts | **Held for Mike's ruling**, below. Include it if he has ruled. |
 
-- **For Mike:** dragging one node's ghost takes 0.90 µs a frame against 0.81 (+10.3%, fifteen a side). It is the price of three
-  checks the old ghosts left out (alpha, paint over children, level of detail); without them the case reads +0.9%. Every other
-  ghost case is level or faster, up to -95%. The 5% limit is in the approved spec, so `drawn-walk-3` stays out of a batch until he rules.
-- **After `drawn-walk-4`'s benchmark:** print it with its `compare.mjs` (`before` against `after4`), keep the raw runs beside the
-  others, and replace the table, the "Built, not cleared" row and the region SVG paragraphs in the spec. Rerun its touched tests and typechecks.
-- **Merging:** 3 and 4 conflict only in the drawn-walk spec; 3 with 5 and 4 with 5 do not, nor does `format-coverage-2` with 4.
-  3 and 4 each have a `copyLevels` of their own (`copiesAbove.ts`, exported; `contentBounds.ts`, private), with different shapes.
-- `check:unnameable` has run on none of them; the batch's postbuild does it.
+- **For Mike (asked ~07:00 EST, no answer yet):** dragging one node's ghost takes 0.90 µs a frame against 0.81 (+10.3%, fifteen a side).
+  It is the price of three checks the old ghosts left out (alpha, paint over children, level of detail); without them the case
+  reads +0.9%. Every other ghost case is level or faster, up to -95%. The 5% limit is in the approved spec, so only he can let it
+  past. The controller recommended accepting it.
+- **Merging** (tried with `git merge-tree`, before the last spec commits on 4 and 5): 3 and 4 conflicted only in the drawn-walk spec;
+  3 with 5, 4 with 5, and `format-coverage-2` with 4 did not. Expect the spec's migration table and measurement sections to
+  conflict: keep every side's. `buildSceneTree.ts` is changed by 3 and 5, in different places. 3 and 4 each have a `copyLevels`
+  (`copiesAbove.ts`, exported; `contentBounds.ts`, private), with different shapes.
+- Once 3, 4 and 5 are together, `drawnDefects.test.ts` and the property tests should have no expected failure left for a numbered
+  disagreement. Each branch still carries the others'.
+- `check:unnameable` and browser tests have run on none of them; the batch does both.
+- When `format-coverage-2` merges, its spec already marks stages 2 and 3 landed.
 
 **Ruling 1 (fits and crops honor clips) is not started.** The spec lists what it lacks. `contentBoxes` in `drawn-walk-4` now gives what a
 container's children cover. Still open: a node's own box alone, whether a clipping group's pose box counts where it
