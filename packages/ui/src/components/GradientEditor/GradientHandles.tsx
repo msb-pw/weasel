@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { type GradientPaint } from '@weasel-js/paint';
 import type { ControlEdits, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
-import { DragPoint, Guide, HandleOverlay, type OverlayPoint as Point } from './handleOverlay';
+import { DragPoint, Guide, HandleOverlay, useOverlayDrags, type OverlayPoint as Point } from './handleOverlay';
 import s from './handleOverlay.module.css';
 import { useTints } from '@weasel-js/theme/react';
 import { handleHalf } from '../../handles';
@@ -59,10 +59,11 @@ export function GradientHandles(props: GradientHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const hold = useControlHold(ownHold(props), { readonlyRole: false });
   const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, props, { refuses: hold.refuses });
+  const drags = useOverlayDrags();
   const handleRadius = handleHalf('--wzl-handle-size-lg', useTints().resolved);
 
   return (
-    <HandleOverlay width={width} height={height} className={className} hold={hold}>
+    <HandleOverlay width={width} height={height} className={className} hold={hold} drags={drags}>
       {renderForKind(value, toScreen, toLocal, edits, handleRadius)}
     </HandleOverlay>
   );

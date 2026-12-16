@@ -1,8 +1,12 @@
-import { createContext, useContext, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react';
-import { useHandleDrag } from '@weasel-js/routing/react';
-import { isPrimaryPress } from '@weasel-js/gestures';
+import {
+  createContext, useContext, useLayoutEffect, useRef, useState,
+  type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode, type RefObject,
+} from 'react';
+import { clientToCanvas, editRun, type ControlDrag, type ControlPress } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
 import { arrowMove } from '@weasel-js/quantity';
-import type { ControlEdits, Edit, EditPart } from '@weasel-js/ui-input';
+import type { ControlEdits, EditPart } from '@weasel-js/ui-input';
 import { ARROW_KEYSHORTCUTS } from '../../handles';
 import type { ControlHold } from '../Disabled/controlHold';
 import s from './handleOverlay.module.css';
@@ -16,26 +20,57 @@ export interface OverlayPoint {
   y: number;
 }
 
-/** The overlay's hold, which every point it draws answers to. */
-const HoldContext = createContext<ControlHold | null>(null);
+/** The drag each point drawn offers, by its own element. */
+type OfferedDrags = WeakMap<Element, ControlDrag['begin']>;
+
+/** An overlay's one drag, over whichever of its points is pressed. */
+export interface OverlayDrags {
+  ref: RefObject<SVGSVGElement | null>;
+  offered: OfferedDrags;
+}
+
+/** The overlay's hold, which every point it draws answers to, and where each offers its drag. */
+const OverlayContext = createContext<{ hold: ControlHold; offered: OfferedDrags } | null>(null);
+
+/**
+ * The drags of an overlay's points, for {@link HandleOverlay}. They are the overlay's, and this is called below the
+ * `useControlEdits` they drive, so a point that a render takes away mid-drag leaves its ending to the edit, which knows
+ * what that render brought.
+ */
+export function useOverlayDrags(): OverlayDrags {
+  const ref = useRef<SVGSVGElement | null>(null);
+  const [{ offered, drags }] = useState(() => {
+    const offered: OfferedDrags = new WeakMap();
+    const drags: ControlDrag[] = [{
+      id: 'paint.handle.move', label: 'Move', opens: 'press',
+      begin: (press, ctx) => offered.get(press.element)?.(press, ctx) ?? null,
+    }];
+    return { offered, drags };
+  });
+  // Listened on as any element is; only the type says HTML.
+  useControlDrags(ref as RefObject<Element | null> as RefObject<HTMLElement | null>, drags);
+  return { ref, offered };
+}
 
 /** The SVG overlay itself: covers its container, passes pointer input
  *  through everywhere but the handles. Held disabled or read-only, its points move nothing. */
-export function HandleOverlay({ width, height, className, hold, children }: {
+export function HandleOverlay({ width, height, className, hold, drags: { ref, offered }, children }: {
   width: number;
   height: number;
   className?: string;
   hold: ControlHold;
+  drags: OverlayDrags;
   children: ReactNode;
 }): ReactElement {
   return hold.wrap(
     <svg
+      ref={ref}
       className={[s.overlay, className].filter(Boolean).join(' ')}
       width={width}
       height={height}
       data-held={hold.held}
     >
-      <HoldContext.Provider value={hold}>{children}</HoldContext.Provider>
+      <OverlayContext.Provider value={{ hold, offered }}>{children}</OverlayContext.Provider>
     </svg>,
   );
 }
@@ -80,40 +115,44 @@ export function DragPoint<V, P>({
   /** A drag of this point began. */
   onStart?: () => void;
 }): ReactElement {
-  const hold = useContext(HoldContext);
+  const overlay = useContext(OverlayContext);
+  const hold = overlay?.hold;
   const refuses = hold?.refuses ?? false;
-  const pressed = useRef<Edit<P> | null>(null);
-  // Where on the handle the press landed, so the point keeps that offset from the pointer.
-  const grab = useRef<OverlayPoint>({ x: 0, y: 0 });
-  const placed = (p: OverlayPoint, from: P): P => place({ x: p.x - grab.current.x, y: p.y - grab.current.y }, from);
-  const drag = useHandleDrag<SVGCircleElement>({
-    onStart: (p) => {
-      pressed.current = edits.begin(part);
-      grab.current = { x: p.x - at.x, y: p.y - at.y };
-      onStart?.();
-    },
-    onMove: (p) => {
-      const edit = pressed.current;
-      if (edit?.open) edit.input(placed(p, edit.from));
-    },
-    onEnd: ({ point, moved }) => {
-      const edit = pressed.current;
-      if (!edit?.open) return;
-      // Placed back from its own pixels, a point that never moved can differ from its value by a rounding error.
-      if (moved) edit.commit(placed(point, edit.from));
-      else edit.cancel();
-    },
-    onCancel: () => pressed.current?.cancel(),
-  });
-  const onPointerDown = (e: ReactPointerEvent<SVGCircleElement>): void => {
-    if (!isPrimaryPress(e)) return;
+  const circle = useRef<SVGCircleElement | null>(null);
+  const live = useLatest({ at, place });
+  const begin = ({ element, at: down, event }: ControlPress) => {
     const taken = edits.active;
-    // The drag's preventDefault suppresses the focus a press would give the point, and the arrow keys are on it.
-    if (!taken && !hold?.unreachable) e.currentTarget.focus();
+    // preventDefault suppresses the focus a press would give the point, and the arrow keys are on it.
+    if (!taken && !hold?.unreachable) circle.current?.focus();
+    event.preventDefault();
     // A held point, or a second finger while one drags, starts no drag, so it takes no Escape from one either.
-    if (taken || refuses) e.preventDefault();
-    else drag.onPointerDown(e);
+    const svg = circle.current?.ownerSVGElement;
+    const edit = taken || refuses || !svg ? null : edits.begin(part);
+    if (!edit || !svg) return null;
+    onStart?.();
+    const local = (p: { x: number; y: number }): OverlayPoint => {
+      const [x, y] = clientToCanvas(svg, p.x, p.y);
+      return { x, y };
+    };
+    // Where the pointer last was over the overlay, which a scroll moves under a still one.
+    let last = local(down);
+    // Where on the handle the press landed, so the point keeps that offset from the pointer.
+    const grab = { x: last.x - at.x, y: last.y - at.y };
+    const placed = (p: { x: number; y: number }): P => {
+      last = local(p);
+      return live.current.place({ x: last.x - grab.x, y: last.y - grab.y }, edit.from);
+    };
+    const letGo = holdPointer(element, event.pointerId);
+    return editRun(edit, placed, {
+      released: ({ at: up }) => {
+        const was = last;
+        const now = local(up);
+        return now.x === was.x && now.y === was.y ? null : placed(up);
+      },
+      over: letGo,
+    });
   };
+  useLayoutEffect(() => { if (circle.current) overlay?.offered.set(circle.current, begin); });
   const onKeyDown = (e: ReactKeyboardEvent<SVGCircleElement>): void => {
     const move = arrowMove(e.key, e.shiftKey);
     if (move === null) return;
@@ -127,6 +166,7 @@ export function DragPoint<V, P>({
   };
   return (
     <circle
+      ref={circle}
       className={variant === 'control' ? `${s.handle} ${s.control}` : s.handle}
       cx={at.x}
       cy={at.y}
@@ -139,10 +179,17 @@ export function DragPoint<V, P>({
       tabIndex={hold ? hold.tabIndex(0) : 0}
       {...hold?.focus}
       onKeyDown={onKeyDown}
-      {...drag}
-      onPointerDown={onPointerDown}
     />
   );
+}
+
+/** Captures the pointer to the handle pressed, so nothing under the overlay takes a hover or a cursor from its drag, and
+ *  answers what lets it go. The drag's own root leaves what is inside it uncaptured. */
+function holdPointer(handle: Element, pointerId: number): () => void {
+  try { handle.setPointerCapture?.(pointerId); } catch { /* uncaptured is fine */ }
+  return () => {
+    try { handle.releasePointerCapture?.(pointerId); } catch { /* already gone */ }
+  };
 }
 
 /** One arrow-key step, in overlay pixels. */
