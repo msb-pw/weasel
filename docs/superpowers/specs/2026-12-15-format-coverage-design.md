@@ -4,7 +4,7 @@ For whoever changes a file format's reader or writer, or adds a field to a model
 Answers: how a codec declares what it can carry, what makes that declaration complete and true, and
 which parts are shared between `diagram-formats`, `svg`, `lottie`, `p-touch` and `pdf`.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stage 1 is built. Claims about the tree come from reading it
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are landed. Claims about the tree come from reading it
 before that, and figures marked *estimate* are not measured.
 
 ## The problem
@@ -190,7 +190,7 @@ not hold. `documentFromScene` already takes a `warn` option for what it reports.
 
 ```ts
 export type KeyRule = 'read' | { readonly inert: string }
-  | { readonly lost: string; readonly unless?: (value: string) => boolean };
+  | { readonly lost: string; readonly unless?: (value: string, get: (key: string) => string | undefined) => boolean };
 
 export interface Vocabulary<R extends Record<string, KeyRule>> { readonly rules: R }
 export type ReadKey<R> = { [K in keyof R & string]: R[K] extends 'read' ? K : never }[keyof R & string];
@@ -356,7 +356,7 @@ stage fixes the losses its tables turn up instead of declaring them away.
 2. **The other graph formats** (large). Mermaid's graph notations, draw.io and Diagram JSON. Deletes
    `dropPorts`, `dropEndLabels`, `dropEdgeColors`, `KEPT`, `checkProps` and `graphOut`'s field checks.
    Fixes state and requirement diagrams' lost fields, and outline paths in Diagram JSON.
-   **Landed 2026-12-16.** One sweep runs over ten Mermaid notations, draw.io, DOT and Diagram JSON, and over the
+   **Landed 2026-12-16** (see "Stages 2 and 3's measurement"). One sweep runs over ten Mermaid notations, draw.io, DOT and Diagram JSON, and over the
    vocabularies of draw.io's shapes, swimlanes, connectors and labels. `FieldRule` gained `'warned'`, for a field its writer
    reports itself because telling a loss takes more than the field's value: an edge's `style` stands for a stroke, and a
    note's dash is what Mermaid draws anyway. Layout's own label points and container sizes are now marked `laidOut`, which
@@ -377,6 +377,54 @@ stage fixes the losses its tables turn up instead of declaring them away.
    registry dependency.
 
 No stage breaks a public type. All of them change which warnings a caller hears.
+
+### Stages 2 and 3's measurement
+
+Measured on teitou against `2cf0dcd935`, 5,000 items unless named, sides alternating with no other `onto` job on the node,
+medians of the runs' medians in ms. Five runs a side, and fifteen for the four cases nearest the limit. **Every case is
+within it.**
+
+| Case | Before | After | Change | Runs a side |
+|---|---:|---:|---:|---:|
+| Diagram JSON read | 1.82 | 1.89 | +3.6% | 15 |
+| draw.io read, from cells no two styled alike | 23.69 | 24.59 | +3.8% | 15 |
+| Scene of 2,000 items to document | 20.87 | 21.30 | +2.0% | 15 |
+| Mermaid flowchart read | 6.67 | 6.77 | +1.5% | 15 |
+| draw.io read, whole, no two cells styled alike | 110.71 | 112.42 | +1.5% | 5 |
+| draw.io write | 23.76 | 24.10 | +1.4% | 5 |
+| Diagram JSON write | 2.00 | 2.01 | +0.8% | 5 |
+| DOT read | 15.11 | 15.19 | +0.5% | 5 |
+| draw.io read, whole | 109.37 | 104.61 | -4.3% | 5 |
+| Mermaid flowchart write | 3.97 | 3.66 | -7.9% | 5 |
+| Mermaid class diagram write | 2.20 | 1.86 | -15.5% | 5 |
+| DOT write | 3.26 | 2.71 | -17.0% | 5 |
+| draw.io read, from its cells | 19.33 | 13.16 | -31.9% | 5 |
+
+"From cells" leaves out the XML parser. "No two styled alike" is the worst case for the checks, since each distinct style is
+checked once; a whole read of such a file was timed as well, where before it was only estimated.
+
+That case was first 25.6% slower (20.76 to 26.07 ms). A CPU profile of it on the same node put the 7.0 ms a read between the
+two sides (the profiler slows both) mostly in the bookkeeping that remembered which styles were checked, and little in the
+checks:
+
+| Part of a read, ms | Before | First version | Now |
+|---|---:|---:|---:|
+| Garbage collection, from a `WeakMap` entry and a `Map` for each style | 1.5 | 3.5 | 1.5 |
+| Parsing the style strings | 4.3 | 5.7 | 3.0 |
+| Looking a style up among those already parsed | none | 1.0 | 0.9 |
+| Remembering which styles were checked (`styleAs`), and the check itself | none | 0.9 + 0.7 | 0.7 in all |
+
+A parsed style now carries the vocabulary it was last held to, in place of the `WeakMap`, and is cut out of the string where
+its parts end, not split and cut again. In Diagram JSON read the field check costs 0.10 ms of 2.0, and finding repeated ids
+in one lookup rather than two gives some of it back. The "Now" column was profiled before the warnings under "Quiet" below were
+fixed; the table of timings includes them.
+
+Earlier rounds, each of which led to a fix: at `9583a9a8b6` Diagram JSON read rose 60.2%, class diagram write 29.8% and
+flowchart write 11.4%; at `51a0db82c9` draw.io read from its cells rose 10.8%, class diagram write 9.3% and Diagram JSON read
+5.6%; at `c2326a6e67` the case above. The last two were squashed before the merge.
+
+Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage-stage2-2026-12-16/` (`fourth` and the two
+`fourth-rerun` rounds are the deciding ones).
 
 ### Order with the other specs
 
@@ -412,6 +460,13 @@ all add to `packages/registry`, in separate files.
 - **Quiet:** exporting each chart template from `templates/` to every format, and importing a set of real
   files saved by draw.io, Graphviz, Inkscape and Illustrator, with every warning read by a person. Each
   one that is not a visible loss is fixed in the table.
+  **Read for stages 2 and 3 on 2026-12-16, and still open for Graphviz.** All templates went to draw.io, Mermaid, Diagram JSON and DOT.
+  The graph templates are empty pages, so they try only what a page itself says. Two files saved by draw.io were on hand, QMK's
+  `configurator_diagram.drawio` (14.6.13) and Fastify's `encapsulation_context.drawio` (13.10.9), and no file saved by Graphviz:
+  only DOT somebody wrote by hand, the superpowers plugin's `graphviz-conventions.dot`. Each file was also written to all four. Six
+  warnings were of no visible loss and are fixed: text settings on cells with no text; `outlineConnect`, which only editing
+  uses; a box behind text in the color of the shape under it; connectors dropped from an empty mind map; spacing in shapes
+  with no text; and a least size smaller than any text. `double`, reported as unknown, has a sentence of its own.
 - **Cost:** `readDot`, `writeDot`, `parseSvg`, `readLottie` and `writeLbx` on a 5,000-item document,
   before and after, on one fleet node. Over 5% slower past noise stops the stage. The sweep is about
   3,000 writes of a one-node page *(estimate)*, and its test files should stay under a few seconds.
