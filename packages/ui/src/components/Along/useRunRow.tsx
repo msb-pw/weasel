@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type RefObject } from 'react';
+import { useRef, type CSSProperties, type FocusEvent as ReactFocusEvent, type ReactElement, type RefObject } from 'react';
 import { placeAlongRun, runLength, runPlaceAt, trackShapeD, type RunAlign, type RunPlace, type TrackRun } from '@weasel-js/geom';
 import { icon } from '../../icons.gen';
 import { Icon } from '../Icon/Icon';
@@ -46,10 +46,9 @@ export interface RunItemPlace {
 /** A row of items laid along a run, as {@link useRunRow} places them. */
 export interface RunRow {
   place(index: number): RunItemPlace;
-  /** Spread on the row's root, whose class composes `root` from `runRow.module.css`: the handlers that scroll it. */
+  /** Spread on the row's root, whose class composes `root` from `runRow.module.css`: the mark and the handler that scroll it. */
   rootProps: {
     'data-scrolls': '' | undefined;
-    onPointerDownCapture: (e: ReactPointerEvent) => void;
     onFocusCapture: (e: ReactFocusEvent) => void;
   };
   scrolls: boolean;
@@ -85,7 +84,7 @@ export function useRunRow({ root, keyOf, itemsOf, run, lengths, gap, align, over
   const scrolls = total > run.length;
   return {
     place,
-    rootProps: { [SCROLLS]: scrolls ? '' : undefined, onPointerDownCapture: scroll.onPointerDownCapture, onFocusCapture: scroll.onFocusCapture },
+    rootProps: { [SCROLLS]: scrolls ? '' : undefined, onFocusCapture: scroll.onFocusCapture },
     scrolls,
     past: { start: scroll.offset > 0, end: total - scroll.offset > run.length },
     band,

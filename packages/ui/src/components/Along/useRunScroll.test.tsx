@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { KitSettingsProvider } from '@weasel-js/react';
-import type { FocusEvent as ReactFocusEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { FocusEvent as ReactFocusEvent } from 'react';
 import { arcShape, lineShape, runPlaces, trackRun, type RunSpot, type TrackRun } from '@weasel-js/geom';
 import { positionAt, useRunScroll } from './useRunScroll';
 
@@ -51,8 +51,9 @@ const wheel = (root: HTMLElement, deltaY: number, deltaMode = 0): WheelEvent => 
   return e;
 };
 
-const press = (on: HTMLElement, x: number, mods: { metaKey?: boolean; ctrlKey?: boolean } = {}) =>
-  ({ target: on, currentTarget: on, button: 0, buttons: 1, pointerId: 1, clientX: x, clientY: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods }) as unknown as ReactPointerEvent;
+const press = (on: HTMLElement, x: number, mods: { metaKey?: boolean; ctrlKey?: boolean } = {}) => {
+  on.dispatchEvent(new PointerEvent('pointerdown', { button: 0, buttons: 1, pointerId: 1, clientX: x, clientY: 0, bubbles: true, ...mods }));
+};
 const pointer = (type: string, x: number) => new PointerEvent(type, { pointerId: 1, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: 0, bubbles: true });
 
 /** Whether a click dispatched on `el` reaches a listener on it. */
@@ -189,7 +190,7 @@ describe('useRunScroll', () => {
   test('a press that does not travel is a press, not a scroll', () => {
     const { items, hook } = mount(160);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      press(items[1]!, 50);
       document.dispatchEvent(pointer('pointermove', 52));
       document.dispatchEvent(pointer('pointerup', 52));
     });
@@ -200,7 +201,7 @@ describe('useRunScroll', () => {
   test('a drag along the run past the slop scrolls it and swallows the click', () => {
     const { items, hook } = mount(160);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      press(items[1]!, 50);
       document.dispatchEvent(pointer('pointermove', 30));
     });
     expect(hook.result.current.offset).toBe(20);
@@ -217,7 +218,7 @@ describe('useRunScroll', () => {
     const chip = inner.appendChild(document.createElement('button'));
     items[1]!.append(inner);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(chip, 50));
+      press(chip, 50);
       document.dispatchEvent(pointer('pointermove', 30));
     });
     expect(hook.result.current.offset).toBe(0);
@@ -232,7 +233,7 @@ describe('useRunScroll', () => {
     root.setPointerCapture = (id: number) => void held.add(id);
     root.releasePointerCapture = (id: number) => void held.delete(id);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      press(items[1]!, 50);
       document.dispatchEvent(pointer('pointermove', 30));
     });
     expect(held.has(1)).toBe(true);
@@ -250,7 +251,7 @@ describe('useRunScroll', () => {
     settle();
     expect(hook.result.current.offset).toBe(60);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 20));
+      press(items[1]!, 20);
     });
     reroute(trackRun(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }), 0, 1, { direction: 'rtl' }));
     act(() => {
@@ -270,7 +271,7 @@ describe('useRunScroll', () => {
     const drawn = hook.result.current.offset;
     expect(drawn).toBeLessThan(60);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      press(items[1]!, 50);
       document.dispatchEvent(pointer('pointermove', 40));
     });
     expect(hook.result.current.offset).toBeCloseTo(drawn + 10);
@@ -285,7 +286,7 @@ describe('useRunScroll', () => {
   test('a drag scrolls only once it passes the gestures.dragPx kit setting', () => {
     const { items, hook } = mount(160, { dragPx: 30 });
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      press(items[1]!, 50);
       document.dispatchEvent(pointer('pointermove', 30));
     });
     expect(hook.result.current.offset).toBe(0);
@@ -302,7 +303,7 @@ describe('useRunScroll', () => {
   test('a drag with Cmd and Ctrl held scrolls a run that does not reorder', () => {
     const { items, hook } = mount(160);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50, { metaKey: true, ctrlKey: true }));
+      press(items[1]!, 50, { metaKey: true, ctrlKey: true });
       document.dispatchEvent(pointer('pointermove', 30));
       document.dispatchEvent(pointer('pointerup', 30));
     });
@@ -314,7 +315,7 @@ describe('useRunScroll', () => {
   test('a drag with Cmd and Ctrl held is left to a run that reorders', () => {
     const { items, hook } = mount(160, { modReorders: true });
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50, { metaKey: true, ctrlKey: true }));
+      press(items[1]!, 50, { metaKey: true, ctrlKey: true });
       document.dispatchEvent(pointer('pointermove', 30));
       document.dispatchEvent(pointer('pointerup', 30));
     });
@@ -324,7 +325,7 @@ describe('useRunScroll', () => {
   test('a drag that carries on past the end of the run keeps scrolling it', () => {
     const { items, hook } = mount(160);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[0]!, 20));
+      press(items[0]!, 20);
       document.dispatchEvent(pointer('pointermove', -20));
     });
     expect(hook.result.current.offset).toBe(40);
@@ -394,7 +395,7 @@ describe('useRunScroll', () => {
     expect(hook.result.current.offset).toBe(0);
     expect(e.defaultPrevented).toBe(false);
     act(() => {
-      hook.result.current.onPointerDownCapture(press(items[1]!, 50));
+      press(items[1]!, 50);
       document.dispatchEvent(pointer('pointermove', 30));
       document.dispatchEvent(pointer('pointerup', 30));
     });

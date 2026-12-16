@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import type { TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -64,7 +64,9 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const more = rest.length > 0 || (unknown && folded);
 
   const order = [...(leading != null ? [BAR_LEAD] : []), ...line.map((item) => item.key), ...(more ? [BAR_MORE] : [])];
-  const along = useRunRow({ root: rootRef, keyOf: barKeyOf, run, lengths: order.map((key) => lengths.get(key) ?? 0), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined });
+  const along = useRunRow({ root: rootRef, keyOf: barKeyOf, run, lengths: order.map((key) => lengths.get(key) ?? 0), gap, align, overflow: menu ? 'center' : 'scroll', modReorders: props.onReorder !== undefined,
+    // A press on a dock's handle moves the bar, so it does not also scroll the run.
+    ownsPress: (target) => leading?.handle === true && target.closest(`[${BAR_LEAD}]`) !== null });
   const place = (i: number) => {
     const spot = along.place(i);
     return { ...spot, className: s.item!, side: sideAtRun(run, spot.at) };
@@ -82,12 +84,6 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   }, [dropped]);
   // Its items lie along the run, not in its box, so the run is what they overflow.
   const fit = useFitScope(rootRef, { overflows: (el) => drawnLength(el, gap) > run.length + RUN_SLACK });
-  const onPointerDownCapture = (e: ReactPointerEvent): void => {
-    reorder.onPointerDownCapture(e);
-    // A press on a dock's handle moves the bar, so it does not also scroll the run.
-    if (leading?.handle && (e.target as Element).closest?.(`[${BAR_LEAD}]`)) return;
-    along.rootProps.onPointerDownCapture(e);
-  };
 
   const runItems = (
     <>
@@ -105,7 +101,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     <Root
       {...rootAttrs}
       {...along.rootProps}
-      onPointerDownCapture={onPointerDownCapture}
+      onPointerDownCapture={reorder.onPointerDownCapture}
       onKeyDownCapture={keys.onKeyDownCapture}
       onKeyDown={props.roving ? (e) => rove.onKeyDown(e, screenDirection(run)) : undefined}
       ref={(el: HTMLElement | null) => {

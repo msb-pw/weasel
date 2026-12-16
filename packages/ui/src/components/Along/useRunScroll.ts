@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { openPointerSession, type PointerSession, type PointerSessionCancelReason, swallowNextClick } from '@weasel-js/routing';
-import { isPrimaryPress, modHeld, DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
+import { useLayoutEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type RefObject } from 'react';
+import { swallowNextClick, type ControlDrag, type ControlPress } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
+import { modHeld, DRAG_THRESHOLD_PX } from '@weasel-js/gestures';
 import { clamp, lerp, type RunSpot, type TrackRun } from '@weasel-js/geom';
 import { wheelPixels } from '@weasel-js/ui-input';
 import { useKitSetting, useLatest, useListenOn, usePrefersReducedMotion, useVisibleRaf } from '@weasel-js/react';
+import { holdPointer } from '../../holdPointer';
 import { boxPoint } from './boxPoint';
 import { screenDirection } from './rowRun';
 import type { RunItemsOf, RunKeyOf } from './useItemLengths';
@@ -17,8 +19,7 @@ const LAND = 0.25;
 /** The attribute a scrolling row's root carries, which `useRunRow` sets through its `rootProps`. */
 export const SCROLLS = 'data-scrolls';
 
-/** Capture at the press would retarget the release and kill the click on whatever item was pressed. */
-const NO_CAPTURE = { capture: false } as const;
+const NO_DRAGS: readonly ControlDrag[] = [];
 
 /** What {@link useRunScroll} reads: the run's root, its run, how long its items lie end to end, and where each falls now. */
 export interface RunScrollArgs {
@@ -39,18 +40,17 @@ export interface RunScrollArgs {
   ownsPress?: (target: Element) => boolean;
 }
 
-/** A curved run's offset along itself, and the handlers its root takes so a press, drag or focus moves it. */
+/** A curved run's offset along itself, and the handler its root takes so focus moves it. */
 export interface RunScroll {
   offset: number;
-  onPointerDownCapture: (e: ReactPointerEvent) => void;
   onFocusCapture: (e: ReactFocusEvent) => void;
 }
 
 /**
  * The offset a curved run's items are laid back by along its run when they run past its end: moved by the wheel
- * (a sideways one the way it swipes across the screen),
- * by a drag along the run once it travels the `gestures.dragPx` kit setting (unless `modReorders` leaves a press with Cmd, or Ctrl off
- * Apple platforms, to a reorder), and by focus reaching an item past either end.
+ * (a sideways one the way it swipes across the screen), by a drag along the run once it travels the `gestures.dragPx`
+ * kit setting, and by focus reaching an item past either end. A press an item takes for a drag of its own does not
+ * scroll it, nor, with `modReorders`, one with Cmd (Ctrl off Apple platforms), which is left to a reorder.
  * A run whose items fit keeps offset 0 and ignores all three. The wheel and focus glide to where they send the run
  * over about {@link GLIDE_MS} ms, so items slide rather than jump; a drag follows the pointer, and a reader who
  * prefers reduced motion gets every move at once.
@@ -67,7 +67,8 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
   // Where the run is drawn mid-glide, and the frame time the glide last stepped from.
   const drawn = useRef(0);
   const last = useRef<number | null>(null);
-  const session = useRef<PointerSession | null>(null);
+  // The press that has the run. A later one takes it over, and the one before hears nothing more.
+  const holder = useRef<object | null>(null);
 
   const show = (at: number): void => {
     drawn.current = at;
@@ -123,41 +124,49 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     return () => el.removeEventListener('wheel', onWheel);
   } : null);
 
-  useEffect(() => () => session.current?.cancel(), []);
-
-  const onPointerDownCapture = (e: ReactPointerEvent): void => {
+  const begin = useLatest(({ element, at: press, event }: ControlPress): ReturnType<ControlDrag['begin']> => {
     const el = root.current;
-    if (latest.current.max <= 0 || el === null || !isPrimaryPress(e) || (latest.current.modReorders && modHeld(e)) || !el.contains(e.target as Node)) return;
-    if (e.target instanceof Element && latest.current.ownsPress?.(e.target)) return;
-    // A press in a scrolling row nested in this one is that row's to drag; capture reaches this root first.
-    const nested = e.target instanceof Element ? e.target.closest(`[${SCROLLS}]`) : null;
-    if (nested !== null && nested !== el && el.contains(nested)) return;
-    session.current?.cancel();
-    const across = frame?.current ?? el;
-    const travelOf = createTravelReader(across, latest.current.run, e);
+    const live = latest.current;
+    if (live.max <= 0 || el === null || (live.modReorders && modHeld(event)) || live.ownsPress?.(element)) return null;
+    // A press in a scrolling row nested in this one is that row's to drag, though it left this one.
+    const nested = element.closest(`[${SCROLLS}]`);
+    if (nested !== null && nested !== el && el.contains(nested)) return null;
+    const mine = {};
+    holder.current = mine;
+    const held = (): boolean => holder.current === mine;
+    const travelOf = createTravelReader(frame?.current ?? el, live.run, client(press));
     // A press stops a glide where it is drawn, so a drag carries the items from there rather than from its target.
     scrollTo(drawn.current, 'jump');
     const from = now();
-    let scrolling = false;
-    const onMove = (ev: PointerEvent): void => {
-      const travel = travelOf(ev, latest.current.run);
-      if (!scrolling && Math.abs(travel) >= (latest.current.dragPx ?? DRAG_THRESHOLD_PX)) {
-        scrolling = true;
+    // Set once the press has traveled far enough along the run to scroll it.
+    let letGo: (() => void) | null = null;
+    const follow = (to: { x: number; y: number }): void => {
+      if (!held()) return;
+      const travel = travelOf(client(to), latest.current.run);
+      if (Math.abs(travel) >= (latest.current.dragPx ?? DRAG_THRESHOLD_PX)) {
         // Once it is a drag the root takes the pointer, so the release lands off the item and its press cancels.
-        session.current?.capture();
+        letGo ??= holdPointer(el, event.pointerId);
       }
-      if (scrolling) scrollTo(from - travel, 'jump');
+      if (letGo) scrollTo(from - travel, 'jump');
     };
-    const onEnd = (): void => {
-      session.current = null;
-      if (scrolling) swallowNextClick(el.ownerDocument);
+    return {
+      move: follow,
+      end(_, release, why) {
+        if (release?.moved && why === 'release') follow(release.at);
+        letGo?.();
+        if (!held()) return;
+        holder.current = null;
+        if (!letGo) return;
+        if (release) swallowNextClick(el.ownerDocument);
+        else if (why === 'escape') scrollTo(from, 'jump');
+      },
     };
-    const onCancel = (reason: PointerSessionCancelReason): void => {
-      session.current = null;
-      if (reason === 'escape' && scrolling) scrollTo(from, 'jump');
-    };
-    session.current = openPointerSession(el, e, { onMove, onEnd, onCancel }, NO_CAPTURE);
-  };
+  });
+  const [drags] = useState((): readonly ControlDrag[] => [
+    // Its threshold is travel along the run, not across the screen.
+    { id: 'run.scroll', label: 'Scroll', opens: 'press', begin: (press) => begin.current(press) },
+  ]);
+  useControlDrags(root, max > 0 ? drags : NO_DRAGS);
 
   const onFocusCapture = (e: ReactFocusEvent): void => {
     const el = root.current;
@@ -175,14 +184,16 @@ export function useRunScroll({ root, keyOf, itemsOf, frame, run, total, spots, l
     else if (hi > along.length) scrollTo(now() + hi - along.length);
   };
 
-  return { offset, onPointerDownCapture, onFocusCapture };
+  return { offset, onFocusCapture };
 }
+
+const client = (p: { x: number; y: number }): { clientX: number; clientY: number } => ({ clientX: p.x, clientY: p.y });
 
 /**
  * How far a drag pressed at `press` has traveled along the run, read move by move. A run that changes under the drag
  * carries the travel so far over, measured on from where the pointer last was on the new run.
  */
-function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: PointerEvent, along: TrackRun) => number {
+function createTravelReader(across: Element, run: TrackRun, press: { clientX: number; clientY: number }): (ev: { clientX: number; clientY: number }, along: TrackRun) => number {
   let base = run;
   let s0 = positionAt(across, base, press);
   let at = s0;
