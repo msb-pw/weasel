@@ -104,6 +104,15 @@ function holds<V, P>(part: EditPart<V, P>, whole: V): boolean {
   return (part as unknown) === WHOLE || part.read(whole) !== undefined;
 }
 
+/** Runs both, the second though the first throws: a caller told of a preview always hears how it ended. */
+function inTurn(first: () => void, second: () => void): void {
+  try {
+    first();
+  } finally {
+    second();
+  }
+}
+
 function openEdit<V, P>(
   host: EditHost<V>, part: EditPart<V, P>, opts: BeginOptions<P>, onClose: () => void,
 ): { edit: Edit<P>; running: Running<V> } {
@@ -139,11 +148,9 @@ function openEdit<V, P>(
     close();
     if (!touched) return;
     last = to;
-    try {
+    inTurn(() => {
       if (sent && !back && !mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
-    } finally {
-      onCancel?.();
-    }
+    }, () => onCancel?.());
   };
   const settle = (): void => {
     if (!open) return;
@@ -211,11 +218,7 @@ function openEdit<V, P>(
       // A whole edit at once drew nothing to take down.
       if (fresh) touched = false;
       close();
-      try {
-        if (tell) onInput?.(whole);
-      } finally {
-        onChange?.(whole);
-      }
+      inTurn(() => { if (tell) onInput?.(whole); }, () => onChange?.(whole));
     },
     cancel(...to) {
       if (open) putBack(to.length > 0 && to[0] !== undefined ? to[0] : from);

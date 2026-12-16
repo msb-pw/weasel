@@ -10,7 +10,6 @@ import { decimal, decimalPlaces, endlessTrack, qty, spinKey, type Display, type 
 import { dlog } from '../../dlog';
 import { nodeText } from '../../nodeText';
 import { useFieldLocale } from '../../useFieldLocale';
-import { useControlEdits } from '../../useControlEdits';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { UnitField } from '../NumberField';
 import { FULL_PRECISION, reader } from '../NumberField/UnitField';
@@ -22,33 +21,11 @@ import { useControlAccess } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
 import { useFieldControl, type FieldControlAttrs } from '../Field/fieldSemantics';
 import { trackPlace } from './sliderScale';
+import { isKnown, useSliderEdits, type SliderProps } from './useSliderEdits';
 import { keyLanding, useTrackStops } from './sliderStops';
 import { attachesUnit, UnitSuffix } from './unitSuffix';
 import { maxOf } from '@weasel-js/geom';
 import { drawn } from '../MotifFrame/root';
-
-type SliderProps = PropertyNumberFieldProps & {
-  /** A key step or a typed number, which is refused while a drag is under way. */
-  onStep: (next: number) => void;
-};
-
-/** A slider's props with its drag and its steps as edits of one value, and a commit-only caller's drag drawn locally, so
- *  the controlled track follows the pointer. */
-function useSliderEdits(p: PropertyNumberFieldProps): SliderProps {
-  const { onInput, onChange, onCancel } = p;
-  const { shown, edits } = useControlEdits<number | null | undefined>(p.value, {
-    onInput: onInput && ((next) => onInput(next as number)),
-    onChange: (next) => onChange(next as number),
-    onCancel,
-  });
-  // An unset field draws a fallback, which landing on is still a change.
-  const opts = { mixed: !isKnown(p) };
-  const drag = edits.nested<number | null | undefined>(edits, () => edits.begin(undefined, opts));
-  return {
-    ...p, value: shown, onInput: drag.onInput, onChange: drag.onChange, onCancel: drag.onCancel,
-    onStep: (next) => edits.begin(undefined, opts)?.commit(next),
-  };
-}
 
 export function SliderRow({ row, readout, control }: {
   row: Omit<ComponentProps<typeof PropertyRow>, 'children'>;
@@ -110,11 +87,6 @@ export function NumberInput(p: PropertyNumberFieldProps) {
       <UnitSuffix unit={p.unit} className={s.readoutUnit} />
     </span>
   );
-}
-
-/** A value the field can show: a number, ±Infinity included, neither mixed nor a fallback for an unset field. */
-function isKnown(p: PropertyNumberFieldProps): p is PropertyNumberFieldProps & { value: number } {
-  return !p.mixed && !p.unset && typeof p.value === 'number' && !Number.isNaN(p.value);
 }
 
 /** The readout a number shows when given no display: as many places as its

@@ -16,9 +16,7 @@ import type { SliderProps, Thumb } from './types';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
 import { useScale, useSpan } from './useSpan';
-import type { EditCallbacks } from '@weasel-js/ui-input';
-import { useControlEdits } from '../../useControlEdits';
-import { useSliderHold } from './useSliderHold';
+import { useSliderEdits } from './useSliderEdits';
 import { useSliderInput } from './useSliderInput';
 
 const length = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
@@ -41,15 +39,8 @@ export function SliderBody<T extends Thumb = Thumb>(
     range?: readonly [number, number];
   },
 ): ReactElement {
-  const hold = useSliderHold(given);
-  const { onInput, onChange, onCancel } = given;
-  // Every list the edits send is one they built, so the caller is handed an array of its own.
-  const { shown: thumbs, edits } = useControlEdits<readonly T[]>(
-    given.thumbs, { onInput, onChange, onCancel } as EditCallbacks<readonly T[]>, { refuses: hold.refuses },
-  );
-  const props = { ...given, thumbs };
-  const { step, constraint, className } = props;
-
+  const { props, hold, edits } = useSliderEdits<T, typeof given>(given);
+  const { thumbs, step, constraint, className, renderReadout, display } = props;
   const span = useSpan(props);
   const { stopList, stops, min, max } = span;
   const strict = props.snap === 'strict' && stops.length > 0;
@@ -78,7 +69,6 @@ export function SliderBody<T extends Thumb = Thumb>(
   const { dragged, regions, pointer, keyDown } = useSliderInput<T>({ props, edits, hold, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
 
   const placement = props.readoutPlacement ?? 'none';
-  const { renderReadout, display } = props;
   const locale = useFieldLocale();
   const readoutOf = (t: T, i: number) => (renderReadout ? renderReadout(t, i) : <QuantityText value={t.value} display={display ?? READOUT} locale={locale} mute />);
 

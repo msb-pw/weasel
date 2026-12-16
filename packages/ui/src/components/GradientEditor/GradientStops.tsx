@@ -1,6 +1,6 @@
 import { useMemo, useRef, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { sampleGradientStops, type GradStop, type GradientPaint, type Paint } from '@weasel-js/paint';
-import { Slider, type Thumb } from '../Slider';
+import { Slider } from '../Slider';
 import { POSITION_FORMAT, StopEditor } from './StopEditor';
 import { stopOrder, useStopSelection } from './useStopSelection';
 import s from './GradientStops.module.css';
@@ -8,15 +8,13 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { useControlEdits } from '../../useControlEdits';
 import { useFocusAfterCommit } from './useFocusAfterCommit';
 import { stopTrack } from './stopTrack';
-import { STOPS, stopPart } from './stopParts';
+import { stopPart } from './stopParts';
+import { useTrackEdit, type StopThumb } from './useTrackEdit';
 
 /** Fewer than two stops is not a gradient any renderer can ramp between. */
 const MIN_STOPS = 2;
 
 const HANDLE = '[role="slider"]';
-
-/** A stop's thumb. `stop` is its index in the list, or -1 for one being added. */
-type StopThumb = Thumb & { color: string; stop: number };
 
 /** A handle's face: the stop's own color over the checker, so a translucent stop reads as one. */
 function StopFace({ color, selected, dragged }: { color: string; selected: boolean; dragged: boolean }): ReactElement {
@@ -93,19 +91,7 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
     try { handleEls()[index]?.focus(); } finally { landing.current = false; }
   });
 
-  // The slider sends whole lists. Each of its edits is of one stop, told by what its first input moved or left out, so
-  // the rest of the paint stays the caller's.
-  const held = useRef<number | null>(null);
-  const track = edits.nested('track', () => edits.begin(stopPart(stops, held.current!, 'offset')));
-  const fromTrack = (next: StopThumb[], send: (offset: number | null) => void): void => {
-    const gone = next.length < stops.length;
-    const at = stops.findIndex((stop, i) => {
-      const thumb = next.find((t) => t.stop === i);
-      return thumb ? !gone && thumb.value !== stop.offset : gone;
-    });
-    if (at >= 0) held.current ??= at;
-    if (held.current !== null) send(next.find((t) => t.stop === held.current)?.value ?? null);
-  };
+  const track = useTrackEdit(edits, stops);
   const color = edits.nested<string | null>('color', () => edits.begin(stopPart(stops, selected, 'color')));
 
   const removable = !props.disabled && !props.readOnly && stops.length > MIN_STOPS;
@@ -150,14 +136,9 @@ export function GradientStops(props: GradientStopsProps): ReactElement {
           thumbs={thumbs}
           aria-label="Gradient stop"
           readoutPlacement="none"
-          onInput={(next) => { if (next.length <= stops.length) fromTrack(next, track.onInput); }}
-          onChange={(next) => {
-            if (next.length > stops.length) edits.step(next.map((t) => ({ offset: t.value, color: t.color })), STOPS);
-            else fromTrack(next, track.onChange);
-            held.current = null;
-          }}
+          onInput={track.onInput}
+          onChange={track.onChange}
           onCancel={() => {
-            held.current = null;
             focusNext.drop();
             track.onCancel();
           }}
