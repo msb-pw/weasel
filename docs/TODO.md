@@ -134,12 +134,6 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
-- **(P3) [agent] Baking a turn or skew leaves a group's own box-relative paint unmapped** (ruled 2026-12-06).
-  `withTransformsBaked` (`packages/svg`) maps each path's own `objectBoundingBox` gradient or pattern through a baked
-  rotation or skew, but a group's own such paint passes through unmapped, so a child inheriting it exports it pointing
-  the old way. Left open by scour fix 229 (svg.part2_2 D27, which fixed the per-path case). Closes when a skewed group's
-  inherited box-relative gradient round-trips pointing the way it drew, with a test.
-
 - **(P3) [agent] A trimmed ribbon's clip loses float32 precision on very long ribbons** (ruled 2026-12-06).
   `clipRibbon` (`packages/stroke`) tags each vertex with its absolute cumulative length in a float32, so past tens of
   millions of units a short subpath's stations round together and a trim inside it draws the whole run. Needs lengths
