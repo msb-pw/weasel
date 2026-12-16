@@ -472,9 +472,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
   fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
   subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
-- **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
-  ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
-  both decide it, found by guided fix 331. Closes when both callers use one definition.
 
 - **(P2) [maintainer] prefs: the store and the condition reader disagree on a `{ $by, $in }` value** (2026-12-06).
   Guided fix 295 (prefs-schema.kinds D1, D24) made the strict call, recorded in `docs/unruled.md` under "Audit scour

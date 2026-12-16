@@ -1770,7 +1770,8 @@ Written up: [Timelines and clips](reference/08-motion/04-timelines-and-clips.md)
 
 - **Packages.** `sceneClipTargets` is core's.
 - **Tracks.** Keyframe tracks (`sampleTrack`, the `Track` types; `Keyframe.handles`, `KeyEasing`), events,
-  nested timelines (`rate`, `loop`, `remap`, `shown`), and windows (`rangeTimeline`, `timelineEnd`).
+  nested timelines (`rate`, `loop`, `remap`, `shown`), and windows (`rangeTimeline`, `timelineEnd`,
+  `nestedRun`).
 - **`animator.timeline`.** Tracks over targets, with weights; events booked ahead on a clock (`book`,
   `lookahead`, `maxLate`).
 - **A clip is a timeline as data.** `{ version: 1, tracks, duration, loop, ranges }`, with names where a live

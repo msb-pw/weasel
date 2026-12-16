@@ -6065,3 +6065,13 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a second finger still takes a floating box or a scrolling run over from the first, as before, rather
   than being ignored as it is for an edit. Neither previews a value.
 - 2026-12-16 (the builder's call): `Bar`'s reorder and a run's scroll place the point of a release the page saw. Both dropped it.
+- 2026-12-16 (the builder's call): a row inside a looping nested track draws its keys in the first pass only, and is shaded past it, while
+  the track's own bar covers every pass. A remap's curve is read as a straight line between its ends, as its events' booking reads it.
+- 2026-12-16 (the builder's call): an arrow key steps a timeline key 10 ms on the ruler, whatever its track's rate, so right is always right.
+- 2026-12-16 (the builder's call): a graph lane draws no key that lies outside the window, where a dope lane still draws the part of one
+  that the track's margin shows.
+- 2026-12-16 (the builder's call): a `Timeline` with no label is named "Timeline", in English, as its Graph switch is.
+- 2026-12-16 (the builder's call): a `SidebarPanel` fold whose animation is stopped part way ends where the fold was going, and one for a
+  reader who asked for less motion never reaches `easeFold`.
+- 2026-12-16 (the builder's call): the test for a containing block is `isContainingBlock` in `@weasel-js/react`, not gestures: gestures stopped
+  reading styles for it on 2026-12-08, and ui, routing, and react each held a copy.
