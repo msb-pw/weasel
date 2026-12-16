@@ -8,6 +8,7 @@ import { useLatest } from '@weasel-js/react';
 import { arrowMove } from '@weasel-js/quantity';
 import type { ControlEdits, EditPart } from '@weasel-js/ui-input';
 import { ARROW_KEYSHORTCUTS } from '../../handles';
+import { holdPointer } from '../../holdPointer';
 import type { ControlHold } from '../Disabled/controlHold';
 import s from './handleOverlay.module.css';
 
@@ -181,15 +182,6 @@ export function DragPoint<V, P>({
       onKeyDown={onKeyDown}
     />
   );
-}
-
-/** Captures the pointer to the handle pressed, so nothing under the overlay takes a hover or a cursor from its drag, and
- *  answers what lets it go. The drag's own root leaves what is inside it uncaptured. */
-function holdPointer(handle: Element, pointerId: number): () => void {
-  try { handle.setPointerCapture?.(pointerId); } catch { /* uncaptured is fine */ }
-  return () => {
-    try { handle.releasePointerCapture?.(pointerId); } catch { /* already gone */ }
-  };
 }
 
 /** One arrow-key step, in overlay pixels. */

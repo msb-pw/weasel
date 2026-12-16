@@ -44,9 +44,10 @@ describe('a palette drag', () => {
     const { onDrag, onDrop } = drawn();
     fireEvent.pointerDown(panel(), pt(5));
     fireEvent.pointerMove(document, pt(40));
+    onDrag.mockClear();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Tab' }), { ...pt(5), pointerId: 2 });
     fireEvent.pointerMove(document, { ...pt(90), pointerId: 2 });
-    expect(onDrag).toHaveBeenCalledTimes(1);
+    expect(onDrag).not.toHaveBeenCalled();
     fireEvent.pointerUp(document, pt(50, 0));
     expect(onDrop).toHaveBeenCalledTimes(1);
     expect(onDrop).toHaveBeenCalledWith(expect.objectContaining({ x: 50, node: expect.objectContaining({ as: 'panel' }) }));

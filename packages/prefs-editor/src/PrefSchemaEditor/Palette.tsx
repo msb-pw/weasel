@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { startThresholdDrag, type ThresholdDragHandle } from '@weasel-js/routing';
+import { useRef, useState, type ReactNode } from 'react';
+import type { ControlDrag } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
-import { useKitSetting } from '@weasel-js/react';
+import { useLatest } from '@weasel-js/react';
 import type { IconRef } from '@weasel-js/icons';
 import { ActionButton, DragGhost, Icon, ToolGroup } from '@weasel-js/ui';
 import { icon } from '../icons.gen';
 import { blankLeaf, type SchemaNode } from '@weasel-js/prefs/edit';
 import { GHOST_WIDTH, NodeGhost, nodeIsPage } from './NodeGhost';
 import s from './PrefSchemaEditor.module.css';
-import { isPrimaryPress } from '@weasel-js/gestures';
 
 /** Something the palette makes: a kind of group, a label, or a separator. */
 export interface PaletteItem {
@@ -69,6 +69,52 @@ export interface PaletteDrag {
   y: number;
 }
 
+/** The attribute naming the item a tool of the palette makes. */
+const TOOL_ATTR = 'data-palette-tool';
+
+/** The palette as last rendered, as a drag out of it reads it. */
+interface PaletteNow {
+  offered: readonly PaletteItem[];
+  off(item: PaletteItem): boolean;
+  onDrag(drag: PaletteDrag | null): void;
+  onDrop(drag: PaletteDrag): void;
+}
+
+/** The drag of a tool out of the palette, one at a time, making its node at the press. `show` draws it. */
+function toolDrag(now: () => PaletteNow, show: (drag: PaletteDrag | null) => void): ControlDrag {
+  let held = false;
+  return {
+    id: 'palette.tool.carry',
+    label: 'Add',
+    opens: 'travel',
+    begin({ element }) {
+      const id = element.closest(`[${TOOL_ATTR}]`)?.getAttribute(TOOL_ATTR);
+      const item = now().offered.find((o) => o.id === id);
+      if (held || !item || now().off(item)) return null;
+      held = true;
+      const node = item.make();
+      let carried = false;
+      const at = ({ x, y }: { x: number; y: number }): PaletteDrag => ({ item, node, x, y });
+      const move = (next: PaletteDrag | null): void => {
+        carried = next !== null;
+        show(next);
+        now().onDrag(next);
+      };
+      return {
+        move: (to) => { move(at(to)); },
+        end(_, release) {
+          held = false;
+          if (release) {
+            show(null);
+            now().onDrop(at(release.at));
+            now().onDrag(null);
+          } else if (carried) move(null);
+        },
+      };
+    },
+  };
+}
+
 /**
  * Tool buttons to drag into the tree or the live preview, each making one new node where it is dropped. The drag is
  * the palette's own, and what it is over is the owner's to work out.
@@ -92,43 +138,18 @@ export function Palette({ items, sections = false, ghost = true, disabled = fals
 }) {
   const [drag, setDrag] = useState<PaletteDrag | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
-  const session = useRef<ThresholdDragHandle | null>(null);
-  const dragPx = useKitSetting('gestures.dragPx');
-  useEffect(() => () => { session.current?.cancel(); }, []);
-  const move = (next: PaletteDrag | null) => {
-    setDrag(next);
-    onDrag(next);
-  };
+  const offered = items ?? (sections ? SECTION_PALETTE : PALETTE);
   const off = (item: PaletteItem): boolean => disabled || (!pages && item.id === 'page');
-  const press = (item: PaletteItem, e: PointerEvent) => {
-    if (off(item) || !isPrimaryPress(e) || session.current || !root.current) return;
-    const node = item.make();
-    const at = (ev: { clientX: number; clientY: number }): PaletteDrag => ({ item, node, x: ev.clientX, y: ev.clientY });
-    session.current = startThresholdDrag(e, {
-      // The palette, not the button: the tree redraws around a drag and the session must outlast that.
-      origin: root.current,
-      threshold: dragPx,
-      onStart: (ev) => move(at(ev)),
-      onMove: (ev) => move(at(ev)),
-      onEnd: (ev) => {
-        session.current = null;
-        setDrag(null);
-        onDrop(at(ev));
-        onDrag(null);
-      },
-      onClick: () => { session.current = null; },
-      onCancel: () => {
-        session.current = null;
-        move(null);
-      },
-    });
-  };
+  const latest = useLatest({ offered, off, onDrag, onDrop });
+  // The palette's, not a button's: the tree redraws around a drag, which must outlast that.
+  const [drags] = useState(() => [toolDrag(() => latest.current, setDrag)]);
+  useControlDrags(root, drags);
   return (
     <div className={s.palette} ref={root}>
       <ToolGroup aria-label="Drag to add">
-        {(items ?? (sections ? SECTION_PALETTE : PALETTE)).map((item) => (
-          // The drag rides on a wrapper: an ActionButton takes a press and nothing else.
-          <span key={item.id} className={s.paletteTool} onPointerDown={(e) => press(item, e)}>
+        {offered.map((item) => (
+          // The drag finds its tool by a wrapper: an ActionButton takes a press and nothing else.
+          <span key={item.id} className={s.paletteTool} {...{ [TOOL_ATTR]: item.id }}>
             <ActionButton icon={<Icon name={item.icon} />} label={item.label} tooltip={`Drag to add a ${item.label.toLowerCase()}`} disabled={off(item)} onPress={() => {}} />
           </span>
         ))}

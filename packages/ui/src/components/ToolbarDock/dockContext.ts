@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, type HTMLAttributes, type KeyboardEvent, type PointerEvent } from 'react';
+import { createContext, useContext, useLayoutEffect, type HTMLAttributes, type KeyboardEvent } from 'react';
 
 /** What a dock tells the bar it draws: which bar it is, what it is called, and whether it may be moved. */
 export interface DockBarContextValue {
@@ -7,8 +7,6 @@ export interface DockBarContextValue {
   movable: boolean;
   /** Whether the bar may float, which Alt+Enter on its handle toggles. */
   float?: boolean;
-  /** What the handle does with a press: drag the bar. */
-  onPointerDown?: (e: PointerEvent<HTMLElement>) => void;
   /** What the handle does with a key: Alt+arrows move the bar, and Alt+Enter floats or docks it. */
   onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
   /** Takes the shortest the bar can be along its line and still draw something past its lead, so a squeezed row leaves it that. */
@@ -35,7 +33,8 @@ export interface DockHandle {
 
 const KEYS = 'Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown';
 
-/** Marks a dock handle, so a keyboard move finds it again to keep focus on it once its bar is drawn elsewhere. */
+/** Marks a dock handle: a press on it drags its bar, and a keyboard move finds it again to keep focus on it once its bar
+ *  is drawn elsewhere. */
 export const DOCK_HANDLE = 'data-dock-handle';
 
 /** The handle for the bar a movable `ToolbarDock` is drawing, else `null`. */
@@ -50,7 +49,6 @@ export function useDockHandle(): DockHandle | null {
       ...({ [DOCK_HANDLE]: '' } as HTMLAttributes<HTMLElement>),
       'aria-label': `Move ${bar.label} toolbar`,
       'aria-keyshortcuts': bar.float ? `${KEYS} Alt+Enter` : KEYS,
-      onPointerDown: bar.onPointerDown,
       onKeyDown: bar.onKeyDown,
     },
   };
