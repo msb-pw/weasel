@@ -97,6 +97,16 @@ class SceneVisibility {
   /** The tag bit of `layer`, for every tree this index keeps. */
   readonly tagOf: (layer: string) => number;
 
+  private asked = false;
+
+  /** Whether a draw made once should prune by this index: it holds a tree, or was asked before, so that one page alone
+   *  is walked rather than paying for a build, and the pages after it are not. */
+  servesOnce(): boolean {
+    const before = this.asked || this.trees.size > 0;
+    this.asked = true;
+    return before;
+  }
+
   /** The tree for views at these octaves, built when first asked for. With `coarser`, a kept tree at
    *  coarser octaves stands in rather than building one: its boxes are wider, so it prunes less but
    *  never wrongly. */
@@ -239,17 +249,20 @@ export function __withoutSubtreeCullForTest<T>(fn: () => T): T {
  * view of one of the layers the walk draws. `paintBounds` is the slot's own,
  * before the scene's wrapping; `toPose` the slot's. With `coarser`, as for a tile
  * bake, which is drawn once, a tree kept at a coarser zoom serves rather than
- * a new one being built.
+ * a new one being built. With `once`, as for a region render, the same, and the
+ * scene's first such draw is not pruned at all, since building costs more than
+ * one walk saves.
  */
 export function sceneSubtreeCull<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   paintBounds: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>,
   rect: Rect,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
-  coarser = false,
+  { coarser = false, once = false }: { coarser?: boolean; once?: boolean } = {},
 ): SubtreeCullFor | undefined {
   if (!enabled || scene.nodes.size < PRUNE_FROM_NODES) return undefined;
   const index = visibilityOf(scene as AnyScene, paintBounds as PaintBoundsFn<AnyNode, unknown>, toPose as ToPose | undefined);
+  if (once && !index.servesOnce()) return undefined;
   return (viewOf, wanted) => {
     const octaves = new Map<string, View>();
     const keys: number[] = [];
@@ -259,7 +272,7 @@ export function sceneSubtreeCull<TData, TLayer extends string, TPose>(
       octaves.set(l.id, { x: v.x, y: v.y, scale: { x: sx, y: sy } });
       keys.push(sx, sy);
     }
-    const tree = index.treeFor(keys.join(','), octaves, coarser);
+    const tree = index.treeFor(keys.join(','), octaves, coarser || once);
     tree.ensure();
     const regions: (ReachRegion | undefined)[] = [];
     let bits = 0;

@@ -16,6 +16,8 @@ import {
   buildSceneViewCommands, createScene, planPixelRender, registerFont, type DrawCommand, type NodeId, type Scene,
 } from '@weasel-js/core';
 import { exportRegionsPdf } from '@weasel-js/pdf/export';
+import { WeaselRenderer } from '@weasel-js/renderer';
+import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { benchFontJson, plainRun } from '../bench/fixtures';
 
 type Pose = { x: number; y: number; width: number; height: number };
@@ -88,6 +90,10 @@ async function documents(): Promise<void> {
     const s = pagesDoc(10);
     return async () => (await exportRegionsPdf(s as never, Array.from({ length: 10 }, (_, p) => region(p)), { compress: false })).size;
   });
+  await timed('1000 nodes, all on the page: the PDF, as bytes', 30, () => {
+    const s = flatDoc(1000);
+    return async () => (await exportRegionsPdf(s as never, [{ x: 0, y: 0, width: 320, height: 320 }], { compress: false })).size;
+  }, 5);
   for (const n of [100, 400, 1000, 10_000]) {
     const s = flatDoc(n);
     const side = Math.ceil(Math.sqrt(n)) * 10;
@@ -111,6 +117,13 @@ async function labels(n: number, on: number): Promise<void> {
   await timed(`a canvas frame, ${on} of ${n} labels in view`, 200, () => () => buildSceneViewCommands(
     s, { x: 0, y: 0, scale: { x: 1, y: 1 } }, drawOne as never, undefined, undefined, undefined, undefined, cull, 1,
   ), 30);
+  // The same frame drawn, against a context that only records: what the renderer spends on the CPU, no GPU.
+  const renderer = new WeaselRenderer({ gl: createGLRecorder().gl, width: 1000, height: 1000, dpr: 1 });
+  await timed(`the same frame, drawn (${on} of ${n})`, 60, () => () => {
+    const cmds = buildSceneViewCommands(s, { x: 0, y: 0, scale: { x: 1, y: 1 } }, drawOne as never, undefined, undefined, undefined, undefined, cull, 1);
+    renderer.render(cmds);
+    return cmds;
+  }, 10);
 }
 
 it('region renders', async () => {

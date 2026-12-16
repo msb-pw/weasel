@@ -6,6 +6,7 @@ import { planPixelRender } from './renderSceneToPixels';
 import { defaultDrawOne } from './defaultDrawOne';
 import { __withoutSubtreeCullForTest } from './reach/sceneVisibility';
 import { registerNodeShape } from './NodeShape';
+import { reachTreeBuildCount } from './reach/reachTree';
 
 type Pose = { x: number; y: number; width: number; height: number };
 type Data = Record<string, unknown>;
@@ -53,8 +54,18 @@ describe('planPixelRender culls to its source rect', () => {
   it('holds one page of a ten-page document', () => {
     const scene = tenPages(90);
     expect(leaves(plan(scene).commands)).toHaveLength(90);
-    // Pruned by the index or walked whole, the same commands.
+    // Pruned by the index, which the second plan builds, or walked whole: the same commands.
     expect(leaves(plan(scene).commands)).toEqual(leaves(__withoutSubtreeCullForTest(() => plan(scene).commands)));
+  });
+
+  it('builds no index for a scene drawn once, and one for a scene drawn again', () => {
+    const scene = tenPages(90);
+    const before = reachTreeBuildCount();
+    plan(scene);
+    expect(reachTreeBuildCount()).toBe(before);
+    plan(scene);
+    plan(scene);
+    expect(reachTreeBuildCount()).toBe(before + 1);
   });
 
   it('does not paint a node off the page', () => {

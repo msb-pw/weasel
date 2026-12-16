@@ -140,7 +140,9 @@ export function textLayerBox(cmd: TextLayerDrawCommand, m: GlMat3): ScreenBox | 
 /** Each stroke-free text's box in its own space, and what it was laid out under, as {@link layerBoxPart} keeps a
  *  layer's. */
 const ownBoxPart = createPart(
-  (_cmd: TextDrawCommand): { generation: number; refill: number; box: ScreenBox | null } => ({ generation: -1, refill: -1, box: null }),
+  (_cmd: TextDrawCommand): { generation: number; refill: number; stroked: boolean; box: ScreenBox | null } => (
+    { generation: -1, refill: -1, stroked: false, box: null }
+  ),
 );
 
 /**
@@ -148,18 +150,19 @@ const ownBoxPart = createPart(
  * then is another face's. The box of text with no stroke is kept, so a moving transform maps four corners.
  */
 export function settledTextBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
-  if (cmd.runs.some((r) => r.stroke !== undefined)) return facesPending(cmd) ? null : textBox(cmd, m);
   const generation = faceGeneration() + textEngineGeneration();
-  const refill = refilledAt.get(cmd) ?? 0;
+  const refill = refills === 0 ? 0 : refilledAt.get(cmd) ?? 0;
   const part = ownBoxPart(cmd);
   // A face still loading may settle with no move of the generation, by failing.
   if (part.box === null || part.generation !== generation || part.refill !== refill) {
+    part.stroked = cmd.runs.some((r) => r.stroke !== undefined);
     part.box = facesPending(cmd) ? null : textBox(cmd, IDENTITY);
     part.generation = generation;
     part.refill = refill;
   }
   const b = part.box;
-  return b && screenBox(b.minX, b.minY, b.maxX, b.maxY, m);
+  // A stroke's reach can depend on the scale it is drawn at.
+  return b && part.stroked ? textBox(cmd, m) : b && screenBox(b.minX, b.minY, b.maxX, b.maxY, m);
 }
 
 const facesPending = (cmd: TextDrawCommand): boolean => cmd.runs.some((r) => isFontPending(r.fontFamily, r.fontWeight, r.fontStyle));
