@@ -315,7 +315,10 @@ button.
 | `selection` | `'exclusive'` (default) or `'per-target'`. |
 
 A target (`AnnotationTarget`) has `id`, `ref`, `content` (CSS px at zoom 1), `positionDependsOn`, `positionValues`, `base()` (the picture
-an export draws marks over: SVG markup, an image `src`, or a canvas), and `view` or `shown`. A mark's position is
+an export draws marks over: SVG markup, an image `src`, or a canvas), and `view` or `shown`. An instrument that
+declares `canvas` names its own canvas with a `CanvasAnnotationTarget`: `id`, `canvas` (the world rect that stands
+as the content box), and `ground` (a color an export lays under the layers). labkit supplies the element, the camera,
+and a base that draws the shown layers over that rect. A mark's position is
 stored as fractions of `content`, so it stays on its feature at any size. **Staleness:** labkit snapshots the
 `positionDependsOn` config values beside each mark, with the target's `positionValues` (anything else that moves the
 picture, such as parts of the state, by name), and a mark whose values have changed draws dashed and reports

@@ -1,4 +1,4 @@
-import type { AnnotationsCapability, CaptureSource, ContentWindow } from '@weasel-js/labkit';
+import type { AnnotationsCapability, AnnotationTarget, CaptureSource, ContentWindow, TrialInfo } from '@weasel-js/labkit';
 import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
 import { scanCssVars } from '../frame/cssVars';
 import { keepCanvases, keepFormState, keepImages, LIVE_STATE_CSS, liveCss } from './captureLive';
@@ -89,7 +89,9 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
  * The story's host as the one region of a trial that takes marks. Marks live in the coordinates of the content the
  * host scrolls, so they move with it, and an export draws them over a capture of all of that content.
  */
-export function storyMarks(hosts: StoryHosts): AnnotationsCapability<unknown, unknown> {
+export function storyMarks(hosts: StoryHosts): Omit<AnnotationsCapability, 'targets'> & {
+  targets: (state: unknown, config: unknown, trial: Omit<TrialInfo, 'mount'>) => readonly AnnotationTarget[];
+} {
   return {
     targets: (_state, _config, trial) => {
       const ref = hosts.ref(trial.id);

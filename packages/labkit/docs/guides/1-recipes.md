@@ -426,6 +426,10 @@ export const Inspector = defineInstrument({
 | `base` | The picture underneath the marks, for an export to draw over. A base that measures the content itself, as one rendered only for the export does, returns it as `content`, which then sizes the export in place of the target's |
 | `view` | The pane's camera, mirrored so marks pan and zoom with what they mark |
 
+An instrument that declares `canvas` gives `canvas` (a rect in its world) in place of `ref`, `content`,
+`view` and `base`: labkit tracks the canvas, follows the trial's camera, and exports the shown layers over that
+rect, on `ground` if one is given.
+
 Positions cross the store boundary as fractions rather than pixels so a mark
 stays on the same feature when the picture is rendered at a different
 resolution. `positionDependsOn` is compared by value and labkit never looks

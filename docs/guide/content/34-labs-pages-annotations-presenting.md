@@ -65,37 +65,23 @@ drawing tools in the lab's rail, shared by every trial, an overlay over each reg
 persistence, and Export. A region is a **target**:
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:route-marks"
+--8<-- "stoat/src/steps/34-lab-pages/routeMarks.ts:route-marks"
 ```
 
 | Target field | What it says | Here |
 |---|---|---|
 | `id` | The target's name, in the Marks panel and an export's file name. | `route` |
-| `ref` | The element the overlay covers and takes input from. | An element filling the trial's canvas. |
-| `content` | The box a mark's position is stored as fractions of, in CSS pixels at zoom 1, so a mark stays on its feature at any size. | A world box around both boxes. |
-| `view` | The camera the marks are drawn through, so they pan and zoom with the picture. | The trial's own view. |
+| `canvas` | Makes the instrument's own canvas the target: the part of its world that a mark's position is stored as fractions of, so a mark stays on its feature at any size, and that an export shows. | A world box around both boxes. |
+| `ground` | The color an export lays under the canvas's layers. | The lab's dark ground. |
 | `positionDependsOn` | The config paths whose change means a mark no longer points at the same thing. | Every lever that moves the route. |
 | `positionValues` | What else the picture's position was worked out from, as values by name. | The two boxes. |
-| `base()` | The picture an export draws the marks over. | The route's layers, drawn again. |
 
-`targets(state, config, trial)` is called with a trial rather than from inside one, so an element is found by the
-trial's id, and every trial of the instrument gets its own. A target is declared from the first render, its `ref`
-still empty; the overlay looks again when the element attaches. The element is the instrument's: `render` draws it
-first, under the box handles,
-
-```tsx
---8<-- "stoat/src/steps/34-lab-pages/routeInstrument.tsx:route-picture"
-```
-
-```tsx
---8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:route-picture"
-```
-
-and it fills the canvas and takes no press, so the camera pans and the handles drag as before:
-
-```css
---8<-- "stoat/src/steps/34-lab-pages/RoutingLab.css:routing-lab"
-```
+labkit covers the canvas with the overlay and draws the marks through the trial's own camera, so they pan and zoom
+with the route. A picture that is an element rather than a canvas names it instead: `ref` for the element,
+`content` for its size at zoom 1, `view` for a camera of its own, and `base()` for what an export draws the marks
+over. `targets(state, config, trial)` is called with a trial rather than from inside one, so such an instrument makes
+its refs with `perTrial`, which gives `render` and `targets` the same one for each trial on screen. A target is
+declared from the first render, its `ref` still empty; the overlay looks again when the element attaches.
 
 The rail's first tool, Interact, leaves the overlay out of input altogether. Any drawing tool puts it over the
 picture, where a drag makes a mark, and Select moves and resizes marks already made.
@@ -124,15 +110,12 @@ persist with the lab under its `storageKey`. An instrument whose marks belong in
 shows and hides every mark without dropping any.
 
 **Export.** The toolbar's Export opens a panel: the target, PNG or SVG, a scale of 1×, 2×, or 4×, and Download or
-Copy. It draws the target's `base()` and the marks over it. A base is SVG markup, an image's `src`, or a canvas,
-stretched over the whole `content` box. The trial's canvases cannot be that base: there is one per layer, and each
-holds what the camera shows, not the content box. So the step draws its layers again over that box:
+Copy. For a `canvas` target it draws the layers the trial shows again, over the target's world box rather than what
+the camera is on, at the export's own scale, with the marks over them. The marker is drawn where the clock has it;
+hide its layer to leave it out. Any other target's picture is its `base()`: SVG markup, an image's `src`, or a
+canvas, stretched over the whole `content` box.
 
-```ts
---8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:picture-canvas"
-```
-
-Download saves `route.png`. An SVG export keeps the marks as vectors and carries this raster base as an image inside;
+Download saves `route.png`. An SVG export keeps the marks as vectors and carries a canvas as an image inside;
 only an SVG base keeps the whole export vector. `useAnnotations()` reaches the same store from an instrument's
 `render` or its chrome, and its `capture(target, options)` is what the panel calls, for an app's own export flow.
 [Annotations](reference/13-app-frames/02-labs.md#annotations) has the store's whole API.
@@ -248,7 +231,7 @@ The figure at the top is the lab this chapter describes, and the presented figur
 |---|---|
 | `pages.ts` | The page list every page's lab takes, and `useOpenPage`, which follows the hash. |
 | `RoutingLab.tsx`, `RoutingLab.css` | A lab per page, each with its own key; the lite loupe and the suppressed meter. |
-| `routeMarks.tsx` | The route's mark target, its statuses, its picture element, and the base an export draws on. |
+| `routeMarks.ts` | The route's mark target and its statuses. |
 | `RouteLength.tsx` | The status strip's length readout. |
 | `routeInstrument.tsx` | The route instrument, now with `annotations` and a second status contribution. |
 | `layers.ts` | As in Chapter 33, with the ground an export draws on. |
@@ -263,8 +246,8 @@ The figure at the top is the lab this chapter describes, and the presented figur
 The first test opens the title's menu, chooses the scene page, and finds the hash at `#/scene`, the scene trial
 shown, and the route trial gone, with the menu marking the open page. The second reads the length readout. The third
 picks Rectangle, drags over the target's element around the first corner, finds the mark in the Marks panel, takes
-it back with Undo and returns it with Redo, labels it Kink, finds it solid after a corner radius drag and stale after
-Curved, and finds it with its status after a second mount. The last sets `?present`, finds no header and no Undo, and
+it back with Undo and returns it with Redo, labels it Kink, finds it solid after a corner radius drag, stale while a
+box is nudged up, and stale after Curved, and finds it with its status after a second mount. The last sets `?present`, finds no header and no Undo, and
 listens for `labkit:state` as the transport's Pause and a posted `labkit:play` change it. Every test removes both
 pages' records before and after it, and puts the address back. They run in a real browser because the claims are
 about one: a hash route, pointer input over a measured overlay, IndexedDB across two mounts, and messages between

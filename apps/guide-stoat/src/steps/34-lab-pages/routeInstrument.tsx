@@ -3,7 +3,7 @@ import { BoxHandles } from './BoxHandles';
 import { ROUTE_BOXES, routingConfig, type RoutingConfig } from './config';
 import { LAYER_ROWS, ROUTE_LAYERS, type RouteState } from './layers';
 import { RouteLength } from './RouteLength';
-import { ROUTE_MARKS, RoutePicture } from './routeMarks';
+import { ROUTE_MARKS } from './routeMarks';
 
 /** Two boxes and the route between them, drawn as layers the trial can hide and reorder, with a marker the
  *  trial's clock runs along the route, and marks a reader pins to the picture. */
@@ -26,13 +26,6 @@ export const routeInstrument = defineInstrument<RouteState, RoutingConfig>({
     { id: 'length', region: 'status', end: true, render: () => <RouteLength /> },
   ],
   // --8<-- [end:trial-transport]
-  // --8<-- [start:route-picture]
   annotations: ROUTE_MARKS,
-  render: (ctx) => (
-    <>
-      <RoutePicture trialId={ctx.trial.id} />
-      <BoxHandles ctx={ctx} />
-    </>
-  ),
-  // --8<-- [end:route-picture]
+  render: (ctx) => <BoxHandles ctx={ctx} />,
 });

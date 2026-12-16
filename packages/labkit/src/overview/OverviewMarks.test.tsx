@@ -8,7 +8,7 @@ import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { useAnnotations } from '../annotations/AnnotationsContext';
-import type { AnnotationsApi } from '../annotations/types';
+import type { AnnotationsApi, AnnotationTarget } from '../annotations/types';
 import { defineInstrument } from '../instrument/defineInstrument';
 import { Lab } from '../lab/Lab';
 import { TrialOverview } from './TrialOverview';
@@ -35,7 +35,7 @@ let restore: (() => void) | null = null;
 afterEach(() => restore?.());
 
 /** Stage 400×300, the pane at stage (50, 20) and 200×100. */
-async function mount() {
+async function mount(target: Pick<Partial<AnnotationTarget>, 'view'> = {}) {
   const pane = { current: null as HTMLDivElement | null };
   let api: AnnotationsApi | null = null;
   function Body() {
@@ -58,7 +58,7 @@ async function mount() {
       overlay: () => <TrialOverview width={200} height={150} render={() => <div />} />,
     },
     annotations: {
-      targets: () => [{ id: 'pane', ref: pane, content: { width: 200, height: 100 } }],
+      targets: () => [{ id: 'pane', ref: pane, content: { width: 200, height: 100 }, ...target }],
     },
   });
   const original = HTMLElement.prototype.getBoundingClientRect;
@@ -103,5 +103,23 @@ describe('marks on the overview', () => {
     expect(px(marks, '--lk-overview-mw')).toBeCloseTo(200 * s);
     expect(px(marks, '--lk-overview-mh')).toBeCloseTo(100 * s);
     expect(marks.querySelector('svg path')).not.toBeNull();
+  });
+
+  it("places them where the target's own camera has its content, not over the whole of its element", async () => {
+    const h = await mount({ view: { zoom: 2, pan: { x: -30, y: 10 } } });
+    await act(async () => {
+      h.api().add({
+        target: 'pane',
+        kind: 'rect',
+        frac: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+      });
+    });
+    const marks = h.container.querySelector<HTMLElement>('.lk-overview__marks[data-target="pane"]');
+    if (!marks) throw new Error('no marks on the overview');
+    const s = 0.46;
+    expect(px(marks, '--lk-overview-mx')).toBeCloseTo((50 - 30 - (200 - 100 / s)) * s);
+    expect(px(marks, '--lk-overview-my')).toBeCloseTo((20 + 10 - (150 - 75 / s)) * s);
+    expect(px(marks, '--lk-overview-mw')).toBeCloseTo(400 * s);
+    expect(px(marks, '--lk-overview-mh')).toBeCloseTo(200 * s);
   });
 });

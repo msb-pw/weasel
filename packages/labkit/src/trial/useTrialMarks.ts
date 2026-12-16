@@ -2,6 +2,7 @@ import { useLatest } from '@weasel-js/core';
 import { createEmitter, deepEqual } from '@weasel-js/registry';
 import { onLeave } from '@weasel-js/storage';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { declaredTargets, type TargetCanvas } from '../annotations/canvasTarget';
 import { withoutMarkHistory } from '../annotations/history';
 import { useRegisterTrialMarks } from '../annotations/labMarkStores';
 import { loadAnnotations } from '../annotations/store';
@@ -22,6 +23,8 @@ export interface TrialMarksOptions {
   record: TrialRecord;
   /** As `TrialInfo.mount`. */
   mount: object;
+  /** The trial's canvas, for a capability that names it as a target. */
+  canvas?: TargetCanvas | null;
   /** The trial's config as it ran, which `targets` and an export read. */
   config: unknown;
   /** Lays the trial's reports over a config handed to the store (`AnnotationStoreOptions.asRun`). */
@@ -57,6 +60,7 @@ export function useTrialMarks({
   lab,
   record,
   mount,
+  canvas,
   config,
   asRun,
   capability: annotationsCap,
@@ -68,7 +72,13 @@ export function useTrialMarks({
   // a ref because the store closes over it.
   const targetsRef = useLatest((): readonly AnnotationTargetInfo[] =>
     annotationsCap
-      ? annotationsCap.targets(record.state, config, { id: record.id, mount, view: record.view })
+      ? declaredTargets(
+          annotationsCap,
+          record.state,
+          config,
+          { id: record.id, mount, view: record.view },
+          canvas,
+        )
       : [],
   );
   // Read through refs for the same reason `targets` is: an export must draw

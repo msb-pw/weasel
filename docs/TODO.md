@@ -594,11 +594,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   palette restyles only the focused trial's marks (scour labkit.annotations.panels D15, ruled fix). Closes when a lab
   can declare one shared history and a cross-trial edit undoes in one step.
 
-- **(P3) [agent] A `canvas` instrument cannot offer its canvas as a mark target or as an export's `base()`.** The
-  guide's step 34 draws an element of its own over the canvas for marks and redraws its layers by hand for `base()`
-  (`steps/34-lab-pages/routeMarks.tsx`). Wants a public target for an instrument's own canvas stack and a base that
-  composites its layers. Closes when that step's `routeMarks.tsx` drops its own element and its redraw.
-
 - **(P3) [maintainer] Trials in one labkit workspace have no way to share params.** Each trial owns its own
   settings, so two trials meant to show one setting from different angles each get their own copy, and editing it
   in one leaves the other behind. Wants a way for trials to declare that a param is shared, and a decision on where

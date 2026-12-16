@@ -100,6 +100,7 @@ export type {
   AnnotationTarget,
   AnnotationTargetInfo,
   AnnotationToolId,
+  CanvasAnnotationTarget,
   CaptureDeps,
   CaptureOptions,
   CaptureResult,
@@ -113,6 +114,7 @@ export type {
   PaintedMark,
   SerializedMarkHistory,
   SerializedMarkStore,
+  TargetCanvas,
   WorldRect,
 } from './annotations';
 export {

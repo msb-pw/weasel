@@ -3,13 +3,14 @@
  * export's own vector path: `markSvgNodes`, then `serializeSvg` — synchronous
  * with no `warmSvg`, since marks export nothing that loads on demand.
  */
-import type { View } from '@weasel-js/core';
+import { clientScaleOf, type View } from '@weasel-js/core';
 import type { Rect } from '@weasel-js/geom';
 import { serializeSvg } from '@weasel-js/svg';
 import { type CSSProperties, type RefObject, useEffect, useReducer } from 'react';
 import { useAnnotationsOptional } from '../annotations/AnnotationsContext';
 import { markSvgNodes } from '../annotations/svgNodes';
-import type { AnnotationsApi } from '../annotations/types';
+import type { AnnotationsApi, AnnotationTarget, AnnotationTargetInfo } from '../annotations/types';
+import { fitView } from '../annotations/view';
 import type { CameraContextValue } from '../canvas/CameraInput';
 import { hostBox } from '../canvas/hostBox';
 import { useLabCommandsOptional } from '../lab/LabContext';
@@ -37,10 +38,33 @@ export function localRectOf(
   };
 }
 
+/** How wide `el` is in its own layout px, border included, whatever an ancestor's transform makes of it. */
+function layoutWidth(el: HTMLElement): number {
+  const r = el.getBoundingClientRect();
+  return r.width / clientScaleOf(el, r).x;
+}
+
 /** The element a target's marks sit on. The capability's targets carry their
  *  `ref`; the store's type names only the half it reads. */
 function elementOf(target: object): HTMLElement | null {
   return (target as { ref?: RefObject<HTMLElement | null> }).ref?.current ?? null;
+}
+
+/** Where a target's whole content box sits, as `box` is where its element does: the element shows the part of the
+ *  content its camera is on, or with none the part that fits. `scale` is frame-local units to an element px. */
+export function contentRectOf(
+  target: AnnotationTargetInfo & Pick<Partial<AnnotationTarget>, 'view' | 'shown'>,
+  box: LocalRect,
+  scale: number,
+): LocalRect {
+  const pane = { width: box.width / scale, height: box.height / scale };
+  const { zoom, pan } = target.view ?? fitView(target.content, pane, target.shown);
+  return {
+    x: box.x + pan.x * scale,
+    y: box.y + pan.y * scale,
+    width: target.content.width * zoom * scale,
+    height: target.content.height * zoom * scale,
+  };
 }
 
 function markupOf(
@@ -67,7 +91,7 @@ export interface OverviewMarksProps {
 
 /**
  * The marks of every target in the annotations store in scope, placed where
- * each target's element sits on the stage. Draws nothing outside an annotating
+ * each target's content sits on the stage. Draws nothing outside an annotating
  * trial or while the lab hides marks, and takes no input.
  */
 export function OverviewMarks({ fit, camera }: OverviewMarksProps) {
@@ -81,7 +105,9 @@ export function OverviewMarks({ fit, camera }: OverviewMarksProps) {
     <>
       {api.targets().map((t) => {
         const el = elementOf(t);
-        const box = el ? localRectOf(el, camera) : null;
+        const on = el ? localRectOf(el, camera) : null;
+        const drawn = el && on && on.width > 0 ? layoutWidth(el) : 0;
+        const box = on && drawn > 0 ? contentRectOf(t, on, on.width / drawn) : null;
         const markup = box
           ? markupOf(api, t.id, t.content, { width: box.width * s, height: box.height * s })
           : '';

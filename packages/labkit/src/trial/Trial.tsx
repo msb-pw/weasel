@@ -1,5 +1,5 @@
 import { createPointerStore } from '@weasel-js/core';
-import { memo, useContext, useRef, useState } from 'react';
+import { memo, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
 import { AnnotationTargets } from '../annotations/AnnotationTargets';
 import type { Instrument, InstrumentList } from '../instrument/types';
@@ -17,6 +17,7 @@ import { TrialChrome, type TrialChromeOptions } from './TrialChrome';
 import { TrialBodyScope, TrialContexts } from './TrialContexts';
 import { createTrialActions } from './TrialScope';
 import { useKeptMarks } from './useKeptMarks';
+import { useTargetCanvas } from './useTargetCanvas';
 import { useTrialBody } from './useTrialBody';
 import { useTrialCamera } from './useTrialCamera';
 import { useTrialClock } from './useTrialClock';
@@ -111,10 +112,12 @@ function TrialRuntime({
   });
 
   const annotationsCap = useLabCommands().marks ? instrument.annotations : undefined;
+  const target = useTargetCanvas(instrument, canvasContainerRef);
   const edits = useTrialEdits({
     store,
     record,
     mount,
+    canvas: target.canvas,
     instrument,
     schema,
     ...marked,
@@ -133,6 +136,10 @@ function TrialRuntime({
     clock: clock.handle?.clock,
     snapshot: snapshotIfNeeded,
   });
+
+  useLayoutEffect(() => {
+    target.layers.current = layerStack.canvasLayers;
+  }, [target.layers, layerStack.canvasLayers]);
 
   const tool = useTrialTool(store, instrument, instruments, record);
 
@@ -187,6 +194,7 @@ function TrialRuntime({
       state={record.state}
       config={marked.config}
       trial={{ id: record.id, mount, view: record.view }}
+      canvas={target.canvas}
       annotations={annotations}
       activeToolId={tool.labTool}
       onTargetsChange={edits.targetsChanged}

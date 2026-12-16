@@ -402,6 +402,14 @@ A panel that opens a card for the clicked mark subscribes and re-reads it.
 It also carries `get`, `hitTest`, `within`, `add`, `update`, `setMeta`,
 `remove`, `undo`/`redo` and `capture`.
 
+An instrument that declares `canvas` takes marks on it with no element, camera or
+base of its own: `canvas` is the part of its world marks are placed in and an
+export shows, and `ground` the color an export lays under the layers.
+
+```tsx
+targets: () => [{ id: 'picture', canvas: { x: 0, y: 0, width: 460, height: 340 }, ground: '#161b22' }]
+```
+
 **Export.** A target declaring `base()` hands over the picture underneath its
 marks — SVG markup, an image `src` or a canvas — and
 `capture(target, { format, scale })` returns a Blob with the marks drawn on top,
