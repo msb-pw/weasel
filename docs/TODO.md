@@ -1004,10 +1004,6 @@ only story runner in the repo.
   provisional until the next ready. Inferred from the code, not seen in a browser. Closes when a browser test edits an
   isolated story and its schema settles, or the registry keys reports by load so order can't matter.
 
-- **(P3) [agent] forge's `hostConditions.ts` copies `@weasel-js/font`'s `cssString`** (2026-12-05). Guided fix 221
-  (D12) escapes quotes, backslashes and line breaks in a host id with a copy, since forge doesn't depend on font.
-  Closes when both import one escape from a package each already depends on.
-
 - **(P2) [human] Should a hash change to a forge story with no `t` take a paused playhead to its start?**
   (2026-11-30; scour area forge.timeline, D7.) Today `RoutePlayhead` leaves the clock where it stands, and
   `timeline.test.tsx` "leaves the clock alone when the hash holds none" holds that. The scour reads it as a bug:
