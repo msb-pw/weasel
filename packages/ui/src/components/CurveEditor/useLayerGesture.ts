@@ -1,17 +1,33 @@
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { ModifierState } from '@weasel-js/routing';
+import { useCallback, useRef, useState } from 'react';
+import { editRun, type ControlDragRun, type ControlPress, type ModifierState } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import type { Edit } from '@weasel-js/ui-input';
-import { useEditDrag } from '../../useEditDrag';
 import type { LayerEntry } from './layerHost';
-import { NO_MODIFIERS, readModifiers } from './layerCtx';
+import { NO_MODIFIERS } from './layerCtx';
 import type { LayerCtx, LayerGesture, ModelPoint } from './layerTypes';
 
 /** What the gesture runner reads from the editor around it. */
 export interface LayerGestureHost {
-  /** A pointer event's position in model space, or null while the plot is not mounted. */
-  toModel(e: PointerEvent): ModelPoint | null;
+  /** A client point's position in model space, or null while the plot is not mounted. */
+  toModel(at: { clientX: number; clientY: number }): ModelPoint | null;
   ctxFor(modifiers: ModifierState): LayerCtx;
+}
+
+/** The last event of the pointer that made `press`, which a layer's gesture is handed with each move. Heard on the
+ *  window, ahead of the drag. */
+function pointerEvents(press: ControlPress): { now(): PointerEvent; stop(): void } {
+  const win = press.element.ownerDocument.defaultView;
+  let last = press.event;
+  const hear = (e: PointerEvent): void => { if (e.pointerId === press.event.pointerId) last = e; };
+  win?.addEventListener('pointermove', hear, true);
+  win?.addEventListener('pointerup', hear, true);
+  return {
+    now: () => last,
+    stop: () => {
+      win?.removeEventListener('pointermove', hear, true);
+      win?.removeEventListener('pointerup', hear, true);
+    },
+  };
 }
 
 /**
@@ -20,41 +36,47 @@ export interface LayerGestureHost {
  */
 export function useLayerGesture(host: LayerGestureHost) {
   const hostRef = useLatest(host);
-  const pointer = useEditDrag();
   const running = useRef<{ entry: LayerEntry; cancel(): void } | null>(null);
   const [activeEntry, setActiveEntry] = useState<LayerEntry | null>(null);
 
-  // No pointer capture: consumers render their own SVG chrome into the plot
-  // through `children`, and capture would retarget pointerup away from it.
-  /** Start `gesture` on `entry` from the press `down`, driving `edit`, which holds what the press itself changed. */
+  /** The drag of `gesture` on `entry` from `press`, driving `edit`, which holds what the press itself changed. */
   const start = useCallback((
-    entry: LayerEntry, down: ReactPointerEvent<SVGSVGElement>, gesture: LayerGesture<unknown>, edit: Edit<unknown>,
-  ) => {
+    entry: LayerEntry, press: ControlPress, gesture: LayerGesture<unknown>, edit: Edit<unknown>,
+  ): ControlDragRun => {
+    const events = pointerEvents(press);
     const restore = (): unknown => gesture.onCancel?.(edit.now(), hostRef.current.ctxFor(NO_MODIFIERS));
-    const place = (ev: PointerEvent): unknown => {
-      const model = hostRef.current.toModel(ev);
+    /** The state the gesture answers for a point, or undefined where there is none or it changed nothing. */
+    const place = (at: { x: number; y: number }, modifiers: ModifierState): unknown => {
+      const model = hostRef.current.toModel({ clientX: at.x, clientY: at.y });
       if (!model) return undefined;
       const current = edit.now();
-      const next = gesture.onMove(current, model, ev, hostRef.current.ctxFor(readModifiers(ev)));
+      const next = gesture.onMove(current, model, events.now(), hostRef.current.ctxFor(modifiers));
       return next === current ? undefined : next;
     };
     const own = { entry, cancel: () => edit.cancel(restore()) };
+    const over = (): void => {
+      events.stop();
+      if (running.current !== own) return;
+      running.current = null;
+      setActiveEntry(null);
+    };
     running.current = own;
     setActiveEntry(entry);
-    pointer.start(down.currentTarget, down, edit, place, {
-      released: (ev, moved) => {
-        const at = (moved ? place(ev) : undefined) ?? edit.now();
-        return gesture.onCommit ? gesture.onCommit(at, hostRef.current.ctxFor(readModifiers(ev))) : at;
+    const run = editRun(edit, (at, { modifiers }) => place(at, modifiers) ?? null, { restore, over });
+    return {
+      ...run,
+      end(how, release) {
+        if (how === 'cancel' || !release || !edit.open) {
+          run.end(how, release);
+          return;
+        }
+        const { modifiers } = release.ctx;
+        over();
+        const at = (release.moved ? place(release.at, modifiers) : undefined) ?? edit.now();
+        edit.commit(gesture.onCommit ? gesture.onCommit(at, hostRef.current.ctxFor(modifiers)) : at);
       },
-      restore,
-      onOver: () => {
-        if (running.current !== own) return;
-        running.current = null;
-        setActiveEntry(null);
-      },
-      capture: false,
-    });
-  }, [hostRef, pointer]);
+    };
+  }, [hostRef]);
 
   const busy = useCallback(() => running.current !== null, []);
   /** Cancel the gesture in flight, if any, restoring its layer; with `entry`, only one that runs there, for a layer

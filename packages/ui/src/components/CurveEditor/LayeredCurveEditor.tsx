@@ -1,13 +1,15 @@
 import {
-  useCallback, useEffect, useLayoutEffect, useMemo, useRef,
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { undoKeyStep } from '@weasel-js/routing';
+import { undoKeyStep, type ControlDrag, type ControlDragRun, type ControlPress } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import {
@@ -80,6 +82,9 @@ function menuPoint(e: ReactMouseEvent<SVGSVGElement>, pointer: LayerPoint, plot:
   return { plot: at, model: plot.plotToModel(at) };
 }
 
+/** A press a layer took with no drag to follow: what it did, it did at once. */
+const DONE: ControlDragRun = { move: () => {}, end: () => {} };
+
 /**
  * A `Plot2D` that hosts a stack of composable curve layers, given as its
  * children. It owns the pointer gestures and the coordinate mapping; each
@@ -127,19 +132,32 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
   useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);
 
-  const onSvgPointerDown = useCallback((
-    e: ReactPointerEvent<SVGSVGElement>,
-    coords: LayerPoint,
-  ) => {
-    if (busy()) return; // ignore secondary touches mid-gesture
+  // The last press a layer took, which handlers around the plot do not hear.
+  const taken = useRef<PointerEvent | null>(null);
+  const beginPress = useLatest((down: ControlPress): ControlDragRun | null => {
+    const plot = plotRef.current;
+    // A second touch mid-gesture is ignored.
+    if (!plot || busy() || (hold.refuses && !presses)) return null;
+    const at = plot.clientToPlot({ clientX: down.at.x, clientY: down.at.y });
+    const coords: LayerPoint = { plot: at, model: plot.plotToModel(at) };
     const ls = layers();
     dlog('layered-curve-editor', 'pointerdown', { plot: coords.plot, model: coords.model, layers: ls.length });
     const before = snapshot();
-    const press = dispatchPress(ls, coords, e.nativeEvent, makeCtx(readModifiers(e)), opening(before));
-    if (!press) return;
-    e.stopPropagation();
-    if (press.drag) start(press.entry, e, press.drag.gesture, press.drag.edit);
-  }, [busy, start, makeCtx, snapshot, opening, layers]);
+    const press = dispatchPress(ls, coords, down.event, makeCtx(readModifiers(down.event)), opening(before));
+    if (!press) return null;
+    taken.current = down.event;
+    return press.drag ? start(press.entry, down, press.drag.gesture, press.drag.edit) : DONE;
+  });
+  const [drags] = useState((): ControlDrag[] => [
+    { id: 'curve.layer.press', label: 'Edit curve', opens: 'press', begin: (press) => beginPress.current(press) },
+  ]);
+  // The plot's svg, listened on as any element is; only the type says HTML.
+  const [svgRef] = useState(() => ({ get current() { return plotRef.current?.svg ?? null; } }));
+  useControlDrags(svgRef as RefObject<Element | null> as RefObject<HTMLElement | null>, drags);
+  const onSvgPointerDown = useCallback((e: ReactPointerEvent<SVGSVGElement>) => {
+    if (taken.current === e.nativeEvent) e.stopPropagation();
+    taken.current = null;
+  }, []);
 
   const onSvgKeyDown = useCallback((e: ReactKeyboardEvent<SVGSVGElement>) => {
     // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it. A key a mark inside
@@ -200,7 +218,7 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
       aria-describedby={hold.focus['aria-describedby']}
       data-held={hold.held}
       inert={hold.unreachable || undefined}
-      onPointerDown={presses ? onSvgPointerDown : hold.gate(onSvgPointerDown)}
+      onPointerDown={onSvgPointerDown}
       onContextMenu={hold.gate(onSvgContextMenu)}
       onKeyDown={presses ? onSvgKeyDown : hold.gate(onSvgKeyDown)}
     >
