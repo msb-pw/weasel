@@ -10,6 +10,15 @@ export const FLAT_CSS = `[${FLAT}],[${FLAT}]::before,[${FLAT}]::after{all:revert
 /** Inlined, these would start over in the picture rather than hold the live frame the computed values are of. */
 const MOTION = /^(animation|transition)/;
 
+/** Draws nothing: Chrome's window-drag region. */
+const UNDRAWN = new Set(['app-region', '-webkit-app-region']);
+
+/**
+ * Layout's used values, which a rendered box reports and the unrendered baseline doesn't; each changes the picture only
+ * under the property named, so it is written only when that one is.
+ */
+const ORIGIN_OF: Record<string, string> = { 'transform-origin': 'transform', 'perspective-origin': 'perspective' };
+
 /** An element's name, as a baseline is made by it. */
 type Tag = Pick<Element, 'localName' | 'namespaceURI'>;
 
@@ -65,7 +74,9 @@ export function differing(computed: CSSStyleDeclaration, base: CSSStyleDeclarati
   const out: [string, string][] = [];
   for (const name of Array.from(computed)) {
     // A custom property changes nothing drawn: every value written here is already resolved.
-    if (name.startsWith('--') || MOTION.test(name)) continue;
+    if (name.startsWith('--') || MOTION.test(name) || UNDRAWN.has(name)) continue;
+    const under = ORIGIN_OF[name];
+    if (under && computed.getPropertyValue(under) === 'none') continue;
     const value = computed.getPropertyValue(name);
     if (value !== base.getPropertyValue(name)) out.push([name, value]);
   }
