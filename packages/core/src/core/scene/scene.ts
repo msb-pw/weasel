@@ -33,6 +33,7 @@ import {
   type AddNodeSpec,
   type LayerRecord,
   type NodeId,
+  type Node,
   type Scene,
   type SceneRegistry,
   type SavedScene,
