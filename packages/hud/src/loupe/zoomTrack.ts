@@ -107,8 +107,9 @@ export function createZoomTrack(id: string, host: ZoomTrackHost): Widget {
       const { x, y } = evt;
       const placed = Number.isFinite(x) && Number.isFinite(y);
       if (evt.type === 'down') {
+        if (!placed) return;
         end();
-        const edit = placed ? edits.begin(undefined, { drawn: drawnAt(host.factor()) }) : null;
+        const edit = edits.begin(undefined, { drawn: drawnAt(host.factor()) });
         press = edit && { edit, at: { x, y } };
         if (press) dragTo(press, x, y);
         return;

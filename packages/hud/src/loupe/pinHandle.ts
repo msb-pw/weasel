@@ -60,7 +60,7 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
   const pinnedAt = (p: Point): Aim => ({ mode: 'pinned', put: () => host.pinAt(p) });
   const callbacks = { onInput: (aim: Aim) => aim.put() };
   const edits = createControlEdits<Aim>({
-    value: () => ({ mode: host.aimMode(), put: host.keepAim() }), callbacks: () => callbacks, refuses: () => false, redraw: () => {},
+    value: () => (pinned() ? { mode: 'pinned', put: host.keepAim() } : follow), callbacks: () => callbacks, refuses: () => false, redraw: () => {},
   });
   /** The press in hand: what it grabbed, where it began, how the lens was aimed then, its edit of that, and where it
    *  is dragged. */
@@ -123,10 +123,11 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
       if (evt.type === 'hovermove') { hovered = p !== null && grabbable(p) === 'dock'; return; }
       if (evt.type === 'hoverleave') { hovered = false; return; }
       if (evt.type === 'down') {
+        if (!p) return;
         end();
-        const from = p && grabbable(p);
+        const from = grabbable(p);
         const edit = from && edits.begin(undefined, { same: sameAim });
-        press = from && edit ? { from, start: p!, was: host.aimMode(), edit, at: null } : null;
+        press = from && edit ? { from, start: p, was: host.aimMode(), edit, at: null } : null;
         return;
       }
       if (!press) return;

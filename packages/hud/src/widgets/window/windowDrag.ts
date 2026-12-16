@@ -104,6 +104,7 @@ export function createWindowDrag(host: WindowDragHost): WindowDrag {
     pointer(evt) {
       switch (evt.type) {
         case 'down': {
+          if (!finite(evt)) break;
           cancel();
           const zone = host.zoneAt(evt.x, evt.y);
           const drags = host.dragZone(zone);
