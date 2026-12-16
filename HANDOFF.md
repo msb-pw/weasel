@@ -29,9 +29,9 @@ their touched test files as one fleet job and typecheck once at the end, and no 
 
 | Branch | What is left |
 |---|---|
-| `format-coverage-4` | Three small fixes: `timeline LR`'s false warning, a packet's bits per row, two doubled colons |
+| `format-coverage-4` | Nothing. Its follow-up `a1381e99d1` is merged too; that commit alone has not been read by the controller |
 | `format-coverage-5` | A table for a scene node's own fields, and a browser test of a nested `<svg>`'s clip |
-| `drawn-clip-fits` | `drawn-walk` ruling 1. Built, but four clip-group cases were over 5% (up to +46.5%, a region SVG), so it is being made faster. The controller's brief wrongly gave those cases no limit; only Mike can |
+| `drawn-clip-fits` | `drawn-walk` ruling 1, not merged. Four clip-group cases were over 5% (up to +46.5%, a region SVG); `df971d3151` reworks them, and its rerun of all 31 cases at fifteen a side was going on teitou. Then: spec figures, final tests, typechecks. The controller's brief wrongly gave those cases no limit; only Mike can let one past |
 | `edit-session-5` | Every value drag onto the driver. Goes in a later batch if it is not ready |
 
 **Ruling 1's three open questions, answered by the controller, not Mike:** a container's own paint is boxed apart from what its
@@ -48,6 +48,8 @@ children, not its pose box; clips are applied from the bottom up, each before it
 
 **`format-coverage`'s "Quiet" check** was done on two real draw.io files and the templates. No file saved by Graphviz was on this
 machine, so that half is open. Documents saved before stage 2 have no `laidOut` mark, so they warn until laid out again.
+
+**Stopped at a usage limit (2026-12-16)** with three agents running, in `drawn-clip-fits`, `format-coverage-5` and `edit-session-5`. If their session is gone, read each worktree's `git log` and `git status` for how far it got.
 
 **Next:** merge what is left above, typecheck, then run the batch. After it, `edit-session` 6 and 7.
 
