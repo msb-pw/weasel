@@ -357,6 +357,9 @@ A `ControlPress` is the `element` pressed, `at` in client pixels, and the `event
 `false` cancels. A commit's `release` is `{ at, moved, ctx }`; `moved` says the pointer has moved since the run last
 heard where it was. A `'travel'` drag released short of the threshold ends with `'cancel'`.
 
+A `'press'` drag begun on the root itself captures the pointer at once. One begun on something inside the root never
+does, so what is drawn there keeps its own click and cursor. A `'travel'` drag captures it past the threshold.
+
 `editRun(edit, place, opts?)` is a run that drives a control's `Edit` (`@weasel-js/ui-input`): it previews what
 `place` answers for each move, and places the release point before it commits, only where the pointer moved.
 `opts` are `pressed`, what the press itself places; `released` and `restore`, what a release and a cancel mean

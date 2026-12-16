@@ -3,7 +3,7 @@
  * one listener. The dispatcher is built at a press and let go once no drag is running, so a panel of controls holds
  * one only for the control being dragged.
  */
-import { isApplePlatform } from '@weasel-js/gestures';
+import { isApplePlatform, pressedElementOf } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { createDepRegistry } from '../actions/depNode';
 import type { Action } from '../actions/action';
@@ -65,7 +65,10 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
         keys.on(win, 'keyup', pointer.modifiersChanged, true);
       }
       running.set(pointerId, run);
-      if (opens === 'press') pointer.capture(pointerId);
+      if (opens === 'travel') return;
+      // What is drawn inside the root may be its caller's, and capture would take its click and its cursor from it.
+      if (press && pressedElementOf(press) === root) pointer.capture(pointerId);
+      else pointer.neverCapture(pointerId);
     },
     ended(pointerId) {
       running.delete(pointerId);
