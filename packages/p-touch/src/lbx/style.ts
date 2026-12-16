@@ -3,7 +3,9 @@
  * what an `.lbx` object cannot state, and the command goes to the rasterizer instead.
  */
 import type { GlMat3 } from '@weasel-js/geom';
+import { lossesOf } from '@weasel-js/registry';
 import { DEFAULT_MITER_LIMIT, isSolidPaint, parseColor, resolveScreenLength, rgbaToHex, type CommandStroke, type Fill } from '@weasel-js/paint';
+import { STROKE } from './coverage';
 
 /** The transform and opacity a command draws under. */
 export interface DrawState {
@@ -53,8 +55,6 @@ export function fillColor(fill: Fill | null | undefined, alpha: number): Solid {
   return opaqueHex(fill.paint.color, (fill.paint.opacity ?? 1) * alpha);
 }
 
-const PLAIN_STROKE_KEYS = new Set(['paint', 'width', 'cap', 'join', 'miterLimit', 'align']);
-
 /** A solid stroke with nothing past a width, a cap and a join: its color and width in page units. */
 export interface PlainStroke {
   color: string;
@@ -72,10 +72,7 @@ export function mitersAt(stroke: PlainStroke, ratio: number): boolean {
 
 export function plainStroke(stroke: CommandStroke | undefined, alpha: number, scale: number): PlainStroke | null | undefined {
   if (stroke?.paint === undefined) return null;
-  for (const [key, value] of Object.entries(stroke)) {
-    if (value !== undefined && !PLAIN_STROKE_KEYS.has(key)) return undefined;
-  }
-  if (!isSolidPaint(stroke.paint)) return undefined;
+  if (!isSolidPaint(stroke.paint) || lossesOf(STROKE, stroke).length > 0) return undefined;
   const color = opaqueHex(stroke.paint.color, (stroke.paint.opacity ?? 1) * alpha);
   if (color === undefined) return undefined;
   const width = resolveScreenLength(stroke.width ?? 1, scale) * scale;

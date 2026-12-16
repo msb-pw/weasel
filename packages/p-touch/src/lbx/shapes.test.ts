@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { registerMarker } from '@weasel-js/core';
 import { PathBuilder } from '@weasel-js/geom';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { registerBidi, type BidiEngine, type ResolvedRun } from '@weasel-js/text';
@@ -128,5 +129,29 @@ describe('text boxes', () => {
     }
     expect(await written(box({ maxWidth: Infinity, verticalAlign: 'center', style: { lineHeight: 2 } }))).toBeDefined();
     expect(await written(box({ maxWidth: Infinity, verticalAlign: 'top' }))).toBeDefined();
+  });
+});
+
+describe('a stroke with no paint', () => {
+  const filled = (markerMid?: string): DrawCommand => ({
+    kind: 'path', path: { kind: 'rect', x: 10, y: 5, width: 40, height: 15 }, fill: { paint: { color: '#000' } }, stroke: { width: 2, markerMid },
+  });
+
+  it('leaves a rectangle to the rasterizer where its heads paint themselves, and an object where none does', async () => {
+    const dispose = registerMarker({ id: 'test-lbx-red-dot', fill: { color: '#ff0000' }, path: ({ size }) => ({ kind: 'rect', x: 0, y: 0, width: size, height: size }) });
+    try {
+      expect(await types([filled('test-lbx-red-dot')])).toEqual([]);
+      expect(await types([filled('arrow')])).toEqual(['rect']);
+      expect(await types([filled()])).toEqual(['rect']);
+    } finally {
+      dispose();
+    }
+  });
+});
+
+describe('a stroke that says nothing a pen cannot', () => {
+  it('is an object with every field at its default', async () => {
+    const stroke = { paint: { color: '#000' }, width: 2, dash: [], dashOffset: 0, trim: { start: 0, end: 1 }, vertexWidths: [], vertexColors: [], nib: { angle: 0, ratio: 1 } };
+    expect(await types([{ kind: 'path', path: { kind: 'rect', x: 10, y: 5, width: 40, height: 15 }, stroke }])).toEqual(['rect']);
   });
 });

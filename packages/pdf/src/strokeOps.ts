@@ -2,11 +2,13 @@ import { joinPaths, type Path, type PolygonPath, splitByClosure, splitSubpaths }
 import {
   type CommandPaint, type CommandStroke, dashPattern, hasMarker, dashPhase, isSolidPaint, type Stroke,
 } from '@weasel-js/paint';
+import { lossesOf } from '@weasel-js/registry';
 import { placedMarkerCommands, resolveStrokeLengths } from '@weasel-js/renderer';
 import {
   dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
 } from '@weasel-js/stroke';
 import { solidColor } from './color';
+import { NATIVE_STROKE, VERTEX_COLORS } from './coverage';
 import { type DrawState, type PageCtx, skip, writeCommands } from './drawCommands';
 import { NonFiniteNumber, num } from './num';
 import { pathOps } from './pathOps';
@@ -16,8 +18,7 @@ const JOINS = { miter: 0, round: 1, bevel: 2 } as const;
 
 /** Whether PDF's own stroke operator draws this stroke as the renderer would. */
 export function isNative(stroke: CommandStroke): boolean {
-  if (stroke.align && stroke.align !== 'center') return false;
-  return !(stroke.vertexWidths || stroke.nib || stroke.vertexColors);
+  return lossesOf(NATIVE_STROKE, stroke).length === 0;
 }
 
 /**
@@ -122,7 +123,7 @@ export async function writeStroke(ctx: PageCtx, path: Path, rawStroke: CommandSt
   const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
   if (native) writeNative(ctx, path, stroke, state, width);
   else {
-    if (stroke.vertexColors) skip(ctx, 'stroke vertexColors approximated by a single paint');
+    if (stroke.vertexColors?.length) skip(ctx, VERTEX_COLORS);
     const outline = strokeToPath(path, stroke as Stroke, { markers: 'line' });
     await writeCommands(ctx, [{ kind: 'path', path: outline, fill: { paint: stroke.paint } }], state);
   }
