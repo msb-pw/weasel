@@ -16,45 +16,48 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 `ownership-tokens`. Each one's migration table marks what has landed, with its measurement. The numbers to move are the
 four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; each closes when its spec's stages are done.
 
-**On `main`:** `edit-session` 1 and 2, `ownership-tokens` 1 and 2, `format-coverage` 1, `drawn-walk` 1.
+**On `main` before this batch:** `edit-session` 1 and 2, `ownership-tokens` 1 and 2, `format-coverage` 1, `drawn-walk` 1.
 
 **One combined batch (Mike, 2026-12-16, ~00:45 EST):** "we want to combine as many of these branches as possible because
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
 their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**Merged into `batch/2026-12-16h`** (worktree `.worktrees/batch-16f`), each reviewed, conflicts resolved:
-`ownership-tokens-2` (stages 3 and 5), `ownership-tokens-4` (4), `edit-session-3` (3). The controller then fixed one test on
-the batch branch: a track rebuilt as it was mid-drag keeps its drag, where an older test took it for a track now gone.
-Seen passing on the merged code: the Timeline, CurveEditor, ToolbarDock, BandEditor, Bar, HistoryList and Prefs tests of
-`ui`. Neither typecheck has run on it.
+**In `batch/2026-12-16h`** (worktree `.worktrees/batch-16f`, tip `ce9ac9fbbd`), every branch reviewed:
+`ownership-tokens-2`, `-4` and `-6` (stages 3 to 6, the spec's last; its TODO entry is retired there), `edit-session-3` and
+`-4` (stages 3 and 4), `drawn-walk-2` (stage 2). All their agents are finished.
 
-**Still to come for that batch,** both run by agents in "Baton handoff workflow" (ccw), which stays open only for them and
-messages the controller as each reports. Don't edit those worktrees until it says the agent is finished:
+- First run, at `6310fc2d94`, before `edit-session-4`: red on one test, the guide's step 36, where a menu took over a
+  second to close on a loaded node. It passed alone three times of three; `afb818124c` lengthens its wait. The gate and postbuild passed.
+- Second run, on the tip: started about 01:57 EST, still going at 02:00. Log `.worktrees/batch-16h-run2.log`. The shell that
+  started it may be gone, so read the log's last `test-batch:` line and `grep fleet-fail`. If there is no `test-batch:`
+  line, look at `onto jobs`, and rerun `(cd .worktrees/batch-16f && ../arch-batch.sh ../batch-16h-run3.log)` if it died.
 
-| Worktree | Stage | To know |
-|---|---|---|
-| `format-coverage-2` | 2 and 3 | Reviewed up to `9583a9a8b6`, with no changes asked for; read only what comes after it. The three test files that had failed pass there, by its agent's report. Still to come from it: the bench medians against the 5% limit, draw.io read included, then its final typecheck and lint. Its benchmark runs after `drawn-walk-2`'s. Documents saved before it have no `laidOut` mark, so they warn until laid out again. The spec's "Quiet" check (import real draw.io files, read each warning) is not done, and belongs before stage 4. |
-| `drawn-walk-2` | 2, second attempt | Its final before/after comparison (five alternating runs a side, 5% limit) was running on teitou at 00:57 EST. The first attempt slowed six of 17 bench cases past the limit (worst +10.7%); its code is `.worktrees/drawn-walk-stage2.patch`. Stages 3 to 5 wait on this. Run the batch without it if it isn't done when `format-coverage-2` is. |
+**Not in it: `format-coverage-2`** (stages 2 and 3), over the spec's 5% limit. Its agent is in "Baton handoff workflow"
+(ccw), which has also hit its usage limit. Code tip `2d65962719`; typecheck, eslint and its three named test files pass, by its agent's report.
 
-**For the batch after,** both branched from `batch/2026-12-16h` before the controller's test fix, and run by agents in
-"Weasel architecture specs stages" (ccw, the session that started them), which likewise stays open only for them:
+- Clean solo A/B (`d628bdbb`, 8 a side), two cases over with no overlap: draw.io read from cells with every cell styled
+  differently, +26.2% (23.5 to 29.4 ms per 5,000 cells, XML parsing left out; about 5% of a whole read is an estimate);
+  Diagram JSON read, +5.3% (1.82 to 1.92 ms). Other cases are within it, and four writers or readers got 16 to 32% faster.
+- `fc2-codec-ab-15` reruns those two at 15 a side. The agent then records the rounds in the spec, commits the raw runs and
+  stops. If that job has been finished 30 minutes with no word and no change in the worktree, take the branch over and do it.
+- Undecided. The limit is in the approved spec, so letting a case past it is Mike's call. Before asking, time a whole
+  draw.io read of such a file, and look at what a style seen only once pays in the new style cache.
+- Unreviewed: `51a0db82c9`, `c2326a6e67`, `2d65962719`. The first adds a stray onto cache file that the second removes, so squash.
+- Documents saved before it have no `laidOut` mark, so they warn until laid out again. The spec's "Quiet" check (import
+  real draw.io files, read each warning) is not done, and belongs before stage 4.
 
-| Worktree | Stage | To know |
-|---|---|---|
-| `ownership-tokens-6` | 6, the spec's last | Told to skip what an edit already drives, to leave `cutDrag.tsx`, `cutDragSession.ts` and `segmentSweep.tsx` alone, and to say whether the spec's TODO entry can close. |
-| `edit-session-4` | 4 | Told to settle the Timeline key drag: the suggestion, not a ruling, is that the driver calls `begin` at the press even for `opens: 'travel'`. Told to benchmark a panel of 200 controls on `useControlDrags` against `useEditDrag`, which says whether stage 5 is viable, and to stop at the spec's limits. |
-
-The two meet in lint: 6 adds rules against raw `pointerup` and ambient listeners, so check `edit-session-4`'s new files against
-them at the merge. If either session is gone, resume its work from the branch, the uncommitted worktree edits, and the spec.
+**For Mike: `edit-session` stage 5.** The new control-drag driver adds about 0.005 ms a pointer move (0.0229 to 0.0274 ms on a
+minimal control, +20%), where the spec allows nothing past noise. On a real slider that is about 9%, an estimate. Either
+the overhead is cut or Mike restates the limit. Nothing on the driver today (cut drag, segment sweep) is a value drag; neither was timed.
 
 **Next:**
-1. When `format-coverage-2` is ready, merge it and `main` into the batch branch, typecheck once as a fleet job, and run the
-   batch. If either of the next two is done by then, reviewed, it goes in too.
-2. Green: fast-forward `main`, drop the register entries, and clean up (below).
-3. Review `ownership-tokens-6` and `edit-session-4` as they report, and batch them with `drawn-walk-2` if it was left out.
-4. Then `format-coverage` 4, 6 and 7. `format-coverage` 5 waits for `drawn-walk` 4. `edit-session` 5 waits for 4's benchmark.
+1. Batch green: merge `main` into it if `main` has moved (only this file should differ), fast-forward `main`, drop the
+   register entries (`inflight ls`), then clean up as below. Red: fix every failure, then rerun.
+2. Start `drawn-walk` 3, 4 and 5, which depend on 2 and not on each other, each in a worktree from the new `main`.
+3. Settle `format-coverage-2` as above. Then `format-coverage` 4, 6 and 7; 5 waits for `drawn-walk` 4.
 
 Once merged, remove the worktrees and branches of what landed, with `.worktrees/edit-session-3-base`, a baseline checkout.
+Keep `format-coverage-2`. Keep `segmentSweep.tsx`'s block in `eslint.config.js`: it still has raw `pointerup` listeners.
 
 **How it runs:**
 - Four agents at once at most. Brief: `.worktrees/arch-brief-common.md`, plus the stage, its traps and its stop rule.
@@ -70,7 +73,7 @@ Once merged, remove the worktrees and branches of what landed, with `.worktrees/
 **Calls made unasked, for Mike to confirm or reverse** (each in `docs/unruled.md`): a `TokenPanel` scale given only
 `onChange` now commits once per drag instead of on every move; a `useActionEdit` edit still running at unmount is
 canceled, not committed; DOT export warns about any container whose box isn't fitted to its members; a kit claim written
-over an app's own attribute value gives the app's value back at the end; and, all in the waiting batch, a `Bar` counts as a
+over an app's own attribute value gives the app's value back at the end; and, all in the waiting batch (with more from stages 4 and 6), a `Bar` counts as a
 nested instance only while it reorders, a `Timeline` drag carries on when a track before it is removed, and a press on an
 empty part of a lane no longer refuses key edits.
 
