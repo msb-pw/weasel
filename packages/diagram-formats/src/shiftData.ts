@@ -5,7 +5,7 @@ import type { DataContainer, DataEdge, DiagramData, DiagramLabel } from '@weasel
 const shift = (p: Vec2, by: Vec2): Vec2 => ({ x: p.x + by.x, y: p.y + by.y });
 
 function shiftPlacement(label: DiagramLabel, by: Vec2): DiagramLabel {
-  return typeof label.at === 'object' ? { ...label, at: { near: shift(label.at.near, by) } } : label;
+  return typeof label.at === 'object' ? { ...label, at: { ...label.at, near: shift(label.at.near, by) } } : label;
 }
 
 /** `e` with its waypoints, laid-out route, and label point moved by `by`. */

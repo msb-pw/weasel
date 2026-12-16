@@ -7,7 +7,7 @@ import { outlineOf, type NodeStyle, type OutlineKind } from '../dataTypes';
 import { laneMiddle, regionAxisOf } from '../containers/laneStack';
 import { deepEqual } from '@weasel-js/registry';
 import { edgeStrokeOf } from '../edgeStroke';
-import { roleEdgeStyle, roleStyle, themeLabelFamily, themeLabelFont } from './resolve';
+import { roleEdgeStyle, roleStyle, themeLabelFamily, themeLabelFont, themeRoleStyle } from './resolve';
 import type { BandField, DiagramTheme, FontField, LineField, StyleField } from './types';
 
 /** A scene node as {@link themeWrites} reads it. */
@@ -68,19 +68,19 @@ function laneIndex(scene: ThemedScene, node: ThemedNode): number {
   return Math.max(0, lanes.indexOf(node.id));
 }
 
-/** The look a box takes from `theme`: a body its role's, a cluster or container the theme's
- *  container, a pool its lane header, a lane the lane bodies in turn. `null` for no box. */
+/** The look a box takes from `theme`: a body its role's, a cluster the theme's
+ *  container, a container or pool its role's, else the theme's container or lane header, a lane the lane bodies in turn. `null` for no box. */
 function boxLook(scene: ThemedScene, node: ThemedNode, theme: DiagramTheme): Look | null {
   const trait = traitOf(node.data);
   if (trait === null || 'from' in trait || 'label' in trait || 'anchor' in trait || 'mark' in trait) return null;
   const marks = { own: ownOf(trait), ownBand: new Set(trait.ownBand ?? []), ownLine: ownLineOf(trait), ownSize: ownsSize(trait) };
   const role = containerRole(trait);
-  if (role === 'pool') return { style: theme.lane.header, kind: 'region', ...marks };
+  if (role === 'pool') return { style: themeRoleStyle(theme, trait.style) ?? theme.lane.header, kind: 'region', ...marks };
   if (role === 'lane') {
     const bodies = theme.lane.bodies;
     return { style: bodies[laneIndex(scene, node) % bodies.length] ?? theme.container, kind: 'lane', ...marks };
   }
-  if (role !== null) return { style: theme.container, kind: 'region', ...marks };
+  if (role !== null) return { style: themeRoleStyle(theme, trait.style) ?? theme.container, kind: 'region', ...marks };
   if ('cluster' in trait) return { style: theme.container, kind: 'cluster', ...marks };
   return { style: roleStyle(theme, trait.style), kind: 'body', ...marks };
 }

@@ -4,11 +4,12 @@
  * containers as composite states and pools as composites divided into
  * concurrent regions, and `note` shapes as notes.
  */
-import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, LayoutDirection, NodeStyle } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, titleLines } from '../common/lines';
-import { styleProps } from '../common/styles';
+import { dashed, styleProps } from '../common/styles';
+import { STATE_COVERAGE } from './coverage';
 import { lineOpening, mermaidEscaped, mermaidIds } from '../common/text';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
@@ -78,7 +79,7 @@ class StateWriter {
       const rest: Cluster = { id: c.id, nodes: c.nodes, clusters: c.clusters.filter((k) => !this.lanes.has(k.id)) };
       const loose = rest.nodes.length > 0 || rest.clusters.length > 0 || this.out.edges.some((e) => this.edgeScope(e) === c.id);
       if (loose) this.out.warnings.add('Mermaid divides a state into regions only; what a pool holds outside its lanes was written as a region of its own.');
-      if (lanes.some((l) => l.label !== undefined)) this.out.warnings.add('Mermaid state regions hold no labels; lane labels were dropped.');
+      if (lanes.length + (loose ? 1 : 0) < 2) this.out.warnings.add('Mermaid divides a state into two regions or more; a pool of one lane was written as a composite state.');
       (loose ? [rest, ...lanes] : lanes).forEach((lane, i) => {
         if (i > 0) this.lines.push(`${indent}  --`);
         this.scope(lane, `${indent}  `);
@@ -127,7 +128,7 @@ class StateWriter {
   transition(e: DataEdge, indent: string): string {
     const own = edgeStyleIn(this.out, e);
     const base = edgeStyleIn(this.out);
-    if (own.dash !== undefined || own.markerEnd !== base.markerEnd || own.markerStart !== base.markerStart) {
+    if (dashed(own.dash) || own.markerEnd !== base.markerEnd || (own.markerStart ?? null) !== (base.markerStart ?? null)) {
       this.out.warnings.add('Mermaid draws every transition alike; their dashes and ends were dropped.');
     }
     const label = e.label !== undefined && e.label !== '' ? ` : ${mermaidEscaped([e.label])}` : '';
@@ -171,20 +172,31 @@ class StateWriter {
 
   styles(): void {
     const byProps = new Map<string, string[]>();
-    if (this.out.page.data.nodes.some((n) => isPseudo(n) && n.colors !== undefined)) this.out.warnings.add('Mermaid start and end states hold no colors here; they were dropped.');
+    const add = (id: string, colors: Partial<NodeStyle> | undefined) => {
+      const props = styleProps(colors ?? {});
+      if (props !== '') byProps.set(props, [...(byProps.get(props) ?? []), this.id(id)]);
+    };
     for (const n of this.out.page.data.nodes) {
-      const props = n.colors !== undefined && !isPseudo(n) && !this.notes.has(n.id) ? styleProps(n.colors) : '';
-      if (props !== '') byProps.set(props, [...(byProps.get(props) ?? []), this.id(n.id)]);
+      const colors = this.out.own.node(n);
+      if (isPseudo(n)) {
+        if (colors !== undefined) this.out.warnings.add('Mermaid start and end states hold no colors here; they were dropped.');
+      } else if (this.notes.has(n.id)) {
+        if (colors !== undefined) this.out.warnings.add('Mermaid notes hold no colors; they were dropped.');
+      } else add(n.id, colors);
     }
+    const visit = (c: Cluster) => {
+      if (!this.lanes.has(c.id)) add(c.id, c.own);
+      c.clusters.forEach(visit);
+    };
+    this.out.clusters.forEach(visit);
     [...byProps].forEach(([props, ids], i) => this.lines.push(`  classDef s${i + 1} ${props}`, `  class ${ids.join(',')} s${i + 1}`));
   }
 }
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid `stateDiagram-v2`. */
 export function writeStateDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid', { pools: true });
+  const out = graphOut(doc, opts, 'Mermaid', STATE_COVERAGE);
   if (out === null) return { text: 'stateDiagram-v2\n', warnings: [] };
-  if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
   const w = new StateWriter(out);
   const { page } = out;
   w.lines.push(...titleLines(page.name), 'stateDiagram-v2');

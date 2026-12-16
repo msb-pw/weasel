@@ -1,13 +1,13 @@
 /** One graph page as a Mermaid block diagram: its grid layout's columns, spans, and spaces, and containers as groups. */
 import type { DataEdge, DataNode, GridOptions } from '@weasel-js/diagram';
 import { freshId, getOwn } from '@weasel-js/registry';
-import type { DiagramDocument, ExportResult, PageLayout, WriteOptions } from '../../document';
+import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, titleLines } from '../common/lines';
-import { arrowHead, dashed, dropEndLabels, dropPorts, styleProps, warnDash } from '../common/styles';
+import { arrowHead, dashed, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { BRACKETS } from '../flowchart/write';
-import { BLOCK_GAPS } from './read';
+import { BLOCK_COVERAGE } from './coverage';
 
 const ANONYMOUS = /^block-\d+$/;
 
@@ -21,13 +21,6 @@ const GROUP_ID = /^(?!(?:click|direction)-)[\p{L}\p{N}_](?:[\p{L}\p{N}_]|-(?=[\p
 const BLOCK_WORDS = ['block', 'space', 'columns', ...ACC_WORDS];
 
 type Item = { node: DataNode } | { cluster: Cluster };
-
-/** Whether `layout` is a grid as a block diagram writes one: its own gaps, whose cells the diagram spells out. */
-const holdsLayout = (layout: PageLayout): boolean => {
-  if (layout.name !== 'grid') return false;
-  const { nodeGap = BLOCK_GAPS.nodeGap, rankGap = BLOCK_GAPS.rankGap, ...rest } = layout.options ?? {};
-  return nodeGap === BLOCK_GAPS.nodeGap && rankGap === BLOCK_GAPS.rankGap && Object.keys(rest).every((k) => k === 'grid');
-};
 
 /** A grid count as Mermaid reads one, a whole number from `from`: rounded, with a warning, where it is a number that is
  *  not one, and dropped where it rounds below `from`. */
@@ -58,7 +51,12 @@ class BlockWriter {
     this.ids = new Map([...blocks, ...groups]);
     this.grid = out.page.layout?.name === 'grid' ? out.page.layout.options?.grid ?? {} : {};
     this.order = new Map(out.page.data.nodes.map((n, i) => [n.id, i]));
-    const styled = (out.page.data.containers ?? []).filter((c) => c.colors !== undefined && styleProps(c.colors) !== '').map((c) => c.id);
+    const styled: string[] = [];
+    const visit = (c: Cluster) => {
+      if (styleProps(c.own ?? {}) !== '') styled.push(c.id);
+      c.clusters.forEach(visit);
+    };
+    out.clusters.forEach(visit);
     this.named = new Set([...out.edges.flatMap((e) => [e.from, e.to]), ...styled]);
     const written = [...out.page.data.nodes.map((n) => n.id), ...[...out.clusterIds].filter((id) => !this.mayOmit(id))];
     this.taken = new Set(written.map((id) => this.id(id)));
@@ -128,16 +126,13 @@ class BlockWriter {
     if (columns !== undefined) this.lines.push(`${indent}  columns ${columns}`);
     this.level(c.nodes.map((id) => this.out.byId.get(id)!), c.clusters, `${indent}  `);
     this.lines.push(`${indent}end`);
-    if (c.label !== undefined) this.out.warnings.add('Mermaid block groups have no titles; container titles were dropped.');
   }
 
   link(e: DataEdge): string {
     const { markerStart, markerEnd, dash, width } = edgeStyleIn(this.out, e);
     const body = dashed(dash) ? '-.-' : (width ?? 0) >= 3 ? '==' : '--';
     const warn = (m: string) => this.out.warnings.add(m);
-    dropPorts(e, warn);
     warnDash(dash, 'block diagram', warn);
-    if (e.colors?.stroke !== undefined || e.colors?.label !== undefined) warn('Mermaid block diagram links have no styles; their colors were dropped.');
     const own = e.colors?.width;
     if (own !== undefined && (dashed(dash) || own !== 3)) warn('Mermaid block diagram links are thin, thick (width 3), or dotted; other widths were dropped.');
     const end = arrowHead(markerEnd, 'block diagram', warn);
@@ -154,22 +149,22 @@ class BlockWriter {
 
   styles(): void {
     for (const n of this.out.page.data.nodes) {
-      const props = n.colors !== undefined ? styleProps(n.colors) : '';
+      const props = styleProps(this.out.own.node(n) ?? {});
       if (props !== '') this.lines.push(`  style ${this.id(n.id)} ${props}`);
     }
-    for (const c of this.out.page.data.containers ?? []) {
-      const props = c.colors !== undefined ? styleProps(c.colors) : '';
+    const visit = (c: Cluster) => {
+      const props = styleProps(c.own ?? {});
       if (props !== '') this.lines.push(`  style ${this.id(c.id)} ${props}`);
-    }
+      c.clusters.forEach(visit);
+    };
+    this.out.clusters.forEach(visit);
   }
 }
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid block diagram. */
 export function writeBlockDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid', { layout: holdsLayout });
+  const out = graphOut(doc, opts, 'Mermaid', BLOCK_COVERAGE);
   if (out === null) return { text: 'block-beta\n', warnings: [] };
-  if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
-  dropEndLabels(out.edges, 'block diagrams', (m) => out.warnings.add(m));
   const w = new BlockWriter(out);
   w.lines.push(...titleLines(out.page.name), 'block-beta');
   const columns = w.count(w.grid.columns, 'column counts');

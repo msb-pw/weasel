@@ -3,6 +3,7 @@
  * its outline, theme role, and the `<<kind>>` row that names it again on write.
  */
 import type { Outline, Row, RowTextStyle } from '@weasel-js/diagram';
+import { deepEqual } from '@weasel-js/registry';
 import { wrapped } from '../common/text';
 
 /** An element: what it is, whether it is a store or a queue of that, and whether it is outside the system. */
@@ -56,12 +57,17 @@ export const roleOf = (kind: C4Kind): string => (kind.external ? 'muted' : 'acce
 /** An element's box is at least this wide, so a description wraps rather than stretching it. */
 export const ELEMENT_WIDTH = 200;
 const SMALL: RowTextStyle = { fontSize: 10 };
+const BOLD: RowTextStyle = { bold: true };
+
+/** Whether `style` is one {@link elementRows} sets a row in. */
+export const isElementFace = (style: RowTextStyle): boolean =>
+  [SMALL, BOLD].some((face) => deepEqual(style, face, { undefinedAsAbsent: true }));
 
 /** An element's rows: its `<<kind>>`, its name in bold, its `[technology]`, and its description, wrapped. */
 export function elementRows(kind: C4Kind, name: string, technology: string | undefined, description: string | undefined): Row[] {
   return [
     { kind: 'label', text: `<<${stereotypeOf(kind)}>>`, style: SMALL },
-    { kind: 'label', text: name, style: { bold: true } },
+    { kind: 'label', text: name, style: BOLD },
     ...(technology !== undefined && technology !== '' ? [{ kind: 'label' as const, text: `[${technology}]`, style: SMALL }] : []),
     ...wrapped(description ?? '').map((text): Row => ({ kind: 'label', text })),
   ];

@@ -11,6 +11,9 @@ import type { Warnings } from './warnings';
 export type FieldRule<V, T> =
   /** Written, or written as near as the format comes, with a warning the codec gives itself. */
   | 'kept'
+  /** Never written, or written through what it stands for: the codec warns of each loss itself, since telling one takes
+   *  more than the field's own value. */
+  | 'warned'
   /** Carries nothing in this format; the string says why. */
   | { readonly inert: string }
   | {
@@ -62,6 +65,23 @@ export function lossesOf<T extends object>(table: Coverage<T>, item: T): readonl
   return losses ?? NONE;
 }
 
+/** A function giving `report` the sentence for each `lost` field an item sets, as {@link lossesOf} finds them, for many items of
+ *  one table: a sentence that is always the same is given once, and its field not looked at again. */
+export function lossReporter<T extends object>(table: Coverage<T>, report: (lost: string) => void): (item: T) => void {
+  let pending = lostRulesOf(table);
+  return (item) => {
+    let said: Set<LostRule['lost']> | undefined;
+    for (let i = 0; i < pending.length; i++) {
+      const { field, lost, unless } = pending[i]!;
+      const value: unknown = item[field as keyof T];
+      if (value === undefined || (unless !== undefined && unless(value, item)) || said?.has(lost) === true) continue;
+      if (typeof lost === 'string') (said ??= new Set()).add(lost);
+      report(typeof lost === 'string' ? lost : lost(value));
+    }
+    if (said !== undefined) pending = pending.filter(({ lost }) => !said.has(lost));
+  };
+}
+
 /** What a reader does with one key of a file. */
 export type KeyRule =
   | 'read'
@@ -70,8 +90,8 @@ export type KeyRule =
   | {
     /** The sentence reported. */
     readonly lost: string;
-    /** True where `value` says nothing. */
-    readonly unless?: (value: string) => boolean;
+    /** True where `value` says nothing, given what the file sets beside it: `get` answers any key, declared or not. */
+    readonly unless?: (value: string, get: (key: string) => string | undefined) => boolean;
   };
 
 /** The keys a reader knows, as {@link vocabulary} makes them. */
@@ -109,13 +129,20 @@ export function bagOf<R extends Readonly<Record<string, KeyRule>>, V>(
   { rules, silent, unset }: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
 ): Bag<R, V> {
   const map = pairs instanceof Map ? (pairs as Map<string, V>) : new Map(pairs);
-  for (const key of map.keys()) {
+  let get: ((key: string) => string | undefined) | undefined;
+  for (const [key, held] of map) {
     if (silent.has(key)) continue;
-    const value = text(map.get(key)!);
+    const value = text(held);
     if (unset?.(value) === true) continue;
     const rule = getOwn(rules, key);
     if (rule === undefined) warnings.list(unknown, key);
-    else if (typeof rule === 'object' && 'lost' in rule && rule.unless?.(value) !== true) warnings.add(rule.lost);
+    else if (typeof rule === 'object' && 'lost' in rule) {
+      get ??= (k) => {
+        const beside = map.get(k);
+        return beside === undefined ? undefined : text(beside);
+      };
+      if (rule.unless?.(value, get) !== true) warnings.add(rule.lost);
+    }
   }
   return map;
 }

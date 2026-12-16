@@ -326,7 +326,7 @@ export function routeWires(
       : clearLabel(path, label, offset, others) ?? clearLabel(path, label, offset, keepOut);
     if (clear === undefined) return { edge: routed, style };
     keepOut.push(clear.box);
-    return { edge: { ...routed, labelPlacement: { at: { near: clear.near }, offset: clear.offset } }, style };
+    return { edge: { ...routed, labelPlacement: { at: { near: clear.near, laidOut: true as const }, offset: clear.offset } }, style };
   });
   return { edges, tracks };
 }

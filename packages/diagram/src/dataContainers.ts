@@ -32,6 +32,8 @@ export interface DataRegion {
   box?: Rect;
   /** A lane's size along its pool's stack. */
   size?: number;
+  /** Nobody set its size: a pool or an empty container with no `box`, a lane with no `size`, or one still at its data's `laidOut`. */
+  unsized: boolean;
   pinned: boolean;
   /** A container whose box fits what it holds: one with no `box` that holds something. */
   fitted: boolean;
@@ -70,6 +72,7 @@ export function resolveContainers(
     const axis = c.role === 'pool' ? c.axis ?? 'y' : 'y';
     declare({
       ...base, direct: [], id: c.id, role: c.role, axis, pinned: c.pinned === true,
+      unsized: c.box === undefined || (c.laidOut?.width === c.box.width && c.laidOut.height === c.box.height),
       ...(c.label !== undefined ? { label: c.label } : {}), ...(c.style !== undefined ? { style: c.style } : {}),
       ...(c.colors !== undefined ? { colors: c.colors } : {}),
       ...(c.box !== undefined ? { box: { ...c.box } } : {}),
@@ -78,7 +81,7 @@ export function resolveContainers(
     if (c.role !== 'pool') continue;
     (c.lanes ?? []).forEach((l, index) => {
       declare({
-        ...base, direct: [], id: l.id, role: 'lane', axis, index, parent: c.id,
+        ...base, direct: [], id: l.id, role: 'lane', axis, index, parent: c.id, unsized: l.size === undefined || l.laidOut === l.size,
         ...(l.label !== undefined ? { label: l.label } : {}), ...(l.size !== undefined ? { size: l.size } : {}),
         ...(l.colors !== undefined ? { colors: l.colors } : {}),
       });

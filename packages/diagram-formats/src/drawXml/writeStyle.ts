@@ -1,9 +1,8 @@
 /** The style string each kind of cell is written with: a shape, a region, a group, or an edge. */
 import {
-  EDGE_STROKE_WIDTH, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, dataEdgeStyle, dataNodeStyle, dataRegionStyle, type ContainerHeader, type DataContainer,
+  DEFAULT_DATA_ROUTER, EDGE_STROKE_WIDTH, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, dataEdgeStyle, dataNodeStyle, dataRegionStyle, type ContainerHeader, type DataContainer,
   type DataEdge, type DataLane, type DataNode, type DiagramTheme, type NodeStyle, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
-import { ownPorts } from '../graphWrite';
 import { ROLE_KEY } from './cells';
 import { rowLines } from '../rowLines';
 import { SHAPES, STADIUM_ARC, markerStyle } from './mapping';
@@ -34,12 +33,11 @@ function outlineParts(node: DataNode, warn: Warn): StylePart[] {
   return [['rounded', 0]];
 }
 
-/** A node's text, one line per row; rows that hold no text are left out, with a warning. */
+/** A node's text, one line per row; rows that hold no text are left out. */
 export function nodeLines(node: DataNode, warn: Warn): string[] {
   return rowLines(
     node,
     () => warn('Collapsed shapes were written as their header; the rows they hide were left out.'),
-    () => warn('Port rows and slots inside shapes were left out.'),
   );
 }
 
@@ -77,8 +75,6 @@ const VERTICAL: Readonly<Record<string, string>> = { top: 'top', center: 'middle
 
 /** A shape's style: its outline, its colors under `theme`, its font, and where its text sits. */
 export function nodeStyle(node: DataNode, theme: DiagramTheme, warn: Warn): string {
-  if ((node.marks ?? []).length > 0) warn('Marks drawn over shapes were left out.');
-  if (ownPorts(node)) warn('Ports of a shape\'s own, and port labels, were left out; connectors meeting them were written meeting the shape where the port sat.');
   return writeStyle([
     ...outlineParts(node, warn), ['whiteSpace', 'wrap'],
     ...colorParts(dataNodeStyle(node, theme), true), ...fontParts(node.rows, warn),
@@ -105,6 +101,7 @@ export function regionStyle(region: DataContainer | (DataLane & { role: 'lane' }
 export const GROUP_STYLE = writeStyle(['group']);
 
 function markerParts(end: 'start' | 'end', marker: Parameters<typeof markerStyle>[0], warn: Warn): StylePart[] {
+  if (marker !== null && marker !== undefined && typeof marker !== 'string' && marker.size !== undefined) warn('Arrowheads\' own sizes were left out.');
   let style = markerStyle(marker);
   if (style === undefined) {
     warn('Markers the format has no arrowhead like were written as arrows.');
@@ -116,8 +113,7 @@ function markerParts(end: 'start' | 'end', marker: Parameters<typeof markerStyle
 /** An edge's style, less its ports: its router, its stroke and label color under `theme`, and its markers. */
 export function edgeStyle(edge: DataEdge, theme: DiagramTheme, warn: Warn): StylePart[] {
   const style = dataEdgeStyle(edge, theme);
-  const router = edge.router ?? 'straight';
-  if (style.trim !== undefined) warn('Trims on connectors were left out; they were written whole.');
+  const router = edge.router ?? DEFAULT_DATA_ROUTER;
   if (router === 'avoid') warn('Connectors routed around shapes were written as orthogonal connectors.');
   return [
     ['edgeStyle', router === 'orthogonal' || router === 'avoid' ? 'orthogonalEdgeStyle' : 'none'],

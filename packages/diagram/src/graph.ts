@@ -304,8 +304,8 @@ export function graphOf(nodes: GraphNode[], edges: GraphEdge[], clusters: GraphC
 }
 
 /** Whether layout stations a label stationed at `at`: the default middle, or a
- *  place among its edge's waypoints, which only layout hands out. A label put
- *  at an end or a fraction stays there. */
+ *  point on its edge, whoever chose it. A label put at an end or a fraction,
+ *  as a drag puts one, stays there. */
 export function labelFollowsLayout(at: DiagramLabel['at']): boolean {
   return at === 'mid' || typeof at === 'object';
 }

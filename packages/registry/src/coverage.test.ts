@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bagOf, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type SharedLosses } from './coverage';
+import { bagOf, lossReporter, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type SharedLosses } from './coverage';
 import { Warnings } from './warnings';
 
 interface Box { id: string; pad?: number; tags?: readonly string[] }
@@ -17,6 +17,30 @@ describe('lossesOf', () => {
     ]);
     expect(lossesOf(TABLE, { id: 'a', pad: 8 })).toEqual([]);
     expect(lossesOf(TABLE, { id: 'bare', pad: 4 })).toEqual([]);
+  });
+});
+
+describe('a key rule', () => {
+  it('may be excused by what the file sets beside it, a key it does not name included', () => {
+    const keys = vocabulary({ fill: 'read', behind: { lost: 'Boxes were left out.', unless: (v, get) => v === get('fill') || get('other') === '1' } });
+    const said = (...pairs: [string, string][]) => {
+      const warnings = new Warnings();
+      bagOf(keys, pairs, (v) => v, warnings, 'Unknown');
+      return warnings.all().filter((w) => !w.startsWith('Unknown'));
+    };
+    expect(said(['behind', 'red'], ['fill', 'blue'])).toEqual(['Boxes were left out.']);
+    expect(said(['behind', 'red'], ['fill', 'red'])).toEqual([]);
+    expect(said(['behind', 'red'], ['other', '1'])).toEqual([]);
+  });
+});
+
+describe('lossReporter', () => {
+  it('gives a sentence that is always the same once over many items, and one made from its value each time', () => {
+    const table: Coverage<Box> = { id: { lost: 'Spacing.', unless: (v) => v === '' }, pad: { lost: 'Spacing.' }, tags: { lost: (v) => `${v.length} tags.` } };
+    const said: string[] = [];
+    const report = lossReporter(table, (m) => said.push(m));
+    for (const item of [{ id: '' }, { id: 'a', pad: 1, tags: ['x'] }, { id: 'b', pad: 2, tags: ['x', 'y'] }]) report(item);
+    expect(said).toEqual(['Spacing.', '1 tags.', '2 tags.']);
   });
 });
 

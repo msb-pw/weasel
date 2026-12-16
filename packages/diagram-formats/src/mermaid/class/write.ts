@@ -5,16 +5,20 @@ import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, nodeLines, type Cluster, type GraphOut } from '../../graphWrite';
 import { readsAsStatement, titleLines } from '../common/lines';
-import { dashed, dropEdgeColors, dropPorts, styleProps, warnDash } from '../common/styles';
+import { dashed, markerKey, styleProps, warnDash } from '../common/styles';
 import { mermaidIds, oneLine, spelledBreaks } from '../common/text';
 import { labelRows } from '../../rowLines';
+import { CLASS_COVERAGE, UNSTYLED } from './coverage';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
 
 /** Text as a class diagram's strings hold it: a `#`, a double quote, line ends, and what `also` matches spelled as the
  *  entities its reader reads. */
-const spelled = (text: string, also?: RegExp): string => spelledBreaks(text.replace(/#/g, '#35;').replace(/"/g, '#quot;')
-  .replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`));
+function spelled(text: string, also?: RegExp): string {
+  if (also === undefined && !/[#"&\r\n]/.test(text)) return text;
+  const quoted = text.replace(/#/g, '#35;').replace(/"/g, '#quot;');
+  return spelledBreaks(also === undefined ? quoted : quoted.replace(also, (c) => `#${c.codePointAt(0)};`));
+}
 
 /** A class box's parts, from its rows: what is above the first divider, then between, then below the second. */
 export function classParts(node: DataNode): { annotations: string[]; name: string; attributes: string[]; methods: string[] } {
@@ -116,15 +120,16 @@ class ClassWriter {
   }
 
   head(marker: MarkerRef | null | undefined, side: 0 | 1): string {
-    if (marker === null || marker === undefined) return '';
-    const known = getOwn(HEADS, typeof marker === 'string' ? marker : marker.key);
+    const key = markerKey(marker, (m) => this.out.warnings.add(m));
+    if (key === undefined) return '';
+    const known = getOwn(HEADS, key);
     if (known === undefined) this.out.warnings.add('Mermaid class diagrams have only UML ends; others were written as arrows.');
     return (known ?? HEADS.arrow!)[side];
   }
 
   relation(e: DataEdge): string {
     const style = edgeStyleIn(this.out, e);
-    const card = (text: string | undefined) => (text !== undefined ? ` "${spelled(text)}"` : '');
+    const card = (text: string | undefined) => (text !== undefined && text !== '' ? ` "${spelled(text)}"` : '');
     const line = dashed(style.dash) ? '..' : '--';
     warnDash(style.dash, 'class diagram', (m) => this.out.warnings.add(m));
     const drawn = line === '..' ? 'arrow-open' : 'arrow';
@@ -145,21 +150,18 @@ class ClassWriter {
 
   styles(): void {
     for (const n of this.out.page.data.nodes) {
-      const props = n.colors !== undefined && !this.notes.has(n.id) ? styleProps(n.colors) : '';
-      if (props !== '') this.lines.push(`  style ${this.id(n.id)} ${props}`);
-    }
-    const unstyled = [...this.out.page.data.nodes.filter((n) => this.notes.has(n.id)), ...(this.out.page.data.containers ?? [])];
-    if (unstyled.some((d) => d.colors !== undefined && styleProps(d.colors) !== '')) {
-      this.out.warnings.add('Mermaid class diagrams style only classes; note and namespace colors were dropped.');
+      const props = styleProps(this.out.own.node(n) ?? {});
+      if (props === '') continue;
+      if (this.notes.has(n.id)) this.out.warnings.add(UNSTYLED.lost);
+      else this.lines.push(`  style ${this.id(n.id)} ${props}`);
     }
   }
 }
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid class diagram. */
 export function writeClassDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid');
+  const out = graphOut(doc, opts, 'Mermaid', CLASS_COVERAGE);
   if (out === null) return { text: 'classDiagram\n', warnings: [] };
-  if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
   const w = new ClassWriter(out);
   const { page } = out;
   w.lines.push(...titleLines(page.name), 'classDiagram');
@@ -173,10 +175,8 @@ export function writeClassDiagram(doc: DiagramDocument, opts?: WriteOptions): Ex
       out.warnings.add('Mermaid class relations join classes; connectors to namespaces were dropped.');
       continue;
     }
-    dropPorts(e, (m) => out.warnings.add(m));
     w.lines.push(w.relation(e));
   }
-  dropEdgeColors(out.edges, 'class diagram', (m) => out.warnings.add(m), ['dash']);
   w.noteLines();
   w.styles();
   return { text: `${w.lines.join('\n')}\n`, warnings: out.warnings.all() };

@@ -74,7 +74,7 @@ describe('writing a Mermaid mind map', () => {
 
   const graph = (ids: string[], edges: [string, string][]) => ({ pages: [{
     kind: 'graph' as const, id: 'p', width: 100, height: 100,
-    data: { nodes: ids.map((id) => ({ id, lines: [id.toUpperCase()] })), edges: edges.map(([from, to]) => ({ from, to })) },
+    data: { nodes: ids.map((id) => ({ id, lines: [id.toUpperCase()] })), edges: edges.map(([from, to]) => ({ from, to, colors: { markerEnd: null } })) },
   }] });
   const LOOP = 'Mermaid mind maps hold a tree; connectors that would join a shape to a second parent, or close a loop, were dropped.';
   const IDS = 'Mermaid mind map nodes with no shape hold no id; their ids were dropped.';
@@ -95,6 +95,11 @@ describe('writing a Mermaid mind map', () => {
     expect(out.text).toBe('mindmap\n  A\n    B\n      C\n');
     expect(out.warnings).toEqual([LOOP, IDS]);
     expect(writeMindmap(graph(['a'], [['a', 'a']])).text).toBe('mindmap\n  A\n');
+  });
+
+  it('warns of a connector drawn with an arrow, which no branch has', () => {
+    const out = writeMindmap({ pages: [{ kind: 'graph', id: 'p', width: 100, height: 100, data: { nodes: [{ id: 'n1' }, { id: 'n2' }], edges: [{ from: 'n1', to: 'n2' }] } }] });
+    expect(out.warnings).toEqual(['Mermaid draws a mind map\'s branches its own way; connectors\' widths, dashes and ends were dropped.']);
   });
 
   it('warns of a connector joining a shape to a second parent', () => {

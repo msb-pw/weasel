@@ -107,7 +107,10 @@ export const EDGE_SAMPLES: Samples<DataEdge> = {
   toPort: { changes: ['s', 'w', 'custom'] },
   label: { changes: ['stop', 'two\nlines'] },
   endLabels: { changes: [{ from: '1' }, { to: '*' }], same: [{}, { from: '' }] },
-  labelPlacement: { changes: [{ at: 'start' }, { at: 0.2, offset: 9 }, { at: { near: { x: 1, y: 1 } } }], same: [LABEL_PLACEMENT] },
+  labelPlacement: {
+    changes: [{ at: 'start' }, { at: 0.2, offset: 9 }, { at: { near: { x: 1, y: 1 } } }, { at: { near: { x: 1, y: 1 }, laidOut: true }, offset: 30 }],
+    same: [LABEL_PLACEMENT, { ...LABEL_PLACEMENT, at: { near: { x: 1, y: 1 }, laidOut: true } }, { ...LABEL_PLACEMENT, placed: { at: 0.2, offset: 5 } }],
+  },
   router: { changes: ROUTERS.filter((r) => r !== 'bezier'), same: ['bezier'] },
   waypoints: { changes: [[{ x: 50, y: 50 }]], same: [[]] },
   routed: { changes: [[{ x: 50, y: 50 }]], same: [[]] },
@@ -137,6 +140,7 @@ export const CONTAINER_SAMPLES: Samples<DataContainer> = {
   reorder: { changes: ['x', 'y'] },
   axis: { changes: ['x'], given: POOL },
   box: { changes: [{ x: 0, y: 0, width: 300, height: 200 }] },
+  laidOut: { changes: [{ width: 300, height: 200 }] },
   pinned: { changes: [true], same: [false] },
   style: { changes: ['accent'] },
   colors: { changes: [{ fill: '#123456' }, { stroke: '#123456' }, { text: '#123456' }, { strokeWidth: 5 }], same: [{}] },
@@ -146,6 +150,7 @@ export const LANE_SAMPLES: Samples<DataLane> = {
   id: { changes: ['z'] },
   label: { changes: ['Z'] },
   size: { changes: [200] },
+  laidOut: { changes: [200] },
   members: { changes: [['b']] },
   colors: { changes: [{ stroke: '#123456' }], same: [{}] },
 };

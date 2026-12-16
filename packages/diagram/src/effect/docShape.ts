@@ -87,7 +87,7 @@ const pipeline = fields({
 
 const labelAt: Check = (v, path) => {
   if (v === 'start' || v === 'mid' || v === 'end' || typeof v === 'number') return;
-  fields({ near: vec2 })(v, path);
+  fields({ near: vec2, laidOut: optional((m, at) => { if (m !== true) fail(at, 'is not true'); }) })(v, path);
 };
 
 const lookRoute = fields({

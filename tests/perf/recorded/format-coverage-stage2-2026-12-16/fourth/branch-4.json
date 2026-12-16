@@ -1,0 +1,421 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "48ddc80f22619eaf3079f8d1bccbc0cc6f35d9c2",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T11:17:10.093Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      4.12,
+      4.05,
+      3.91
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/dot-format.bench.ts",
+      "tests/perf/bench/graph-formats.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > write",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "write"
+      },
+      "metrics": {
+        "median": {
+          "value": 2.7433750000000146,
+          "unit": "ms",
+          "stat": "median of 1075 samples"
+        },
+        "min": {
+          "value": 2.5368749999997817,
+          "unit": "ms",
+          "stat": "min of 1075 samples"
+        },
+        "mean": {
+          "value": 2.791558689302345,
+          "unit": "ms",
+          "stat": "mean of 1075 samples"
+        },
+        "rme": {
+          "value": 0.5109131744119882,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > read",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "read"
+      },
+      "metrics": {
+        "median": {
+          "value": 15.280582999999751,
+          "unit": "ms",
+          "stat": "median of 193 samples"
+        },
+        "min": {
+          "value": 14.071375000000444,
+          "unit": "ms",
+          "stat": "min of 193 samples"
+        },
+        "mean": {
+          "value": 15.620409093264245,
+          "unit": "ms",
+          "stat": "mean of 193 samples"
+        },
+        "rme": {
+          "value": 1.3199147245822387,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Diagram JSON write",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Diagram JSON write"
+      },
+      "metrics": {
+        "median": {
+          "value": 2.0149789999995846,
+          "unit": "ms",
+          "stat": "median of 1076 samples"
+        },
+        "min": {
+          "value": 1.0058330000028946,
+          "unit": "ms",
+          "stat": "min of 1076 samples"
+        },
+        "mean": {
+          "value": 1.8595927890335153,
+          "unit": "ms",
+          "stat": "mean of 1076 samples"
+        },
+        "rme": {
+          "value": 1.1944424277452221,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Mermaid class diagram write",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Mermaid class diagram write"
+      },
+      "metrics": {
+        "median": {
+          "value": 1.864020499997423,
+          "unit": "ms",
+          "stat": "median of 1048 samples"
+        },
+        "min": {
+          "value": 1.694208000000799,
+          "unit": "ms",
+          "stat": "min of 1048 samples"
+        },
+        "mean": {
+          "value": 1.909161775763385,
+          "unit": "ms",
+          "stat": "mean of 1048 samples"
+        },
+        "rme": {
+          "value": 0.5892744857065213,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Diagram JSON read",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Diagram JSON read"
+      },
+      "metrics": {
+        "median": {
+          "value": 1.8934159999989788,
+          "unit": "ms",
+          "stat": "median of 1037 samples"
+        },
+        "min": {
+          "value": 1.8080419999969308,
+          "unit": "ms",
+          "stat": "min of 1037 samples"
+        },
+        "mean": {
+          "value": 1.93035073770483,
+          "unit": "ms",
+          "stat": "mean of 1037 samples"
+        },
+        "rme": {
+          "value": 0.5544951996115629,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Mermaid flowchart write",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Mermaid flowchart write"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.6761459999997896,
+          "unit": "ms",
+          "stat": "median of 534 samples"
+        },
+        "min": {
+          "value": 3.3661250000004657,
+          "unit": "ms",
+          "stat": "min of 534 samples"
+        },
+        "mean": {
+          "value": 3.7499048483146398,
+          "unit": "ms",
+          "stat": "mean of 534 samples"
+        },
+        "rme": {
+          "value": 0.7778178965780289,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Mermaid flowchart read",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Mermaid flowchart read"
+      },
+      "metrics": {
+        "median": {
+          "value": 6.7828540000009525,
+          "unit": "ms",
+          "stat": "median of 286 samples"
+        },
+        "min": {
+          "value": 5.842083999996248,
+          "unit": "ms",
+          "stat": "min of 286 samples"
+        },
+        "mean": {
+          "value": 6.999517174825379,
+          "unit": "ms",
+          "stat": "mean of 286 samples"
+        },
+        "rme": {
+          "value": 2.023126861543827,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML read, from its cells",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML read, from its cells"
+      },
+      "metrics": {
+        "median": {
+          "value": 13.037729499999841,
+          "unit": "ms",
+          "stat": "median of 148 samples"
+        },
+        "min": {
+          "value": 12.19879100000253,
+          "unit": "ms",
+          "stat": "min of 148 samples"
+        },
+        "mean": {
+          "value": 13.525910459459542,
+          "unit": "ms",
+          "stat": "mean of 148 samples"
+        },
+        "rme": {
+          "value": 1.5799281550747148,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML read, from cells no two styled alike",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML read, from cells no two styled alike"
+      },
+      "metrics": {
+        "median": {
+          "value": 21.445895499999097,
+          "unit": "ms",
+          "stat": "median of 92 samples"
+        },
+        "min": {
+          "value": 20.424208999997063,
+          "unit": "ms",
+          "stat": "min of 92 samples"
+        },
+        "mean": {
+          "value": 21.863095086956218,
+          "unit": "ms",
+          "stat": "mean of 92 samples"
+        },
+        "rme": {
+          "value": 1.3866954187144527,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > scene of 2,000 items to document",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "scene of 2,000 items to document"
+      },
+      "metrics": {
+        "median": {
+          "value": 21.500145500001963,
+          "unit": "ms",
+          "stat": "median of 92 samples"
+        },
+        "min": {
+          "value": 20.348916000002646,
+          "unit": "ms",
+          "stat": "min of 92 samples"
+        },
+        "mean": {
+          "value": 21.907826967391486,
+          "unit": "ms",
+          "stat": "mean of 92 samples"
+        },
+        "rme": {
+          "value": 1.6670382183527872,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML write",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML write"
+      },
+      "metrics": {
+        "median": {
+          "value": 24.4795624999997,
+          "unit": "ms",
+          "stat": "median of 80 samples"
+        },
+        "min": {
+          "value": 22.748999999999796,
+          "unit": "ms",
+          "stat": "min of 80 samples"
+        },
+        "mean": {
+          "value": 25.034694324999887,
+          "unit": "ms",
+          "stat": "mean of 80 samples"
+        },
+        "rme": {
+          "value": 2.1315318666138263,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML read, whole",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML read, whole"
+      },
+      "metrics": {
+        "median": {
+          "value": 104.6128335000003,
+          "unit": "ms",
+          "stat": "median of 64 samples"
+        },
+        "min": {
+          "value": 99.67466699999932,
+          "unit": "ms",
+          "stat": "min of 64 samples"
+        },
+        "mean": {
+          "value": 105.48040171875019,
+          "unit": "ms",
+          "stat": "mean of 64 samples"
+        },
+        "rme": {
+          "value": 1.2365254381946156,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > draw-style XML read, whole, no two cells styled alike",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "draw-style XML read, whole, no two cells styled alike"
+      },
+      "metrics": {
+        "median": {
+          "value": 111.48014599999806,
+          "unit": "ms",
+          "stat": "median of 64 samples"
+        },
+        "min": {
+          "value": 108.24316700000054,
+          "unit": "ms",
+          "stat": "min of 64 samples"
+        },
+        "mean": {
+          "value": 113.67578585937468,
+          "unit": "ms",
+          "stat": "mean of 64 samples"
+        },
+        "rme": {
+          "value": 1.2051705321082098,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

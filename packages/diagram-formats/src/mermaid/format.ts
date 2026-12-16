@@ -131,10 +131,7 @@ function writeMermaid(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
   const notation = page.kind === 'graph' && page.notation !== FLOWCHART_NOTATION ? page.notation : undefined;
   const plot = page.kind === 'plot' ? page.data.kind : undefined;
   const kind = KINDS.find((k) => k.page === page.kind && k.notation === notation && k.plot === plot);
-  if (kind !== undefined) return kind.write(doc, opts);
-  const written = FLOWCHART.write(doc, opts);
-  return notation === undefined ? written
-    : { ...written, warnings: [`Mermaid has no ${notation} diagram; the page was written as a flowchart.`, ...written.warnings] };
+  return (kind ?? FLOWCHART).write(doc, opts);
 }
 
 /** Mermaid diagrams, one page per file, laid out on import. Any Mermaid diagram is recognized, so reading a kind not read says which it is. */

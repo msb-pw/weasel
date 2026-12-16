@@ -31,7 +31,7 @@ const show = (value: unknown): string => JSON.stringify(value) ?? String(value);
 
 interface Probe {
   name: string;
-  rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'read' | 'inert';
+  rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'warned' | 'read' | 'inert';
   sample: Sample<unknown, object>;
   run(value?: { set: unknown }): Swept;
 }
@@ -47,7 +47,7 @@ function probe({ name, rule, sample, run }: Probe): string[] {
   for (const value of sample.changes) {
     const swept = run({ set: value });
     const at = `${name} = ${show(value)}`;
-    if (rule === 'kept' || rule === 'read') {
+    if (rule === 'kept' || rule === 'warned' || rule === 'read') {
       if (outputs(swept)) written++;
       else if (!warns(swept)) faults.push(`${at} is lost without a word.`);
     } else if (rule === 'inert') {
@@ -109,7 +109,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     return probe({
       name: key,
       rule: rule === 'read' ? 'read' : 'inert' in rule ? 'inert' : {
-        lost: (value) => (unset?.(value as string) === true || rule.unless?.(value as string) === true ? undefined : rule.lost),
+        lost: (value) => (unset?.(value as string) === true || rule.unless?.(value as string, (k) => (k === key ? value as string : pairs[k])) === true ? undefined : rule.lost),
       },
       sample: sample as Sample<unknown, object>,
       run: (value) => o.read(value === undefined ? pairs : { ...pairs, [key]: value.set as string }),

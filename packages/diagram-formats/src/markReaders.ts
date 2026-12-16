@@ -1,12 +1,12 @@
 /** A shape's marks read back from the scene nodes `diagramScene` draws them as, `<id>/mark:<i>`. */
-import { themeFont, type DataMark, type DiagramTheme, type PortAnchor } from '@weasel-js/diagram';
-import type { ReadNode, ReadScene } from './sceneReaders';
+import { themeFont, type DataMark, type DiagramTheme, type PortAnchor, type RowTextStyle } from '@weasel-js/diagram';
+import type { ReadNode, ReadScene } from './sceneNodes';
 
 type Paint = { paint?: { color?: unknown; opacity?: unknown }; width?: unknown; dash?: unknown };
 type MarkData = {
   diagram?: { mark?: { d?: unknown }; anchor?: { at: PortAnchor; self: PortAnchor; offset?: { x: number; y: number } } };
   fill?: Paint; stroke?: Paint; text?: unknown;
-  style?: { fontFamily?: string; fontSize?: number; fontWeight?: number; fontStyle?: string; letterSpacing?: number };
+  style?: DrawnFace;
 };
 
 const DEFAULT_MARK_STROKE_WIDTH = 1.5;
@@ -29,19 +29,28 @@ function pathMark(data: MarkData, d: string, nodeStroke: string | undefined): Da
   };
 }
 
+/** A text node's face, as its scene data holds it. */
+export interface DrawnFace { fontFamily?: string; fontSize?: number; fontWeight?: number; fontStyle?: string; letterSpacing?: number }
+
+/** What `face` sets apart from `font`, `undefined` for nothing. `ownSize` keeps its size even where `font`'s is the same. */
+export function rowStyleOf(face: DrawnFace | undefined, font: { fontFamily: string; fontSize: number }, ownSize = false): RowTextStyle | undefined {
+  const { fontSize = font.fontSize, fontFamily, fontWeight, fontStyle, letterSpacing } = face ?? {};
+  const style: RowTextStyle = {
+    ...(ownSize || fontSize !== font.fontSize ? { fontSize } : {}),
+    ...(fontFamily !== undefined && fontFamily !== font.fontFamily ? { fontFamily } : {}),
+    ...(fontWeight !== undefined ? (fontWeight === 700 ? { bold: true } : { weight: fontWeight }) : {}),
+    ...(fontStyle === 'italic' ? { italic: true } : {}),
+    // To six places, which takes off what multiplying by the size and dividing again adds.
+    ...(letterSpacing ? { tracking: Number((letterSpacing / fontSize).toFixed(6)) } : {}),
+  };
+  return Object.keys(style).length > 0 ? style : undefined;
+}
+
 /** The text mark `data` draws, its face as far as it differs from the theme's. */
 function textMark(data: MarkData, text: string, nodeText: string | undefined, theme: DiagramTheme): DataMark {
   const anchor = data.diagram!.anchor!;
   const face = data.style ?? {};
-  const font = themeFont(theme);
-  const size = face.fontSize ?? font.fontSize;
-  const style = {
-    ...(face.fontSize !== undefined && face.fontSize !== font.fontSize ? { fontSize: face.fontSize } : {}),
-    ...(face.fontFamily !== undefined && face.fontFamily !== font.fontFamily ? { fontFamily: face.fontFamily } : {}),
-    ...(face.fontWeight !== undefined ? (face.fontWeight === 700 ? { bold: true } : { weight: face.fontWeight }) : {}),
-    ...(face.fontStyle === 'italic' ? { italic: true } : {}),
-    ...(face.letterSpacing ? { tracking: face.letterSpacing / size } : {}),
-  };
+  const style = rowStyleOf(face, themeFont(theme));
   const fill = color(data.fill);
   return {
     text,
@@ -49,7 +58,7 @@ function textMark(data: MarkData, text: string, nodeText: string | undefined, th
     ...(!sameAnchor(anchor.self, anchor.at) ? { self: anchor.self } : {}),
     ...(anchor.offset !== undefined ? { offset: anchor.offset } : {}),
     ...(fill !== undefined && fill !== nodeText ? { color: fill } : {}),
-    ...(Object.keys(style).length > 0 ? { style } : {}),
+    ...(style !== undefined ? { style } : {}),
   };
 }
 

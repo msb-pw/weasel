@@ -1535,12 +1535,19 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
-- 2026-12-15 (my call, format coverage stage 1): writing DOT reports a container's own box and a lane's size, so a
-  scene with any container not fitted to its members warns on every export: a cluster is fit to what it holds, and the
-  size is gone. Excusing it is one `unless` in `textGraphCoverage.ts`, which stage 2 gives Mermaid too.
-- 2026-12-15 (my call, format coverage stage 1): writing DOT reports every label placement but the default one, a
-  `near` point included. `layered` writes `near` on labels itself, so a laid-out scene can warn though nobody moved a
-  label; a label someone dragged is stored the same way, and the two cannot be told apart.
+- 2026-12-16 (my call, format coverage stage 2): a container, pool or lane whose size somebody set warns on every DOT and
+  Mermaid export, since the size is gone. One built at a size its data did not give records it as `laidOut` and stays
+  quiet while it keeps that size. Where the box stands is never reported: an empty one dragged elsewhere says nothing.
+- 2026-12-16 (my call, format coverage stage 2): a label point a layout chose is marked `laidOut: true` inside its `at`,
+  so whoever writes a new `at` drops the mark. A point with no mark is the author's, so a chart saved before this with
+  laid-out labels warns on export until its layout runs again. Guessing from the value would silence a point read from
+  a draw.io file. A dragged label was never stored as a point: it is a fraction of the route with `dodge: false`.
+- 2026-12-16 (my call, format coverage stage 2): a shape with text whose least size is 36 or under says nothing of it when
+  written as Mermaid, since any line of text outgrows that. The DOT reader gives every circle of no set size that one.
+- 2026-12-16 (my call, format coverage stage 2): a draw.io box behind text goes unreported where it is the color of the
+  shape it is on, a shape naming no fill counting as white.
+- 2026-12-16 (my call, format coverage stage 2): a draw.io label keeps "nothing moves it" as `weaselDodge=0`, a style key
+  draw apps ignore, as `weaselRole` is.
 - 2026-12-15 (my call, format coverage stage 1): a DOT attribute set as a default (`node [xlabel=x]`) that no shape or
   connector takes is no longer reported, nor is any attribute set to `""`, Graphviz's default.
 

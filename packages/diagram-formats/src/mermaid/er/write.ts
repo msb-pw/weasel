@@ -5,9 +5,10 @@ import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { edgeStyleIn, graphOut, type GraphOut } from '../../graphWrite';
 import { ACC_WORDS, readsAsStatement, titleLines } from '../common/lines';
-import { dashed, dropEdgeColors, dropEndLabels, dropPorts, styleProps, warnDash } from '../common/styles';
+import { dashed, markerKey, styleProps, warnDash } from '../common/styles';
 import { mermaidEscaped, mermaidIds, oneLine } from '../common/text';
 import { labelRows } from '../../rowLines';
+import { ER_COVERAGE } from './coverage';
 import { ATTRIBUTE } from './parse';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
@@ -32,7 +33,7 @@ function entityParts(out: GraphOut, node: DataNode): { name: string; attributes:
 }
 
 function end(out: GraphOut, marker: MarkerRef | null | undefined, side: 0 | 1): string {
-  const key = marker === null || marker === undefined ? undefined : typeof marker === 'string' ? marker : marker.key;
+  const key = markerKey(marker, (m) => out.warnings.add(m));
   if (key === 'crow-many') {
     out.warnings.add('Mermaid ER relationships have no many end without a minimum; it was written as zero or more.');
     return ENDS['crow-zero-many']![side];
@@ -44,10 +45,9 @@ function end(out: GraphOut, marker: MarkerRef | null | undefined, side: 0 | 1): 
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid ER diagram. */
 export function writeErDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid');
+  const out = graphOut(doc, opts, 'Mermaid', ER_COVERAGE, { boxes: false });
   if (out === null) return { text: 'erDiagram\n', warnings: [] };
   const { page } = out;
-  if (page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
   if (out.clusters.length > 0) out.warnings.add('Mermaid ER diagrams have no containers; they were dropped.');
   const ids = mermaidIds(page.data.nodes.map((n) => n.id), { id: /^(?!.*--)[\w-]+$/, reserved: ACC_WORDS });
   const lines = [...titleLines(page.name), 'erDiagram'];
@@ -64,16 +64,13 @@ export function writeErDiagram(doc: DiagramDocument, opts?: WriteOptions): Expor
       out.warnings.add('Mermaid ER relationships join entities; connectors to containers were dropped.');
       continue;
     }
-    dropPorts(e, (m) => out.warnings.add(m));
     const style = edgeStyleIn(out, e);
     const body = dashed(style.dash) ? '..' : '--';
     warnDash(style.dash, 'ER diagram', (m) => out.warnings.add(m));
     lines.push(`  ${ids.get(e.from)} ${end(out, style.markerStart, 0)}${body}${end(out, style.markerEnd, 1)} ${ids.get(e.to)} : "${mermaidEscaped([e.label ?? ''])}"`);
   }
-  dropEndLabels(out.edges, 'ER diagrams', (m) => out.warnings.add(m));
-  dropEdgeColors(out.edges, 'ER diagram', (m) => out.warnings.add(m), ['dash']);
   for (const n of page.data.nodes) {
-    const props = n.colors !== undefined ? styleProps(n.colors) : '';
+    const props = styleProps(out.own.node(n) ?? {});
     if (props !== '') lines.push(`  style ${ids.get(n.id)} ${props}`);
   }
   return { text: `${lines.join('\n')}\n`, warnings: out.warnings.all() };

@@ -15,6 +15,8 @@ export interface HeadingLine {
   id: string;
   text: string;
   style?: RowTextStyle;
+  /** The label a `field` row's text starts with. */
+  field?: string;
   width: number;
   height: number;
   /** Down from the top of the first line. */
@@ -47,12 +49,13 @@ function headingOf(
   measure: (text: string, style?: RowTextStyle) => { width: number; height: number },
   gap: number,
 ): HeadingLine[] {
-  const texts = [
+  const texts: Omit<HeadingLine, 'width' | 'height' | 'y'>[] = [
     ...(cluster.label ? [{ id: clusterLabelIdOf(cluster.id), text: cluster.label }] : []),
     ...(cluster.rows ?? []).map((row, i) => ({
       id: clusterRowIdOf(cluster.id, i),
       text: rowText(row),
       ...(row.style !== undefined ? { style: row.style } : {}),
+      ...(row.kind === 'field' ? { field: row.label } : {}),
     })),
   ];
   let y = 0;
@@ -216,7 +219,7 @@ export function clusterSpecs(
         layer: 'main',
         pickable: false,
         pose: { x: x + g.pad, y: y + g.pad + line.y, width: line.width, height: line.height },
-        data: { diagram: { anchor }, text: line.text, style: text(line.style), fill: { paint: { color: style.text } } },
+        data: { diagram: { anchor }, text: line.text, style: text(line.style), fill: { paint: { color: style.text } }, ...(line.field !== undefined ? { bodyField: line.field } : {}) },
         dependsOn: [g.cluster.id as never],
         derivePose: ANCHOR_DERIVE_POSE as never,
       });

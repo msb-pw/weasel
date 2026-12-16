@@ -1,14 +1,20 @@
 /** The cells of a draw-style graph model, read off its XML as they are, before they mean anything to a diagram. */
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId } from '@weasel-js/registry';
-import { parseStyle, styleFlag, type CellStyle } from './style';
+import { parseStyle, styleFlag, type CellStyle, type ParsedStyle } from './style';
+import type { StructureKey } from './vocabulary';
 
 /** One cell element, with a wrapper's id and label read in. */
 export interface RawCell {
   id: string;
   parent: string | null;
   value: string;
-  style: CellStyle;
+  /** Its style, readable by what tells its kind alone: `styleAs` gives the rest. */
+  style: CellStyle<StructureKey>;
+  /** The same style with every pair it sets, which every cell styled the same shares. */
+  parsed: ParsedStyle;
+  /** The names of the properties its wrapper gives it that are neither its id nor its label, nor shown in it. */
+  extras: readonly string[];
   vertex: boolean;
   edge: boolean;
   source: string | null;
@@ -52,15 +58,22 @@ function filled(outer: Element, label: string, html: boolean): string {
   });
 }
 
-function rawCell(outer: Element, cell: Element, id: string): RawCell {
+/** The attributes of a wrapper that its cell neither is named by nor shows. */
+function extrasOf(outer: Element): string[] {
+  const shown = outer.getAttribute('placeholders') === '1' ? outer.getAttribute('label') ?? '' : '';
+  return Array.from(outer.attributes, (a) => a.name)
+    .filter((name) => name !== 'id' && name !== 'label' && name !== 'placeholders' && !name.startsWith('xmlns') && !shown.includes(`%${name}%`));
+}
+
+function rawCell(outer: Element, cell: Element, id: string, styleOf: (text: string) => ParsedStyle): RawCell {
   const wrapped = outer !== cell;
-  const style = parseStyle(cell.getAttribute('style'));
+  const style = styleOf(cell.getAttribute('style') ?? '');
   const value = wrapped ? filled(outer, outer.getAttribute('label') ?? '', styleFlag(style, 'html')) : cell.getAttribute('value') ?? '';
   return {
     id,
     parent: cell.getAttribute('parent'),
     value,
-    style,
+    style, parsed: style, extras: wrapped ? extrasOf(outer) : [],
     vertex: cell.getAttribute('vertex') === '1',
     edge: cell.getAttribute('edge') === '1',
     source: cell.getAttribute('source'),
@@ -118,11 +131,21 @@ export function cellsOf(model: Element): RawCell[] {
   }
   const ids = uniqueIds(found);
   const resolve = referrer(found, ids);
+  // A file repeats a few styles over most of its cells, so each is parsed once.
+  const styles = new Map<string, ParsedStyle>();
+  const styleOf = (text: string): ParsedStyle => {
+    let style = styles.get(text);
+    if (style === undefined) styles.set(text, style = parseStyle(text));
+    return style;
+  };
   return found.map(([outer, cell], i) => {
-    const raw = rawCell(outer, cell, ids[i]!);
+    const raw = rawCell(outer, cell, ids[i]!, styleOf);
     return { ...raw, parent: resolve(raw.parent, i), source: resolve(raw.source, i), target: resolve(raw.target, i) };
   });
 }
+
+/** Whether a cell has any text for its style to set. */
+export const hasText = (cell: Pick<RawCell, 'value'>): boolean => cell.value !== '' && cell.value.trim() !== '';
 
 /** A cell's geometry. A missing one is an empty box at the origin. A negative width or height
  *  reaches back from `x` or `y`, as a draw app renders it, so it reads as that box; a relative
@@ -161,3 +184,7 @@ export const DIRECTION_ATTR = 'weaselDirection';
 /** The style key holding whether a swimlane is a pool or a container, which its shape alone cannot say. A draw app does
  *  not know it, so it ignores it. */
 export const ROLE_KEY = 'weaselRole';
+
+/** The edge style key holding `0` where somebody put the edge's label where it is, so that nothing moves it off what
+ *  covers it. A draw app does not know it, so it ignores it. */
+export const DODGE_KEY = 'weaselDodge';

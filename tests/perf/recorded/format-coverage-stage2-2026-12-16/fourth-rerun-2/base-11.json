@@ -1,0 +1,151 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "48ddc80f22619eaf3079f8d1bccbc0cc6f35d9c2",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T11:30:44.956Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      4.09,
+      4.01,
+      3.91
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/dot-format.bench.ts",
+      "tests/perf/bench/graph-formats.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > write",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "write"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.3253960000001825,
+          "unit": "ms",
+          "stat": "median of 880 samples"
+        },
+        "min": {
+          "value": 3.0647919999992155,
+          "unit": "ms",
+          "stat": "min of 880 samples"
+        },
+        "mean": {
+          "value": 3.409801130681854,
+          "unit": "ms",
+          "stat": "mean of 880 samples"
+        },
+        "rme": {
+          "value": 0.5950907804427409,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > read",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "read"
+      },
+      "metrics": {
+        "median": {
+          "value": 15.86889599999995,
+          "unit": "ms",
+          "stat": "median of 188 samples"
+        },
+        "min": {
+          "value": 13.931375000000116,
+          "unit": "ms",
+          "stat": "min of 188 samples"
+        },
+        "mean": {
+          "value": 16.040234095744676,
+          "unit": "ms",
+          "stat": "mean of 188 samples"
+        },
+        "rme": {
+          "value": 1.4336848857088655,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > Mermaid flowchart read",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "Mermaid flowchart read"
+      },
+      "metrics": {
+        "median": {
+          "value": 6.604041999999936,
+          "unit": "ms",
+          "stat": "median of 299 samples"
+        },
+        "min": {
+          "value": 5.6171669999994265,
+          "unit": "ms",
+          "stat": "min of 299 samples"
+        },
+        "mean": {
+          "value": 6.702439123745834,
+          "unit": "ms",
+          "stat": "mean of 299 samples"
+        },
+        "rme": {
+          "value": 1.5212157022182415,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/graph-formats.bench.ts > graph formats, 5,000 items > scene of 2,000 items to document",
+      "params": {
+        "file": "tests/perf/bench/graph-formats.bench.ts",
+        "group": "graph formats, 5,000 items",
+        "name": "scene of 2,000 items to document"
+      },
+      "metrics": {
+        "median": {
+          "value": 20.71189600000025,
+          "unit": "ms",
+          "stat": "median of 96 samples"
+        },
+        "min": {
+          "value": 19.565292000000227,
+          "unit": "ms",
+          "stat": "min of 96 samples"
+        },
+        "mean": {
+          "value": 21.011811229166696,
+          "unit": "ms",
+          "stat": "mean of 96 samples"
+        },
+        "rme": {
+          "value": 2.0510718632425915,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

@@ -210,8 +210,8 @@ describe('documentFromScene', () => {
     const [pool] = pageOf(docScene(), 'p2').data.containers!;
     expect(pool).toMatchObject({ id: 'p', role: 'pool', label: 'Pool', axis: 'y', box: { x: 40, y: 300, width: 400, height: 240 } });
     expect(pool!.lanes).toEqual([
-      { id: 'l1', label: 'One', size: 120, members: ['d'] },
-      { id: 'l2', label: 'Two', size: 120 },
+      { id: 'l1', label: 'One', size: 120, laidOut: 120, members: ['d'] },
+      { id: 'l2', label: 'Two', size: 120, laidOut: 120 },
     ]);
   });
 

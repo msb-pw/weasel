@@ -99,10 +99,10 @@ describe('writing a Mermaid architecture diagram', () => {
       data: { nodes: [{ id: 'a', lines: ['A'], outline: 'hexagon' }, { id: 'b', colors: { fill: '#fff' } }], edges: [{ from: 'a', to: 'b', label: 'x' }] },
     }] });
     expect(text).toBe('architecture-beta\n  service a[A]\n  service b[]\n  a:R --> L:b\n');
-    expect(warnings).toEqual([
-      'Mermaid architecture services wear only its built-in icons; other outlines were dropped.',
-      'Mermaid architecture edges have no labels; they were dropped.',
+    expect([...warnings].sort()).toEqual([
       'Mermaid architecture diagrams have no styles; colors were dropped.',
+      'Mermaid architecture edges have no labels; they were dropped.',
+      'Mermaid architecture services wear only its built-in icons; other outlines were dropped.',
     ]);
   });
 
