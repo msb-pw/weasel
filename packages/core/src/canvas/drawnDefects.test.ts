@@ -1,0 +1,140 @@
+/**
+ * Where a reader of a scene disagrees with the painter today, one case each, numbered as in
+ * `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`. Each is an expected failure: the change that fixes one
+ * turns it into a plain test, and puts the feature back into that reader's scenes in `drawnScene.pbt.test.ts` or
+ * `drawnGhosts.pbt.test.ts`. Defects 4 to 6 and 9 are in `export`, `svg` and `symmetry`; 8 is in `lodWorkerPick.test.tsx`.
+ */
+import { describe, expect, it } from 'vitest';
+import type { Rect } from '@weasel-js/geom';
+import type { AnyScene } from 'core/scene/anyScene';
+import { AUTO_POSE_DESCRIPTOR as descriptor } from 'core/geometry/autoPoseDescriptor';
+import { departureGhostItems, previewGhostItems, sentAway } from './drawnGhosts.fixture';
+import { defaultPaintBounds } from './defaultDrawOne';
+import { createLodState } from './lod/lodState';
+import { LAYERS, nodeIdOf } from './pbt.fixture';
+import { pickWalk, scenePickSource } from './pickWalk';
+import { pointPick } from './pickIndex/pickIndexFixture';
+import { buildDrawnScene, dataOf, drawMarked, type DrawnNodeSpec, type DrawnSpec } from './drawnScene.fixture';
+import { itemsOf, modelItems, paintedItems, type DrawnItem } from './drawnItems.fixture';
+import { PRUNE_FROM_NODES } from './reach/sceneVisibility';
+import { buildSceneViewCommands } from './sceneViewRender';
+
+const box = (x: number, y = 0, width = 10, height = 10): Rect => ({ x, y, width, height });
+
+/** A scene of `nodes`, each a mark on layer `a` but for what it says. */
+function drawn(nodes: Partial<DrawnNodeSpec>[], more: Partial<DrawnSpec> = {}): DrawnSpec {
+  return {
+    layers: LAYERS.map((id) => ({ id, visible: true, locked: false, annotation: false, parallax: null })),
+    composes: false, grid: false, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+    ...more,
+    nodes: nodes.map((n) => ({
+      group: false, parent: null, layer: 'a', pose: box(0), hidden: false, locked: false, unpickable: false, faded: false, clip: false,
+      consumes: false, copies: [], badge: false, bare: false, lod: null, poseOverride: null, dataOverride: false, ...n,
+    })),
+  };
+}
+
+const brief = (items: readonly DrawnItem[]) => items.map((t) => `n${t.i} ${t.part} ${t.box.x},${t.box.y}${t.alpha === 1 ? '' : ` @${t.alpha}`}`);
+
+/** The ghost of `i` dragged to where it already is. */
+const dragged = (spec: DrawnSpec, i = 0) =>
+  brief(previewGhostItems(buildDrawnScene(spec), spec, new Map([[nodeIdOf(i) as string, { pose: spec.nodes[i]!.pose, data: null }]])));
+
+const removed = (spec: DrawnSpec, i = 0) => {
+  const scene = buildDrawnScene(spec);
+  return departureGhostItems(scene, spec, sentAway(scene, nodeIdOf(i)));
+};
+
+/** The top node under a press at `(x, y)` in what `spec`'s view last drew. */
+function pressed(spec: DrawnSpec, x: number, y: number): string | undefined {
+  const scene = buildDrawnScene(spec);
+  const state = createLodState();
+  itemsOf(scene, spec, { lod: { state } });
+  return pickWalk(scenePickSource(scene as unknown as AnyScene, { camera: spec.view, lod: state }), pointPick(descriptor, x, y, spec.view.scale, 0)).at(-1);
+}
+
+const right = (dx: number) => [{ turn: 0 as const, dx, dy: 0 }];
+const COLLAPSED = { none: 0, box: 50 };
+
+describe('what a ghost draws beside what the painter draws', () => {
+  const consumer = drawn([{ group: true, consumes: true }, { parent: 0, pose: box(20) }]);
+  const labelled = drawn([{ group: true, badge: true }, { parent: 0 }]);
+  const collapsed = drawn([{ group: true, lod: COLLAPSED }, { parent: 0, pose: box(2) }]);
+
+  it.fails('1: a dragged node that consumes its children ghosts without them', () => {
+    expect(dragged(consumer)).toEqual(['n0 self 0,0']);
+  });
+
+  it.fails('1: so does a removed one', () => {
+    expect(brief(removed(consumer))).toEqual(['n0 self 0,0']);
+  });
+
+  it.fails('2: a dragged group’s paint over its children ghosts over them', () => {
+    expect(dragged(labelled)).toEqual(['n0 self 0,0', 'n1 self 0,0', 'n0 over 0,0']);
+  });
+
+  it.fails('2: so does a removed one’s', () => {
+    expect(brief(removed(labelled))).toEqual(['n0 self 0,0', 'n1 self 0,0', 'n0 over 0,0']);
+  });
+
+  it.fails('3: a dragged group drawn as its box ghosts as its box', () => {
+    expect(dragged(collapsed)).toEqual(['n0 self 0,0']);
+  });
+
+  it.fails('3: so does a removed one', () => {
+    expect(brief(removed(collapsed))).toEqual(['n0 self 0,0']);
+  });
+
+  it.fails('14: a node an override fades ghosts as faded', () => {
+    expect(dragged(drawn([{ faded: true }]))).toEqual(['n0 self 0,0 @0']);
+  });
+
+  it.fails('15: a removed node leaves in the data an override showed it with', () => {
+    expect(removed(drawn([{ dataOverride: true }]))[0]!.shown).toBe(true);
+  });
+
+  it.fails('16: a copy drawn on a parallax layer by a container above a dragged node ghosts on its plane', () => {
+    const spec = drawn([{ group: true, copies: [{ turn: 2, dx: 50, dy: 0 }] }, { parent: 0, pose: box(5) }], { view: { x: 0, y: 40, scale: { x: 1, y: 1 } } });
+    spec.layers[0]!.parallax = { pan: 0.5, anchor: { x: 0, y: 0 } };
+    const want = brief(itemsOf(buildDrawnScene(spec), spec).filter((t) => t.i === 1));
+    expect(dragged(spec, 1)).toEqual(want);
+  });
+});
+
+describe('what a press lands on beside what is painted on top', () => {
+  it.fails('7: a copy drawn over a later sibling is the one pressed', () => {
+    // n1's copy lands on n2, and a container draws its copies after all its children.
+    const spec = drawn([{ group: true, copies: right(20) }, { parent: 0, pose: box(0) }, { parent: 0, pose: box(20) }]);
+    expect(brief(itemsOf(buildDrawnScene(spec), spec)).slice(1)).toEqual(['n1 self 0,0', 'n2 self 20,0', 'n1 self 20,0', 'n2 self 40,0']);
+    expect(pressed(spec, 25.5, 5.5)).toBe('n1');
+  });
+
+  it.fails('11: a container drawn as its box is pressed where the box stands in for a copy', () => {
+    expect(pressed(drawn([{ group: true, copies: right(20), lod: COLLAPSED }]), 25.5, 5.5)).toBe('n0');
+  });
+
+  it.fails('12: a group’s paint over its children is pressed before them', () => {
+    expect(pressed(drawn([{ group: true, badge: true }, { parent: 0 }]), 5.5, 5.5)).toBe('n0');
+  });
+});
+
+describe('the painter beside its own rules', () => {
+  it.fails('10: a node that consumes its children draws no copies of them as a box either', () => {
+    const spec = drawn([{ group: true, consumes: true, copies: right(20), lod: COLLAPSED }]);
+    expect(brief(modelItems(spec))).toEqual(['n0 self 0,0']);
+    expect(brief(itemsOf(buildDrawnScene(spec), spec))).toEqual(['n0 self 0,0']);
+  });
+
+  it.fails('13: a cut to the view keeps a container whose box stands in for a copy there', () => {
+    const spec = drawn([{ group: true, copies: right(500), lod: COLLAPSED }], { view: { x: 450, y: 0, scale: { x: 1, y: 1 } } });
+    const scene = buildDrawnScene(spec);
+    scene.batch('pad', () => {
+      for (let k = 0; k < PRUNE_FROM_NODES; k++) scene.add({ kind: 'mark', layer: 'a', pose: box(1e5 + 20 * k), data: dataOf(spec.nodes[0]!, 1) } as never);
+    });
+    const [top] = buildSceneViewCommands(
+      scene, spec.view, drawMarked as never, undefined, undefined, undefined, undefined,
+      { width: 100, height: 100, dpr: 1, paintBounds: defaultPaintBounds as never }, 1,
+    );
+    expect(brief(paintedItems((top as unknown as { children: never[] }).children))).toContain('n0 self 500,0');
+  });
+});

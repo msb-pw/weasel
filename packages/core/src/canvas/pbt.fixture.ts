@@ -47,9 +47,10 @@ export const intBox: fc.Arbitrary<Rect> = fc.record({
   height: fc.integer({ min: 1, max: 120 }),
 });
 
-const rare = fc.integer({ min: 0, max: 9 }).map((n) => n === 0);
+/** True one time in ten. */
+export const rare = fc.integer({ min: 0, max: 9 }).map((n) => n === 0);
 
-const nodeSpec: fc.Arbitrary<NodeSpec> = fc.record({
+export const nodeSpec: fc.Arbitrary<NodeSpec> = fc.record({
   group: fc.integer({ min: 0, max: 2 }).map((n) => n === 0),
   parent: fc.option(fc.nat(), { nil: null, freq: 2 }),
   layer: fc.constantFrom(...LAYERS),
@@ -77,8 +78,8 @@ export const sceneSpec: fc.Arbitrary<SceneSpec> = fc.record({
 
 /** Each parent resolved to an earlier group, or none when there is none, and each child lifted to its parent's layer when it sits
  *  below it, which the scene refuses. */
-function resolveParents(nodes: readonly NodeSpec[]): NodeSpec[] {
-  const out: NodeSpec[] = [];
+export function resolveParents<T extends NodeSpec>(nodes: readonly T[]): T[] {
+  const out: T[] = [];
   for (const n of nodes) {
     const groups = out.flatMap((m, k) => (m.group ? [k] : []));
     const parent = n.parent === null || groups.length === 0 ? null : groups[n.parent % groups.length]!;
