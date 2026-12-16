@@ -5,7 +5,8 @@ widget that can hold another of its kind.
 Answers: which "wrong instance" defects share a cause, what registry, react and gestures gain to remove
 it, and which of these defects are already handled or are better left to review.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stage 1 is built; its result is under Migration.
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 and 2 are built; what they
+measured and found is under Migration.
 
 ## Verdict
 
@@ -394,7 +395,7 @@ Each stage merges alone.
 | Stage | Size | What changes | What is deleted | Public API |
 |---|---|---|---|---|
 | 1. Emitter (landed 2026-12-15) | small | Counted subscriptions; one listener table under both emitters | Five wrapper closures; the test pinning the old rule | None added. Behavior: one function subscribed twice needs both releases |
-| 2. Holds | small | `createHolds`, eight conversions, the nine by-value releases, rule A for the `delete` form | Eight hand counts | Added: `createHolds`, `Holds` |
+| 2. Holds (landed 2026-12-15) | small | `createHolds`, eight conversions, the nine by-value releases, rule A for the `delete` form | Eight hand counts | Added: `createHolds`, `Holds` |
 | 3. Claims | medium | `Reflectable.replace`, `createClaims`, `useClaim`, the conversions above; rule A's `filter` form | `ToolsSlot`, `pushOwner`, `slotsOf`, five labkit stacks | Added: `replace`, `createClaims`, `useClaim` and types |
 | 4. Own elements | medium | The three queries, eight conversions, six unscoped queries read, a nesting test for each | Eight filters | Added in `gestures` |
 | 5. Attributes | small | `claimAttribute`, both `inertOutside` helpers, Orbit, prefs | The body of `hostAttributes.ts`; ui's `holds` map | Added in `react` |
@@ -415,6 +416,11 @@ code timed twice to show the noise. Raw rows: `scripts/bench-emitter.runs.jsonl`
 
 `emit` is within noise at every size: its largest gap, 3% over one old column and 2% over the other at 1,000
 listeners, sits inside the quartiles of both. A subscription keeps 174 bytes where it kept 188.
+
+**Stage 2, as built.** Rule A counts a comparison only when neither side is a literal or the registered value itself, so
+it also reports hand-written counts and two releases by value the scan had skipped, `heldOpen` (labkit `openLab.ts`)
+and `registerDropZone` (core `pointerDrag.ts`); both now hold. `registerMarker` keeps an entry of its own per
+registration. Tests and fixtures are outside the rule. The two standing exemptions are `dispatchCore` and `fixedSeat`.
 
 Stage 1 comes first because 2 and 3 notify through the emitter. Stage 5 needs 3. Stages 4 and 6 stand alone.
 

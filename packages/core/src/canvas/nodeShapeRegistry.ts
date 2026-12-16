@@ -5,7 +5,7 @@
  * ahead of the default's, which is where a canvas installs the painters its presets bring: a
  * painter given to one scene paints nothing in another.
  */
-import { createEmitter, createPart, ExtensionConflictError } from '@weasel-js/registry';
+import { createEmitter, createHolds, createPart, ExtensionConflictError } from '@weasel-js/registry';
 import { bumpNodeMemoGeneration, nodeMemoGeneration } from 'core/scene/nodeMemo';
 import { documentScene } from 'core/scene/editingSession';
 import { addOutsideSource } from 'core/scene/outsideReads';
@@ -51,21 +51,12 @@ let serials = 0;
 let builtInsRegistered = false;
 let registerBuiltIns: (() => void) | null = null;
 
-const generationHolds = new Map<NodeShapeEntry, { count: number; release: () => void }>();
+const generations = createHolds<NodeShapeEntry>((entry) => addOutsideSource(() => entry.geometryGeneration!()));
 
 /** Count a registered painter's `geometryGeneration` among the scene's outside sources while any
  *  registration of it stands, so a derivation that read its geometry re-derives when it moves. */
 function holdGeneration(entry: NodeShapeEntry): () => void {
-  if (!entry.geometryGeneration) return () => {};
-  let hold = generationHolds.get(entry);
-  if (!hold) generationHolds.set(entry, (hold = { count: 0, release: addOutsideSource(() => entry.geometryGeneration!()) }));
-  hold.count++;
-  let held = true;
-  return () => {
-    if (!held) return;
-    held = false;
-    if (--hold.count === 0) { hold.release(); generationHolds.delete(entry); }
-  };
+  return entry.geometryGeneration ? generations.hold(entry) : () => {};
 }
 
 /** The painter set is state lookups read, and a memo keyed on the node alone cannot see it

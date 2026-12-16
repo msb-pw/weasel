@@ -24,6 +24,7 @@ export type {
   ReflectableOptions,
 } from './reflectable';
 export { after, LONGEST_TIMER_MS } from './after';
+export { createHolds, type Holds } from './holds';
 export { createLatest, type Latest } from './latest';
 export { createPart, identityKeyOf } from './part';
 export { MIXED } from './mixed';

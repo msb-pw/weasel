@@ -18,6 +18,7 @@
  * the admitted ones in the order they were first admitted.
  */
 import { UNKNOWN_MIME, type IngestItem } from '@weasel-js/gestures';
+import { createHolds } from '@weasel-js/registry';
 
 export type { IngestItem };
 
@@ -37,7 +38,7 @@ function normalizeMime(raw: string): string {
   return bare || FALLBACK_MIME;
 }
 
-const admitted = new Map<string, number>();
+const admitted = createHolds<string>();
 
 /**
  * Keep string flavors of `mime` on drops, drags and pastes as well as the
@@ -47,16 +48,7 @@ const admitted = new Map<string, number>();
  * content handler names.
  */
 export function admitIngestMime(mime: string): () => void {
-  const key = normalizeMime(mime);
-  admitted.set(key, (admitted.get(key) ?? 0) + 1);
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    const n = (admitted.get(key) ?? 1) - 1;
-    if (n > 0) admitted.set(key, n);
-    else admitted.delete(key);
-  };
+  return admitted.hold(normalizeMime(mime));
 }
 
 const keepsString = (mime: string): boolean => INGEST_STRING_MIMES.has(mime) || admitted.has(mime);

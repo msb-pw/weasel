@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createEmitter } from '@weasel-js/registry';
 import type { InvocationCtx, OngoingHandle } from '../actions/invoker';
 import { deferredStart } from './deferredStart';
 
@@ -18,5 +19,23 @@ describe('a drag held by its threshold', () => {
     handle.onMove!(moved(10));
     expect(listener).toHaveBeenCalledOnce();
     expect(off).toHaveBeenCalledOnce();
+  });
+
+  it.each(['before', 'after'] as const)('keeps a listener subscribed twice %s the start until both subscriptions end', (when) => {
+    const changes = createEmitter();
+    const { handle } = deferredStart(() => ({ onMove: vi.fn(), subscribe: changes.subscribe }), 5, vi.fn(), { x: 0, y: 0 });
+    const listener = vi.fn();
+    if (when === 'after') handle.onMove!(moved(10));
+    const first = handle.subscribe!(listener);
+    const second = handle.subscribe!(listener);
+    if (when === 'before') {
+      first();
+      handle.onMove!(moved(10));
+    } else first();
+    changes.emit();
+    expect(listener).toHaveBeenCalledOnce();
+    first();
+    second();
+    expect(changes.size).toBe(0);
   });
 });

@@ -2,6 +2,7 @@ import { ANY_MODS, bindAction } from '@weasel-js/routing';
 import { useMemo } from 'react';
 import type { IconRef } from '@weasel-js/icons';
 import { useLatest } from '@weasel-js/react';
+import { createHolds } from '@weasel-js/registry';
 import type { PlaneMode, ClothMapping } from '@weasel-js/geom/warp';
 import type { Action, GestureBinding, ToolKeybinding } from '@weasel-js/routing';
 import {
@@ -77,20 +78,17 @@ const KEYS: Record<WarpKind, ToolKeybinding> = { plane: { key: 'F' }, cloth: { k
  *  it is attached to, and the in-flight drag its controls follow. */
 function createWarpToolState() {
   let active = false;
-  const attached = new Set<CanvasExtensionApi>();
+  const attached = createHolds<CanvasExtensionApi>();
   const live = createWarpLive();
   return {
     live,
     active: () => active,
     setActive(next: boolean): void {
       active = next;
-      for (const api of attached) api.requestRedraw();
+      for (const api of attached.keys()) api.requestRedraw();
     },
     /** Hold `api` for redraws until the returned release. */
-    attach(api: CanvasExtensionApi): () => void {
-      attached.add(api);
-      return () => { attached.delete(api); };
-    },
+    attach: attached.hold,
   };
 }
 

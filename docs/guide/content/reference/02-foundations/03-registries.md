@@ -172,6 +172,7 @@ uses it.
 | Export | What it is |
 |---|---|
 | `after(ms, fn)` | Runs `fn` once `ms` have passed, as `setTimeout` would, but waits out an `ms` longer than one timer holds (`LONGEST_TIMER_MS`, 2^31 − 1) and never fires for `Infinity`. A negative `ms` is no wait. Returns the function that cancels it. See [§1.4](../01-orientation/04-conventions.md#frame-loops-and-timers). |
+| `createHolds(begin?)` | Keys kept while anyone holds them. `hold(key)` returns that hold's own release, and the key goes when its last hold is released. `begin(key)` runs on a key's first hold, and what it returns runs after the last release. `has(key)`, `keys()` (in the order each was first held), and `size` read what is held. |
 | `createLatest()` | Guards an async answer against a later request. `take()` starts a request and returns a check that answers whether it is still the newest one started; `drop()` retires every ticket taken so far. |
 | `createPart(make)` | A reader of a part each owner gets once: the first read of an owner makes its part, and every later read returns the same one. Parts are held weakly. `make` takes the owner alone. |
 
@@ -200,7 +201,7 @@ hundred thousand arguments. `GRADES` is the list of grades (`info`, `success`, `
 
 ## Read from
 
-`packages/registry/src/index.ts`, `reflectable.ts`, `extensionRegistry.ts`, `emitter.ts`, `valueStore.ts`,
+`packages/registry/src/index.ts`, `reflectable.ts`, `extensionRegistry.ts`, `emitter.ts`, `holds.ts`, `valueStore.ts`,
 `deepEqual.ts`, `sameList.ts`, `compositeKey.ts`, `part.ts`, `freshId.ts`, `isPlainObject.ts`, `getOwn.ts`,
 `setOwn.ts`, `isFiniteNumber.ts`, `mixed.ts`, `after.ts`, `latest.ts`, `isDev.ts`, `warnOnce.ts`, `match.ts`,
 `xmlEscape.ts`, `codePoint.ts`, `appendAll.ts`, and `grade.ts`; `docs/conventions.md` ("Stores notify through

@@ -1,18 +1,13 @@
 import { watchElementMove } from '@weasel-js/react';
-import { useCallback, useEffect, useRef } from 'react';
+import { createHolds } from '@weasel-js/registry';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { observeLater } from './observeLater';
 
 interface Watched {
   el: HTMLElement;
   moves: boolean;
-  observed: boolean;
+  unobserve?: () => void;
   unwatchMove?: () => void;
-}
-
-/** One element's observation, shared by every key watching it. */
-interface Observation {
-  keys: number;
-  unobserve: () => void;
 }
 
 /**
@@ -25,30 +20,25 @@ export function useElementWatch(onChange: () => void): {
   watch: (key: string, el: HTMLElement | null, opts?: { moves?: boolean }) => void;
 } {
   const watched = useRef(new Map<string, Watched>());
-  const observations = useRef(new Map<HTMLElement, Observation>());
   const observer = useRef<ResizeObserver | null>(null);
+  // One observation of an element, shared by every key watching it.
+  const [observed] = useState(() =>
+    createHolds<HTMLElement>((el) =>
+      observer.current ? observeLater(observer.current, el) : undefined,
+    ),
+  );
 
   const start = useCallback(
     (w: Watched) => {
       if (!observer.current) return;
-      const held = observations.current.get(w.el);
-      if (held) held.keys += 1;
-      else {
-        const unobserve = observeLater(observer.current, w.el);
-        observations.current.set(w.el, { keys: 1, unobserve });
-      }
-      w.observed = true;
+      w.unobserve = observed.hold(w.el);
       if (w.moves) w.unwatchMove = watchElementMove(w.el, onChange);
     },
-    [onChange],
+    [onChange, observed],
   );
   const stop = useCallback((w: Watched) => {
-    const held = w.observed ? observations.current.get(w.el) : undefined;
-    w.observed = false;
-    if (held && --held.keys === 0) {
-      held.unobserve();
-      observations.current.delete(w.el);
-    }
+    w.unobserve?.();
+    w.unobserve = undefined;
     w.unwatchMove?.();
     w.unwatchMove = undefined;
   }, []);
@@ -60,7 +50,7 @@ export function useElementWatch(onChange: () => void): {
       if (known) stop(known);
       watched.current.delete(key);
       if (!el) return;
-      const w: Watched = { el, moves: opts?.moves ?? false, observed: false };
+      const w: Watched = { el, moves: opts?.moves ?? false };
       watched.current.set(key, w);
       start(w);
     },

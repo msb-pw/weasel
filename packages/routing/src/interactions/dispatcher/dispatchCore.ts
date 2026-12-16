@@ -121,6 +121,7 @@ function counted(map: WeakMap<Element, number>, el: Element): () => void {
   return () => {
     const n = (map.get(el) ?? 1) - 1;
     if (n > 0) map.set(el, n);
+    // eslint-disable-next-line weasel/release-own-hold -- counted here because createHolds would keep the element alive
     else map.delete(el);
   };
 }

@@ -9,20 +9,22 @@
  * {@link addOutsideSource} (fonts do, in `fontReads.ts`).
  */
 
+import { createHolds } from '@weasel-js/registry';
+
 let noted = false;
-const sources = new Set<() => number>();
+const sources = createHolds<() => number>((generation) => () => {
+  // One more than it counted: what it guarded is gone, which is a change.
+  departed += generation() + 1;
+});
 /** What removed sources counted, so the sum never falls back to a value a
  *  derivation already recorded. */
 let departed = 0;
 
 /** Count `generation` into {@link outsideGeneration}. It must only ever grow,
- *  and move when what it guards lands. Returns the removal. */
+ *  and move when what it guards lands. One added twice counts once, until both
+ *  are removed. Returns the removal. */
 export function addOutsideSource(generation: () => number): () => void {
-  sources.add(generation);
-  return () => {
-    // One more than it counted: what it guarded is gone, which is a change.
-    if (sources.delete(generation)) departed += generation() + 1;
-  };
+  return sources.hold(generation);
 }
 
 /** Note that the derivation running now read an outside source. */
@@ -47,6 +49,6 @@ export function withOutsideReads<T>(fn: () => T): { value: T; outside: boolean }
  *  of every source's, so it moves when any of them does, and only grows. */
 export function outsideGeneration(): number {
   let sum = departed;
-  for (const generation of sources) sum += generation();
+  for (const generation of sources.keys()) sum += generation();
   return sum;
 }

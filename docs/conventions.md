@@ -228,6 +228,14 @@ Equality goes through registry too: `deepEqual` for plain data, never
 `JSON.stringify` (which is key-order sensitive and drops `undefined` keys), and
 `sameList` for two lists in order.
 
+## A registration releases only itself
+
+Whatever registers, subscribes, or holds returns a release that ends that one call and no other, however many owners
+hand in the same value, and calling it twice does nothing. Something kept while anyone needs it goes in `createHolds()`
+from registry rather than a `Set` or a hand-written count; a registry that keeps a value per entry compares an object
+made by the call. `weasel/release-own-hold` reports a release that deletes its function's own argument. It cannot see a
+release that compares the registered *value* (`if (m.get(id) === send)`), which has the same fault.
+
 ## Bundling registry
 
 A package that depends on no other weasel package (geom, paint, audio) still calls registry's helpers the way

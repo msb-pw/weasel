@@ -1,4 +1,4 @@
-import { createEmitter, getOwn } from '@weasel-js/registry';
+import { createEmitter, createHolds, getOwn } from '@weasel-js/registry';
 import { type ConfigAnswers, configKey } from '../protocol/messages';
 import type { SchemaAnswers } from '../protocol/schema';
 import { storyConfig } from './globals';
@@ -30,7 +30,7 @@ interface Answer {
 export function createAnswerBook(): AnswerBook {
   const byConfig = new Map<string, Answer>();
   const answered = createEmitter();
-  const held = new Map<string, number>();
+  const held = createHolds<string>();
   const keyOf = (config: unknown) => configKey(storyConfig(config));
   const answerFor = (config: unknown) => byConfig.get(keyOf(config));
 
@@ -48,18 +48,7 @@ export function createAnswerBook(): AnswerBook {
       }
       if (changed && held.has(answers.configKey)) answered.emit();
     },
-    hold(config) {
-      const key = keyOf(config);
-      held.set(key, (held.get(key) ?? 0) + 1);
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        const count = (held.get(key) ?? 1) - 1;
-        if (count > 0) held.set(key, count);
-        else held.delete(key);
-      };
-    },
+    hold: (config) => held.hold(keyOf(config)),
     hidden(path, config) {
       const hidden = answerFor(config)?.hidden;
       return hidden?.some((h) => path === h || path.startsWith(`${h}.`)) ?? false;

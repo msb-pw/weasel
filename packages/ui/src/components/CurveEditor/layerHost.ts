@@ -1,4 +1,5 @@
-import { createContext, useCallback, useRef } from 'react';
+import { createHolds } from '@weasel-js/registry';
+import { createContext, useCallback, useRef, useState } from 'react';
 import type { CurveLayer, LayerCtx } from './layerTypes';
 
 /** One layer a child of the editor registered: the layer, the state its consumer holds, and where to report changes. */
@@ -56,15 +57,8 @@ function stackOrder(a: LayerEntry, b: LayerEntry): number {
  * unregisters.
  */
 export function useLayerRegistry() {
-  const entries = useRef(new Set<LayerEntry>());
   const onLeaveRef = useRef<((entry: LayerEntry) => void) | null>(null);
-  const register = useCallback((entry: LayerEntry) => {
-    entries.current.add(entry);
-    return () => {
-      entries.current.delete(entry);
-      onLeaveRef.current?.(entry);
-    };
-  }, []);
-  const layers = useCallback((): LayerEntry[] => [...entries.current].sort(stackOrder), []);
-  return { register, layers, onLeaveRef };
+  const [entries] = useState(() => createHolds<LayerEntry>((entry) => () => onLeaveRef.current?.(entry)));
+  const layers = useCallback((): LayerEntry[] => [...entries.keys()].sort(stackOrder), [entries]);
+  return { register: entries.hold, layers, onLeaveRef };
 }
