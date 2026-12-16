@@ -5830,7 +5830,7 @@ Calls the lanes made without a ruling:
   on the lanes.
 - 2026-12-16 (my call): a `Timeline` lane is drawn under its row's fold, not its index, so a drag carries on in its own
   lane when a track before it is removed. One whose track is given another label mid-drag is canceled.
-- 2026-12-16 (my call): an owner that copies the tracks it is sent keeps its drag: the key is the one at the same place,
+- 2026-12-16 (my call): an owner that copies the tracks it is sent, or rebuilds them mid-drag, keeps its drag: the key is the one at the same place,
   while its track keeps its kind, label and key count, and the list around it its length.
 - 2026-12-16 (the builder's call): `CurveEditor` still draws the pointer rather than `value` while an anchor is held, and
   commits what the caller last wrote back, as it did. The edit under it is of the one point that moved.

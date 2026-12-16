@@ -131,16 +131,30 @@ describe('Timeline key drags while a track is inserted above the dragged one', (
     expect(keyTimes(out, 2)).toEqual([0, 500]);
   });
 
-  it('lands nothing when the dragged track is gone, rebuilt with none of its own keys', () => {
+  /** A drag of the last track's second key, its track replaced by `replace`'s copy of it before the release. */
+  const dragThrough = (replace: (copy: Track) => Track) => {
     const onChange = vi.fn();
     const tracks = three();
     const { rerender } = renderWithIcons(<Timeline {...base} tracks={tracks} onChange={onChange} />);
     fireEvent.pointerDown(laneKey(2, 1), { clientX: 250, clientY: 10, button: 0 });
     fireEvent.pointerMove(document, { clientX: 350, clientY: 10 });
-    const rebuilt = { ...tracks[2]!, keys: (tracks[2] as SampledTrack<number>).keys.map((k) => ({ ...k })) } as Track;
-    rerender(<Timeline {...base} tracks={[...tracks.slice(0, 2), rebuilt]} onChange={onChange} />);
+    const copy = { ...tracks[2]!, keys: (tracks[2] as SampledTrack<number>).keys.map((k) => ({ ...k })) } as Track;
+    rerender(<Timeline {...base} tracks={[...tracks.slice(0, 2), replace(copy)]} onChange={onChange} />);
     fireEvent.pointerUp(document, { clientX: 350, clientY: 10 });
-    expect(onChange).not.toHaveBeenCalled();
+    return onChange;
+  };
+
+  it('lands the move on the dragged track where its owner rebuilt it as it was', () => {
+    const onChange = dragThrough((copy) => copy);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(keyTimes(onChange.mock.calls[0]![0] as Track[], 2)).toEqual([0, 700]);
+  });
+
+  it.each([
+    ['another label', (copy: Track) => ({ ...copy, label: 'other' }) as Track],
+    ['another number of keys', (copy: Track) => ({ ...copy, keys: [...(copy as SampledTrack<number>).keys, { t: 900, value: 2 }] }) as Track],
+  ])('lands nothing when the dragged track is gone, one of %s in its place', (_, replace) => {
+    expect(dragThrough(replace)).not.toHaveBeenCalled();
   });
 });
 
