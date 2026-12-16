@@ -524,61 +524,62 @@ makes its map of positions only at the first hit under a copy or on paint over c
 
 ### Ruling 1's measurement
 
-Measured on teitou on 2026-12-16 with stage 4's cases, before (`322c0b69b2`, the branch point) and after alternating, the job alone
-on the node. Figures are medians of the runs' medians in ms, over 10,000 marks. The raw runs are in
-`tests/perf/recorded/drawn-clip-fits-2026-12-16/`; the scripts are stage 4's. Both sides gave the same answer in every case
-of the first table.
+Measured on teitou on 2026-12-16 with stage 4's cases, before (`322c0b69b2`, the branch point) and after (`1aa9422835`)
+alternating, the job alone on the node. Figures are medians of the runs' medians in ms, over 10,000 marks. The raw runs are
+in `tests/perf/recorded/drawn-clip-fits-2026-12-16/`; the scripts are stage 4's. The tables are `fifth.runs.jsonl`. No case
+rose past 5%; the most is region svg flat, by 0.4%. Both sides gave the same answer in every case of the first table.
 
 | Case | Runs a side | Before | After | Change |
 |---|---:|---:|---:|---:|
-| content flat | 15 | 5.864 | 6.077 | +3.6% |
-| selection flat: every mark | 15 | 5.658 | 5.771 | +2.0% |
-| selection flat: one mark, 1000 times | 15 | 0.913 | 0.920 | +0.7% |
-| region svg flat: 1% | 15 | 8.699 | 8.639 | -0.7% |
-| content 100 groups | 15 | 9.158 | 9.250 | +1.0% |
-| selection 100 groups: groups | 15 | 7.541 | 7.499 | -0.6% |
-| selection 100 groups: every mark | 15 | 7.859 | 7.982 | +1.6% |
-| selection 100 groups: one mark, 1000 times | 15 | 1.184 | 1.203 | +1.6% |
-| region svg 100 groups: 1% | 15 | 9.888 | 9.961 | +0.7% |
-| content 100 groups of 8 copies | 15 | 18.936 | 18.875 | -0.3% |
-| selection 100 groups of 8 copies: groups | 15 | 7.906 | 7.645 | -3.3% |
-| selection 100 groups of 8 copies: every mark | 15 | 22.441 | 12.513 | -44.2% |
-| selection 100 groups of 8 copies: one mark, 1000 times | 15 | 3.453 | 2.310 | -33.1% |
-| region svg 100 groups of 8 copies: 1% | 15 | 11.135 | 10.917 | -2.0% |
-| content 10 of 4 copies, 10 of 8 in each | 15 | 29.243 | 28.562 | -2.3% |
-| selection 10 of 4 copies, 10 of 8 in each: groups | 15 | 8.796 | 8.063 | -8.3% |
-| selection 10 of 4 copies, 10 of 8 in each: every mark | 15 | 86.426 | 42.977 | -50.3% |
-| selection 10 of 4 copies, 10 of 8 in each: one mark, 1000 times | 15 | 10.903 | 4.734 | -56.6% |
-| region svg 10 of 4 copies, 10 of 8 in each: 1% | 15 | 15.508 | 14.759 | -4.8% |
+| content flat | 15 | 5.916 | 5.523 | -6.7% |
+| selection flat: every mark | 15 | 5.622 | 4.960 | -11.8% |
+| selection flat: one mark, 1000 times | 15 | 0.893 | 0.774 | -13.2% |
+| region svg flat: 1% | 15 | 8.652 | 8.686 | +0.4% |
+| content 100 groups | 15 | 9.228 | 8.491 | -8.0% |
+| selection 100 groups: groups | 15 | 7.451 | 5.676 | -23.8% |
+| selection 100 groups: every mark | 15 | 7.748 | 6.166 | -20.4% |
+| selection 100 groups: one mark, 1000 times | 15 | 1.175 | 1.014 | -13.7% |
+| region svg 100 groups: 1% | 15 | 9.736 | 9.471 | -2.7% |
+| content 100 groups of 8 copies | 15 | 18.984 | 18.018 | -5.1% |
+| selection 100 groups of 8 copies: groups | 15 | 7.723 | 5.793 | -25.0% |
+| selection 100 groups of 8 copies: every mark | 15 | 21.992 | 9.680 | -56.0% |
+| selection 100 groups of 8 copies: one mark, 1000 times | 15 | 3.481 | 2.066 | -40.6% |
+| region svg 100 groups of 8 copies: 1% | 15 | 10.991 | 10.418 | -5.2% |
+| content 10 of 4 copies, 10 of 8 in each | 15 | 28.774 | 26.687 | -7.3% |
+| selection 10 of 4 copies, 10 of 8 in each: groups | 15 | 8.736 | 6.338 | -27.5% |
+| selection 10 of 4 copies, 10 of 8 in each: every mark | 15 | 85.493 | 38.701 | -54.7% |
+| selection 10 of 4 copies, 10 of 8 in each: one mark, 1000 times | 15 | 10.766 | 4.580 | -57.5% |
+| region svg 10 of 4 copies, 10 of 8 in each: 1% | 15 | 15.236 | 14.128 | -7.3% |
 
-The table is `third.runs.jsonl`. No case rose past 5%; the most is content flat, by 3.6%.
+**With clips:** 100 groups, each clipping its 100 marks to the top left quarter of its box. The two sides answer different
+boxes here, which is the change; the region SVG writes the same nodes. "Own boxes told apart" is the read a canvas makes.
 
-**Two earlier versions cost more.** In five runs a side (`first.runs.jsonl`) four cases read over the limit, the worst a region
+| Case | Runs a side | Before | After | Change |
+|---|---:|---:|---:|---:|
+| content 100 clip groups | 15 | 9.324 | 8.947 | -4.0% |
+| content 100 clip groups, own boxes told apart | 15 | 9.325 | 8.711 | -6.6% |
+| selection 100 clip groups: groups | 15 | 7.968 | 6.025 | -24.4% |
+| selection 100 clip groups: every mark | 15 | 8.248 | 6.591 | -20.1% |
+| selection 100 clip groups: one mark, 1000 times | 15 | 1.241 | 1.193 | -3.9% |
+| region svg 100 clip groups: 1% | 15 | 10.595 | 9.964 | -6.0% |
+| content 100 clip groups of 8 copies | 15 | 20.094 | 19.127 | -4.8% |
+| content 100 clip groups of 8 copies, own boxes told apart | 15 | 10.239 | 9.744 | -4.8% |
+| selection 100 clip groups of 8 copies: groups | 15 | 8.985 | 6.559 | -27.0% |
+| selection 100 clip groups of 8 copies: every mark | 15 | 23.389 | 7.893 | -66.3% |
+| selection 100 clip groups of 8 copies: one mark, 1000 times | 15 | 3.689 | 1.746 | -52.7% |
+| region svg 100 clip groups of 8 copies: 1% | 15 | 12.754 | 12.286 | -3.7% |
+
+**Four earlier versions cost more.** In five runs a side (`first.runs.jsonl`) four cases read over the limit, the worst a region
 SVG of 100 groups by 7.8%. Both it and the crop built an object of the boxes' readers on each call; naming the readers instead
-brought all four under it. Fifteen runs a side of that (`second.runs.jsonl`) then put the crop of every mark under copies 22% over,
-at one level and at two, with runs of the same code from 20 to 33 ms. Why it varied was not profiled. Each mark is carried through each copy, and each
-carry put four corners in arrays; with the corners kept as numbers those two cases take 44 and 50% less than the base.
-
-**With clips**, which had no limit: 100 groups, each clipping its 100 marks to the top left quarter of its box. The two
-sides answer different boxes here, which is the change. "Own boxes told apart" is the read a canvas makes.
-
-| Case | Runs a side | Before | After | Change |
-|---|---:|---:|---:|---:|
-| content 100 clip groups | 15 | 9.410 | 9.461 | +0.5% |
-| content 100 clip groups, own boxes told apart | 15 | 9.372 | 9.710 | +3.6% |
-| selection 100 clip groups: groups | 15 | 8.084 | 8.415 | +4.1% |
-| selection 100 clip groups: every mark | 15 | 8.479 | 8.995 | +6.1% |
-| selection 100 clip groups: one mark, 1000 times | 15 | 1.246 | 1.569 | +25.9% |
-| region svg 100 clip groups: 1% | 15 | 10.439 | 10.549 | +1.1% |
-| content 100 clip groups of 8 copies | 15 | 20.190 | 20.344 | +0.8% |
-| content 100 clip groups of 8 copies, own boxes told apart | 15 | 10.204 | 10.912 | +6.9% |
-| selection 100 clip groups of 8 copies: groups | 15 | 9.114 | 9.480 | +4.0% |
-| selection 100 clip groups of 8 copies: every mark | 15 | 23.675 | 10.840 | -54.2% |
-| selection 100 clip groups of 8 copies: one mark, 1000 times | 15 | 3.590 | 2.197 | -38.8% |
-| region svg 100 clip groups of 8 copies: 1% | 15 | 13.031 | 19.087 | +46.5% |
-
-Under a clip each mark is boxed and cut by itself, where a group with no clip is boxed once. The region SVG shows that cost
-most, since it asks about every node that misses the region.
+brought all four under it. Fifteen runs a side of that (`second.runs.jsonl`) put the crop of every mark under copies 22% over,
+at one level and at two, with runs of the same code from 20 to 33 ms. Each mark is carried through each copy, and each carry
+put four corners in arrays; kept as numbers, those cases fell below the base (`third.runs.jsonl`). That set had four clip
+cases over, the worst the region SVG of clip groups under copies by 46.5%: it boxed every clipped mark a second time, alone,
+and a crop folded each container's pose again for every mark (`profiles.txt`). Asking first for the box with clips left out,
+and folding each pose once a read, brought them under (`fourth.runs.jsonl`), but put content flat 5.3% over, its runs
+higher than the same round's before on 13 of 15. Boxing a mark built a closure, read the hidden layers and flat-mapped
+its empty child list to learn it held nothing; a node with no children now skips that. The before side still pays it, which
+likely explains most of the fall in the plain content cases (an inference, not profiled).
 
 ### Order with the other specs
 

@@ -5908,3 +5908,11 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a box whose edge is all that touches a clip adds nothing. `svgBoundsOf` still counts it.
 - 2026-12-16 (the builder's call): a fit of a document with pages still frames every page, through the page run's own box,
   and no longer what hangs over a page's edge.
+- 2026-12-16 (the controller's call, not Mike's): a container's own paint is boxed apart from what its children cover
+  (`ownBoxOf`), and only the children's part is cut by its clip; its own paint takes only the clips above it, as the
+  painter clips.
+- 2026-12-16 (the controller's call, not Mike's): a clipping container that paints nothing itself counts as what its clip
+  leaves of its children, not as its pose box. One that does not clip keeps its pose box.
+- 2026-12-16 (the controller's call, not Mike's): clips apply from the bottom up, each before its own container's copies:
+  the innermost clip cuts first, the cut boxes are then carried through that container's copies, and the next clip up
+  cuts those.
