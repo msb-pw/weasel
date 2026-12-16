@@ -5,6 +5,7 @@ import { arcShape } from '@weasel-js/geom';
 import { Along } from '../Along';
 import { Slider } from './Slider';
 import { useDetents, type DetentsOptions } from './useDetents';
+import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { stubRect } from './testing/stubRect';
 
 const RATES = [0.25, 0.5, 1, 2, 4];
@@ -30,6 +31,22 @@ function renderRate(props: Partial<Options<number>> = {}) {
 
 const ticks = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>('[data-slider-tick]'));
 const labels = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>('[data-slider-stop-label]'));
+
+const thumbEl = () => document.querySelector<HTMLElement>('[role="slider"]')!;
+
+describeEditProtocol<number>('useDetents', {
+  value: 0.5,
+  render: (value, { onInput, onChange, onCancel }, hold) => {
+    const Rate = () => <Slider aria-label="Rate" {...useDetents({ items: RATES, value, onInput, onChange, onCancel })} {...hold} />;
+    return Rate();
+  },
+  drawn: () => thumbEl().getAttribute('aria-valuetext'),
+  drag: {
+    target: () => { stubRect(thumbEl().parentElement!, { width: 200 }); return thumbEl(); },
+    from: { clientX: 50, clientY: 12 }, to: { clientX: 150, clientY: 12 }, past: { clientX: 200, clientY: 12 },
+  },
+  key: { target: thumbEl, key: 'ArrowRight' },
+});
 
 describe('useDetents spacing', () => {
   // The whole point: 0.25/0.5/1/2/4 is geometric, so a linear value track would
@@ -224,6 +241,16 @@ describe('useDetents value resolution', () => {
     expect(thumb.getAttribute('aria-valuenow')).toBe('3');
   });
 
+  it('sends nothing for a press that lets go where it landed on a thumb drawn off its value', () => {
+    const { thumb, track, onInput, onChange } = renderRate({ value: 1.6 });
+    for (const pressed of [thumb, track]) {
+      fireEvent.pointerDown(pressed, { clientX: 150, clientY: 12, button: 0 });
+      fireEvent.pointerUp(document, { clientX: 150, clientY: 12 });
+    }
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('does not emit while resolving a stray value', () => {
     const { onInput, onChange } = renderRate({ value: 1.6 });
     expect(onInput).not.toHaveBeenCalled();
@@ -276,7 +303,7 @@ describe('useDetents with a thumb list it cannot decode', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('ends the removal of its only thumb as a cancel', () => {
+  it('sends nothing when its only thumb is removed', () => {
     const onInput = vi.fn();
     const onChange = vi.fn();
     const onCancel = vi.fn();
@@ -285,7 +312,7 @@ describe('useDetents with a thumb list it cannot decode', () => {
     fireEvent.contextMenu(container.querySelector('[role="slider"]')!);
     expect(onInput).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
-    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });
 

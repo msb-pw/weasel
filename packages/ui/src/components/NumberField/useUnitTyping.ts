@@ -1,7 +1,7 @@
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { imeKey } from '@weasel-js/ui-input';
-import { useLatest } from '@weasel-js/react';
+import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { imeKey, type Edit } from '@weasel-js/ui-input';
 import { canSpin, clampToBounds, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
+import { useControlEdits } from '../../useControlEdits';
 import { useIdleSettle } from '../../useIdleSettle';
 
 export type Bounds = Parameters<typeof clampToBounds>[1];
@@ -15,11 +15,13 @@ export interface TypingCallbacks {
   onClear?: () => void;
 }
 
-/** The value typing began from, and whether any keystroke reached `onInput`. */
+/** The value typing began from, or that a pause last committed, and the edit a readable keystroke opened. */
 interface Typing {
-  from: number;
-  sent: boolean;
+  at: number;
+  edit: Edit<number> | null;
 }
+
+const sameNumber = (a: number, b: number): boolean => a === b || (Number.isNaN(a) && Number.isNaN(b));
 
 /** Whether the field can hold `n`: a finite number, or an infinity an endless end stands for. */
 const holds = (n: number, endless: Endless | undefined): boolean => Number.isFinite(n) || endlessAllows(endless, n);
@@ -49,16 +51,26 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   settleWhenIdle?: boolean;
   callbacks: TypingCallbacks;
 }) {
-  const { onChange, onInput, onOffset, onClear } = callbacks;
+  const { onChange, onInput, onCancel, onOffset, onClear } = callbacks;
   const [draft, setDraft] = useState<string | null>(null);
+  // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it. Above
+  // the hook, whose own cleanup cancels the edit.
+  const settleNow = useRef<() => void>(() => {});
+  useLayoutEffect(() => () => settleNow.current(), []);
+  const { edits } = useControlEdits<number>(value, { onInput, onChange, onCancel }, { refuses: disabled });
+  /** An edit of the value: any result is a change to a field that showed none, which has none to put back either. */
+  const begin = (ahead = false): Edit<number> | null => edits.begin(undefined, { mixed: ahead || Number.isNaN(value), same: sameNumber });
+  // A field that comes to refuse input drops the text being typed, as its edit is canceled.
+  if (disabled && draft !== null) setDraft(null);
   const canceled = useRef(false);
   const typing = useRef<Typing | null>(null);
   const idle = useIdleSettle(() => {
     const n = disabled ? null : idleValue(draft, read, bounds);
     if (n === null) return;
-    const began = typing.current?.from ?? value;
-    typing.current = { from: n, sent: false };
-    if (n !== began) onChange(n);
+    const { edit, at } = typing.current ?? { edit: null, at: value };
+    typing.current = { at: n, edit: null };
+    if (edit?.open) edit.commit(n);
+    else if (n !== at) begin()?.commit(n);
   }, settleWhenIdle);
 
   // The last step sent, until a render brings `value` up to it. A wheel's notches can arrive before that render, so
@@ -79,19 +91,22 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     if (by !== null && onOffset) {
       idle.stop();
       setDraft(null);
+      typing.current?.edit?.cancel();
       typing.current = null;
       onOffset(by);
       return true;
     }
     const next = disabled ? null : spinKey(key, from(carry), bounds);
     if (next === null) return false;
-    const began = typing.current?.from ?? (carry ? stepped.current : null) ?? value;
+    const ahead = carry ? stepped.current : null;
+    const { edit, at } = typing.current ?? { edit: null, at: ahead ?? value };
     stepped.current = next;
     idle.stop();
     setDraft(null);
     typing.current = null;
-    onInput?.(next);
-    if (next !== began) onChange(next);
+    if (edit?.open) edit.commit(next);
+    // A step from one not yet rendered is a change though it comes back to the value the caller still shows.
+    else if (next !== at) begin(ahead !== null)?.commit(next);
     return true;
   };
   /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
@@ -101,12 +116,12 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   const type = (typed: string) => {
     setDraft(typed);
     idle.typed();
-    typing.current ??= { from: value, sent: false };
+    // Typing that outlives its edit, as a hold ended it, starts over.
+    if (typing.current === null || typing.current.edit?.open === false) typing.current = { at: value, edit: null };
     const n = settled(read(typed), bounds);
-    if (onInput && typed.trim() !== '' && !Number.isNaN(n)) {
-      typing.current.sent = true;
-      onInput(n);
-    }
+    if (typed.trim() === '' || Number.isNaN(n)) return;
+    typing.current.edit ??= begin();
+    typing.current.edit?.input(n);
   };
   const focus = () => {
     canceled.current = false;
@@ -116,12 +131,19 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
     // A field that came to refuse input while holding a draft drops it, as Escape does.
     const typedText = canceled.current || disabled ? null : draft;
     const by = typedText === null ? null : offsetIn(typedText, read);
-    const began = typing.current?.from ?? value;
-    if (typedText?.trim() === '' && !Number.isNaN(began) && onClear) onClear();
-    else if (by !== null && Number.isFinite(by) && onOffset) {
-      if (typing.current?.sent && !Number.isNaN(began)) onInput?.(began);
+    const { edit, at } = typing.current ?? { edit: null, at: value };
+    if (typedText?.trim() === '' && !Number.isNaN(at) && onClear) {
+      edit?.cancel();
+      onClear();
+    } else if (by !== null && Number.isFinite(by) && onOffset) {
+      edit?.cancel();
       onOffset(by);
-    } else commitTyped(typedText === null ? Number.NaN : by !== null ? began + by : read(typedText), { bounds, value, typing: typing.current, callbacks });
+    } else {
+      const next = typedText === null ? Number.NaN : settled(by !== null ? at + by : read(typedText), bounds);
+      if (Number.isNaN(next)) edit?.cancel();
+      else if (edit?.open) edit.commit(next);
+      else if (next !== at) begin()?.commit(next);
+    }
     typing.current = null;
     setDraft(null);
   };
@@ -130,31 +152,10 @@ export function useUnitTyping({ value, read, bounds, disabled, mixed = false, se
   const settle = () => {
     if (typing.current !== null) leave();
   };
-  // React sends no blur for an input it removes, so typing still held at unmount settles as blur would settle it.
-  const settleNow = useLatest(settle);
-  useEffect(() => () => settleNow.current(), [settleNow]);
+  useLayoutEffect(() => {
+    settleNow.current = settle;
+  });
   return { draft, spin, spent, type, focus, leave, settle, key };
-}
-
-/** Commit a typed `n`, or give back the value typing began from when `n` is no number. */
-function commitTyped(
-  n: number,
-  { bounds, value, typing, callbacks: { onChange, onInput, onCancel } }: {
-    bounds: Bounds;
-    value: number;
-    typing: Typing | null;
-    callbacks: TypingCallbacks;
-  },
-): void {
-  const next = settled(n, bounds);
-  if (!Number.isNaN(next)) {
-    // Against where typing began: a caller previewing through `onInput` already holds `next` as its value.
-    if (next !== (typing?.from ?? value)) onChange(next);
-    else if (typing?.sent) onInput?.(next);
-  } else if (typing?.sent) {
-    if (!Number.isNaN(typing.from)) onInput?.(typing.from);
-    onCancel?.();
-  }
 }
 
 /** Enter commits, Escape cancels, and an unmodified arrow steps; an input method's keys, and a step key

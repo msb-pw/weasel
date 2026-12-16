@@ -16,5 +16,6 @@ export function useRightSidebarWidth() {
     setPrefWidth(next);
     setDragWidth(null);
   }, [setPrefWidth]);
-  return { width: dragWidth ?? prefWidth, min: MIN, max: MAX, onInput: setDragWidth, onChange: commit };
+  const drop = useCallback(() => setDragWidth(null), []);
+  return { width: dragWidth ?? prefWidth, min: MIN, max: MAX, onInput: setDragWidth, onChange: commit, onCancel: drop };
 }

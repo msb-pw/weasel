@@ -12,7 +12,7 @@ import { BandStrip } from './BandStrip';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { drawn as drawsNode } from '../MotifFrame/root';
-import { useBandDraft } from './useBandDraft';
+import { useBandEdits } from './useBandEdits';
 import { createBandCommands, useBandFocus } from './bandCommands';
 import { useBandSelection } from './useBandSelection';
 
@@ -127,8 +127,8 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   const onChange = (next: Band<T>[]) => props.onChange(retagged(next));
   const committed = normalizeBands(value, min);
   const focus = useBandFocus(committed.length);
-  const { draft, drawn, dragging, drag, seamInput, seamCommit, seamCancel, rangeInput, rangeCommit, rangeStep } = useBandDraft<T>({
-    committed, min, max, onChange, rootRef: focus.rootRef, ...previewsRetagged(props, retagged),
+  const { drag, drawn, editing, seamInput, seamCommit, seamCancel, rangeDrag, rangeStep } = useBandEdits<T>({
+    committed, min, max, refuses: hold.refuses, onChange, ...previewsRetagged(props, retagged),
   });
   // Every edit reads `committed`, whatever is drawn.
   const shown = retagged(drawn.bands);
@@ -139,13 +139,13 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   // The band handlers go to the strip as they are named.
   const { onTrackPointerDown, onRootKeyDown, ...bandHandlers } = createBandCommands({
     committed, min, max, selectedIndex, onSelectionChange, onChange,
-    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, dragging,
+    canLock: !!props.onRangeChange, splitBand, toUnit, fromUnit, valueAt, focus, editing,
   });
 
   const maxShown = maxTagged(shown, hi);
 
   const edgeProps = {
-    committed, min, max, limits, scale: sc, display, toUnit, pointerUnit, drag, hold, onChange: rangeCommit, onStep: rangeStep,
+    committed, min, max, limits, scale: sc, display, toUnit, pointerUnit, hold, onStep: rangeStep,
   };
   const edgeHandle = (edge: RangeEdge): ReactNode => (
     <RangeEdgeHandle
@@ -153,7 +153,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       edge={edge}
       at={edge === 'min' ? lo : hi}
       tagged={edge === 'min' ? shown[0]?.from : maxShown}
-      onInput={(edit) => rangeInput(edge, edit)}
+      onDrag={(down, place) => rangeDrag(edge, down, place)}
     />
   );
 
@@ -164,7 +164,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
       aria-label={labeled && typeof label === 'string' ? label : undefined}
       aria-labelledby={labeled && typeof label !== 'string' ? labelId : undefined}
       onKeyDown={hold.gate(onRootKeyDown)}
-      data-dragging={draft ? ('at' in draft.ghost ? 'seam' : 'band') : undefined} data-held={hold.held}
+      data-dragging={drag ? (drag.ghost && 'from' in drag.ghost ? 'band' : 'seam') : undefined} data-held={hold.held}
     >
       {labeled && <div id={labelId} className={s.label}>{label}</div>}
       <BandRuler
@@ -203,7 +203,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
           onCancel={seamCancel}
         />
         {props.onRangeChange && edgeHandle('max')}
-        {draft && <DraftGhost ghost={draft.ghost} toUnit={toUnit} />}
+        {drag?.ghost && <DraftGhost ghost={drag.ghost} toUnit={toUnit} />}
       </div>
     </div>
   );

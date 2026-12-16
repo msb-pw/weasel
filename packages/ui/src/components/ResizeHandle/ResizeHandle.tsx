@@ -1,16 +1,17 @@
 import { clamp } from '@weasel-js/geom';
-import { useCallback, useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { openPointerSession, type PointerSession } from '@weasel-js/routing';
+import { useCallback, type KeyboardEvent, type PointerEvent } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { COARSE_STEPS } from '@weasel-js/ui-input';
 import { snapToStep } from '@weasel-js/quantity';
 import type { Orientation } from '../Run';
 import s from './ResizeHandle.module.css';
 import { isPrimaryPress } from '@weasel-js/gestures';
+import { useControlEdits } from '../../useControlEdits';
+import { useEditDrag } from '../../useEditDrag';
 
 /**
- * Props for {@link ResizeHandle}. `onInput` fires throughout the drag and
- * `onChange` once at the end.
+ * Props for {@link ResizeHandle}. `onInput`, `onChange` and `onCancel` follow
+ * the kit's edit protocol (`docs/conventions.md`, "Edit callbacks").
  */
 export interface ResizeHandleProps {
   /**
@@ -36,11 +37,17 @@ export interface ResizeHandleProps {
    */
   onInput(next: number): void;
   /**
-   * Fires once when a drag ends or a keyboard step settles, with the final
-   * size. Persist here rather than in `onInput` — one write per gesture
-   * instead of one per pointer sample.
+   * Fires once when a drag ends or a keyboard step settles on a new size,
+   * with that size. Persist here rather than in `onInput` — one write per
+   * gesture instead of one per pointer sample.
    */
   onChange?(next: number): void;
+  /**
+   * A drag ended with nothing to keep: Escape, a canceled pointer, the window
+   * losing focus, an unmount, or a release where it began. `onInput` has just
+   * been given the starting size back; `onChange` is not called.
+   */
+  onCancel?(): void;
   /**
    * The granularity of `value`. Arrow keys move by one step (Shift by
    * ten), and pointer drags snap to the same grid — a pointer reports
@@ -74,76 +81,36 @@ function settle(n: number, min: number, max: number, step: number): number {
  */
 export function ResizeHandle(props: ResizeHandleProps) {
   const {
-    orientation = 'vertical', value, min, max, invert, onInput, onChange,
+    orientation = 'vertical', value, min, max, invert, onInput, onChange, onCancel,
     step = 1, 'aria-label': ariaLabel, className,
   } = props;
 
-  // The session reads current props rather than the ones the pointerdown
-  // closed over, so a bound or a step changed mid-drag takes effect.
+  // Read live, so a bound or a step changed mid-drag takes effect.
   const latest = useLatest(props);
-
-  // Drag origin. Measured on pointerdown so every move is measured against
-  // the gesture's start rather than the previous sample — accumulating
-  // per-sample deltas drifts once the pointer leaves the clamped range.
-  // A key step mid-drag moves `origin` to the pointer and `base` to the
-  // key's size, so the drag goes on from what the key set; `startValue`
-  // stays for Escape.
-  const drag = useRef<{ origin: number; base: number; startValue: number; last: number; axis: number } | null>(null);
-  const session = useRef<PointerSession | null>(null);
-  useEffect(() => () => { session.current?.cancel(); }, []);
-
-  const valueAt = useCallback((axis: number): number => {
-    const d = drag.current!;
-    const p = latest.current;
-    const delta = axis - d.origin;
-    // No distance from the press is no resize: a click that focuses the handle must not snap the pane to the grid.
-    if (delta === 0) return clamp(d.base, p.min, p.max);
-    return settle(d.base + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
-  }, [latest]);
-
-  const finish = useCallback((next: number) => {
-    drag.current = null;
-    session.current = null;
-    latest.current.onChange?.(next);
-  }, [latest]);
+  const { shown, edits } = useControlEdits<number>(value, { onInput, onChange, onCancel });
+  const drag = useEditDrag();
 
   const onPointerDown = useCallback((e: PointerEvent<HTMLDivElement>) => {
-    if (!isPrimaryPress(e) || session.current) return;
-    const p = latest.current;
-    const vertical = (p.orientation ?? 'vertical') === 'vertical';
-    const axisOf = (ev: { clientX: number; clientY: number }) => (vertical ? ev.clientX : ev.clientY);
+    if (!isPrimaryPress(e)) return;
+    const edit = edits.begin<number>({
+      read: (size) => size,
+      // Everything sent is inside the bounds as they are now, the start a cancel puts back included.
+      write: (_, size) => clamp(size, latest.current.min, latest.current.max),
+    });
+    if (!edit) return;
+    const axisOf = (ev: { clientX: number; clientY: number }) =>
+      ((latest.current.orientation ?? 'vertical') === 'vertical' ? ev.clientX : ev.clientY);
     const origin = axisOf(e);
-    drag.current = { origin, base: p.value, startValue: p.value, last: p.value, axis: origin };
-    session.current = openPointerSession(e.currentTarget, e, {
-      onMove: (ev) => {
-        const axis = axisOf(ev);
-        const next = valueAt(axis);
-        drag.current!.axis = axis;
-        drag.current!.last = next;
-        latest.current.onInput(next);
-      },
-      // The release can land somewhere no move reported, so the pane is moved there before it is committed.
-      onEnd: (ev) => {
-        const next = valueAt(axisOf(ev));
-        if (next !== drag.current!.last) latest.current.onInput(next);
-        finish(next);
-      },
-      // Escape puts the pane back. Any other cancel settles where it was left: `onInput` has already moved
-      // the pane there and the consumer owns the value, so abandoning the commit would persist a size the
-      // user is no longer looking at.
-      onCancel: (reason) => {
-        const { startValue, last } = drag.current!;
-        if (reason !== 'escape') { finish(last); return; }
-        const { min, max } = latest.current;
-        const restored = clamp(startValue, min, max);
-        if (last !== restored) latest.current.onInput(restored);
-        finish(restored);
-      },
+    drag.start(e.currentTarget, e, edit, (ev) => {
+      const p = latest.current;
+      // Measured from the press rather than the last move: adding up moves drifts once the pointer leaves the range.
+      const delta = axisOf(ev) - origin;
+      return delta === 0 ? edit.from : settle(edit.from + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
     });
     // preventDefault cancels the press's own focus change, so the handle takes focus itself.
     e.preventDefault();
     e.currentTarget.focus({ preventScroll: true });
-  }, [finish, latest, valueAt]);
+  }, [drag, edits, latest]);
 
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
     const grow = orientation === 'vertical' ? 'ArrowRight' : 'ArrowDown';
@@ -156,13 +123,8 @@ export function ResizeHandle(props: ResizeHandleProps) {
     else if (e.key === 'End') settled = max;
     if (settled === undefined) return;
     e.preventDefault();
-    if (settled === value) return;
-    onInput(settled);
-    const d = drag.current;
-    // Mid-drag the release commits, so the key only moves the pane.
-    if (d) Object.assign(d, { origin: d.axis, base: settled, last: settled });
-    else onChange?.(settled);
-  }, [invert, max, min, onInput, onChange, orientation, step, value]);
+    if (settled !== value) edits.step(settled);
+  }, [edits, invert, max, min, orientation, step, value]);
 
   const cls = [s.handle, orientation === 'horizontal' && s.horizontal, className]
     .filter(Boolean).join(' ');
@@ -174,7 +136,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
       tabIndex={0}
       aria-label={ariaLabel}
       aria-orientation={orientation}
-      aria-valuenow={value}
+      aria-valuenow={shown}
       aria-valuemin={min}
       aria-valuemax={max}
       onPointerDown={onPointerDown}

@@ -84,6 +84,7 @@ describe('GradientEditor stops', () => {
     const onChange = vi.fn();
     renderWithIcons(<GradientEditor value={THREE} onInput={onInput} onChange={onChange} />);
     const opacity = screen.getByLabelText('Stop 1 opacity');
+    fireEvent.pointerDown(opacity);
     fireEvent.input(opacity, { target: { value: '25' } });
     expect(stopsOf(onInput)[0]).toEqual({ offset: 0, color: '#ff000040' });
     expect(onChange).not.toHaveBeenCalled();

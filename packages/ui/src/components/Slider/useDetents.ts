@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import type { Edit } from '@weasel-js/ui-input';
+import { useControlEdits } from '../../useControlEdits';
 import type { SliderProps, SliderStop, Thumb } from './types';
 
 /** What a detent can carry. Narrowed so identity comparison and React keys
@@ -30,6 +32,12 @@ export type DetentsOptions<V extends DetentValue = number> = {
   onCancel?: () => void;
   formatLabel?: (value: V, index: number) => ReactNode;
 };
+
+/** The value an edit moves, and the detent it is drawn on. */
+interface Selected<V extends DetentValue> {
+  value: V;
+  index: number;
+}
 
 /** The {@link Slider} props {@link useDetents} supplies; spread them onto one. */
 export type DetentSliderProps = Required<Pick<SliderProps, 'thumbs' | 'min' | 'max' | 'stops' | 'snap' | 'trackClick' | 'onChange'>>
@@ -89,17 +97,20 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
   const { value, onInput, onChange, onCancel, formatLabel } = options;
   const items = normalize(options.items);
   const index = detentIndex(items, value);
-  // A commit-only caller leaves the preview to the hook, so the thumb and the label it speaks move with the drag.
-  const [draft, setDraft] = useState<{ index: number; from: V } | null>(null);
-  const held = draft !== null && !onInput && draft.from === value && draft.index < items.length;
-  if (draft !== null && !held) setDraft(null);
-  const shown = held ? draft.index : index;
-
-  // A drag reports each move, and crosses each detent over several of them.
-  const liveRef = useRef(index);
-  useEffect(() => {
-    liveRef.current = index;
-  }, [index]);
+  const selects = ({ value: v, index: i }: Selected<V>) => [v, i] as const;
+  // The edit is of the caller's own value, so a cancel hands that back rather than the detent it is drawn on, which the
+  // slider's edit puts back.
+  const { shown: drawn, edits } = useControlEdits<Selected<V>>({ value, index }, {
+    onInput: onInput && ((next) => onInput(...selects(next))),
+    onChange: onChange && ((next) => onChange(...selects(next))),
+    onCancel,
+  });
+  const shown = drawn.index < items.length ? drawn.index : index;
+  const driven = useRef<Edit<Selected<V>> | null>(null);
+  const slider = edits.nested(edits, () => {
+    driven.current = edits.begin(undefined, { drawn: { value: items[index]!.value, index } });
+    return driven.current;
+  });
 
   const labelOf = (item: DetentItem<V>, i: number): ReactNode =>
     item.label ?? formatLabel?.(item.value, i) ?? String(item.value);
@@ -110,17 +121,6 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
     const i = next[0]?.value;
     return i !== undefined && Number.isInteger(i) && i >= 0 && i < items.length ? i : undefined;
   };
-  // The `value` an edit the caller's onInput heard began from, which a cancel hands back rather than its detent.
-  const fromRef = useRef<{ value: V; index: number } | null>(null);
-  const cancel = (): void => {
-    liveRef.current = index;
-    setDraft(null);
-    const from = fromRef.current;
-    fromRef.current = null;
-    if (from) onInput?.(from.value, from.index);
-    onCancel?.();
-  };
-
   return {
     min: 0,
     max: Math.max(0, items.length - 1),
@@ -132,27 +132,19 @@ export function useDetents<V extends DetentValue = number>(options: DetentsOptio
       : [],
     onInput: (next: Thumb[]) => {
       const i = detentOf(next);
-      if (i === undefined || i === liveRef.current) return;
-      const was = Math.min(liveRef.current, items.length - 1);
-      liveRef.current = i;
-      if (onInput) {
-        fromRef.current ??= { value, index };
-        // A pointer can skip detents between two moves; the caller still hears each one the thumb passes.
-        for (let j = was === i ? i : was + Math.sign(i - was); ; j += Math.sign(i - j)) {
-          onInput(items[j].value, j);
-          if (j === i) break;
-        }
-      } else setDraft({ index: i, from: value });
+      const was = Math.min(driven.current?.open ? driven.current.now().index : index, items.length - 1);
+      if (i === undefined || i === was) return;
+      // A pointer can skip detents between two moves; the caller still hears each one the thumb passes.
+      for (let j = was + Math.sign(i - was); ; j += Math.sign(i - j)) {
+        slider.onInput({ value: items[j]!.value, index: j });
+        if (j === i) break;
+      }
     },
     onChange: (next: Thumb[]) => {
-      // The next edit starts from where the value is, which a consumer that declined the detent left unchanged.
       const i = detentOf(next);
-      if (i === undefined) return cancel();
-      liveRef.current = index;
-      fromRef.current = null;
-      setDraft(null);
-      onChange?.(items[i].value, i);
+      if (i === undefined) slider.onCancel();
+      else slider.onChange({ value: items[i]!.value, index: i });
     },
-    onCancel: cancel,
+    onCancel: slider.onCancel,
   };
 }

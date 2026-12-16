@@ -188,6 +188,7 @@ export function Editor({ scene, selection, modality }: EditorProps): ReactElemen
                       invert
                       onInput={rightSidebar.onInput}
                       onChange={rightSidebar.onChange}
+                      onCancel={rightSidebar.onCancel}
                       aria-label="Resize properties sidebar"
                     />
                     <Sidebar

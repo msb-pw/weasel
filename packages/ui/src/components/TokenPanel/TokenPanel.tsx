@@ -34,15 +34,14 @@ export interface TokenPanelProps extends HoldProps {
   /** A scale's new base or rule. The panel does not regenerate the steps; the consumer does, through `onChange`. */
   onScaleChange?: (group: string, scale: TokenScale) => void;
   /**
-   * A step's value to preview while a scale's slider is dragged or stepped by a key. Given, that edit previews through
-   * `onInput` and `onScaleInput` and commits once at its end, through `onScaleChange` and then `onChange` for each step
-   * it left changed; an abandoned one previews its start again and calls `onCancel`. Without it, the slider writes
-   * through `onChange` and `onScaleChange` as it goes. See "Edit callbacks" in `docs/conventions.md`.
+   * A step's value to preview while a scale's slider is dragged or stepped by a key. That edit commits once at its end,
+   * through `onScaleChange` or `onChange`; an abandoned one previews its start again and calls `onCancel`. Without
+   * `onInput` the slider draws the drag itself. See "Edit callbacks" in `docs/conventions.md`.
    */
   onInput?: OnChange;
   /** A scale's rule to preview while its slider is dragged, as `onInput` is for a step. */
   onScaleInput?: (group: string, scale: TokenScale) => void;
-  /** A scale slider's edit abandoned, by Escape or a lost pointer, after its previews are put back. */
+  /** A scale slider's edit ended with nothing to keep, after its previews are put back. */
   onCancel?: () => void;
   /** Files a token under a section. Defaults to `tokenCategory`. */
   categorize?: (token: TokenEntry) => TokenCategory;
@@ -315,14 +314,8 @@ function HeldTokenPanel({
     () => onScaleChange && ((group: string, scale: TokenScale) => { if (!held) onScaleChange(group, scale); }),
     [held, onScaleChange],
   );
-  const drag = useMemo<ScaleDragCallbacks>(
-    () => ({
-      onInput: onInput && ((name, value) => { if (!held) onInput(name, value); }),
-      onScaleInput: onScaleInput && ((group, scale) => { if (!held) onScaleInput(group, scale); }),
-      onCancel: onCancel && (() => { if (!held) onCancel(); }),
-    }),
-    [held, onInput, onScaleInput, onCancel],
-  );
+  // Not stopped by a hold: a slider held mid-drag still puts its previews back.
+  const drag = useMemo<ScaleDragCallbacks>(() => ({ onInput, onScaleInput, onCancel }), [onInput, onScaleInput, onCancel]);
 
   return (
     <div className={[s.panel, className].filter(Boolean).join(' ')} data-held={held ? access.state : undefined}>

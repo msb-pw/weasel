@@ -59,7 +59,7 @@ function Editable({ tokens: given = TOKENS, onChange: report, ...args }: Partial
   );
   return (
     <div className={st.column}>
-      <TokenPanel {...args} tokens={tokens} onChange={onChange} />
+      <TokenPanel {...args} tokens={tokens} onInput={onChange} onChange={onChange} />
     </div>
   );
 }

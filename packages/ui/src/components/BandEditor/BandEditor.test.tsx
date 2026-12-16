@@ -763,9 +763,9 @@ describe('seam drag pointer session', () => {
     const { seams, onChange } = setup();
     fireEvent.pointerDown(seams()[0], { clientX: 80, clientY: 20, button: 0, buttons: 1 });
     fireEvent.pointerMove(document, { clientX: 160, clientY: 20, buttons: 1 });
-    fireEvent.pointerUp(outside, { clientX: 900, clientY: 900, bubbles: true });
+    fireEvent.pointerUp(outside, { clientX: 200, clientY: 900, bubbles: true });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 40, 60]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 50, 60]);
     outside.remove();
   });
 
@@ -788,19 +788,19 @@ describe('seam drag pointer session', () => {
     const { seams, onInput, onChange } = setup();
     fireEvent.pointerDown(seams()[0], { clientX: 80, clientY: 20, button: 0, buttons: 1 });
     fireEvent.pointerMove(document, { clientX: 160, clientY: 20, buttons: 1 });
-    fireEvent.pointerMove(document, { clientX: 300, clientY: 20, buttons: 0 });
-    expect(onInput).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(document, { clientX: 200, clientY: 20, buttons: 0 });
+    expect(onInput).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 40, 60]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 50, 60]);
   });
 
   it('ends a band-body drag on the release it missed', () => {
     const { bodies, onChange } = setup();
     fireEvent.pointerDown(bodies()[1], { clientX: 100, clientY: 20, button: 0, buttons: 1 });
     fireEvent.pointerMove(document, { clientX: 140, clientY: 20, buttons: 1 });
-    fireEvent.pointerMove(document, { clientX: 300, clientY: 20, buttons: 0 });
+    fireEvent.pointerMove(document, { clientX: 160, clientY: 20, buttons: 0 });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 30, 70]);
+    expect(froms(onChange.mock.calls[0][0])).toEqual([0, 35, 75]);
   });
 });
 

@@ -104,6 +104,15 @@ function holds<V, P>(part: EditPart<V, P>, whole: V): boolean {
   return (part as unknown) === WHOLE || part.read(whole) !== undefined;
 }
 
+/** Runs both, the second though the first throws: a caller told of a preview always hears how it ended. */
+function inTurn(first: () => void, second: () => void): void {
+  try {
+    first();
+  } finally {
+    second();
+  }
+}
+
 function openEdit<V, P>(
   host: EditHost<V>, part: EditPart<V, P>, opts: BeginOptions<P>, onClose: () => void,
 ): { edit: Edit<P>; running: Running<V> } {
@@ -134,14 +143,14 @@ function openEdit<V, P>(
   };
   const putBack = (to: P): void => {
     const { onInput, onCancel } = host.callbacks();
+    // A nested control's putback has already sent it, and the owner has written nothing since.
+    const back = sent !== null && deepEqual(sent.at, to) && deepEqual(now(), to);
     close();
     if (!touched) return;
     last = to;
-    try {
-      if (sent && !mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
-    } finally {
-      onCancel?.();
-    }
+    inTurn(() => {
+      if (sent && !back && !mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
+    }, () => onCancel?.());
   };
   const settle = (): void => {
     if (!open) return;
@@ -206,12 +215,10 @@ function openEdit<V, P>(
       // A value the owner wrote back is not sent to it again.
       const tell = fresh || (sent !== null && (given || drafting) && !same(final, sent.at));
       last = final;
+      // A whole edit at once drew nothing to take down.
+      if (fresh) touched = false;
       close();
-      try {
-        if (tell) onInput?.(whole);
-      } finally {
-        onChange?.(whole);
-      }
+      inTurn(() => { if (tell) onInput?.(whole); }, () => onChange?.(whole));
     },
     cancel(...to) {
       if (open) putBack(to.length > 0 && to[0] !== undefined ? to[0] : from);

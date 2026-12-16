@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithIcons } from '../../testing/withIcons';
+import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { TokenPanel } from './TokenPanel';
 import type { OnTokenChange, TokenEntry, TokenScale } from './tokenTypes';
 
@@ -23,21 +24,67 @@ function rail(thumb: HTMLElement, lo: number, hi: number) {
   });
 }
 
-/** A consumer holding its tokens: a value overrides a step, and null puts back the one it started with. */
+/** A consumer holding its tokens, previews included: a value overrides a step, and null puts back the one it started with. */
 function Live({ start, onChange }: { start: readonly TokenEntry[]; onChange?: OnTokenChange }) {
   const [held, setHeld] = useState(start);
-  return (
-    <TokenPanel
-      tokens={held}
-      onChange={(name, value) => {
-        onChange?.(name, value);
-        setHeld((was) =>
-          was.map((t, i) => (t.name !== name ? t : value === null ? start[i]! : { ...t, value, overridden: true })),
-        );
-      }}
-    />
-  );
+  const write: OnTokenChange = (name, value) => {
+    onChange?.(name, value);
+    setHeld((was) =>
+      was.map((t, i) => (t.name !== name ? t : value === null ? start[i]! : { ...t, value, overridden: true })),
+    );
+  };
+  return <TokenPanel tokens={held} onInput={write} onChange={write} />;
 }
+
+const AMOUNTS = [8, 16, 32, 32];
+type Overrides = Record<string, string | null>;
+const NONE: Overrides = { '--s-0': null, '--s-1': null, '--s-2': null, '--s-3': null };
+const scaleAt = (amount: number) => {
+  const { clientX, clientY } = rail(slider('s', '--s-1'), 8 / 1.5, 32 * 1.5)(amount);
+  return { clientX, clientY };
+};
+const readout = () => screen.getByRole('slider', { name: '--s-1' }).getAttribute('aria-valuetext');
+
+describeEditProtocol<Overrides>('TokenPanel, a step of a scale,', {
+  value: NONE,
+  render: (value, { onInput, onChange, onCancel }, hold) => (
+    <TokenPanel
+      tokens={px('s', AMOUNTS).filter((t) => t.name in value).map((t) => ({ ...t, value: value[t.name] ?? t.value, overridden: value[t.name] !== null }))}
+      onInput={onInput && ((name, to) => onInput({ ...value, [name]: to }))} onChange={(name, to) => onChange!({ ...value, [name]: to })}
+      onCancel={onCancel} {...hold}
+    />
+  ),
+  drawn: readout,
+  drag: {
+    target: () => slider('s', '--s-1'), get from() { return scaleAt(16); }, get to() { return scaleAt(20); }, get past() { return scaleAt(24); },
+    second: () => slider('s', '--s-2'),
+  },
+  key: { target: () => slider('s', '--s-1'), key: 'ArrowRight' },
+  // A group of fewer than three draws as rows, with no slider.
+  without: ({ '--s-1': _, ...rest }) => rest,
+  elsewhere: (value) => ({ ...value, '--s-2': '40px' }),
+});
+
+describeEditProtocol<readonly number[]>('TokenPanel, a factor of a generated scale,', {
+  value: [0.5, 1, 2],
+  render: (factors, { onInput, onChange, onCancel }, hold) => {
+    const scale: TokenScale = { tokens: ['--s-0', '--s-1', '--s-2'], base: 16, rule: { kind: 'factors', factors } };
+    const to = (next: TokenScale) => (next.rule.kind === 'factors' ? next.rule.factors : []);
+    return (
+      <TokenPanel
+        tokens={px('s', factors.map((f) => f * 16))} scales={{ s: scale }} onChange={() => {}}
+        onInput={onInput && (() => {})} onScaleInput={onInput && ((_, next) => onInput(to(next)))} onScaleChange={(_, next) => onChange!(to(next))}
+        onCancel={onCancel} {...hold}
+      />
+    );
+  },
+  drawn: readout,
+  drag: {
+    target: () => slider('s', '--s-1'), get from() { return scaleAt(16); }, get to() { return scaleAt(20); }, get past() { return scaleAt(24); },
+    second: () => slider('s', '--s-2'),
+  },
+  key: { target: () => slider('s', '--s-1'), key: 'ArrowRight' },
+});
 
 describe('Scale slider', () => {
   it('matches its common unit however the steps spell it', () => {
@@ -98,8 +145,8 @@ describe('Scale slider', () => {
     const [a, b, c] = px('s', [8, 16, 32]);
     rerender(<TokenPanel tokens={[a!, b!, { ...c!, value: '40px' }]} onChange={onChange} />);
     fireEvent.pointerMove(document, at(10));
-    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
     fireEvent.pointerUp(document, at(10));
+    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
   });
 
   it('writes only the step it drags when the host reorders the steps mid-drag', () => {
@@ -110,8 +157,8 @@ describe('Scale slider', () => {
     const [a, b, c] = px('s', [8, 16, 32]);
     rerender(<TokenPanel tokens={[{ ...b!, value: '18px' }, a!, c!]} onChange={onChange} />);
     fireEvent.pointerMove(document, at(10));
-    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
     fireEvent.pointerUp(document, at(10));
+    expect(onChange.mock.calls).toEqual([['--s-0', '10px']]);
   });
 
   it('drops the override a drag wrote when it ends where it began', () => {
@@ -122,7 +169,7 @@ describe('Scale slider', () => {
     fireEvent.pointerMove(document, at(20));
     fireEvent.pointerMove(document, at(16));
     fireEvent.pointerUp(document, at(16));
-    expect(onChange.mock.calls.at(-1)).toEqual(['--s-1', null]);
+    expect(onChange.mock.calls).toEqual([['--s-1', '20px'], ['--s-1', null]]);
     expect(screen.queryByRole('button', { name: 'Reset --s-1' })).toBeNull();
   });
 
@@ -167,18 +214,17 @@ describe('Scale slider on a generated scale', () => {
         value: over[name] ?? `${stock.base * factors[i]!}px`,
         overridden: name in over,
       }));
+      const write: OnTokenChange = (name, value) =>
+        setOver(({ [name]: _, ...rest }) => (value === null ? rest : { ...rest, [name]: value }));
+      const regenerate = (_: string, next: TokenScale) => {
+        if (next.rule.kind !== 'factors') return;
+        const { base, rule } = next;
+        setOver((was) => ({ ...was, ...Object.fromEntries(names.map((n, i) => [n, `${base * rule.factors[i]!}px`])) }));
+      };
       return (
         <TokenPanel
-          tokens={tokens}
-          scales={{ f: stock }}
-          onChange={(name, value) =>
-            setOver(({ [name]: _, ...rest }) => (value === null ? rest : { ...rest, [name]: value }))
-          }
-          onScaleChange={(_, next) => {
-            if (next.rule.kind !== 'factors') return;
-            const { base, rule } = next;
-            setOver((was) => ({ ...was, ...Object.fromEntries(names.map((n, i) => [n, `${base * rule.factors[i]!}px`])) }));
-          }}
+          tokens={tokens} scales={{ f: stock }}
+          onInput={write} onChange={write} onScaleInput={regenerate} onScaleChange={regenerate}
         />
       );
     }

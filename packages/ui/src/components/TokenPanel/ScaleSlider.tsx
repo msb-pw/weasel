@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
-import { isPrimaryPress } from '@weasel-js/gestures';
 import { decimalPlaces } from '@weasel-js/quantity';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { Slider } from '../Slider';
@@ -46,51 +44,20 @@ export function ScaleSlider({
   // The track starts no lower than the least amount the slider can write, unless a step already sits below it.
   const lowest = minOf(amounts);
   const fit = [Math.log2(Math.min(lowest, Math.max(finest, lowest / MARGIN))), Math.log2(maxOf(amounts) * MARGIN)] as const;
-  // Held from a press to its release: a range that followed the thumbs would move the track under the pointer.
-  const [held, setHeld] = useState<readonly [number, number] | null>(null);
-  // The pointer whose press holds it, so another finger's press or release leaves it be.
-  const pointer = useRef<number | null>(null);
-  const letGo = () => {
-    pointer.current = null;
-    setHeld(null);
-  };
-  // A drag cannot take its thumb off the held range, so it grows only to keep a step the host moved on the track.
-  const [min, max] = held ? [Math.min(held[0], Math.log2(minOf(amounts))), Math.max(held[1], Math.log2(maxOf(amounts)))] : fit;
-  useEffect(() => {
-    if (!held) return;
-    const release = (e: PointerEvent) => {
-      if (pointer.current !== null && e.pointerId !== pointer.current) return;
-      pointer.current = null;
-      setHeld(null);
-    };
-    window.addEventListener('pointerup', release);
-    window.addEventListener('pointercancel', release);
-    return () => {
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
-    };
-  }, [held]);
+  const { amounts: drawn, range: [min, max], ...edits } = useScaleEdits({
+    group, tokens, amounts, unit, round, finest, generator, onChange, onScaleChange, range: fit, ...drag,
+  });
 
   const thumbs: StepThumb[] = tokens.map((t, i) => ({
-    token: t.name,
-    value: Math.log2(amounts[i]!),
+    id: t.name,
+    value: Math.log2(drawn[i]!),
     label: t.name,
     shape: BARE,
-    valueText: `${amounts[i]}${unit}`,
+    valueText: `${drawn[i]}${unit}`,
   }));
 
-  const edits = useScaleEdits({ group, tokens, amounts, thumbs, unit, round, finest, generator, onChange, onScaleChange, ...drag });
-
   return (
-    // A drag that ends where it began commits nothing, so a press, not a commit, starts a gesture afresh, from the
-    // steps the Slider's drag starts from.
-    <div className={own.gesture} onPointerDownCapture={(e) => {
-        // The Slider ignores a press that is not primary, and one while another pointer holds its drag.
-        if (!isPrimaryPress(e) || (pointer.current !== null && pointer.current !== e.pointerId)) return;
-        pointer.current = e.pointerId;
-        edits.begin();
-        setHeld([min, max]);
-      }}>
+    <div className={own.gesture}>
       <Slider<StepThumb>
         className={own.slider}
         thumbs={thumbs}
@@ -103,20 +70,12 @@ export function ScaleSlider({
         renderReadout={(_, i) => (
           <span className={own.readout} data-overridden={tokens[i]?.overridden ? '' : undefined}>
             <span className={own.label}>{labels[i]}</span>
-            <span className={own.amount}>{amounts[i]}</span>
+            <span className={own.amount}>{drawn[i]}</span>
           </span>
         )}
-        onInput={edits.commit}
-        // Every end of the Slider's drag lets go of the range, a blur or a release it inferred included; the window's
-        // pointerup and pointercancel still let go after a press that moved nothing.
-        onChange={() => {
-          edits.end();
-          letGo();
-        }}
-        onCancel={() => {
-          edits.cancel();
-          letGo();
-        }}
+        onInput={edits.onInput}
+        onChange={edits.onChange}
+        onCancel={edits.onCancel}
       />
     </div>
   );
