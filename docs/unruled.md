@@ -6076,3 +6076,8 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a marquee or lasso over a text node's overflowing glyphs takes it, as a click there does, and the
   `centers` lasso still reads the pose box's center. A text node with a background counts the lines past it as its
   silhouette too, so `clip: 'outline'` on one no longer cuts them.
+- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and half an em
+  for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
+  script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
+- 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
+  `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.

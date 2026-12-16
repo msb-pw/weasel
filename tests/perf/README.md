@@ -719,38 +719,51 @@ one job:
 
     onto do --kind bench --solo --out region-ab -- node tests/perf/ab.mjs --base <sha> --packages core,renderer --out region-ab -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/region-render.bench.ts
 
-Before and after a region render culled to its region, medians of five runs a side on teitou (Apple M5 Max),
+Before and after a region render culled to its region, medians of fifteen runs a side on msb-uai (Apple M3 Max),
 2026-12-16, the runs in `tests/perf/recorded/region-render-2026-12-16/`:
 
 | case | before (ms) | after (ms) | commands before | after |
 |---|---:|---:|---:|---:|
-| 50,500 nodes: one page, the document's first render | 70.1 | 66.8 | 50,000 | 5,000 |
-| 50,500 nodes: one page, again | 41.5 | 6.6 | 50,000 | 5,000 |
-| 50,500 nodes: ten pages, the first render | 453 | 245 | 500,000 | 50,000 |
-| 50,500 nodes: the ten-page PDF | 3337 | 578 | 26.1 MB | 2.6 MB |
-| 1,000 nodes, all on the page: the PDF | 6.75 | 8.45 | 47.9 KB | 47.9 KB |
-| 100 / 1,000 / 10,000 nodes, all on the page | 0.072 / 0.65 / 6.6 | 0.115 / 1.09 / 11.1 | | same |
-| a canvas frame built and drawn, 1,000 labels all in view | 3.21 | 3.41 | 1,000 | 1,000 |
-| a canvas frame built and drawn, 100 of 10,000 labels in view | 32.4 | 7.6 | 10,000 | 121 |
+| 50,500 nodes: one page, the document's first render | 74.9 | 67.9 | 50,000 | 5,000 |
+| 50,500 nodes: one page, again | 45.1 | 4.0 | 50,000 | 5,000 |
+| 50,500 nodes: ten pages, the first render | 482 | 223 | 500,000 | 50,000 |
+| 50,500 nodes: the ten-page PDF | 3549 | 539 | 26.1 MB | 2.6 MB |
+| 1,000 nodes, all on the page: the PDF | 7.01 | 6.65 | 47.9 KB | 47.9 KB |
+| 100 / 1,000 / 10,000 nodes, all on the page | 0.073 / 0.671 / 7.01 | 0.076 / 0.684 / 6.94 | | same |
+| a culled canvas frame, 1,000 nodes in view, built and drawn: no text / a fifth text / all text | 1.08 / 1.59 / 3.36 | 1.07 / 1.59 / 3.36 | | same |
+| a canvas frame built and drawn, 100 of 10,000 labels in view | 35.4 | 8.0 | 10,000 | 121 |
 
-Where every node is on the page culling only costs: about 0.4 µs a node to box it, which a PDF pays twice, once to
-find what to load. "Drawn" is against a context that records, so it has no GPU time in it.
+A node whose pose box stands in the view is kept on that alone, and a text placed in view is kept unmeasured, so where
+everything is on the page culling costs under 5%. `cullDrawCommands` itself spends 5 ns a text command in view.
+"Drawn" is against a context that records, so it has no GPU time in it.
 
 ## A click over text
 
-`scene/text-pick.bench.ts` times clicks on 10,000 nodes through the pick index and without it, through `ab.mjs` with
-`--packages core,text-tools,editing,renderer`. Before and after a click found the glyphs that overflow a text box, medians
-of five runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/text-pick-2026-12-16/`:
+`scene/text-pick.bench.ts` times clicks, marquees and lassos over 10,000 nodes and over 4,000 paragraphs packed edge to
+edge, in a scene never drawn and in one the renderer has drawn once, through `ab.mjs` with
+`--packages core,text,text-tools,editing,renderer`. Before and after a pick found the glyphs that overflow a text box,
+medians of fifteen runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/text-pick-2026-12-16/`.
+Figures are never drawn, then drawn once, in ms:
 
-| case | before (ms) | after (ms) |
+| case | before | after |
 |---|---:|---:|
-| rects: first pick / index build / through it / after an edit / no index | 18.9 / 18.8 / 0.019 / 0.024 / 15.0 | 19.3 / 19.1 / 0.020 / 0.025 / 15.0 |
-| text past its box: the first pick in a document just opened | 20.3 | 210.6 |
-| text inside its box: the same | 21.7 | 143.6 |
-| text past its box: index build / through it / after an edit / no index | 18.0 / 0.040 / 0.023 / 15.6 | 27.9 / 0.030 / 0.052 / 22.0 |
+| the first pick: rects | 13.7, 12.4 | 7.4, 6.5 |
+| the first pick: labels that fit | 14.7, 16.6 | 12.4, 14.3 |
+| the first pick: labels that overflow | 15.1, 16.7 | 12.9, 15.3 |
+| the first pick: dense paragraphs | 6.97, 7.67 | 6.90, 7.36 |
+| the pick that builds the index: rects | 19.1, 12.0 | 16.1, 9.9 |
+| the pick that builds the index: labels that fit | 11.8, 15.9 | 12.1, 16.6 |
+| the pick that builds the index: labels that overflow | 12.1, 16.3 | 12.6, 17.6 |
+| the pick that builds the index: dense paragraphs | 5.41, 6.46 | 5.07, 6.42 |
+| a pick somewhere new: labels that fit | 0.050, 0.046 | 0.017, 0.014 |
+| a pick somewhere new: dense paragraphs | 0.059, 0.058 | 0.044, 0.044 |
+| a marquee over nine: labels that fit | 0.134, 0.132 | 0.100, 0.097 |
+| a marquee over nine: dense paragraphs | 0.581, 0.551 | 0.547, 0.527 |
 
-The first pick lays out every text node in the document, 14 to 19 µs each, since only its layout says whether it
-overflows; what it finds is kept, so it is paid once until a node or a face changes.
+No pick lays out a text it does not reach: where a text can overflow to is the sum of its characters' advances
+(`textLineBounds`), read once and kept with its data. Only the build over labels that do overflow, in a drawn scene,
+costs more than 5% more, 1.3 ms once for 10,000; each click there finds three labels where it found one. Order matters to
+these cases: run alone, the cold ones read differently, so compare whole runs.
 
 ## Cubic crossings
 
