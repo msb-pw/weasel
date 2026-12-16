@@ -80,12 +80,16 @@ describe('a request Node sends', () => {
     fc.constantFrom(0, -0, -1, 1, 1e-300, -1e-300, Number.MIN_VALUE, 1e300, -1e300),
     fc.double({ min: -50, max: 50, noNaN: true }),
   );
+  // Whole sizes, since `fc.double` draws mostly tiny ones: of 400 requests about 157 are drawable (sd 10) and 23 too big
+  // for one result (sd 4.4), well clear of the counts asked for below.
+  const side = fc.oneof(edge, fc.integer({ min: 1, max: 20_000 }));
+  const factor = fc.oneof(edge, fc.integer({ min: -50, max: 50 }));
   it('is refused exactly when the page would refuse its rect and scale', () => {
     let refused = 0;
     let read = 0;
     let big = 0;
     const empty = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    fc.assert(fc.property(fc.record({ x: edge, y: edge, width: edge, height: edge }), fc.record({ x: edge, y: edge }), (sourceRect, scale) => {
+    fc.assert(fc.property(fc.record({ x: edge, y: edge, width: side, height: side }), fc.record({ x: factor, y: factor }), (sourceRect, scale) => {
       let page: unknown;
       try {
         planPixelRender({ scene: empty, sourceRect, scale });
@@ -108,8 +112,7 @@ describe('a request Node sends', () => {
       if (tooBig) big++;
     }), runs(400));
     expect(refused).toBeGreaterThan(50);
-    // About one in eight is drawable, so 50 of 400 is a coin toss.
-    expect(read).toBeGreaterThan(20);
+    expect(read).toBeGreaterThan(50);
     expect(big).toBeGreaterThan(5);
   }, timeoutFor(400, 1));
 });
