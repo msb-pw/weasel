@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { act } from '@testing-library/react';
 import { percent, tag, type Tagged } from '@weasel-js/quantity';
 import { Slider } from './Slider';
+import { describeEditProtocol, type EditSubject } from '../../testing/describeEditProtocol.fixtures';
 import { stubRect } from './testing/stubRect';
 import type { Thumb } from './types';
 
@@ -18,6 +19,108 @@ function setup(ui: React.ReactElement) {
   const release = (x: number) => fireEvent.pointerUp(document, { clientX: x, clientY: 12, pointerId: 1 });
   return { ...r, thumb, press, move, release };
 }
+
+const THUMBS: Thumb[] = [{ value: 20 }, { value: 50 }, { value: 80 }];
+const thumbAt = (i: number) => {
+  const rail = document.querySelector<HTMLElement>('[data-slider-rail]')!;
+  stubRect(rail, { left: 0, width: 200 });
+  return rail.querySelectorAll<HTMLElement>(':scope > [role="slider"]')[i]!;
+};
+const at = (clientX: number, shiftKey?: boolean) => ({ clientX, clientY: 12, ...(shiftKey ? { shiftKey } : {}) });
+const subject: EditSubject<Thumb[]> = {
+  value: THUMBS,
+  render: (thumbs, cb, hold) => (
+    <Slider min={0} max={100} step={1} thumbs={thumbs} allowShiftAll regionDrag renderRegion={() => <span />} {...cb} {...hold} />
+  ),
+  drawn: () => [0, 1, 2].map((i) => thumbAt(i)?.getAttribute('aria-valuenow')),
+  without: (thumbs) => thumbs.slice(1),
+};
+
+describeEditProtocol<Thumb[]>('Slider thumb', {
+  ...subject,
+  drag: { target: () => thumbAt(1), from: at(100), to: at(110), past: at(120), second: () => thumbAt(2) },
+  key: { target: () => thumbAt(1), key: 'ArrowRight' },
+  elsewhere: ([a, b]) => [a!, b!, { value: 90 }],
+});
+
+describeEditProtocol<Thumb[]>('Slider region', {
+  ...subject,
+  drag: {
+    target: () => { thumbAt(0); return document.querySelector('[data-slider-region="1"]')!; },
+    from: at(70), to: at(90), past: at(110), second: () => thumbAt(2),
+  },
+  elsewhere: ([a, b]) => [a!, b!, { value: 90 }],
+});
+
+describeEditProtocol<Thumb[]>('Slider, all its thumbs together,', {
+  ...subject,
+  drag: { target: () => thumbAt(1), from: at(100, true), to: at(110, true), past: at(120, true), second: () => thumbAt(2) },
+});
+
+describe('Slider drag on a thumb off its step grid', () => {
+  const off = () => {
+    const calls: unknown[] = [];
+    const r = setup(
+      <Slider
+        min={0} max={10} step={1} thumbs={[{ value: 4.2 }]}
+        onInput={(t) => calls.push(['input', t[0]!.value])} onChange={(t) => calls.push(['change', t[0]!.value])} onCancel={() => calls.push('cancel')}
+      />,
+    );
+    return { ...r, calls };
+  };
+
+  it('sends nothing for a press released where it landed', () => {
+    const { press, release, calls } = off();
+    press(84);
+    release(84);
+    expect(calls).toEqual([]);
+  });
+
+  it('cancels back at the press point, and commits the step beside it', () => {
+    const { press, move, release, calls } = off();
+    press(84);
+    move(104);
+    release(84);
+    expect(calls).toEqual([['input', 5], ['input', 4.2], 'cancel']);
+    calls.length = 0;
+    press(84);
+    release(82);
+    expect(calls).toEqual([['input', 4], ['change', 4]]);
+  });
+});
+
+describe('Slider thumb ids', () => {
+  const A = { id: 'a', value: 20 };
+  const B = { id: 'b', value: 60 };
+  const ui = (thumbs: Thumb[], onChange: (next: Thumb[]) => void, onCancel?: () => void) => (
+    <Slider min={0} max={100} thumbs={thumbs} onInput={() => {}} onChange={onChange} onCancel={onCancel} />
+  );
+
+  it.each<[string, Thumb[], Thumb[]]>([
+    ['a reorder', [B, A], [B, { id: 'a', value: 40 }]],
+    ['a thumb added before it', [{ id: 'c', value: 0 }, A, B], [{ id: 'c', value: 0 }, { id: 'a', value: 40 }, B]],
+  ])('follow the dragged thumb through %s', (_, later, committed) => {
+    const onChange = vi.fn();
+    const { press, move, release, rerender } = setup(ui([A, B], onChange));
+    press(40);
+    move(60);
+    rerender(ui(later, onChange));
+    release(80);
+    expect(onChange.mock.calls).toEqual([[committed]]);
+  });
+
+  it('end the drag when its own thumb goes, though another takes its place', () => {
+    const onChange = vi.fn();
+    const onCancel = vi.fn();
+    const { press, move, release, rerender } = setup(ui([A, B], onChange, onCancel));
+    press(40);
+    move(60);
+    rerender(ui([{ id: 'c', value: 0 }, B], onChange, onCancel));
+    release(80);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('Slider edit protocol', () => {
   it('a commit-only consumer sees the drag and gets one commit at its end', () => {
@@ -50,78 +153,6 @@ describe('Slider edit protocol', () => {
     expect(thumb().getAttribute('aria-valuenow')).toBe('0.75');
     act(() => rerender());
     expect(thumb().getAttribute('aria-valuenow')).toBe('0.75');
-  });
-
-  it('commits once per drag however many moves it has, and never for a press that changed nothing', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const { press, move, release } = setup(
-      <Slider min={0} max={1} step={0.01} thumbs={[{ value: 0.5 }]} onInput={onInput} onChange={onChange} />,
-    );
-    press();
-    for (let x = 101; x < 160; x += 3) move(x);
-    release(160);
-    expect(onChange).toHaveBeenCalledTimes(1);
-
-    press();
-    release(100);
-    press();
-    move(140);
-    move(100);
-    release(100);
-    expect(onChange).toHaveBeenCalledTimes(1);
-  });
-
-  it('ends a drag released where it began as a cancel, putting the start back', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const onCancel = vi.fn();
-    const { press, move, release } = setup(
-      <Slider min={0} max={1} step={0.01} thumbs={[{ value: 0.5 }]} onInput={onInput} onChange={onChange} onCancel={onCancel} />,
-    );
-    press();
-    move(140);
-    move(100);
-    release(100);
-    expect(onChange).not.toHaveBeenCalled();
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onInput.mock.calls.at(-1)![0][0].value).toBe(0.5);
-  });
-
-  it('a key step is one edit: a preview and its commit', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const { thumb } = setup(<Slider min={0} max={10} step={1} thumbs={[{ value: 5 }]} onInput={onInput} onChange={onChange} />);
-    fireEvent.keyDown(thumb(), { key: 'ArrowRight' });
-    fireEvent.keyDown(thumb(), { key: 'End' });
-    expect(onChange.mock.calls.map(c => c[0][0].value)).toEqual([6, 10]);
-    expect(onInput.mock.calls.map(c => c[0][0].value)).toEqual([6, 10]);
-  });
-
-  it('Escape cancels a drag: the preview goes back, onCancel fires, nothing commits', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const onCancel = vi.fn();
-    const { thumb, press, move, release } = setup(
-      <Slider min={0} max={1} step={0.01} thumbs={[{ value: 0.5 }]} onInput={onInput} onChange={onChange} onCancel={onCancel} />,
-    );
-    press();
-    move(150);
-    fireEvent.keyDown(thumb(), { key: 'Escape' });
-    expect(onInput.mock.calls.at(-1)![0][0].value).toBe(0.5);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    release(150);
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it('Escape drops a commit-only consumer\'s draft', () => {
-    const onChange = vi.fn();
-    const { thumb, press, move } = setup(<Slider min={0} max={1} step={0.01} thumbs={[{ value: 0.5 }]} onChange={onChange} />);
-    press();
-    move(150);
-    fireEvent.keyDown(thumb(), { key: 'Escape' });
-    expect(thumb().getAttribute('aria-valuenow')).toBe('0.5');
-    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('draws what the consumer normalized a preview to', () => {
