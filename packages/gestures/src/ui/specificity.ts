@@ -23,8 +23,10 @@ function modsCount(mods: ModSpec | undefined, apple: boolean): number {
  * Rank a `TargetSpec` by how much it narrows. Graduated so a target that
  * names a specific thing outranks one that only names a class of things:
  *
+ *    4 — `affordance:<k>`: one named piece of chrome, which sits over any body
+ *        the same press classifies, so a binding on it outranks one on that body
  *    3 — `kind:<k>:selected`: this kind AND in the selection
- *    2 — `kind:<k>` / `affordance:<k>`: one named kind
+ *    2 — `kind:<k>`: one named kind
  *    1 — `'empty'` / `'selected-body'` / `'unselected-body'` / `{ kindOf }`
  *    0 — no target
  *
@@ -37,7 +39,7 @@ function targetRank(target: TargetSpec | undefined): number {
   if (form === null) return 1;
   switch (form.form) {
     case 'kind': return form.requireSelected ? 3 : 2;
-    case 'affordance': return 2;
+    case 'affordance': return 4;
     case 'body': return 1;
     case 'predicate': return 1;
     default: {

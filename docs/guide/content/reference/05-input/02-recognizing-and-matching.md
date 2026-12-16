@@ -237,7 +237,7 @@ to registration order.
 
 | Index | Dimension | Values |
 |---|---|---|
-| 0 | Target | 3 `kind:<k>:selected`; 2 `kind:<k>` or `affordance:<k>`; 1 a body form, a `{ kindOf }` predicate, or an unknown value; 0 none. A predicate stays at 1 because its narrowness cannot be known statically. |
+| 0 | Target | 4 `affordance:<k>`, which sits over any body the same press lands on; 3 `kind:<k>:selected`; 2 `kind:<k>`; 1 a body form, a `{ kindOf }` predicate, or an unknown value; 0 none. A predicate stays at 1 because its narrowness cannot be known statically. |
 | 1 | Modifiers | Count of physical keys required (`true`), with `mod` read as the key it is for `apple`, so `{ mod: true, meta: true }` on a Mac counts one. `'optional'` does not count. |
 | 2 | Phase | Per atom, 1 for a concrete channel plus 1 for a concrete phase; a list takes its minimum, since it is as broad as its broadest atom. No phase, an empty list, and `[*:*]` are 0, so a constraint that constrains nothing buys no precedence. |
 | 3 | Kind filter | 2 for a `wheel` or `pinch` `direction`, or `drop`, `carry`, or `paste` `types` with no catch-all glob; 0 for `drag` with `button: '*'` or `hover` with `held: 'optional'`; 1 otherwise. |

@@ -165,8 +165,8 @@ export function targetKey(entry: RegistryEntry): string {
 
 /** Whether one input can hit both bindings' targets. An untargeted binding matches every target; a predicate only
  *  meets itself. A body class and a body kind read one body (`matchTarget`), so they meet where that body can be
- *  both. An affordance meets only itself: whether a body lies under a layer's handle, and whether the layer claims
- *  the gesture over it, are known only at dispatch. */
+ *  both. An affordance meets only itself: whether a body lies under a layer's handle is known only at dispatch, and
+ *  where one does, the affordance's binding outranks the body's (`specificity`), so the two never tie. */
 export function targetsMeet(a: RegistryEntry, b: RegistryEntry): boolean {
   const ta = targetKey(a);
   const tb = targetKey(b);
