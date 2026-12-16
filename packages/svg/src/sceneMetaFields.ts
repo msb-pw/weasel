@@ -48,7 +48,7 @@ export function fieldAttrs(node: SceneNode, registry: Registry): Record<string, 
   return attrs;
 }
 
-/** `value` as node field `field` of a save, or `undefined` where a scene would refuse it. */
+/** `text` as node field `field` of a save, or `undefined` where a scene would refuse it. */
 function savedField<K extends 'units' | 'lod'>(field: K, text: string | undefined): SvgDraftFields[K] | undefined {
   if (text === undefined) return undefined;
   try {
@@ -81,7 +81,7 @@ export const NODE_LOSSES = {
   page: 'a page\'s own lock, hiding, units, level of detail, and layout are not written',
 } as const;
 
-/** Say which fields of `node` a saved document drops. Its layer is `saysLayers`'. */
+/** Say which fields of `node` a saved document drops, all but its layer, which only the walk over every node can tell. */
 export function sayNodeLosses(node: SceneNode, registry: Registry, warn: (message: string) => void): void {
   if (node.layout !== undefined && keyOf(registry.layout, node.layout) === undefined) warn(NODE_LOSSES.layout);
   if (node.copiesFromPose !== undefined) warn(NODE_LOSSES.copies);

@@ -5918,3 +5918,6 @@ Calls the lanes made without a ruling:
   entry on draw's measurements leaves what a file says of layers to the maintainer.
 - 2026-12-16 (the builder's call): a file shrunk to fit on drop loses its containers' layouts, and says so to the `ingest` debug channel, since a
   registered layout's gaps cannot be shrunk with it. `units` are left as they are: they hold ratios, and no length.
+- 2026-12-16 (the builder's call): a page node's own lock, hiding, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written. A
+  `Page` holds none of them, and a reopened page node is made by `createPageRun` from the page list, not from a draft, so carrying them
+  needs a reader of page fields beside `svgDocumentPages` and a caller applying it: new API, left for a ruling.

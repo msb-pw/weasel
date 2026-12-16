@@ -35,7 +35,8 @@ export function withSceneMeta<T extends { meta?: NamespaceMeta }>(node: T, attrs
   return { ...node, meta: { ...node.meta, [SCENE_META_PREFIX]: { ...bucket, attrs: { ...bucket?.attrs, ...attrs } } } };
 }
 
-function sceneMetaBucketOf(meta: NamespaceMeta | undefined): NamespaceMeta[string] | undefined {
+/** The `wzs:` bucket of `meta`, a node's or the document's. */
+export function sceneMetaBucketOf(meta: NamespaceMeta | undefined): NamespaceMeta[string] | undefined {
   return meta && Object.hasOwn(meta, SCENE_META_PREFIX) ? meta[SCENE_META_PREFIX] : undefined;
 }
 

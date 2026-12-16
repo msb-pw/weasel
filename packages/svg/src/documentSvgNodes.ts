@@ -91,7 +91,7 @@ export function documentSvgNodes(live: ExportScene, opts: DocumentSvgNodesOption
         }
         const data = node?.data as SvgKitLeafData | undefined;
         const box = node ? groupBoxAttrs(
-          worldPoseOf(node), scene.childrenOf(node.id).map((c) => worldPoseOf(nodeOf(c)!)), Boolean(data?.background ?? data?.border) || (node.clip !== undefined && !node.clipFromPose),
+          worldPoseOf(node), scene.childrenOf(node.id).map((c) => worldPoseOf(nodeOf(c)!)), Boolean(data?.background || data?.border) || (node.clip !== undefined && !node.clipFromPose),
         ) : {};
         return { ...withSceneMeta(g, { ...attrsOf(id), ...box }), id };
       },

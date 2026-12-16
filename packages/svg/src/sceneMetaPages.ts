@@ -8,7 +8,7 @@
 import { pageLayoutFault, type Page, type PageLayoutOptions } from '@weasel-js/core';
 import { withAlpha01 } from '@weasel-js/paint';
 import type { Rect } from '@weasel-js/geom';
-import { hasSceneRole, SCENE_META_PREFIX, SCENE_ROLES } from './sceneMeta';
+import { hasSceneRole, SCENE_META_PREFIX, SCENE_ROLES, sceneMetaBucketOf } from './sceneMeta';
 import type { NamespacedElement, NamespaceMeta, ParseResult, SvgNode, SvgPathNode } from './types';
 
 /** The `wzs:page` elements listing `pages`. */
@@ -30,15 +30,12 @@ export function pagesDocumentMeta(pages: readonly Page[], run: PageLayoutOptions
   return { [SCENE_META_PREFIX]: { ...(stated ? { attrs: { 'page-run': JSON.stringify(run) } } : {}), elements: { page: pageElements(pages) } } };
 }
 
-const sceneMetaBucket = (meta: NamespaceMeta | undefined): NamespaceMeta[string] | undefined =>
-  (meta && Object.hasOwn(meta, SCENE_META_PREFIX) ? meta[SCENE_META_PREFIX] : undefined);
-
 const isPageSide = (n: number): boolean => Number.isFinite(n) && n > 0;
 
 /** The pages a parsed document lists, or `undefined` when it lists none, or one it cannot read: a page with
  *  no id, an id twice, or a side that is not finite and positive. */
 export function svgDocumentPages(parsed: Pick<ParseResult, 'documentMeta'>): Page[] | undefined {
-  const elements = sceneMetaBucket(parsed.documentMeta)?.elements?.page;
+  const elements = sceneMetaBucketOf(parsed.documentMeta)?.elements?.page;
   if (!elements?.length) return undefined;
   const seen = new Set<string>();
   const pages: Page[] = [];
@@ -57,7 +54,7 @@ export function svgDocumentPages(parsed: Pick<ParseResult, 'documentMeta'>): Pag
 /** How a parsed document lays its pages out, as `createPageRun` takes it beside them: which way, how far apart, from where,
  *  and whether content may sit outside them. Empty where it says nothing, or nothing that can be read. */
 export function svgDocumentPageLayout(parsed: Pick<ParseResult, 'documentMeta'>): PageLayoutOptions & { pasteboard?: boolean } {
-  const text = sceneMetaBucket(parsed.documentMeta)?.attrs?.['page-run'];
+  const text = sceneMetaBucketOf(parsed.documentMeta)?.attrs?.['page-run'];
   if (text === undefined) return {};
   try {
     const run: unknown = JSON.parse(text);
