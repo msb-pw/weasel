@@ -1,4 +1,8 @@
 import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { recheckSlowly } from './slowRecheck';
+
+const meets = (box: DOMRectReadOnly, area: DOMRectReadOnly): boolean =>
+  box.bottom >= area.top && box.top <= area.bottom && box.right >= area.left && box.left <= area.right;
 
 /** Observes `el` within `margin` of its document's viewport, reporting through `setNear`; returns the stop. */
 function observeNear(el: Element, margin: string, setNear: (near: boolean) => void): () => void {
@@ -9,14 +13,22 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
     observer.unobserve(el);
     observer.observe(el);
   };
-  let watching = false;
+  let last: { root: DOMRectReadOnly; near: boolean } | undefined;
+  const recheckMoved = () => {
+    if (last && meets(el.getBoundingClientRect(), last.root) !== last.near) recheck();
+  };
+  // While nothing of it intersects, a clip can hide every move from the observer, so ask again on each scroll, and
+  // look once a second for a move layout made. What a late answer holds back or keeps is clipped away meanwhile.
+  let stopSlow: (() => void) | undefined;
   const watch = (on: boolean) => {
-    if (on === watching) return;
-    watching = on;
+    if (on === (stopSlow !== undefined)) return;
     if (on) {
+      stopSlow = recheckSlowly(doc, recheckMoved);
       doc.addEventListener('scroll', recheck, { capture: true, passive: true });
       win?.addEventListener('resize', recheck);
     } else {
+      stopSlow?.();
+      stopSlow = undefined;
       doc.removeEventListener('scroll', recheck, { capture: true });
       win?.removeEventListener('resize', recheck);
     }
@@ -25,17 +37,13 @@ function observeNear(el: Element, margin: string, setNear: (near: boolean) => vo
   let live = true;
   const observer = new IntersectionObserver(
     (entries) => {
-      const last = entries.at(-1);
-      if (!last || !live) return;
-      const root = last.rootBounds;
-      const box = last.boundingClientRect;
-      setNear(
-        root
-          ? box.bottom >= root.top && box.top <= root.bottom && box.right >= root.left && box.left <= root.right
-          : last.isIntersecting,
-      );
-      // While nothing of it intersects, a clip can hide every move from the observer, so ask again on each scroll.
-      watch(Boolean(root) && !last.isIntersecting);
+      const entry = entries.at(-1);
+      if (!entry || !live) return;
+      const root = entry.rootBounds;
+      const near = root ? meets(entry.boundingClientRect, root) : entry.isIntersecting;
+      last = root ? { root, near } : undefined;
+      setNear(near);
+      watch(Boolean(root) && !entry.isIntersecting);
     },
     { root: doc, rootMargin: margin },
   );
