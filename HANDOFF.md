@@ -13,59 +13,38 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 "pass the baton when needed and continue". So keep building stages, and pass the baton yourself when context runs high.
 
 **The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
-`ownership-tokens`. Each one's migration table marks what has landed, with its measurement. The numbers to move are the
-four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; each closes when its spec's stages are done.
+`ownership-tokens`. Each one's migration table marks what has landed, with its measurement.
 
-**On `main`** (unpushed): `ownership-tokens` whole, `edit-session` 1 to 4, `drawn-walk` 1, 2, 5 and 4 but for ruling 1, `format-coverage` 1 to 3.
-The last batch was `batch/2026-12-16i` (`322c0b69b2`), green on 2026-12-16.
+**On `main`** (unpushed): `drawn-walk`, `format-coverage` and `ownership-tokens` whole, and `edit-session` 1 to 5. The last batch was
+`batch/2026-12-16j` (`642247b3c0`), green on 2026-12-16. Only the `edit-session` entry is left in `docs/TODO.md` ("Architecture from the
+skulkr defects").
 
-**One combined batch (Mike, 2026-12-16, ~00:45 EST):** "we want to combine as many of these branches as possible because
-there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
-their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
-
-**The batch being gathered** is `batch/2026-12-16j`, in `.worktrees/batch-16f`. It holds `main` as of `113c148ef4` plus `drawn-walk-3`,
-`format-coverage-67`, all of `format-coverage-4`, and `format-coverage-5` up to `35162a4000`. No suite has run on it, and it has been
-typechecked only with `drawn-walk-3` in it. It takes a full run: p-touch gains `@weasel-js/registry`.
-
-No agent is running (2026-12-16, ~10:15 EST). Where each branch stopped, its worktree being `.worktrees/<branch>`:
+**In flight** (2026-12-16, ~11:00 EST), each in `.worktrees/<branch>`, branched from that batch, for one last batch together:
 
 | Branch | State |
 |---|---|
-| `drawn-clip-fits` | Finished, not merged. `drawn-walk` ruling 1; all 31 cases under 5% at fifteen a side, the clip cases included (the worst is +0.4%). Tests, property tests and typechecks pass on its last round. The controller read it up to `4e0a0338b7`, not the four commits after |
-| `format-coverage-5` | Looks finished: its last commit records the benchmark, and its last test, browser and typecheck jobs passed, but its agent was cut off before reporting. The commits after `35162a4000` are neither read nor merged: a saved document's node fields, and a browser test of a nested `<svg>`'s clip. One is titled "wip node fields" |
-| `format-coverage-4` | Merged. Its last commit, `a1381e99d1`, is unread |
-| `edit-session-5` | Not finished. The drags are moved and its last tests passed; `docs/unruled.md` is uncommitted. Its benchmark (`.worktrees/edit-session-5-bench1.log`, five rounds) is within the limits: a slider move 0.0773 to 0.0844 ms (+0.007, limit 0.01), a 200-key Timeline level, mounting +1.6%. Still to do: write that into the spec as "Stage 5 as measured", keep the raw runs, mark the stage landed, check for changesets and browser tests, lint. Brief it from the stage's section of the spec |
+| `edit-session-7` | Finished at `b8fec385ca`; its source diff is read and sound. HUD drags and `LensZoom`. No move got slower. `LensZoom.browser.test.tsx` has run nowhere yet. Its `check:proto-index` and `check:part-caches` failures are the batch's, fixed on `main` |
+| `edit-session-6` | An agent is building it: reorder, tree, dock, panel, bar, run scroll and seeks onto `useControlDrags` |
+| `edit-protocol-rest` | An agent is adding `describeEditProtocol` runs for the four controls with none: `ColorField`'s wrapper, `useActionEdit`, the number row's slider, `MeshEditor`'s own fields |
 
-Expect `drawn-clip-fits` to conflict in the drawn-walk spec (keep every side's sections and table rows), and `format-coverage-5` with it in
-`packages/svg/src/regionSvgNodes.ts` or its tests.
+The two agents belong to the session "Weasel drawn-walk and format-coverage batch" and stop if it closes. **Before acting on "no agent is running",
+look at each branch's last commit and `onto jobs`:** on 2026-12-16 two sessions, one per account, were both controlling this batch, because the
+ccm one had been told "resume" and the two cannot message each other.
 
-**Ruling 1's three open questions, answered by the controller, not Mike:** a container's own paint is boxed apart from what its
-children cover, and only the children's part is clipped; a clipping container that paints nothing counts as its clipped
-children, not its pose box; clips are applied from the bottom up, each before its container's own copies. Put these in
-`docs/unruled.md` if the agent did not.
+**Next:** read the diffs; merge the three into a new batch (expect conflicts in the edit-session spec, `docs/unruled.md` and the sentence in
+`docs/conventions.md` naming controls not yet on the protocol, which then names none); typecheck, `check:proto-index` and `check:part-caches`
+before the suite; run it; fast-forward `main`; retire the `edit-session` TODO entry, and the "Architecture from the skulkr defects" section with it.
 
-**Ruled (Mike, 2026-12-16): "yes to both, land drawn-walk-3 and restate the limit".**
-- **`drawn-walk-3`, ghosts,** lands though a drag of one node is 10.3% slower. That one case only: 5% holds for the rest. It is
-  in the batch above.
-  Once it lands, `drawnDefects.test.ts` has no expected failure left.
-- **`edit-session` 5 to 7** may go ahead: the limit for a slider or Timeline drag is now 0.01 ms a move, and the spec says so. A core
-  canvas drag still allows nothing past noise. Stage 5 is being built.
+**Limits on speed.** Mike allowed a slider or Timeline drag 0.01 ms more a move, and a one-node ghost drag 10.3% (2026-12-16). Every other case
+keeps its spec's limit, and a brief must not exempt new ones. If stage 6 makes a reorder or scroll drag slower by more than noise, ask him.
 
-**`format-coverage`'s "Quiet" check** was done on two real draw.io files and the templates. No file saved by Graphviz was on this
-machine, so that half is open. Documents saved before stage 2 have no `laidOut` mark, so they warn until laid out again.
+**Open, and needing a file nobody here has:** a real Inkscape, Illustrator, After Effects or Graphviz file, to check for false warnings on import.
+Those checks used files typed by hand. Diagrams saved before `format-coverage` 2 have no `laidOut` mark, so they warn until laid out again.
 
-**Next:** read the unread commits; merge them into the batch; typecheck; run `.worktrees/arch-batch.sh`; fast-forward `main`. `edit-session-5`
-joins if it is finished by then, else the next batch. Then `edit-session` 6 and 7, the last stages of the four specs. When a spec's stages
-are all on `main`, check its entry's closing condition in `docs/TODO.md` ("Architecture from the skulkr defects") and retire it.
-
-**Open, and needing a file nobody here has:** a real Inkscape, Illustrator or After Effects file, to check for false warnings on import. Those
-checks used files typed by hand.
-
-**The spec's 5% limit has no exceptions but the one-node drag.** A brief must not exempt new benchmark cases from it: the controller's did, and
-the work had to go back.
+**For Mike to answer:** q-1296, whether a saved SVG should keep a page's own lock, hiding, units, level of detail and layout. Today it reports them as lost.
 
 **Briefing agents:** `.worktrees/arch-brief-common.md`, then `.worktrees/arch-brief-addendum-2.md`, which names the shell forms that
-hang them and who owns which files.
+hang them. Add `check:proto-index` and `check:part-caches` to what they run; neither brief names them.
 
 Keep `segmentSweep.tsx`'s block in `eslint.config.js`: it still has raw `pointerup` listeners.
 
