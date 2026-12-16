@@ -3,8 +3,9 @@ import { layoutPages } from '@weasel-js/core';
 import { diagramThemeErrors, type DataEdge, type Outline } from '@weasel-js/diagram';
 import { reviveTypedArrays, tagTypedArrays } from '@weasel-js/geom';
 import { Warnings } from '@weasel-js/registry';
-import { checkDataPageFields, checkFields } from './jsonFields';
+import { checkDataPageFields, checkFields, checkerOf } from './jsonFields';
 import { embedProblem, plotDataProblem, sequenceDataProblem, withoutNulls } from './jsonPageData';
+import type { CheckerOf } from './jsonPlotFields';
 import { itemIdsOf, shiftEdge } from './shiftData';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, GraphPage, ImportResult, PageKind } from './document';
 
@@ -32,8 +33,9 @@ const isDiagramJson = (value: unknown): value is Partial<DiagramJson> =>
   value !== null && typeof value === 'object' && (value as { format?: unknown }).format === FORMAT;
 
 /** What keeps `page` from being drawn, as the end of a sentence, or `null` for none: an id, a finite size, and a `data`
- *  object, a graph's holding `nodes` and `edges` lists, and a sequence's or a plot's the lists it is drawn from. */
-function pageProblem(page: Record<string, unknown>, kind: PageKind, version: number): string | null {
+ *  object, a graph's holding `nodes` and `edges` lists, and a sequence's or a plot's the lists it is drawn from. A sequence's fields
+ *  are checked by `of` on the way. */
+function pageProblem(page: Record<string, unknown>, kind: PageKind, version: number, of: CheckerOf): string | null {
   const label = typeof page.id === 'string' ? `${JSON.stringify(page.id)} ` : '';
   if (typeof page.id !== 'string') return 'with no string id';
   if (page.name !== undefined && typeof page.name !== 'string') return `${label}whose name is not a string`;
@@ -43,7 +45,7 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
   }
   const data = page.data;
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return `${label}with no data object`;
-  if (kind === 'sequence') return sequenceDataProblem(data as Record<string, unknown>, label);
+  if (kind === 'sequence') return sequenceDataProblem(data as Record<string, unknown>, label, of);
   if (kind === 'plot') return plotDataProblem(data as Record<string, unknown>, label);
   if (kind === 'graph') {
     if (page.type !== undefined && typeof page.type !== 'string') return `${label}whose diagram type is not a string`;
@@ -74,7 +76,7 @@ function pageProblem(page: Record<string, unknown>, kind: PageKind, version: num
     const embeds = page.embeds;
     if (embeds !== undefined && !Array.isArray(embeds)) return `${label}whose embeds is not a list`;
     for (const e of (embeds ?? []) as unknown[]) {
-      const problem = embedProblem(e, label);
+      const problem = embedProblem(e, label, of);
       if (problem !== null) return problem;
     }
   }
@@ -96,15 +98,24 @@ function read(text: string): ImportResult {
     throw new Error(`A weasel diagram document of version ${String(json.version)}, newer than this reader's ${VERSION}`);
   }
   if (!Array.isArray(json.pages)) throw new Error('A weasel diagram document with no pages list');
-  // Looked for in the text first, so that a file with none is not walked for them.
-  if (text.includes('null')) (json as { pages: unknown[] }).pages = (json.pages as unknown[]).map(restored);
-  for (const p of json.pages as unknown[]) {
+  const warnings = new Warnings();
+  const of = checkerOf(warnings);
+  for (const [i, p] of (json.pages as unknown[]).entries()) {
     if (p === null || typeof p !== 'object' || Array.isArray(p)) throw new Error('A weasel diagram document with a page that is not an object');
     const kind = (p as { kind?: unknown }).kind;
     if (kind !== undefined && !(KINDS as readonly unknown[]).includes(kind)) {
       throw new Error(`A weasel diagram document with a page of kind ${JSON.stringify(kind)}, which this reader does not know`);
     }
-    const problem = pageProblem(p as Record<string, unknown>, (kind as PageKind | undefined) ?? 'graph', json.version);
+    const problemOf = (page: unknown) => pageProblem(page as Record<string, unknown>, (kind as PageKind | undefined) ?? 'graph', json.version!, of);
+    let problem = problemOf(p);
+    if (problem !== null) {
+      // A chart's missing value is one until it is read as `NaN`.
+      const mended = restored(p);
+      if (problemOf(mended) === null) {
+        problem = null;
+        (json.pages as unknown[])[i] = mended;
+      }
+    }
     if (problem !== null) throw new Error(`A weasel diagram document with a page ${problem}`);
   }
   const cross = (json as { crossPageEdges?: unknown }).crossPageEdges;
@@ -119,17 +130,15 @@ function read(text: string): ImportResult {
     if (errors.length > 0) throw new Error(`A weasel diagram document whose theme does not check: ${errors.join('; ')}`);
   }
   const { version } = json as DiagramJson;
-  const warnings = new Warnings();
   // Files written before pages had kinds hold only graphs.
   const pages = (json as DiagramJson).pages.map((p) => {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
     if (page.kind !== 'graph') {
-      checkDataPageFields(page, warnings);
-      return withPaths(page, readPath);
+      return withPaths(checkDataPageFields(page, of) ? restored(page) as DocumentPage : page, readPath);
     }
     const graph = version < 2 ? upgradeV1Page(page) as GraphPage : page;
-    const paths = checkFields(graph, warnings);
-    return paths || graph.embeds !== undefined ? withPaths(graph, readPath) : graph;
+    const { paths, nulls } = checkFields(graph, warnings, of);
+    return paths || graph.embeds !== undefined ? withPaths(nulls ? restored(graph) as GraphPage : graph, readPath) : graph;
   });
   const crossPageEdges = cross === undefined ? undefined : version < 3 ? upgradeV2CrossPageEdges(pages, cross as DataEdge[]) : cross as DataEdge[];
   const document: DiagramDocument = {

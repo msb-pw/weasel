@@ -31,7 +31,7 @@ describe('Diagram JSON charts and sequences', () => {
     const box = { x: 0, y: 0, width: 10, height: 10 };
     expect(back({
       kind: 'graph', ...sheet, data: { nodes: [], edges: [] }, embeds: [{ id: 'e', kind: 'plot', box, data: pie as never, ...{ spin: 1 } }, { id: 's', kind: 'sequence', box, data: sequence }],
-    }).warnings).toEqual(said('spin', 'donut', 'hue', 'role', 'guard', 'depth'));
+    }).warnings).toEqual(said('role', 'guard', 'depth', 'spin', 'donut', 'hue'));
   });
 
   it('reads a participant\'s outline path back as a path, on a page of its own and among shapes', () => {

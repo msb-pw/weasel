@@ -2,6 +2,7 @@
  *  JSON reader checks a graph's. */
 import type { PlotData, PlotKind } from '@weasel-js/plot';
 import { getOwn } from '@weasel-js/registry';
+import { ifRecord, sequenceChecks, type CheckerOf, type SequenceChecks } from './jsonPlotFields';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -12,27 +13,59 @@ const isStringList = (value: unknown): boolean => Array.isArray(value) && value.
 
 const MARKS: readonly unknown[] = ['activate', 'deactivate', 'create', 'destroy'];
 
-/** Whether `step` is a sequence step a layout can place, a fragment's sections and their steps with it. */
-function isStep(step: unknown): boolean {
-  if (!isRecord(step)) return false;
-  switch (step.kind) {
-    case 'message': return typeof step.id === 'string' && typeof step.from === 'string' && typeof step.to === 'string';
-    case 'note': return typeof step.id === 'string' && isStringList(step.over);
-    case 'fragment':
-      return typeof step.id === 'string' && Array.isArray(step.sections)
-        && step.sections.every((s) => isRecord(s) && Array.isArray(s.steps) && s.steps.every(isStep));
-    default: return MARKS.includes(step.kind) && typeof step.participant === 'string';
+/** Whether `steps` is a list of steps a layout can place, a fragment's sections and their steps with it. Each step's fields are checked on
+ *  the way, since walking a long sequence twice costs more than checking it. */
+function isStepList(steps: unknown, check: SequenceChecks): boolean {
+  if (!Array.isArray(steps)) return false;
+  for (const step of steps as unknown[]) {
+    if (step === null || typeof step !== 'object') return false;
+    const s = step as Record<string, unknown>;
+    switch (s.kind) {
+      case 'message':
+        if (typeof s.id !== 'string' || typeof s.from !== 'string' || typeof s.to !== 'string') return false;
+        check.message(s);
+        break;
+      case 'note':
+        if (typeof s.id !== 'string' || !isStringList(s.over)) return false;
+        check.note(s);
+        break;
+      case 'fragment':
+        if (typeof s.id !== 'string' || !Array.isArray(s.sections)) return false;
+        check.fragment(s);
+        ifRecord(s.colors, check.colors);
+        for (const section of s.sections as unknown[]) {
+          if (!isRecord(section)) return false;
+          check.section(section);
+          if (!isStepList(section.steps, check)) return false;
+        }
+        break;
+      default:
+        if (!MARKS.includes(s.kind) || typeof s.participant !== 'string') return false;
+        check.mark(s);
+    }
   }
+  return true;
 }
 
-/** What keeps sequence `data` from being drawn, as the end of a sentence after the page's `label`, or `null` for none. */
-export function sequenceDataProblem(d: Record<string, unknown>, label: string): string | null {
+/** What keeps sequence `data` from being drawn, as the end of a sentence after the page's `label`, or `null` for none. Every field of
+ *  it is checked by `of` as it is walked. */
+export function sequenceDataProblem(d: Record<string, unknown>, label: string, of: CheckerOf): string | null {
+  const check = sequenceChecks(of);
+  check.data(d);
   if (!Array.isArray(d.participants) || !Array.isArray(d.steps)) return `${label}whose sequence data has no participants and steps lists`;
   if (!d.participants.every(hasId)) return `${label}with a participant that has no string id`;
-  if (!d.steps.every(isStep)) return `${label}with a step that is not a message, note, mark, or fragment it could place`;
+  for (const p of d.participants as Record<string, unknown>[]) {
+    check.participant(p);
+    ifRecord(p.colors, check.colors);
+  }
+  if (!isStepList(d.steps, check)) return `${label}with a step that is not a message, note, mark, or fragment it could place`;
   const boxes = d.boxes;
   if (boxes !== undefined && !(Array.isArray(boxes) && boxes.every((b) => hasId(b) && isStringList((b as Record<string, unknown>).members)))) {
     return `${label}whose boxes is not a list of items with string ids and member lists`;
+  }
+  for (const b of (boxes ?? []) as Record<string, unknown>[]) {
+    check.box(b);
+    ifRecord(b.colors, check.colors);
   }
   return null;
 }
@@ -43,14 +76,26 @@ const str: Check = (v) => typeof v === 'string';
 const num: Check = (v) => typeof v === 'number';
 const nums: Check = (v) => Array.isArray(v) && v.every(num);
 const fields = (shape: Readonly<Record<string, Check>>): Check => {
-  const checks = Object.entries(shape);
-  return (v) => isRecord(v) && checks.every(([key, check]) => check(getOwn(v, key)));
+  const keys = Object.keys(shape);
+  const checks = Object.values(shape);
+  return (v) => {
+    if (!isRecord(v)) return false;
+    for (let i = 0; i < keys.length; i++) if (!checks[i]!(v[keys[i]!])) return false;
+    return true;
+  };
 };
 const listOf = (item: Check): Check => (v) => Array.isArray(v) && v.every(item);
 /** A record whose `kind` names one of `kinds`, with that kind's fields. */
 const byKind = (kinds: Readonly<Record<string, Readonly<Record<string, Check>>>>): Check => {
-  const checks = new Map(Object.entries(kinds).map(([kind, shape]) => [kind, fields(shape)]));
-  return (v) => isRecord(v) && typeof v.kind === 'string' && checks.get(v.kind)?.(v) === true;
+  const checks = new Map<unknown, Check>(Object.entries(kinds).map(([kind, shape]) => [kind, fields(shape)]));
+  let last: unknown;
+  let check: Check | undefined;
+  // Most items are of the kind of the one before.
+  return (v) => {
+    if (!isRecord(v)) return false;
+    if (v.kind !== last) check = checks.get(last = v.kind);
+    return check?.(v) === true;
+  };
 };
 
 const ganttTask = fields({
@@ -106,7 +151,7 @@ const BOX_KEYS = ['x', 'y', 'width', 'height'] as const;
 
 /** What keeps graph page embed `e` from being drawn, as the end of a sentence after the page's `label`, or `null` for
  *  none: a string id, a kind, a finite box, a container named by a string when named, and data of its kind. */
-export function embedProblem(e: unknown, label: string): string | null {
+export function embedProblem(e: unknown, label: string, of: CheckerOf): string | null {
   if (!isRecord(e) || typeof e.id !== 'string') return `${label}with an embed that has no string id`;
   const name = `${label}with embed ${JSON.stringify(e.id)} `;
   if (e.kind !== 'plot' && e.kind !== 'sequence') return `${name}that is neither a plot nor a sequence`;
@@ -114,5 +159,5 @@ export function embedProblem(e: unknown, label: string): string | null {
   if (!isRecord(box) || !BOX_KEYS.every((k) => typeof box[k] === 'number' && Number.isFinite(box[k]))) return `${name}that has no finite box`;
   if (e.container !== undefined && typeof e.container !== 'string') return `${name}whose container is not a string id`;
   if (!isRecord(e.data)) return `${name}with no data object`;
-  return e.kind === 'plot' ? plotDataProblem(e.data, name) : sequenceDataProblem(e.data, name);
+  return e.kind === 'plot' ? plotDataProblem(e.data, name) : sequenceDataProblem(e.data, name, of);
 }

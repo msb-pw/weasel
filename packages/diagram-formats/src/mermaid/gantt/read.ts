@@ -1,7 +1,7 @@
 /** A Mermaid gantt as a one-page document holding a plot page. */
 import type { GanttData, GanttTask } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
-import { bagOf, readsKey, vocabulary, Warnings } from '@weasel-js/registry';
+import { bagOf, vocabulary, Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { readPageName, statementsOf, type Statement } from '../common/lines';
 import { parseGanttTask } from './parse';
@@ -33,7 +33,7 @@ export function readMermaidGantt(text: string): ImportResult {
     const { keyword, rest } = statementOf(s.text);
     // A colon makes the line a task named for the word, except after `click` and `call`, whose links hold colons.
     const dropped = DROPPED.has(keyword) && (keyword === 'click' || keyword === 'call' || !s.text.includes(':'));
-    if (dropped || readsKey(GANTT_KEYS, keyword)) pairs.push([keyword, rest]);
+    if (dropped || GANTT_KEYS.silent.has(keyword)) pairs.push([keyword, rest]);
     else rows.push({ s, keyword, rest });
   }
   const settings = bagOf(GANTT_KEYS, pairs, (v) => v, warnings, 'Mermaid gantt statements were dropped');

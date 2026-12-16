@@ -1,6 +1,5 @@
 /** Every field of a chart and a sequence as Diagram JSON holds them, which is all of them, and the check for a field in a file that is none of these. */
 import type { PlotKind } from '@weasel-js/plot';
-import { getOwn } from '@weasel-js/registry';
 import type { PlotCoverage, SequenceCoverage } from './plotCoverage';
 
 const PAGE = { id: 'kept', name: 'kept', width: 'kept', height: 'kept', data: 'kept' } as const;
@@ -71,91 +70,120 @@ export const JSON_SEQUENCE: SequenceCoverage = {
   regionColors: COLORS,
 };
 
-/** Reports each field of `item` that `table` does not name, `kind` excepted. Anything but an object has none. */
-export type FieldCheck = (table: object, item: unknown) => void;
-
+/** A function reporting each field of an item that `table` does not name, `kind` excepted. */
+export type CheckerOf = (table: object) => (item: Item) => void;
 type Item = Readonly<Record<string, unknown>>;
+type Check = (item: Item) => void;
+
 const listOf = (v: unknown): readonly Item[] => (Array.isArray(v) ? v : []);
+const each = (list: unknown, check: Check): void => { for (const item of listOf(list)) check(item); };
+/** `check` run on `value` where it is a record, which nothing has held an optional field to being. */
+export const ifRecord = (value: unknown, check: Check): void => { if (value !== null && typeof value === 'object') check(value as Item); };
+
 const R = JSON_PLOTS.records;
 
-/** What to check of each kind of chart beside its own fields. */
-const PARTS: { readonly [K in PlotKind]: (data: Item, check: FieldCheck) => void } = {
-  xychart: (d, check) => {
-    const x = d.x as Item | undefined;
-    check(x?.kind === 'range' ? JSON_PLOTS.xAxis.range : JSON_PLOTS.xAxis.band, x);
-    check(R.xyValueAxis, d.y);
-    for (const s of listOf(d.series)) check(R.xySeries, s);
+const anyNull = (item: unknown, ...fields: readonly string[]): boolean =>
+  item !== null && typeof item === 'object' && fields.some((f) => (item as Item)[f] === null);
+
+/** What to check of each kind of chart beside its own fields. Each answers whether a number it holds outside the lists it is drawn
+ *  from, or a quadrant's label, is `null`. */
+const PARTS: { readonly [K in PlotKind]: (data: Item, of: CheckerOf) => boolean } = {
+  xychart: (d, of) => {
+    ifRecord(d.x, (x) => of(x.kind === 'range' ? JSON_PLOTS.xAxis.range : JSON_PLOTS.xAxis.band)(x));
+    ifRecord(d.y, of(R.xyValueAxis));
+    each(d.series, of(R.xySeries));
+    return anyNull(d.x, 'min', 'max') || anyNull(d.y, 'min', 'max');
   },
-  gantt: (d, check) => {
-    for (const section of listOf(d.sections)) {
-      check(R.ganttSection, section);
-      for (const task of listOf(section.tasks)) {
-        check(R.ganttTask, task);
-        check(JSON_PLOTS.ganttStart[(task.start as { kind: 'date' }).kind], task.start);
-        check(JSON_PLOTS.ganttEnd[(task.end as { kind: 'date' }).kind], task.end);
+  gantt: (d, of) => {
+    const [section, task] = [of(R.ganttSection), of(R.ganttTask)];
+    const starts = byKind(JSON_PLOTS.ganttStart, of);
+    const ends = byKind(JSON_PLOTS.ganttEnd, of);
+    each(d.sections, (s) => {
+      section(s);
+      for (const t of listOf(s.tasks)) {
+        task(t);
+        starts(t.start as Item);
+        ends(t.end as Item);
       }
-    }
+    });
+    return false;
   },
-  timeline: (d, check) => {
-    for (const section of listOf(d.sections)) {
-      check(R.timelineSection, section);
-      for (const period of listOf(section.periods)) check(R.timelinePeriod, period);
-    }
+  timeline: (d, of) => {
+    const [section, period] = [of(R.timelineSection), of(R.timelinePeriod)];
+    each(d.sections, (s) => { section(s); each(s.periods, period); });
+    return false;
   },
-  pie: (d, check) => { for (const s of listOf(d.slices)) check(R.pieSlice, s); },
-  quadrant: (d, check) => {
-    check(R.quadrantAxis, d.x);
-    check(R.quadrantAxis, d.y);
-    for (const p of listOf(d.points)) {
-      check(R.quadrantPoint, p);
-      check(R.quadrantStyle, p.style);
-    }
-    for (const style of Object.values(d.classes ?? {})) check(R.quadrantStyle, style);
+  pie: (d, of) => {
+    each(d.slices, of(R.pieSlice));
+    return false;
   },
-  journey: (d, check) => {
-    for (const section of listOf(d.sections)) {
-      check(R.journeySection, section);
-      for (const task of listOf(section.tasks)) check(R.journeyTask, task);
-    }
+  quadrant: (d, of) => {
+    const [axis, point, style] = [of(R.quadrantAxis), of(R.quadrantPoint), of(R.quadrantStyle)];
+    let nulls = Array.isArray(d.quadrants) && d.quadrants.includes(null);
+    const styled = (s: Item) => {
+      style(s);
+      if (s.radius === null || s.strokeWidth === null) nulls = true;
+    };
+    ifRecord(d.x, axis);
+    ifRecord(d.y, axis);
+    each(d.points, (p) => { point(p); ifRecord(p.style, styled); });
+    ifRecord(d.classes, (classes) => { for (const c of Object.values(classes)) ifRecord(c, styled); });
+    return nulls;
   },
-  gitgraph: (d, check) => { for (const c of listOf(d.commands)) check(JSON_PLOTS.gitCommand[c.kind as 'commit'], c); },
-  sankey: (d, check) => { for (const l of listOf(d.links)) check(R.sankeyLink, l); },
-  packet: (d, check) => { for (const f of listOf(d.fields)) check(R.packetField, f); },
-  radar: (d, check) => {
-    for (const a of listOf(d.axes)) check(R.radarAxis, a);
-    for (const c of listOf(d.curves)) check(R.radarCurve, c);
+  journey: (d, of) => {
+    const [section, task] = [of(R.journeySection), of(R.journeyTask)];
+    each(d.sections, (s) => { section(s); each(s.tasks, task); });
+    return false;
+  },
+  gitgraph: (d, of) => {
+    const command = byKind(JSON_PLOTS.gitCommand, of);
+    let nulls = false;
+    each(d.commands, (c) => {
+      command(c);
+      if (c.order === null) nulls = true;
+    });
+    return nulls;
+  },
+  sankey: (d, of) => {
+    each(d.links, of(R.sankeyLink));
+    return false;
+  },
+  packet: (d, of) => {
+    each(d.fields, of(R.packetField));
+    return anyNull(d, 'bitsPerRow');
+  },
+  radar: (d, of) => {
+    each(d.axes, of(R.radarAxis));
+    each(d.curves, of(R.radarCurve));
+    return anyNull(d, 'min', 'max', 'ticks');
   },
 };
 
-/** Checks every field of a chart's `data`, which `plotDataProblem` has found drawable. */
-export function checkPlotFields(data: object, check: FieldCheck): void {
-  const kind = (data as { kind: PlotKind }).kind;
-  check(JSON_PLOTS.data[kind], data);
-  getOwn(PARTS, kind)!(data as Item, check);
+/** A check of items told apart by `kind`, each of one `tables` names. */
+function byKind(tables: Readonly<Record<string, object>>, of: CheckerOf): Check {
+  const checks: Readonly<Record<string, Check>> = Object.fromEntries(Object.entries(tables).map(([kind, table]) => [kind, of(table)]));
+  let last: unknown;
+  let check: Check | undefined;
+  // Most items are of the kind of the one before.
+  return (item) => {
+    if (item.kind !== last) check = checks[(last = item.kind) as string];
+    check!(item);
+  };
 }
 
-/** Checks every field of a sequence's `data`, which `sequenceDataProblem` has found drawable. */
-export function checkSequenceFields(data: object, check: FieldCheck): void {
-  const d = data as Item;
-  check(JSON_SEQUENCE.data, d);
-  for (const p of listOf(d.participants)) {
-    check(JSON_SEQUENCE.participant, p);
-    check(COLORS, p.colors);
-  }
-  const steps = (list: unknown): void => {
-    for (const s of listOf(list)) {
-      check(JSON_SEQUENCE.steps[s.kind as 'message'], s);
-      if (s.kind !== 'fragment') continue;
-      check(COLORS, s.colors);
-      for (const section of listOf(s.sections)) {
-        check(JSON_SEQUENCE.section, section);
-        steps(section.steps);
-      }
-    }
-  };
-  steps(d.steps);
-  for (const b of listOf(d.boxes)) {
-    check(JSON_SEQUENCE.box, b);
-    check(COLORS, b.colors);
-  }
+/** Checks every field of a chart's `data`, which `plotDataProblem` has found drawable. Answers whether a number or a label in it
+ *  is `null`. */
+export function checkPlotFields(data: object, of: CheckerOf): boolean {
+  const kind = (data as { kind: PlotKind }).kind;
+  of(JSON_PLOTS.data[kind])(data as Item);
+  return PARTS[kind](data as Item, of);
 }
+
+/** A check for each record of a sequence. */
+export type SequenceChecks = Readonly<Record<'data' | 'participant' | 'message' | 'note' | 'mark' | 'fragment' | 'section' | 'box' | 'colors', Check>>;
+
+/** The checks of a sequence's records, which `sequenceDataProblem` runs as it walks one. */
+export const sequenceChecks = (of: CheckerOf): SequenceChecks => ({
+  data: of(JSON_SEQUENCE.data), participant: of(JSON_SEQUENCE.participant), message: of(JSON_SEQUENCE.steps.message), note: of(JSON_SEQUENCE.steps.note),
+  mark: of(MARK), fragment: of(JSON_SEQUENCE.steps.fragment), section: of(JSON_SEQUENCE.section), box: of(JSON_SEQUENCE.box), colors: of(COLORS),
+});

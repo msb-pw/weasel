@@ -1,6 +1,6 @@
 /** A Mermaid quadrant chart's statements read into the parts of its spec. */
 import type { QuadrantAxis, QuadrantPoint, QuadrantPointStyle } from '@weasel-js/plot';
-import { readsKey, vocabulary } from '@weasel-js/registry';
+import { vocabulary, type ReadKey } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { requireNumber } from '../common/number';
 import type { Statement } from '../common/lines';
@@ -42,12 +42,12 @@ export function styleOf(text: string, line: number): QuadrantPointStyle {
     if (m === null) throw lineError('Mermaid', line, `"${part}" is not a point style`);
     const key = m[1]!;
     const value = m[2]!;
-    if (!readsKey(POINT_STYLE_KEYS, key)) throw lineError('Mermaid', line, `"${key}" is not a point style`);
-    switch (key) {
+    switch (key as ReadKey<(typeof POINT_STYLE_KEYS)['rules']>) {
       case 'radius': style.radius = requireNumber(value, line); break;
       case 'color': style.color = value; break;
       case 'stroke-color': style.strokeColor = value; break;
       case 'stroke-width': style.strokeWidth = requireNumber(value.replace(/px$/, ''), line); break;
+      default: throw lineError('Mermaid', line, `"${key}" is not a point style`);
     }
   }
   return style;
