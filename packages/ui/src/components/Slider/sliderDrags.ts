@@ -38,8 +38,11 @@ function pathWithin(event: Event, track: Element | null): Element[] {
 
 /** The slider's own region a press landed in: the outermost, past any of a slider drawn inside it. Null for none. */
 function regionOf(path: readonly Element[]): number | null {
-  const region = path.findLast((el) => el.hasAttribute?.(REGION_ATTR));
-  return region ? Number(region.getAttribute(REGION_ATTR)) : null;
+  for (let i = path.length - 1; i >= 0; i--) {
+    const el = path[i]!;
+    if (el.hasAttribute?.(REGION_ATTR)) return Number(el.getAttribute(REGION_ATTR));
+  }
+  return null;
 }
 
 /** A press taken and done with: what it did, it did at once. */
