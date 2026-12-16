@@ -129,7 +129,7 @@ function cutOut(innermost: ClipLevel, out: Boxes): void {
  */
 class ContentFold<TData, TLayer extends string, TPose> {
   /** The containers met that draw copies and are under no clip. A clip holds those under it. */
-  private copiers: Node<TData, TLayer, TPose>[] | null = null;
+  copiers: Node<TData, TLayer, TPose>[] | null = null;
   /** The containers met that clip, and everything above them. */
   private clipping: Set<NodeId> | null = null;
 
