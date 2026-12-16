@@ -165,9 +165,14 @@ const outlined = <T extends { readonly outline?: Outline }>(items: readonly T[],
  *  participants' of a sequence on it. */
 function withPaths(page: DocumentPage, each: (outline: unknown) => unknown): DocumentPage {
   if (page.kind === 'plot') return page;
-  if (page.kind === 'sequence') return { ...page, data: { ...page.data, participants: outlined(page.data.participants, each) } };
+  if (page.kind === 'sequence') {
+    const participants = outlined(page.data.participants, each);
+    return participants === page.data.participants ? page : { ...page, data: { ...page.data, participants } };
+  }
+  const nodes = outlined(page.data.nodes, each);
   const embeds = page.embeds?.map((e) => (e.kind === 'sequence' ? { ...e, data: { ...e.data, participants: outlined(e.data.participants, each) } } : e));
-  return { ...page, data: { ...page.data, nodes: outlined(page.data.nodes, each) }, ...(embeds !== undefined ? { embeds } : {}) };
+  if (nodes === page.data.nodes && embeds === undefined) return page;
+  return { ...page, data: { ...page.data, nodes }, ...(embeds !== undefined ? { embeds } : {}) };
 }
 
 /** An outline path as JSON holds it, a path again. A file saved before 2026-12-16 wrote its typed arrays as objects of their
