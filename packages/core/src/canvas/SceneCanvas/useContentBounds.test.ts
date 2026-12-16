@@ -87,6 +87,20 @@ describe('useContentBounds', () => {
     });
   });
 
+  it('turns a copy about the point its layer\'s plane has it, not the camera\'s', () => {
+    const scene = createScene<null, 'far', RectPose>({ systemLayers: [{ id: 'far', parallax: { pan: 0.5 } }] });
+    const g = scene.add({
+      kind: 'group', layer: 'far', pose: { x: 0, y: 0, width: 0, height: 0 }, data: null, copiesFromPose: () => [[-1, 0, 0, -1, 0, 0]],
+    });
+    scene.add({ kind: 'mark', layer: 'far', pose: { x: 0, y: 0, width: 10, height: 10 }, data: null, parent: g });
+    const { result } = renderHook(() => useContentBounds<RectPose>({
+      scene: scene as never, boundsOf: () => ({ x: 50, y: 0, width: 10, height: 10 }), boundsOfPose: () => null,
+      adapter: { getPose: (id) => scene.get(id as never)!.pose }, getView: () => ({ x: 100, y: 0, scale: { x: 1, y: 1 } }),
+      gestureSource: undefined, previewPoseExtra: undefined,
+    }));
+    expect(result.current()).toEqual({ x: 40, y: -10, width: 20, height: 20 });
+  });
+
   it('asks what paints a node whether it paints anything, and takes it to where that cannot be asked', () => {
     const view = (): View => ({ x: 0, y: 0, scale: { x: 1, y: 1 } });
     const asked = (drawOne: unknown, inWorker = false) => paintsOwnIn({ drawOne } as never, inWorker, view)?.({} as never, {});

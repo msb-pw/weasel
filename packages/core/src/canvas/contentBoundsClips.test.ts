@@ -6,6 +6,7 @@ import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
 import type { NodeId } from 'core/scene/types';
 import { planeMap } from 'core/viewport/parallax';
+import { worldPoses } from 'interactions/actions/poseFrame';
 import { sceneContentBounds, type ContentBoundsOptions } from './contentBounds';
 import { drawnBoundsScene } from './derivedPath';
 import { contentBoxes, drawnAabbOf } from './drawnBounds';
@@ -78,6 +79,19 @@ describe('sceneContentBounds under clips', () => {
     mark(scene, g, box(0, 0, 400, 5));
     expect(fit(scene)).toEqual(box(-20, 0, 70, 60));
     expect(fit(scene, { of: [outer] })).toEqual(box(-20, 0, 70, 60));
+  });
+
+  it('keeps the pages of a document, whatever is on them', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], pages: { pages: [{ id: 'p', width: 200, height: 100 }], layout: {} },
+    } as never);
+    const read = () => {
+      const { boxOf, ...rest } = contentBoxes(drawnBoundsScene(scene), worldPoses(scene));
+      return sceneContentBounds(scene, boxOf, (n) => worldPoses(scene)(n.id), rest);
+    };
+    expect(read()).toEqual(box(0, 0, 200, 100));
+    scene.add({ kind: 'mark', layer: 'main', pose: box(150, 10, 500, 10), data: { shape: 'rect' }, parent: 'p' } as never);
+    expect(read()).toEqual(box(0, 0, 200, 100));
   });
 
   it('takes no clip from `clipFromPose` answering null', () => {

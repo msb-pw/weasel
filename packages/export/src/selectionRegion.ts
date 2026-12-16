@@ -30,10 +30,9 @@ export function selectionRegion(
   const world = worldPoseLookup(scenePoseAdapter(doc), doc.composition.compose as (p: unknown, c: unknown) => unknown);
   const drawn = exportedLayers(drawnBoundsScene(doc), doc);
   const hidden = hiddenLayerIds(drawn);
-  const { boxOf, ...boxes } = contentBoxes(drawn, world, scale !== undefined ? { scale } : {});
+  const { boxOf, childrenBoxOf, ownBoxOf } = contentBoxes(drawn, world, scale !== undefined ? { scale } : {});
   const box = sceneContentBounds(doc, boxOf, (n) => (world(n.id) ?? n.pose) as typeof n.pose, {
-    of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true, ...boxes,
-    ...(scale !== undefined ? { scale } : {}),
+    of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true, childrenBoxOf, ownBoxOf, scale,
   });
   if (box === null || !(box.width > 0 && box.height > 0)) return null;
   return { x: box.x, y: box.y, width: box.width, height: box.height, ...(name !== undefined ? { name } : {}) };

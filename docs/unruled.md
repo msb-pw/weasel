@@ -5895,3 +5895,16 @@ Calls the lanes made without a ruling:
   as the spec says, so a node can be written whose copies lie on either side of the region and none in it.
 - 2026-12-16 (the builder's call): the reach of a symmetry group's knob leaves out the operands of a node that consumes
   them, which it used to count.
+
+## What is drawn, ruling 1 (2026-12-16)
+
+- 2026-12-16 (the builder's call): each child is cut to a clip by itself rather than the box around all of them, so a
+  child out of the clip widens nothing and a fit matches `svgBoundsOf`. Past 4,096 places the copies under a clip are cut
+  as one box.
+- 2026-12-16 (the builder's call): copies still compose up to the nearest clip above rather than one container at a time,
+  since boxing each level widens nested turned copies that no clip touches.
+- 2026-12-16 (the builder's call): a group that clips and has a label keeps its box in a fit. A group under another
+  `drawOne` is asked of that `drawOne`; under a render worker, or a scene slot that is one layer, it keeps its box.
+- 2026-12-16 (the builder's call): a box whose edge is all that touches a clip adds nothing. `svgBoundsOf` still counts it.
+- 2026-12-16 (the builder's call): a fit of a document with pages still frames every page, through the page run's own box,
+  and no longer what hangs over a page's edge.

@@ -56,16 +56,17 @@ export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: Re
   let boxes: ContentBoxes | undefined;
   const copying = drawsCopies(scene);
   const reaches = (node: SceneNode, { worldPoseOf, shapes, layerDraws }: SceneSvgReads): boolean => {
-    const { boxOf, ...rest } = boxes ??= contentBoxes(
+    boxes ??= contentBoxes(
       { ...drawnBoundsScene(scene as never), shapes, layers: scene.layers.map((l) => ({ ...l, visible: layerDraws(l.id) })) },
       (id) => { const n = scene.get(id as never); return n && worldPoseOf(n); },
     );
+    const { boxOf, childrenBoxOf, ownBoxOf } = boxes;
     const box = boxOf(node.id as NodeId);
     if (box === null || meets(box, region)) return box !== null;
     if (!copying) return false;
     // A copy that a container above, or one under the node, draws can land in the region though the node does not.
     const all = sceneContentBounds(scene as never, (id) => (id === node.id ? box : boxOf(id)), (n) => worldPoseOf(n as SceneNode) as never, {
-      of: [node.id as NodeId], layerDraws, ...rest,
+      of: [node.id as NodeId], layerDraws, childrenBoxOf, ownBoxOf,
     });
     return all !== null && meets(all, region);
   };
