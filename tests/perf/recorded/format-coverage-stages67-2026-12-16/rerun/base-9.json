@@ -1,0 +1,120 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "f20dc53298027d44292e9976c2ee91f9c2675746",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T14:07:49.559Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      4.16,
+      4.11,
+      3.9
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/drawing-formats.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/drawing-formats.bench.ts > drawing formats, 5,000 items > label objects",
+      "params": {
+        "file": "tests/perf/bench/drawing-formats.bench.ts",
+        "group": "drawing formats, 5,000 items",
+        "name": "label objects"
+      },
+      "metrics": {
+        "median": {
+          "value": 4.19537500000024,
+          "unit": "ms",
+          "stat": "median of 233 samples"
+        },
+        "min": {
+          "value": 3.8206669999999576,
+          "unit": "ms",
+          "stat": "min of 233 samples"
+        },
+        "mean": {
+          "value": 4.307844227467794,
+          "unit": "ms",
+          "stat": "mean of 233 samples"
+        },
+        "rme": {
+          "value": 2.058259625401451,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/drawing-formats.bench.ts > drawing formats, 5,000 items > Lottie read",
+      "params": {
+        "file": "tests/perf/bench/drawing-formats.bench.ts",
+        "group": "drawing formats, 5,000 items",
+        "name": "Lottie read"
+      },
+      "metrics": {
+        "median": {
+          "value": 13.305957999999919,
+          "unit": "ms",
+          "stat": "median of 75 samples"
+        },
+        "min": {
+          "value": 13.017207999999755,
+          "unit": "ms",
+          "stat": "min of 75 samples"
+        },
+        "mean": {
+          "value": 13.48872997333334,
+          "unit": "ms",
+          "stat": "mean of 75 samples"
+        },
+        "rme": {
+          "value": 0.8824019184676166,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/drawing-formats.bench.ts > drawing formats, 5,000 items > PDF write",
+      "params": {
+        "file": "tests/perf/bench/drawing-formats.bench.ts",
+        "group": "drawing formats, 5,000 items",
+        "name": "PDF write"
+      },
+      "metrics": {
+        "median": {
+          "value": 23.99672899999996,
+          "unit": "ms",
+          "stat": "median of 64 samples"
+        },
+        "min": {
+          "value": 22.878124999999272,
+          "unit": "ms",
+          "stat": "min of 64 samples"
+        },
+        "mean": {
+          "value": 24.596512359375037,
+          "unit": "ms",
+          "stat": "mean of 64 samples"
+        },
+        "rme": {
+          "value": 2.002287975501825,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

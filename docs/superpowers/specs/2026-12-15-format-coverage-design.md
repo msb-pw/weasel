@@ -4,7 +4,7 @@ For whoever changes a file format's reader or writer, or adds a field to a model
 Answers: how a codec declares what it can carry, what makes that declaration complete and true, and
 which parts are shared between `diagram-formats`, `svg`, `lottie`, `p-touch` and `pdf`.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are landed. Claims about the tree come from reading it
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3, 6 and 7 are landed. Claims about the tree come from reading it
 before that, and figures marked *estimate* are not measured.
 
 ## The problem
@@ -373,8 +373,19 @@ stage fixes the losses its tables turn up instead of declaring them away.
 5. **SVG** (large). `OWN`, the remaining presentation attributes, and the two stroke copies. Deletes the
    loose `ownValue` calls for properties that do not inherit.
 6. **Lottie** (small). Both directions. Deletes `FEATURES` and `RawShape`'s index signature.
+   **Landed 2026-12-16** (see "Stages 6 and 7's measurement"). The reader has a vocabulary for each shape item it reads, for
+   transforms, layers, precompositions and the animation, and checks each object in place rather than through a `Bag`: its raw
+   types name only what their vocabularies read, so an undeclared read does not compile. The writer has tables for a clip, its
+   tracks and keys, groups, paths, strokes and solid paints, and a bundle of the reader alone holds none of them. Found lost
+   without a word: blend modes on paints and groups, 3D turns, layer styles, slots, a gradient focus moving from the center,
+   markers, a clip's ranges, and tracks that add, are weighed or bend. Fixed rather than declared: markers and ranges, both
+   ways, and dashes, which the writer reported and Lottie holds. A group's clip stays a loss.
 7. **p-touch and pdf** (small). Deletes `PLAIN_STROKE_KEYS` and `isNative`'s list. p-touch gains a
    registry dependency.
+   **Landed 2026-12-16.** `sweepCoverageAsync` holds a table to a writer that is asynchronous. A label turned a stroke into an
+   image for a field that changed nothing, such as `dash: []`, and a PDF filled an outline for a round nib; neither does now. A
+   label also dropped the heads of a rectangle's stroke that has no paint. 600 random PDF pages and 1,500 random labels came out
+   byte for byte and object for object as before.
 
 No stage breaks a public type. All of them change which warnings a caller hears.
 
@@ -425,6 +436,23 @@ flowchart write 11.4%; at `51a0db82c9` draw.io read from its cells rose 10.8%, c
 
 Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage-stage2-2026-12-16/` (`fourth` and the two
 `fourth-rerun` rounds are the deciding ones).
+
+### Stages 6 and 7's measurement
+
+Measured on teitou against `322c0b69b2`, 5,000 items, sides alternating with no other `onto` job on the node, medians of the
+runs' medians in ms. **Every case is within the limit.**
+
+| Case | Before | After | Change | Runs a side |
+|---|---:|---:|---:|---:|
+| label objects | 4.16 | 4.34 | +4.4% | 15 |
+| Lottie read | 13.69 | 14.08 | +2.9% | 15 |
+| PDF write | 24.16 | 24.27 | +0.4% | 15 |
+| Lottie write | 39.90 | 40.65 | +1.9% | 5 |
+| label file | 57.33 | 57.70 | +0.6% | 5 |
+
+"Label objects" leaves out the zip. Three cases ran again at fifteen a side for being nearest the limit in the first round:
+Lottie read (4.7%), label objects (4.0%) and PDF write (3.1%). Between the rounds the Lottie reader stopped calling
+`JSON.stringify` on numbers. Raw runs: `tests/perf/recorded/format-coverage-stages67-2026-12-16/`.
 
 ### Order with the other specs
 
