@@ -35,25 +35,38 @@ export interface Loss {
   readonly lost: string;
 }
 
-type LostRule = { readonly lost: string | ((value: unknown) => string); readonly unless?: (value: unknown, item: object) => boolean };
+interface LostRule {
+  readonly field: string;
+  readonly lost: string | ((value: unknown) => string);
+  readonly unless: ((value: unknown, item: object) => boolean) | undefined;
+}
 
 /** Each table's `lost` rules, so an item costs one property read for each. */
-const lostRules = new WeakMap<object, readonly (readonly [string, LostRule])[]>();
+const lostRules = new WeakMap<object, readonly LostRule[]>();
 
-/** Every `lost` field `item` sets, less those its rule's `unless` excuses. */
-export function lossesOf<T extends object>(table: Coverage<T>, item: T): Loss[] {
+function lostRulesOf(table: object): readonly LostRule[] {
   let rules = lostRules.get(table);
   if (rules === undefined) {
-    rules = (Object.entries(table) as [string, unknown][]).filter((e): e is [string, LostRule] => typeof e[1] === 'object' && 'lost' in e[1]!);
+    rules = Object.entries(table as Record<string, string | Partial<LostRule>>)
+      .flatMap(([field, rule]) => (typeof rule === 'object' && rule.lost !== undefined ? [{ field, lost: rule.lost, unless: rule.unless }] : []));
     lostRules.set(table, rules);
   }
-  const losses: Loss[] = [];
-  for (const [field, { lost, unless }] of rules) {
+  return rules;
+}
+
+const NONE: readonly Loss[] = Object.freeze([]);
+
+/** Every `lost` field `item` sets, less those its rule's `unless` excuses. */
+export function lossesOf<T extends object>(table: Coverage<T>, item: T): readonly Loss[] {
+  const rules = lostRulesOf(table);
+  let losses: Loss[] | undefined;
+  for (let i = 0; i < rules.length; i++) {
+    const { field, lost, unless } = rules[i]!;
     const value = (item as Record<string, unknown>)[field];
-    if (value === undefined || unless?.(value, item) === true) continue;
-    losses.push({ field, lost: typeof lost === 'string' ? lost : lost(value) });
+    if (value === undefined || (unless !== undefined && unless(value, item))) continue;
+    (losses ??= []).push({ field, lost: typeof lost === 'string' ? lost : lost(value) });
   }
-  return losses;
+  return losses ?? NONE;
 }
 
 /** What a reader does with one key of a file. */
@@ -68,16 +81,19 @@ export type KeyRule =
     readonly unless?: (value: string) => boolean;
   };
 
-/** The keys a reader knows. */
+/** The keys a reader knows, as {@link vocabulary} makes them. */
 export interface Vocabulary<R extends Readonly<Record<string, KeyRule>>> {
   readonly rules: R;
+  /** The keys `rules` reads or calls inert, which {@link bagOf} passes over. */
+  readonly silent: ReadonlySet<string>;
   /** Whether `value` sets nothing under any key, as an empty one does in DOT, so dropping it goes unreported. */
   readonly unset?: (value: string) => boolean;
 }
 
 /** A {@link Vocabulary} of `rules`, its keys kept as literals. */
-export function vocabulary<const R extends Readonly<Record<string, KeyRule>>>(rules: R, opts: Omit<Vocabulary<R>, 'rules'> = {}): Vocabulary<R> {
-  return { rules, ...opts };
+export function vocabulary<const R extends Readonly<Record<string, KeyRule>>>(rules: R, opts: Pick<Vocabulary<R>, 'unset'> = {}): Vocabulary<R> {
+  const silent = new Set(Object.keys(rules).filter((key) => rules[key] === 'read' || 'inert' in (rules[key] as object)));
+  return { rules, silent, ...opts };
 }
 
 /** The keys `R` declares `'read'`. */
@@ -97,14 +113,16 @@ export type Bag<R, V> = KeyedBag<ReadKey<R>, V>;
  * after `unknown` each key `vocabulary` does not name. `text` is a value as its rules read it. A map is read in place.
  */
 export function bagOf<R extends Readonly<Record<string, KeyRule>>, V>(
-  { rules, unset }: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
+  { rules, silent, unset }: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
 ): Bag<R, V> {
   const map = pairs instanceof Map ? (pairs as Map<string, V>) : new Map(pairs);
-  for (const [key, value] of map) {
+  for (const key of map.keys()) {
+    if (silent.has(key)) continue;
+    const value = text(map.get(key)!);
+    if (unset?.(value) === true) continue;
     const rule = getOwn(rules, key);
-    if (rule === 'read' || (rule !== undefined && 'inert' in rule) || unset?.(text(value)) === true) continue;
     if (rule === undefined) warnings.list(unknown, key);
-    else if (rule.unless?.(text(value)) !== true) warnings.add(rule.lost);
+    else if (typeof rule === 'object' && 'lost' in rule && rule.unless?.(value) !== true) warnings.add(rule.lost);
   }
   return map;
 }

@@ -62,6 +62,13 @@ cursors.get('pen'); // 'crosshair'
   every finder shares: whether an entry answers a person's query, by its text
   or by a tag, ignoring case. `hasTag(tags, tag)` is the exact test for
   gathering what carries one.
+- `Coverage<T>`, `CoverageByKind<U>`, `SharedLosses<T>` and `lossesOf(table, item)`
+  — what a file format's writer does with every field of a type, as a table the
+  compiler holds complete, and the sentences for what one item loses.
+- `vocabulary(rules)`, `bagOf(vocabulary, pairs, text, warnings, unknown)` and
+  `readsKey` — the keys a file's reader knows, and a file's pairs readable by
+  those alone, with every other key reported.
+- `Warnings` — sentences, each kept once, and lists folded into one sentence.
 - `MIXED` and `Mixed` — the sentinel for a value aggregated across sources
   that disagree.
 

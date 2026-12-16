@@ -24,6 +24,9 @@ export interface Cluster {
   clusters: Cluster[];
 }
 
+/** An edge's drawn style, with its label color filled in. */
+export type DrawnEdgeStyle = Required<Pick<EdgeStyle, 'stroke' | 'label'>> & EdgeStyle;
+
 /** One page as a graph format writes it. */
 export interface GraphOut {
   page: GraphPage;
@@ -35,6 +38,9 @@ export interface GraphOut {
   byId: ReadonlyMap<string, DataNode>;
   clusterIds: ReadonlySet<string>;
   edges: DataEdge[];
+  /** The styles a node and an edge get when nothing says otherwise. */
+  nodeBase: NodeStyle;
+  edgeBase: DrawnEdgeStyle;
   warnings: Warnings;
 }
 
@@ -194,7 +200,7 @@ export function graphOut(
   }
   const edges = page.data.edges.filter((e) => onPage(e.from) && onPage(e.to));
   if (edges.length < page.data.edges.length) warnings.add(`${format} connectors whose ends are not on their page were left out.`);
-  return { page, theme, ...tree, byId, edges, warnings };
+  return { page, theme, ...tree, byId, edges, nodeBase: dataNodeStyle({}, theme), edgeBase: drawnEdgeStyle({}, theme), warnings };
 }
 
 /**
@@ -221,10 +227,12 @@ export function changed<T extends object>(style: T, base: T): Partial<T> {
 }
 
 /** A node's drawn style, and the one every node gets when nothing says otherwise. */
-export const nodeStyleIn = (out: GraphOut, node?: DataNode): NodeStyle => dataNodeStyle(node ?? {}, out.theme);
+export const nodeStyleIn = (out: GraphOut, node?: DataNode): NodeStyle => (node === undefined ? out.nodeBase : dataNodeStyle(node, out.theme));
 
-/** An edge's drawn style, its arrowhead filled in, and its label color. */
-export function edgeStyleIn(out: GraphOut, edge?: DataEdge): Required<Pick<EdgeStyle, 'stroke' | 'label'>> & EdgeStyle {
-  const style = dataEdgeStyle(edge ?? {}, out.theme);
+/** An edge's drawn style, its arrowhead filled in, and its label color; with no edge, the one every edge gets. */
+export const edgeStyleIn = (out: GraphOut, edge?: DataEdge): DrawnEdgeStyle => (edge === undefined ? out.edgeBase : drawnEdgeStyle(edge, out.theme));
+
+function drawnEdgeStyle(edge: Pick<DataEdge, 'style' | 'colors'>, theme: DiagramTheme): DrawnEdgeStyle {
+  const style = dataEdgeStyle(edge, theme);
   return { ...style, label: style.label ?? style.stroke, markerEnd: style.markerEnd === undefined ? 'arrow' : style.markerEnd };
 }

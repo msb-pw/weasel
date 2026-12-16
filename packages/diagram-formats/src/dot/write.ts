@@ -1,5 +1,5 @@
 /** One page of a document as a Graphviz DOT digraph: regions as clusters, and places as `pos` when every node has one. */
-import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, EdgeStyle, LayoutDirection } from '@weasel-js/diagram';
 import { tryParseColor } from '@weasel-js/paint';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../graphWrite';
@@ -55,8 +55,9 @@ function color(out: GraphOut, key: string, value: string | undefined): string | 
 function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
   const { shape, rounded, peripheries, missing, marked } = shapeOf(node.outline);
   if (missing) out.warnings.add('DOT has no shape for some outlines; they were written as boxes.');
-  const own = changed(nodeStyleIn(out, node), nodeStyleIn(out));
-  const dash = nodeStyleIn(out, node).dash;
+  const style = nodeStyleIn(out, node);
+  const own = changed(style, nodeStyleIn(out));
+  const { dash } = style;
   const dashed = dash !== undefined && dash.length > 0;
   const styles = [rounded ? 'rounded' : null, 'filled', dashed ? dashWord(out, dash) : null].filter((s) => s !== null);
   // Written when it says more than `filled`, or when the default it would otherwise take is dashed and this one is not.
@@ -119,8 +120,7 @@ function writeEnd(out: GraphOut, id: string, port: string | undefined): string {
   return dotId(id);
 }
 
-function markerAttrs(out: GraphOut, edge: DataEdge): (string | null)[] {
-  const { markerStart, markerEnd } = edgeStyleIn(out, edge);
+function markerAttrs(out: GraphOut, { markerStart, markerEnd }: EdgeStyle): (string | null)[] {
   const name = (m: typeof markerEnd) => {
     if (m === null || m === undefined) return null;
     const n = arrowName(m);
@@ -145,15 +145,16 @@ function edgeLine(out: GraphOut, edge: DataEdge): string | null {
     }
     return null;
   }
-  const own = changed(edgeStyleIn(out, edge), edgeStyleIn(out));
+  const style = edgeStyleIn(out, edge);
+  const own = changed(style, edgeStyleIn(out));
   return `${writeEnd(out, edge.from, edge.fromPort)} -> ${writeEnd(out, edge.to, edge.toPort)}${attrList([
     edge.label !== undefined ? `label=${quoteLabel([edge.label])}` : null,
     edge.endLabels?.from ? `taillabel=${quoteLabel([edge.endLabels.from])}` : null,
     edge.endLabels?.to ? `headlabel=${quoteLabel([edge.endLabels.to])}` : null,
     color(out, 'color', own.stroke), color(out, 'fontcolor', own.label),
     penwidth(own.width),
-    edgeDash(out, edgeStyleIn(out, edge).dash, edgeStyleIn(out).dash),
-    ...markerAttrs(out, edge),
+    edgeDash(out, style.dash, edgeStyleIn(out).dash),
+    ...markerAttrs(out, style),
   ])};`;
 }
 

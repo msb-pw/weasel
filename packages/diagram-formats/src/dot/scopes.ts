@@ -17,6 +17,13 @@ const clusterKey = (id: string) => (id.startsWith(ANONYMOUS) ? `${ANONYMOUS}${id
 export const clusterName = (key: string) =>
   key.startsWith(`${ANONYMOUS}${ANONYMOUS}`) ? key.slice(1) : key.startsWith(ANONYMOUS) ? '' : key;
 
+/** `inherited` with `mine` set over them. */
+function over(inherited: RawAttrs, mine: RawAttrs | undefined): RawAttrs {
+  const out = new Map(inherited);
+  if (mine !== undefined) for (const [key, value] of mine) out.set(key, value);
+  return out;
+}
+
 /** A DOT boolean as Graphviz reads one: `true` or `yes` in any case, or a nonzero integer. */
 const truthy = (v: string | undefined) => v !== undefined && (/^(?:true|yes)$/i.test(v.trim()) || (parseInt(v, 10) || 0) !== 0);
 
@@ -93,7 +100,7 @@ export class DotReader {
         const ends = s.ends.map((end) => this.end(end, scope));
         for (const id of ends.flat()) named.add(id.id);
         const own: RawAttrs = new Map(s.attrs.map((a) => [a.key, a.value]));
-        const attrs = new Map([...scope.edge, ...own]);
+        const attrs = over(scope.edge, own);
         for (let k = 1; k < ends.length; k++) {
           for (const tail of ends[k - 1]!) for (const head of ends[k]!) this.edges.push({ tail, head, attrs, own });
         }
@@ -130,7 +137,6 @@ export class DotReader {
       own = this.named.get(sub.id) ?? { graph: new Map(), node: new Map(), edge: new Map() };
       this.named.set(sub.id, own);
     }
-    const over = (inherited: RawAttrs, mine: RawAttrs | undefined) => new Map([...inherited, ...(mine ?? [])]);
     const graph = key !== null ? (this.clusters.get(key) ?? this.clusterGraph(parent.graph)) : over(parent.graph, own?.graph);
     if (key !== null) this.clusters.set(key, graph);
     const named = this.walk(sub.stmts, {

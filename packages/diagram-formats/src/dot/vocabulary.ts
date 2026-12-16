@@ -30,7 +30,7 @@ export const CLUSTER_KEYS = vocabulary({ ...SILENT, ...CLUSTER_LOOK, label: 'rea
 /** A root's `bgcolor` is the canvas's, which a page does not draw and {@link DotReader} passes to no cluster. */
 export const ROOT_KEYS = vocabulary({
   ...SILENT, ...CLUSTER_LOOK, label: 'read', rankdir: 'read', bb: 'read', cluster: 'read', lwidth: LABEL_SIZE, lheight: LABEL_SIZE,
-  xdotversion: XDOT, charset: { inert: 'how the file\'s bytes were decoded, which is done by now' },
+  xdotversion: XDOT, compound: { inert: 'lets an edge end at a cluster, where its lhead or ltail, which are reported, names one' }, charset: { inert: 'how the file\'s bytes were decoded, which is done by now' },
 }, { unset });
 /** A subgraph that is no cluster draws nothing itself. */
 export const PLAIN_KEYS = vocabulary({ ...SILENT, ...CLUSTER_LOOK, label: 'read', bgcolor: 'read', cluster: 'read' }, { unset });
