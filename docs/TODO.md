@@ -595,15 +595,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Timeline_1 D5 (ruled filed 2026-12-06) are the same cause; Timeline_1 D4 widens it: the row's mapping also yields
   the nested bar's parent-time span, honoring loop count, remap length, and a parent-time window, so a 1,000 ms child
   at 200 ms with rate 2 draws its bar to 700 ms.
-- **(P3) [agent] A titlebar's centered title is centered in the leftover space, not on its strip** (ruled 2026-12-06).
-  `titlebar.module.css` applies `--wzl-titlebar-align` as `justify-content` on `.mid`, the flex item between `leading`
-  and `actions`, so in Platinum a trailing Close action with no leading control pushes the title left by half the
-  action's width and gap, though the hook's description says the alignment is along the strip. Deferred because
-  centering on the strip means wrapping each side's controls in a group that grows equally only when the title is
-  centered, and the CSS cannot switch on the token's keyword without a style query or a new theme hook (for example a
-  centered flag beside `titlebar-align`). Closes when a centered titlebar keeps its title at the strip's center with an
-  action on one side only, while space allows, and a start-aligned one is unchanged, with a story or test beside
-  `titlebar.tsx`. Scour defect ui.components.MotifFrame_2 D22.
 
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
