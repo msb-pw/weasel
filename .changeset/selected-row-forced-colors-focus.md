@@ -2,6 +2,6 @@
 '@weasel-js/ui': patch
 ---
 
-A focused selected row or segment rings itself in the system's highlight text color in Windows high contrast, in `Tree`, `ItemList` and `SegmentedBar`.
+A focused selected row or segment in `Tree`, `ItemList` and `SegmentedBar` shows its focus ring in Windows high contrast.
 
 <!-- entry: fix visual -->

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createTarget, type Target } from '@weasel-js/animator';
 import { prefersReducedMotion, useLatest } from '@weasel-js/react';
 
@@ -42,12 +42,12 @@ export function useFoldEase(folded: boolean, ease: EaseFold | undefined, root: R
 
   const end = useLatest(folded ? 0 : 1);
   const open = useRef(folded ? 0 : 1);
-  const settle = useCallback(() => {
-    open.current = end.current;
-    for (const name of [OPEN, ROW, SHUT]) root.current?.style.removeProperty(name);
-    setEasing(false);
-  }, [end, root]);
-  const [target] = useState(() => {
+  const [{ target, settle }] = useState(() => {
+    const settle = (): void => {
+      open.current = end.current;
+      for (const name of [OPEN, ROW, SHUT]) root.current?.style.removeProperty(name);
+      setEasing(false);
+    };
     const made: Target<number> = createTarget({
       get: () => open.current,
       set: (v) => { open.current = v; },
@@ -57,7 +57,7 @@ export function useFoldEase(folded: boolean, ease: EaseFold | undefined, root: R
         if (!made.active) queueMicrotask(() => { if (!made.active) settle(); });
       },
     });
-    return made;
+    return { target: made, settle };
   });
 
   const latestEase = useLatest(ease);
