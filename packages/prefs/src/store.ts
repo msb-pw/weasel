@@ -130,6 +130,28 @@ function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
   return tree;
 }
 
+/** What tells a store's subscribers of changed leaves, at once or at the end of a batch, each at the value
+ *  `valueOf` gives then. Once closed it tells no one. */
+function createTeller(valueOf: (path: string) => unknown) {
+  const told = createEmitter<[PrefChange[]]>();
+  let closed = false;
+  let untold = new Map<string, PrefChange['origin']>();
+  const changes = createChangeBatch(() => {
+    const paths = untold;
+    untold = new Map();
+    if (!closed) told.emit([...paths].map(([path, origin]): PrefChange => ({ path, value: valueOf(path), origin })));
+  });
+  return {
+    changed(origins: ReadonlyMap<string, PrefChange['origin']>): void {
+      for (const [path, origin] of origins) untold.set(path, origin);
+      changes.changed();
+    },
+    batch: changes.batch,
+    subscribe: told.subscribe,
+    close(): void { closed = true; },
+  };
+}
+
 /** A store over an open cache. `openPrefs` / `openPrefsSync` are the usual
  *  way in; they run migrations first. */
 export function createPrefsStore<S extends PrefGroup>(
@@ -157,15 +179,7 @@ export function createPrefsStore<S extends PrefGroup>(
 
   let storedTree: Record<string, unknown> | null = null;
 
-  let changed = createEmitter<[PrefChange[]]>();
-  /** The paths changed since subscribers were last told, and by whom. */
-  let untold = new Map<string, PrefChange['origin']>();
-  const telling = createChangeBatch(() => {
-    const told = untold;
-    untold = new Map();
-    const { byPath } = current();
-    changed.emit([...told].map(([path, origin]): PrefChange => ({ path, value: byPath.get(path), origin })));
-  });
+  const telling = createTeller((path) => current().byPath.get(path));
   const stopCache = cache.subscribe((changes) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
@@ -184,8 +198,7 @@ export function createPrefsStore<S extends PrefGroup>(
       }
     };
     for (const c of mine) reach(c.name, c.origin);
-    for (const [path, origin] of origins) untold.set(path, origin);
-    telling.changed();
+    telling.changed(origins);
   });
 
   let closed = false;
@@ -254,7 +267,7 @@ export function createPrefsStore<S extends PrefGroup>(
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
     unset: () => current().unset,
     stored: () => (storedTree ??= storedRecords(cache)),
-    subscribe: (listener) => changed.subscribe(listener),
+    subscribe: telling.subscribe,
     get writable() {
       return !closed && cache.writable;
     },
@@ -268,7 +281,7 @@ export function createPrefsStore<S extends PrefGroup>(
       if (closing) return closing;
       closed = true;
       stopCache();
-      changed = createEmitter();
+      telling.close();
       cache = createRecordCache({ storage: createMemoryAdapter(), prefix: persistent.prefix, initial: persistent.entries(), writable: false });
       void cache.close();
       const invalidate = () => {

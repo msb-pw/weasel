@@ -59,6 +59,24 @@ const viewportNow = (): Recording['viewport'] => ({
   height: typeof window !== 'undefined' ? window.innerHeight : 0,
 });
 
+/** Chords typed in a text field, recorded before the dispatcher decides on them: each stays once its dispatch has
+ *  ended prevented, as a binding taking it leaves it, and is handed to `drop` otherwise, as the field's own. */
+function createFieldChords(drop: (rec: RecordedEvent, e: KeyboardEvent) => void) {
+  const undecided: Array<{ rec: RecordedEvent; e: KeyboardEvent }> = [];
+  return {
+    add(rec: RecordedEvent, e: KeyboardEvent): void { undecided.push({ rec, e }); },
+    /** Settles each chord whose dispatch has ended, or with `all` every one. */
+    decide(all: boolean): void {
+      for (let i = undecided.length - 1; i >= 0; i--) {
+        const { rec, e } = undecided[i];
+        if (!all && e.eventPhase !== Event.NONE) continue;
+        undecided.splice(i, 1);
+        if (!e.defaultPrevented) drop(rec, e);
+      }
+    },
+  };
+}
+
 /** An input recorder hearing pointer and wheel input on `opts.surface` (or the canvas's document) and keys on that document's window. */
 export function createInputRecorder<TView = unknown>(opts: {
   /** The element recorded events are classified against as `target: 'canvas'`. */
@@ -93,7 +111,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   const now = (): number => clock() - startTime;
   const changed = createEmitter();
   const add = (rec: RecordedEvent): void => {
-    decide(false);
+    chords.decide(false);
     events.push(rec);
     changed.emit();
   };
@@ -115,22 +133,13 @@ export function createInputRecorder<TView = unknown>(opts: {
   };
   /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
   const keysDown = new Set<string>();
-  /** Chords typed in a text field, recorded before the dispatcher decides on them: each stays once its dispatch has
-   *  ended prevented, as a binding taking it leaves it, and is dropped otherwise, as the field's own. */
-  const undecided: Array<{ e: KeyboardEvent; rec: RecordedEvent; physical: string }> = [];
-  const decide = (all: boolean): void => {
-    for (let i = undecided.length - 1; i >= 0; i--) {
-      const { e, rec, physical } = undecided[i];
-      if (!all && e.eventPhase !== Event.NONE) continue;
-      undecided.splice(i, 1);
-      if (e.defaultPrevented) continue;
-      const at = events.indexOf(rec);
-      if (at >= 0) events.splice(at, 1);
-      keysDown.delete(physical);
-    }
-  };
+  const chords = createFieldChords((rec, e) => {
+    const at = events.indexOf(rec);
+    if (at >= 0) events.splice(at, 1);
+    keysDown.delete(physicalKeyOf(e));
+  });
   const handleKey = (type: 'keydown' | 'keyup') => (e: Event): void => {
-    decide(false);
+    chords.decide(false);
     const ke = e as KeyboardEvent;
     const physical = physicalKeyOf(ke);
     const releasing = type === 'keyup' && keysDown.delete(physical);
@@ -139,7 +148,7 @@ export function createInputRecorder<TView = unknown>(opts: {
     if (type === 'keydown') keysDown.add(physical);
     const rec = keyRecordOf(type, ke, now(), classifyTarget(ke.target));
     add(rec);
-    if (owner === 'binding') undecided.push({ e: ke, rec, physical });
+    if (owner === 'binding') chords.add(rec, ke);
   };
 
   return {
@@ -171,7 +180,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
       unlisten();
       unlisten = null;
-      decide(true);
+      chords.decide(true);
       pointers.clear();
       keysDown.clear();
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, ...origin, scene, events };
