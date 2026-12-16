@@ -9,7 +9,8 @@
 // edit-session spec removed it) or `useControlDrags` with `editRun` (routing). Mount and unmount of the panel, heap held
 // per control at rest and once each has been dragged, and ms per move. `Slider` is the kit's own, as that checkout runs
 // its drag, and `SliderAndDriver` the same with `useControlDrags` beside it. `Timeline` is one timeline of 200 keys with
-// its middle key dragged, ms per move. An arm is the working tree's, or with `@<ref>` that git ref's.
+// its middle key dragged, ms per move. `NumberRow` is one slider `PropertyField` and `MeshEditor` one mesh of eight
+// patches, each with a native range dragged. An arm is the working tree's, or with `@<ref>` that git ref's.
 //
 // Every variant and arm gets a process of its own each round and the order rotates, so a shared node's load falls on
 // all alike. Name one twice to read the run's own noise. One JSON line per process goes to --out; keep the rows in
@@ -29,7 +30,7 @@ const { values } = cli(import.meta.url, {
   summary: 'Time a core canvas drag at any git refs, and a panel of 200 controls dragged by useEditDrag and by useControlDrags, round by round in processes of their own.',
   options: {
     variants: { type: 'string', placeholder: '<label=ref,…>', default: 'tree=tree', description: 'core canvases to time: a label and a git ref, or `tree` for the working tree; empty for none' },
-    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver` or `Timeline`, from the working tree or `@<ref>`; empty for none' },
+    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver`, `Timeline`, `NumberRow` or `MeshEditor`, from the working tree or `@<ref>`; empty for none' },
     rounds: { type: 'string', placeholder: '<n>', default: '15', description: 'processes per variant and arm' },
     out: { type: 'string', placeholder: '<file>', default: '.bench/control-drags.runs.jsonl', description: 'where each process appends its row' },
     child: { type: 'string', placeholder: '<module>', description: 'time this bundle and print its row (internal)' },
@@ -58,6 +59,9 @@ const PANEL = (src) => `${REACT}
   ${existsSync(join(src, 'ui/src/useEditDrag.ts')) ? `export { useEditDrag } from ${JSON.stringify(join(src, 'ui/src/useEditDrag.ts'))};` : ''}
   export { Slider } from ${JSON.stringify(join(src, 'ui/src/components/Slider/index.ts'))};
   export { Timeline } from ${JSON.stringify(join(src, 'ui/src/components/Timeline/index.ts'))};
+  export { PropertyField } from ${JSON.stringify(join(src, 'ui/src/components/Properties/index.ts'))};
+  export { MeshEditor } from ${JSON.stringify(join(src, 'ui/src/components/MeshEditor/index.ts'))};
+  export { seedMeshPatch } from '@weasel-js/renderer/mesh';
   export { icons as uiIcons } from ${JSON.stringify(join(src, 'ui/src/icons.table.ts'))};
   export { IconRegistryProvider } from '@weasel-js/icons/react';
   export { editRun } from '@weasel-js/routing';
@@ -264,6 +268,39 @@ async function timeline(bundle) {
   return { 'timeline/move': median(moves) };
 }
 
+/** One control with a native range in it, dragged: ms per move, each rendered. */
+async function nativeRange(bundle, arm) {
+  await page();
+  const { createElement: h, createRoot, flushSync, useState, PropertyField, MeshEditor, seedMeshPatch, IconRegistryProvider, uiIcons } = await import(pathToFileURL(bundle).href);
+  let committed = null;
+  function Page() {
+    const [value, setValue] = useState(() => {
+      if (arm === 'NumberRow') return 20;
+      const mesh = seedMeshPatch('#3366ccff');
+      return { ...mesh, patches: Array.from({ length: 8 }, () => mesh.patches[0]) };
+    });
+    const edits = { value, onInput: setValue, onChange: (next) => { committed = next; setValue(next); } };
+    return h(IconRegistryProvider, { icons: [uiIcons] }, arm === 'NumberRow'
+      ? h(PropertyField, { kind: 'number', control: 'slider', label: 'x', min: 0, max: 100, ...edits })
+      : h(MeshEditor, edits));
+  }
+  flushSync(() => createRoot(window.document.getElementById('root')).render(h(Page)));
+  await settle();
+  const range = window.document.querySelector('input[type=range]');
+  const { set } = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+  const slide = (to) => {
+    fire(range, 'pointermove', to, 10);
+    set.call(range, String(to));
+    range.dispatchEvent(new window.Event('input', { bubbles: true }));
+  };
+  fire(range, 'pointerdown', 10, 10);
+  const moves = timeMoves(4_000, (i) => { flushSync(() => slide(30 + ((i + 500) % 30))); });
+  fire(range, 'pointerup', 59, 10, { buttons: 0 });
+  flushSync(() => {});
+  if (committed === null) throw new Error('the drag committed nothing');
+  return { [`${arm === 'NumberRow' ? 'number row' : 'mesh editor'}/move`]: median(moves) };
+}
+
 async function bundle(dir, contents, outfile) {
   const { build } = await import('esbuild');
   await build({
@@ -271,7 +308,7 @@ async function bundle(dir, contents, outfile) {
     outfile, bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'error',
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
     banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-    loader: { '.css': 'empty', '.module.css': 'empty', '.woff2': 'empty', '.svg': 'text', '.wasm': 'binary' },
+    loader: { '.css': 'empty', '.module.css': 'local-css', '.woff2': 'empty', '.svg': 'text', '.wasm': 'binary' },
     // Every workspace package from that checkout's source, by its own paths.
     tsconfig: join(dir, 'tsconfig.base.json'),
   });
@@ -291,7 +328,8 @@ function treeAt(ref, i) {
 }
 
 if (values.child) {
-  const child = values.arm === 'Timeline' ? timeline(values.child) : values.arm ? panel(values.child, values.arm) : canvas(values.child);
+  const child = values.arm === 'Timeline' ? timeline(values.child)
+    : values.arm === 'NumberRow' || values.arm === 'MeshEditor' ? nativeRange(values.child, values.arm) : values.arm ? panel(values.child, values.arm) : canvas(values.child);
   console.log(JSON.stringify(await child));
   process.exit(0);
 } else {
