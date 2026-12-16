@@ -27,6 +27,7 @@ const settled = () => act(async () => {});
 const press = (el: HTMLElement) => {
   fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX: 5, clientY: 5 });
   fireEvent.pointerUp(document, { pointerId: 1, button: 0, clientX: 5, clientY: 5 });
+  fireEvent.click(el);
 };
 
 describe('PageTabs', () => {
