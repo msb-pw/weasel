@@ -1,4 +1,4 @@
-/** What the Mermaid sequence writer does with every field of a sequence. `coverage.test.ts` holds it to this. */
+/** What the Mermaid sequence writer does with every field of a sequence. `../plotCoverage.test.ts` holds it to this. */
 import type { NodeStyle } from '@weasel-js/diagram';
 import type { SequenceCoverage } from '../../plotCoverage';
 

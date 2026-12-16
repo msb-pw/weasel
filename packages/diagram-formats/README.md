@@ -366,8 +366,8 @@ cannot hold.
 
 Dropped on reading, with a warning: Gantt `click`, `call`, `inclusiveEndDates`,
 `topAxis`, `tickInterval`, `weekday`, `displayMode`, and `vert` tasks; a
-timeline's direction; configuration such as a packet's bits per row or a git
-graph's main branch name. Gantt dates are read and written in UTC.
+timeline's direction; configuration such as a packet's bits per row, but for a git
+graph's main branch name, which is read. Gantt dates are read and written in UTC.
 
 ### Mermaid sequence diagrams
 
@@ -391,11 +391,15 @@ including an `end` that closes nothing and a fragment never closed.
 
 A participant a message or note names before any declaration is added in the
 order it is first named. Configuration, accessibility text, participant menus
-(`link`, `links`, `properties`, `details`), and an autonumber step other than 1
-are dropped with a warning. Writing, colors and roles on participants and
-fragments, a region's label, and a second head on a message whose head is not
-an arrow are dropped with a warning; an activation Mermaid has no shorthand for
-is written as its own `activate` or `deactivate` line.
+(`link`, `links`, `properties`, `details`), participant metadata other than
+`type` and `alias`, a `rect` color a diagram cannot draw, and an autonumber step
+other than 1 are dropped with a warning. An `autonumber` partway down numbers
+every message, with a warning. Writing, colors and roles on participants and
+fragments, a box's or region's colors but its fill, a region's label, and a
+second head on a message whose head is not an arrow are dropped with a warning,
+and so is `async` on a message whose head is not `open`; an activation Mermaid
+has no shorthand for is written as its own `activate` or `deactivate` line, and a
+note over more than two participants as one over the first and last.
 
 ## Exporting a page
 
