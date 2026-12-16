@@ -46,6 +46,16 @@ describe('reachFrom', () => {
     expect(reachFrom(scene as never, group, { x: 100, y: 0 })).toBe(near);
   });
 
+  // Defect 9 of `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`: an expected failure until it reads what is drawn.
+  it.fails('9: counts a visible shape in a container on a hidden layer, which still draws it', () => {
+    const scene = createScene<unknown, 'off' | 'main', RectPose>({ systemLayers: [{ id: 'off' }, { id: 'main' }], registry: symmetryRegistry });
+    const group = scene.add({ kind: 'group', layer: 'off', pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
+    const holder = scene.add({ kind: 'group', layer: 'off', parent: group, pose: { x: 0, y: 0, width: 1, height: 1 }, data: {} });
+    scene.add({ kind: 'mark', layer: 'main', parent: holder, pose: { x: 90, y: 0, width: 10, height: 1 }, data: { path: rectPath(0, 0, 10, 1) } });
+    scene.setLayerVisible('off', false);
+    expect(reachFrom(scene as never, group, { x: 0, y: 0 })).toBeCloseTo(Math.hypot(100, 1), 6);
+  });
+
   it('measures a turned shape by its own corners, not those of an upright box around it', () => {
     const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }], registry: symmetryRegistry });
     const group = createSymmetry(scene as never).create({ center: { x: 0, y: 0 } });

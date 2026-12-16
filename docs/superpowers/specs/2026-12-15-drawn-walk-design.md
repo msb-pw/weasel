@@ -3,7 +3,7 @@
 For whoever changes how the scene is painted, picked, measured or exported, and for the maintainer deciding whether to
 build this. Answers: why other readers keep disagreeing with the painter, and what they should share.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Nothing here is built. Every statement about current behavior was read from the source
+Status: approved, its questions ruled (Mike, 2026-12-15). The migration table says what has landed. Every statement about current behavior was read from the source
 at `0f26843f71`; nothing was run.
 
 Paths starting `canvas/`, `core/` or `interactions/` are under `packages/core/src/`.
@@ -54,8 +54,7 @@ The same rule is missed in one reader, fixed there, then found missing in the ne
 
 ### What still disagrees today
 
-Reading the current code against the painter turned up nine more. None is in the evidence file. Stage 1 must confirm
-each before it is fixed.
+Reading the current code against the painter turned up nine more. None is in the evidence file.
 
 1. **A dragged boolean group's ghost paints its operands.** `drawEntry` in `canvas/SceneCanvas/usePreviewGhostLayer.ts`
    never reads `consumesChildren`, nor does `resolvePreviews`. A move previews every descendant, so the operands are in
@@ -77,8 +76,24 @@ each before it is fixed.
 9. **The symmetry knob ignores visible children of a container on a hidden layer.** `reachUnder` in
    `packages/symmetry/src/frames.ts` skips the node and its subtree on `scene.isHidden`.
 
-The painter has one slip of its own. A node that consumes its children draws no copies of them, but `buildSceneTree`
-draws its stand-in under each copy when a rung skips children.
+The painter has one slip of its own, number 10 in the tests. A node that consumes its children draws no copies of
+them, but `buildSceneTree` draws its stand-in under each copy when a rung skips children.
+
+Stage 1 confirmed all ten by running them, and found seven more:
+
+11. **A press misses a collapsed container where its box stands in for a copy.** `reaches` carries a query into the copies
+    the ancestors of a node draw, never into its own. Stage 5.
+12. **A press on a group's paint over its children lands on the child.** The painter draws `overChildren` last, and
+    `pickWalk` answers in tree order. Stage 5.
+13. **The cull drops a collapsed container whose copy alone is in view.** The visibility index carries a container's
+    children through its copies and not its own box, which a rung that skips children paints there.
+14. **A ghost ignores an override's alpha.** `buildSceneLayer` applies `slot.alphaFor`, and no ghost does. Stage 3.
+15. **A departure ghost shows a node's stored data**, whatever an override was showing it with. `RemovedNode` carries the
+    shown pose and not the shown data. Stage 3.
+16. **A copy drawn above a ghost's root by a container on a parallax layer lands off its plane.** Both ghosts apply
+    `copiesWithin` in the camera's world without carrying it, as `copyCarrier` does for the painter. Stage 3.
+17. **A minimap's fit leaves out the box a group paints.** `sceneLeafBounds` boxes marks alone. Stage 4, which section 6
+    already plans.
 
 ### The cause
 
@@ -365,14 +380,35 @@ Each stage merges alone and leaves the tree consistent.
 
 | Stage | What lands | What is deleted | Public API | Size |
 |---|---|---|---|---|
-| 1. Differential test | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
-| 2. Rules | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
+| 1. Differential test. **Landed**: 17 disagreements confirmed; 1,500 to 3,000 scenes an arm | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
+| 2. Rules. **Built, measured and stopped**: see "Stage 2's first measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
 | 4. Bounds and SVG | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'` | Medium |
 | 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
 
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
 `08-what-a-container-does-for-its-children.md`, and stage 5 its `16-picking.md`.
+
+### Stage 2's first measurement
+
+Stage 2 was built and benchmarked on 2026-12-15 and did not land: six of the 17 timed cases rose by more than the 5%
+that stops it. Measured on teitou, five runs a side, alternating, medians of the runs' medians in ms; the raw runs are in
+`tests/perf/recorded/drawn-parts-2026-12-15/`.
+
+| Case | Before | After | Change |
+|---|---:|---:|---:|
+| `lod`: 1000 rects alone | 0.855 | 0.946 | +10.7% |
+| `lod`: 10000 all on screen | 9.298 | 10.281 | +10.6% |
+| `visibility`: 1000, cull off | 0.462 | 0.500 | +8.1% |
+| `lod`: 100k in 1000 groups, collapsed | 0.597 | 0.637 | +6.6% |
+| `visibility`: 100, cull off | 0.046 | 0.049 | +6.3% |
+| `visibility`: 100k flat, one dragged | 1.306 | 1.384 | +6.0% |
+
+The other eleven ran from -10.6% to +4.3%, and index memory did not move. Some of the six overlap run to run, but in the
+first every run after was slower than every run before, so it is not noise. What costs the time was not profiled.
+
+The output held: command trees for 200 seeded scenes matched but for pick-id numbers, since a consuming node on a hidden
+layer is no longer given one before it paints.
 
 ### Order with the other specs
 
@@ -427,6 +463,8 @@ import them.
 | A group's pose box counts though it paints nothing | `sceneContentBounds`, `drawnAabbOf`, crop | Today's contract for a container's box |
 | The pose differs by under half a dot | Picks, bounds, SVG | `QuantizeRule.drawn` |
 | Clips are ignored | `sceneContentBounds`, crop | Today's documented behavior; see question 1 |
+| A clip, and a consuming node, above a root are left out | Ghosts | A ghost starts at its root |
+| A group's box is left out where it paints nothing | Minimap fit | It frames ink alone |
 | Hidden nodes are present, marked hidden | SVG | So the file reopens |
 
 The test counts how often each feature, and each exception, decided an answer, and fails if one never did.
