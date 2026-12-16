@@ -9,44 +9,53 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-/** The example, with its toolbar, its drawer, and readers for what each shows. Every control is found afresh on
- *  each use, scoped to the toolbar or the drawer that holds it. */
+/** The example, with its toolbar, its panel, and readers for what each shows. Every control is found afresh on
+ *  each use, scoped to the toolbar or the panel that holds it. */
 function mount() {
   const app = render(<Motion />);
   const bar = app.getByRole('toolbar', { name: 'Zoom' });
-  const drawer = app.getByRole('complementary', { name: 'Motion' });
+  const side = app.getByRole('complementary', { name: 'Motion' });
+  const title = () => within(side).getByRole('button', { name: 'Motion' });
   const readout = app.getByRole('group', { name: 'Readout' });
   return {
-    drawer,
-    /** The drawer's width, and the panel's inside it, which is the drawer's when it stands open. */
-    drawerWidth: () => drawer.getBoundingClientRect().width,
-    panelWidth: () => drawer.firstElementChild!.getBoundingClientRect().width,
+    /** The panel's height: its title's and as much of its body as shows. */
+    panelHeight: () => side.firstElementChild!.getBoundingClientRect().height,
+    /** Whether a fold is under way, and whether the panel holds its body. */
+    folding: () => side.firstElementChild!.hasAttribute('data-folding'),
+    holdsBody: () => within(side).queryByText('Slow motion') !== null,
     /** A figure of the readout, in percent as it is drawn. */
     figure: (label: 'Committed' | 'Shown') => parseFloat(within(readout).getByText(label).nextElementSibling!.textContent!),
     /** Moves the slider's thumb to one end, as the Home and End keys do. */
     slideTo: (key: 'Home' | 'End') => fireEvent.keyDown(within(bar).getByRole('slider', { name: 'Zoom' }), { key }),
-    toggle: () => fireEvent.click(within(bar).getByRole('button', { name: 'Motion' })),
+    toggle: () => fireEvent.click(title()),
     stop: () => fireEvent.click(within(bar).getByRole('button', { name: 'Stop' })),
-    slowMotion: () => fireEvent.click(within(drawer).getByRole('button', { name: 'Slow motion' })),
+    slowMotion: () => fireEvent.click(within(side).getByRole('button', { name: 'Slow motion' })),
   };
 }
 
 /** Opens the panel and turns on slow motion, so a test can act while a spring is part way. */
 async function slowed(app: ReturnType<typeof mount>) {
   app.toggle();
-  await expect.poll(() => app.panelWidth() - app.drawerWidth()).toBeLessThan(0.5);
+  await expect.poll(app.folding).toBe(false);
   app.slowMotion();
 }
 
-it('eases the panel open from the toggle, and shut again from a second', async () => {
+it('eases the panel open from its title, and folded again from a second press', async () => {
   const app = mount();
-  expect(app.drawerWidth()).toBe(0);
+  const folded = app.panelHeight();
+  expect(app.holdsBody()).toBe(false);
   app.toggle();
-  await expect.poll(() => app.panelWidth() - app.drawerWidth()).toBeLessThan(0.5);
-  expect(app.drawer.inert).toBe(false);
+  const heights: number[] = [];
+  await expect.poll(() => {
+    heights.push(app.panelHeight());
+    return app.folding();
+  }, { interval: 10 }).toBe(false);
+  const open = app.panelHeight();
+  expect(open).toBeGreaterThan(folded + 40);
+  expect(heights.some((h) => h > folded + 2 && h < open - 2)).toBe(true);
   app.toggle();
-  await expect.poll(app.drawerWidth).toBe(0);
-  expect(app.drawer.inert).toBe(true);
+  await expect.poll(app.holdsBody).toBe(false);
+  expect(app.panelHeight()).toBeCloseTo(folded, 0);
 });
 
 it('commits the value the slider sets at once, and springs the shown value onto it', async () => {
@@ -92,9 +101,9 @@ it('stops the shown value where it stands, and commits it there', async () => {
     return before;
   }).toBeGreaterThanOrEqual(200);
   app.stop();
-  // Shutting the panel runs on the same animator, so once it is shut, frames have gone by since the stop.
+  // Folding the panel runs on the same animator, so once it is folded, frames have gone by since the stop.
   app.toggle();
-  await expect.poll(app.drawerWidth, { timeout: 5000 }).toBe(0);
+  await expect.poll(app.holdsBody, { timeout: 5000 }).toBe(false);
   const stopped = app.figure('Shown');
   expect(stopped).toBeLessThan(before + 20);
   expect(stopped).toBeGreaterThan(before - 20);

@@ -795,11 +795,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
 - **(P3) [agent] An instrument's per-trial registry cannot tell two mounted Labs of one stored lab apart.** `calibrationInstrument` keys its picture refs by trial id (`packages/labkit/src/annotations/calibration/trialPictures.ts`), and `annotations.targets` is handed no mount identity, so two Labs over the same stored lab share each trial's ref and the first to unmount releases it for both (scour labkit.annotations.calibration D13, 2026-12-06). Wants a per-Lab scope an instrument can key mounted state by, handed to both `render` and `targets`. Closes when two Labs of one stored lab each score against their own picture and unmounting one leaves the other's intact.
 
-- **(P3) [agent] `SidebarPanel` cannot ease its fold.** Folding unmounts the body at once
-  (`packages/ui/src/components/SidebarPanel/SidebarPanel.tsx`, `{!collapsed && …}`), with no seam for an animator
-  to run the height between, so the guide's Chapter 41 eases a drawer around a panel with its fold off
-  (2026-12-13). Closes when a panel's fold can be animated through the animator, with a story showing it.
-
 ## forge
 
 `@weasel-js/forge` is the component workshop built on labkit: each story renders
