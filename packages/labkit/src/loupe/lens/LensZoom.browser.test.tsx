@@ -138,27 +138,17 @@ test('a drag on the zoom hands focus back to the lenses, so the undo key answers
   await waitFor(() => expect(settingsOf(scene, 'a')?.factor).toBe(4));
 });
 
-test('a release on the zoom hands focus back only after every listener of that release has run', async () => {
+test('a drag on the zoom is its one undo entry by the time focus is back with the lenses', async () => {
   const zoom = await mount();
   const thumb = screen.getByRole('slider', { name: 'Zoom' });
-  // Registered after the press, in the capture phase on the document, where the slider's own release listener is.
-  let focusedAtRelease: Element | null = null;
-  const onUp = () => {
-    focusedAtRelease = document.activeElement;
-  };
-  const arm = () => document.addEventListener('pointerup', onUp, { capture: true, once: true });
-  document.addEventListener('pointerdown', arm, { once: true });
-  try {
-    await drag(mid(thumb), mid(requireAt(ticks(zoom), 4)));
-    await waitFor(() => expect(settingsOf(scene, 'a')?.factor).toBe(16));
-    expect(focusedAtRelease).not.toBe(document.querySelector('.lk-lens-input'));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(document.querySelector('.lk-lens-input')),
-    );
-  } finally {
-    document.removeEventListener('pointerdown', arm);
-    document.removeEventListener('pointerup', onUp, true);
-  }
+  const entries = () => scene.history.entries().undo.length;
+  const before = entries();
+  const atFocus: { factor: number | undefined; steps: number }[] = [];
+  requireValue(document.querySelector('.lk-lens-input')).addEventListener('focus', () => {
+    atFocus.push({ factor: settingsOf(scene, 'a')?.factor, steps: entries() - before });
+  });
+  await drag(mid(thumb), mid(requireAt(ticks(zoom), 4)));
+  await waitFor(() => expect(atFocus).toEqual([{ factor: 16, steps: 1 }]));
 });
 
 test('the arrow keys on a focused zoom thumb leave focus on it', async () => {
