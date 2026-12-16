@@ -89,6 +89,7 @@ export function resolveParents<T extends NodeSpec>(nodes: readonly T[]): T[] {
   return out;
 }
 
+/** The id of a generated scene's node `i`. */
 export const nodeIdOf = (i: number): NodeId => asNodeId(`n${i}`);
 
 /** A clipping group's clip: its box inset by a quarter, so no clip edge lies on an integer box's edge or a

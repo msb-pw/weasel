@@ -39,6 +39,7 @@ export interface DrawnNodeSpec extends NodeSpec {
   dataOverride: boolean;
 }
 
+/** A generated scene, and the view it is asked through. */
 export interface DrawnSpec {
   layers: DrawnLayerSpec[];
   nodes: DrawnNodeSpec[];
@@ -172,6 +173,7 @@ export interface DrawnData {
   bare: boolean;
   copies: CopySpec[];
 }
+/** The scene {@link buildDrawnScene} makes. */
 export type DrawnScene = Scene<DrawnData, LayerId, Rect>;
 export type DrawnNode = Node<DrawnData, LayerId, Rect>;
 
