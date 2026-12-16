@@ -2,7 +2,7 @@
 .link {
   display: inline-block;
   margin: var(--wzl-space-6);
-  font-size: 20px;
+  font-size: var(--wzl-font-size-xl);
   color: rgb(0, 0, 0);
   background: rgb(255, 255, 255);
   text-decoration: underline 4px rgb(255, 0, 0);
