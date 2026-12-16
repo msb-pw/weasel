@@ -1,0 +1,471 @@
+# What is drawn: one set of rules, three traversals
+
+For whoever changes how the scene is painted, picked, measured or exported, and for the maintainer deciding whether to
+build this. Answers: why other readers keep disagreeing with the painter, and what they should share.
+
+Status: proposed (2026-12-15). Nothing here is built. Every statement about current behavior was read from the source
+at `0f26843f71`; nothing was run.
+
+Paths starting `canvas/`, `core/` or `interactions/` are under `packages/core/src/`.
+
+## Verdict
+
+The starting hypothesis was one walk that yields drawn items (node, pose, clip, copy, rung) for every reader. **That is
+the wrong shape.** Paint, picking and bounds need different traversals, for reasons under "Alternatives". What they
+should share is the rules a traversal applies at each node.
+
+Two things do follow from the hypothesis:
+
+- The two ghost layers run the painter's own traversal, copied by hand. They should call the painter's.
+- Three places compute "the box of what is drawn under these nodes". They should be one function.
+
+So the change is: one rules module, ghosts as callers of `buildSceneTree`, one bounds fold, and a differential test
+that holds every reader to the painter. The test comes first.
+
+## The problem
+
+### What the records show
+
+The evidence file holds 262 defect records. I read each one and sorted it by hand:
+
+| Group | Count | Meaning |
+|---|---:|---|
+| A: the walk | 59 | A reader disagrees with the painter, or with another reader, about whether a node is drawn, where, under which copy or clip, or as which rung |
+| B: the ink | 21 | A reader has the right node at the right place and mismeasures its stroke, markers or tolerance |
+| Neither | 182 | Keyword matches: labkit lenses, diagram layout, HUD widgets, renderer internals, edit gates |
+
+The A/B line is a judgment; moving the doubtful ones would change A by about 5 either way (estimate). 58 of the 59 in A
+are no longer open. The one still open, d-22b8ae5436, looks fixed too: `selectionRegion` now drops hidden and
+annotation nodes, and its tests cover both.
+
+Group A is the cluster. Seven of its records show the pattern:
+
+| Record | What went wrong |
+|---|---|
+| d-d33fda9a93 | The preview ghost dropped the copies a dragged container draws |
+| d-940dada81e | The departure ghost dropped them too, in its own copy of the walk |
+| d-581ecbd875 | The selection crop left out the copies a selected container draws |
+| d-29b5f6a18f | Once fixed, it still left out copies drawn by a group nested inside |
+| d-77a15d2020 | Content bounds carried a group's own box through its copies, which the painter never does |
+| d-84462c717c | The painter let a group on a hidden layer pick a rung and drop its visible children |
+| d-aa1cfcb563 | The minimap counted the operands of a boolean group |
+
+The same rule is missed in one reader, fixed there, then found missing in the next.
+
+### What still disagrees today
+
+Reading the current code against the painter turned up nine more. None is in the evidence file. Stage 1 must confirm
+each before it is fixed.
+
+1. **A dragged boolean group's ghost paints its operands.** `drawEntry` in `canvas/SceneCanvas/usePreviewGhostLayer.ts`
+   never reads `consumesChildren`, nor does `resolvePreviews`. A move previews every descendant, so the operands are in
+   the list. `draw` in `useDepartureGhostLayer.ts` has the same gap when a boolean group is deleted.
+2. **A ghosted group's label is covered by its children.** `defaultDrawOne` returns it through `overChildren`. Only
+   `buildSceneTree` paints that part after the children.
+3. **A ghost ignores level of detail.** A group drawn as one box turns into all its members while dragged.
+4. **The selection crop carries a group's own border through its copies.** `boxesOf` in
+   `packages/export/src/selectionRegion.ts` does what d-77a15d2020 fixed in `sceneContentBounds`.
+5. **SVG drops a visible child of a container on a hidden layer.** `include` in `packages/svg/src/sceneSvgWalk.ts`
+   answers `false` for the container, which leaves out everything under it. The painter draws the child, and the
+   selection crop makes room for it.
+6. **A region SVG loses copies drawn by a nested group.** `include` in `packages/svg/src/regionSvgNodes.ts` tests a
+   node's own box and the copies above it, not the copies drawn further down.
+7. **A click on a copy can select the node behind it.** The painter draws a container's copies after all its authored
+   children. `pickWalk` answers in tree order, so where child A's copy covers child B, it ranks B on top.
+8. **In worker mode a press picks inside a collapsed group.** Only the page's scene layers write the page's `LodState`,
+   and a worker paints those layers.
+9. **The symmetry knob ignores visible children of a container on a hidden layer.** `reachUnder` in
+   `packages/symmetry/src/frames.ts` skips the node and its subtree on `scene.isHidden`.
+
+The painter has one slip of its own. A node that consumes its children draws no copies of them, but `buildSceneTree`
+draws its stand-in under each copy when a rung skips children.
+
+### The cause
+
+`core/scene/nodeGates.ts` says it is the one place that answers whether a node is shown. It answers `hidden`, a yes or
+no, and the real answer has more values:
+
+- A node with the `hidden` flag draws nothing, and nothing under it draws.
+- A node on a hidden layer draws nothing itself, and **its children still draw**.
+- A node that consumes its children draws itself, and its children do not.
+- A node at a rung that skips children draws a stand-in, again under each copy.
+
+Because the gate cannot say this, each reader rebuilds it. `sceneContentBounds` and `shownIds` both make two
+`nodeGates`, one without layers, to tell the first two cases apart, and climb the ancestors again for the third.
+
+## How it works today
+
+| Reader | Module | Traversal |
+|---|---|---|
+| Painter | `canvas/buildSceneTree.ts` `buildSceneTree` | Top-down, per layer; folds poses; visits children again per copy; emits commands |
+| Off-screen, minimap, worker, PNG, PDF | `canvas/sceneViewRender.ts` `buildSceneViewCommands` | The painter's |
+| Visibility cull, tile damage | `canvas/reach/reachTree.ts` `createReachTree`, `sceneVisibility.ts`, `tileDamage.ts` | Bottom-up boxes, updated from the scene's change feed |
+| Picking | `canvas/pickWalk.ts` `pickWalk`, `pickReach.ts` `reaches`, over `scenePickSource.ts` or `adapterPickSource.ts` | Candidates from an index, then up each one's ancestors, carrying the query into copies by their inverses |
+| Content bounds | `canvas/contentBounds.ts` `sceneContentBounds` | Top-down for roots, then every copying container |
+| Drawn box of one node | `canvas/drawnBounds.ts` `drawnBoundsOf` | Down through painted members, copies left out |
+| Selection crop | `packages/export/src/selectionRegion.ts` | Its own version of content bounds |
+| Minimap fit | `packages/minimap/src/minimapMath.ts` `sceneLeafBounds` | Its own box per node, then `sceneContentBounds` |
+| SVG | `packages/svg/src/sceneSvgWalk.ts`, `fromKit.ts` `svgNodesFromKit` | Top-down, nested as the tree is |
+| Ghosts | `usePreviewGhostLayer.ts`, `useDepartureGhostLayer.ts` | Copies of the painter's |
+| 3D picks | `packages/kernel3d/src/pickIndex.ts` `WorldIndex` | A reach tree in three dimensions, then `passesPickGates` |
+
+Three facts shape the design:
+
+- **The painter builds its whole output each time it runs.** It is not incremental. What saves work sits around it:
+  `sceneSubtreeCull` prunes subtrees out of view, a slot's `cache` skips the walk while a layer's deps hold
+  (`sceneLayerStamps.ts`), and the renderer keeps the pixels of unchanged layers (`core/layers/retain.ts`).
+- **Sharing already works where it exists.** The reach tree serves the cull, tile damage, the 2D pick index and the 3D
+  one. PNG and PDF run the painter. None of the nine items above is in those exporters.
+- **Picks stay at the stored pose.** `QuantizeRule.drawn` in `core/scene/useSceneOptions.ts` moves paint by under half
+  a dot and says every other reader keeps the stored pose. That ruling stands.
+
+## The design
+
+### 1. The rules: `core/scene/drawnParts.ts`
+
+A new module beside `nodeGates.ts`. It reads flags and layers only. No pose, box or path appears in it, so it holds for
+a 3D scene unchanged.
+
+```ts
+/** What of a node reaches a view, as bits. A number, so a walk over every node allocates nothing. */
+export type DrawnParts = number;
+export const DRAWS_NOTHING = 0;
+export const DRAWS_SELF = 1;      // its own paint
+export const DRAWS_CHILDREN = 2;  // what is under it, as authored and in each copy it draws
+/** With DRAWS_SELF: its paint stands in for its children, so it is drawn in each copy too. */
+export const DRAWS_STAND_IN = 4;
+
+export interface PartsNode { readonly layer?: string; readonly hidden?: boolean; readonly consumesChildren?: boolean }
+
+/** `node`'s parts by its own flags and layer. For a walk going down, which prunes where this is
+ *  DRAWS_NOTHING and does not descend without DRAWS_CHILDREN. */
+export function drawnParts(node: PartsNode, layerDraws: (layer: string) => boolean): DrawnParts;
+
+/** `parts` once a level-of-detail rung is chosen. Ask for a rung only where `parts & DRAWS_SELF`. */
+export function partsAtRung(
+  parts: DrawnParts, pick: { readonly rung: string; readonly skip: boolean } | null,
+): DrawnParts;
+```
+
+The whole table, which is also the unit test:
+
+| Node | Parts |
+|---|---|
+| `hidden` | nothing |
+| On a layer not drawn | children |
+| On a layer not drawn, consumes its children | nothing |
+| Drawn, consumes its children | self |
+| Drawn | self, children |
+| Drawn, rung `'none'` | nothing |
+| Drawn, rung that skips children | self, stand-in |
+| The same, and it consumes its children | self |
+
+`NodeGates` gains the answer for a reader holding one id, with ancestors counted:
+
+```ts
+export interface NodeGates {
+  // hidden, locked, structure: unchanged
+  /** Nothing under a hidden or consuming ancestor; otherwise `drawnParts` of the node. */
+  parts(id: string | GatedNode): DrawnParts;
+}
+export function nodeGates(scene: GateSource, layerDraws?: (layer: string) => boolean): NodeGates;
+```
+
+`layerDraws` affects `parts` alone and defaults to the scene's own `visible` flag. A view passes its layer gate
+combined with that flag; an export passes one that also refuses annotation layers. `hidden` keeps its meaning, "nothing
+of its own is drawn", because the lock guard and picking want it.
+
+### 2. A container's clip and copies
+
+`canvas/ownClip.ts` already answers a node's clip. `canvas/copiesAbove.ts` gains its partner:
+
+```ts
+/** The copies `node` draws of its children, painted at `pose`; empty for none. */
+export function ownCopiesOf<TPose>(node: CopyBearing<TPose>, pose: TPose): readonly Affine[];
+```
+
+It replaces the direct `copiesFromPose` calls in the painter, both ghosts, `pickWalk`, `sceneVisibility`,
+`copiesWithin` and symmetry's `reachFrom`. Symmetry's `bake.ts` stays: it turns copies into nodes. SVG keeps its own
+call, because its tree type is structural and has no scene node.
+
+The module comment states the rule once: clips above, then the copy, then the container's own clip, then the children;
+the container's own paint is never copied. The painter computes clip and copies from the drawn pose and picks from the
+stored one. `sceneVisibility`'s `imagesOf` moves to the drawn pose, since it must box what the painter will paint.
+
+Copies are `Affine` and clips are `Path`: 2D by choice. They place paint in the scene's plane, and a 3D host has
+neither today. `reachTree`'s `BoxImage` is where a 3D copy would enter.
+
+### 3. The painter, and ghosts that call it
+
+`buildSceneTree` keeps its traversal and its output. Inside it, the hidden, layer, rung and consume checks become
+`drawnParts` and `partsAtRung`. Its eleven positional parameters become `(adapter, drawOne, view, options)`. It is not
+on the public barrel.
+
+A ghost is a tree that is not the scene's: previewed nodes with their interim data, or nodes already removed. It
+becomes an adapter the painter can walk:
+
+```ts
+/** canvas/ghostTree.ts */
+export interface GhostNode<TNode, TPose> {
+  readonly node: TNode;                              // with the data it is shown by
+  readonly pose: TPose;                              // world
+  readonly children: readonly GhostNode<TNode, TPose>[];
+}
+/** The commands that draw `roots` as the scene slot draws nodes: gates, planes, clips, copies, rungs
+ *  and what goes over children included. */
+export function ghostCommands<TNode, TPose>(
+  roots: readonly GhostNode<TNode, TPose>[], slot: WiredSceneSlot<TNode, TPose>, ctx: GhostCtx,
+): DrawCommand[];
+```
+
+Its adapter gives no `composePose`, so the painter takes each pose as world. It gives no `pickIdOf`, so a ghost never
+enters an id frame. `GhostCtx` carries the scene's layers and painters, the view, the density, which layers the view
+draws, and how a root's containers are read for inherited paint. Level of detail reads the view's last rungs for
+hysteresis and records none.
+
+Each ghost layer keeps only what is its own:
+
+- **Preview:** `resolvePreviews`, the settled and ghosted groups, the skip under a hidden container, and the copies
+  drawn by containers above a root. Roots with no copies above go in one call. The rest go in one call per container,
+  so a large selection does not start a walk per root.
+- **Departure:** each removal's glide pose, alpha and held parent frame. It still folds removed children itself, using
+  the scroll they had when they went.
+
+A ghost starts at its root, so an operand dragged inside an entered boolean group is still ghosted. One change is
+visible: a ghost's parts on different scene layers now stack in layer order, as the scene's do.
+
+### 4. One bounds fold
+
+`sceneContentBounds` takes a starting set and a layer rule:
+
+```ts
+export interface ContentBoundsOptions {
+  /** Box only what these nodes draw, in every copy the containers above them draw. Default: the roots. */
+  of?: readonly NodeId[];
+  /** Which layers count. Default: those the scene shows. */
+  layerDraws?: (layer: string) => boolean;
+}
+export function sceneContentBounds<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  boxOf: (id: NodeId) => Bounds | null,
+  poseOf?: (node: Node<TData, TLayer, TPose>) => TPose,
+  opts?: ContentBoundsOptions,
+): Bounds | null;
+```
+
+`boxOf` keeps its contract: a node's box with everything under it, copies left out. The fold decides which nodes count
+and adds the copies. A container's children are boxed together and that box is carried through the composed copies, as
+now. Past 4,096 composed copies it carries the box one level at a time instead, which can only give a larger box.
+Symmetry's `reachFrom` already bounds nested wallpapers this way.
+
+This is not the reach tree. The cull's boxes are padded, taken at a rounded zoom, and kept for hidden nodes, all of
+which is right for a cull and wrong for a crop.
+
+### 5. Picking
+
+The traversal stays. Three changes:
+
+- `copiesOf` reads `ownCopiesOf`.
+- A hit carries its paint position when a container above it draws copies: for each container, outermost first, which
+  pass it was in (0 as authored, then each copy), then its place among its siblings. Hits under a copying container
+  sort by that within their layer. `reaches` tries the last copy first, so it reports the topmost one. A scene without
+  copies computes none of this.
+- In worker mode the pick source computes rungs on the page with `createLodWalk` and no record. The worker does exactly
+  that (`serveSceneRender.ts` passes options and no state), so both choose the same rung.
+
+`passesPickGates` is unchanged. Lock, `pickable`, alpha and annotation layers are reasons not to pick something that is
+drawn. They are not part of what is drawn.
+
+### 6. Callers, one by one
+
+| Caller | Becomes |
+|---|---|
+| `buildSceneTree`, and the `objects` loop in `buildSceneLayer` | `drawnParts`, `partsAtRung`, `ownCopiesOf` |
+| `usePreviewGhostLayer`, `useDepartureGhostLayer` | Build `GhostNode`s, call `ghostCommands` |
+| `contentBounds.ts` | `drawnParts` in the fold; its two gates and ancestor climb go |
+| `drawnBounds.ts` `paintedMembers` | `drawnParts` |
+| `adapterPickSource.ts` | `drawnParts` for which children to walk |
+| `selectionRegion` | `sceneContentBounds` with `of: ids`; `shownIds`, `nestedCopyContainers` and `boxesOf` go |
+| `regionSvgNodes` `include` | `sceneContentBounds` with `of: [id]`, tested against the region |
+| `sceneSvgWalk` `include` | Answers `'children'` for a node on a layer not exported |
+| `sceneLeafBounds` | `drawnParts`; `layerDraws` from the view; a group that paints a box counts it |
+| symmetry `reachUnder` | `drawnParts` and `ownCopiesOf`; it still measures distance, not boxes |
+| kernel3d | No change to picks. A host deciding what to draw in 3D can ask `nodeGates(scene).parts` |
+
+SVG's `include` widens from `boolean` to `boolean | 'children'`: write what is under the node and nothing of its own.
+Its clip and copies still apply. With neither, the children are written in its place, with no extra `<g>` to come back
+as a group on import.
+
+### 7. Where each piece lives
+
+The rules, the fold and the ghost adapter need core's scene and painter and are no functional area of their own, so
+they stay in core. A player needs the rules and the painter, and gets no editing code with them. `ghostTree.ts` draws
+transitions, which a player also shows. `export`, `svg`, `minimap` and `symmetry` already reach core, so no dependency
+changes direction.
+
+### 8. The render worker and retained layers
+
+**Worker.** It rebuilds a real `Scene` from saved form and runs `buildSceneViewCommands` on it, so it gets the rules
+with no protocol change. `drawnParts` reads `hidden`, `layer`, `consumesChildren` and the layer list, and all four
+already cross. Ghosts, picks and bounds stay on the page.
+
+**Retained layers.** A kept layer is safe only if everything its paint reads moves its key. The rules read no new
+input: node flags and layers arrive through `changesSince`, and a rung depends on zoom and density, which are in
+`sceneLayerDeps`. Keys, cached arrays and the one-wrapper-per-node shape stay as they are. Ghost layers have no deps
+and are never retained.
+
+## Alternatives considered
+
+**One walk yielding drawn items.** This was the hypothesis. It fails for each reader in turn:
+
+- **Copies multiply.** A wallpaper group draws up to 4,096 copies, and nested groups multiply. The painter must visit
+  each copy, because it paints each one. Bounds carry one box per container through the copies, and a pick carries the
+  point back by each inverse, asking only about candidates near it. An item stream gives both the painter's cost.
+  d-2eabd6955f is that mistake: 16.8 million transforms per guide draw.
+- **The order differs.** The painter goes down. Picking starts from an index and goes up. The reach tree goes from
+  children to parents and recomputes only what changed.
+- **A node is not one item.** It can paint under its children and over them, and it needs a wrapper for its pick id
+  even when empty.
+- **It allocates on the hot path**, an item with a clip chain per node per frame, to serve readers that run on a click
+  or an edit.
+- **Ghosts and SVG do not fit.** Ghosts are not in the scene. SVG must keep the tree's nesting to reopen.
+
+**Read everything from the painter's commands.** They are the truth, and `geometry.picking: 'pixels'` already picks
+this way. But boxing a document would mean painting all of it: the recorded bench puts 100k nodes at about 90 ms
+unpruned. The result also depends on the view's rungs and cull, and annotations and locks are not in it. It is the
+right oracle for a test, so stage 1 uses it as one.
+
+**Make the reach tree the only bounds.** It is incremental and handles copies. Its boxes are conservative on purpose,
+and loosening a crop to match is a regression. A second tree with exact ink boxes could later make content bounds
+incremental. That is a performance change and should be argued with its own numbers.
+
+**Only add the differential test.** It would catch the nine items above, and it is worth having alone. It leaves every
+rule written about ten times, so the next rule is still ten edits. Built first, it makes the rest safe.
+
+## What this does not fix
+
+- **Group B.** How far one node's ink reaches belongs to its painter's `bounds`, `drawnBounds`, `ink` and `silhouette`.
+  d-3039157096, d-271e5c9005 and d-fbefe1eba8 would still occur. The differential test uses plain filled boxes so that
+  it does not blur into that question.
+- **Which pose a reader asks for.** Snapping or path editing can still read the document pose where it should read the
+  shown one (d-ee1fc88414, d-17c58b4056). `effectivePose` and `documentOf` already name the choice; the rules take the
+  pose they are given.
+- **Registered canvas layers.** Order and visibility in `canvas/useExtraLayers.ts` (d-14eb66309a, d-3c9b5fc994,
+  d-e44cf63a11) concern render layers, not nodes.
+- **Edit gates.** Actions that write to locked nodes (d-f6e3bf6374) are about lock, not drawing.
+- **SVG stacking across layers.** SVG nests a child in its parent, so a child on a higher layer can stack differently
+  from the canvas. Fixing it would break the nesting that lets a file reopen.
+- **Pixel picking over copies.** `pixelPickEvery` sorts what it read by tree order, and one id stands for a node and
+  all its copies, so disagreement 7 stays there.
+- **A consumer's own `pickEvery`, `boundsOf` or 3D draw loop.** Nothing makes it ask the rules.
+
+## Migration
+
+Each stage merges alone and leaves the tree consistent.
+
+| Stage | What lands | What is deleted | Public API | Size |
+|---|---|---|---|---|
+| 1. Differential test | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
+| 2. Rules | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
+| 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
+| 4. Bounds and SVG | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'` | Medium |
+| 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
+
+Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
+`08-what-a-container-does-for-its-children.md`, and stage 5 its `16-picking.md`.
+
+### Order with the other specs
+
+Stage 4 here and stage 5 of `2026-12-15-format-coverage-design.md` both change how `packages/svg` reads a scene.
+Land this one first: it decides which nodes are written, and the other decides what is said about each one's fields.
+
+## How it is proven
+
+### The differential test (stage 1)
+
+The invariant: **every reader agrees with the painter on the same scene, except where this table says not.**
+
+**Scenes.** `canvas/drawnScene.fixture.ts` extends `canvas/pbt.fixture.ts`, which today makes clipping groups, layers
+and flags. It adds copies (nested too), consuming containers, children on a higher layer than their parent, annotation
+layers, `lod` on groups and marks, pose and data overrides, both compositions, a parallax layer, and an output grid.
+Every mark is a filled box with no stroke. Copies are translations and quarter turns, so boxes stay exact.
+
+**The oracle.** `paintedItems(commands)` flattens `buildSceneViewCommands`' output, uncut, into one entry per paint:
+node id, transform, clips, alpha, layer, position. A second check holds the painter itself to a small model written
+from the parts table. Without it, a wrong rule shared by all would pass.
+
+**The arms.** Each reader is asked its own question, and the answer is worked out from the items:
+
+| Reader | Compared |
+|---|---|
+| Point pick, indexed and full | The ids whose box and clips hold the point, and which is topmost |
+| Marquee | The ids whose clipped box meets it |
+| `sceneContentBounds` | The union of item boxes |
+| `drawnAabbOf` of each node | The union of items at or under it, as authored |
+| Preview ghost of random roots | The items the painter gives those roots under the same overrides |
+| Departure ghost of a deleted root | The items it had before the delete |
+| Culled and pruned walk | The items that meet the view |
+| Worker mirror | The same commands from a scene sent through `sceneDiff` and `sceneMirror` |
+| `selectionRegion` (in `export`) | The union of items at or under the ids |
+| SVG nodes (in `svg`) | The same ids at the same boxes, hidden ones left out |
+| Minimap fit (in `minimap`) | The view fitted to the union |
+| 3D ray pick (in `kernel3d`) | The same flags on `Pose3` boxes: the ids `parts` says draw themselves |
+
+The last four live in their own packages and take the generator from `@weasel-js/core/test-seams`, because core cannot
+import them.
+
+**Intended differences.** Each is a named exception in the test with its reason, never a filter on results:
+
+| Difference | Readers | Why |
+|---|---|---|
+| Locked, `pickable: false` and annotation nodes are drawn and not hit | Picks | Out of reach is not the same as undrawn |
+| Operands are answered by the raw pick walk | Scene picks, 3D picks | `reachableInGroup` admits them only while their node is entered |
+| A node at alpha 0 counts | Bounds, crop, SVG | Alpha is a view's, or a passing override's |
+| Level of detail is ignored | Bounds, crop, SVG, minimap | Content does not change size with zoom |
+| Overrides are ignored, annotation layers left out | Crop, SVG; overrides also by the minimap's `'scene'` fit | They read the document, and annotations are not exported |
+| Copies are left out | `drawnAabbOf` | Selection chrome sits on the original |
+| A group's pose box counts though it paints nothing | `sceneContentBounds`, `drawnAabbOf`, crop | Today's contract for a container's box |
+| The pose differs by under half a dot | Picks, bounds, SVG | `QuantizeRule.drawn` |
+| Clips are ignored | `sceneContentBounds`, crop | Today's documented behavior; see question 1 |
+| Hidden nodes are present, marked hidden | SVG | So the file reopens |
+
+The test counts how often each feature, and each exception, decided an answer, and fails if one never did.
+
+### Other tests
+
+- `drawnParts`: the eight-row table, and `parts` against a walk from the roots on generated scenes.
+- **Stage 2 changes no output.** Command trees for 200 seeded scenes, hashed before the stage, hash the same after it.
+  Scenes with a consuming node at a skipping rung are left out and tested on their own.
+- **A kept layer is never stale.** For random edits, a layer whose stamp did not move has the same commands.
+- Each of the nine items gets a named example test in the package where the bug was.
+
+### Benchmarks
+
+Stages 2 and 3 touch what runs every frame. Both sides run on the same fleet node with `--kind bench`, one job at a
+time, alternating before and after, five runs each, raw runs kept under `tests/perf/recorded/`.
+
+| Stage | Bench | Cases |
+|---|---|---|
+| 2 | `tests/perf/scene/visibility.bench.ts` | 100, 1k and 10k nodes on screen; 100k at 1%; a drag; memory |
+| 2 | `tests/perf/scene/lod.bench.ts` | All six |
+| 3 | New `tests/perf/scene/ghost.bench.ts` | Dragging 1, 1k and 10k roots; one group of 10k; a group with 64 copies |
+| 4 | New case in `visibility.bench.ts` | `sceneContentBounds` and `selectionRegion` at 10k, with and without copies |
+| 5 | `tests/perf/bench/hit-test.bench.ts` | Its cases, and a point pick under 64 copies |
+
+**The number that stops it:** a case whose median over the five runs rises more than 5%. Single runs of the small cases
+have read −3% to +7% on unchanged code (`tests/perf/README.md`), so one run proves nothing. For scale, the recorded
+baseline is 1.1 ms for 1k nodes and 11.4 ms for 10k.
+
+I expect no measurable change in stage 2 (an estimate): `drawnParts` does the flag reads the walk already does and
+returns a number. Stage 3 adds one bucket map per call and a wrapper group per ghosted node. If `ghost.bench.ts` shows
+more than 5% at 10k roots, batch the roots differently before merging. Do not keep a second walk.
+
+## Open questions for Mike
+
+1. **Should zoom to fit and the selection crop honor clips?** Today `sceneContentBounds` boxes a clipped child whole,
+   and the guide says so. A whole-document SVG already cuts to clips (`svgBoundsOf`), so one picture gets two frames.
+   *Recommendation: yes, as a follow-on to stage 4. A clipped-away part is not drawn, and an export should not be
+   framed around it. Fits would get tighter in documents with clip groups. Selection boxes would not change.*
+2. **Should a marquee or lasso treat a group drawn as one box as one item?** A click does. Region selects ignore level
+   of detail, by the guide, so a marquee over a collapsed group selects members nobody can see. *Recommendation: yes,
+   in stage 5. `pickWalk` already supports it; the region selects only need to be handed the view's record.*

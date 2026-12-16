@@ -1,0 +1,429 @@
+# One edit session for controls
+
+For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
+Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
+
+Status: proposed (2026-12-15). Nothing here is built. Claims about today's code come from reading it; no test or
+benchmark was run.
+
+## Verdict
+
+The starting idea was one session that owns preview, commit and cancel, ends once however it ends, and runs as an
+action on the dispatcher. It is two things, and only the first is ready to build:
+
+1. **The edit**: a value transaction with no DOM in it. It fixes most of the defects and needs nothing new beneath it.
+2. **The drag**: a dispatcher action that drives an edit. It fixes fewer defects, and the dispatcher cannot host a
+   slider yet. A `drag` opens only after 4 px of travel (`DRAG_THRESHOLD_PX`), and an ongoing action bound to the press
+   is refused (`invokerFit` answers `'misbound'`). That gap is closed first, in stage 4.
+
+The edit lands first, under the pointer sessions controls have now. If the drag part fails its benchmark, the edit stays.
+
+In code the edit half is `createControlEdits`, not `createEditSession`: "editing session" already means entering a
+path or a text box (`docs/editing-sessions.md`).
+
+## The problem
+
+`docs/conventions.md` ("Edit callbacks") defines `onInput`, `onChange` and `onCancel`. Each control then works out for
+itself when an edit has begun, what it began from, whether it changed anything, and what each ending sends.
+
+**Count.** The evidence file has 207 records. I read each one and asked: did a drag or an edit end wrongly, end twice,
+never end, or land on the wrong value? 135 did (65%). Another 19 are the same failure on a press that edits nothing (a
+HUD button, a menu's opening press, a click guard). 53 do not belong (hover, tooltips, geometry, CSS). These are
+records, not distinct bugs: several Timeline ones describe the same bug. Each of the 135 is counted once, under its
+main cause:
+
+| Cause | Records |
+|---|---|
+| A cancel is lost, commits, or puts back the wrong value | 28 |
+| The target or the rest of the value changed mid-edit | 26 |
+| Disabled or read-only mid-edit, or the callback withdrawn | 20 |
+| Released at the start, or a change that changed nothing | 17 |
+| A key edit during a drag | 10 |
+| Other: two owners of one press, wrong window, guard out of step | 10 |
+| Second pointer | 5 |
+| Unmount | 5 |
+| The draft a commit-only caller sees | 5 |
+| Undo grouping | 5 |
+| The release point ignored | 4 |
+
+Examples:
+
+- `d-0e6e8dc0a8` (high): a band seam released where it started left its draft set, and the editor stopped taking presses.
+- `d-7126207b01` (high): tracks shifted during a key drag, and the result replaced a different track.
+- `d-e45b65169a`: a canceled pointer committed an `InlineRange` drag.
+- `d-b0ba2af502`: a slider's release overwrote an arrow-key edit made during the drag.
+- `d-e593dabb13`: a slider disabled mid-drag still committed.
+- `d-777354311f`: a hold removed the Timeline callback that the putback needed, so the preview stayed.
+- `d-38f983cabc`: Escape on an opacity drag sent back a rounded alpha, not the original.
+- `d-c7cc0a6835`: releasing a list cut undid the owner's change to a different cut.
+- `d-c9a721b041`: two fingers on two gradient handles shared one start value.
+- `d-8ce8f639c4`: a timeline scrub ignored where the pointer was released.
+
+Most are fixed, one control at a time. Of the 14 still marked open, ten Timeline ones read as fixed in the tree
+(`d-0e498c3719`, `d-c31c1e0103`, `d-bc725bcaff`, `d-109364774c`, `d-a1a3f29749`, `d-3dd46fb926`, `d-ddc9cd62a0`,
+`d-dbdee7483d`, `d-842e8587ea`, `d-46fb4e2c40`).
+
+**The same faults are still in the tree**, found by reading:
+
+- The release point is dropped by `useThumbDrags` (except to decide a drop-off), `useRegionDrag`, `useLayerGesture`
+  and `useBandDraft`. It was fixed separately in `TimeRuler`, `useFloatingPlacement`, `ResizeHandle` and `useKeyDrag`.
+- `ResizeHandle` commits when its drag is canceled, calls `onChange` even for Escape, and has no `onCancel`.
+- `commitTyped` (`NumberField/useUnitTyping.ts`) sends `onInput` and then nothing when typing returns to the start.
+- `useRangeEdit` does not hear a window blur, which cancels every other drag.
+- `useBandDraft`'s `dropAtRelease` works around a slider that reported nothing when released at its start. The slider
+  now cancels there, so the workaround and its comment are out of date.
+- `cutDragSession.ts` and `segmentSweep.tsx` each listen for Escape because "the dispatcher hears no keys". The
+  dispatcher's pointer session has taken Escape itself since `openPointerSession` gained its `escape` default.
+
+## How it works today
+
+| Piece | Decides |
+|---|---|
+| `packages/ui/src/useEditDraft.ts` `useEditDraft` | What a commit-only caller sees. Not when an edit begins, or whether it changed anything |
+| `packages/ui/src/components/GradientEditor/handleOverlay.tsx` `useOverlayEdit` | Nearly a whole edit: start, previewed or not, cancel, abandon. Private to the gradient and mesh handles |
+| `InlineRange/useRangeEdit.ts`, `ColorField/ColorChip.tsx`, `NumberField/useUnitTyping.ts` | Each its own edit, for a native range, a native color input and typing |
+| `CurveEditor/useLayerGesture.ts` with `layerHost.ts` | An edit over a curve layer's state, with its own draft |
+| `Timeline/laneEdits.ts` `bindLaneEdits`, `Timeline/useKeyDrag.ts`, `Timeline/useLaneGraphEdits.ts` | An edit to one key inside a track list, with separate dope-sheet and graph versions |
+| `packages/routing/src/interactions/pointerSession` `openPointerSession` | One pointer from press to release: identity, capture, Escape, blur, a missed release |
+| `handleDrag`, `thresholdDrag` (routing) | Local coordinates; the threshold between a click and a drag |
+| `useGestureDispatcher` (routing) | Which surface hears a press, which binding wins, and one action per gesture |
+| `ItemList/cutDrag.tsx`, `Segmented/segmentSweep.tsx` | The two ui drags already on a dispatcher, each with three providers around it |
+
+17 ui source files open a pointer session by a plain call to `openPointerSession` or `startThresholdDrag`. An 18th,
+`handleOverlay.tsx`, uses `useHandleDrag`.
+
+## The edit
+
+It lives in `@weasel-js/ui-input` (`src/controlEdits.ts`): control rules with no React and no DOM, which `ui`, `hud`,
+`labkit`, `menu` and `routing` already depend on. It imports only `deepEqual`. A player that draws a slider gets it
+without any editor, and one that draws no control never imports it. The React binding, `useControlEdits`, replaces
+`useEditDraft` in `packages/ui/src`.
+
+```ts
+export interface EditCallbacks<V> {            // moves here; ui keeps re-exporting it
+  onInput?: (next: V) => void;
+  onChange?: (next: V) => void;
+  onCancel?: () => void;
+}
+
+/** The part of a value one edit changes. Made for that edit, so it may remember what it last wrote. */
+export interface EditPart<V, P> {
+  /** The part as it stands in `whole`, or undefined once it is gone. */
+  read(whole: V): P | undefined;
+  /** `whole` with only this part changed. */
+  write(whole: V, part: P): V;
+}
+
+export interface BeginOptions<P> {
+  /** What the control drew at the start, where that differs from the value (4.2 drawn on the stop at 4).
+   *  An edit that ends here changed nothing. Default: the part itself. */
+  drawn?: P;
+  /** The value stands for several: any result is a change, and a cancel has nothing to put back. */
+  mixed?: boolean;
+  same?: (a: P, b: P) => boolean;              // default deepEqual
+}
+
+export interface Edit<P> {
+  readonly from: P;
+  readonly open: boolean;
+  /** Where the edit has reached: what the owner wrote back since the last input, else that input. */
+  now(): P;
+  input(next: P): void;
+  /** As `input`, shown by the control but not sent to `onInput`. */
+  draft(next: P): void;
+  commit(next?: P): void;                      // default now()
+  cancel(to?: P): void;                        // default `from`
+}
+
+export interface ControlEdits<V> {
+  /** Null while another edit is open, or while the control refuses edits. */
+  begin(): Edit<V> | null;
+  begin<P>(part: EditPart<V, P>, opts?: BeginOptions<P>): Edit<P> | null;
+  /** A whole edit at once: a key step, a click that inserts. False when `begin` would refuse. */
+  step<P>(next: P, part: EditPart<V, P>): boolean;
+  readonly active: boolean;
+  /** What to draw: the owner's value, or the draft over it for a caller with no `onInput`. */
+  shown(): V;
+  /** After each render: cancels if the control now refuses, drops the edit if its part is gone. */
+  sync(): void;
+  /** Cancels what is open. For an unmount or a change of owner. */
+  end(): void;
+}
+
+/** The value, callbacks and hold, read live. */
+export interface EditHost<V> {
+  value(): V;
+  callbacks(): EditCallbacks<V>;
+  refuses(): boolean;
+  redraw(): void;
+}
+export function createControlEdits<V>(host: EditHost<V>): ControlEdits<V>;
+
+// packages/ui/src/useControlEdits.ts
+export function useControlEdits<V>(value: V, cb: EditCallbacks<V>, opts?: {
+  refuses?: boolean;
+  /** What the value belongs to. A new owner ends the old owner's edit. */
+  owner?: unknown;
+}): {
+  shown: V;
+  edits: ControlEdits<V>;
+  /** For a control nested in this one: its three callbacks, driving an edit of this value. */
+  callbacks: Required<EditCallbacks<V>>;
+};
+```
+
+Six rules hold it together:
+
+1. **An edit opens at its first input, not at the press.** Until then there is nothing to cancel and nothing is sent.
+2. **An edit is closed before its last callback runs.** A callback that throws, unmounts the control or starts another
+   edit finds it over. Calls on a closed edit do nothing.
+3. **A write changes only its part of the value as it is now.** Previews, the commit and the putback all go through
+   `part.write(host.value(), …)`, so the owner's other changes survive.
+4. **A hold closes `begin`, never the callbacks.** The putback always has somewhere to go.
+5. **An edit reports to the owner it began under.** The hook keeps the callbacks from the last render with that owner.
+6. **One edit at a time.** A second pointer or a key step gets `null` or `false`.
+
+A nested control puts back its own start, which can be rounded, and then calls `onCancel`. The outer edit then puts
+back its exact start. This replaces the hand-kept starts in `OpacityRange`, `ColorField` and `useDetents`.
+
+## How each ending reports
+
+"Sent" means the edit has sent something to `onInput`. Callbacks fire left to right.
+
+| Ending | Nothing input yet | Sent | Drafted only |
+|---|---|---|---|
+| Release, value changed | – | `onInput(release point)` if it differs from the last, `onChange(final)` | `onChange(final)` |
+| Release where it began | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
+| Escape (the key goes no further) | nothing | `onInput(from)`, `onCancel()` | `onCancel()` |
+| `pointercancel`, lost capture, a new press on the same pointer, window blur | nothing | as Escape | as Escape |
+| Release the document never saw | nothing | as a release, at the move that showed it | as a release |
+| Focus leaves, during a drag | – | nothing; the drag goes on | nothing |
+| Focus leaves, while typing | nothing | commits, as a release | commits |
+| Disabled or read-only | nothing | as Escape, after that render | as Escape |
+| Owner changed | nothing | as Escape, to the old owner's callbacks | as Escape |
+| Target removed from the value | nothing | `onCancel()` alone | `onCancel()` |
+| Unmount, or the drag's row no longer drawn | nothing | as Escape | as Escape |
+| Second pointer | ignored | ignored | ignored |
+| Key edit during a drag | refused, default prevented | same | same |
+
+A mixed value sends `onCancel()` alone, as the conventions say.
+
+Checked against what is already decided:
+
+- **Agrees with** `docs/conventions.md`; the Timeline and gradient rulings on a release at the start (2026-11-22,
+  2026-12-01); the refusal of Timeline keys during a press (2026-11-20); the blur and missed-release rulings
+  (2026-11-24); and `UnitField` committing typed text on unmount (2026-12-02).
+- **Changes the 2026-11-26 Timeline ruling**, under which an unmounted drag reports nothing because its tracks may no
+  longer be the consumer's. Rule 3 removes most of that reason. A removed row now sends `onCancel()` alone, so a caller
+  that opened a transaction can close it. That one is my call. Unmounting the whole Timeline is question 3.
+- **Changes `CurveEditor` and the gradient and mesh handles**, which call `onCancel` for a press canceled before it
+  moved. Under rule 1 they call nothing. My call.
+- **Adds one `onCancel` to `UnitField`**, when typing returns to its start. My call.
+
+The release-at-start row is in no convention yet, only in rulings. Stage 1 writes the table into
+`docs/conventions.md`.
+
+## The drag
+
+An edit does not know what is driving it. Keys, typing, wheels and native inputs call it directly: a control's keys
+belong to its focused element, and the dispatcher listens on the window. Pointer drags go through one driver.
+
+**First, a press the dispatcher can follow.** An ongoing action bound to `pointerDown` becomes legal. It starts at the
+press, receives the pointer's moves, and ends at its release, with no threshold. The recognizer marks that press as
+spent, as it does for a multitouch, so it opens no `drag` and makes no click. `invokerFit` stops answering
+`'misbound'` for it. An immediate `pointerDown` action behaves as it does now, and an existing binding changes only if
+it was already an error.
+
+**Then, the driver**, in `@weasel-js/routing` beside `sweep`, with its hook in `@weasel-js/routing/react`:
+
+```ts
+export interface ControlPress {
+  /** The element pressed, from the event itself rather than a hit test. */
+  element: Element;
+  at: { x: number; y: number };                // client pixels
+  event: PointerEvent;                         // to focus a thumb and prevent the default
+}
+export interface ControlDragRun {
+  move(at: { x: number; y: number }, ctx: InvocationCtx): void;
+  end(how: 'commit' | 'cancel'): void;
+  /** Asked after each render; false cancels: its row was folded away, its mode changed. */
+  live?(): boolean;
+}
+export interface ControlDrag {
+  id: string;
+  label: string;
+  /** 'press' follows the pointer from the press; 'travel' waits for the drag threshold, leaving a click a click. */
+  opens: 'press' | 'travel';
+  /** Null leaves the press to the next binding. */
+  begin(press: ControlPress): ControlDragRun | null;
+}
+export function useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[]): void;
+
+/** Drives `edit` from `place`, which answers null where there is no place to read (a hidden lane). */
+export function editRun<P>(
+  edit: Edit<P>, place: (at: { x: number; y: number }, ctx: InvocationCtx) => P | null,
+): ControlDragRun;
+```
+
+- `useControlDrags` mounts a pointer-only dispatcher with its own registry and no providers, as `usePageActions` does
+  for keys. It replaces the three-provider wrappers in `cutDrag.tsx` and `segmentSweep.tsx`.
+- `editRun` places the release point before it commits, so no control can forget to.
+- Each drag binds with `ANY_MODS`, since Shift and Alt change a slider drag and a spec without `mods` would refuse them.
+- `routing` is the home because the driver is gestures and DOM, and `routing` already depends on `ui-input`.
+- **2D by choice.** `at` is client pixels because these are DOM controls. `ControlEdits` has no dimension: a kernel3d
+  gizmo can hold an `Edit<Pose3>` and place it with its own ray.
+
+**These stay off the dispatcher:**
+
+| Drag | Why |
+|---|---|
+| Native range and color inputs (`InlineRange`, `ColorChip`) | The browser runs the drag and the picker. They use the edit only |
+| `Properties/sliderStops.ts` | It watches a native range's drag and starts none |
+| `ToolPalette/useToolCarry.tsx` | A carry crosses surfaces, and `startCarry` already owns it |
+
+## How the controls map on
+
+**Slider.** The value is the thumb list. A thumb drag's part is that thumb's value, a region's is two values, and
+shift-all's is every value. `read` answers undefined once the list changes length, which is `useRecountWatch`'s rule.
+`Thumb` gains an optional `id`; with ids a reorder of equal length is followed too (`d-65d7f63d92`). A track press
+opens at the press and inputs at once. Drag-off removal commits a shorter list. `useDetents` passes
+`drawn: index` and keeps its off-list value as `from`.
+
+**Timeline.** One `ControlEdits<Track[]>` at the Timeline root, in place of one session per lane. A key drag's part is
+that key's time. Its `read` and `write` are `bindLaneEdits`'s `moved` search: by the key object, then by the last
+preview it wrote, then by index. Because the root owns the edit:
+
+- a removed row means `read` answers undefined; a folded row or a switch to graph mode means `live()` is false;
+- `revertsOnUnmount`, `foldedAway` and `putsBack` go, and so does `useKeyEditsHeldByPress`, since `edits.active`
+  answers it for keys and the inspector alike;
+- graph mode drives the same edit through `callbacks`, with the lane's keys as its part. A handle drag uses `draft`,
+  which keeps its easing specs out of the consumer's cache and still reports its cancel.
+
+**CurveEditor.** One `ControlEdits` per layer. `LayerGesture` keeps its public shape: `onMove(edit.now(), …)` feeds
+`input`, `onCommit(edit.now())` feeds `commit`, and a custom `onCancel` result goes to `cancel(to)`. `now()` is today's
+`working`. The edit begins before the layer handles the press, so a press that inserts a point is part of it
+(`d-46046ee5b6`). Undo inside the editor still records on commit.
+
+**GradientEditor.** The handles swap `useOverlayEdit` for `useControlEdits`, with each point as a part; a change of
+gradient kind makes `read` answer undefined. `GradientStops` holds one edit for its slider, color and offset fields
+through `callbacks`, with the stop being edited as the part. Delete asks `edits.active` in place of querying for
+`[data-dragged]`.
+
+**The rest.** `BandEditor` loses `dropAtRelease` and its shared-draft checks, because one edit covers seams and edges.
+`ResizeHandle` becomes an ordinary edit (question 1). Its key step during a drag is refused; today it moves the drag's
+base. `SpanStrip` and `TimeRuler` report seeks, which the conventions place outside this protocol: they take the
+driver and keep their own `held` reporting. The reorder, tree, dock, panel and bar drags commit a drop and preview no
+value, so they also take only the driver. `useRunScroll` moves to it too, so a scroll and a sweep compete as bindings.
+
+**Native range.** `useRangeEdit` keeps its `input` and `change` listeners and holds one `Edit`. After Escape the
+browser keeps dragging, and those inputs reach a closed edit and do nothing until the release. Its own release, loss
+and Escape listeners are replaced by an uncaptured `openPointerSession`, which adds the missing blur.
+
+**labkit.** `LensZoom`'s window listeners go: its undo key changes at `onChange` or `onCancel`. `useMarkGesture` and
+`useWriteGestures` keep their time gap only for writes that arrive with no drafts.
+
+**hud.** `zoomTrack`, `pinHandle` and `windowDrag` hold an `Edit` straight from `ui-input` and drive it from the
+widget's `down`, `move`, `up` and `cancel`. `openPresses.ts` stays: it tracks button presses, not edits.
+
+## Undo
+
+The edit does not touch `packages/history`. It makes a promise history can use: after the first `onInput`, exactly one
+of `onChange` or `onCancel` follows.
+
+- **Recording on `onChange`** gives one entry per edit, with no coalescing.
+- **Previewing into an undoable store** opens `history.beginJournal` on the first `onInput`, commits it on `onChange`
+  and cancels it on `onCancel`. A canceled drag then leaves no entry (`d-0aa3049522`). Only one journal can be active
+  on a history, and rule 6 fits that within one control.
+- **Running an action**: `useActionEdit` keeps its API and is rebuilt on `useControlEdits`.
+- **A coalescing window** is left for edits that really are separate. A held arrow key stays one entry per step, as
+  ruled on 2026-11-15, and `history.coalesceMs` still merges them where an app asks.
+
+## Alternatives considered
+
+- **Make the ongoing action the transaction.** An `OngoingHandle` already ends once. But typing, a native range and a
+  color picker have no gesture to own one, and a handle is told "commit" without knowing whether anything changed or
+  what to put back. Each action would write those rules again.
+- **One hook for pointer and value, `useDragEdit`.** It covers drags only, leaving keys and typing to coordinate with
+  it from outside, which is where 10 of the defects came from. The HUD has no React to call it from.
+- **Keep the controls as they are and add a shared conformance test.** The test is worth having and is in stage 1. On
+  its own it finds each wrong copy but leaves about ten copies of the rules.
+- **Let a second finger join the open edit**, as `useOverlayEdit` does. Two parts in one edit need a rule for one
+  finger canceling while the other holds. The dispatcher also reads two fingers on one surface as a multitouch.
+- **End a drag whenever the value changes underneath it.** A caller that echoes `onInput` changes it on every move.
+
+## What it does not fix
+
+- **Placement**: grab offsets, snapping to live stops (`d-f6d5a707bf`), clamping, an arc's gap (`d-11748889e3`).
+- **`touch-action`**: a surface that leaves panning on still loses its pointer. It now cancels cleanly.
+- **Presses that are not edits**: menu arming, `Select`'s opening press, the sweep's click guard, HUD buttons (the 19).
+- **Undo order across stores**: `d-4c9160d08b`, `d-3d39612a9b`.
+- **Identity the caller does not give.** A slider without thumb ids cannot see an equal-length reorder. A key that is
+  rebuilt and moved in one render falls back to its index.
+- **A text field unmounted mid-edit.** Whether it commits or drops its draft is still open in `docs/unruled.md`
+  (2026-12-10). With this design either answer is one call.
+
+## Migration
+
+Each stage merges alone, with one changeset per visible change.
+
+| Stage | Work | Deleted | Public API | Size |
+|---|---|---|---|---|
+| 1 | `createControlEdits`, `useControlEdits`, the conformance suite, the table in `docs/conventions.md`. Move `useActionEdit`, the gradient and mesh handles | `useOverlayEdit`, its `EditSession` | Adds to `ui-input` | medium |
+| 2 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
+| 3 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row | large |
+| 4 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing` | medium |
+| 5 | Every value drag onto the driver | Their `openPointerSession` calls | None | large |
+| 6 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver | Their `startThresholdDrag` calls | None | medium |
+| 7 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
+
+Stages 2 and 3 can go in either order. Stage 6 closes the TODO entry "the kit's own drags run outside a dispatcher".
+The exceptions above go into `packages/ui/docs/concepts.md` with it.
+
+### Order with the other specs
+
+`useBandDraft`, `LensZoom` and `ScaleSlider` also appear in stage 6 of `2026-12-15-ownership-tokens-design.md`, which
+gives them `onPointerEnd` so that another pointer's release no longer ends their press. That is a small fix and can land
+first. Whichever stage here moves one of them onto an edit then removes its `onPointerEnd` call.
+
+## How it is proven
+
+**A property test of `createControlEdits`** against a small model: random runs of begin, input, draft, commit, cancel,
+hold, owner change, target removal and outside writes, with callers that echo, round, ignore or decline. It checks:
+
+1. Once anything is input, exactly one of `onChange` and `onCancel` fires, and nothing fires after it.
+2. `onChange` never carries a value equal to the start.
+3. If the target still exists when `onCancel` fires after a preview, the last `onInput` held the exact starting part.
+4. A change made outside the edit's part is in every later value sent.
+5. `begin` answers null while an edit is open, and the open edit is unaffected.
+
+**A conformance suite, `describeEditProtocol`**, runs the endings table against each control, with one caller that
+echoes `onInput` and one that passes only `onChange`. A control is migrated when it passes, and its own tests for those
+endings are then removed. Escape inside a same-origin iframe, the native range and focus after a press are browser
+tests.
+
+**For the dispatcher change**: an ongoing `pointerDown` action starts at the press, hears every move, ends once, makes
+no click and no `drag`, and survives a second finger. The existing dispatcher and recognizer tests pass unchanged.
+
+**Benchmark, before and after stages 4 and 5**, on one fleet node (`--kind bench`), with raw runs kept:
+
+| Measure | Stop if |
+|---|---|
+| Mounting and unmounting a panel of 200 sliders | over 15% slower |
+| Memory held per mounted slider | over 8 KB more |
+| Script time per move, one slider drag and one 200-key Timeline drag | slower by more than the run-to-run noise |
+| Script time per move, a core canvas drag | slower by more than the run-to-run noise |
+
+The 15% and 8 KB are limits I chose, not measurements. The risk is one dispatcher per control. If mounting fails, the
+next design to try is one dispatcher per panel, and stage 5 waits for it. Stages 1 to 3 do not depend on the result.
+
+## Open questions for Mike
+
+1. **Should a canceled `ResizeHandle` drag put the pane back?** Today switching windows mid-drag keeps and saves the
+   new size, and Escape reports the old size through `onChange`. **Recommend yes**: every cancel restores the size and
+   calls a new `onCancel`, as every other control does.
+2. **Can two fingers stop dragging two things at once in one control?** Today they can move both ends of a gradient,
+   or keys on two Timeline lanes. **Recommend yes**: the second finger is ignored. One edit is then one thing, and two
+   fingers stay free to mean a pinch.
+3. **When a whole Timeline unmounts mid-drag, should the key go back?** Today the preview stays and nothing is
+   reported (ruled 2026-11-26, a fixer's call). **Recommend yes**, as for every other control. The risk is a consumer
+   that swaps its tracks and unmounts the Timeline in the same render: it would be sent the old list.
