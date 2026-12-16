@@ -60,7 +60,7 @@ export interface ContentSource {
   previewPoseExtra: ((id: string) => unknown) | undefined;
   picking: Pick<Picking, 'boundsOf' | 'boundsOfPose' | 'ownBoundsOf' | 'adapter'>;
   /** The scene slot the canvas paints through, and whether a worker paints it instead. */
-  sceneSlot: LayersMap<unknown, unknown>['scene'];
+  sceneSlot: LayersMap<{ id: string }, unknown>['scene'];
   inWorker: boolean;
 }
 

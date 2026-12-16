@@ -90,11 +90,11 @@ function cameraKey(scene: Scene<unknown, string, unknown>, view: View | null): s
  * Whether a node a canvas paints through scene slot `slot` paints anything itself: what its `drawOne` answers, or true
  * where that cannot be asked, as of a worker or a layer drawn whole. `undefined` for the kit's own painter.
  */
-export function paintsOwnIn<TNode, TPose>(
+export function paintsOwnIn<TNode extends { id: string }, TPose>(
   slot: LayersMap<TNode, TPose>['scene'], inWorker: boolean, getView: () => View,
 ): PaintsOwn | undefined {
   if (inWorker || !slot || isCustomEntry(slot) || !slot.drawOne) return () => true;
   const { drawOne } = slot;
   if ((drawOne as unknown) === defaultDrawOne) return undefined;
-  return (node, pose) => drawOne(node as TNode, pose as TPose, getView()).length > 0;
+  return (node, pose) => drawOne(node as unknown as TNode, pose as TPose, getView()).length > 0;
 }
