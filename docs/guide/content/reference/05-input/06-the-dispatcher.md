@@ -408,7 +408,7 @@ topmost hit, its selection state, and its routing kind), `clientToWorld` through
 `enableKeybindings` (`keyboard`, default `true`), and `claimKeys` reach the hook.
 
 **The dispatcher is not canvas-only.** It mounts on any element, with any registry. `@weasel-js/ui`
-runs a segmented bar's sweep and an item list's cut drag through `useControlDrags`, so each is settled by the
+runs its controls' drags through `useControlDrags`, from a slider's thumb to a tree's rows, so each is settled by the
 gesture system like any other. labkit mounts dispatchers for its camera, its loupe's
 lens, its overview, and its lab-level actions; `@weasel-js/ui`'s menu bar keys do too.
 
