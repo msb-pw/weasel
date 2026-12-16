@@ -295,7 +295,8 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
     const n = read(typed);
     return Number.isNaN(n) ? n : settle(n);
   };
-  const typing = useReadoutText({ value, shown: text(value), read: readValue, refuses: hold.refuses, onChange, onCancel, onClear });
+  const shown = text(value);
+  const typing = useReadoutText({ value, shown, read: readValue, refuses: hold.refuses, onChange, onCancel, onClear });
   const { draft } = typing;
   // The widest value the range can show, which the stylesheet widens the box to
   // fit: each end of the track, and the stop inside it where the end is infinity's.
@@ -309,13 +310,13 @@ function EditableReadout({ named, value, min, max, step, reach, settle, toTrack,
         role="spinbutton"
         {...named}
         aria-valuenow={toTrack(value)}
-        aria-valuetext={format ? text(value) : qty(value, display, locale).spoken}
+        aria-valuetext={format ? shown : qty(value, display, locale).spoken}
         aria-valuemin={reach.min}
         aria-valuemax={reach.max}
         inputMode={accepts ? 'text' : 'decimal'}
         className={s.readoutInput}
         style={fit as CSSProperties}
-        value={draft ?? text(value)}
+        value={draft ?? shown}
         {...hold.attrs}
         readOnly={hold.refuses}
         onFocus={(e) => {

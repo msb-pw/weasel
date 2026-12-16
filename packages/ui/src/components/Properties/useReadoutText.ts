@@ -56,13 +56,16 @@ export function useReadoutText({ value, shown, read, refuses, onChange, onCancel
     else onChange(next);
   };
 
-  const ending = useRef({ leave, cancel });
+  const ending = useRef(leave);
+  // Each render while the box is being edited, and none while it only follows a drag.
+  const editing = draft === null ? null : leave;
   useLayoutEffect(() => {
-    ending.current = { leave, cancel };
+    ending.current = leave;
     if (refuses && typed.current !== null) cancel();
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, refuses]);
   // React sends no blur for an input it removes.
-  useLayoutEffect(() => () => ending.current.leave(), []);
+  useLayoutEffect(() => () => ending.current(), []);
 
   return {
     draft, leave, cancel, step,
