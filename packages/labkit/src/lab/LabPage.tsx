@@ -1,3 +1,4 @@
+import { isDev } from '@weasel-js/react';
 import { type ColorList, declaredAxisChoice, type Theme } from '@weasel-js/theme';
 import { ThemeProvider, useResolvedColorMode } from '@weasel-js/theme/react';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
@@ -17,6 +18,7 @@ import type { LabBaseProps } from './labProps';
 import { nebulaStyle } from './nebula';
 import { createPanelHostRegistry, PanelHostContext } from './panelHost';
 import { labClassName, type useLabPresentation } from './presentation';
+import { StaleNotice } from './StaleNotice';
 import { UnreadableRecords } from './UnreadableRecords';
 
 /** The selection a lab themes itself at, less any axis its theme does not declare. */
@@ -148,6 +150,8 @@ export function LabPage({
           shortcuts={shortcuts && !presentation.active}
           bodyRef={bodyRef}
           panes={!presentation.embed}
+          // A still is a picture being taken, with nobody there to answer.
+          staleNotice={isDev() && presentation.still === null}
         >
           {children}
         </LabContent>
@@ -174,6 +178,7 @@ function LabContent({
   shortcuts,
   bodyRef,
   panes,
+  staleNotice,
   children,
 }: {
   chromeAll: LabChromeAll;
@@ -182,6 +187,8 @@ function LabContent({
   /** False for an embed. A split mounts its content only once a ResizeObserver has measured it, so the trial of
    *  a lab presenting from mount would arrive mid-delivery and take the boxes of the splits above it away. */
   panes: boolean;
+  /** Whether an edit the dev server cannot put in place is offered as a reload rather than made as one. */
+  staleNotice: boolean;
   children: ReactNode;
 }) {
   // One registry for the lab's lifetime: a panel host is a DOM node the workspace owns and the
@@ -190,6 +197,7 @@ function LabContent({
   return (
     <>
       <UnreadableRecords />
+      {staleNotice && <StaleNotice />}
       {/* Inside the lab's root, so the menu portals into it and wears its theme. */}
       <ContextMenuHost />
       {shortcuts && <LabShortcutSheet tools={chromeAll.tools} />}

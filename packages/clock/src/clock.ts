@@ -19,6 +19,7 @@ import {
   type SpanOverride,
   setDuration,
 } from './run';
+import { runForward, syncTo } from './sync';
 import type { Clock, ClockHandle, ClockPosition, ClockSpec } from './types';
 import { checkDuration, checkLoop, checkOrigin, checkRampTime, checkKeep, checkRate, checkSpeed, speedsOf } from './validate';
 
@@ -67,76 +68,6 @@ function keepFor(spec: ClockSpec, span: number, duration: number): number {
   if (spec.keep !== undefined) return spec.keep;
   if (Number.isFinite(span)) return span;
   return Number.isFinite(duration) ? 2 * duration : 60_000;
-}
-
-/** Where a ramp through rate 0 turns the clock back before `timestamp`; NaN for none. */
-function turnBefore(run: Run, timestamp: number): number {
-  const ramp = run.t.ramping;
-  const from = run.t.rate;
-  if (ramp === null || !(from * ramp.to < 0)) return Number.NaN;
-  const at = run.last + (ramp.left * from) / (from - ramp.to);
-  return at < timestamp ? run.t.time(at) : Number.NaN;
-}
-
-/** The end of the run a sync to `timestamp` would carry the clock past, the first it reaches; NaN for none. */
-function endPassed(run: Run, timestamp: number): number {
-  for (const ahead of [turnBefore(run, timestamp), run.t.time(timestamp)]) {
-    if (ahead > run.span) return run.span;
-    if (ahead < 0) return 0;
-  }
-  return Number.NaN;
-}
-
-/** Stops a clock standing on an end of its run and moving onto it, by its rate after the frame or how it moved;
- *  whether it stopped. */
-function stopAtEnd(run: Run, before: number): boolean {
-  const moved = run.elapsed - before;
-  const end = run.elapsed >= run.span && (run.rate > 0 || moved > 0);
-  if (!end && !(run.elapsed <= 0 && (run.rate < 0 || moved < 0))) return false;
-  run.elapsed = end ? run.span : 0;
-  run.rate = 0;
-  return true;
-}
-
-/** Moves the run to `timestamp`; whether the run ended or a ramp settled, which subscribers hear of. */
-function advance(run: Run, timestamp: number, before: number): boolean {
-  const wasRamping = run.t.ramping !== null;
-  const counts = !Number.isNaN(run.last) && !run.slept && timestamp >= run.last;
-  // The transport counts host time between syncs; a sync after a sleep only records the time.
-  if (run.slept) run.t.rebase();
-  const end = counts ? endPassed(run, timestamp) : Number.NaN;
-  if (Number.isNaN(end)) {
-    run.t.sync(timestamp);
-    return counts && (stopAtEnd(run, before) || (wasRamping && run.t.ramping === null));
-  }
-  // Stopped where it crosses the end rather than seeking back from past it, which a history kept `keep` ms back
-  // may no longer reach.
-  const at = run.t.when(end);
-  run.t.sync(Number.isFinite(at) ? Math.min(Math.max(at, run.last), timestamp) : timestamp);
-  run.elapsed = end;
-  run.rate = 0;
-  run.t.sync(timestamp);
-  return true;
-}
-
-function syncTo(run: Run, hub: Hub, timestamp: number): void {
-  if (!Number.isFinite(timestamp)) throw new RangeError(`a clock syncs to a finite time, not ${timestamp}`);
-  const wasChanged = run.changed;
-  const before = run.elapsed;
-  const notify = advance(run, timestamp, before);
-  run.last = timestamp;
-  run.changed = false;
-  run.wakeFired = false;
-  run.slept = isInert(run);
-  if (run.elapsed !== before) run.edge = false;
-  // Heard once the sync is done, so a change a subscriber makes is not overwritten by the sync's own bookkeeping.
-  if (notify) {
-    hub.subs.emit();
-    run.slept = isInert(run);
-  }
-  if (run.elapsed !== before || wasChanged) {
-    hub.frames.emit(run.elapsed, passAt(run));
-  }
 }
 
 function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly number[]): Clock {
@@ -233,6 +164,19 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
   return clock;
 }
 
+/** The transport `spec`'s clock runs on, standing at 0, and the mix it makes there. */
+function openTransport(spec: ClockSpec, keep: number) {
+  // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
+  // history with a tape reaching back `keep` ms; `jump` keeps a seek ahead from moving the rate or a ramp.
+  const t = createTransport(spec.mix ? { history: { ms: keep, tape: createHistory }, seek: 'jump' } : {});
+  const mix = spec.mix?.(t) ?? null;
+  // Nothing seeks to before the first sync: the run's 0 is that sync's time.
+  t.sync(0);
+  t.rebase();
+  if (mix && !Object.is(mix.now, t.now)) throw new Error("ClockSpec.mix makes its mix on the transport it is given");
+  return { t, mix };
+}
+
 /** A clock, opened from its declaration and, for a run reopened, where it
  *  stood. */
 export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
@@ -254,15 +198,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   const loop = at?.loop ?? spec.loop ?? false;
   checkLoop(loop);
   if (spec.keep !== undefined) checkKeep(spec.keep);
-  // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
-  // history with a tape reaching back `keep` ms; `jump` keeps a seek ahead from moving the rate or a ramp.
-  const keep = keepFor(spec, duration * passesOf(loop), duration);
-  const t = createTransport(spec.mix ? { history: { ms: keep, tape: createHistory }, seek: 'jump' } : {});
-  const mix = spec.mix?.(t) ?? null;
-  // Nothing seeks to before the first sync: the run's 0 is that sync's time.
-  t.sync(0);
-  t.rebase();
-  if (mix && !Object.is(mix.now, t.now)) throw new Error("ClockSpec.mix makes its mix on the transport it is given");
+  const { t, mix } = openTransport(spec, keepFor(spec, duration * passesOf(loop), duration));
   const run: Run = {
     duration,
     loop,
@@ -331,6 +267,8 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
       change(run, hub);
       hub.subs.emit();
     },
+    runTo: (elapsed, { step = spec.step ?? Number.NaN, speed = run.speed, line = 'start' } = {}) =>
+      runForward(run, hub, clock, elapsed, { step, speed, line }),
     // `applyRun` checks before it writes, so a declaration or override it refuses is not kept either.
     declare(next) {
       const taken = declaredOf(next);

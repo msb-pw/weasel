@@ -24,6 +24,10 @@ export interface Op {
    *  no-op. For an op an owner appends to every edit in case it is needed:
    *  left in, it would stop the edit coalescing with one that needed none. */
   elideNoop?: boolean;
+  /** This op changes only what no document saves, such as a placed guide or a layer list's order, and no other
+   *  op's effect depends on it. `History.serialize` leaves it out and keeps the entries on either side, where an
+   *  op it merely cannot name cuts the snapshot. Its inverse carries the flag too. */
+  sessionOnly?: boolean;
   /** What the entry records in this op's place once it has applied: the ops
    *  that replay what it did. For an op whose effect is decided as it runs,
    *  so that undo and redo return to what it wrote rather than working it out
@@ -36,7 +40,8 @@ export interface Op {
   coalesceKey?: string;
   /** Stable factory name for op-registry lookup. Kit-emitted ops always
    *  set this; consumer ops without a name can't round-trip through
-   *  `History.serialize()` and are dropped from persisted snapshots. */
+   *  `History.serialize()` and are dropped from persisted snapshots, along
+   *  with the entries only reached across them (see `sessionOnly`). */
   name?: string;
   /** Serializable args (JSON / structured-clone-safe) that, paired with
    *  `name`, reconstruct the op through the history's `rebuildOp`. */

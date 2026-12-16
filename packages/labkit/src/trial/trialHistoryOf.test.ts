@@ -54,6 +54,7 @@ describe('trialHistoryOf', () => {
     first.record(setCell(cell, 0, 1), 'config.change');
     const guide: Op = {
       name: TRIAL_GUIDES_OP,
+      sessionOnly: true,
       args: { guides: [] },
       apply: () => {},
       invert: () => guide,

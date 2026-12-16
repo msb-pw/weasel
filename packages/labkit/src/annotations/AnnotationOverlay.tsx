@@ -103,6 +103,7 @@ export function AnnotationOverlay({
   const drawOne = createMarkDrawOne({
     content: target.content,
     positionDependsOn: target.positionDependsOn,
+    positionValues: target.positionValues,
     config,
     meaning,
   });

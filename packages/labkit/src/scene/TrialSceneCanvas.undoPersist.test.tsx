@@ -5,6 +5,7 @@
  */
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createHistory, createScene, type Scene } from '@weasel-js/core';
+import { createAddGuideOp, type Guide, type GuideStore } from '@weasel-js/guides';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
@@ -160,6 +161,53 @@ describe('a scene trial reloaded', () => {
     expect(grid()).not.toBeChecked();
     press('Redo');
     expect(marked()).toBe(1);
+  });
+});
+
+/** A guide store of a canvas's own, as `useGuides` keeps one. */
+function guideStore(): GuideStore {
+  let guides: Guide[] = [];
+  return {
+    getGuides: () => guides,
+    addGuide: (g) => {
+      guides = [...guides.filter((h) => h.id !== g.id), g];
+    },
+    removeGuide: (id) => {
+      guides = guides.filter((g) => g.id !== id);
+    },
+  };
+}
+
+describe('a scene trial reloaded after a guide was placed', () => {
+  it('keeps the scene edits made before and after it, and no step for the guide', async () => {
+    const backing = new Map<string, unknown>();
+    const add = (x: number) =>
+      act(() => {
+        scene?.add({
+          kind: 'mark',
+          layer: 'main',
+          data: { kind: 'rect' },
+          pose: { x, y: 20, width: 10, height: 10 },
+        });
+      });
+    const first = await mount(backing);
+    add(20);
+    // What rulers of the canvas's own commit (`@weasel-js/guides`), past the trial's guides.
+    const op = createAddGuideOp(guideStore(), { id: 'g', axis: 'x', offset: 5 });
+    act(() => scene?.applyBatch([op], 'Add Guide', null));
+    add(40);
+    expect(scene?.historyEntries()).toHaveLength(3);
+    first.unmount();
+    await waitFor(() => expect(stored(backing)?.undo).toHaveProperty('own'));
+
+    await mount(backing);
+    await waitFor(() => expect(undoButton()).toBeEnabled());
+    expect(nodes()).toBe(3);
+    press('Undo');
+    expect(nodes()).toBe(2);
+    press('Undo');
+    expect(nodes()).toBe(1);
+    expect(undoButton()).toBeDisabled();
   });
 });
 

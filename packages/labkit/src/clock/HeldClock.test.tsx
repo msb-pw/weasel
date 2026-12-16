@@ -1,9 +1,20 @@
+import { kit, mix, type Transport } from '@msb235/blits';
 import { act, render, screen } from '@testing-library/react';
-import { Suspense, startTransition, use, useLayoutEffect, useState } from 'react';
+import {
+  type ReactElement,
+  Suspense,
+  startTransition,
+  use,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ClockFrames, HeldClock } from './HeldClock';
 import { useClockFrame, useTrialClock, useTrialClockHandle } from './hooks';
 import type { TrialClockHandle } from './trialClock';
+
+/** A blits mix on the clock's own transport, with nothing cued. */
+const emptyMix = (transport: Transport) => mix(kit({}), { transport });
 
 function Readout() {
   const clock = useTrialClock();
@@ -265,6 +276,63 @@ describe('HeldClock at a pass boundary', () => {
       </HeldClock>,
     );
     expect(seen).toEqual({ pass: 2, phase: 1 });
+  });
+});
+
+describe('a clock that is not seekable, against a seekable one', () => {
+  const PASSES = { duration: 1000 / 3, loop: 3 };
+  const FORWARD = { ...PASSES, seekable: false, step: 70 };
+  function Place() {
+    const clock = useTrialClock();
+    return <output aria-label="place">{clock && `${clock.pass}:${clock.phase}`}</output>;
+  }
+  const places = () => screen.getAllByLabelText('place').map((o) => o.textContent);
+  /** What `element` shows for each clock. */
+  const shown = (element: (spec: typeof PASSES) => ReactElement) =>
+    [PASSES, FORWARD, { ...FORWARD, mix: emptyMix }].map((spec) => {
+      const { unmount } = render(element(spec));
+      const read = places();
+      unmount();
+      return read;
+    });
+
+  it('shows the same frame at each pass boundary', () => {
+    const [seeks, runs, mixes] = shown((spec) => (
+      <ClockFrames aria-label="Run" spec={spec} every={PASSES.duration / 2} passes="all">
+        <Place />
+      </ClockFrames>
+    ));
+    expect([0, 2, 4, 6].map((i) => seeks?.[i])).toEqual(['0:0', '1:0', '2:0', '2:1']);
+    expect(runs).toEqual(seeks);
+    expect(mixes).toEqual(seeks);
+  });
+
+  it('is held on the end of the pass it closes, moved there too', () => {
+    const [seeks, runs, mixes] = shown((spec) => (
+      <HeldClock spec={spec} at={2 * PASSES.duration}>
+        <Place />
+      </HeldClock>
+    ));
+    expect(seeks).toEqual(['1:1']);
+    expect(runs).toEqual(seeks);
+    expect(mixes).toEqual(seeks);
+
+    let phase = 0;
+    function Frame() {
+      const clock = useTrialClock();
+      useClockFrame(() => {
+        phase = clock?.phase ?? -1;
+      });
+      return null;
+    }
+    const held = (at: number) => (
+      <HeldClock spec={FORWARD} at={at}>
+        <Frame />
+      </HeldClock>
+    );
+    const { rerender } = render(held(100));
+    rerender(held(PASSES.duration));
+    expect(phase).toBe(1);
   });
 });
 

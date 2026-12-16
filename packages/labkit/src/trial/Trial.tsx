@@ -1,7 +1,6 @@
 import { createPointerStore } from '@weasel-js/core';
-import { memo, useContext, useRef, useState } from 'react';
+import { memo, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
-import { AnnotationTargets } from '../annotations/AnnotationTargets';
 import type { Instrument, InstrumentList } from '../instrument/types';
 import { useLabCommands } from '../lab/LabContext';
 import { PresentedTransport } from '../lab/PresentedTransport';
@@ -15,8 +14,10 @@ import { MissingTrial } from './MissingTrial';
 import { createRenderContext } from './renderContext';
 import { TrialChrome, type TrialChromeOptions } from './TrialChrome';
 import { TrialBodyScope, TrialContexts } from './TrialContexts';
+import { TrialMarkOverlays } from './TrialMarkOverlays';
 import { createTrialActions } from './TrialScope';
 import { useKeptMarks } from './useKeptMarks';
+import { useTargetCanvas } from './useTargetCanvas';
 import { useTrialBody } from './useTrialBody';
 import { useTrialCamera } from './useTrialCamera';
 import { useTrialClock } from './useTrialClock';
@@ -90,6 +91,7 @@ function TrialRuntime({
   const isLast = useStore(store, (s) => s.trials.length <= 1);
   const [pointer] = useState(createPointerStore);
   const [actions] = useState(createTrialActions);
+  const [mount] = useState(() => ({}));
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const updateTrialState = useStore(store, (s) => s.updateTrialState);
   const updateTrialView = useStore(store, (s) => s.updateTrialView);
@@ -110,16 +112,19 @@ function TrialRuntime({
   });
 
   const annotationsCap = useLabCommands().marks ? instrument.annotations : undefined;
+  const target = useTargetCanvas(instrument, canvasContainerRef);
   const edits = useTrialEdits({
     store,
     record,
+    mount,
+    canvas: target.canvas,
     instrument,
     schema,
     ...marked,
     keptMarks,
     shownMarks: annotationsCap,
   });
-  const { snapshot: snapshotIfNeeded, writes, annotations, mounted } = edits;
+  const { snapshot: snapshotIfNeeded, writes, mounted } = edits;
   const guides = useTrialGuides(snapshotIfNeeded);
   const rulers = useTrialRulersPart(instrument, guides, cam.view2d);
 
@@ -131,6 +136,9 @@ function TrialRuntime({
     clock: clock.handle?.clock,
     snapshot: snapshotIfNeeded,
   });
+
+  const { keep } = target;
+  useLayoutEffect(() => keep(layerStack.canvasLayers), [keep, layerStack.canvasLayers]);
 
   const tool = useTrialTool(store, instrument, instruments, record);
 
@@ -144,6 +152,7 @@ function TrialRuntime({
 
   const renderCtx = createRenderContext({
     record,
+    mount,
     config,
     over,
     ...writes,
@@ -174,21 +183,6 @@ function TrialRuntime({
     setView,
     rulers,
   });
-
-  // Rendered beside the body rather than inside it: an overlay portals itself
-  // into the surface container, so where it sits in this tree decides only
-  // when its effects run — after the instrument's refs have attached.
-  const annotationOverlays = annotationsCap ? (
-    <AnnotationTargets
-      capability={annotationsCap}
-      state={record.state}
-      config={marked.config}
-      trial={{ id: record.id, view: record.view }}
-      annotations={annotations}
-      activeToolId={tool.labTool}
-      onTargetsChange={edits.targetsChanged}
-    />
-  ) : null;
 
   return (
     <TrialContexts
@@ -225,7 +219,15 @@ function TrialRuntime({
         >
           <TrialGuidesContext.Provider value={guides}>{body}</TrialGuidesContext.Provider>
         </TrialBodyScope>
-        {annotationOverlays}
+        <TrialMarkOverlays
+          capability={annotationsCap}
+          record={record}
+          mount={mount}
+          canvas={target.canvas}
+          config={marked.config}
+          edits={edits}
+          activeToolId={tool.labTool}
+        />
         <PresentedTransport trialId={record.id} />
       </TrialChrome>
     </TrialContexts>

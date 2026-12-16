@@ -54,8 +54,14 @@ describe("a trial's saved history", () => {
     history.recordEntry([trialEditOf(record(store), 'edit', store)], 'state.change');
     const layers = {
       name: TRIAL_LAYERS_OP,
+      sessionOnly: true,
       apply: () => {},
-      invert: () => ({ name: TRIAL_LAYERS_OP, apply: () => {}, invert: () => layers }),
+      invert: () => ({
+        name: TRIAL_LAYERS_OP,
+        sessionOnly: true,
+        apply: () => {},
+        invert: () => layers,
+      }),
     };
     history.recordEntry([layers], 'layers.toggle');
     history.recordEntry([trialEditOf(record(store), 'edit', store)], 'state.change');
@@ -73,8 +79,14 @@ describe("a trial's saved history", () => {
     history.recordEntry([trialEditOf(record(store), 'edit', store)], 'state.change');
     const guides = {
       name: TRIAL_GUIDES_OP,
+      sessionOnly: true,
       apply: () => {},
-      invert: () => ({ name: TRIAL_GUIDES_OP, apply: () => {}, invert: () => guides }),
+      invert: () => ({
+        name: TRIAL_GUIDES_OP,
+        sessionOnly: true,
+        apply: () => {},
+        invert: () => guides,
+      }),
     };
     history.recordEntry([guides], 'guides.change');
     const [saved] = serializeTrials(store.getState().trials, {});

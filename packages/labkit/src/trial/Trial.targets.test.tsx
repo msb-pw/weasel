@@ -42,6 +42,7 @@ const subject = defineInstrument<Record<string, never>, { subject: string }>({
   render: (ctx) => (
     <button
       type="button"
+      ref={() => void rendered.set(ctx.trial.id, ctx.trial.mount)}
       data-testid={`zoom-${ctx.trial.id}`}
       onClick={() => ctx.trial.setView({ zoom: 3, pan: { x: 0, y: 0 } })}
     >
@@ -50,7 +51,7 @@ const subject = defineInstrument<Record<string, never>, { subject: string }>({
   ),
   annotations: {
     targets: (_state, _config, trial) => {
-      asked.push({ id: trial.id, view: trial.view });
+      asked.push(trial);
       return [pane];
     },
   },
@@ -83,6 +84,8 @@ async function mountTwoTrials(): Promise<[string, string]> {
   return [a, b];
 }
 
+const rendered = new Map<string, object>();
+
 describe('annotations.targets', () => {
   beforeEach(() => {
     asked.length = 0;
@@ -92,6 +95,12 @@ describe('annotations.targets', () => {
   it('is told which trial is asking', async () => {
     const [a, b] = await mountTwoTrials();
     expect(new Set(asked.map((t) => t.id))).toEqual(new Set([a, b]));
+  });
+
+  it('is told the mount `render` is, one to a trial', async () => {
+    const [a, b] = await mountTwoTrials();
+    for (const id of [a, b]) expect(lastAsk(id).mount).toBe(rendered.get(id));
+    expect(lastAsk(a).mount).not.toBe(lastAsk(b).mount);
   });
 
   it("is told that trial's own view, not the other's", async () => {

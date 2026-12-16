@@ -51,10 +51,11 @@ const NONE_SHOWN: TrialGuidesShown = { rulers: false, guides: false, snap: false
 /** The trial's guides, around the trial's body. `null` outside a trial. */
 export const TrialGuidesContext = createContext<TrialGuides | null>(null);
 
-/** One undo step over `ops`, named so a saved history knows to leave it out. */
+/** One undo step over `ops`, which a saved history leaves out: guides last only the session. */
 function guidesStep(ops: readonly Op[], label: string): Op {
   return {
     name: TRIAL_GUIDES_OP,
+    sessionOnly: true,
     label,
     apply: () => {
       for (const op of ops) op.apply(undefined);

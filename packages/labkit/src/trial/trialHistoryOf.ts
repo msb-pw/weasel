@@ -41,7 +41,7 @@ export function trialHistoryOf(history: History): TrialHistorySource {
     },
     record: (op, label) => history.recordEntry([op], label),
     serialize: (): SavedTrialHistory => ({
-      history: withoutSessionSteps(history.serialize()),
+      history: history.serialize(),
       stamps: [...stamps],
     }),
     restore: (data, rebuild) => {

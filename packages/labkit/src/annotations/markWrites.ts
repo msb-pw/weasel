@@ -5,7 +5,7 @@ import { markIdOf } from './markId';
 import type { FoundMark } from './markReads';
 import type { MarkPose, MarkScene } from './markScenes';
 import { boundsFor, settledMarkData, shapeFor } from './markShape';
-import { seenValues } from './staleness';
+import { seenPosition } from './staleness';
 import type { AnnotationsApi, AnnotationTargetInfo } from './types';
 
 /** What the write side needs: a way to reach each scene and each target. */
@@ -47,11 +47,7 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
       // Unrounded: the scene holds world units, and 4dp of a long target's side is whole units. Reads round.
       const frac = boundsFor(init.kind, init.frac, undefined) ?? init.frac;
       const shape = shapeFor(init.kind, init.points, frac);
-      const data = markDataFrom(
-        init,
-        shape,
-        seenValues(o.asRun(config), target?.positionDependsOn ?? []),
-      );
+      const data = markDataFrom(init, shape, seenPosition(target, o.asRun(config)));
       // Placed before the scene opens, so a target with no content box throws without leaving an empty scene.
       const pose = fracToWorld(frac, contentOf(init.target));
       const node = o.openScene(init.target).add({ kind: 'mark', layer: 'marks', pose, data });

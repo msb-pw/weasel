@@ -73,6 +73,7 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
       // Read when asked: an arrange op has no key until it has applied.
       get coalesceKey() { return op.coalesceKey; },
       get elideNoop() { return op.elideNoop; },
+      get sessionOnly() { return op.sessionOnly; },
       apply(adapter) {
         const { result, ops } = env.recorder().capturing(() => given.apply(adapter));
         if (ops.length > 0) caused = ops.map((kit) => keyed(kit, op.coalesceKey));

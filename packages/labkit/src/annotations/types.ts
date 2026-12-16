@@ -64,6 +64,8 @@ export interface AnnotationData {
    *  against the live config to answer whether the mark still describes the
    *  same picture. */
   seen?: Readonly<Record<string, unknown>>;
+  /** The target's `positionValues` when the mark was made, compared the same way. */
+  positionValues?: Readonly<Record<string, unknown>>;
 }
 
 /** A mark, as the store reports it. `id` is `<target>/<node>`: one scene per
@@ -157,13 +159,19 @@ export interface AnnotationTargetInfo {
    *  same picture. labkit snapshots and compares them without knowing what any
    *  of them mean. */
   positionDependsOn?: readonly string[];
+  /** What else the picture's position was worked out from, each value under a name of its own: the parts of the
+   *  instrument's state that move it (`{ from: state.from, to: state.to }`), or anything computed from them. labkit
+   *  keeps them beside a new mark, and the mark is stale once one differs. Values a mark can save as JSON, with
+   *  `null` for none: `undefined` is kept nowhere and compared with nothing. */
+  positionValues?: Readonly<Record<string, unknown>>;
   /** The target's own picture, for an export to draw marks over. A target
    *  declaring none exports its marks on transparency, which fails visibly
-   *  rather than producing a blank brick.
+   *  rather than producing a blank brick. `scale` is the export's output
+   *  pixels per unit of `content`, for a raster base to draw as sharp.
    *
    *  Here rather than on `AnnotationTarget` because the store is what calls
    *  it: `ref` and `view` are the React-shaped half only the overlay reads. */
-  base?: () => CaptureSource | Promise<CaptureSource>;
+  base?: (scale?: number) => CaptureSource | Promise<CaptureSource>;
 }
 
 /** One region of an instrument that accepts marks. */
@@ -179,6 +187,18 @@ export interface AnnotationTarget extends AnnotationTargetInfo {
    *  Ignored when `view` is given. Default: the whole content box. The overlay
    *  asks for targets again when anything inside the element scrolls. */
   shown?: ContentWindow;
+}
+
+/** An instrument's own `canvas` as a region that accepts marks. labkit supplies what an `AnnotationTarget` has to:
+ *  the element, the trial's camera, and for an export the picture, the layers the trial shows drawn again over
+ *  `canvas` alone, whatever part of it the camera is on. */
+export interface CanvasAnnotationTarget extends Omit<AnnotationTargetInfo, 'content'> {
+  /** The part of the instrument's world a mark's position is a fraction of and an export shows. A world unit is a CSS
+   *  pixel at zoom 1. A mark can be drawn outside it, and an export leaves that out. */
+  canvas: Rect;
+  /** The color an export lays under the layers, which in a trial lie over the lab's own ground. Default none:
+   *  transparent where no layer draws. */
+  ground?: string;
 }
 
 /** Where an instrument keeps its own marks. Declaring this means labkit never
@@ -220,8 +240,15 @@ export interface AnnotationsCapability<TS = unknown, TC = unknown> {
    *  until its element mounts is not asked for again until the trial next renders.
    *
    *  `config` is the trial's as it ran: an auto path the instrument reported (`RenderContext.reportAuto`) reads at
-   *  the value it reported, so a mark snapshots and is judged stale against it. */
-  targets: (state: TS, config: TC, trial: TrialInfo) => readonly AnnotationTarget[];
+   *  the value it reported, so a mark snapshots and is judged stale against it.
+   *
+   *  An instrument that declares `canvas` names it as a target with a `CanvasAnnotationTarget`; one that declares
+   *  none and does so throws. */
+  targets: (
+    state: TS,
+    config: TC,
+    trial: TrialInfo,
+  ) => readonly (AnnotationTarget | CanvasAnnotationTarget)[];
   /** Which annotation tools the lab's rail offers. The rail is shared, so it
    *  carries every tool any annotating instrument asks for, in the kit's own
    *  order; an instrument that leaves this unset asks for all of them. */

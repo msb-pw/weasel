@@ -5,3 +5,4 @@
  * @packageDocumentation
  */
 export { labRoutes } from './labRoutes';
+export { labStale } from './labStale';

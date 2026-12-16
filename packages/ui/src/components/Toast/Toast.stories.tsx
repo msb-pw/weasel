@@ -22,6 +22,7 @@ function InteractiveDemo(args: ToastRegionProps) {
         <Button onClick={() => queue.add('success', 'Saved', { description: 'All changes stored.' })}>success</Button>
         <Button onClick={() => queue.add('warn', 'SVG import', { description: '3 unsupported elements skipped.' })}>warn</Button>
         <Button onClick={() => queue.add('danger', 'Export failed', { ttlMs: null, description: 'Sticky until dismissed.' })}>danger (sticky)</Button>
+        <Button onClick={() => queue.add('info', 'Layer deleted', { action: { label: 'Undo', onPress: () => queue.add('success', 'Layer restored') } })}>with an action</Button>
         <Button variant="ghost" onClick={() => queue.add('info', 'Deduped', { id: 'dedupe-demo', description: 'Re-click: replaces, never stacks.' })}>deduped id</Button>
       </div>
       <ToastRegion {...args} queue={queue} />

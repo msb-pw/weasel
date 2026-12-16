@@ -70,6 +70,7 @@ function Harness() {
               reportAuto: () => {},
               trial: {
                 id: 'ws-demo',
+                mount: {},
                 view: DEFAULT_VIEW,
                 setView: () => {},
                 zoom: 1,

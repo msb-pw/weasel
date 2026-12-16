@@ -128,7 +128,7 @@ export function composeCaptureSvg(args: ComposeSvgArgs): string {
   return `<svg xmlns="${SVG_NS}" width="${outW}" height="${outH}" viewBox="0 0 ${w} ${h}">${baseXml}${marksXml}</svg>`;
 }
 
-function context2d(width: number, height: number): CanvasRenderingContext2D {
+export function context2d(width: number, height: number): CanvasRenderingContext2D {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -217,7 +217,8 @@ export interface CaptureArgs {
   target: string;
   scene: MarkScene;
   draw: MarkDrawOptions;
-  base?: () => CaptureSource | Promise<CaptureSource>;
+  /** As `AnnotationTargetInfo.base`. */
+  base?: (scale?: number) => CaptureSource | Promise<CaptureSource>;
   onWarn?: (message: string) => void;
 }
 
@@ -234,7 +235,7 @@ export async function captureTarget(
     );
   }
   // Sized after the base, which may have measured the content anew.
-  const base = await args.base?.();
+  const base = await args.base?.(scale);
   const draw = base?.content ? { ...args.draw, content: base.content } : args.draw;
   const { content } = draw;
   const width = Math.max(1, Math.round(content.width * scale));

@@ -521,30 +521,11 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   palette restyles only the focused trial's marks (scour labkit.annotations.panels D15, ruled fix). Closes when a lab
   can declare one shared history and a cross-trial edit undoes in one step.
 
-- **(P3) [agent] A mark target's `positionDependsOn` names config paths only.** A target whose picture moves with
-  the instrument's state (a box in the guide's step 34 dragged straight up, which moves no lever) cannot say so, so a mark there never goes stale
-  (`annotations/types.ts`). Wants a state-path or a function form beside the config keys. Closes when a target can
-  make its marks stale on a state change.
-
-- **(P3) [agent] A `canvas` instrument cannot offer its canvas as a mark target or as an export's `base()`.** The
-  guide's step 34 draws an element of its own over the canvas for marks and redraws its layers by hand for `base()`
-  (`steps/34-lab-pages/routeMarks.tsx`). Wants a public target for an instrument's own canvas stack and a base that
-  composites its layers. Closes when that step's `routeMarks.tsx` drops its own element and its redraw.
-
 - **(P3) [maintainer] Trials in one labkit workspace have no way to share params.** Each trial owns its own
   settings, so two trials meant to show one setting from different angles each get their own copy, and editing it
   in one leaves the other behind. Wants a way for trials to declare that a param is shared, and a decision on where
   the shared value lives, how undo records an edit to it, and which panel shows it (2026-11-16). Closes when two
   trials in one workspace can declare a shared param and an edit in either reaches both.
-
-- **(P3) [agent] A lab reloads under you on every edit vite can't hot-swap.** An edit to an instrument file
-  (which exports more than components, so React can't refresh it) makes vite send `full-reload`, and the trial's
-  clock and view reset mid-look. Wanted: a `@weasel-js/labkit/vite` plugin that wraps the client environment's
-  `hot.send` to turn `full-reload` into a custom `lab:stale` event, leaving CSS and component hot updates alone,
-  and `<Lab>` in dev showing one sticky toast (fixed `id`) reading "New version available" with a **Reload**
-  button. `ToastOptions` has no action today, so it needs a public `action: { label, onPress }`. A server restart
-  still reloads: vite's client calls `location.reload()` after reconnecting, with no hook to stop it (2026-12-01).
-  Closes when an edit to an instrument file in a lab shows the toast and the page stays put until Reload.
 
 - **(P2) [maintainer] labkit's `DragDropCapability.pickUp` is declared and never called.** Its doc promises
   dragging an existing item back out of the canvas, but nothing in labkit reads it, and its `HitResult` argument
@@ -555,13 +536,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   pick-up and its drop as one undo step; removing it is a breaking change (round 50 audit, 2026-11-20). A trial warns in development when an
   instrument declares it (round 74). Closes
   when a declared `pickUp` starts a drag from the canvas, or the option and `HitResult` are gone.
-
-- **(P3) [agent] A guide placed on a `<TrialSceneCanvas>` cuts the scene's saved undo at reload.** The rulers commit
-  `createAddGuideOp` and its siblings onto the scene's history, and those ops have no `name`, so `History.serialize`
-  keeps only the entries after the last of them (`packages/history/src/serialized.ts`, `snapshot`); labkit saves that
-  history with the trial. A labkit `canvas` names its guide steps `TRIAL_GUIDES_OP` and leaves them out instead. Needs
-  either a history notion of an op a snapshot skips rather than cuts at, or named guide ops a scene rebuilds as no-ops
-  (filed 2026-11-22). Closes when a reload after placing a guide keeps the scene's earlier undo steps.
 
 - **(P3) [maintainer] A labkit tile drag shows its node's UUID as the ghost.** `<Workspace reorderable>` mounts
   windease's `DragProvider` with its default overlay, which labels the chip with the node's `meta.title` and falls
@@ -657,14 +631,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   clock reopens its mix (the entries 'How should a clock learn that its mix changed?' and 'ClockFrames over a clock
   that is not seekable replays the run from 0'). Closes when that replay starts at 0.
 
-- **(P3) [agent] A HeldClock held at a pass boundary shows the next pass's start on a clock that is not seekable**
-  (2026-12-06). Scour labkit.clock_1 D17, ruled filed. A seekable clock is placed with `seek(at, 'end')` and shows
-  pass 0 at phase 1; a non-seekable one runs there with `runTo` and lands at pass 1, phase 0, because only `seek`,
-  `placeIn`, and `reset` set `run.edge` (packages/clock/src/clock.ts, run.ts). Deferred because it needs a published
-  clock API for a run that stops on a pass's end (a `line` argument to a stepped stop, or a paused clock's edge), not
-  a labkit change. Closes when `ClockFrames` shows the same frame at each pass boundary for a seekable and a
-  forward-only clock.
-
 - **(P3) [human] How should a clock learn that its mix changed?** (2026-12-02) `sameDeclaration`
   (`packages/labkit/src/clock/HeldClock.tsx`) and the trial clock's reopen key (`useTrialClockSetup.ts`) leave `mix`
   out because an inline factory is a new function each render, so a config that picks a different mix keeps playing
@@ -676,6 +642,9 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (2026-12-02). Each frame's `HeldClock` (`packages/labkit/src/clock/HeldClock.tsx`) opens its own clock and runs it
   to its time (`runTo.ts`), so N frames cost O(N²) steps (scour labkit.clock_1 D1). One run carried forward across the
   frames needs a way to hand each frame a clock at that moment, and a reopened `ClockPosition` drops a mix's history.
+  Measured 2026-12-16 over a 2,000 ms run in 10 ms steps, 5 frames 500 ms apart: 500 steps, where one pass is 200;
+  with no `mix` it is now 0, since such a clock opens at its time. A mix still costs the 500: blits 1.11.0 has no way to
+  copy a transport with the mixes on it as they stand (`project` only reads one back), which each frame needs.
   Closes when the frames of one run cost one pass over it.
 
 - **(P3) [human] Should a Live lens copy get a document of its own?** (2026-12-02) An unframed root is cloned into the
@@ -747,7 +716,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 - **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
 - **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
-- **(P3) [agent] An instrument's per-trial registry cannot tell two mounted Labs of one stored lab apart.** `calibrationInstrument` keys its picture refs by trial id (`packages/labkit/src/annotations/calibration/trialPictures.ts`), and `annotations.targets` is handed no mount identity, so two Labs over the same stored lab share each trial's ref and the first to unmount releases it for both (scour labkit.annotations.calibration D13, 2026-12-06). Wants a per-Lab scope an instrument can key mounted state by, handed to both `render` and `targets`. Closes when two Labs of one stored lab each score against their own picture and unmounting one leaves the other's intact.
 
 ## forge
 

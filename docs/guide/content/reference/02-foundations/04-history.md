@@ -26,6 +26,7 @@ An `Op` is an invertible mutation.
 | `coalesceKey` | Lets a batch merge into the entry above it inside the coalesce window. See [Coalescing](#coalescing). |
 | `name`, `args` | A stable factory name and serializable args that together rebuild the op from a saved history. An op with no `name` cannot be serialized. |
 | `elideNoop` | Leaves the op out of the recorded entry when its first apply reports a no-op. For an op an owner appends to every edit in case it is needed. |
+| `sessionOnly` | The op changes only what no document saves, such as a placed guide, and no other op depends on it. A snapshot leaves it out and keeps the entries around it. |
 | `caused()` | What the entry records in this op's place once it has applied: the ops that replay what it did. For an op whose effect is decided as it runs, so that undo and redo return to what it wrote. Read once, after the batch's first apply. |
 
 Two rules bind every op:
@@ -179,6 +180,8 @@ options?)` replaces the stacks with a snapshot's contents.
 - **An entry with an op that has no `name` cannot round-trip**, and neither can anything reached only by
   stepping across it. The snapshot keeps the undo entries newer than the last such entry and the redo
   entries nearer than the first, and counts the rest in `droppedEntries`.
+- **A `sessionOnly` op is left out and cuts nothing.** An entry of nothing else is skipped, uncounted, and the
+  entries on both sides of it stay.
 - **Op `args` are carried by reference**, so the snapshot is as serializable as they are.
 - **The engine knows no op registry.** `restore` rebuilds each op through `rebuildOp(name, args, context)`,
   from the restore's options first and then the history's. It returns the op, `null` for a name it does not

@@ -9,6 +9,8 @@ import type { useTrialToolSlot } from './useTrialToolSlot';
 /** What an instrument's render context is made from. */
 export interface RenderContextSources {
   record: TrialRecord;
+  /** As `TrialInfo.mount`. */
+  mount: object;
   config: unknown;
   over: OverAccess | undefined;
   /** Write the trial's state, after snapshotting it. */
@@ -44,6 +46,7 @@ export function createRenderContext(src: RenderContextSources): RenderContext<un
     ...(over ? { over } : {}),
     trial: {
       id: record.id,
+      mount: src.mount,
       view: record.view,
       setView: src.setView,
       zoom: src.zoom,

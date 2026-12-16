@@ -1,3 +1,4 @@
+export type { TargetCanvas } from './canvasTarget';
 export type { CaptureArgs, CapturePlan, ComposeSvgArgs } from './capture';
 export { capturePlan, captureTarget, composeCaptureSvg } from './capture';
 export type { MarkDrawOptions } from './drawOne';
@@ -31,6 +32,7 @@ export type {
   AnnotationTarget,
   AnnotationTargetInfo,
   AnnotationToolId,
+  CanvasAnnotationTarget,
   CaptureOptions,
   CaptureResult,
   CaptureSource,

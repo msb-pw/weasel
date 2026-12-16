@@ -15,4 +15,5 @@ export type {
   ClockHandle,
   ClockPosition,
   ClockSpec,
+  RunToOptions,
 } from './types';

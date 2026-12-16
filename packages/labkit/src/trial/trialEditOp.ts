@@ -12,11 +12,11 @@ import {
 /** The name a trial's own undo entries go by in a saved history. */
 export const TRIAL_EDIT_OP = 'labkit:trialEdit';
 
-/** The name a trial's layer-list steps go by: a saved history leaves them out, since the trial does not save
- *  the layer order and visibility they step. */
+/** The name a trial's layer-list steps go by. They are `sessionOnly`: the trial does not save the layer order and
+ *  visibility they step. */
 export const TRIAL_LAYERS_OP = 'labkit:trialLayers';
 
-/** The name a trial's guide steps go by: a saved history leaves them out too, since guides last only the session. */
+/** The name a trial's guide steps go by, `sessionOnly` too. */
 export const TRIAL_GUIDES_OP = 'labkit:trialGuides';
 
 /** A trial edit entry's args: plain data, so the entry survives a reload. */

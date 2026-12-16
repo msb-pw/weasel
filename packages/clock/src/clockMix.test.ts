@@ -23,6 +23,15 @@ function trial(start?: { elapsed: number; rate: number }, keep?: number) {
   return { ...handle, m, x: () => m.probe(part).x };
 }
 
+it('keeps a backward rate through the sync that only records the time, as a clock with no mix does', () => {
+  const h = createClock({ duration: 1000, rate: -1, mix: (transport) => mix<string, Pose>(K, { transport }) });
+  h.clock.sync(0);
+  expect(h.clock.rate).toBe(-1);
+  h.clock.seek(500);
+  h.clock.sync(100);
+  expect(h.clock.elapsed).toBe(400);
+});
+
 describe('a trial clock with a mix', () => {
   it('keeps the mix at the clock as it plays', () => {
     const { clock, m, x } = trial();
