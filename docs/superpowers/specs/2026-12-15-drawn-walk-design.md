@@ -56,12 +56,12 @@ The same rule is missed in one reader, fixed there, then found missing in the ne
 
 Reading the current code against the painter turned up nine more. None is in the evidence file.
 
-1. **A dragged boolean group's ghost paints its operands.** `drawEntry` in `canvas/SceneCanvas/usePreviewGhostLayer.ts`
+1. (Fixed in stage 3.) **A dragged boolean group's ghost paints its operands.** `drawEntry` in `canvas/SceneCanvas/usePreviewGhostLayer.ts`
    never reads `consumesChildren`, nor does `resolvePreviews`. A move previews every descendant, so the operands are in
    the list. `draw` in `useDepartureGhostLayer.ts` has the same gap when a boolean group is deleted.
-2. **A ghosted group's label is covered by its children.** `defaultDrawOne` returns it through `overChildren`. Only
+2. (Fixed in stage 3.) **A ghosted group's label is covered by its children.** `defaultDrawOne` returns it through `overChildren`. Only
    `buildSceneTree` paints that part after the children.
-3. **A ghost ignores level of detail.** A group drawn as one box turns into all its members while dragged.
+3. (Fixed in stage 3.) **A ghost ignores level of detail.** A group drawn as one box turns into all its members while dragged.
 4. (Fixed in stage 4.) **The selection crop carries a group's own border through its copies.** `boxesOf` in
    `packages/export/src/selectionRegion.ts` does what d-77a15d2020 fixed in `sceneContentBounds`.
 5. (Fixed in stage 4.) **SVG drops a visible child of a container on a hidden layer.** `include` in `packages/svg/src/sceneSvgWalk.ts`
@@ -88,11 +88,11 @@ Stage 1 confirmed all ten by running them, and found seven more:
     painted over its children (`LodState.paintedOver`), and the pick tests that paint's box.
 13. (Fixed in stage 2.) **The cull drops a collapsed container whose copy alone is in view.** The visibility index carries a container's
     children through its copies and not its own box, which a rung that skips children paints there.
-14. **A ghost ignores an override's alpha.** `buildSceneLayer` applies `slot.alphaFor`, and no ghost does. Stage 3.
-15. **A departure ghost shows a node's stored data**, whatever an override was showing it with. `RemovedNode` carries the
-    shown pose and not the shown data. Stage 3.
-16. **A copy drawn above a ghost's root by a container on a parallax layer lands off its plane.** Both ghosts apply
-    `copiesWithin` in the camera's world without carrying it, as `copyCarrier` does for the painter. Stage 3.
+14. (Fixed in stage 3.) **A ghost ignores an override's alpha.** `buildSceneLayer` applies `slot.alphaFor`, and no ghost does.
+15. (Fixed in stage 3.) **A departure ghost shows a node's stored data**, whatever an override was showing it with. `RemovedNode` carries the
+    shown pose and not the shown data.
+16. (Fixed in stage 3.) **A copy drawn above a ghost's root by a container on a parallax layer lands off its plane.** Both ghosts apply
+    `copiesWithin` in the camera's world without carrying it, as `copyCarrier` does for the painter.
 17. (Fixed in stage 4.) **A minimap's fit leaves out the box a group paints.** `sceneLeafBounds` boxes marks alone.
 
 ### The cause
@@ -339,7 +339,7 @@ and are never retained.
 
 **One walk yielding drawn items.** This was the hypothesis. It fails for each reader in turn:
 
-- **Copies multiply.** A wallpaper group draws up to 4,096 copies, and nested groups multiply. The painter must visit
+- **Copies multiply.** A wallpaper group draws up to 4,096 copies, and nested groups multiply. The painter must place
   each copy, because it paints each one. Bounds carry one box per container through the copies, and a pick carries the
   point back by each inverse, asking only about candidates near it. An item stream gives both the painter's cost.
   d-2eabd6955f is that mistake: 16.8 million transforms per guide draw.
@@ -388,7 +388,7 @@ Each stage merges alone and leaves the tree consistent.
 |---|---|---|---|---|
 | 1. Differential test. **Landed**: 17 disagreements confirmed; 1,500 to 3,000 scenes an arm | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
 | 2. Rules. **Landed**: no case rose past 5%; fixes 10 and 13. See "Stage 2's measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
-| 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
+| 3. Ghosts. **Landed**: fixes 1, 2, 3, 14, 15 and 16; one case over 5%, a drag of one node, by 0.08 µs. See "Stage 3's measurement" | `ghostTree.ts`; both layers call it. The painter paints what a container's copies hold once | `drawEntry` and `draw`, with their plane, clip and copy code; `copiesAbove()` | `RemovedNode` gains `data` and `alpha` | Medium |
 | 4. Bounds and SVG. **Landed, but for ruling 1**: no case rose past 5%. See "Stage 4's measurement" | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9, 17 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'`; adds `paintsGroupBox` and `contentBoxes` | Medium |
 | 5. Picking. **Landed**: no case rose past 5% at fifteen runs a side; fixes 7, 8, 11 and 12, and ruling 2. See "Stage 5's measurement" | Paint position under copies; page-side rungs in worker mode; the marquee and lasso read the view's rungs | Nothing | Adds `LodState.paintedOver`, `PickSource.overOf`, `CanvasPickers.lodFor`, a third argument to `regionPickOptions`, and the renderer's `commandsBox`; a click on a copy can now select a different node | Medium |
 
@@ -443,6 +443,60 @@ more than 1.6%.
 
 The output held: command trees for 200 seeded scenes matched, 191 of them exactly and the other nine but for pick-id
 numbers, since a consuming node on a hidden layer is no longer given one before it paints.
+
+### Stage 3's measurement
+
+Measured on teitou on 2026-12-16 under Vite's module runner, the sides alternating. Figures are medians of the runs'
+medians in ms. `after` is the source at `539c1ee489`, `before` the source at `df79800ff6`. The raw runs and their script are
+in `tests/perf/recorded/drawn-ghosts-2026-12-16/`; the table is `final.runs.jsonl`, and the other two files time drafts.
+
+`ghost.bench.ts`, fifteen runs a side. Both sides draw the same thing in every case. The last column is the new code with
+three questions left out: each ghost's alpha, whether it paints over its children, and its rung.
+
+| Case | Before | After | Change | Without the three |
+|---|---:|---:|---:|---:|
+| drag 1 root | 0.00081 | 0.00090 | +10.3% | +0.9% |
+| drag 1000 roots | 0.620 | 0.566 | -8.7% | -13.7% |
+| drag 10000 roots | 7.874 | 7.103 | -9.8% | -14.2% |
+| hold 10000 roots still | 5.637 | 5.029 | -10.8% | -16.4% |
+| drag a group of 10000 | 9.249 | 8.765 | -5.2% | -6.3% |
+| drag a group of 100 with 64 copies | 0.087 | 0.086 | -0.8% | -4.7% |
+| drag 100 roots under 64 copies | 1.715 | 0.088 | -94.9% | -95.1% |
+| 1000 nodes leaving | 0.418 | 0.388 | -7.2% | -15.3% |
+| 1000 nodes leaving one after another | 0.407 | 0.378 | -7.2% | -15.7% |
+| a group of 10000 leaving | 5.439 | 5.136 | -5.6% | -12.6% |
+| a group of 100 with 64 copies leaving | 0.057 | 0.057 | +0.1% | -4.4% |
+
+**One case is over the limit: a drag of one node, by 10.3%, which is 0.08 µs a frame.** Those three questions are what
+fixes 14, 2 and 3 need asked, and the old ghosts never asked them. With them left out the case is +0.9%. At more nodes the
+walk saves more than they cost.
+
+**Accepted (Mike, 2026-12-16):** this one case may stay over the limit. The limit holds for every other case.
+
+`visibility.bench.ts`, five runs a side, since the painter changed:
+
+| Case | Before | After | Change |
+|---|---:|---:|---:|
+| 100, cull on | 0.105 | 0.104 | -1.7% |
+| 100, cull off | 0.044 | 0.043 | -1.8% |
+| 1000, cull on | 0.879 | 0.878 | -0.0% |
+| 1000, cull off | 0.448 | 0.451 | +0.8% |
+| 10000, cull on | 9.397 | 9.064 | -3.5% |
+| 10000, cull off | 4.662 | 4.490 | -3.7% |
+| 1k alone, all on screen | 0.823 | 0.827 | +0.5% |
+| 100k flat, 1% on screen | 1.704 | 1.744 | +2.3% |
+| 100k flat, one node dragged | 1.235 | 1.200 | -2.8% |
+| 100k nested, 1% on screen | 1.529 | 1.410 | -7.8% |
+| 100k nested, one node dragged | 1.122 | 1.127 | +0.4% |
+
+Index memory did not move (242 bytes a node).
+
+**What the painter had to learn.** Section 3 had the painter's output staying as it was. Its walk painted a container's
+children again for each copy, where the old ghosts painted them once and placed the result 64 times. Calling it unchanged
+took the drag of a group with 64 copies from 0.082 to 3.79 ms (two runs a side; only their medians were kept). So
+`buildSceneTree` now paints what copies hold once and places it under each, and shares it with the original too where
+nothing is cut to the view. The commands nest one group deeper under a copying container. What they draw, and in what
+order, is the same: the differential test holds it to the model.
 
 ### Stage 4's measurement
 
@@ -570,7 +624,7 @@ import them.
 | A group's pose box counts though it paints nothing | `sceneContentBounds`, `drawnAabbOf`, crop | Today's contract for a container's box |
 | The pose differs by under half a dot | Picks, bounds, SVG | `QuantizeRule.drawn` |
 | Clips are ignored | `sceneContentBounds`, crop | Today's documented behavior; see question 1 |
-| A clip, and a consuming node, above a root are left out | Ghosts | A ghost starts at its root |
+| A clip, a consuming node, and a rung above a root are left out | Ghosts | A ghost starts at its root |
 | A group's box is left out where it paints nothing | Minimap fit | It frames ink alone |
 | Hidden nodes are present, marked hidden | SVG | So the file reopens |
 

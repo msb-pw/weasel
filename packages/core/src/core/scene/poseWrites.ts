@@ -46,8 +46,15 @@ export interface RemovedNode<TPose, TNode = unknown> {
   pose: TPose;
   /** How far its content was scrolled as it went, when it was: the scroll store forgets it once it is gone. */
   scroll?: ScrollOffset;
+  /** The data an override showed it with, where one did; `node` holds the stored data. */
+  data?: unknown;
+  /** The opacity an override showed it at, where one did. */
+  alpha?: number;
   children: readonly RemovedNode<TPose, TNode>[];
 }
+
+/** A node still in the scene, as it is shown. */
+export type ShownNode<TPose, TNode = unknown> = Omit<RemovedNode<TPose, TNode>, 'children'>;
 
 /** One node a scene change removed, a removal's root: its descendants ride
  *  beneath it rather than being reported apart. */
@@ -77,8 +84,8 @@ export interface ScenePoseReports<TPose, TNode = unknown> {
 
 /** What the log reads of the scene it reports for. */
 export interface PoseWriteEnv<TPose, TNode> {
-  /** A node still in the scene, with the pose it is shown at and how far its content is scrolled. */
-  shown(id: NodeId): { node: TNode; pose: TPose; scroll?: ScrollOffset } | undefined;
+  /** A node still in the scene, as it is shown. */
+  shown(id: NodeId): ShownNode<TPose, TNode> | undefined;
   /** Whether the edit running now is inside `scene.untracked`. */
   untracked(): boolean;
   /** The scene's change notice. The log reports on it, subscribed before

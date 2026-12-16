@@ -61,43 +61,53 @@ describe('what a ghost draws beside what the painter draws', () => {
   const labelled = drawn([{ group: true, badge: true }, { parent: 0 }]);
   const collapsed = drawn([{ group: true, lod: COLLAPSED }, { parent: 0, pose: box(2) }]);
 
-  it.fails('1: a dragged node that consumes its children ghosts without them', () => {
+  it('1: a dragged node that consumes its children ghosts without them', () => {
     expect(dragged(consumer)).toEqual(['n0 self 0,0']);
   });
 
-  it.fails('1: so does a removed one', () => {
+  it('1: so does a removed one', () => {
     expect(brief(removed(consumer))).toEqual(['n0 self 0,0']);
   });
 
-  it.fails('2: a dragged group’s paint over its children ghosts over them', () => {
+  it('2: a dragged group’s paint over its children ghosts over them', () => {
     expect(dragged(labelled)).toEqual(['n0 self 0,0', 'n1 self 0,0', 'n0 over 0,0']);
   });
 
-  it.fails('2: so does a removed one’s', () => {
+  it('2: so does a removed one’s', () => {
     expect(brief(removed(labelled))).toEqual(['n0 self 0,0', 'n1 self 0,0', 'n0 over 0,0']);
   });
 
-  it.fails('3: a dragged group drawn as its box ghosts as its box', () => {
+  it('3: a dragged group drawn as its box ghosts as its box', () => {
     expect(dragged(collapsed)).toEqual(['n0 self 0,0']);
   });
 
-  it.fails('3: so does a removed one', () => {
+  it('3: so does a removed one', () => {
     expect(brief(removed(collapsed))).toEqual(['n0 self 0,0']);
   });
 
-  it.fails('14: a node an override fades ghosts as faded', () => {
+  it('14: a node an override fades ghosts as faded', () => {
     expect(dragged(drawn([{ faded: true }]))).toEqual(['n0 self 0,0 @0']);
   });
 
-  it.fails('15: a removed node leaves in the data an override showed it with', () => {
+  it('14: so does a removed one', () => {
+    expect(brief(removed(drawn([{ faded: true }])))).toEqual(['n0 self 0,0 @0']);
+  });
+
+  it('15: a removed node leaves in the data an override showed it with', () => {
     expect(removed(drawn([{ dataOverride: true }]))[0]!.shown).toBe(true);
   });
 
-  it.fails('16: a copy drawn on a parallax layer by a container above a dragged node ghosts on its plane', () => {
-    const spec = drawn([{ group: true, copies: [{ turn: 2, dx: 50, dy: 0 }] }, { parent: 0, pose: box(5) }], { view: { x: 0, y: 40, scale: { x: 1, y: 1 } } });
-    spec.layers[0]!.parallax = { pan: 0.5, anchor: { x: 0, y: 0 } };
-    const want = brief(itemsOf(buildDrawnScene(spec), spec).filter((t) => t.i === 1));
-    expect(dragged(spec, 1)).toEqual(want);
+  const onPlane = drawn([{ group: true, copies: [{ turn: 2, dx: 50, dy: 0 }] }, { parent: 0, pose: box(5) }], { view: { x: 0, y: 40, scale: { x: 1, y: 1 } } });
+  onPlane.layers[0]!.parallax = { pan: 0.5, anchor: { x: 0, y: 0 } };
+
+  it('16: a copy drawn on a parallax layer by a container above a dragged node ghosts on its plane', () => {
+    const want = brief(itemsOf(buildDrawnScene(onPlane), onPlane).filter((t) => t.i === 1));
+    expect(dragged(onPlane, 1)).toEqual(want);
+  });
+
+  it('16: so does one above a removed node', () => {
+    const want = brief(itemsOf(buildDrawnScene(onPlane), onPlane).filter((t) => t.i === 1));
+    expect(brief(removed(onPlane, 1))).toEqual(want);
   });
 });
 

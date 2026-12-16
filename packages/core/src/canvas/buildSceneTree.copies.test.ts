@@ -129,6 +129,20 @@ describe('buildSceneTree: a container drawing copies', () => {
     expect(tree.some((c) => findCopy(c, false))).toBe(true);
   });
 
+  it('paints what its copies hold once, apart from the original where that is cut to the view', () => {
+    const { scene, group } = sceneWith([translate(100, 0), translate(200, 0), translate(300, 0)]);
+    scene.add({ kind: 'mark', layer: 'fg', pose: POSE, data: { label: 'a' }, parent: group });
+    const callsFor = (options: Parameters<typeof buildSceneTree>[3]) => {
+      const calls: string[] = [];
+      const spy = (node: { data: Data }) => { calls.push(node.data.label); return draw(node); };
+      const out = painted(buildSceneTree(sceneToAdapter(scene) as never, spy as never, VIEW, options));
+      expect(out.filter((p) => p.label === 'a').map((p) => p.m[4])).toEqual([0, 100, 200, 300]);
+      return calls;
+    };
+    expect(callsFor({})).toEqual(['group', 'a']);
+    expect(callsFor({ culled: () => false })).toEqual(['group', 'a', 'a']);
+  });
+
   it('draws no copies when the function answers null', () => {
     const scene = createScene<Data, 'fg', Pose>({ systemLayers: [{ id: 'fg' }] });
     const group = scene.add({
