@@ -9,7 +9,8 @@
 // edit-session spec removed it) or `useControlDrags` with `editRun` (routing). Mount and unmount of the panel, heap held
 // per control at rest and once each has been dragged, and ms per move. `Slider` is the kit's own, as that checkout runs
 // its drag, and `SliderAndDriver` the same with `useControlDrags` beside it. `Timeline` is one timeline of 200 keys with
-// its middle key dragged, ms per move. An arm is the working tree's, or with `@<ref>` that git ref's.
+// its middle key dragged, ms per move. `Hud` is a canvas with a HUD window moved by its titlebar and a lens whose zoom
+// is dragged along its ring, ms per move of each. An arm is the working tree's, or with `@<ref>` that git ref's.
 //
 // Every variant and arm gets a process of its own each round and the order rotates, so a shared node's load falls on
 // all alike. Name one twice to read the run's own noise. One JSON line per process goes to --out; keep the rows in
@@ -29,7 +30,7 @@ const { values } = cli(import.meta.url, {
   summary: 'Time a core canvas drag at any git refs, and a panel of 200 controls dragged by useEditDrag and by useControlDrags, round by round in processes of their own.',
   options: {
     variants: { type: 'string', placeholder: '<label=ref,…>', default: 'tree=tree', description: 'core canvases to time: a label and a git ref, or `tree` for the working tree; empty for none' },
-    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver` or `Timeline`, from the working tree or `@<ref>`; empty for none' },
+    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver`, `Timeline` or `Hud`, from the working tree or `@<ref>`; empty for none' },
     rounds: { type: 'string', placeholder: '<n>', default: '15', description: 'processes per variant and arm' },
     out: { type: 'string', placeholder: '<file>', default: '.bench/control-drags.runs.jsonl', description: 'where each process appends its row' },
     child: { type: 'string', placeholder: '<module>', description: 'time this bundle and print its row (internal)' },
@@ -62,6 +63,11 @@ const PANEL = (src) => `${REACT}
   export { IconRegistryProvider } from '@weasel-js/icons/react';
   export { editRun } from '@weasel-js/routing';
   export { useControlDrags } from '@weasel-js/routing/react';
+`;
+const HUD = `${REACT}
+  export { SceneCanvas, useScene } from '@weasel-js/core';
+  export { createLoupe } from '@weasel-js/hud';
+  export { useHud, useHudContribution } from '@weasel-js/hud/react';
 `;
 
 async function page() {
@@ -264,9 +270,59 @@ async function timeline(bundle) {
   return { 'timeline/move': median(moves) };
 }
 
+/** A HUD window moved by its titlebar, and a lens's zoom dragged from stop to stop: ms per move of each. */
+async function hud(bundle) {
+  await page();
+  // The HUD's font never arrives: nothing is drawn.
+  globalThis.fetch = () => new Promise(() => {});
+  const { createElement: h, createRoot, flushSync, useRef, SceneCanvas, useScene, createLoupe, useHud, useHudContribution } = await import(pathToFileURL(bundle).href);
+  let on;
+  let api;
+  function Page() {
+    const ref = useRef(null);
+    api = ref;
+    on = useHud(ref);
+    const contribution = useHudContribution();
+    const scene = useScene({ items: [] });
+    return h(SceneCanvas, { ref, scene, width: 800, height: 400, dpr: 1, layers: {}, ambient: [contribution] });
+  }
+  flushSync(() => createRoot(window.document.getElementById('root')).render(h(Page)));
+  await settle();
+  const el = window.document.querySelector('canvas');
+  const win = on.window({ id: 'w', title: 'W', x: 500, y: 40, width: 120, height: 100 });
+  const lens = createLoupe({
+    hud: on, canvas: el, source: [], bounds: { x: 100, y: 100, width: 100, height: 100 }, factor: 4, requestRedraw: () => api.current.requestRedraw(),
+  });
+  fire(el, 'pointerdown', 540, 50);
+  await settle();
+  const moved = timeMoves(4_000, (i) => fire(el, 'pointermove', 550 + ((i + 500) % 60), 60 + (i & 63)));
+  fire(el, 'pointerup', 560, 70, { buttons: 0 });
+  await settle();
+  if (win.bounds.x < 505) throw new Error(`the window ended at ${JSON.stringify(win.bounds)}`);
+  // On the ring 14 px outside the lens, clockwise from 12 o'clock: the zoom's stops run from 266 degrees to 176.
+  const onRing = (deg) => [150 + 64 * Math.sin((deg * Math.PI) / 180), 150 - 64 * Math.cos((deg * Math.PI) / 180)];
+  fire(el, 'pointermove', ...onRing(236), { buttons: 0 });
+  fire(el, 'pointerdown', ...onRing(236));
+  await settle();
+  const zoomed = timeMoves(4_000, (i) => fire(el, 'pointermove', ...onRing(180 + ((i + 500) % 80))));
+  fire(el, 'pointermove', ...onRing(176));
+  fire(el, 'pointerup', ...onRing(176), { buttons: 0 });
+  await settle();
+  if (lens.factor !== 64) throw new Error(`the zoom ended at ${lens.factor}`);
+  return { 'hud/window move': median(moved), 'hud/zoom move': median(zoomed) };
+}
+
 async function bundle(dir, contents, outfile) {
   const { build } = await import('esbuild');
   await build({
+    // Vite's asset URLs, which the HUD loads its font by.
+    plugins: [{
+      name: 'url',
+      setup(b) {
+        b.onResolve({ filter: /\?url$/ }, ({ path }) => ({ path, namespace: 'url' }));
+        b.onLoad({ filter: /.*/, namespace: 'url' }, () => ({ contents: 'export default ""' }));
+      },
+    }],
     stdin: { contents, resolveDir: dir, loader: 'ts' },
     outfile, bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'error',
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
@@ -291,7 +347,7 @@ function treeAt(ref, i) {
 }
 
 if (values.child) {
-  const child = values.arm === 'Timeline' ? timeline(values.child) : values.arm ? panel(values.child, values.arm) : canvas(values.child);
+  const child = values.arm === 'Hud' ? hud(values.child) : values.arm === 'Timeline' ? timeline(values.child) : values.arm ? panel(values.child, values.arm) : canvas(values.child);
   console.log(JSON.stringify(await child));
   process.exit(0);
 } else {
@@ -308,13 +364,15 @@ if (values.child) {
   const panels = new Map();
   for (const [label, spec] of listOf(values.arms)) {
     const [arm, ref = 'tree'] = spec.split('@');
-    if (!panels.has(ref)) {
+    // A bundle of its own, so a panel's heap holds no HUD.
+    const of = arm === 'Hud' ? `hud@${ref}` : ref;
+    if (!panels.has(of)) {
       const path = join(root, '.bench', `control-drags-panel-${panels.size}.mjs`);
       const dir = treeAt(ref, `panel-${panels.size}`);
-      await bundle(dir, PANEL(join(dir, 'packages')), path);
-      panels.set(ref, path);
+      await bundle(dir, arm === 'Hud' ? HUD : PANEL(join(dir, 'packages')), path);
+      panels.set(of, path);
     }
-    runs.push({ group: 'panel', label, of: spec, args: ['--child', panels.get(ref), '--arm', arm], rows: [] });
+    runs.push({ group: 'panel', label, of: spec, args: ['--child', panels.get(of), '--arm', arm], rows: [] });
   }
   const rounds = Number(values.rounds);
   const run = new Date().toISOString();
