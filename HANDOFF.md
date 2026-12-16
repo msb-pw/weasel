@@ -22,30 +22,41 @@ four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; eac
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
 their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**Landed 2026-12-16:** `batch/2026-12-16h`, six branches, green at `ce9ac9fbbd` (fleet suite and postbuild). Not pushed.
+**Landed 2026-12-16:** `batch/2026-12-16h`, six branches. Not pushed.
 
-**Not landed: `format-coverage-2`** (stages 2 and 3), over the spec's 5% limit. Its agent is
-finished and its worktree is the controller's. Tip `b5009f4450`, clean. Code tip `2d65962719`; typecheck, eslint and its three named test files pass, by its agent's report.
+**Four branches wait for one batch** (state at ~07:00 EST; each worktree is `.worktrees/<branch>`):
 
-- Clean solo A/B (`d628bdbb`, 8 a side), two cases over with no overlap: draw.io read from cells with every cell styled
-  differently, +26.2% (23.5 to 29.4 ms per 5,000 cells, XML parsing left out; about 5% of a whole read is an estimate);
-  Diagram JSON read, +5.3% (1.82 to 1.92 ms). Other cases are within it, and four writers or readers got 16 to 32% faster.
-- Its 15-a-side rerun (`a7a008e1`) holds: that draw.io case +25.6% (20.76 to 26.07 ms, ranges apart), Diagram JSON read +5.0%
-  (1.82 to 1.91 ms, ranges apart). Every round is in
-  its spec under "Stages 2 and 3's measurement", which marks both stages "Built, held": change that back when it merges.
-- Undecided. The limit is in the approved spec, so letting a case past it is Mike's call. Before asking, time a whole
-  draw.io read of such a file, and look at what a style seen only once pays in the new style cache.
-- Unreviewed: `51a0db82c9`, `c2326a6e67`, `2d65962719`. The first adds a stray onto cache file that the second removes, so squash.
-- Documents saved before it have no `laidOut` mark, so they warn until laid out again. The spec's "Quiet" check (import
-  real draw.io files, read each warning) is not done, and belongs before stage 4.
+| Branch | Tip | State |
+|---|---|---|
+| `format-coverage-2` | `3ba11d4bee` | Ready, reviewed. Every codec case is within 5%. |
+| `drawn-walk-3`, ghosts | `19f6abed11` | Reviewed. Held on one case, for Mike: below. |
+| `drawn-walk-4`, bounds and SVG | `02515e005b` | Reviewed. One case was +7.5% at `570e9b3836`; `02515e005b` is the controller's fix, benchmark in `.worktrees/drawn-walk-4-bench5.log`, raw runs in its `.playwright-mcp/keep4/`. |
+| `drawn-walk-5`, picking | see `git log` | Not reviewed. Both typechecks pass; its fifteen-a-side benchmark is `.worktrees/drawn-walk-5-bench2.log`. |
+
+- **For Mike:** dragging one node's ghost takes 0.90 µs a frame against 0.81 (+10.3%, fifteen a side). It is the price of three
+  checks the old ghosts left out (alpha, paint over children, level of detail); without them the case reads +0.9%. Every other
+  ghost case is level or faster, up to -95%. The 5% limit is in the approved spec, so `drawn-walk-3` stays out of a batch until he rules.
+- **After `drawn-walk-4`'s benchmark:** print it with its `compare.mjs` (`before` against `after4`), keep the raw runs beside the
+  others, and replace the table, the "Built, not cleared" row and the region SVG paragraphs in the spec. Rerun its touched tests and typechecks.
+- **Merging:** 3 and 4 conflict only in the drawn-walk spec; 3 with 5 and 4 with 5 do not, nor does `format-coverage-2` with 4.
+  3 and 4 each have a `copyLevels` of their own (`copiesAbove.ts`, exported; `contentBounds.ts`, private), with different shapes.
+- `check:unnameable` has run on none of them; the batch's postbuild does it.
+
+**Ruling 1 (fits and crops honor clips) is not started.** The spec lists what it lacks. `contentBoxes` in `drawn-walk-4` now gives what a
+container's children cover. Still open: a node's own box alone, whether a clipping group's pose box counts where it
+paints nothing (as it does today, a fit would never tighten), and carrying a clip through nested copies.
+
+**`format-coverage`'s "Quiet" check** was done on two real draw.io files and the templates. No file saved by Graphviz was on this
+machine, so that half is open. Documents saved before stage 2 have no `laidOut` mark, so they warn until laid out again.
 
 **For Mike: `edit-session` stage 5.** The new control-drag driver adds about 0.005 ms a pointer move (0.0229 to 0.0274 ms on a
 minimal control, +20%), where the spec allows nothing past noise. On a real slider that is about 9%, an estimate. Either
 the overhead is cut or Mike restates the limit. Nothing on the driver today (cut drag, segment sweep) is a value drag; neither was timed.
 
-**Next:**
-1. Start `drawn-walk` 3, 4 and 5, which depend on 2 and not on each other, each in a worktree from the new `main`.
-2. Settle `format-coverage-2` as above. Then `format-coverage` 4, 6 and 7; 5 waits for `drawn-walk` 4.
+**Next:** batch what is cleared, then ruling 1, then `format-coverage` 4, 6 and 7, and 5 once `drawn-walk` 4 has landed.
+
+**Briefing agents:** name the shell forms that hang them: heredocs, nested quotes, `node -e`, `rm` with a glob. `drawn-walk-5`'s agent lost
+over an hour to two such calls. The addendum to the common brief is `.worktrees/arch-brief-addendum.md`.
 
 Keep `segmentSweep.tsx`'s block in `eslint.config.js`: it still has raw `pointerup` listeners.
 
