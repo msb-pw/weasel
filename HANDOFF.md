@@ -40,34 +40,45 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-16 evening):** `main` is at batch `2026-12-16p` (`1f8f25e7aa`, green); batches `n`, `o` and `p` closed 28 entries, the count 53 → 25.
-Two agents are running, each in its own worktree; `inflight ls` says what is live:
-- `p3-core-paths`: 6 entries, all written. Not merged: sent back because the first pick in a text-heavy document went 20 → 211 ms (10,000
-  nodes) and a one-page 1,000-node PDF 6.7 → 8.4 ms. Limit set: 5% on a case the change doesn't help.
-- `p3-core-arcs`: Transform Again in 3D, stale replay across save and restore, right-to-left headless measures, a no-`from` tween's cancel.
+**Now (2026-12-16 night):** nothing is in flight: no agents, jobs, branches or worktrees of this run. `main`'s last green tip is batch `2026-12-16r`
+(`9b00184e73`); only HANDOFF.md commits follow it. Batches `n` to `r` took the count from 53 to 15. Unpushed; push only if Mike asks.
 
-The brief is `.worktrees/p3-brief.md`; the batch run is `.worktrees/p3-batch.sh <last green sha> <log>`, from the batch worktree. Delete batch logs by
-name: a `*.log` glob in `.worktrees/` takes running agents' logs with it; `p3-lines3d-*.log` there are the kernel3d line pass's raw bench
-runs, kept.
+The agent brief is `.worktrees/p3-brief.md`, current (it makes agents run `checks:gate` on the fleet before they report; three of the five batches
+first failed on a source check or a recorded list an agent could have run). Add to a brief, per assignment, the speed limit: 5% on a
+case the change doesn't help. The batch run is `.worktrees/p3-batch.sh <last green sha> <log>`, from the batch worktree. Delete
+batch logs by name; `p3-lines3d-*.log` in `.worktrees/` are the kernel3d line pass's raw bench runs, kept.
 
-**Asked Mike, unanswered:** whether `@weasel-js/stroke`'s `clipRibbon` and `clipWindow` may change shape (a `major` changeset, on `p3-core-paths`). He
-was told it merges once the slowdowns are fixed unless he objects.
+**Asked Mike, unanswered:**
+- `@weasel-js/stroke`'s `clipRibbon` and `clipWindow` changed shape, a `major` changeset. He was told it would merge unless he objected, and it is
+  on `main`, unreleased. Silence is not a yes: raise it again before a release.
+- How should a clock learn that its mix changed? (its own `[human]` entry) It blocks the mix clock replay entry.
+- Rebuilding the pick index over overflowing labels already drawn costs 8.2% more (16.3 → 17.6 ms at 10,000), over the 5% limit the
+  controller set. Accepted by the controller because the first pick after it is as much faster.
 
-Calls made unasked in these batches, unconfirmed, all in `docs/unruled.md`: reserved chords leave out Serbian and Bulgarian layouts;
-entries sharing a key the saved order doesn't name stay in registry order; `batch` is optional on a host's own option store; the guide's
-Chapter 41 eases the panel's own fold, so it no longer shows `createElementTarget` in code; `labStale` still reloads for an HTML edit; a
-toast with an action still times out; `useNearViewport` can lag a layout move by a second; an alias of another kind of token is edited as text.
+Calls made unasked in these batches, unconfirmed, all in `docs/unruled.md`. The ones a user would notice: a HUD on a right-to-left page now
+changes sides; a marquee or lasso takes text by glyphs past its box; reserved chords leave out Serbian and Bulgarian layouts;
+entries sharing a key the saved order doesn't name stay in registry order; the guide's Chapter 41 no longer shows `createElementTarget`
+in code; `labStale` still reloads for an HTML edit; a toast with an action still times out; `useNearViewport` can lag a layout move
+by a second.
 
 Not seen in a browser: labkit's `labStale` toast (the plugin and the toast were tested apart). `npm pack`'s SIGABRT never reproduced in 17,500
 runs; it now prints the crash stack and retries once.
 
+**Property tests that fail on `main`** (`WEASEL_PBT=1`; ordinary runs skip them), as agents reported, each said to fail before this run's
+changes too: animator `edges` and `playback`, kernel3d `deps` (2), pdf `textUnicode`, stroke `strokeToPath`, text `runs.grammar` (2), diagram
+`ports` (2). Not filed; a good first job for an idle agent.
+
 Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
 
-Left as arcs by agents, each still a TODO entry: 3D snap culling by screen distance (`reachWorld` → a screen reach, ~10 sources); the variable-font instance entry (four passes); a no-`from` target tween's cancel (needs a dry-run retire across every animation kind); imported SVG markers' lifetime owner (renderer and tessellator never see a scene, and `MarkerEntry` holds functions).
+Left as arcs by agents, each still a TODO entry: 3D snap culling by screen distance (`reachWorld` → a screen reach, ~10 sources); the variable-font instance entry (four passes); imported SVG markers' lifetime owner (renderer and tessellator never see a scene, and `MarkerEntry` holds functions).
 
-**Next:** batch the two branches above as they finish. Then Audio's worklet voice limit, and Scale's two entries. Blocked: "Replaying a mix clock whose
-history does not reach its opening" on Mike's answer to "How should a clock learn that its mix changed?"; `ClockFrames` with a mix on blits
-being able to copy a running transport, then a blits release; `rotate="auto"` and the position tracks entry on blits too.
+**Next:** of the 15 left, seven can start now, each big enough for an agent of its own: Audio's worklet voice limit; Scale's two entries (level of
+detail, tiled layers); the plot gesture preview; and the three arcs above. Start with Audio and the variable font's first pass.
+The other eight wait:
+- on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
+  reach, and the mix clock replay;
+- on blits, then a blits release: `ClockFrames` with a mix (needs a way to copy a running transport), `rotate="auto"` with backward
+  `keyPoints`, and position tracks' spatial tangents.
 
 **Decisions and loose ends:**
 - ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
