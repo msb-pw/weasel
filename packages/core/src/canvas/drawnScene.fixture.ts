@@ -64,7 +64,7 @@ const copyFrom = (int: DrawInt): CopySpec => ({ turn: int(0, 3) as CopySpec['tur
 
 function nodeFrom(int: DrawInt): DrawnNodeSpec {
   const group = oneIn(int, 2);
-  const consumes = group && oneIn(int, 5);
+  const consumes = group && oneIn(int, 3);
   return {
     group, consumes,
     parent: oneIn(int, 3) ? null : int(0, 13),
