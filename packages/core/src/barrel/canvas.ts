@@ -85,7 +85,7 @@ export { inheritedPaintOf, inheritsPaint, withInheritedPaint } from '../core/sce
 export type { ResolvedPaintFields } from '../core/scene/inheritedPaint';
 export type { DrawnBoundsOptions, DrawnBoundsScene } from '../canvas/drawnBounds';
 export { drawnBoundsScene } from '../canvas/derivedPath';
-export { carriedBounds, sceneContentBounds } from '../canvas/contentBounds';
+export { carriedBounds, sceneContentBounds, type ContentBoundsOptions } from '../canvas/contentBounds';
 export { paintedSceneLayers } from '../canvas/sceneLayerPaint';
 export type { ViewLayerPaint } from '../canvas/sceneLayerPaint';
 export type { InkExtents } from '../core/geometry/inkExtents';

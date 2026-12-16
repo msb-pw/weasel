@@ -15,24 +15,12 @@ import { selectionRegion } from './selectionRegion';
 const RUNS = 300;
 const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 
-/** `spec` with no copies drawn by what a crop of `ids` starts from: each of them, and in place of one on a layer not
- *  exported, its children. Defect 4: the crop carries such a container's own box through its copies. */
-function plainStarts(spec: DrawnSpec, ids: readonly number[]): DrawnSpec {
-  const starts = new Set(ids);
-  spec.nodes.forEach((n, i) => {
-    if (n.parent !== null && starts.has(n.parent) && !spec.layers.find((l) => l.id === spec.nodes[n.parent!]!.layer)!.visible) starts.add(i);
-  });
-  return { ...spec, nodes: spec.nodes.map((n, i) => (starts.has(i) ? { ...n, copies: [] } : n)) };
-}
-
 describe('the crop of a selection', () => {
   it('is the union of what is drawn at and under it, in every copy', () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { minLength: 1, maxLength: 3 }), (full, at) => {
-      const ids = [...new Set(at.map((k) => k % full.nodes.length))];
+    fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { minLength: 1, maxLength: 3 }), (spec, at) => {
+      const ids = [...new Set(at.map((k) => k % spec.nodes.length))];
       // The document as an export reads it: no overrides, no annotation layers, every node at full detail, off the grid.
-      const read = plainStarts(without(full, 'annotations'), ids);
-      const spec = { ...read, layers: full.layers };
       const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
       const under = (of: readonly DrawnItem[]) => of.filter((t) => selfAndAbove(spec, t.i).some((k) => ids.includes(k)));
       const items = under(itemsOf(buildDrawnScene(doc), doc, { camera: null }));

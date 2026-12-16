@@ -111,3 +111,54 @@ describe('sceneContentBounds', () => {
     expect(sceneContentBounds(scene, boxOf(scene as never))).toEqual(box(0, 0, 10, 10));
   });
 });
+
+describe('sceneContentBounds of some nodes', () => {
+  const copier = (by: number) => ({ copiesFromPose: () => [translate(by, 0)] });
+
+  it('boxes them where the containers above them draw them, and what they hold in its own copies', () => {
+    const scene = make();
+    const outer = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {}, ...copier(100) });
+    const inner = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {}, parent: outer, copiesFromPose: () => [translate(0, 50)] });
+    const leaf = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: inner });
+    const beside = scene.add({ kind: 'mark', layer: 'main', pose: box(20, 0, 10, 10), data: {}, parent: outer });
+    const of = (...ids: NodeId[]) => sceneContentBounds(scene, boxOf(scene), undefined, { of: ids });
+    expect(of(leaf)).toEqual(box(0, 0, 110, 60));
+    expect(of(inner)).toEqual(box(0, 0, 110, 60));
+    expect(of(beside)).toEqual(box(20, 0, 110, 10));
+    expect(of(leaf, beside)).toEqual(box(0, 0, 130, 60));
+    expect(of()).toBeNull();
+  });
+
+  it('answers null for an operand, and for what is under a hidden node', () => {
+    const scene = make();
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, consumesChildren: true });
+    const operand = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: b });
+    const h = scene.add({ kind: 'group', layer: 'main', pose: BOX, data: {}, hidden: true });
+    const under = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent: h });
+    expect(sceneContentBounds(scene, boxOf(scene), undefined, { of: [operand, under] })).toBeNull();
+  });
+
+  it('takes the layers that count from `layerDraws`, whatever the scene shows', () => {
+    const scene = createScene<unknown, 'off' | 'main', RectPose>({ systemLayers: [{ id: 'off', visible: false }, { id: 'main' }] });
+    scene.add({ kind: 'mark', layer: 'off', pose: box(0, 0, 10, 10), data: {} });
+    scene.add({ kind: 'mark', layer: 'main', pose: box(50, 0, 10, 10), data: {} });
+    expect(sceneContentBounds(scene, boxOf(scene as never), undefined, { layerDraws: (l) => l === 'off' })).toEqual(box(0, 0, 10, 10));
+  });
+
+  it('past 4,096 composed copies answers a box no smaller, without composing them', () => {
+    const scene = make();
+    // 100 copies at each of five levels: ten thousand million places.
+    let parent: NodeId | null = null;
+    for (let i = 0; i < 5; i++) {
+      parent = scene.add({
+        kind: 'group', layer: 'main', pose: BOX, data: {}, parent,
+        copiesFromPose: () => Array.from({ length: 100 }, (_, k) => translate((k + 1) * (i % 2), (k + 1) * ((i + 1) % 2))),
+      });
+    }
+    const leaf = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0, 10, 10), data: {}, parent });
+    for (const opts of [{}, { of: [leaf] }]) {
+      // Moves alone, so carrying the box a level at a time loses nothing: three levels down by 100 each, two across.
+      expect(sceneContentBounds(scene, boxOf(scene), undefined, opts)).toEqual(box(0, 0, 210, 310));
+    }
+  });
+});

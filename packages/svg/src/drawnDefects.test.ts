@@ -1,6 +1,6 @@
 /**
- * Where an SVG export disagrees with the painter today, numbered as in
- * `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`. Each is an expected failure until it is fixed.
+ * Where an SVG export once disagreed with the painter, numbered as in
+ * `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`.
  */
 import { describe, expect, it } from 'vitest';
 import { createScene, IDENTITY_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
@@ -13,7 +13,7 @@ const at = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
 const made = () => createScene<object, 'main' | 'off', RectPose>({ systemLayers: [{ id: 'off' }, { id: 'main' }], composition: IDENTITY_POSE_COMPOSITION as never });
 
 describe('what an SVG export writes beside what the painter draws', () => {
-  it.fails('5: a visible child of a container on a hidden layer is written', () => {
+  it('5: a visible child of a container on a hidden layer is written', () => {
     const scene = made();
     const g = scene.add({ kind: 'group', layer: 'off', pose: at(0), data: {} });
     scene.add({ kind: 'mark', layer: 'main', parent: g, pose: at(0), data: { shape: 'rect', fill } });
@@ -21,7 +21,7 @@ describe('what an SVG export writes beside what the painter draws', () => {
     expect(JSON.stringify(sceneSvgNodes(scene as never, { roots: scene.roots }))).toContain('#336699');
   });
 
-  it.fails('6: a region holds a copy drawn by a group inside another', () => {
+  it('6: a region holds a copy drawn by a group inside another', () => {
     const scene = made();
     const outer = scene.add({ kind: 'group', layer: 'main', pose: at(0), data: {} });
     const inner = scene.add({ kind: 'group', layer: 'main', parent: outer, pose: at(0), data: {}, copiesFromPose: () => [translate(500, 0)] });

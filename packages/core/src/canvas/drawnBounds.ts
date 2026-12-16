@@ -57,6 +57,9 @@ export interface DrawnBoundsOptions {
   includeStroke?: boolean;
   /** View scale, which a screen-pixel stroke width is resolved at. Default 1. */
   scale?: number | Scale2;
+  /** The boxes of a container's members, filled in as it is measured and read back where one is there already. For a
+   *  reader that asks for a container's box and then its members', while neither the scene nor these options change. */
+  memberBoxes?: Map<NodeId, Bounds>;
 }
 
 /**
@@ -162,7 +165,8 @@ function membersExtents(
   const worldPoseOf = opts.worldPoseOf ?? ((m: NodeId) => scene.get(m)?.pose);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const m of members) {
-    const box = drawnBoundsOf(scene, m, worldPoseOf(m), opts);
+    const box = opts.memberBoxes?.get(m) ?? drawnBoundsOf(scene, m, worldPoseOf(m), opts);
+    opts.memberBoxes?.set(m, box);
     for (const c of targetCorners(box, targetTransformOf(box))) {
       const p = worldToLocal(xf, c.x, c.y);
       if (!p) continue;

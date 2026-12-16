@@ -5866,3 +5866,14 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a resting pointer shows the cursor of an ongoing `pointerDown` action ahead of the
   drag's, since the press would go to it.
 - 2026-12-16 (the builder's call): a `sweep` function is asked at the press, so a click on a segment asks it too.
+
+## What is drawn, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): an SVG export writes the children of a hidden container on a layer not exported, each
+  marked hidden, so the file keeps them.
+- 2026-12-16 (the builder's call): a page on a hidden layer is exported as its content inside the page's clip, without the
+  mark that makes it a page again on reopening. It used to lose the content.
+- 2026-12-16 (the builder's call): a region SVG asks whether the one box over a node and all its copies meets the region,
+  as the spec says, so a node can be written whose copies lie on either side of the region and none in it.
+- 2026-12-16 (the builder's call): the reach of a symmetry group's knob leaves out the operands of a node that consumes
+  them, which it used to count.

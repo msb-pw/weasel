@@ -746,7 +746,7 @@ Written up: [Painters](reference/04-drawing/06-painters.md).
   walk adds rotation and alpha. Its `NodePaintCtx` carries `pixelScale`, `scale`, `shapes`, `rung`, derived
   paths, inherited paint, and `PaintOverrides`.
 - **The default painter.** `defaultDrawOne`: shapes, paths, images, derived paths (`kit:derived`), path poses
-  (`kit:path-pose`), a group's own box (`GroupBoxData`), the `data.label` overlay, the `'box'` and `'none'`
+  (`kit:path-pose`), a group's own box (`GroupBoxData`, `paintsGroupBox`), the `data.label` overlay, the `'box'` and `'none'`
   rungs, and the rect fallback; `defaultPaintBounds`.
 - **Node shapes.** A registry of painters claimed by predicate and priority (`registerNodeShape` with
   `priority` and `replace`, `nodeShapesOf(scene)`, `createNodeShapes`, `defaultNodeShapes`, a preset's

@@ -95,6 +95,9 @@ The painter's array is copied before the label is added, never grown in place.
 | `background` | `Fill | null` | Fills the group's pose box, under its children. |
 | `border` | `Stroke | null` | Strokes it. |
 
+`paintsGroupBox(data, pose)` says whether a group with that data paints its box at all: it has a `background` or a
+`border`, and `pose` is a rect.
+
 `defaultPaintBounds(node, pose, view, ctx?)` is the box `defaultDrawOne`'s output fits in, which the scene
 slot's `cull` reads (`ctx` may carry `inherited`, `shapes`, and `derivedPath`). It is the painter's `bounds`, a
 group's box grown by its border, or `null`, meaning always paint: when no painter answers, when a label

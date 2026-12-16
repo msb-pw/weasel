@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Stroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, type Scale2 } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type RectPose } from 'core/scene/types';
+import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
+import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { polylineFromPoints, type Path } from '@weasel-js/geom';
 import { drawnBoundsOf, inkExtentsOf } from './drawnBounds';
 import { drawnBoundsScene } from './derivedPath';
@@ -223,5 +224,20 @@ describe('drawnBoundsOf over members nothing paints', () => {
 
   it('still reaches over a shown member', () => {
     expect(boxWith({}, {}).width).toBe(310);
+  });
+});
+
+describe('drawnBoundsOf with `memberBoxes`', () => {
+  it('fills in the box of every member it measures, and measures none it finds there', () => {
+    const scene = sceneWith([
+      { id: 'g', kind: 'group', data: {}, pose: BOX },
+      { id: 'a', data: { shape: 'rect', stroke: stroke() }, pose: BOX, parent: 'g' },
+    ]);
+    const memberBoxes = new Map<NodeId, Bounds>();
+    const reached = { x: -5, y: -5, width: 110, height: 110 };
+    expect(drawnBoundsOf(scene, asNodeId('g'), BOX, { memberBoxes })).toEqual(reached);
+    expect([...memberBoxes]).toEqual([['a', reached]]);
+    memberBoxes.set(asNodeId('a'), { x: 0, y: 0, width: 300, height: 10 });
+    expect(drawnBoundsOf(scene, asNodeId('g'), BOX, { memberBoxes }).width).toBe(300);
   });
 });

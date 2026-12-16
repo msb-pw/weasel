@@ -361,7 +361,7 @@ camera and drops writes; its `rootView` answers `mainView` and writes through `o
 
 | `MinimapFit` | Frames |
 |---|---|
-| `'scene'` | The shown leaf marks' document poses, and every copy a group draws. An override moves what is painted but not the frame. |
+| `'scene'` | The document poses of the shown marks and of the groups that paint a box, and every copy a group draws. An override moves what is painted but not the frame. |
 | `'live'` | The same over shown poses, overrides and scroll offsets included, refit on each. |
 | `{ kind: 'world', rect }` | A fixed world rect. |
 | `(scene, dims) => View` | Your own camera. |

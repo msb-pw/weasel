@@ -14,7 +14,7 @@ so a mark that holds children takes them as a group does.
 |---|---|
 | `NodeClip`, `ClipFromPoseFn`, `CopiesFromPoseFn`, `CLIP_NOTHING`, `clipNothing`, `NodeLod`, `RungId`, `SceneDeclaredFieldSetters` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `ScrollOffset`, `ScrollOffsets`, `SceneScroll`, `ScrollSource`, `createScrollOffsets`, `scrolledFrames`, `viewPoseAdapter` | `@weasel-js/core` and `@weasel-js/core/engine` |
-| `ownClipOf`, `clipOutline`, `ClipBearing`, `copiesWithin`, `sceneContentBounds`, `carriedBounds` | `@weasel-js/core` |
+| `ownClipOf`, `clipOutline`, `ClipBearing`, `copiesWithin`, `sceneContentBounds`, `ContentBoundsOptions`, `carriedBounds` | `@weasel-js/core` |
 | `sceneUnitScopes`, `sceneSharedUnitScopes`, `sceneDeclaredScopes`, `sceneMagnification`, `ScopedScene`, `undeclaredMagnifications`, `UndeclaredMagnification`, `createUnitFrameLookup`, `UnitScope` | `@weasel-js/core` |
 | `containerScrollAction`, `scrollRange`, `scrollableAt`, `ScrollRange`, `ScrollableContainer` | `@weasel-js/core` |
 | `magnificationOf` | `@weasel-js/quantity` |
@@ -124,12 +124,20 @@ as drawn, to one copy. `null` or `[]` draws no copies.
 | Function | What it answers |
 |---|---|
 | `copiesWithin(scene, container, poseOf)` | Every transform content placed in `container` is drawn under besides as authored: the copies of `container` and of each container above it, composed outermost first, the identity left out. Empty for `null`, for an id the scene does not hold, and where nothing draws copies. `poseOf` answers the pose a container is painted at. |
-| `sceneContentBounds(scene, boxOf, poseOf?)` | The world box everything the scene draws covers, each shown container's children carried through every copy it draws, or `null` when nothing is drawn. What zoom-to-fit and a minimap frame. `poseOf` defaults to the stored pose. |
+| `sceneContentBounds(scene, boxOf, poseOf?, opts?)` | The world box everything the scene draws covers, each shown container's children carried through every copy it draws, or `null` when nothing is drawn. What zoom-to-fit and a minimap frame. `boxOf` answers a node's box with everything under it and no copies. `poseOf` defaults to the stored pose. |
 | `carriedBounds(b, m)` | The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. |
+
+| `ContentBoundsOptions` field | Default | Meaning |
+|---|---|---|
+| `of` | the roots | Box only what these nodes draw, in their own copies and in every copy the containers above them draw. A hidden node, and an operand of a node that consumes it, draws nothing. What a selection's export frames. |
+| `layerDraws(layer)` | the layers the scene shows | Which layers count. A node on one that does not counts for its children alone. `boxOf` must leave the same layers out of a container's box. |
+
+Nested containers multiply their copies. Past 4,096 composed copies `sceneContentBounds` carries the box through one
+container at a time, which can answer a larger box and never a smaller one.
 
 Who honors copies: rendering; picking, through a query's `inCopy(m)`, which carries the query into a copy's
 source frame (a query without it cannot reach copies); `sceneContentBounds`; and SVG export, which writes
-each copy as a transformed group of the children. A node that consumes its children
+each copy as a transformed group of the children, those of a container on a hidden layer included. A node that consumes its children
 ([§3.7](07-derived-nodes.md#boolean-groups)) draws no copies of them.
 
 ## Units

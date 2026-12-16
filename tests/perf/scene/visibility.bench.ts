@@ -36,6 +36,8 @@ const PORT = 316;
 const records: Record<string, unknown>[] = [];
 const fmt = (v: number) => v.toFixed(3).padStart(9);
 const median = (xs: readonly number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN;
+/** In the `bounds` group, only the cases whose name this matches. */
+const ONLY = new RegExp(process.env.VIS_ONLY ?? '');
 let step = 0;
 /** Cases in this run, for the `n/total` progress; `VIS_GROUPS` picks which groups run. */
 let total = 0;
@@ -149,17 +151,18 @@ function edits(n: number): void {
   editCost(`edit ${n}: reparent`, scene, 50, (i) => scene.move(ids[i]!, i % 2 === 0 ? group : null));
 }
 
-/** Time `read` after a warm-up, and keep what it answered, so two sides can be seen to agree. */
-function timed(name: string, read: () => unknown): void {
+/** Time `reps` calls of `read` after a warm-up, and keep what it answered, so two sides can be seen to agree. */
+function timed(name: string, read: () => unknown, reps = 1): void {
+  if (!ONLY.test(name)) return;
   let answer: unknown;
   for (let i = 0; i < 10; i++) answer = read();
   const times: number[] = [];
   for (let i = 0; i < 60; i++) {
     const t0 = performance.now();
-    answer = read();
+    for (let k = 0; k < reps; k++) answer = read();
     times.push(performance.now() - t0);
   }
-  report(name, times, { answer: JSON.stringify(answer) });
+  report(name, times, { answer: JSON.stringify(answer), reps });
 }
 
 /** What everything drawn covers, what a selection covers, and how many nodes a region's SVG holds, at 10k nodes. */
@@ -177,7 +180,7 @@ function bounds(): void {
     timed(`content ${name}`, () => sceneContentBounds(scene, boxOf, (n) => world(n.id)));
     if (groups) timed(`selection ${name}: groups`, () => selectionRegion(scene as never, groups));
     timed(`selection ${name}: every mark`, () => selectionRegion(scene as never, ids));
-    timed(`selection ${name}: one mark`, () => selectionRegion(scene as never, [ids[5050]!]));
+    timed(`selection ${name}: one mark, 1000 times`, () => selectionRegion(scene as never, [ids[5050]!]), 1000);
     timed(`region svg ${name}: 1%`, () => regionSvgNodes(scene as never, { x: 0, y: 0, width: 95, height: 95 }).length);
   }
 }
