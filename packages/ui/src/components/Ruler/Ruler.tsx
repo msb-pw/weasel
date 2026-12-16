@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { relayRef, watchResize } from '@weasel-js/react';
 import { sameList } from '@weasel-js/registry';
+import { ownMatches } from '@weasel-js/gestures';
 import { useElementSize } from '@weasel-js/routing/react';
 import { formatNumber, linearScale, type ContinuousScale, type TickSet } from '@weasel-js/scale';
 import s from './Ruler.module.css';
@@ -73,8 +74,8 @@ const isEmpty = (el: Element): boolean => el.childElementCount === 0 && !el.text
 function rulerLabels(root: HTMLElement): RulerLabel[] {
   const labels: RulerLabel[] = [];
   // A mark may sit inside any wrapper the consumer renders, so it is found at any depth, short of a nested ruler.
-  for (const el of root.querySelectorAll<HTMLElement>('[data-ruler-mark] > [data-ruler-label]')) {
-    if (el.closest('[data-ruler]') !== root || isEmpty(el)) continue;
+  for (const el of ownMatches(root, '[data-ruler-mark] > [data-ruler-label]', '[data-ruler]')) {
+    if (isEmpty(el)) continue;
     labels.push({ el, rank: -Infinity, at: Number(el.parentElement!.dataset.rulerMark) });
   }
   for (const tick of root.querySelectorAll<HTMLElement>(':scope > [data-tick-at]')) {

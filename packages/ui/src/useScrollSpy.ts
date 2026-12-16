@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { scrolledPlaceOf } from '@weasel-js/routing';
 import { prefersReducedMotion } from '@weasel-js/react';
-import { compositeKey } from '@weasel-js/registry';
+import { compositeKey, createHolds } from '@weasel-js/registry';
+import { ownMatches } from '@weasel-js/gestures';
 
 /** One observed section: its id and its top edge, in the container's
  *  coordinates (its `getBoundingClientRect().top` less the container's). */
@@ -45,9 +46,57 @@ function heightAtEnd(root: HTMLElement): number | undefined {
   return scrollHeight > clientHeight && scrollTop + clientHeight >= scrollHeight - 1 ? clientHeight : undefined;
 }
 
-/** The section under `root` named `id`. */
-function sectionIn(root: HTMLElement, id: string): HTMLElement | null {
-  return root.querySelector<HTMLElement>(`[data-spy-section="${CSS.escape(id)}"]`);
+const SECTION = 'data-spy-section';
+
+/** On every container a spy watches, so one inside a section of another keeps its sections to itself. */
+const SPY_ROOT = 'data-spy-root';
+
+/** The containers watched, each marked while any spy watches it. */
+const watchedRoots = createHolds<HTMLElement>((root) => {
+  root.setAttribute(SPY_ROOT, '');
+  return () => root.removeAttribute(SPY_ROOT);
+});
+
+/** `root`'s own sections by id, the first of each. */
+function sectionsIn(root: HTMLElement): Map<string, HTMLElement> {
+  const found = new Map<string, HTMLElement>();
+  for (const el of ownMatches(root, `[${SECTION}]`, `[${SPY_ROOT}]`)) {
+    const id = el.getAttribute(SECTION)!;
+    if (!found.has(id)) found.set(id, el);
+  }
+  return found;
+}
+
+/** Calls `measure` when `root` or one of its sections in `ids` resizes. Returns the stop. */
+function watchSizes(root: HTMLElement, ids: readonly string[], measure: () => void): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {};
+  const resized = new ResizeObserver(() => measure());
+  const watched = new Set<Element>();
+  const watch = (): void => {
+    for (const el of watched) {
+      if (!root.contains(el)) {
+        watched.delete(el);
+        resized.unobserve(el);
+      }
+    }
+    const sections = sectionsIn(root);
+    for (const id of ids) {
+      const el = sections.get(id);
+      if (el && !watched.has(el)) {
+        watched.add(el);
+        resized.observe(el);
+      }
+    }
+  };
+  resized.observe(root);
+  watch();
+  // A section can mount after this ran, rendered lazily or once its data loads.
+  const mounted = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watch);
+  mounted?.observe(root, { childList: true, subtree: true });
+  return () => {
+    resized.disconnect();
+    mounted?.disconnect();
+  };
 }
 
 /** Options for {@link useScrollSpy}. */
@@ -55,7 +104,8 @@ export interface UseScrollSpyOptions {
   /** The scrolling element holding the sections. */
   rootRef: RefObject<HTMLElement | null>;
   /** The sections' ids, in document order. Each section is the element under the container whose
-   *  `data-spy-section` attribute holds its id: `<section data-spy-section="general">`. */
+   *  `data-spy-section` attribute holds its id: `<section data-spy-section="general">`. The sections of another
+   *  spied container inside this one are that one's. */
   ids: readonly string[];
   /** Pixels of tolerance at the container's top edge. */
   slack?: number;
@@ -111,8 +161,9 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     }
     const rootTop = root.getBoundingClientRect().top;
     const offsets: SectionOffset[] = [];
+    const sections = sectionsIn(root);
     for (const id of ids) {
-      const el = sectionIn(root, id);
+      const el = sections.get(id);
       if (el) offsets.push({ id, top: el.getBoundingClientRect().top - rootTop });
     }
     const end = heightAtEnd(root);
@@ -130,6 +181,8 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
     if (rootRef.current !== root) setRoot(rootRef.current);
   });
 
+  useLayoutEffect(() => (root ? watchedRoots.hold(root) : undefined), [root]);
+
   // A resize of the container or of a section moves the tops with no `scroll` event.
   useEffect(() => {
     if (!root) return;
@@ -139,32 +192,10 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
       measure();
     };
     root.addEventListener('scroll', scrolled, { passive: true });
-    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => measure());
-    const watched = new Set<Element>();
-    const watch = (): void => {
-      for (const el of watched) {
-        if (!root.contains(el)) {
-          watched.delete(el);
-          resized?.unobserve(el);
-        }
-      }
-      for (const id of ids) {
-        const el = sectionIn(root, id);
-        if (el && !watched.has(el)) {
-          watched.add(el);
-          resized?.observe(el);
-        }
-      }
-    };
-    resized?.observe(root);
-    watch();
-    // A section can mount after this ran, rendered lazily or once its data loads.
-    const mounted = resized && typeof MutationObserver !== 'undefined' ? new MutationObserver(watch) : null;
-    mounted?.observe(root, { childList: true, subtree: true });
+    const unwatch = watchSizes(root, ids, measure);
     return () => {
       root.removeEventListener('scroll', scrolled);
-      resized?.disconnect();
-      mounted?.disconnect();
+      unwatch();
     };
     // `measure` changes with `ids`' content, which is all this reads of them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,7 +204,7 @@ export function useScrollSpy(options: UseScrollSpyOptions): ScrollSpy {
   const scrollTo = useCallback((id: string): void => {
     const root = rootRef.current;
     if (!root) return;
-    const el = sectionIn(root, id);
+    const el = sectionsIn(root).get(id);
     if (!el) return;
     // A scroll interrupted by the next one would otherwise leave its
     // listeners behind to fire against a later scroll.

@@ -1,4 +1,5 @@
 import { setOwn } from '@weasel-js/registry';
+import { ownMatches } from '@weasel-js/gestures';
 import { gapByMidpoint } from '@weasel-js/ui-input';
 import { canEnter, dockRows, isAtEnd, isVerticalEdge, moveBar, startCount, type BarTarget, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 
@@ -15,9 +16,7 @@ export const DOCK_END = 'data-dock-end';
 export const DOCK_ROOT = 'data-toolbar-dock';
 
 /** The elements under `root` matching `selector` that belong to its own dock, not to one nested in its workspace. */
-export function ownElements<E extends Element = HTMLElement>(root: HTMLElement, selector: string): E[] {
-  return Array.from(root.querySelectorAll<E>(selector)).filter((el) => el.closest(`[${DOCK_ROOT}]`) === root);
-}
+export const ownElements = (root: HTMLElement, selector: string): HTMLElement[] => ownMatches(root, selector, `[${DOCK_ROOT}]`);
 
 /** The element the dock under `root` draws round bar `id`, docked or floating. */
 export const barElement = (root: HTMLElement, id: string): HTMLElement | undefined =>

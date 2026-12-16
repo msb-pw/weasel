@@ -5816,3 +5816,11 @@ Calls the lanes made without a ruling:
   owner has written something else since.
 - 2026-12-15 (the builder's call): `ColorField` still composes its color and its opacity itself, on its own drafts, over a
   chip and a range that are both edits. One edit over both would refuse the opacity slider while a picker window is open.
+
+## Own elements, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `Bar` is a nested instance only while it reorders. One with no `onReorder` inside a
+  reorderable bar is still moved with the unit holding it, as before; one with it takes the drags and Alt+arrows on its own
+  units, and the outer bar's shortcuts are not named on its controls.
+- 2026-12-16 (the builder's call): an editor's keys pressed in a `BandEditor` nested in another, in its label or a band,
+  are the inner one's alone.

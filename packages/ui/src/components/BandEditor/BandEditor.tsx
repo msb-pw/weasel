@@ -13,7 +13,7 @@ import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { drawn as drawsNode } from '../MotifFrame/root';
 import { useBandEdits } from './useBandEdits';
-import { createBandCommands, useBandFocus } from './bandCommands';
+import { BAND_EDITOR, createBandCommands, useBandFocus } from './bandCommands';
 import { useBandSelection } from './useBandSelection';
 
 export type { Band, RangeEdge, BandTick };
@@ -160,6 +160,7 @@ export function BandEditor<T, F extends Quantity = number>(props: BandEditorProp
   return hold.wrap(
     <div
       ref={focus.rootRef}
+      {...{ [BAND_EDITOR]: '' }}
       className={[s.root, className].filter(Boolean).join(' ')} role="group"
       aria-label={labeled && typeof label === 'string' ? label : undefined}
       aria-labelledby={labeled && typeof label !== 'string' ? labelId : undefined}

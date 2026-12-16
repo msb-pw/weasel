@@ -112,4 +112,16 @@ describe('prefDropTargetAt', () => {
     </div>`);
     expect(prefDropTargetAt(form, 150, 110)).toEqual({ path: 'g.host', where: 'after' });
   });
+
+  it('takes no drop into a root bar nested in one of its rows', () => {
+    const form = draw(`<div data-pref-form data-r="0,0,300,200">
+      <div data-pref-path="g" data-r="0,0,300,90">
+        <div data-pref-path="g.host" data-pref-leaf data-r="0,0,300,90">
+          <div data-pref-form data-pref-into="" data-r="0,0,300,200"></div>
+        </div>
+      </div>
+      <div id="under" data-r="0,100,300,200"></div>
+    </div>`);
+    expect(prefDropTargetAt(form, 150, 150)).toBeNull();
+  });
 });

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { barLead, drawBarItem, inBarMenu, splitBarItems, type LineItem } from './barItems';
 import { BarOverflow } from './BarOverflow';
+import { BAR_ROOT } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
 import { BAR_MORE, useBarOverflow } from './useBarOverflow';
@@ -71,6 +72,7 @@ export function BarLine(props: BarLineProps) {
       onKeyDownCapture={keys.onKeyDownCapture}
       onKeyDown={props.roving ? rove.onKeyDown : undefined}
       className={[s.bar, frameClass(framed), props.sm && f.sm, props.wrap && f.wrap, className].filter(Boolean).join(' ')}
+      {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-orientation={orientation}
       data-overflow={menu ? 'menu' : undefined}
       style={natural === undefined ? undefined : ({ '--bar-natural': `${natural}px` } as CSSProperties)}

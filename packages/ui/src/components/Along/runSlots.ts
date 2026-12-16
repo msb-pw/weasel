@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type Context, type CSSProperties, type RefObject } from 'react';
 import type { RunAlign, TrackRun } from '@weasel-js/geom';
 import { createEmitter } from '@weasel-js/registry';
+import { ownMatches } from '@weasel-js/gestures';
 import { maxOf } from '@weasel-js/geom';
 import { insideOf } from './runBend';
 import { rewatch, useItemLengths, type RunItemsOf, type RunKeyOf, type Watch } from './useItemLengths';
@@ -90,8 +91,7 @@ export function slotStyle<R>(
 const keyOf: RunKeyOf = (el) => el.getAttribute(RUN_SLOT);
 
 /** The slots under `root` in document order that no nearer host holds. */
-export const slotItems: RunItemsOf = (root) =>
-  Array.from(root.querySelectorAll(`[${RUN_SLOT}]`)).filter((el) => el.parentElement?.closest(`[${RUN_HOST}]`) === root);
+export const slotItems: RunItemsOf = (root) => ownMatches(root, `[${RUN_SLOT}]`, `[${RUN_HOST}]`);
 
 /** What {@link useRunSlotHost} reads. */
 export interface RunSlotHostArgs {

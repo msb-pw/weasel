@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { isContextPress, modHeld } from '@weasel-js/gestures';
+import { isContextPress, modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { prefersReducedMotion } from '@weasel-js/react';
 import { dropSlot, isDropPath } from './drop';
 import { hiddenAttrs, marksHidden } from './hidden';
@@ -19,26 +19,8 @@ export const FORM_ATTR = 'data-pref-form';
 /** What a form reports a press or focus in: a row or group, or a rail entry, which stands for its group. */
 const PICKABLE = `[${PATH_ATTR}], [${RAIL_ATTR}]`;
 
-/** The form nested inside `root` that draws `el`, or null where `root` draws it itself. */
-function nestedFormOf(root: Element | null, el: Element): Element | null {
-  const form = el.closest(`[${FORM_ATTR}]`);
-  return form !== null && form !== root && root?.contains(form) === true ? form : null;
-}
-
 /** The elements under `root` matching `selector` that `root`'s own form draws, not a form nested in one of its rows. */
-export function ownMatches(root: Element, selector: string): Element[] {
-  return [...root.querySelectorAll(selector)].filter((el) => nestedFormOf(root, el) === null);
-}
-
-/** The row, group, or rail entry of `form` that `target` lies in. A form nested in one of `form`'s rows draws rows of its
- *  own, whose paths are its schema's: a press there is a press on the row of `form` holding it. */
-function ownPickableAt(form: Element | null, target: Element): Element | null {
-  let el = target.closest?.(PICKABLE) ?? null;
-  for (let at = el && nestedFormOf(form, el); el && at; at = el && nestedFormOf(form, el)) {
-    el = at.parentElement?.closest(PICKABLE) ?? null;
-  }
-  return el;
-}
+export const drawnBy = (root: Element, selector: string): Element[] => ownMatches<Element>(root, selector, `[${FORM_ATTR}]`);
 
 /** On a fragment whose rows carry the mark: it is selected, or lies directly in one that is. */
 const FRAGMENT_MARK_ATTR = 'data-pref-marks';
@@ -130,7 +112,7 @@ export function useHeldTab(
  *  where it draws either one nowhere. */
 function drawnRange(root: Element | null, anchor: string | undefined, path: string): string[] | null {
   if (root === null || anchor === undefined) return null;
-  const els = ownMatches(root, `[${PATH_ATTR}]`);
+  const els = drawnBy(root, `[${PATH_ATTR}]`);
   const from = els.findIndex((el) => el.getAttribute(PATH_ATTR) === anchor);
   const to = els.findIndex((el) => el.getAttribute(PATH_ATTR) === path);
   if (from < 0 || to < 0) return null;
@@ -201,7 +183,7 @@ export function useSelectedRow(
   // Every render, because the element may arrive a render late: a rail opens the group that holds it first.
   useEffect(() => {
     if (!pending.current || shown === null || ref.current === null) return;
-    const found = ownMatches(ref.current, `[${PATH_ATTR}]`).find((x) => x.getAttribute(PATH_ATTR) === shown);
+    const found = drawnBy(ref.current, `[${PATH_ATTR}]`).find((x) => x.getAttribute(PATH_ATTR) === shown);
     if (found === undefined) return;
     const el = boxedFirst(found);
     pending.current = false;
@@ -210,8 +192,9 @@ export function useSelectedRow(
   });
   if (onSelect === undefined) return { ref };
   const pathAt = (e: { target: EventTarget }): string | null => {
-    // A rail entry stands for its group as much as the group's heading in the pane does.
-    const el = ownPickableAt(ref.current, e.target as Element);
+    // A rail entry stands for its group as much as the group's heading in the pane does. A form nested in a row draws
+    // rows of its own, whose paths are its schema's: a press there is a press on the row of this form holding it.
+    const el = ref.current && ownClosest(ref.current, e.target, PICKABLE, `[${FORM_ATTR}]`);
     return el?.getAttribute(PATH_ATTR) ?? el?.getAttribute(RAIL_ATTR) ?? null;
   };
   const report = (path: string, toggle: boolean, range?: readonly string[] | null): void => {

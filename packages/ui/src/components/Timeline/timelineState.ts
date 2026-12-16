@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { arrowMove } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
-import { isPrimaryPress } from '@weasel-js/gestures';
+import { instanceRootOf, isPrimaryPress } from '@weasel-js/gestures';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { Track } from '@weasel-js/animator';
 import { samePath, type KeyEdit, type KeySelection } from './keys';
@@ -229,5 +229,5 @@ export const TIMELINE_ROOT = 'data-timeline-root';
 /** The lane `el` is in, when that lane belongs to the timeline at `root` rather than to one nested inside it. */
 export function ownLaneOf(el: Element, root: Element): Element | null {
   const lane = el.closest?.('[data-lane-key]') ?? null;
-  return lane && lane.closest(`[${TIMELINE_ROOT}]`) === root ? lane : null;
+  return lane && instanceRootOf(lane, `[${TIMELINE_ROOT}]`) === root ? lane : null;
 }

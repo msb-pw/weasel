@@ -1,17 +1,30 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { startThresholdDrag, swallowNextClick, type ThresholdDragHandle } from '@weasel-js/routing';
-import { isPrimaryPress, modHeld } from '@weasel-js/gestures';
+import { isPrimaryPress, modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { gapByMidpoint, isNoopDrop } from '@weasel-js/ui-input';
 import type { PrefOrder } from '@weasel-js/prefs';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import { maxOf, minOf } from '@weasel-js/geom';
-import { BAR_IN, BAR_UNIT, barUnitKey, movedOrder } from './barOrder';
+import { BAR_IN, BAR_ROOT, BAR_UNIT, barUnitKey, movedOrder } from './barOrder';
 
 /** Set on the elements of the unit a reorder is dragging. */
 export const BAR_DRAGGING = 'data-bar-dragging';
 
 /** Set on the sibling a dragged unit would land beside: `'before'` or `'after'` it along the line. */
 export const BAR_DROP = 'data-bar-drop';
+
+const UNIT = `[${BAR_UNIT}]`;
+const ROOT = `[${BAR_ROOT}]`;
+
+/** The units marked under `root` that are its own, not those of a bar nested in one of them that reorders its own. */
+export const ownUnits = (root: Element): HTMLElement[] => ownMatches(root, UNIT, ROOT);
+
+/** The unit `target` is in when it is the bar's at `root`; null when the nearest one is a nested bar's, which answers
+ *  for itself, or lies outside. */
+export function ownUnitAt(root: Element, target: Element): Element | null {
+  const unit = target.closest?.(UNIT) ?? null;
+  return unit !== null && ownClosest(root, target, UNIT, ROOT) === unit ? unit : null;
+}
 
 /** A point on screen, as a pointer event carries it. */
 export interface BarPoint {
@@ -64,8 +77,8 @@ export function useBarReorder({ root, order, onReorder, measure, keysOf }: BarRe
   const onPointerDownCapture = (e: ReactPointerEvent): void => {
     const el = root.current;
     if (latest.current.onReorder === undefined || el === null || drag.current !== null || !isPrimaryPress(e) || !modHeld(e)) return;
-    const grabbed = (e.target as Element).closest?.(`[${BAR_UNIT}]`);
-    if (!grabbed || !el.contains(grabbed)) return;
+    const grabbed = ownUnitAt(el, e.target as Element);
+    if (grabbed === null) return;
     const { container, key } = grabbedUnit(grabbed, e.shiftKey);
     const along = (p: BarPoint): number => latest.current.measure(el, p);
     // Read from the press on, so each reading of a closed run unwraps about the one before.
@@ -76,7 +89,7 @@ export function useBarReorder({ root, order, onReorder, measure, keysOf }: BarRe
     let to = -1;
     const end = (): void => {
       drag.current = null;
-      for (const mark of el.querySelectorAll(`[${BAR_DRAGGING}], [${BAR_DROP}]`)) {
+      for (const mark of ownMatches(el, `[${BAR_DRAGGING}], [${BAR_DROP}]`, ROOT)) {
         mark.removeAttribute(BAR_DRAGGING);
         mark.removeAttribute(BAR_DROP);
       }
@@ -134,7 +147,7 @@ function keyIn(container: string, at: string, own: string): string | null {
 /** `container`'s units as drawn under `root`, in document order: each key's outermost elements and its middle. */
 export function containerUnits(root: HTMLElement, container: string, along: (p: BarPoint) => number): Unit[] {
   const found = new Map<string, HTMLElement[]>();
-  for (const el of root.querySelectorAll<HTMLElement>(`[${BAR_UNIT}]`)) {
+  for (const el of ownUnits(root)) {
     const key = keyIn(container, el.getAttribute(BAR_IN) ?? '', el.getAttribute(BAR_UNIT)!);
     if (key === null) continue;
     const els = found.get(key) ?? [];
@@ -161,7 +174,7 @@ function dropTarget(units: readonly Unit[], from: number, to: number): { unit: U
 
 /** Marks the sibling the unit at `from` lands beside in gap `to`, or none where it lands where it is. */
 function markDrop(root: HTMLElement, units: readonly Unit[], from: number, to: number): void {
-  for (const mark of root.querySelectorAll(`[${BAR_DROP}]`)) mark.removeAttribute(BAR_DROP);
+  for (const mark of ownMatches(root, `[${BAR_DROP}]`, ROOT)) mark.removeAttribute(BAR_DROP);
   const target = dropTarget(units, from, to);
   if (target === undefined) return;
   const el = target.after ? target.unit.els.at(-1) : target.unit.els[0];

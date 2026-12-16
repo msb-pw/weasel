@@ -13,6 +13,7 @@ import { barRoot, type BarLineProps } from './BarLine';
 import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { BarOverflow } from './BarOverflow';
 import { BAR_ITEM, BAR_LEAD, BAR_MORE, fitting } from './useBarOverflow';
+import { BAR_ROOT } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
 import { useBarLead } from './barLeadHandle';
@@ -112,6 +113,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
         roveRef.current = props.roving ? (el as HTMLDivElement | null) : null;
       }}
       className={[s.root, props.sm && f.sm, className].filter(Boolean).join(' ')}
+      {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-shape={shape.kind}
       data-overflow={menu ? 'menu' : undefined}
       role={role}
