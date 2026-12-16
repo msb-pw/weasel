@@ -6100,3 +6100,13 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): `labStale` still reloads for an HTML page's edit, and for a page with no lab or a lab held `still`.
   It does nothing for a page whose HTML never went through vite's `transformIndexHtml`, which then neither reloads nor says so.
 - 2026-12-16 (the builder's call): pressing a toast's action dismisses the toast, and a toast with one still goes after `ttlMs`.
+
+## Near-viewport rechecks, theme prefs aliases and labkit's declarations (2026-12-16)
+
+- 2026-12-16 (the builder's call): while a clip hides an element, `useNearViewport` reads its box once a second on one timer per
+  document, rather than holding observers on it and its clip: six observers a tile took an idle frame of 1,000 tiles from 0.4 to 4.1 ms.
+  Its answer can lag a layout move by a second, on content nobody can see.
+- 2026-12-16 (the builder's call): in `themePrefsSchema`, a token that follows one edited as text is a text leaf itself, though its
+  own value is a number or a color today. The other way was for the form to swap the row's leaf, which left nowhere to store a pinned `calc()`.
+- 2026-12-16 (the builder's call): labkit's declarations are emitted by TypeScript 7, where the rest of the packages' come from 6.0
+  through tsup. Its bundle differs from 6.0's only in quote style and the order of two unions.
