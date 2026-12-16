@@ -28,9 +28,11 @@ function foldBehaviors(
   // should derive position from `origin` + the `proposed`
   // GroupTransform arg, NOT from `ctx.current` (which reflects
   // the snapped, unshaped delta at this frame's start).
+  const current = new Map<string, unknown>();
   for (const [id, ori] of session.startPoses) {
-    gctx.current.set(id as string, draggedStoredPose(session, id, ori, dx, dy));
+    current.set(id as string, draggedStoredPose(session, id, ori, dx, dy));
   }
+  gctx.current = current;
   let transform: GroupTransform = { kind: 'translate', dx, dy };
   let cursor: CursorSpec | undefined;
   for (const b of session.behaviors) {

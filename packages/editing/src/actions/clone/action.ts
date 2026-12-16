@@ -10,8 +10,9 @@ import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weas
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
 import { defaultCommitAdapter, operandMethods, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, type PoseDescriptor, scenePoseFrame, type PoseFrame, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, finiteFrame, quantizedPreview } from '@weasel-js/core';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, rootsAmong, translateTargets, carryPose, invertPlane, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
+import { acceptFrame, cancelQuietly, releaseMoved } from '../endRun';
 import { beginDragSnap, snappedDelta } from '../move/dragSnap';
 import { createEmitter } from '@weasel-js/registry';
 import { selectPressedBody } from '../move/selectPressedBody';
@@ -223,7 +224,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
       const snap = beginDragSnap(ctx, scratch.ids, []);
 
       const show = (moveCtx: InvocationCtx): void => {
-        const next = finiteFrame({ delta: scratch.currentDelta, previews: scratch.previews }, moveCtx, () => {
+        const next = acceptFrame({ delta: scratch.currentDelta, previews: scratch.previews }, behaviors.gctx, moveCtx, () => {
           const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
           const previews = new Map<NodeId, unknown>();
           if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
@@ -261,12 +262,14 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
         subscribe: (changed) => shown.subscribe(changed),
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           let committed = false;
+          // Whether the behaviors were told the gesture ended, by onEnd or onCancel.
+          let told = false;
           try {
-            // A release past the last move gets a frame of its own, so the copies land where it let go.
-            if (reason === 'commit' && endCtx.drag && (endCtx.world.x !== lastMove?.world.x || endCtx.world.y !== lastMove?.world.y)) {
+            if (reason === 'commit' && endCtx.drag && releaseMoved(lastMove ?? ctx, endCtx, lastMove !== null)) {
               lastMove = endCtx;
               show(endCtx);
             }
+            told = true;
             const { dx, dy } = scratch.currentDelta;
             // A zero-delta drag makes no clone, so its behaviors are canceled.
             if (reason === 'commit' && (dx !== 0 || dy !== 0)) {
@@ -275,11 +278,18 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
               if (commit.repeat) recordTransform(scene, { kind: 'duplicate', ...commit.repeat }, selection.get());
               else if (committed) forgetTransform(scene);
             } else runBehaviorCancel(behaviors.list, behaviors.gctx);
+          } catch (err) {
+            // A release whose last frame threw cancels the behaviors, so what they started ends with the gesture.
+            if (!told) cancelQuietly(behaviors.list, behaviors.gctx);
+            throw err;
           } finally {
             behaviors.gctx.refresh = undefined;
-            snap.snap?.end();
-            scratch.previews.clear();
-            runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
+            try {
+              snap.snap?.end();
+            } finally {
+              scratch.previews.clear();
+              runBehaviorSettled(behaviors.list, behaviors.gctx, committed);
+            }
           }
         },
         previewIds: () => scratch.previews.keys(),

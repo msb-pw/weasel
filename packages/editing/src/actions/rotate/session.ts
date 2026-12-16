@@ -208,8 +208,16 @@ export function beginRotate(
   const { origins, pivot } = turn;
   const readers = gestureReaders(ctx.deps);
   const gestureCtx = buildGestureContext(ctx, scene, origins, readers, operandMethods(selection));
-  runBehaviorStart(behaviors, gestureCtx);
   const theta0 = origins.values().next().value?.rotation ?? 0;
+  const snap = beginSnap(ctx, [...new Set([...selected, ...ids])], pivot, theta0);
+  try {
+    runBehaviorStart(behaviors, gestureCtx);
+  } catch (err) {
+    try {
+      snap.end();
+    } catch { /* the start's own error is the one reported */ }
+    throw err;
+  }
 
   const session: RotateSession = {
     scene,
@@ -220,7 +228,7 @@ export function beginRotate(
     originPoses,
     startPointerAngle: Math.atan2(ctx.world.y - pivot.y, ctx.world.x - pivot.x),
     theta0,
-    snap: beginSnap(ctx, [...new Set([...selected, ...ids])], pivot, theta0),
+    snap,
     behaviors,
     gestureCtx,
     applyOps: ctx.deps.applyOps,

@@ -1,0 +1,67 @@
+import type { InvocationCtx } from '@weasel-js/routing';
+import type { SnapSession } from '@weasel-js/core/engine';
+import { closeRun, finiteFrame, runBehaviorCancel, runBehaviorSettled } from '@weasel-js/core';
+import type { ClosingRun } from '@weasel-js/core';
+
+type Cancelable<TCtx> = readonly { onCancel?(ctx: TCtx): void; onSettled?(ctx: TCtx, committed: boolean): void }[];
+
+/** Whether a release at `end` differs from the frame `last` sampled: by its point, or, once a move has
+ *  `sampled` one, by its modifiers. Such a release gets a frame of its own, so the run lands where and as it
+ *  let go. */
+export function releaseMoved(last: InvocationCtx, end: InvocationCtx, sampled: boolean): boolean {
+  if (end.world.x !== last.world.x || end.world.y !== last.world.y) return true;
+  const a = last.modifiers;
+  const b = end.modifiers;
+  return sampled && (a.alt !== b.alt || a.shift !== b.shift || a.meta !== b.meta || a.ctrl !== b.ctrl);
+}
+
+/** {@link finiteFrame}, with `gctx.current` left at what the last accepted frame gave it when this one is
+ *  refused. `next` gives `gctx` a new map rather than writing into the one it has. */
+export function acceptFrame<F, TCurrent>(
+  prev: F,
+  gctx: { current: TCurrent },
+  moveCtx: InvocationCtx,
+  next: () => F,
+  shows: (frame: F) => unknown,
+): F {
+  const accepted = gctx.current;
+  const frame = finiteFrame(prev, moveCtx, next, shows);
+  if (frame === prev) gctx.current = accepted;
+  return frame;
+}
+
+/** Cancels the behaviors while another error is already on its way out, which wins over theirs. */
+export function cancelQuietly<TCtx>(behaviors: Cancelable<TCtx>, ctx: TCtx): void {
+  try {
+    runBehaviorCancel(behaviors, ctx);
+  } catch { /* the error that closed the gesture is the one reported */ }
+}
+
+/** {@link closeRun} after the snap session ends, whether or not its end throws. */
+export function closeSnappedRun<TCtx>(snap: SnapSession | null, run: ClosingRun<TCtx>, committed: boolean): void {
+  try {
+    snap?.end();
+  } finally {
+    closeRun(run, committed);
+  }
+}
+
+/** Closes a run whose start threw after the press began it, with no handle yet to close it by: as a cancel
+ *  would, every step running whatever the one before it throws. The start's own error is the one reported. */
+export function abandonStart<TCtx>(
+  snap: SnapSession,
+  run: Pick<ClosingRun<TCtx>, 'ctx' | 'lifecycle'> & { behaviors: Cancelable<TCtx>; hold: ClosingRun<TCtx>['hold'] | undefined },
+): void {
+  const steps = [
+    () => snap.end(),
+    () => runBehaviorCancel(run.behaviors, run.ctx),
+    () => run.hold?.drop(),
+    () => runBehaviorSettled(run.behaviors, run.ctx, false),
+    () => run.lifecycle.end(false),
+  ];
+  for (const step of steps) {
+    try {
+      step();
+    } catch { /* as above */ }
+  }
+}
