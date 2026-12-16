@@ -4,7 +4,7 @@ For whoever changes a file format's reader or writer, or adds a field to a model
 Answers: how a codec declares what it can carry, what makes that declaration complete and true, and
 which parts are shared between `diagram-formats`, `svg`, `lottie`, `p-touch` and `pdf`.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are landed. Claims about the tree come from reading it
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 and 5 are landed. Claims about the tree come from reading it
 before that, and figures marked *estimate* are not measured.
 
 ## The problem
@@ -372,6 +372,13 @@ stage fixes the losses its tables turn up instead of declaring them away.
 4. **Charts and sequences** (medium). `PlotData` by kind and `SequenceData`, both directions.
 5. **SVG** (large). `OWN`, the remaining presentation attributes, and the two stroke copies. Deletes the
    loose `ownValue` calls for properties that do not inherit.
+   **Landed 2026-12-16** (see "Stage 5's measurement"). `OWN` covers fifteen kinds of element, and `ownOf` is the one way to read such a
+   property. An inherited property that is not read is reported where something draws with it, not where it is set. Attributes that set no
+   property have a vocabulary too. A `Vocabulary` gained `skip`, for other programs' names. The writer has tables for each kind of `SvgNode`,
+   text styles, runs, strokes, paints, and a scene node's data by what draws it. Losses fixed rather than declared: geometry and
+   `transform` set in CSS, the `font` and `marker` shorthands, `font-variant-caps`, `text-decoration-line`, `white-space`, `tab-size`,
+   `pathLength`, clips on a `<symbol>` and a nested `<svg>`, a text stroke's trim and per-vertex widths, and `minSize` on anything but text. Still
+   with no table: what a scene node itself holds beside its data (`pickable`, `units`, `layout`, `lod`), which a saved document drops.
 6. **Lottie** (small). Both directions. Deletes `FEATURES` and `RawShape`'s index signature.
 7. **p-touch and pdf** (small). Deletes `PLAIN_STROKE_KEYS` and `isNative`'s list. p-touch gains a
    registry dependency.
@@ -425,6 +432,26 @@ flowchart write 11.4%; at `51a0db82c9` draw.io read from its cells rose 10.8%, c
 
 Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage-stage2-2026-12-16/` (`fourth` and the two
 `fourth-rerun` rounds are the deciding ones).
+
+### Stage 5's measurement
+
+Measured on teitou against `322c0b69b2`, 5,000 items under jsdom, five runs a side, alternating, with no other `onto` job on the node. Medians
+of the runs' medians in ms. **Every case is within the limit.**
+
+| Case | Before | After | Change |
+|---|---:|---:|---:|
+| Write | 15.35 | 15.96 | +4.0% |
+| Read, styled by attributes | 164.04 | 153.78 | -6.3% |
+| Read, with an editor's attributes and defaults | 173.24 | 161.71 | -6.7% |
+| Read, styled by `style` attributes | 150.53 | 139.61 | -7.3% |
+| Read, styled by a stylesheet | 158.25 | 144.24 | -8.9% |
+| The XML parser alone, which did not change | 43.57 | 44.66 | +2.5% |
+
+The last row is how far two equal sides came apart. Raw runs, and the script that prints these: `tests/perf/recorded/svg-coverage-2026-12-16/`.
+
+**Quiet:** no file saved by Inkscape or Illustrator was in the repository, so `quiet.test.ts` holds one of each typed after its form, and reading
+a real one is still open. The 128 SVG files on hand (the docs, draw's examples, fixtures, and those in `node_modules`) warn only of what does not
+draw as written, and every kind of node weasel writes reads back with no warning it did not give while writing.
 
 ### Order with the other specs
 
