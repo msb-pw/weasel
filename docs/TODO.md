@@ -670,11 +670,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   rings show whole; in graph mode the curve editor's marks just outside the window may now paint over the label
   column. Closes with a browser test in `Timeline.browser.test.tsx` that either shows they don't, or a fix.
 
-- **(P3) [agent] A `Slider` drag that returns to its start ends with neither commit nor cancel** (2026-12-06). In
-  `packages/ui/src/components/Slider/useThumbDrags.ts`, `finish()` sends nothing for a drag that previewed and came
-  back, so a caller that opened an action on the first preview (`useActionEdit`) never closes it. InlineRange had the
-  same gap (scour fix 237 D1, `f8a3b150e3`: preview the start and call cancel). Closes with the same, and a test.
-
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
   included. A page can read those pixels only through `getDisplayMedia`; in Chromium, `preferCurrentTab` makes that a
