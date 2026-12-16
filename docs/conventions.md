@@ -249,6 +249,13 @@ share, which is what made ui's bundled react-aria provider break dialogs (`check
 is `MIXED`, a symbol a second copy would mint afresh, so an inlining package never uses it. A registry type
 never appears in an inlining package's exported types.
 
+## A widget finds its own parts
+
+A component that can hold another of its kind, through a child, a label or a renderer, finds its parts with
+`ownMatches`, `ownClosest` and `instanceRootOf` (`@weasel-js/gestures`) and an attribute on its root, never with a bare
+`querySelectorAll` or `closest`. Its test renders it inside itself with equal ids and indexes, and checks that each
+one's keys, drags and focus touch only its own parts.
+
 ## Kit settings
 
 A timing, threshold, target size or rate that a user would set once for

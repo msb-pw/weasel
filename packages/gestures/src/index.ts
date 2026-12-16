@@ -167,6 +167,7 @@ export { clickEvents, longPressEvents } from './recognizer/pressFacts';
 export type { PressFacts, ReleaseFacts } from './recognizer/pressFacts';
 export { CONTROL_SELECTOR, isInControlWithin } from './ui/controlTarget';
 export { focusedElementOf, pressedElementOf } from './ui/eventElement';
+export { instanceRootOf, ownClosest, ownMatches } from './ui/ownElements';
 export { isPrimaryPress, pressButtonOf } from './ui/pressButton';
 export { heldPointers, type HeldPointers } from './ui/heldPointers';
 export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, textOwnsChord } from './ui/keyOwner';

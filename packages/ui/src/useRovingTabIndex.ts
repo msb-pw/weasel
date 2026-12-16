@@ -1,3 +1,4 @@
+import { ownMatches } from '@weasel-js/gestures';
 import { gridLayout, rovingGridTarget, rovingKey, wholeColumns, type LastRow } from '@weasel-js/ui-input';
 import {
   useCallback,
@@ -214,9 +215,7 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
 
   const itemsOf = useCallback((root: HTMLElement | null): HTMLElement[] => {
     if (!root) return [];
-    return Array.from(root.querySelectorAll<HTMLElement>(itemSelector)).filter(
-      (el) => el.parentElement?.closest(`[${ROOT_ATTR}]`) === root,
-    );
+    return ownMatches(root, itemSelector, `[${ROOT_ATTR}]`);
   }, [itemSelector]);
   const items = useCallback((): HTMLElement[] => itemsOf(rootRef.current), [itemsOf]);
   // The container last placed in, so letting go of the ref gives its items their own tab order back.

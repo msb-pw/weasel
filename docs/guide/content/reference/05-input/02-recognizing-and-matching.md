@@ -392,13 +392,27 @@ since the path is empty afterward. `focusedElementOf(target)` follows each open 
 the innermost focused element. `clientScaleOf(el, rect?)` is how much ancestor transforms enlarge `el` on screen per
 axis, client rect over layout box: 1 on an axis whose size is unknown, 0 on one a transform flattens.
 
+## Telling an instance's own elements from a nested one's
+
+A widget that can hold another of its kind, a dock in a dock's workspace or a form in a form's row, finds its parts by
+these (`@weasel-js/gestures`). `boundary` is a selector every instance's root matches, such as `[data-toolbar-dock]`.
+
+| Function | Answers |
+|---|---|
+| `instanceRootOf(el: Element, boundary: string)` | The instance `el` belongs to: the nearest element strictly above it that matches `boundary`, or `null`. An instance's root belongs to the instance around it. |
+| `ownMatches(root, selector, boundary)` | The elements under `root` matching `selector`, in document order, less those in a nested instance. A nested root that matches is `root`'s. Does not look into shadow roots. |
+| `ownClosest(root, target, selector, boundary)` | `root`'s own element matching `selector` that `target` is or lies in. A target in a nested instance answers with the element of `root` holding that instance. `null` outside `root`, as for an event bubbling from a React portal, and never `root` itself. |
+
+Every walk goes up as elements are laid out: out of a shadow root by its host, and from a slotted element to its slot.
+`root` need not match `boundary`.
+
 ## Read from
 
 `packages/gestures/src/index.ts` and `README.md`; `packages/gestures/src/recognizer/pointerRecognizer.ts`, `click.ts`,
 `longPressHold.ts`, `multiTouch.ts`, `pressFacts.ts`, `samples.ts`, and `thresholds.ts`;
 `packages/gestures/src/longPress/pressState.ts` and `pressRing.ts`; `packages/gestures/src/ui/inputEvent.ts`,
 `bodyClassification.ts`, `match.ts`, `matchTarget.ts`, `specificity.ts`, `phase.ts`, `keyLetter.ts`,
-`controlTarget.ts`, `keyOwner.ts`, `dragThreshold.ts`, `heldPointers.ts`, `eventElement.ts`, and `clientScale.ts`;
+`controlTarget.ts`, `ownElements.ts`, `keyOwner.ts`, `dragThreshold.ts`, `heldPointers.ts`, `eventElement.ts`, and `clientScale.ts`;
 `packages/routing/package.json`, `src/index.ts`, `src/kitSettings.ts`, `src/vocabulary.ts`,
 `src/interactions/pointerSession/` (`pointerSession.ts`, `escapeTakers.ts`, `swallowClick.ts`),
 `src/interactions/dispatcher/matcher.ts`, `longPressState.ts`, and the recognizer's construction in

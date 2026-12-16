@@ -5836,3 +5836,11 @@ Calls the lanes made without a ruling:
   commits what the caller last wrote back, as it did. The edit under it is of the one point that moved.
 - 2026-12-16 (the builder's call): pressing an anchor or a key previews it as active through a built-in curve layer's
   `onInput`, so a canceled press there still calls `onCancel`. `CurveEditor` and `Timeline` report none, having sent none.
+
+## Own elements, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `Bar` is a nested instance only while it reorders. One with no `onReorder` inside a
+  reorderable bar is still moved with the unit holding it, as before; one with it takes the drags and Alt+arrows on its own
+  units, and the outer bar's shortcuts are not named on its controls.
+- 2026-12-16 (the builder's call): an editor's keys pressed in a `BandEditor` nested in another, in its label or a band,
+  are the inner one's alone.

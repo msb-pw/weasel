@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { renderWithIcons as render } from '../../testing/withIcons';
 import { arcShape, lineShape, type ArcTrackSpec } from '@weasel-js/geom';
 import { Along } from '../Along';
@@ -109,6 +110,25 @@ describe('SwatchGrid along a curve', () => {
     expect(b(0)).toHaveFocus();
     fireEvent.keyDown(b(0), { key: 'End' });
     expect(b(3)).toHaveFocus();
+  });
+
+  test('rings nested in a lead, of the same swatches, keep their own keys and tab stop', () => {
+    const rings = (key: string, lead?: ReactNode) => (
+      <SwatchRings shape={ARCS['top, clockwise'][0]} align="center" onSelect={() => {}}
+        groups={[{ key, label: key, options: options(4), columns: 4, lead }]} />
+    );
+    render(rings('outer', rings('inner')));
+    const outer = screen.getByRole('group', { name: 'outer' });
+    const inner = within(screen.getByRole('group', { name: 'inner' })).getAllByRole('button');
+    const own = within(outer).getAllByRole('button').filter((b) => !inner.includes(b));
+    act(() => inner[1]!.focus());
+    fireEvent.keyDown(inner[1]!, { key: 'End' });
+    expect(inner[3]).toHaveFocus();
+    expect(own.map((b) => b.tabIndex)).toEqual([0, -1, -1, -1]);
+    act(() => own[1]!.focus());
+    fireEvent.keyDown(own[1]!, { key: 'Home' });
+    expect(own[0]).toHaveFocus();
+    expect(inner.filter((b) => b.tabIndex === 0)).toHaveLength(1);
   });
 
   test('one tab stop, on the current swatch', () => {

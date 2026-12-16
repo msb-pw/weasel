@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
+import { instanceRootOf } from '@weasel-js/gestures';
 import type { Track } from '@weasel-js/animator';
 import { samePath, type KeyEdit, type KeySelection } from './keys';
 import { trackAtPath } from './lanes';
@@ -187,5 +188,5 @@ export const TIMELINE_ROOT = 'data-timeline-root';
 /** The lane `el` is in, when that lane belongs to the timeline at `root` rather than to one nested inside it. */
 export function ownLaneOf(el: Element, root: Element): Element | null {
   const lane = el.closest?.('[data-lane-key]') ?? null;
-  return lane && lane.closest(`[${TIMELINE_ROOT}]`) === root ? lane : null;
+  return lane && instanceRootOf(lane, `[${TIMELINE_ROOT}]`) === root ? lane : null;
 }

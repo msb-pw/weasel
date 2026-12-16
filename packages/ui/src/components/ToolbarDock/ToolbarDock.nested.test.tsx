@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ToolbarDock } from './ToolbarDock';
 import type { ToolbarLayout } from './layout';
 import { bar, bars, docks, handle, installDockGeometry, press, release, start } from './testing/dockHarness';
@@ -18,5 +18,40 @@ describe('a ToolbarDock nested in another’s workspace', () => {
     press(handle('File'), [50, 15], [[60, 15], [150, 50]]);
     release([150, 50]);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('with bars of the same ids, marks and moves only the bars of the dock dragged in', () => {
+    const [outer, inner] = [vi.fn<(l: ToolbarLayout) => void>(), vi.fn<(l: ToolbarLayout) => void>()];
+    const { container } = render(
+      <ToolbarDock docks={docks} bars={bars} layout={start([['file', 'view', 'shape']])} movable onLayoutChange={outer}>
+        <ToolbarDock docks={docks} bars={bars} layout={start([['file', 'view', 'shape']])} movable onLayoutChange={inner} />
+      </ToolbarDock>,
+    );
+    const nested = container.querySelector('[data-toolbar-dock] [data-toolbar-dock]')!;
+    const [innerFile, outerFile] = [true, false].map((within) =>
+      screen.getAllByRole('button', { name: 'Move File toolbar' }).find((b) => nested.contains(b) === within)!);
+    for (const [file, inside, told, other] of [[outerFile, false, outer, inner], [innerFile, true, inner, outer]] as const) {
+      other.mockClear();
+      press(file, [50, 15], [[60, 15], [170, 15]]);
+      const marked = [...document.querySelectorAll('[data-dock-dragging], [data-dock-drop]')];
+      expect(marked).toHaveLength(2);
+      expect(marked.every((el) => nested.contains(el) === inside)).toBe(true);
+      release([170, 15]);
+      expect(told.mock.calls.map(([l]) => l.docks.top)).toEqual([[['view', 'file', 'shape']]]);
+      expect(other).not.toHaveBeenCalled();
+    }
+  });
+
+  it('with bars of the same ids, leaves Alt+arrow in the inner dock to it', () => {
+    const [outer, inner] = [vi.fn<(l: ToolbarLayout) => void>(), vi.fn<(l: ToolbarLayout) => void>()];
+    const { container } = render(
+      <ToolbarDock docks={docks} bars={bars} layout={start([['file', 'view', 'shape']])} movable onLayoutChange={outer}>
+        <ToolbarDock docks={docks} bars={bars} layout={start([['file', 'view', 'shape']])} movable onLayoutChange={inner} />
+      </ToolbarDock>,
+    );
+    const nested = container.querySelector<HTMLElement>('[data-toolbar-dock] [data-toolbar-dock]')!;
+    fireEvent.keyDown(within(nested).getByRole('button', { name: 'Move File toolbar' }), { key: 'ArrowRight', altKey: true });
+    expect(inner.mock.calls.map(([l]) => l.docks.top)).toEqual([[['view', 'file', 'shape']]]);
+    expect(outer).not.toHaveBeenCalled();
   });
 });
