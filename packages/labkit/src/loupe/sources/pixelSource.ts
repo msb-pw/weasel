@@ -2,6 +2,7 @@ import type { Rect } from '@weasel-js/geom';
 import {
   type CanvasSource,
   canvasPixelSource,
+  imageSizeOf,
   createSampler,
   type LoupePoint,
   sourceRegion,
@@ -10,7 +11,6 @@ import { contentBoxOf } from '@weasel-js/routing';
 import {
   drawSourceLens,
   hasArea,
-  imageSizeOf,
   type LoupeSource,
   resolveLoupeSource,
   sourceBoxIn,

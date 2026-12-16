@@ -247,8 +247,9 @@ A source warns once in the console when a captured source is read while nothing 
 seconds with no capture landing, and when a tainted canvas answers `null`.
 
 `canvasPixelSource(source: CanvasSource, box: () => Rect | null): PixelSource` makes a canvas source one layer of a
-sampler's stack: a surface point lands on the frame's pixel laid over `box`, scaled per axis. It reads nothing while
-`box` answers `null` or has no area, and it does not hold `source`, so whatever samples a captured source calls
+sampler's stack: a surface point lands on the frame's pixel laid over `box`, scaled per axis by the frame's
+intrinsic size (`imageSizeOf(image)`, the size `drawImage` reads an image, a video, or a canvas at). It reads nothing
+while `box` answers `null` or has no area, and it does not hold `source`, so whatever samples a captured source calls
 `retain()` for as long as it reads.
 
 ### The eyedropper model

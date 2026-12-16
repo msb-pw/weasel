@@ -20,6 +20,7 @@ export type {
   SourceCanvas,
   SourceContext,
 } from './canvasSource';
+export { imageSizeOf } from './imageSize';
 export { canvasPixelSource, compositeOver, createSampler } from './sampler';
 export type { MaybePromise, PixelSource, Rgba, Sampler } from './sampler';
 export {

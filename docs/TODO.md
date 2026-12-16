@@ -478,11 +478,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
   fixed in the shell's capture. Closes when both send it after the paint.
 
-- **(P3) [agent] loupe's `canvasPixelSource` reads a frame's `width` for its size** (2026-12-07, found fixing scour 324
-  `labkit.loupe.sources`). labkit's lens sources now take a frame's intrinsic size (`drawCanvasLens`'s `sourceSize`,
-  a per-axis scale in `lensSourceRect`); `@weasel-js/loupe`'s `canvasPixelSource` still reads `frame.width`, so the same
-  wrong-size sampling may apply there. Closes when it reads the intrinsic size, with a test.
-
 - **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
   `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced
   colors and leaves its focus outline transparent, so keyboard focus vanishes in Windows high contrast; Switch had the
