@@ -167,11 +167,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
       frame.tick(t);
     },
     suspended: pacing.suspend,
-    resumed() {
-      pacing.resume();
-      handoffs.resumed();
-      if (handoffs.any()) host.requestFrame();
-    },
+    resumed() { pacing.resume(); handoffs.resumed(); if (handoffs.any()) host.requestFrame(); },
     cancelOnUnmount: () => unshown.cancelAll(api.cancelAll),
   };
 }
