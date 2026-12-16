@@ -16,23 +16,15 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 `ownership-tokens`. Each one's migration table marks what has landed, with its measurement. The numbers to move are the
 four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; each closes when its spec's stages are done.
 
-**On `main` before this batch:** `edit-session` 1 and 2, `ownership-tokens` 1 and 2, `format-coverage` 1, `drawn-walk` 1.
+**On `main`:** `ownership-tokens` whole, `edit-session` 1 to 4, `drawn-walk` 1 and 2, `format-coverage` 1.
 
 **One combined batch (Mike, 2026-12-16, ~00:45 EST):** "we want to combine as many of these branches as possible because
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
 their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**In `batch/2026-12-16h`** (worktree `.worktrees/batch-16f`, tip `ce9ac9fbbd`), every branch reviewed:
-`ownership-tokens-2`, `-4` and `-6` (stages 3 to 6, the spec's last; its TODO entry is retired there), `edit-session-3` and
-`-4` (stages 3 and 4), `drawn-walk-2` (stage 2). All their agents are finished.
+**Landed 2026-12-16:** `batch/2026-12-16h`, six branches, green at `ce9ac9fbbd` (fleet suite and postbuild). Not pushed.
 
-- First run, at `6310fc2d94`, before `edit-session-4`: red on one test, the guide's step 36, where a menu took over a
-  second to close on a loaded node. It passed alone three times of three; `afb818124c` lengthens its wait. The gate and postbuild passed.
-- Second run, on the tip: started about 01:57 EST, still going at 02:00. Log `.worktrees/batch-16h-run2.log`. The shell that
-  started it may be gone, so read the log's last `test-batch:` line and `grep fleet-fail`. If there is no `test-batch:`
-  line, look at `onto jobs`, and rerun `(cd .worktrees/batch-16f && ../arch-batch.sh ../batch-16h-run3.log)` if it died.
-
-**Not in it: `format-coverage-2`** (stages 2 and 3), over the spec's 5% limit. Its agent is in "Baton handoff workflow"
+**Not landed: `format-coverage-2`** (stages 2 and 3), over the spec's 5% limit. Its agent is in "Baton handoff workflow"
 (ccw), which has also hit its usage limit. Code tip `2d65962719`; typecheck, eslint and its three named test files pass, by its agent's report.
 
 - Clean solo A/B (`d628bdbb`, 8 a side), two cases over with no overlap: draw.io read from cells with every cell styled
@@ -51,13 +43,10 @@ minimal control, +20%), where the spec allows nothing past noise. On a real slid
 the overhead is cut or Mike restates the limit. Nothing on the driver today (cut drag, segment sweep) is a value drag; neither was timed.
 
 **Next:**
-1. Batch green: merge `main` into it if `main` has moved (only this file should differ), fast-forward `main`, drop the
-   register entries (`inflight ls`), then clean up as below. Red: fix every failure, then rerun.
-2. Start `drawn-walk` 3, 4 and 5, which depend on 2 and not on each other, each in a worktree from the new `main`.
-3. Settle `format-coverage-2` as above. Then `format-coverage` 4, 6 and 7; 5 waits for `drawn-walk` 4.
+1. Start `drawn-walk` 3, 4 and 5, which depend on 2 and not on each other, each in a worktree from the new `main`.
+2. Settle `format-coverage-2` as above. Then `format-coverage` 4, 6 and 7; 5 waits for `drawn-walk` 4.
 
-Once merged, remove the worktrees and branches of what landed, with `.worktrees/edit-session-3-base`, a baseline checkout.
-Keep `format-coverage-2`. Keep `segmentSweep.tsx`'s block in `eslint.config.js`: it still has raw `pointerup` listeners.
+Keep `segmentSweep.tsx`'s block in `eslint.config.js`: it still has raw `pointerup` listeners.
 
 **How it runs:**
 - Four agents at once at most. Brief: `.worktrees/arch-brief-common.md`, plus the stage, its traps and its stop rule.
@@ -73,7 +62,7 @@ Keep `format-coverage-2`. Keep `segmentSweep.tsx`'s block in `eslint.config.js`:
 **Calls made unasked, for Mike to confirm or reverse** (each in `docs/unruled.md`): a `TokenPanel` scale given only
 `onChange` now commits once per drag instead of on every move; a `useActionEdit` edit still running at unmount is
 canceled, not committed; DOT export warns about any container whose box isn't fitted to its members; a kit claim written
-over an app's own attribute value gives the app's value back at the end; and, all in the waiting batch (with more from stages 4 and 6), a `Bar` counts as a
+over an app's own attribute value gives the app's value back at the end; and, from the batch that landed (with more from stages 4 and 6), a `Bar` counts as a
 nested instance only while it reorders, a `Timeline` drag carries on when a track before it is removed, and a press on an
 empty part of a lane no longer refuses key edits.
 
