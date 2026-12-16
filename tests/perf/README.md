@@ -709,6 +709,17 @@ batch about 0.7 ms either side. `animation-stress.spec.ts`, the one perf spec th
 read a 448.5 ms mean cycle before and 448.4 after on the same node; it does not cull. The runs are in
 `tests/perf/recorded/visibility-2026-11-19/`.
 
+## Ghosts
+
+`scene/ghost.bench.ts` times a frame of the two ghost layers on the CPU: drags of 1, 1k and 10k roots, of a group of 10k,
+and of a group with 64 copies, and the same nodes leaving after a delete:
+
+    onto do --kind bench --solo -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/ghost.bench.ts
+
+Its figures on teitou (Apple M5 Max) on 2026-12-16, before and after ghosts called the painter's walk, are in
+`docs/superpowers/specs/2026-12-15-drawn-walk-design.md` ("Stage 3's measurement"), the runs in
+`tests/perf/recorded/drawn-ghosts-2026-12-16/`.
+
 ## Level of detail
 
 `scene/lod.bench.ts` times building a culled frame's commands (`buildSceneViewCommands`, no GL) for

@@ -5866,3 +5866,15 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a resting pointer shows the cursor of an ongoing `pointerDown` action ahead of the
   drag's, since the press would go to it.
 - 2026-12-16 (the builder's call): a `sweep` function is asked at the press, so a click on a segment asks it too.
+
+## What is drawn, stage 3 (2026-12-16)
+
+- 2026-12-16 (the builder's call): the painter paints what a container's copies hold once and places it under each copy,
+  where it painted it again per copy. The commands nest one group deeper under a copying container; what they draw, and
+  in what order, is the same.
+- 2026-12-16 (the builder's call): `RemovedNode` gained `data` and `alpha` beside `node`, which still holds the stored
+  data, since a listener may be saving it.
+- 2026-12-16 (the builder's call): nodes leaving at different fades carry their fade on each node, so they are one walk.
+  Nodes leaving together still fade as one group.
+- 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
+  a boolean group above it are.
