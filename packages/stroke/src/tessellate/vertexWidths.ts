@@ -1,4 +1,4 @@
-import type { Polyline } from '@weasel-js/geom/tessellate';
+import { anchorSlot, type Polyline } from '@weasel-js/geom/tessellate';
 import { type StrokeNib, type VertexWidth, vertexHalfWidths, widestHalfWidth } from '@weasel-js/paint';
 import { applyNib } from './nib';
 
@@ -30,7 +30,7 @@ export function populatePolylineWidths(
   const fallback = fallbackWidth / 2;
   // A fallback side is not scaled: it is the stroke's own width.
   const sides = (i: number, k: number): [number, number] => {
-    const h = vertexHalfWidths(vertexWidths[i], NaN);
+    const h = vertexHalfWidths(vertexWidths[anchorSlot(i)], NaN);
     return [Number.isNaN(h.left) ? fallback : h.left * k, Number.isNaN(h.right) ? fallback : h.right * k];
   };
   const pts: number[] = [], ptA: number[] = [], ptB: number[] = [], ptT: number[] = [], ws: number[] = [], os: number[] = [];

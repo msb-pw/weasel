@@ -4,6 +4,21 @@ import { rectToContour } from '../box';
 import { DEFAULT_FLATTEN_TOLERANCE, flattenCubicWithArcLen, flattenQuadraticWithArcLen } from '../flatten';
 import type { Path, PolygonPath, RectPath } from '../path';
 
+/**
+ * The anchor id of a path's implicit start: where a path that opens with a
+ * drawing command rather than an `M` starts. No command authored the point, so
+ * no per-anchor array holds a value for it; {@link anchorSlot} says which
+ * entry stands in.
+ */
+export const IMPLICIT_ANCHOR = 0xffffffff;
+
+/** The index of a per-anchor array (colors, widths) that answers for anchor
+ *  `id`. Only the first subpath can open with no `M`, so the implicit start reads
+ *  as anchor 0, the end of the first segment it starts. */
+export function anchorSlot(id: number): number {
+  return id === IMPLICIT_ANCHOR ? 0 : id;
+}
+
 /** One contour of a path, flattened to straight segments. */
 export interface Polyline {
   /** Interleaved x,y vertices (length = 2 × point count). */
@@ -142,8 +157,8 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
   // Anchors are numbered globally (across all contours) in command-stream order.
   let anchorCounter = 0;
   let prevAnchor = -1;
-  // The anchor a subpath opened by a bare drawing command starts from.
-  let startAnchor = 0;
+  // The anchor a subpath opened by a bare drawing command starts from: before any M, a point no command authored.
+  let startAnchor = IMPLICIT_ANCHOR;
 
   forEachSegment(commands, coords, (cmd, coordIdx, prevX, prevY, _i, opensSubpath) => {
     if (opensSubpath) {

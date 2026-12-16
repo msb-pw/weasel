@@ -1,3 +1,4 @@
+import { IMPLICIT_ANCHOR } from '../tessellate/polyline';
 import { segmentLength } from '../paths/segmentLength';
 import { arcLookup, type ArcLookup } from './arcLookup';
 import { segmentCoords } from './bezier';
@@ -268,7 +269,8 @@ function expandedBreaks(run: LengthRun, n: number, c: Float64Array, next: number
     return { ids, lens };
   }
   for (let i = 0; i < n; i++) {
-    if (A[i] === B[i]) { ids.push(A[i]); lens.push(c[i]); }
+    // A path's implicit start is no authored anchor, so the table has no position for it.
+    if (A[i] === B[i] && A[i] !== IMPLICIT_ANCHOR) { ids.push(A[i]); lens.push(c[i]); }
   }
   // A last anchor dropped as a duplicate of the first point ends the closing edge's drawn part.
   const dropped = closingAnchorOf(run, n);

@@ -134,15 +134,6 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
-- **(P3) [agent] Path opening with a curve: give its implicit start point an anchor id of its own** (2026-12-06).
-  Scour geom.tessellate D3, ruled filed: when a path opens with a curve and no `M`, `extractPolygon`
-  (`packages/geom/src/tessellate/polyline.ts`) gives the implicit pen start `startAnchor = 0` before `anchorCounter`
-  moves. The curve's interior samples then carry A = B = 0, and `anchorIndices` (`atCurve.ts`) reads them as
-  anchor-aligned points, so a trim or outline position on the first curve lands on a short subdivision. The fix needs
-  an id for a point no command authored, one that `extractPolylines`, `tessellate.ts`'s own flattening,
-  `along/pathTable.ts`'s `anchorRun`, and per-anchor color lookups all read the same way. Closes when the scour
-  defect's scenario passes, with tests.
-
 - **(P3) [agent] Baking a turn or skew leaves a group's own box-relative paint unmapped** (ruled 2026-12-06).
   `withTransformsBaked` (`packages/svg`) maps each path's own `objectBoundingBox` gradient or pattern through a baked
   rotation or skew, but a group's own such paint passes through unmapped, so a child inheriting it exports it pointing
