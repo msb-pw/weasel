@@ -263,7 +263,11 @@ export function textLineBounds(pose: TextBoundsPose, scale = 1): Rect | null {
       units += run.text.length;
       tallest = Math.max(tallest, own);
     }
-    mixed ||= runs.length > 1;
+    if (runs.length > 1) {
+      mixed = true;
+      // Kerning at a large run's size can carry a small run's glyph back over the large one, which then ends the line.
+      pulled -= SHAPED_EM * tallest;
+    }
   } else {
     const weight = s?.fontWeight;
     const face = advancesOf(
