@@ -100,6 +100,7 @@ root or else its document.
 | Function | What it reports |
 |---|---|
 | `watchResize(targets, onResize, options?)` | Any of one or several elements resizing, and once soon after the watch starts for each target with a nonzero box. |
+| `isContainingBlock(element, position)` | Whether the element is what a `fixed` or `absolute` descendant is placed against, by a transform, filter, containment, or the like. |
 | `watchElementMove(element, onMove)` | The element's box moving in the viewport for a reason no event reports: a sibling collapsing, or content loading above it. |
 | `watchDevicePixelRatio(onChange, view?)` | `devicePixelRatio` changing: the window moved to a display of another density, or the page zoomed. |
 | `useNearViewport(ref, margin, initial = true)` | Whether the element lies within `margin` (a CSS `rootMargin`) of its document's viewport. It follows the element both ways. |
@@ -144,7 +145,7 @@ sets it. Nothing here holds a default: a reader falls back to its own constant. 
 `packages/react/src/index.ts`, `test-seams.ts`, and the exported signatures and doc comments of
 `useVisibleRaf.ts`, `visibleRafTarget.ts`, `scheduledFrame.ts`, `useElapsed.ts`, `useLatest.ts`,
 `useLatestOnly.ts`, `useClaim.ts`, `claimAttribute.ts`, `useStableByContent.ts`, `useNotified.ts`, `adoptCss.ts`, `assignRef.ts`,
-`useListenOn.ts`, `useWindowEvent.ts`, `useCanvasFocus.ts`, `useNearViewport.ts`, `watchElementMove.ts`,
+`useListenOn.ts`, `useWindowEvent.ts`, `useCanvasFocus.ts`, `useNearViewport.ts`, `containingBlock.ts`, `watchElementMove.ts`,
 `watchResize.ts`, `watchDevicePixelRatio.ts`, `media.ts`, `colorScheme.ts`, `reducedMotion.ts`,
 `copyText.ts`, `cssPx.ts`, `pageStorage.ts`, `kitSettings.ts`, and `useKitSetting.ts`; and the package's
 `package.json` for its peers (2026-12-12).

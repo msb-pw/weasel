@@ -1,6 +1,6 @@
 export { createTimeline, type TimelineRegister } from './createTimeline';
 export { sampleTrack } from './sampleTrack';
-export { type LengthReader, timelineEnd } from './nestedClock';
+export { type LengthReader, nestedRun, type NestedRun, timelineEnd } from './nestedClock';
 export { bindClip, toClip } from './clip';
 export { checkClip } from './clipShape';
 export { rangeTimeline } from './ranges';

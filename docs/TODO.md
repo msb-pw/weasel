@@ -73,8 +73,6 @@ Owner tags, after the priority (2026-10-26):
   warning before the merge applies. Any fixed wait is a guess; warning only at unmount or on a dev-only timer
   are the other shapes. Scour defect core.canvas.SceneCanvas.part2_1 D4.
 
-
-
 - **(P3) [maintainer] External-content ingestion — the drag ghost seen in a real OS drag.** While a drag
   hovers, the dispatcher calls the drop action's `preview`, and `ingest` draws a placeholder box per claimable
   file (or one for text) through `previewPaths` (`packages/core/src/domains/ingestion/ghost.ts`). No test can
@@ -421,12 +419,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `ResizePolicy<unknown>` (`engineDeps.ts`), whose `constraints` resolve to `never[]`, so a contribution's `deps`
   can't hold one. Closes when a preset carries resize constraints in a role of its own, merged across presets as
   `moveBehaviors` are, and Chapter 48's `MinSize` component is deleted for it.
-- **(P3) [agent] `Field` labels a `Slider` with `<label for>`, which HTML forbids** (2026-12-13, seen in the guide's
-  Chapter 44 example). `Field.tsx:64` renders `<label htmlFor={target}>` whenever a control claims the target, and
-  `Slider` claims it with a `div role="slider"`; a label may point only at a labelable element, so Chrome reports
-  "Incorrect use of <label for=FORM_ELEMENT>" and the label names nothing. `Field`'s own doc example is this pair.
-  Closes when a non-labelable target gets a `span` and `aria-labelledby` (clicking the label still focusing it), and
-  Chrome reports no issue for `<Field label><Slider/></Field>`.
 
 - **(P3) A viewer cannot be made from a `SceneCanvas`** (2026-12-13, read from source; the guide's Chapter 38).
   Every canvas registers undo and redo with their keys whatever its presets (`BASELINE_ACTIONS`,
@@ -455,11 +447,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   through `storage`), so a player can run jobs without the panel; the queue panel lives apart in ui. Closes
   when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
 
-
-- **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
-  ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
-  both decide it, found by guided fix 331. Closes when both callers use one definition.
-
 - **(P2) [maintainer] prefs: the store and the condition reader disagree on a `{ $by, $in }` value** (2026-12-06).
   Guided fix 295 (prefs-schema.kinds D1, D24) made the strict call, recorded in `docs/unruled.md` under "Audit scour
   fix 295": the condition reader takes `{ $by, $in }` as split by each stored scope's selector, except on an object,
@@ -477,23 +464,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] Forge sends `rendered` from inside a frame callback, before the paint** (2026-12-06, found fixing
   scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
   fixed in the shell's capture. Closes when both send it after the paint.
-
-- **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
-  `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced
-  colors and leaves its focus outline transparent, so keyboard focus vanishes in Windows high contrast; Switch had the
-  same fault (fixed in be3a4df632). Closes when a checked, focused Checkbox shows a system-color outline under
-  forced colors, with a browser test.
-
-- **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
-  ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
-  only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
-  than the dope sheet draws them, snaps to, and drops a drag at. Replace `offset` with one mapping per row (`toRuler(t)`
-  and `fromRuler(ms)`) built from each parent's `at` and `rate`, a negative rate playing from the nested end; lane
-  drawing, drag conversion, mark labels, `snapTimesOf`, and `row.end` all read it. Done when a key at local 200 ms under
-  `at: 100, rate: 2` draws, snaps, and drags at 200 ms on the ruler. Scour ui.components.Timeline_3 D6 and
-  Timeline_1 D5 (ruled filed 2026-12-06) are the same cause; Timeline_1 D4 widens it: the row's mapping also yields
-  the nested bar's parent-time span, honoring loop count, remap length, and a parent-time window, so a 1,000 ms child
-  at 200 ms with rate 2 draws its bar to 700 ms.
 
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
@@ -534,11 +504,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `insertPreview` overlay works around the same gap), adopted by the ghost layer and the transform preview. Scour
   defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
   `plotResize.test.ts`.
-
-- **(P3) [agent] Check whether a `Timeline` graph lane's curve marks draw over its label column** (2026-12-06).
-  Unverified: scour fix 234 (`ui.components.Timeline_2` D13) widened the track's clip margin so edge keys and focus
-  rings show whole; in graph mode the curve editor's marks just outside the window may now paint over the label
-  column. Closes with a browser test in `Timeline.browser.test.tsx` that either shows they don't, or a fix.
 
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
@@ -602,7 +567,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   windease's `DragProvider` with its default overlay, which labels the chip with the node's `meta.title` and falls
   back to its id; labkit sets no title, so dragging a trial by its title bar shows a UUID in an unthemed blue chip
   (seen 2026-11-11). Closes when the ghost shows the trial's title, or labkit draws its own.
-
 
 - **(P3) [maintainer] Shift+F10 / the ContextMenu key may open the menu twice in Chrome on Windows/Linux.**
   The `menu.context` key binding opens it at the selection, and those platforms also send a
@@ -784,16 +748,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
 - **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
 - **(P3) [agent] An instrument's per-trial registry cannot tell two mounted Labs of one stored lab apart.** `calibrationInstrument` keys its picture refs by trial id (`packages/labkit/src/annotations/calibration/trialPictures.ts`), and `annotations.targets` is handed no mount identity, so two Labs over the same stored lab share each trial's ref and the first to unmount releases it for both (scour labkit.annotations.calibration D13, 2026-12-06). Wants a per-Lab scope an instrument can key mounted state by, handed to both `render` and `targets`. Closes when two Labs of one stored lab each score against their own picture and unmounting one leaves the other's intact.
-
-- **(P3) [agent] `SidebarPanel` cannot ease its fold.** Folding unmounts the body at once
-  (`packages/ui/src/components/SidebarPanel/SidebarPanel.tsx`, `{!collapsed && …}`), with no seam for an animator
-  to run the height between, so the guide's Chapter 41 eases a drawer around a panel with its fold off
-  (2026-12-13). Closes when a panel's fold can be animated through the animator, with a story showing it.
-
-- **(P3) [agent] The kit's `Timeline` has no accessible name.** Its root carries no role or label
-  (`packages/ui/src/components/Timeline/Timeline.tsx`; only its graph switch is labeled), so the guide's Chapter 43
-  wraps it in `<section aria-label="Timeline">` (2026-12-13). Closes when the component takes a label and gives its
-  root a role, with a test that finds it by role and name.
 
 ## forge
 

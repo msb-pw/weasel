@@ -14,6 +14,7 @@ export { copyText } from './copyText';
 export { pageLocalStorage } from './pageStorage';
 export { type Notifier, useNotified } from './useNotified';
 export { useNearViewport } from './useNearViewport';
+export { isContainingBlock } from './containingBlock';
 export { watchElementMove } from './watchElementMove';
 export { watchResize, type ResizeTargets } from './watchResize';
 export { matchesMedia, useMediaQuery, watchMedia } from './media';

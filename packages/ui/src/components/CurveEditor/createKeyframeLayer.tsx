@@ -18,7 +18,7 @@ import {
   type KeyframeDrag, type KeyframeDragResult, type KeyframeLayerState,
 } from './keyframeEdits';
 import { keyframeHitAt } from './keyframeCurve';
-import { keyframeMarks, type KeyframeNames } from './keyframeMarks';
+import { keyframeMarks, type KeyframeLooks } from './keyframeMarks';
 import { formatCoord, keyTargetIn } from './layerMarks';
 import { draggedTo, trackedIndex } from './gestureTarget';
 
@@ -49,6 +49,10 @@ export interface KeyframeLayerOptions {
   /** The span of time the curve plays, as a nested timeline cut short plays its keys: a key outside it is drawn
    *  dimmed and marked `data-past`. Default: every key plays. */
   played?: readonly [number, number];
+  /** Cut the curve to the plot's width, and draw no key or handle beyond it, for a plot that shows a window of the
+   *  curve beside something else. A key at either edge still draws whole. Default false: what runs past the plot is
+   *  drawn past it. */
+  clip?: boolean;
 }
 
 const FREE_MARK: MarkHold = { tabIndex: 0 };
@@ -133,15 +137,18 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
  */
 export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<KeyframeLayerState> {
   const id = cfg.id ?? 'keyframes';
-  const names: KeyframeNames = {
+  const { clip = false } = cfg;
+  const looks: KeyframeLooks = {
     label: cfg.label ?? 'Curve',
     formatX: cfg.formatX ?? formatCoord,
+    mark: cfg.markHold ?? FREE_MARK,
+    played: cfg.played,
+    clip,
   };
-  const mark = cfg.markHold ?? FREE_MARK;
   const snapRadiusPx = (ctx: LayerCtx): number => cfg.snapRadiusPx ?? kitSnapRadiusPx(ctx.kitSettings);
 
   function render(state: KeyframeLayerState, ctx: LayerRenderCtx): ReactNode {
-    return keyframeMarks(state, ctx, names, mark, cfg.played);
+    return keyframeMarks(state, ctx, looks);
   }
 
   /** Drag key `index` of `pressed` with the pointer, from where `press` caught it. */
@@ -246,5 +253,5 @@ export function createKeyframeLayer(cfg: KeyframeLayerOptions = {}): CurveLayer<
     }
   }
 
-  return { id, render, hitTest: keyframeHitAt, onPointerDown, onKeyDown };
+  return { id, render, hitTest: (state, plot, ctx) => keyframeHitAt(state, plot, ctx, clip), onPointerDown, onKeyDown };
 }

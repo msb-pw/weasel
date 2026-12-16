@@ -2,7 +2,7 @@ import { curve, sourceAt } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { bindClip, toClip } from './clip';
 import { makeTimeline, numberTrack } from './createTimeline.test-harness';
-import { extentOf, forwardRuns, nestedTime } from './nestedClock';
+import { extentOf, forwardRuns, nestedRun, nestedTime } from './nestedClock';
 import { rangeTimeline } from './ranges';
 import type { EventTrack, TimelineTrack } from './types';
 
@@ -79,6 +79,26 @@ describe('a retimed nested timeline', () => {
     expect(() => toClip({ tracks: [{ ...track, timeline: { tracks: [] }, remap: { curve: (u: number) => u } }] })).toThrow(/by a function/);
     expect(() => bindClip({ version: 1, tracks: [{ kind: 'timeline', at: 0, timeline: { tracks: [] }, remap: { window: [0] } }] } as never, {}))
       .toThrow(/remap window is not two times/);
+  });
+});
+
+describe('nestedRun', () => {
+  const times = [0, 10, 25];
+  const firstPass: Partial<TimelineTrack>[] = [
+    {}, { rate: 2 }, { rate: -2 }, { rate: -1, loop: 3 }, { remap: { window: [20, 80], length: 200 } },
+    { rate: -0.5, remap: { window: [80, 20] } }, { remap: { window: [30, 30], length: 50 } }, { rate: 0 },
+  ];
+  it.each(firstPass)('places the first pass where nestedTime plays it: %j', (more) => {
+    const track = nested([], more);
+    const run = nestedRun(track);
+    for (const t of times) expect(nestedTime(track, t)).toBeCloseTo(run.from + t * run.speed, 6);
+  });
+
+  it('counts every pass at the rate, without end for a loop for good', () => {
+    expect(nestedRun(nested([], { rate: -2, loop: 3 })).length).toBe(150);
+    expect(nestedRun(nested([], { remap: { length: 40 }, loop: 2 })).length).toBe(80);
+    expect(nestedRun(nested([], { loop: true })).length).toBe(Infinity);
+    expect(nestedRun(nested([], { rate: 0 })).length).toBe(100);
   });
 });
 

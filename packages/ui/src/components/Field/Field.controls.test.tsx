@@ -49,11 +49,12 @@ describe.each(controls)('%s in a Field', (_, make, control) => {
     expect(control()).toHaveAccessibleDescription(expect.stringContaining('Per item. Too many.'));
   });
 
-  it('carries the id the field label points at', () => {
+  it('is what the label points at where HTML lets a label name it, and is named by a span where it does not', () => {
     renderWithIcons(<Field label="Amount">{make()}</Field>);
-    const target = screen.getByText('Amount').getAttribute('for');
-    expect(target).not.toBeNull();
-    expect(document.getElementById(target!)).toBe(control());
+    const label = screen.getByText('Amount');
+    if (['INPUT', 'TEXTAREA', 'BUTTON'].includes(control().tagName)) expect((label as HTMLLabelElement).control).toBe(control());
+    else expect(label.tagName).toBe('SPAN');
+    expect(control().getAttribute('aria-labelledby')?.split(' ')).toContain(label.id);
   });
 });
 

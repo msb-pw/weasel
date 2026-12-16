@@ -121,6 +121,13 @@
 .keyframe[data-dragging='true'] { opacity: 0.4; }
 .keyframe[data-past='true'] { opacity: 0.4; }
 
+/* Cut away with the curve, which a plot showing a window of it clips to its width. */
+.keyframe[data-off-plot],
+.handle[data-off-plot] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .keyframeGhost {
   fill: var(--curve-selected-soft, var(--wzl-accent-soft));
   stroke: var(--curve-selected, var(--wzl-accent-strong));

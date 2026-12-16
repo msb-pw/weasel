@@ -1,5 +1,6 @@
-import { type MouseEvent, type ReactNode } from 'react';
-import { FieldScope, shows, useFieldIds, useLabelTarget } from './fieldSemantics';
+import type { MouseEvent, ReactNode } from 'react';
+import { FieldScope, shows, useFieldIds } from './fieldSemantics';
+import { targetOf, useLabelTarget } from './labelTarget';
 import { NativeFieldFoot } from './fieldSlots';
 import s from './Field.module.css';
 
@@ -57,18 +58,21 @@ export function Field({ orientation = 'stacked', label, output, description, err
   const described = shows(description);
   const invalid = shows(error);
   const ids = useFieldIds({ label: named, description: described, error: invalid });
-  const [target, claim] = useLabelTarget(ids.id!);
+  const { target, labelable, labelRef, claim, arrived } = useLabelTarget(ids.id!);
   const cls = [s.field, orientation === 'row' && s.row, (described || invalid) && s.footed, className].filter(Boolean).join(' ');
-  const labelEl = named && (group || target === null
-    ? <span id={ids.labelId} className={s.label}>{label}</span>
-    : <label id={ids.labelId} htmlFor={target} className={s.label} onClick={focusControl}>{label}</label>);
+  const press = group || target === null ? undefined : (e: MouseEvent<HTMLElement>) => focusControl(e, target);
+  // A `for` may name only a labelable element, and not a `role="slider"` thumb, which the span names by its id alone.
+  const labelEl = named && (press && labelable
+    ? <label ref={labelRef} id={ids.labelId} htmlFor={target!} className={s.label} onClick={press}>{label}</label>
+    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the click focuses the control, which the keyboard reaches itself
+    : <span ref={labelRef} id={ids.labelId} className={s.label} onClick={press}>{label}</span>);
   // The control announces its own value; a live region here would say it twice through a drag.
   const outputEl = shows(output) && <output aria-live="off" className={s.output}>{output}</output>;
   const foot = <NativeFieldFoot ids={ids} description={description} error={error} />;
   const root = group
     ? { role: 'group', 'aria-labelledby': ids.labelId, 'aria-describedby': ids.describedBy, ...(invalid ? { 'data-invalid': '', 'aria-invalid': true } : {}) }
     : invalid ? { 'data-invalid': '' } : {};
-  const scope = group ? null : { id: ids.id, labelId: ids.labelId, label, describedBy: ids.describedBy, invalid: ids.invalid, claim };
+  const scope = group ? null : { id: ids.id, labelId: ids.labelId, label, describedBy: ids.describedBy, invalid: ids.invalid, claim, arrived };
   const body = <FieldScope value={scope}>{children}</FieldScope>;
   if (orientation === 'row') {
     return <div className={cls} {...root}>{labelEl}{body}{outputEl}{foot}</div>;
@@ -83,14 +87,12 @@ export function Field({ orientation = 'stacked', label, output, description, err
 }
 
 /**
- * A label's click presses a button it labels, and reaches no element that is not labelable, such as a `role="slider"`
- * thumb; a click on a field's label only focuses its control, as for a text box.
+ * A label's click presses a button it labels, and a span's reaches nothing; a click on a field's label only focuses its
+ * control, as for a text box.
  */
-function focusControl(e: MouseEvent<HTMLLabelElement>): void {
-  const label = e.currentTarget;
-  if (label.control !== null && label.control.tagName !== 'BUTTON') return;
-  const control = label.control ?? (label.getRootNode() as Document | ShadowRoot).getElementById(label.htmlFor);
-  if (control === null) return;
+function focusControl(e: MouseEvent<HTMLElement>, target: string): void {
+  const control = targetOf(e.currentTarget, target);
+  if (control === null || (e.currentTarget.tagName === 'LABEL' && control.tagName !== 'BUTTON')) return;
   e.preventDefault();
   control.focus();
 }

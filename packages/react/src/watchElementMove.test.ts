@@ -107,12 +107,12 @@ describe('watchElementMove clip roots', () => {
     return roots;
   };
 
-  it('frames a fixed box in a transformed ancestor that clips it, its containing block', () => {
+  it.each([['transform', 'translateZ(0)'], ['translate', '10px'], ['content-visibility', 'auto']])('frames a fixed box in an ancestor that clips it, its containing block by %s', (name, value) => {
     let clip: HTMLElement | null = null;
     const roots = rootsFor((container) => {
       clip = container.appendChild(document.createElement('div'));
       clip.style.overflow = 'hidden';
-      clip.style.transform = 'translateZ(0)';
+      clip.style.setProperty(name, value);
       const child = clip.appendChild(document.createElement('div'));
       child.style.position = 'fixed';
       return child;

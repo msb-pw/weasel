@@ -164,6 +164,47 @@ describe('a list keeps its marks', () => {
   });
 });
 
+/** The ring's color while the element is focused from the keyboard, and the system's color of that name. */
+function ringAndSystem(el: Element, name: string): [string, string] {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.setAttribute('style', `forced-color-adjust: none; color: ${name}`);
+  const system = getComputedStyle(probe).color;
+  probe.remove();
+  return [getComputedStyle(el).outlineColor, system];
+}
+
+describe('a focused control that opts out of forced colors rings itself in a system color', () => {
+  test.each([['checked', { defaultSelected: true }], ['mixed', { indeterminate: true }]])('a %s checkbox', async (_, state) => {
+    render(<Checkbox {...state}>c</Checkbox>);
+    await userEvent.keyboard('{Tab}');
+    const box = screen.getByRole('checkbox');
+    expect(ringed(box)).toBe(true);
+    const [ring, system] = ringAndSystem(box, 'CanvasText');
+    expect(ring).toBe(system);
+  });
+
+  test('a selected row and segment, in the color of its text', async () => {
+    render(
+      <>
+        <Tree aria-label="T" selectionMode="single" defaultSelectedIds={['a']} nodes={[{ id: 'a', label: 'A' }]} />
+        <ItemList selectionMode="single" rows={[{ id: 'a', label: 'B', selected: true }]} containerProps={{ 'aria-label': 'Items' }} />
+        <SegmentedBar mode="each" aria-label="Bar" items={[{ value: 'c', label: 'C', selected: true, onChange: () => {} }]} />
+      </>,
+    );
+    const rings: Array<[string, () => Element]> = [
+      ['tree', () => screen.getByRole('treeitem').firstElementChild!],
+      ['item list', () => screen.getByRole('option')],
+      ['segment', () => screen.getByRole('button', { name: 'C' })],
+    ];
+    for (const [name, at] of rings) {
+      await userEvent.keyboard('{Tab}');
+      expect(ringed(at()), name).toBe(true);
+      const [ring, system] = ringAndSystem(at(), 'HighlightText');
+      expect(ring, name).toBe(system);
+    }
+  });
+});
+
 describe('a focused control shows a ring forced colors keep', () => {
   test('checkbox, switch, radio, tab, tab panel and text field', async () => {
     render(

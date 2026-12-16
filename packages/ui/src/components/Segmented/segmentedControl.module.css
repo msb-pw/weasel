@@ -471,6 +471,12 @@
     text-shadow: none;
   }
 
+  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
+  .segment.segmentSelected:focus-visible,
+  .segment.segmentSelected > .cellButton:focus-visible {
+    outline-color: HighlightText;
+  }
+
   .segmentSelected::before {
     display: none;
   }

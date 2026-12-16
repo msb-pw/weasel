@@ -1,3 +1,4 @@
+import { isContainingBlock } from '@weasel-js/react';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
 
@@ -23,38 +24,6 @@ export interface BlockFrame {
 
 const UNSCALED: BlockFrame = { left: 0, top: 0, scaleX: 1, scaleY: 1, insetLeft: 0, insetTop: 0 };
 
-// Set to anything but its initial value, each makes the element a containing block, and so does naming it in
-// `will-change`.
-const HOLDING_PROPERTIES = new Set([
-  'transform', 'scale', 'translate', 'rotate', 'perspective', 'filter', 'backdrop-filter', 'contain', 'offset-path',
-  'transform-style',
-]);
-
-const willHold = (willChange: string): boolean =>
-  willChange.split(',').some((name) => HOLDING_PROPERTIES.has(name.trim()));
-
-/** True when `el` is the containing block for absolutely positioned descendants by its own style alone. */
-export function holdsPositioned(el: Element): boolean {
-  const style = getComputedStyle(el);
-  const set = (value: string | undefined) => Boolean(value) && value !== 'none';
-  return (
-    set(style.transform) ||
-    set(style.scale) ||
-    set(style.translate) ||
-    set(style.rotate) ||
-    set(style.perspective) ||
-    set(style.filter) ||
-    set(style.backdropFilter) ||
-    set(style.getPropertyValue('offset-path')) ||
-    style.getPropertyValue('transform-style') === 'preserve-3d' ||
-    willHold(style.getPropertyValue('will-change')) ||
-    /paint|layout|strict|content/.test(style.contain ?? '') ||
-    // Each applies layout containment: a size container, and content-visibility at any value but visible.
-    !['', 'normal'].includes(style.getPropertyValue('container-type')) ||
-    !['', 'visible'].includes(style.getPropertyValue('content-visibility'))
-  );
-}
-
 /**
  * The containing block an absolutely or fixed positioned `el` is placed in, by the same reading React Aria's
  * placement makes: the offset parent, or for a fixed element the nearest ancestor that holds positioned
@@ -65,11 +34,11 @@ export function containingBlock(el: HTMLElement): Element {
   const parent = el.offsetParent;
   if (parent) {
     const body = el.ownerDocument.body;
-    if (parent === body && getComputedStyle(body).position === 'static' && !holdsPositioned(body)) return root;
+    if (parent === body && !isContainingBlock(body, 'absolute')) return root;
     return parent;
   }
   for (let at = drawnParentOf(el); at && at !== root; at = drawnParentOf(at)) {
-    if (holdsPositioned(at)) return at;
+    if (isContainingBlock(at, 'fixed')) return at;
   }
   return root;
 }

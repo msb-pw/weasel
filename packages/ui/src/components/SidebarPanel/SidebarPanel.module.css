@@ -75,10 +75,44 @@
   min-height: 0;
 }
 
-:where(.panel[data-fill] > .body) {
+:where(.panel[data-fill] > .body),
+:where(.panel[data-fill] > .fold > .body) {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
+  min-height: 0;
+}
+
+/* Around the body of a panel whose folds are eased: no box of its own until one runs. */
+:where(.fold) {
+  display: contents;
+}
+
+/* While a fold runs, `--_fold-open` goes between 0, folded, and 1. A row of less than 1fr is that share of what it
+   holds, so the body is clipped at that share of its height and follows one that changes. */
+:where(.panel[data-folding]) {
+  padding-bottom: calc(var(--wzl-space-2) + var(--_fold-open) * (var(--wzl-space-4) - var(--wzl-space-2)));
+}
+
+:where(.panel[data-folding] > .fold) {
+  display: grid;
+  grid-template-rows: minmax(0, var(--_fold-row));
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  overflow: clip;
+}
+
+/* A filling panel gives its share of the column up as it folds, down to its header. Its body has no height but that
+   share, so it takes the row rather than being cut by it. */
+:where(.panel[data-folding][data-fill]) {
+  box-sizing: border-box;
+  flex: var(--_fold-open) 1 calc((1 - var(--_fold-open)) * var(--_fold-shut));
+}
+
+:where(.panel[data-folding][data-fill] > .fold) {
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
   min-height: 0;
 }
 

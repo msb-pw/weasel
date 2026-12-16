@@ -1,7 +1,8 @@
+import { isContainingBlock } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { drawnParentOf } from '../drawnParentOf';
 import { isHtmlElement } from '../isHtmlElement';
-import { blockFrame, clientToBlock, containingBlock, holdsPositioned, isScaled, realRect, zoomOf, type BlockFrame } from './blockFrame';
+import { blockFrame, clientToBlock, containingBlock, isScaled, realRect, zoomOf, type BlockFrame } from './blockFrame';
 import s from './overlayFrame.module.css';
 
 /*
@@ -29,7 +30,7 @@ const isFrame = (el: Element): el is HTMLElement => isHtmlElement(el) && SIZES.h
 function blockForChildOf(el: Element): Element {
   const root = el.ownerDocument.documentElement;
   for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
-    if (getComputedStyle(at).position !== 'static' || holdsPositioned(at)) return at;
+    if (isContainingBlock(at, 'absolute')) return at;
   }
   return root;
 }
@@ -84,7 +85,7 @@ function visibleRegion(block: Element): Region {
 function fixedBlockFrom(el: Element): Element | null {
   const root = el.ownerDocument.documentElement;
   for (let at: Element | null = el; at && at !== root; at = drawnParentOf(at)) {
-    if (holdsPositioned(at)) return at;
+    if (isContainingBlock(at, 'fixed')) return at;
   }
   return null;
 }

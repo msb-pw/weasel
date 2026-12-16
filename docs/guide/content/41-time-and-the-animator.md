@@ -5,7 +5,7 @@ about values that change by themselves as time passes: a **clock**, which holds 
 **animator**, which moves values toward where they are going on one frame loop. The animator's motion adds up: an
 animation writes where it is going the moment it starts and shows only the distance it has left, so a second one
 bends the first, a hold stands in for a value without writing it, and stopping an animation never moves the value.
-The example leaves Stoat for a small app with no scene in it: a panel that eases open and shut, and a zoom readout
+The example leaves Stoat for a small app with no scene in it: a panel that eases open and folded, and a zoom readout
 driven by a spring. Chapter 42 is a side example too, and moves nodes of a scene; Chapter 46 picks Stoat up again
 where Chapter 40 left it.
 
@@ -14,7 +14,7 @@ chapter: 41
 height: 300
 ```
 
-Press Motion and the panel eases in from the right. Press it again before it is all the way open, and it turns back
+Press the Motion panel's title and it eases open. Press it again before it is all the way open, and it turns back
 from where it stands rather than starting over. Drag the Zoom slider and watch the two figures: Committed jumps to
 the slider's value at once, and Shown follows on a spring. Open the panel, turn on Slow motion, drag the thumb to the
 right end, and while Shown is still climbing, drag it back to the left: Shown keeps rising for a moment before it
@@ -109,14 +109,15 @@ a local and passes both values to React state, so `StatRow` can draw them:
 carries an **offset**: the distance between what it shows and that destination, shrinking to nothing. The target
 shows its committed value plus every running animation's offset. That is why Committed jumps the moment the slider
 moves: it is the spring's destination, written before the spring has moved at all. And it is why animations on one
-target combine. The panel toggles with a tween and no key:
+target combine. The panel's openness, 0 folded and 1 open, is a target the kit's `SidebarPanel` makes. It hands the
+target to its `easeFold` with the end each fold goes to, and the example tweens it there with no key:
 
-```ts
---8<-- "stoat/src/steps/41-motion/panel.ts:toggle-panel"
+```tsx
+--8<-- "stoat/src/steps/41-motion/Motion.tsx:ease-panel"
 ```
 
-Toggle it while it is opening, and the second tween writes 0 while the first is still carrying what it has left
-toward 1. The panel shows both offsets, so it slows, turns, and closes, with no jump and no restart. A tween starts
+Press the title while it is opening, and the second tween writes 0 while the first is still carrying what it has left
+toward 1. The panel shows both offsets, so it slows, turns, and folds, with no jump and no restart. A tween starts
 from the committed value unless given `from`, so nothing jumps as it starts either.
 
 **Interrupting.** The readout's springs hold a `cancelKey`. A new animation started with a key that a running one
@@ -171,24 +172,16 @@ members.
 ## Elements
 
 `createElementTarget({ element, value, style })` is a target shown as an element's inline style: `style` turns a
-value into CSS properties, and the target writes them each frame. The panel's target is one. It is made once its
-element exists, and writes its openness as a custom property:
-
-```ts
---8<-- "stoat/src/steps/41-motion/panel.ts:panel-ref"
-```
-
-The stylesheet turns that number into the drawer's width:
-
-```css
---8<-- "stoat/src/steps/41-motion/Motion.css:motion-drawer"
-```
+value into CSS properties, and the target writes them each frame. It suits motion that a stylesheet can finish: write
+a number from 0 to 1 as a custom property, and the stylesheet multiplies it into a width, a height, or a color. The
+panel works the same way. Its target writes the openness on the panel as a custom property, and the kit's stylesheet
+clips the body to that share of its height, so no component renders while the panel moves.
 
 An animation on an element target given `compositor: 'auto'` may be handed to `Element.animate` and play on the
 browser's compositor, off the main thread. It is handed off only where it runs alone on its target, has no `onTick`,
-and its CSS names only `transform`, `translate`, `rotate`, `scale`, and `opacity`. The panel's custom property is
-none of those, so `'auto'` would keep its tweens on the main thread and `'require'` would throw; a panel that slid in
-by `transform` could go. The default is `'off'`: a handed-off run is sampled whole before it starts, and past a few
+and its CSS names only `transform`, `translate`, `rotate`, `scale`, and `opacity`. A height is none of
+those, so a target written as one stays on the main thread under `'auto'` and throws under `'require'`; a drawer that
+slid in by `transform` could go. The default is `'off'`: a handed-off run is sampled whole before it starts, and past a few
 thousand elements the compositor can be the slower path. [Element targets and the
 compositor](reference/08-motion/03-targets-and-holds.md#element-targets-and-the-compositor) has the rules for a
 hand-off and for taking a run back.
@@ -215,24 +208,23 @@ the animator moving values the app owns. Chapter 42 hands the same animator a sc
 --8<-- "stoat/src/steps/41-motion/Motion.tsx:motion-bars"
 ```
 
-The kit's `SidebarPanel` can fold, but a fold unmounts its body at once, so the example leaves the fold off and eases
-a drawer around the panel instead. The readout is the kit's `StatRow`, with the figure that changes every frame last,
-so it never pushes the other along. The seam between the readout and the panel is a `ResizeHandle`, shown while the
-panel is open, and its width reaches the stylesheet as a custom property, as Chapter 37's seam did. The drawer is
-`inert` from the moment it is told to shut, so nothing in it takes focus while it eases away. A change of spring
-preset applies to the next spring.
+The kit's `SidebarPanel` folds at once unless given `easeFold`, which starts the animation of each fold. The panel
+does the rest: it keeps its body mounted until the fold ends, makes it `inert` from the moment it starts to fold, so
+nothing in it takes focus on the way, and folds at once for a reader who has asked for less motion. The readout is the
+kit's `StatRow`, with the figure that changes every frame last, so it never pushes the other along. The seam between
+the readout and the panel is a `ResizeHandle`, and its width reaches the stylesheet as a custom property, as Chapter
+37's seam did. A change of spring preset applies to the next spring.
 
 | File | Holds |
 |---|---|
-| `Motion.tsx` | The theme and the glyphs, the animator, the toolbar, the readout, the seam, and the panel. |
+| `Motion.tsx` | The theme and the glyphs, the animator, the toolbar, the readout, the seam, and the panel with the tween that folds it. |
 | `readout.ts` | The readout's target, and the spring and the cancel that move it. |
-| `panel.ts` | The panel's element target, and the toggle that tweens it. |
-| `Motion.css` | The layout, in the theme's tokens. The drawer's width is the panel's times `--motion-open`. |
+| `Motion.css` | The layout, in the theme's tokens. |
 
 From step 36 it imports, unchanged, the glyphs from `icons.ts` and the theme from `theme.ts`. It keeps nothing
-between visits, so the panel's width is state, not the preference Chapter 20 made Stoat's sidebar width. It leaves
-out clocks, running backward, `decay`, `physics`, `loop`, `stagger`, holds, target tables, and the compositor, each
-taught above from the reference.
+between visits, so the panel's width and its fold are state, not the preference Chapter 20 made Stoat's sidebar width.
+It leaves out clocks, running backward, `decay`, `physics`, `loop`, `stagger`, holds, target tables, element targets
+of its own, and the compositor, each taught above from the reference.
 
 ## Testing the step
 
@@ -240,13 +232,13 @@ taught above from the reference.
 --8<-- "stoat/src/steps/41-motion/Motion.browser.test.tsx"
 ```
 
-The first test toggles the panel and waits for the drawer to reach the panel's full width, then toggles it again and
-waits for it to close to nothing. The second moves the slider to its end, finds Committed there at once, and waits
+The first test presses the panel's title and reads its height until the fold is over, finding one between folded and
+open on the way, then presses it again and waits for the body to go. The second moves the slider to its end, finds Committed there at once, and waits
 for Shown to read 400 three times running, so an overshoot passing through 400 does not count. The third and fourth
 turn on slow motion so that a spring is still on its way when they act. The third moves the slider back while Shown
 is climbing and finds the next value drawn higher still, not reset to 100 or jumped toward 25, then waits for 25.
 The fourth presses Stop mid-flight, lets the panel's tween run frames on the same animator, and finds Shown where it
 was stopped, with Committed equal to it. The animator's own tests step time through `useAnimator`'s `now` and
 `requestFrame` options, which the example does not take, so these run in real time and assert direction and end
-states rather than durations. They run in a real browser because the drawer's width is layout, which jsdom does not
+states rather than durations. They run in a real browser because the panel's height is layout, which jsdom does not
 do, and the animator needs real frames.
