@@ -15,7 +15,7 @@ import {
 } from '@weasel-js/core';
 import type { ExportRegion, ExportScene } from '@weasel-js/export';
 import type { Rect } from '@weasel-js/geom';
-import { sceneSvgNodes, type SceneNode } from './sceneSvgWalk';
+import { sceneSvgNodes, type SceneNode, type SceneSvgReads } from './sceneSvgWalk';
 import type { SvgNode } from './types';
 
 /** Options for {@link regionSvgNodes}. */
@@ -55,22 +55,29 @@ export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: Re
   // by the painters the walk draws with.
   let boxes: ContentBoxes | undefined;
   const copying = drawsCopies(scene);
+  const reaches = (node: SceneNode, { worldPoseOf, shapes, layerDraws }: SceneSvgReads): boolean => {
+    const { boxOf, childrenBoxOf } = boxes ??= contentBoxes(
+      { ...drawnBoundsScene(scene as never), shapes, layers: scene.layers.map((l) => ({ ...l, visible: layerDraws(l.id) })) },
+      (id) => { const n = scene.get(id as never); return n && worldPoseOf(n); },
+    );
+    const box = boxOf(node.id as NodeId);
+    if (box === null || meets(box, region)) return box !== null;
+    if (!copying) return false;
+    // A copy that a container above, or one under the node, draws can land in the region though the node does not.
+    const all = sceneContentBounds(scene as never, (id) => (id === node.id ? box : boxOf(id)), (n) => worldPoseOf(n as SceneNode) as never, {
+      of: [node.id as NodeId], layerDraws, childrenBoxOf,
+    });
+    return all !== null && meets(all, region);
+  };
+  // The walk asks of a node again for every copy it writes it in, and the answer counts all of them.
+  const answers = new Map<string, boolean>();
   return sceneSvgNodes(live, {
     ...opts,
     roots: scene.layers.flatMap((l) => tops.filter((id) => scene.get(id)?.layer === l.id)),
-    include(node, { worldPoseOf, shapes, layerDraws }) {
-      const { boxOf, childrenBoxOf } = boxes ??= contentBoxes(
-        { ...drawnBoundsScene(scene as never), shapes, layers: scene.layers.map((l) => ({ ...l, visible: layerDraws(l.id) })) },
-        (id) => { const n = scene.get(id as never); return n && worldPoseOf(n); },
-      );
-      const box = boxOf(node.id as NodeId);
-      if (box === null || meets(box, region)) return box !== null;
-      if (!copying) return false;
-      // A copy that a container above, or one under the node, draws can land in the region though the node does not.
-      const all = sceneContentBounds(scene as never, (id) => (id === node.id ? box : boxOf(id)), (n) => worldPoseOf(n as SceneNode) as never, {
-        of: [node.id as NodeId], layerDraws, childrenBoxOf,
-      });
-      return all !== null && meets(all, region);
+    include(node, reads) {
+      let answer = answers.get(node.id);
+      if (answer === undefined) answers.set(node.id, answer = reaches(node, reads));
+      return answer;
     },
   });
 }
