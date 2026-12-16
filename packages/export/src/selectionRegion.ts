@@ -15,7 +15,7 @@ export interface SelectionRegionOptions {
 
 /**
  * The world box `ids` cover as the document draws them, strokes and every
- * copy a container above or within draws included: the region that exports a
+ * copy a container above or within draws included, and what their clips cut away left out: the region that exports a
  * selection. Pages and the page run are left out of `ids`, and so is what no
  * export draws: a hidden node, an operand drawn only as part of the node
  * consuming it, and a node on a hidden or annotation layer (what its children
@@ -30,9 +30,10 @@ export function selectionRegion(
   const world = worldPoseLookup(scenePoseAdapter(doc), doc.composition.compose as (p: unknown, c: unknown) => unknown);
   const drawn = exportedLayers(drawnBoundsScene(doc), doc);
   const hidden = hiddenLayerIds(drawn);
-  const { boxOf, childrenBoxOf } = contentBoxes(drawn, world, scale !== undefined ? { scale } : {});
+  const { boxOf, ...boxes } = contentBoxes(drawn, world, scale !== undefined ? { scale } : {});
   const box = sceneContentBounds(doc, boxOf, (n) => (world(n.id) ?? n.pose) as typeof n.pose, {
-    of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true, childrenBoxOf,
+    of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true, ...boxes,
+    ...(scale !== undefined ? { scale } : {}),
   });
   if (box === null || !(box.width > 0 && box.height > 0)) return null;
   return { x: box.x, y: box.y, width: box.width, height: box.height, ...(name !== undefined ? { name } : {}) };

@@ -13,7 +13,7 @@ export type BenchScene = Scene<Data, 'main', Pose>;
 /** World units between neighboring marks in the large scenes. */
 export const PITCH = 10;
 
-type Spec = { id: NodeId; kind: 'mark' | 'group'; layer: 'main'; pose: Pose; data: Data; parent?: NodeId; copiesFromPose?: () => ReturnType<typeof translate>[] };
+type Spec = { id: NodeId; kind: 'mark' | 'group'; layer: 'main'; pose: Pose; data: Data; parent?: NodeId; clipFromPose?: (pose: Pose) => { kind: 'rect' } & Pose; copiesFromPose?: () => ReturnType<typeof translate>[] };
 
 /** A scene holding `specs` from the start, as a loaded document does: no history, one build. */
 export function sceneOf(specs: readonly Spec[]): BenchScene {
@@ -57,9 +57,12 @@ export function nestedGrid(): { scene: BenchScene; ids: NodeId[]; groups: NodeId
   return { scene: sceneOf(specs), ids, groups };
 }
 
+const quarterOf = (p: Pose) => ({ kind: 'rect' as const, x: p.x, y: p.y, width: p.width / 2, height: p.height / 2 });
+
 /** 10k marks in 100 groups of 100, each group's box just what its marks cover, 10 groups to an outer one. `copies`: each
- *  group draws its marks that many times more; `outer`: so does each outer group with its groups. */
-export function blockGrid(copies = 0, outer = 0): { scene: BenchScene; ids: NodeId[]; groups: NodeId[] } {
+ *  group draws its marks that many times more; `outer`: so does each outer group with its groups. `clips`: each group clips
+ *  its marks to the top left quarter of its box. */
+export function blockGrid(copies = 0, outer = 0, clips = false): { scene: BenchScene; ids: NodeId[]; groups: NodeId[] } {
   const specs: Spec[] = [];
   const ids: NodeId[] = [];
   const groups: NodeId[] = [];
@@ -70,7 +73,7 @@ export function blockGrid(copies = 0, outer = 0): { scene: BenchScene; ids: Node
     const top: Spec = { id: idOf(), kind: 'group', layer: 'main', pose: { x: 0, y: g * block, width: 9 * block + size, height: size }, data: {}, ...drawn(outer, 20_000) };
     specs.push(top);
     for (let s = 0; s < 10; s++) {
-      const sub: Spec = { id: idOf(), kind: 'group', layer: 'main', pose: { x: s * block, y: 0, width: size, height: size }, data: {}, parent: top.id, ...drawn(copies, 2000) };
+      const sub: Spec = { id: idOf(), kind: 'group', layer: 'main', pose: { x: s * block, y: 0, width: size, height: size }, data: {}, parent: top.id, ...drawn(copies, 2000), ...(clips ? { clipFromPose: quarterOf } : {}) };
       specs.push(sub);
       groups.push(sub.id);
       for (let k = 0; k < 100; k++) {

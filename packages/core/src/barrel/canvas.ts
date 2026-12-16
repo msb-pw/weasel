@@ -83,7 +83,7 @@ export { drawnBoundsOf, drawnAabbOf, contentBoxes, inkExtentsOf, findShapeDrawnB
 export { inheritedPaintIn, paintAbove, withInheritedPaintBounds, withInheritedPaints } from '../canvas/inheritedPaints';
 export { inheritedPaintOf, inheritsPaint, withInheritedPaint } from '../core/scene/inheritedPaint';
 export type { ResolvedPaintFields } from '../core/scene/inheritedPaint';
-export type { DrawnBoundsOptions, DrawnBoundsScene, ContentBoxes } from '../canvas/drawnBounds';
+export type { DrawnBoundsOptions, DrawnBoundsScene, ContentBoxes, PaintsOwn } from '../canvas/drawnBounds';
 export { drawnBoundsScene } from '../canvas/derivedPath';
 export { carriedBounds, sceneContentBounds, type ContentBoundsOptions } from '../canvas/contentBounds';
 export { paintedSceneLayers } from '../canvas/sceneLayerPaint';

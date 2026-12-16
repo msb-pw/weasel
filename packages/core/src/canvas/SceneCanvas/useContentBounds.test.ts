@@ -6,7 +6,8 @@ import { effectivePose } from 'core/scene/effectivePose';
 import type { RectPose } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
-import { useContentBounds } from './useContentBounds';
+import { defaultDrawOne } from '../defaultDrawOne';
+import { paintsOwnIn, useContentBounds } from './useContentBounds';
 
 describe('useContentBounds', () => {
   it('boxes the content again when the bounds source changes, with the scene unchanged', () => {
@@ -54,6 +55,46 @@ describe('useContentBounds', () => {
       gestureSource: undefined, previewPoseExtra: undefined,
     }));
     expect(result.current()).toEqual({ x: 0, y: 0, width: 110, height: 10 });
+  });
+
+  describe('of a group that clips its children', () => {
+    const clippedScene = () => {
+      const scene = createScene<null, 'main' | 'far', RectPose>({ systemLayers: [{ id: 'main' }, { id: 'far', parallax: { pan: 0.5 } }] });
+      const g = scene.add({
+        kind: 'group', layer: 'far', pose: { x: 0, y: 0, width: 400, height: 10 }, data: null,
+        clipFromPose: () => ({ kind: 'rect', x: 0, y: 0, width: 50, height: 50 }),
+      });
+      scene.add({ kind: 'mark', layer: 'far', pose: { x: 0, y: 0, width: 400, height: 10 }, data: null, parent: g });
+      return scene;
+    };
+    const read = (own: boolean) => {
+      const scene = clippedScene();
+      // As `useScenePickers` answers, a plane 50 to the right of where the camera has it.
+      const at = (id: string): Bounds => ({ ...scene.get(id as never)!.pose, x: 50 });
+      const { result } = renderHook(() => useContentBounds<RectPose>({
+        scene: scene as never, boundsOf: at, boundsOfPose: () => null,
+        ...(own ? { ownBoundsOf: (id: string, clips: boolean) => (clips ? null : at(id)) } : {}),
+        adapter: { getPose: (id) => scene.get(id as never)!.pose }, getView: () => ({ x: 100, y: 0, scale: { x: 1, y: 1 } }),
+        gestureSource: undefined, previewPoseExtra: undefined,
+      }));
+      return result.current();
+    };
+    it('leaves out what the clip cuts away, the clip read in the plane of its layer', () => {
+      expect(read(true)).toEqual({ x: 50, y: 0, width: 50, height: 10 });
+    });
+    it('counts the whole box where one box is all the canvas is told', () => {
+      expect(read(false)).toEqual({ x: 50, y: 0, width: 400, height: 10 });
+    });
+  });
+
+  it('asks what paints a node whether it paints anything, and takes it to where that cannot be asked', () => {
+    const view = (): View => ({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    const asked = (drawOne: unknown, inWorker = false) => paintsOwnIn({ drawOne } as never, inWorker, view)?.({} as never, {});
+    expect(asked(defaultDrawOne)).toBeUndefined();
+    expect(asked(defaultDrawOne, true)).toBe(true);
+    expect(asked(() => [])).toBe(false);
+    expect(asked(() => [{ kind: 'group', children: [] }])).toBe(true);
+    expect(paintsOwnIn({ layer: {} } as never, false, view)?.({} as never, {})).toBe(true);
   });
 
   it('boxes the content again when a pose override moves a node, which leaves the version alone', () => {

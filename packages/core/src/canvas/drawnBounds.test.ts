@@ -252,6 +252,25 @@ describe('contentBoxes', () => {
     expect(asked).toEqual(['g', 'a']);
   });
 
+  it('answers a container without its children, and nothing for a group that clips and paints nothing', () => {
+    const scene = sceneWith([
+      { id: 'g', kind: 'group', data: {}, pose: BOX },
+      { id: 'a', data: { shape: 'rect' }, pose: at(10, 300), parent: 'g' },
+      { id: 'filled', kind: 'group', data: { background: { paint: { kind: 'solid', color: '#000' } } }, pose: BOX },
+      { id: 'labeled', kind: 'group', data: { label: 'name' }, pose: BOX },
+      { id: 'edge', kind: 'group', data: { border: stroke() }, pose: BOX },
+    ]);
+    const { ownBoxOf } = contentBoxes(scene, (id) => scene.get(id)?.pose);
+    expect(ownBoxOf(asNodeId('g'), false)).toEqual(BOX);
+    expect(ownBoxOf(asNodeId('g'), true)).toBeNull();
+    expect(ownBoxOf(asNodeId('a'), true)).toEqual({ x: 10, y: 300, width: 10, height: 10 });
+    expect(ownBoxOf(asNodeId('filled'), true)).toEqual(BOX);
+    expect(ownBoxOf(asNodeId('labeled'), true)).toEqual(BOX);
+    expect(ownBoxOf(asNodeId('edge'), true)!.x).toBeLessThan(BOX.x);
+    const all = contentBoxes(scene, (id) => scene.get(id)?.pose, { paints: () => true });
+    expect(all.ownBoxOf(asNodeId('g'), true)).toEqual(BOX);
+  });
+
   it('answers the children of a turned container upright in world, not in its frame', () => {
     const scene = sceneWith([
       { id: 'g', kind: 'group', data: {}, pose: { ...BOX, rotation: Math.PI / 4 } },

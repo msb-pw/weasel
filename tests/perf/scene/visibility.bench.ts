@@ -18,7 +18,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg, release } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  buildSceneViewCommands, defaultDrawOne, defaultPaintBounds, drawnAabbOf, drawnBoundsScene, sceneContentBounds, worldPoses, type NodeId,
+  buildSceneViewCommands, contentBoxes, defaultDrawOne, defaultPaintBounds, drawnAabbOf, drawnBoundsScene, sceneContentBounds, worldPoses, type NodeId,
 } from '@weasel-js/core';
 import { selectionRegion } from '@weasel-js/export';
 import { regionSvgNodes } from '@weasel-js/svg';
@@ -173,12 +173,19 @@ function bounds(): void {
     ['100 groups', blockGrid()],
     ['100 groups of 8 copies', blockGrid(8)],
     ['10 of 4 copies, 10 of 8 in each', blockGrid(8, 4)],
+    ['100 clip groups', blockGrid(0, 0, true)],
+    ['100 clip groups of 8 copies', blockGrid(8, 0, true)],
   ];
   for (const [name, { scene, ids, groups }] of scenes) {
     const world = worldPoses(scene);
     const reads = drawnBoundsScene(scene as never);
     const boxOf = (id: NodeId) => drawnAabbOf(reads, id, world(id), { worldPoseOf: world as never });
     timed(`content ${name}`, () => sceneContentBounds(scene, boxOf, (n) => world(n.id)));
+    // `boxOf` alone counts a clipping group whole; this reads it as a canvas does.
+    if (name.includes('clip')) timed(`content ${name}, own boxes told apart`, () => {
+      const { boxOf: whole, ...rest } = contentBoxes(reads, world);
+      return sceneContentBounds(scene, whole, (n) => world(n.id), rest);
+    });
     if (groups) timed(`selection ${name}: groups`, () => selectionRegion(scene as never, groups));
     timed(`selection ${name}: every mark`, () => selectionRegion(scene as never, ids));
     timed(`selection ${name}: one mark, 1000 times`, () => selectionRegion(scene as never, [ids[5050]!]), 1000);
@@ -216,7 +223,7 @@ it('render visibility: frame, edit and memory cost', async () => {
   console.log(`index seams ${s.withoutCull ? 'present' : 'absent'} at ${String(started.sha)} on ${String(started.host)}`);
   const groups = (process.env.VIS_GROUPS ?? 'small,closing,edits,memory,bounds').split(',');
   total = (groups.includes('small') ? 6 : 0) + (groups.includes('closing') ? 5 : 0)
-    + (groups.includes('edits') ? 20 : 0) + (groups.includes('memory') ? 2 : 0) + (groups.includes('bounds') ? 19 : 0);
+    + (groups.includes('edits') ? 20 : 0) + (groups.includes('memory') ? 2 : 0) + (groups.includes('bounds') ? 31 : 0);
   if (groups.includes('small')) smallScenes();
   if (groups.includes('closing')) closingScenes(s);
   if (groups.includes('edits')) {

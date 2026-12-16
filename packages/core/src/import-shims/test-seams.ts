@@ -85,7 +85,7 @@ export {
 export type { DrawInt as DrawIntForTests, DrawnNodeSpec as DrawnNodeSpecForTests, DrawnScene as DrawnSceneForTests, DrawnSpec as DrawnSpecForTests } from '../canvas/drawnScene.fixture';
 export {
   carried as carriedForTests, isOperand as isOperandForTests, itemsOf as itemsOfForTests, modelParts as modelPartsForTests,
-  rounded as roundedForTests, selfAndAbove as selfAndAboveForTests, unionOfItems as unionOfItemsForTests,
+  rounded as roundedForTests, seenItems as seenItemsForTests, selfAndAbove as selfAndAboveForTests, unionOfItems as unionOfItemsForTests,
 } from '../canvas/drawnItems.fixture';
 export type { DrawnItem as DrawnItemForTests } from '../canvas/drawnItems.fixture';
 export { modelLocked as modelLockedForTests, nodeIdOf as nodeIdOfForTests } from '../canvas/boxScene.fixture';

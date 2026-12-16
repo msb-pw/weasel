@@ -1,10 +1,13 @@
-import { multiply, transformPoint, boundsOfCoords, type Affine } from '@weasel-js/geom';
-import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
+import type { Scale2 } from '@weasel-js/geom';
+import { unionAabb } from 'core/geometry/unionBounds';
 import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts, type DrawnParts } from 'core/scene/drawnParts';
 import { hiddenLayerIds, nodeGates } from 'core/scene/nodeGates';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { ownCopiesOf } from './copiesAbove';
+import type { PlaneMap } from 'core/viewport/parallax';
+import { carryEach, carryThrough, ContentLevels, cutEach, mayClip, type ClipLevel } from './contentLevels';
+
+export { carriedBounds } from './contentLevels';
 
 /** What {@link sceneContentBounds} counts. */
 export interface ContentBoundsOptions {
@@ -12,13 +15,24 @@ export interface ContentBoundsOptions {
   of?: readonly NodeId[];
   /** Which layers count. Default: those the scene shows. `boxOf` leaves the same ones out of a container's box. */
   layerDraws?: (layer: string) => boolean;
-  /** What a container's children cover, with nothing of its own, on the layers that count: `contentBoxes` answers it
-   *  beside `boxOf`. Default: the union of `boxOf` over them. */
+  /** What a container's children cover, with nothing of its own and no clip, on the layers that count: `contentBoxes`
+   *  answers it beside `boxOf`. Default: the union of `boxOf` over them. */
   childrenBoxOf?: (id: NodeId) => Bounds | null;
+  /**
+   * A container's box apart from what its children cover, or null for nothing: `contentBoxes` answers it beside `boxOf`.
+   * Asked only where a clip is, of a container that clips, is clipped or holds one that clips. `clips` is true for one
+   * that clips its children, whose box counts only where it paints something.
+   *
+   * Default: what a container draws itself cannot be told from what it holds, so the whole of its `boxOf` counts, what
+   * its clip cuts away included. That box is never too small. A canvas given a `geometry.boundsOf` is read so.
+   */
+  ownBoxOf?: (id: NodeId, clips: boolean) => Bounds | null;
+  /** View scale, which a clip outlining `{ px }` text is laid out at. Default 1. */
+  scale?: number | Scale2;
+  /** The plane a layer is drawn through, where `boxOf` answers in the camera's world rather than the layer's: a clip and
+   *  a copy are carried there from the world they are made in. Default: no layer is a plane. */
+  planeOf?: ((layer: string) => PlaneMap | null) | null;
 }
-
-/** The most composed copies a box is carried through one by one: a symmetry group's own, at its largest. */
-const MAX_COMPOSED_COPIES = 4096;
 
 /**
  * The world box everything `scene` draws covers: each shown root's box, and
@@ -27,10 +41,13 @@ const MAX_COMPOSED_COPIES = 4096;
  * group's say) is framed with all of them. `null` when nothing is drawn. What zoom-to-fit and a
  * minimap frame. `opts.of` asks it of some nodes instead, which is what a selection's export frames.
  *
- * `boxOf` answers a node's world box, everything under it included and no copies, or null
- * for a node that draws nothing. `poseOf` is the pose a container's copies are
+ * `boxOf` answers a node's world box, everything under it included and no copies or clips, or null
+ * for a node that draws nothing. `poseOf` is the pose a container's copies and clip are
  * computed from, the one it is painted at; default its stored pose. Copies are
  * 2D affines, so this is the box in the scene's plane.
+ *
+ * What a container's clip (`clipFromPose`, `clip`) cuts away does not count, given `opts.ownBoxOf`; a clip that is not a
+ * rectangle cuts by its box, so the answer can be larger than what is drawn and never smaller.
  *
  * Where nested containers' copies compose to more than 4,096, the box is carried one container at a time, which can
  * only answer a larger one.
@@ -44,121 +61,158 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
   const hiddenLayers = hiddenLayerIds(scene);
   const draws = opts.layerDraws ?? ((layer: string) => hiddenLayers === null || !hiddenLayers.has(layer));
   const gates = nodeGates(scene, draws);
-  const levelOf = copyLevels(scene, poseOf);
-  const parts: (Bounds | null)[] = [];
-
-  /** The boxes of what a node with `own` parts draws: its own, or its children's where only they draw. */
-  const boxes = (id: NodeId, own: DrawnParts, out: (Bounds | null)[]): void => {
-    if ((own & DRAWS_SELF) !== 0) out.push(boxOf(id));
-    else if ((own & DRAWS_CHILDREN) !== 0) boxesUnder(id, out);
-  };
-  const boxesUnder = (id: NodeId, out: (Bounds | null)[]): void => {
-    if (opts.childrenBoxOf) { out.push(opts.childrenBoxOf(id)); return; }
-    for (const c of scene.childrenOf(id)) {
-      const child = scene.get(c);
-      if (child) boxes(c, drawnParts(child, draws(child.layer)), out);
-    }
-  };
-  /** What a container that draws its children draws of them again. */
-  const addCopies = (node: Node<TData, TLayer, TPose>): void => {
-    const level = levelOf(node.id);
-    if (level === levelOf(node.parent)) return;
-    const held: (Bounds | null)[] = [];
-    boxesUnder(node.id, held);
-    const box = unionAabb(held);
-    if (box) carryThrough(box, level, parts);
-  };
-  /** {@link addCopies} for every container at or under a node that draws its children. */
-  const addCopiesFrom = (node: Node<TData, TLayer, TPose>): void => {
-    if (node.copiesFromPose) addCopies(node);
-    for (const c of scene.childrenOf(node.id)) {
-      const child = scene.get(c);
-      if (child && (drawnParts(child, true) & DRAWS_CHILDREN) !== 0) addCopiesFrom(child);
-    }
-  };
+  const levels = new ContentLevels(scene, poseOf, opts);
+  const fold = new ContentFold(scene, levels, boxOf, draws, opts);
+  const parts: Boxes = [];
 
   if (opts.of === undefined) {
-    for (const id of scene.roots) boxes(id, gates.parts(id), parts);
     for (const node of scene.nodes.values()) {
-      if (node.copiesFromPose && (gates.parts(node) & DRAWS_CHILDREN) !== 0) addCopies(node);
+      if ((node.copiesFromPose || mayClip(node)) && (gates.parts(node) & DRAWS_CHILDREN) !== 0) fold.note(node);
     }
+    for (const id of scene.roots) fold.boxes(id, gates.parts(id), false, parts);
+    fold.addCopiesUnder(null, parts);
     return unionAabb(parts);
   }
+  /** What the nodes asked of draw under each clip above them, as held there. */
+  let clipped: Map<ClipLevel, Boxes> | null = null;
   for (const id of opts.of) {
     const node = scene.get(id);
     if (!node) continue;
     const own = gates.parts(node);
-    const from = parts.length;
-    boxes(id, own, parts);
-    const above = levelOf(node.parent);
-    if (above !== null) for (const b of parts.slice(from)) if (b) carryThrough(b, above, parts);
-    if ((own & DRAWS_CHILDREN) !== 0) addCopiesFrom(node);
+    const above = levels.of(node.parent);
+    const clip = above === null ? null : above.clip;
+    let out = parts;
+    if (clip !== null) {
+      const held = (clipped ??= new Map<ClipLevel, Boxes>()).get(clip);
+      if (held) out = held; else clipped.set(clip, out = []);
+    }
+    if ((own & DRAWS_CHILDREN) !== 0) fold.noteUnder(node);
+    const from = out.length;
+    fold.boxes(id, own, clip !== null, out);
+    if (clip !== null) carryEach(out.slice(from), above, out);
+    else if (above !== null) for (const b of out.slice(from)) if (b) carryThrough(b, above, out);
+    fold.addCopiesUnder(clip, out);
   }
+  if (clipped !== null) for (const [clip, held] of clipped) cutOut(clip, held, parts);
   return unionAabb(parts);
 }
 
-/** The copies a container draws, with those of the containers above it that draw any. */
-interface CopyLevel {
-  readonly own: readonly Affine[];
-  readonly up: CopyLevel | null;
-  /** How many places what it holds is drawn at, the one it is authored at included. */
-  readonly places: number;
-  /** Every transform to one of those places, the identity first; worked out once asked for. */
-  composed: readonly Affine[] | null;
-}
+type Boxes = (Bounds | null)[];
 
-/** The nearest container at or above an id that draws copies, its answers kept for one read. */
-function copyLevels<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>, poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
-): (id: NodeId | null) => CopyLevel | null {
-  const known = new Map<NodeId, CopyLevel | null>();
-  const levelOf = (id: NodeId | null): CopyLevel | null => {
-    if (id === null) return null;
-    const held = known.get(id);
-    if (held !== undefined) return held;
-    const node = scene.get(id);
-    if (!node) return null;
-    const up = levelOf(node.parent);
-    const own = node.copiesFromPose ? ownCopiesOf<TPose>(node as never, poseOf(node)) : [];
-    const level = own.length === 0 ? up : { own, up, places: (up?.places ?? 1) * (own.length + 1), composed: null };
-    known.set(id, level);
-    return level;
-  };
-  return levelOf;
-}
-
-const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
-
-function composedOf(level: CopyLevel | null): readonly Affine[] {
-  if (level === null) return [IDENTITY];
-  // A copy at an outer level carries everything inside it, inner copies included.
-  level.composed ??= composedOf(level.up).flatMap((m) => [m, ...level.own.map((c) => multiply(m, c))]);
-  return level.composed;
-}
-
-/** Add to `out` the box `b`, held at `level`, covers everywhere it is drawn but as authored. */
-function carryThrough(b: Bounds, level: CopyLevel | null, out: (Bounds | null)[]): void {
-  if (level === null) return;
-  if (level.places - 1 <= MAX_COMPOSED_COPIES) {
-    const composed = composedOf(level);
-    for (let i = 1; i < composed.length; i++) out.push(carriedBounds(b, composed[i]!));
-    return;
+/** Add to `out` what is left of `held`, boxes under `innermost`, once it and each clip above it has cut them, everywhere
+ *  it is drawn. */
+function cutOut(innermost: ClipLevel, held: Boxes, out: Boxes): void {
+  let boxes = held;
+  for (let clip: ClipLevel | null = innermost; clip !== null; clip = clip.outside?.clip ?? null) {
+    const left = cutEach(boxes, clip.box);
+    boxes = [...left];
+    carryEach(left, clip.outside, boxes);
   }
-  let box: Bounds | null = b;
-  for (let at: CopyLevel | null = level; at !== null && box !== null; at = at.up) {
-    const held: Bounds = box;
-    box = unionAabb([held, ...at.own.map((m) => carriedBounds(held, m))]);
-  }
-  out.push(box);
+  for (const b of boxes) out.push(b);
 }
 
-/** The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. */
-export function carriedBounds(b: Bounds, m: Affine): Bounds | null {
-  const { x, y, width, height } = axisAlignedBounds(b);
-  const coords: number[] = [];
-  for (const [px, py] of [[x, y], [x + width, y], [x, y + height], [x + width, y + height]] as const) {
-    coords.push(...transformPoint(m, px, py));
+/**
+ * Boxes what nodes draw, each in the frame of the nearest clip above it, as {@link ContentLevels} holds them. Under a
+ * clip (`cut`) each node is boxed by itself, so that each is cut by itself. {@link note} has to have met the containers
+ * at and under a node before it is boxed.
+ */
+class ContentFold<TData, TLayer extends string, TPose> {
+  /** The containers met that draw copies, by the nearest clip above them. */
+  private copiers: Map<NodeId | null, Node<TData, TLayer, TPose>[]> | null = null;
+  /** The containers met that clip, and everything above them. */
+  private clipping: Set<NodeId> | null = null;
+  /** What each clip leaves of what is under it, once worked out. */
+  private left: Map<NodeId, readonly Bounds[]> | null = null;
+
+  constructor(
+    private readonly scene: Scene<TData, TLayer, TPose>,
+    private readonly levels: ContentLevels<TData, TLayer, TPose>,
+    private readonly boxOf: (id: NodeId) => Bounds | null,
+    private readonly draws: (layer: string) => boolean,
+    private readonly opts: Pick<ContentBoundsOptions, 'childrenBoxOf' | 'ownBoxOf'>,
+  ) {}
+
+  /** Take in a container that draws its children. */
+  note(node: Node<TData, TLayer, TPose>): void {
+    if (node.copiesFromPose) {
+      const clip = this.levels.of(node.parent)?.clip?.id ?? null;
+      const held = (this.copiers ??= new Map<NodeId | null, Node<TData, TLayer, TPose>[]>()).get(clip);
+      if (held) held.push(node); else this.copiers.set(clip, [node]);
+    }
+    if (mayClip(node) && this.levels.clipOf(node.id) !== null) {
+      this.clipping ??= new Set();
+      for (let id: NodeId | null = node.id; id !== null && !this.clipping.has(id); id = this.scene.get(id)?.parent ?? null) this.clipping.add(id);
+    }
   }
-  const box = boundsOfCoords(coords);
-  return box && { x: box[0], y: box[1], width: box[2] - box[0], height: box[3] - box[1] };
+
+  /** {@link note} for every container at or under one that draws its children. */
+  noteUnder(node: Node<TData, TLayer, TPose>): void {
+    if (node.copiesFromPose || mayClip(node)) this.note(node);
+    for (const c of this.scene.childrenOf(node.id)) {
+      const child = this.scene.get(c);
+      if (child && (drawnParts(child, true) & DRAWS_CHILDREN) !== 0) this.noteUnder(child);
+    }
+  }
+
+  /** The boxes of what a node with `own` parts draws as authored: its own, or its children's where only they draw. */
+  boxes(id: NodeId, own: DrawnParts, cut: boolean, out: Boxes): void {
+    if ((own & DRAWS_SELF) === 0) {
+      if ((own & DRAWS_CHILDREN) !== 0) this.boxesUnder(id, cut, out);
+    } else if (this.opts.ownBoxOf && (own & DRAWS_CHILDREN) !== 0 && (cut || this.clipsUnder(id))) {
+      out.push(this.opts.ownBoxOf(id, this.levels.clipOf(id) !== null));
+      this.boxesUnder(id, cut, out);
+    } else out.push(this.boxOf(id));
+  }
+
+  /** The copies drawn by the containers met whose nearest clip above is `clip`, which are then let go. */
+  addCopiesUnder(clip: ClipLevel | null, out: Boxes): void {
+    const key = clip?.id ?? null;
+    const met = this.copiers?.get(key);
+    if (met === undefined) return;
+    this.copiers!.delete(key);
+    for (const node of met) this.addCopies(node, clip !== null, out);
+  }
+
+  private clipsUnder(id: NodeId): boolean {
+    return this.clipping !== null && this.clipping.has(id);
+  }
+
+  private boxesUnder(id: NodeId, cut: boolean, out: Boxes): void {
+    const clips = this.clipsUnder(id);
+    const clip = clips ? this.levels.clipOf(id) : null;
+    if (clip !== null) for (const b of this.leftUnder(clip)) out.push(b);
+    else if (this.opts.childrenBoxOf && !cut && !clips) out.push(this.opts.childrenBoxOf(id));
+    else this.childBoxes(id, cut, out);
+  }
+
+  private childBoxes(id: NodeId, cut: boolean, out: Boxes): void {
+    for (const c of this.scene.childrenOf(id)) {
+      const child = this.scene.get(c);
+      if (child) this.boxes(c, drawnParts(child, this.draws(child.layer)), cut, out);
+    }
+  }
+
+  /** What `clip` leaves of its container's children, the copies drawn below it included. */
+  private leftUnder(clip: ClipLevel): readonly Bounds[] {
+    let left = this.left?.get(clip.id);
+    if (left === undefined) {
+      const held: Boxes = [];
+      this.childBoxes(clip.id, true, held);
+      this.addCopiesUnder(clip, held);
+      (this.left ??= new Map<NodeId, readonly Bounds[]>()).set(clip.id, left = cutEach(held, clip.box));
+    }
+    return left;
+  }
+
+  /** What a container that draws its children draws of them again, below the nearest clip above it. */
+  private addCopies(node: Node<TData, TLayer, TPose>, cut: boolean, out: Boxes): void {
+    const clip = this.levels.clipOf(node.id);
+    const level = clip === null ? this.levels.of(node.id) : clip.outside;
+    if (level === this.levels.of(node.parent)) return;
+    const held: Boxes = [];
+    this.boxesUnder(node.id, cut, held);
+    if (cut) { carryEach(held, level, out); return; }
+    const box = unionAabb(held);
+    if (box) carryThrough(box, level, out);
+  }
 }
