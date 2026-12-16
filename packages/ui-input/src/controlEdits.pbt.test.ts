@@ -129,7 +129,7 @@ describe('createControlEdits — model', () => {
           } else if (c.do === 'write') {
             if (c.field === 'other' || state.value[c.field] !== undefined) state.value = { ...state.value, [c.field]: c.at };
             edits.sync();
-          } else {
+          } else if (c.do === 'step') {
             const took = edits.step(c.at, field(c.field));
             if (held) {
               expect(took).toBe(false);

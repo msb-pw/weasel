@@ -19,6 +19,7 @@ const seed = seedMeshPatch('#3366ccff');
 const square = (dx: number) => seed.patches.map((p) => ({ ...p, points: p.points.map((q) => ({ x: q.x * 100 + dx, y: q.y * 100 })) }));
 const TWO: MeshGradientPaint = { ...seed, units: 'local', patches: [...square(0), ...square(100)] };
 
+const RED = '#ff0000ff';
 const corner = () => screen.getByLabelText('Patch 2 corner 3');
 
 // A corner carries its edge controls, whose thirds round: released at its start, the drag has to find them exactly.
@@ -41,6 +42,6 @@ describeEditProtocol<MeshGradientPaint>('MeshHandles', {
   key: { target: corner, key: 'ArrowRight' },
   without: (value) => ({ ...value, patches: value.patches.slice(0, 1) }),
   elsewhere: (value) => ({
-    ...value, patches: value.patches.map((p) => ({ ...p, colors: p.colors.map(() => '#ff0000ff') as typeof p.colors })),
+    ...value, patches: value.patches.map((p) => ({ ...p, colors: [RED, RED, RED, RED] as const })),
   }),
 });
