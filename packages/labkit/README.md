@@ -365,12 +365,22 @@ vocabulary a mark can be labeled with — a status carries its own color, which
 the mark on the canvas follows.
 
 `targets` is declared once per instrument and called for each trial, on every
-render of it, with the asking trial as its third argument: `targets(state, config, trial)`. `trial.id`
-is the id `useTileId` scopes a surface tile under, so a consumer holding its own
-per-trial refs keys them by it and hands back the ones this trial owns; a
+render of it, with the asking trial as its third argument: `targets(state, config, trial)`. A
 module-level ref like the one above is one ref shared by every trial of the
-instrument, which only shows once a second trial is open. `trial.view` is that
-trial's camera.
+instrument, which only shows once a second trial is open. An instrument that can
+be open twice makes a ref per trial with `perTrial`, and both `render` and
+`targets` ask it for theirs:
+
+```tsx
+const paneFor = perTrial(() => createRef<HTMLDivElement>());
+// render: (ctx) => <div ref={paneFor(ctx.trial)}>…</div>
+// targets: (_state, _config, trial) => [{ id: 'pane', ref: paneFor(trial), content }]
+```
+
+`perTrial` goes by `trial.mount`, which stands for one mounting of the trial.
+`trial.id` is the stored trial's, and the id `useTileId` scopes a surface tile
+under; two labs open on one stored lab share it. `trial.view` is that trial's
+camera.
 
 Marks live in the trial's record and survive a reload. An instrument that would
 rather keep them in a format it already owns declares `annotations.storage` with

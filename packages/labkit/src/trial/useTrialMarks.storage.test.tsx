@@ -34,7 +34,15 @@ function open() {
   const save = vi.fn();
   const { result, rerender } = renderHook(
     ({ capability }: { capability: AnnotationsCapability }) =>
-      useTrialMarks({ lab: {}, record, config: {}, capability, keptMarks: null, save }),
+      useTrialMarks({
+        lab: {},
+        record,
+        mount: {},
+        config: {},
+        capability,
+        keptMarks: null,
+        save,
+      }),
     { initialProps: { capability: owning } },
   );
   return { result, storage, save, toRecord: () => rerender({ capability: plain }) };

@@ -13,6 +13,8 @@ import { useTrialWrites } from './useTrialWrites';
 export interface TrialEditSources {
   store: LabStore;
   record: TrialRecord;
+  /** As `TrialInfo.mount`. */
+  mount: object;
   instrument: Instrument;
   schema: ResolvedConfig;
   /** The config as the trial ran it, reports laid over (`useTrialConfig`'s `marked`). */
@@ -33,6 +35,7 @@ export interface TrialEditSources {
 export function useTrialEdits({
   store,
   record,
+  mount,
   instrument,
   schema,
   config,
@@ -45,6 +48,7 @@ export function useTrialEdits({
   const { annotations, provided, moves, targetsChanged } = useTrialMarks({
     lab: store,
     record,
+    mount,
     config,
     asRun,
     capability: instrument.annotations,

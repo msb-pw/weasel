@@ -90,6 +90,7 @@ function TrialRuntime({
   const isLast = useStore(store, (s) => s.trials.length <= 1);
   const [pointer] = useState(createPointerStore);
   const [actions] = useState(createTrialActions);
+  const [mount] = useState(() => ({}));
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const updateTrialState = useStore(store, (s) => s.updateTrialState);
   const updateTrialView = useStore(store, (s) => s.updateTrialView);
@@ -113,6 +114,7 @@ function TrialRuntime({
   const edits = useTrialEdits({
     store,
     record,
+    mount,
     instrument,
     schema,
     ...marked,
@@ -144,6 +146,7 @@ function TrialRuntime({
 
   const renderCtx = createRenderContext({
     record,
+    mount,
     config,
     over,
     ...writes,
@@ -183,7 +186,7 @@ function TrialRuntime({
       capability={annotationsCap}
       state={record.state}
       config={marked.config}
-      trial={{ id: record.id, view: record.view }}
+      trial={{ id: record.id, mount, view: record.view }}
       annotations={annotations}
       activeToolId={tool.labTool}
       onTargetsChange={edits.targetsChanged}

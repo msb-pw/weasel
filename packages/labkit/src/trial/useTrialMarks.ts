@@ -20,6 +20,8 @@ export interface TrialMarksOptions {
   /** The lab store, whose restarts of this trial start its mark history afresh. */
   lab: object;
   record: TrialRecord;
+  /** As `TrialInfo.mount`. */
+  mount: object;
   /** The trial's config as it ran, which `targets` and an export read. */
   config: unknown;
   /** Lays the trial's reports over a config handed to the store (`AnnotationStoreOptions.asRun`). */
@@ -54,6 +56,7 @@ const sameMarks = (a: unknown, b: unknown): boolean => deepEqual(a, b, { undefin
 export function useTrialMarks({
   lab,
   record,
+  mount,
   config,
   asRun,
   capability: annotationsCap,
@@ -65,7 +68,7 @@ export function useTrialMarks({
   // a ref because the store closes over it.
   const targetsRef = useLatest((): readonly AnnotationTargetInfo[] =>
     annotationsCap
-      ? annotationsCap.targets(record.state, config, { id: record.id, view: record.view })
+      ? annotationsCap.targets(record.state, config, { id: record.id, mount, view: record.view })
       : [],
   );
   // Read through refs for the same reason `targets` is: an export must draw

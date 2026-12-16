@@ -13,7 +13,7 @@
  * instrument declares the same target: one module-scope ref would hand each
  * trial whichever pane mounted last.
  */
-import { type CaptureSource, defineInstrument, f, useAnnotations } from '@weasel-js/labkit';
+import { type CaptureSource, defineInstrument, f, perTrial, useAnnotations } from '@weasel-js/labkit';
 import { TrialOverview } from '@weasel-js/labkit/overview';
 
 interface Config {
@@ -27,15 +27,7 @@ const CONTENT = { width: 260, height: 180 };
 const STAGE = { width: CONTENT.width, height: CONTENT.height + 26 };
 
 type PaneRef = { current: HTMLDivElement | null };
-const panes = new Map<string, PaneRef>();
-function paneFor(trialId: string): PaneRef {
-  let ref = panes.get(trialId);
-  if (!ref) {
-    ref = { current: null };
-    panes.set(trialId, ref);
-  }
-  return ref;
-}
+const paneFor = perTrial((): PaneRef => ({ current: null }));
 
 /** The pane's own picture, for an export to draw marks over. The instrument
  *  hands it back as markup because it *is* markup — an SVG base keeps the
@@ -80,10 +72,10 @@ function MarkCount({ config }: { config: Config }) {
   );
 }
 
-function InspectorBody({ config, trialId }: { config: Config; trialId: string }) {
+function InspectorBody({ config, pane }: { config: Config; pane: PaneRef }) {
   return (
     <figure className="ex-figure">
-      <div ref={(el) => void (paneFor(trialId).current = el)} data-pane="part">
+      <div ref={pane} data-pane="part">
         <Part angle={config.angle} shading={config.shading} />
       </div>
       <figcaption>
@@ -101,7 +93,7 @@ export const PartInspector = defineInstrument<Record<string, never>, Config>({
     label: f.string('bracket-7'),
   }),
   initialState: () => ({}),
-  render: (ctx) => <InspectorBody config={ctx.config} trialId={ctx.trial.id} />,
+  render: (ctx) => <InspectorBody config={ctx.config} pane={paneFor(ctx.trial)} />,
   stage: {
     size: STAGE,
     // The whole part at a glance: press or drag in it to move the stage there.
@@ -129,7 +121,7 @@ export const PartInspector = defineInstrument<Record<string, never>, Config>({
     // `shading` recolors the part without moving it, so it is not declared:
     // a mark survives a shading change and is stranded by a new angle.
     targets: (_state, _config, trial) => {
-      const ref = paneFor(trial.id);
+      const ref = paneFor(trial);
       return [{ id: 'part', ref, content: CONTENT, positionDependsOn: ['angle'], base: svgOf(ref) }];
     },
   },

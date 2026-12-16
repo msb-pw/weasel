@@ -7,10 +7,13 @@ import type { InstrumentList } from '../instrument/types';
 import type { SavedTrialUndo } from './savedUndo';
 import type { UndockedPanels } from './undock';
 /** The trial a per-trial call is coming from. `id` is the id `useTileId`
- *  scopes a surface tile under, so a consumer keying its own per-trial
- *  registry and labkit's tiles agree on the key. */
+ *  scopes a surface tile under. */
 export interface TrialInfo<TV = unknown> {
   id: string;
+  /** Stands for this mounting of the trial: the same object in every `render` and `annotations.targets` call made
+   *  for it until it unmounts. `id` is the stored trial's, which two labs open on one stored lab share, so whatever an
+   *  instrument holds for what is on screen, such as an element's ref, is keyed by this (`perTrial`). */
+  mount: object;
   /** The trial's view, in whatever shape the instrument keeps it. */
   view: TV;
 }
