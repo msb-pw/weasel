@@ -6,14 +6,16 @@ describe('useStoryShow', () => {
   it('answers a show asked for in the same batch as another holder’s release', async () => {
     const host = document.createElement('div');
     const { result } = renderHook(() => useStoryShow(host, false));
-    let first: (() => void) | undefined;
-    await act(async () => {
-      first = await result.current.show();
+    // Awaited outside `act`, which holds the render the answer waits on until its callback is done.
+    let shown: Promise<() => void> | undefined;
+    act(() => {
+      shown = result.current.show();
     });
+    const first = await shown!;
     expect(result.current.live).toBe(true);
     let second: Promise<() => void> | undefined;
     act(() => {
-      first!();
+      first();
       second = result.current.show();
     });
     const answered = await Promise.race([second!.then(() => true), new Promise((r) => setTimeout(() => r(false), 50))]);
