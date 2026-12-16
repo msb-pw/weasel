@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
-import { type SampledTrack, type TimelineTrack } from '@weasel-js/animator';
+import type { SampledTrack } from '@weasel-js/animator';
 import { activeNear, focusIsNowhere } from '../../focusNear';
 import { DisclosureMark } from '../Disclosure';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
@@ -8,12 +8,13 @@ import { toPercent, windowRun, type TimeWindow } from './timeScale';
 import { arrowMove } from '@weasel-js/quantity';
 import { steppedWithin } from '../CurveEditor/keyframeEdits';
 import { LaneGraph } from './LaneGraph';
-import { rowTimes, timelineSpan, type LaneRow } from './lanes';
+import { nestedSpan, rowTimes, type LaneRow } from './lanes';
+import { keyBounds, toRuler } from './rulerMap';
 import { keepPress, useKeyDrag } from './useKeyDrag';
 import { useDrawn, type LaneEdits } from './useTrackEdits';
 import { KeyGhost, KeyMarks, SegmentMarks, type MarkHold } from './LaneMarks';
 
-/** One arrow-key step, in ms; shift multiplies by ten. */
+/** One arrow-key step along the ruler, in ms; shift multiplies by ten. */
 const KEY_STEP_MS = 10;
 
 /** How the timeline's hold reaches a lane. */
@@ -68,18 +69,20 @@ export function Lane(props: LaneProps): ReactElement {
   const onLanded = (): void => { refocusRef.current = true; };
   const drawsKeys = useDrawn(!graph);
   const { drag, msAt } = useKeyDrag({
-    trackRef, window: win, offset: row.offset, limit, snapTimes, times, onSelect, laneEdits, marks: !graph,
+    trackRef, window: win, map: row.map, limit, snapTimes, times, onSelect, laneEdits, marks: !graph,
     own: { live: () => drawsKeys.current, landed: onLanded },
   });
-  const pct = (ms: number): string => toPercent(win, ms + row.offset);
-  // A drag draws its keys where they were at press, which a consumer echoing the preview back would otherwise re-sort.
+  // A drag draws its keys where they were at press, which a consumer echoing the preview back would otherwise re-sort,
+  // or, on a timeline played backward from its last key, move out from under the pointer.
+  const map = drag?.map ?? row.map;
+  const pct = (ms: number): string => toPercent(win, toRuler(map, ms));
   const shownTimes = drag?.times ?? times;
   const sampledKeys = row.kind === 'sampled' ? (row.track as SampledTrack<number>).keys : [];
 
   const deletes = hold.edits && row.kind === 'sampled';
 
   const onKeyDown = markKeys({
-    edits: hold.edits, last: Math.max(0, limit - row.offset), onSelect,
+    edits: hold.edits, bounds: keyBounds(row.map, times, limit), step: KEY_STEP_MS / row.map.scale, onSelect,
     onStep: (i, t) => laneEdits.step(i, { t }, onLanded),
   });
 
@@ -110,7 +113,7 @@ export function Lane(props: LaneProps): ReactElement {
             keys={sampledKeys}
             label={row.label}
             window={win}
-            offset={row.offset}
+            map={row.map}
             limit={limit}
             played={{ from: row.start, to: row.end }}
             snapTimes={snapTimes}
@@ -125,15 +128,15 @@ export function Lane(props: LaneProps): ReactElement {
           />
         ) : (
           <>
-            {row.kind === 'timeline' ? <NestedBar track={row.track as TimelineTrack} row={row} win={win} /> : null}
+            {row.kind === 'timeline' ? <NestedBar row={row} win={win} /> : null}
             {row.kind === 'sampled' ? (
               <SegmentMarks
-                times={shownTimes} label={row.label} offset={row.offset} win={win} mark={mark}
+                times={shownTimes} label={row.label} map={map} win={win} mark={mark}
                 selectedSegment={selectedSegment} onSelectSegment={onSelectSegment}
               />
             ) : null}
             <KeyMarks
-              row={row} times={shownTimes} win={win} pct={pct} mark={mark} selection={selection} draggedIndex={drag?.keyIndex}
+              row={row} times={shownTimes} map={map} win={win} pct={pct} mark={mark} selection={selection} draggedIndex={drag?.keyIndex}
               onKeyPointerDown={keepPress} onKeyDown={onKeyDown} onSelect={onSelect}
             />
 
@@ -159,10 +162,12 @@ function gated(props: LaneProps, hold: LaneHold) {
 }
 
 /** A key mark's keys: the arrows step it, unless the lane refuses edits, and Enter or Space selects it. */
-function markKeys({ edits, last, onStep, onSelect }: {
+function markKeys({ edits, bounds, step, onStep, onSelect }: {
   edits: boolean;
-  /** The latest time, in the row's own, a step lands on. */
-  last: number;
+  /** The times, in the row's own, a step lands between. */
+  bounds: readonly [number, number];
+  /** One step to the right, in the row's own time: below 0 on a row played backward. */
+  step: number;
   onStep: (keyIndex: number, toMs: number) => void;
   onSelect: (keyIndex: number) => void;
 }) {
@@ -170,7 +175,7 @@ function markKeys({ edits, last, onStep, onSelect }: {
     const dx = arrowMove(e.key, e.shiftKey)?.dx ?? 0;
     if (dx !== 0 && edits) {
       e.preventDefault();
-      const to = steppedWithin(t, t + dx * KEY_STEP_MS, [0, last]);
+      const to = steppedWithin(t, t + dx * step, bounds);
       if (to !== t) onStep(i, Math.max(0, to));
     }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(i); }
@@ -206,12 +211,11 @@ function LaneLabel({ row, mark, expanded, toggleExpanded }: {
   );
 }
 
-/** A collapsed nested timeline's run on the ruler, cut where the timelines around it start and stop playing it; an
+/** A nested timeline's run on the ruler, cut where its window and the timelines around it stop playing it; an
  *  endless one runs off the window's end. */
-function NestedBar({ track, row, win }: { track: TimelineTrack; row: LaneRow; win: TimeWindow }) {
-  const start = row.offset + track.at;
-  const stop = Math.min(start + timelineSpan(track.timeline), row.end);
-  return <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, Math.max(start, row.start), stop)} />;
+function NestedBar({ row, win }: { row: LaneRow; win: TimeWindow }) {
+  const span = nestedSpan(row);
+  return span && <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, ...span)} />;
 }
 
 /** The stretch of a lane past where its timelines stop playing it. */

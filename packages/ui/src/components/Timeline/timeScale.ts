@@ -57,9 +57,12 @@ function placesIn(x: number, max: number): number {
   return max;
 }
 
+/** How far apart two ruler times that are the same one can come out, each reached through its own nested timelines, in ms. */
+export const ROUNDING_MS = 1e-6;
+
 /** Whether `ms` lies in the window, either end included. */
 export function inWindow(window: TimeWindow, ms: number): boolean {
-  return ms >= window.from && ms <= window.to;
+  return ms >= window.from - ROUNDING_MS && ms <= window.to + ROUNDING_MS;
 }
 
 /** A run from `from` to `to`, cut to the window, as CSS `left` and `width` percentages; empty where it misses it. */

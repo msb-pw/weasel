@@ -65,7 +65,7 @@ describe('buildLanes', () => {
     const windowed = { kind: 'timeline', label: 'w', at: 100, window: [200, 500], timeline: { duration: 1000, tracks: [sampled('o', [0])] } } as Track;
     const outer = nested('out', 50, [windowed]);
     const rows = buildLanes([outer], new Set(['out', 'out/w']));
-    expect(rows.map((r) => [r.start, r.end])).toEqual([[-Infinity, Infinity], [-Infinity, Infinity], [250, 550]]);
+    expect(rows.map((r) => [r.start, r.end])).toEqual([[-Infinity, Infinity], [50, Infinity], [250, 550]]);
   });
 
   it('keeps a seen track\'s fold when a same-labeled sibling before it is removed', () => {
@@ -130,7 +130,7 @@ describe('buildLanes', () => {
       [nested('outer', 200, [nested('inner', 50, [sampled('o', [0, 1])])])],
       new Set(['outer', 'outer/inner']),
     );
-    expect(rows.map((r) => r.offset)).toEqual([0, 200, 250]);
+    expect(rows.map((r) => r.map.origin)).toEqual([0, 200, 250]);
   });
 
   it('marks an all-numeric sampled track as numeric', () => {

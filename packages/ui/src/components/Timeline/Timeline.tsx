@@ -11,6 +11,7 @@ import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Tr
 import { buildLanes, foldsOf, rowTimes, rulerExtent, type Folds, type LaneRow } from './lanes';
 import { deleteKey, samePath, type KeySeed, type KeySelection } from './keys';
 import { useTrackEdits } from './useTrackEdits';
+import { toRuler } from './rulerMap';
 import type { TimeWindow } from './timeScale';
 import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useKeyAndSegment, useTimeWindow } from './timelineState';
 import { TimelineInspector } from './TimelineInspector';
@@ -235,7 +236,7 @@ function useRows(tracks: readonly Track[], expanded: ReadonlySet<string>, durati
 function snapTimesOf(rows: readonly LaneRow[], duration: number): number[] {
   const out = new Set<number>(Number.isFinite(duration) ? [0, duration] : [0]);
   for (const row of rows) {
-    for (const t of rowTimes(row)) out.add(t + row.offset);
+    for (const t of rowTimes(row)) out.add(toRuler(row.map, t));
   }
   return [...out];
 }

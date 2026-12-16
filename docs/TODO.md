@@ -522,17 +522,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `packages/ui-input/src/selection.pbt.test.ts:44:95` and `:44:127`; nothing else in the package errors. Closes when
   that project typechecks clean.
 
-- **(P3) [agent] Timeline draws and edits nested tracks as if every nested `rate` were 1** (2026-12-05). Scour
-  ui.components.Timeline_2 D9, ruled filed. `buildLanes` (`packages/ui/src/components/Timeline/lanes.ts`) gives each row
-  only an accumulated `offset`, so a nested `TimelineTrack` with `rate: 2` or a negative rate plays its keys elsewhere
-  than the dope sheet draws them, snaps to, and drops a drag at. Replace `offset` with one mapping per row (`toRuler(t)`
-  and `fromRuler(ms)`) built from each parent's `at` and `rate`, a negative rate playing from the nested end; lane
-  drawing, drag conversion, mark labels, `snapTimesOf`, and `row.end` all read it. Done when a key at local 200 ms under
-  `at: 100, rate: 2` draws, snaps, and drags at 200 ms on the ruler. Scour ui.components.Timeline_3 D6 and
-  Timeline_1 D5 (ruled filed 2026-12-06) are the same cause; Timeline_1 D4 widens it: the row's mapping also yields
-  the nested bar's parent-time span, honoring loop count, remap length, and a parent-time window, so a 1,000 ms child
-  at 200 ms with rate 2 draws its bar to 700 ms.
-
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
   `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or

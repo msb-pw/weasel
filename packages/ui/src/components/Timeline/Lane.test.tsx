@@ -516,7 +516,7 @@ describe('Lane in graph mode', () => {
 
   it('snaps a dragged key to a nearby snap time, in ruler time', () => {
     const onKeysChange = vi.fn();
-    const nested = { ...laneOf(sampled), offset: 100 };
+    const nested = { ...laneOf(sampled), map: { origin: 100, scale: 1 } };
     render(<LaneUnderTest {...base} mode="graph" row={nested} snapTimes={[700]} onKeysChange={onKeysChange} />);
     // Key 1 sits at ruler 600 → x 300. Dropped at ruler 702 → x 351.
     fireEvent.pointerDown(graphKeys()[1], { clientX: 300, clientY: 2, button: 0 });
@@ -764,7 +764,7 @@ describe('Lane pointer session', () => {
 });
 
 describe('Lane names on a row offset along the ruler', () => {
-  const offsetRow = { ...laneOf(sampled), offset: 600 };
+  const offsetRow = { ...laneOf(sampled), map: { origin: 600, scale: 1 } };
 
   it('names its keys and segments by the ruler time they are drawn at', () => {
     render(<LaneUnderTest {...base} row={offsetRow} />);
