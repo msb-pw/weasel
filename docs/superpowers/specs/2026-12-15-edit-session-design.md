@@ -446,12 +446,12 @@ Stage 4 as measured: on teitou, 15 rounds in processes of their own, jsdom, noth
 | Mount and unmount, 200 `Slider`s, the driver added beside their own drag | 13.96 ms | 14.08 ms | 14.58 ms, +4% | 15%: passes |
 | Heap per control at rest | 14.65 KB | 14.65 KB | 16.35 KB, +1.7 KB | 8 KB: passes |
 | Heap per control once dragged | 21.08 KB | 21.08 KB | 23.95 KB, +2.9 KB | 8 KB: passes |
-| Script per move, a synthetic control's drag | 0.0229 ms | 0.0228 ms | 0.0274 ms, +0.0046 ms | stage 5's: **over noise** |
+| Script per move, a synthetic control's drag | 0.0229 ms | 0.0228 ms | 0.0274 ms, +0.0046 ms | 0.01 ms more: passes |
 | Script per move, an idle hover over a core canvas | 0.3463 ms | 0.3459 ms | 0.3505 ms, +1% | none set; over noise |
 
-The rows stage 4 can move pass. The per-move row is stage 5's, and it is likely to fail as written: the driver adds about
-5 µs to each move, against 55 µs for a real `Slider` move in a later run of the same node (its repeat read 56 µs), so an estimated 9%. Stage 5 needs that overhead cut, or the limit
-restated, before it moves a drag. The hover's cost is the resolve that asks whether a press there would start an ongoing
+Every row with a limit passes. The driver adds about 5 µs to each move, against 55 µs for a real `Slider` move in a later run of
+the same node (its repeat read 56 µs), so an estimated 9%. That was over the limit as first written, nothing past noise;
+Mike restated it on 2026-12-16 as 0.01 ms a move. The hover's cost is the resolve that asks whether a press there would start an ongoing
 action, whose cursor then shows. A dispatcher kept after a drag held 23 KB a control more (one local run), which is why
 it is let go.
 
@@ -489,7 +489,7 @@ no click and no `drag`, and survives a second finger. The existing dispatcher an
 |---|---|
 | Mounting and unmounting a panel of 200 sliders | over 15% slower |
 | Memory held per mounted slider | over 8 KB more |
-| Script time per move, one slider drag and one 200-key Timeline drag | slower by more than the run-to-run noise |
+| Script time per move, one slider drag and one 200-key Timeline drag | over 0.01 ms slower (Mike, 2026-12-16; it was the run-to-run noise) |
 | Script time per move, a core canvas drag | slower by more than the run-to-run noise |
 
 The 15% and 8 KB are limits I chose, not measurements. The risk is one dispatcher per control. If mounting fails, the
