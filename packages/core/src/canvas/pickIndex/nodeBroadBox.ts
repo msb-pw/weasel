@@ -87,8 +87,8 @@ export function nodeBroadBox(
   const over = findShapeOverflow(node as never, pose, ctx);
   if (over) {
     grow(out, over, outset);
-    const key = findNodeShape(node as never, shapes)?.silhouetteKey;
-    if (key && key(node as never, ctx) !== key(node as never, { ...ctx, scale: 2 })) past = Infinity;
+    const painter = findNodeShape(node as never, shapes);
+    if (painter?.silhouetteKey?.(node as never, ctx) !== painter?.silhouetteKey?.(node as never, { ...ctx, scale: 2 })) past = Infinity;
   }
   pad(out);
   return Math.max(past, ink?.outsetPx ?? 0);
