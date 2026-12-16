@@ -47,6 +47,25 @@ template was `/private/tmp/claude-501/s/289117499807/scratchpad/brief-common.md`
   1.11.0 with an alpo link, and its tests skip where `face` is absent. A P2 entry says the pin moves then.
 - weasel `main` and blits `main` are both unpushed; `git log --oneline @{u}..HEAD` in each says how far.
 
+## Ready for a batch: the kind editor, branch `kind-editor` (2026-12-15 evening)
+
+Mike, 2026-12-15 ~19:30: "i also want to build a \"kind editor\" annex to the prefs schema editor, if we don't already
+have such a thing. basically i want to be able to take a kind and directly interact with its generated panels,
+toolbars, drag ghosts, etc" — then "leaf kind, gogogo".
+
+Built in `.worktrees/kind-editor` (branch `kind-editor`): `KindEditor` in `packages/prefs-editor/src/KindEditor/`, the
+model (`benchKinds`, `sampleLeafOf`, `benchSchemas`, `differingValue`) in `packages/prefs/src/edit/kindBench.ts`, the
+Kinds button in the schema editor's bar (`useKindsAnnex`), the site demo `kind-editor`, guide §12.5, two changesets.
+Fleet: package and root typecheck, eslint, and the touched tests are green. `git log --oneline main..kind-editor` lists it.
+
+- **Next:** fold `kind-editor` into the next `batch/<date>` run and fast-forward `main`; then remove the worktree.
+- **Decided in conversation:** "kind" means a prefs leaf kind, not a scene node kind (Mike, 2026-12-15).
+- **My calls:** the way in is a Kinds button in the editor's bar, not an AssetList heading, since a kind is not an
+  asset; the bench starts afresh each time it opens; labkit's `ControlPanel` is left out (prefs-editor would need a
+  labkit dependency) and a host adds it through `surfaces`; `union` and `alias` are not offered.
+- **Seen in a browser** once (site demo, enum): every card draws. Not yet tried by hand: Mixed in the panel card, the
+  ghost drag, and a host kind's renderer outside the test.
+
 ## Waiting on Mike: the guide examples' palettes (2026-12-14)
 
 The guide's docked toolbars now sit on one wrapping row and History sits under the sidebar's tabs (steps 30, 31,
