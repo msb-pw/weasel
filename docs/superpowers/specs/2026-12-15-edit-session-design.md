@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stage 1 is built (see Migration). Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 and 2 are built (see Migration). Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -203,10 +203,12 @@ edit on the new owner. `from` is read at the first input, not at `begin`, by rul
   keeps its own threshold, which costs it the click.
 - **`editRun` (stage 4).** It must place the release point only if that differs from where the pointer last was, the
   press included. Placing it always would make a plain click on a thumb at 4.2 commit the step at 4.
-- **`UnitField` (stage 2).** It commits its text on unmount, and the hook cancels on unmount, so the commit goes in a
-  layout effect declared above the hook. `commitTyped` must also send `onCancel` when typing returns to its start, or
-  the nested edit stays open and blocks every other edit of its control.
-- **Slider's drag-off removal (stage 2).** A thumb's part is `number | null`, where writing `null` removes the thumb.
+- **A pointer drag, until the driver (stages 3 to 5).** `useEditDrag` (`packages/ui/src/useEditDrag.ts`) follows a press
+  with an edit and already keeps `editRun`'s release rule. It takes `released`, for a release that means something a move
+  there does not (a thumb dropped off its track), and the driver needs the same.
+- **A control that sends whole lists (stage 3).** A nested slider hands its owner every thumb, so the outer part has to be
+  the entries its first input moved. `GradientStops`, `useBandEdits` and `useScaleEdits` each work that out by
+  comparing that input with what is drawn; a part over the whole list would put back entries the owner changed.
 
 ## How each ending reports
 
@@ -391,7 +393,7 @@ Each stage merges alone, with one changeset per visible change.
 | Stage | Work | Deleted | Public API | Size |
 |---|---|---|---|---|
 | 1, landed 2026-12-15 | `createControlEdits`, `useControlEdits`, the conformance suite, the table in `docs/conventions.md`. Move `useActionEdit`, the gradient and mesh handles | `useOverlayEdit`, its `EditSession` | Adds to `ui-input` | medium |
-| 2 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
+| 2, landed 2026-12-15 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `useLatestHandlers`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
 | 3 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row | large |
 | 4 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing` | medium |
 | 5 | Every value drag onto the driver | Their `openPointerSession` calls | None | large |

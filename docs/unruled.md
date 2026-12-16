@@ -5790,3 +5790,20 @@ Calls the lanes made without a ruling:
   a value the owner changes between the two is what a cancel puts back.
 - 2026-12-15 (the builder's call): a press on a held gradient or mesh handle starts no drag at all, so an Escape
   during it reaches whatever else listens, such as the dialog around it.
+
+## One edit session, stage 2 (2026-12-15)
+
+- 2026-12-15 (the builder's call): a `TokenPanel` scale slider with no `onInput` draws its drag and commits once, as
+  "Edit callbacks" has it for every control. It used to call `onChange` on every move, and its docs said so. The theme
+  editor relied on that and now passes the same handler as `onInput`.
+- 2026-12-15 (the builder's call): a thumb, region or pane dragged back to the exact point it was pressed at is back at
+  its start, so it cancels, even where the step grid would round that point to another value. The step beside an
+  off-grid start is still reachable by any other point.
+- 2026-12-15 (the builder's call): `Slider` keys a thumb with an `id` by it, so focus follows the thumb through a
+  reorder, and a drag on it also survives thumbs being added or removed around it.
+- 2026-12-15 (the builder's call): a `UnitField` preview that ends in an offset or a clear is canceled before `onOffset`
+  or `onClear` runs, so each is an edit of its own.
+- 2026-12-15 (the builder's call): an outer edit does not send a start its nested control has just put back, unless the
+  owner has written something else since.
+- 2026-12-15 (the builder's call): `ColorField` still composes its color and its opacity itself, on its own drafts, over a
+  chip and a range that are both edits. One edit over both would refuse the opacity slider while a picker window is open.
