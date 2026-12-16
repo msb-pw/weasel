@@ -5,7 +5,7 @@
  * knowing what any of them mean.
  */
 
-import { deepEqual } from '@weasel-js/registry';
+import { deepEqual, getOwn } from '@weasel-js/registry';
 import { configValueAt, hasConfigPath, setOwn } from '../config/path';
 import type { AnnotationData, AnnotationTargetInfo } from './types';
 
@@ -36,7 +36,9 @@ export function isMarkStale(
   const { positionDependsOn = [], positionValues = {} } = target ?? {};
   return (
     isStale(mark.seen, config, positionDependsOn) ||
-    changed(mark.positionValues ?? {}, Object.keys(positionValues), (k) => positionValues[k])
+    changed(mark.positionValues ?? {}, Object.keys(positionValues), (k) =>
+      getOwn(positionValues, k),
+    )
   );
 }
 
