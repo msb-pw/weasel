@@ -217,14 +217,15 @@ async function panel(bundle, arm) {
     'panel/mount': median(mount), 'panel/unmount': median(unmount), 'panel/mount+unmount': median(mount.map((up, i) => up + unmount[i])),
     'panel/heap KB': Number(((atRest - empty) / N / 1024).toFixed(3)), 'panel/heap KB, dragged': Number(((used - empty) / N / 1024).toFixed(3)),
   };
-  if (arm.startsWith('Slider')) return row;
+  // jsdom lays nothing out, and a slider reads its place from its rail: 200 px for 100 units.
+  if (arm.startsWith('Slider')) window.Element.prototype.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 20, width: 200, height: 20, x: 0, y: 0 });
   const track = tracks()[CONTROLS / 2];
   fire(track, 'pointerdown', 10, 10);
   const moves = timeMoves(4_000, (i) => { flushSync(() => { fire(track, 'pointermove', 12 + ((i + 500) % 30), 10); }); });
   fire(track, 'pointerup', 30, 10, { buttons: 0 });
   flushSync(() => {});
-  const now = track.querySelector('[role=slider]').getAttribute('aria-valuenow');
-  if (now !== '70') throw new Error(`the drag ended at ${now}`);
+  const now = (arm.startsWith('Slider') ? track : track.querySelector('[role=slider]')).getAttribute('aria-valuenow');
+  if (now !== (arm.startsWith('Slider') ? '60' : '70')) throw new Error(`the drag ended at ${now}`);
   row['panel/move'] = median(moves);
   return row;
 }

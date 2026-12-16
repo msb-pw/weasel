@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are built (see Migration). Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 4 are built (see Migration). Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -409,7 +409,7 @@ Each stage merges alone, with one changeset per visible change.
 | 1, landed 2026-12-15 | `createControlEdits`, `useControlEdits`, the conformance suite, the table in `docs/conventions.md`. Move `useActionEdit`, the gradient and mesh handles | `useOverlayEdit`, its `EditSession` | Adds to `ui-input` | medium |
 | 2, landed 2026-12-15 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `useLatestHandlers`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
 | 3, landed 2026-12-16 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row; behavior per questions 2 and 3 | large |
-| 4 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing` | medium |
+| 4, landed 2026-12-16 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`, `createSweepDrag`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing`, and an optional sink method to `gestures` | medium |
 | 5 | Every value drag onto the driver | Their `openPointerSession` calls | None | large |
 | 6 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver | Their `startThresholdDrag` calls | None | medium |
 | 7 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
@@ -435,6 +435,28 @@ timeline's 118 cases failed, and 22 of the curve editor's 74. `CurveEditor` hold
 edit of its state, of the one point that moved. A layer's `refuses` stays with the editor, which cancels through the
 gesture, so a custom `onCancel` is still asked. A lane is keyed by its row's fold, which outlives its index, and a key's
 part follows an owner's copies of its tracks by place.
+
+Stage 4 as measured: on teitou, 15 rounds in processes of their own, jsdom, nothing painted
+(`scripts/bench-control-drags.mjs`, raw runs beside it). The panel is 200 controls alike but for what runs their drag.
+
+| Measure | Before, or `useEditDrag` | Same again | After, or `useControlDrags` | Limit |
+|---|---|---|---|---|
+| Script per move, a core canvas drag | 0.1079 ms | 0.1084 ms | 0.1083 ms | noise: passes |
+| Mount and unmount, 200 synthetic controls | 2.09 ms | 2.11 ms | 2.26 ms, +8% | 15%: passes |
+| Mount and unmount, 200 `Slider`s, the driver added beside their own drag | 13.96 ms | 14.08 ms | 14.58 ms, +4% | 15%: passes |
+| Heap per control at rest | 14.65 KB | 14.65 KB | 16.35 KB, +1.7 KB | 8 KB: passes |
+| Heap per control once dragged | 21.08 KB | 21.08 KB | 23.95 KB, +2.9 KB | 8 KB: passes |
+| Script per move, a synthetic control's drag | 0.0229 ms | 0.0228 ms | 0.0274 ms, +0.0046 ms | stage 5's: **over noise** |
+| Script per move, an idle hover over a core canvas | 0.3463 ms | 0.3459 ms | 0.3505 ms, +1% | none set; over noise |
+
+The rows stage 4 can move pass. The per-move row is stage 5's, and it is likely to fail as written: the driver adds about
+5 µs to each move, against 55 µs for a real `Slider` move in a later run of the same node (its repeat read 56 µs), so an estimated 9%. Stage 5 needs that overhead cut, or the limit
+restated, before it moves a drag. The hover's cost is the resolve that asks whether a press there would start an ongoing
+action, whose cursor then shows. A dispatcher kept after a drag held 23 KB a control more (one local run), which is why
+it is let go.
+
+`describeEditProtocol` runs against a control on `useControlDrags` and `editRun`, opening each way. Three existing
+dispatcher tests pinned the refusal of an ongoing `pointerDown` action and were replaced; every other one passes unchanged.
 
 ### Order with the other specs
 
