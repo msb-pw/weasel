@@ -116,7 +116,6 @@ Owner tags, after the priority (2026-10-26):
   the probe README and `bake.ts`, or on 2027-01-31 with no driver Safari's cursor follows, delete it.
 
 ---
-- **(P3) [agent] routing: `browserReservedChord` misses chords named by a non-Latin letter** (2026-12-07). Scour routing.interactions D33, ruled filed: `keysOf` in `browserReservedKeys.ts` reads a spec's `key` literally, so a Mod+`к` binding reads as free though on a Russian layout the same press is the browser's Ctrl+R. Map each letter of the common non-Latin layouts (Cyrillic, Greek, Hebrew, Arabic) to the US key on its physical position before matching. Closes when Mod+`к` reports reload, with a test.
 
 ## Paths & booleans
 
