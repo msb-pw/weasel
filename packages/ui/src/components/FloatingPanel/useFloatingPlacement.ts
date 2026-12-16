@@ -1,11 +1,10 @@
-import { startThresholdDrag, type ThresholdDragHandle } from '@weasel-js/routing';
-import { useKitSetting, useLatest } from '@weasel-js/react';
+import type { ControlDrag } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
 import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
-  useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -53,6 +52,9 @@ function isInteractive(e: ReactPointerEvent, panel: Element): boolean {
   return e.nativeEvent.composedPath().some((node) => node instanceof Element && node.hasAttribute('data-no-drag'));
 }
 
+/** The panel hears no press itself: a drag starts from `startDrag`, wherever its caller puts it. */
+const NO_DRAGS: readonly ControlDrag[] = [];
+
 /**
  * Places a box over its container and lets a drag move it, snapping to the container's corners.
  *
@@ -75,7 +77,6 @@ export function useFloatingPlacement({
   inset = DEFAULT_INSET,
 }: FloatingPlacementOptions): FloatingPlacementResult {
   const options = useMemo(() => ({ inset }), [inset]);
-  const dragPx = useKitSetting('gestures.dragPx');
 
   const { container, size, origin, boxes } = useFloatingBoxes(panelRef, containerRef);
   // Where a drag has the box, and the placement it started from. After the release it holds until `placement` moves
@@ -99,15 +100,49 @@ export function useFloatingPlacement({
   // A drag outlives the render that started it, so the reducer's inputs are
   // read here and not from that render's closure — a container resized
   // mid-drag would otherwise place the panel against its old box.
-  const latest = useLatest({ container, options, item, placement, onPlacementChange, dragPx });
-  // The press under way, and the panel it landed on.
-  const drag = useRef<{ handle: ThresholdDragHandle; el: HTMLElement | null } | null>(null);
+  const latest = useLatest({ container, options, item, placement, onPlacementChange });
+  // The press that has the panel. A later one takes it over, and the one before hears nothing more.
+  const holder = useRef<object | null>(null);
 
-  useEffect(() => () => drag.current?.handle.cancel(), []);
-  // A panel replaced or removed takes its press with it, though the hook stays mounted.
-  useLayoutEffect(() => {
-    if (drag.current && drag.current.el !== panelRef.current) drag.current.handle.cancel();
-  });
+  const begin: ControlDrag['begin'] = ({ at: press }) => {
+    const mine = {};
+    holder.current = mine;
+    const held = (): boolean => holder.current === mine;
+    const el = panelRef.current;
+    setLive(null);
+    // The pointer moves in viewport pixels and the panel in the container's, which a transform can scale apart.
+    const scale = boxes ? scaleOf(boxes.parent) : { x: 1, y: 1 };
+    let last = press;
+    const over = latest.current.placement;
+    // windease keeps an anchored placement's own x/y as the drag's base, which a whole-travel delta then offsets.
+    const from = shownPlacement(over, latest.current);
+    let at: FloatingPlacement | null = null;
+    const follow = (to: { x: number; y: number }): void => {
+      if (!held() || (to.x === last.x && to.y === last.y)) return;
+      last = to;
+      at = dragPlacement(from, (to.x - press.x) / scale.x, (to.y - press.y) / scale.y, latest.current);
+      setLive({ at, over, dragging: true });
+    };
+    return {
+      move: follow,
+      end(_, release, why) {
+        if (!held()) return;
+        // The release places the drop, though no move reported where it came; a release the document missed ends at
+        // a move made after the button came up, which says nothing of where it was let go.
+        if (release && why !== 'missed') follow(release.at);
+        holder.current = null;
+        if (!release || !at) {
+          setLive(null);
+          return;
+        }
+        setLive({ at, over, dragging: false });
+        latest.current.onPlacementChange(at);
+      },
+      // A panel replaced or removed takes its press with it, though the hook stays mounted.
+      live: () => held() && el === panelRef.current,
+    };
+  };
+  const start = useControlDrags(panelRef, NO_DRAGS);
 
   const startDrag = (e: ReactPointerEvent): void => {
     const panel = e.currentTarget as Element;
@@ -116,45 +151,7 @@ export function useFloatingPlacement({
     if (!isPrimaryPress(e) || isInteractive(e, panel)) return;
     // The canvas stack underneath owns pan/zoom on the same pointer events.
     e.stopPropagation();
-    drag.current?.handle.cancel();
-    setLive(null);
-    const press = { x: e.clientX, y: e.clientY };
-    // The pointer moves in viewport pixels and the panel in the container's, which a transform can scale apart.
-    const scale = boxes ? scaleOf(boxes.parent) : { x: 1, y: 1 };
-    let last = press;
-    const over = latest.current.placement;
-    // windease keeps an anchored placement's own x/y as the drag's base, which a whole-travel delta then offsets.
-    const from = shownPlacement(over, latest.current);
-    let at = over;
-    let moved = false;
-    const end = (): void => {
-      drag.current = null;
-      setLive(null);
-    };
-    const follow = (ev: PointerEvent): void => {
-      if (ev.clientX === last.x && ev.clientY === last.y) return;
-      last = { x: ev.clientX, y: ev.clientY };
-      at = dragPlacement(from, (ev.clientX - press.x) / scale.x, (ev.clientY - press.y) / scale.y, latest.current);
-      moved = true;
-      setLive({ at, over, dragging: true });
-    };
-    const handle = startThresholdDrag(e, {
-      threshold: latest.current.dragPx,
-      captureAt: 'threshold',
-      onStart: () => setLive({ at, over, dragging: true }),
-      onMove: follow,
-      onEnd: (ev) => {
-        drag.current = null;
-        // The release places the drop, though no move reported where it came; a release the document missed ends at
-        // a move made after the button came up, which says nothing of where it was let go.
-        if (ev.type === 'pointerup') follow(ev);
-        if (!moved) return setLive(null);
-        setLive({ at, over, dragging: false });
-        latest.current.onPlacementChange(at);
-      },
-      onCancel: end,
-    });
-    drag.current = { handle, el: panelRef.current };
+    start(e, [{ id: 'panel.move', label: 'Move panel', opens: 'travel', begin }]);
   };
 
   return {
