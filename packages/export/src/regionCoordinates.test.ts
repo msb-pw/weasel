@@ -44,8 +44,9 @@ describe('a document region export of a scene with parallax layers', () => {
 
   it.each(PLANES)('draws a plane where a plain layer draws the same pose, at every origin and scale (%o)', (plane) => {
     const scene = sceneWith(plane);
-    for (const r of [{ x: 90, y: -5, width: 40, height: 40 }, { x: -3000, y: 2000, width: 6000, height: 10 }]) {
+    for (const r of [{ x: 90, y: -5, width: 40, height: 40 }, { x: -3000, y: -2, width: 6000, height: 10 }]) {
       const at1 = region(scene, r, 1);
+      expect(at1).toHaveLength(2);
       expect(at1[0]).toEqual(at1[1]);
       close(region(scene, r, 3), at1.map((b) => times(b, 3)));
     }
@@ -69,16 +70,21 @@ describe('a camera capture of a scene with parallax layers', () => {
 
   it.each(PLANES)('matches what the camera shows on screen, at any output scale (%o)', (plane) => {
     const scene = sceneWith(plane);
+    let seen = 0;
+    // A capture leaves out what the camera does not reach.
+    const inView = (boxes: readonly PlacedBox[], k = 1) => boxes.filter((b) => b.x1 > 0 && b.y1 > 0 && b.x0 < 200 * k && b.y0 < 100 * k);
     for (const camera of cameras) {
-      const shown = onScreen(scene, camera);
+      const shown = inView(onScreen(scene, camera));
+      seen += shown.length;
       const w = 200 / Math.abs(camera.scale.x);
       const h = 100 / Math.abs(camera.scale.y);
       const r = {
         x: camera.scale.x < 0 ? camera.x - w : camera.x, y: camera.scale.y < 0 ? camera.y - h : camera.y, width: w, height: h,
       };
-      close(capture(scene, camera, r, camera.scale), shown);
+      close(inView(capture(scene, camera, r, camera.scale)), shown);
       const half = { x: camera.scale.x / 2, y: camera.scale.y / 2 };
-      close(capture(scene, camera, r, half), shown.map((b) => times(b, 0.5)));
+      close(inView(capture(scene, camera, r, half), 0.5), shown.map((b) => times(b, 0.5)));
     }
+    expect(seen).toBeGreaterThan(0);
   });
 });
