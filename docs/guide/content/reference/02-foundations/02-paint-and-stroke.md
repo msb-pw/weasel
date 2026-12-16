@@ -456,10 +456,11 @@ A `MarkerEntry`:
 | `trimmedPath(path, trim)` | The part of the path the trim strokes, curves split and not flattened, as a `TrimmedPath`: `{ path, dashPhases, fromClosed }`. The input path itself when there is no trim. |
 | `trimmedRuns(cut, opts?)` | A `TrimmedPath` as the strokes a writer states separately. `dashed` splits where dash phases differ, and `byClosed` where subpaths differ in coming from a closed one. |
 | `trimPathEnds(path, start, end)` | One open subpath cut back from each end by exact arc length: the shaft under heads the line stops short of. `null` when the insets eat the whole line. |
-| `clipRibbon(path, stroke, opts?)` | A ribbon built once for every trim, each vertex carrying its arc length, for a shader to clip. `stroke.trim` is not read. |
-| `clipWindow(ribbon, path, trim, seam = 0)` | The window of lengths one trim clips that ribbon to, plus the geometry of each cut end. |
+| `clipRibbon(path, stroke, opts?)` | A ribbon built once for every trim, each vertex carrying its arc length along its subpath, for a shader to clip. `stroke.trim` is not read. |
+| `clipWindow(ribbon, path, trim, seam = 0)` | What one trim draws of that ribbon: up to three `ranges` of its triangles, each with the window of lengths it is clipped to, plus the geometry of each cut end. |
 
-With `clipRibbon`, animating a trim changes a uniform and not the mesh. Inside a turn that ribbon covers
+With `clipRibbon`, animating a trim changes a uniform and not the mesh. Lengths start again at each
+subpath, so a short subpath far along a path is clipped as exactly as the first. Inside a turn that ribbon covers
 twice what `tessellateStroke`'s covers once, which only an opaque stroke cannot show. A closed subpath is
 built twice, closed and opened at its seam, and `CLIP_OPEN`, `CLIP_WHOLE`, and `CLIP_CUT` tag each vertex
 with which it is.

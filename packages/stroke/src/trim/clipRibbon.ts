@@ -1,10 +1,12 @@
 /**
  * A trimmed stroke's ribbon built once for every trim, for a shader to clip.
  *
- * Every vertex carries an arc length, and a trim becomes the window of
- * lengths a fragment must fall in (`clipWindow`), so animating it changes a
- * uniform rather than the mesh. The ends a cut leaves are built per window,
- * small.
+ * Every vertex carries an arc length along its own subpath, and a trim becomes
+ * the window of lengths a fragment of each subpath must fall in
+ * (`clipWindow`), so animating it changes a uniform rather than the mesh. Lengths start
+ * again at each subpath because they are float32: counted from the path's
+ * start, a short subpath far along it has no two that differ. The ends a cut
+ * leaves are built per window, small.
  *
  * Each segment keeps its whole quad at a turn rather than meeting its
  * neighbor inside it (`innerJoins`): a meeting hands part of one segment's
@@ -33,36 +35,35 @@ export const CLIP_WHOLE = 1;
 /** A vertex of a closed subpath opened at its seam: drawn where its length is in the window, unless that covers the subpath. */
 export const CLIP_CUT = 2;
 
-/** One subpath, where its lengths start in the ribbon's measure. */
+/** One subpath. Its lengths count from its own start, in the ribbon's measure. */
 export interface ClipSubpath {
   /** Its flattening in world, which a trim's curve positions are placed on. */
   polyline: Polyline;
-  /** The arc length its first point carries. */
-  offset: number;
   /** Its own length in the ribbon's measure, a closed one's closing edge included. */
   length: number;
   /** For a ribbon built in a metric: each point's length along `polyline`, the
    *  closing point's last on a closed one, and the same in the metric. */
   measure?: { world: Float64Array; ribbon: Float64Array };
+  /** What the ribbon strokes of it as open runs, in length order, each point's
+   *  length carried: what a cut end is built from. */
+  pieces: MeasuredPolyline[];
+  /** Its triangles in the ribbon's mesh: the first index and how many. */
+  firstIndex: number;
+  indexCount: number;
 }
 
 /** A ribbon every trim of a stroke can be clipped from. */
 export interface ClipRibbon {
   mesh: Mesh;
-  /** Four floats a vertex: its arc length; the first and last length of the
+  /** Three floats a vertex: its arc length along its subpath; the length of the
    *  closed subpath it belongs to (0 for an open one); and its `CLIP_*` kind. */
   trim: Float32Array;
   subpaths: ClipSubpath[];
-  /** What the ribbon strokes as open runs, in length order, each point's
-   *  length carried: what a cut end is built from. */
-  pieces: MeasuredPolyline[];
   style: RibbonStyle;
   /** The insets each open subpath's run ends take, at a cut as at its own end. */
   startInset: number;
   endInset: number;
-  /** Nothing is drawn within this of a subpath's lengths but that subpath. */
-  margin: number;
-  /** The metric the ribbon was built in, whose space `pieces`, `style`, the
+  /** The metric the ribbon was built in, whose space each subpath's `pieces`, `style`, the
    *  insets and every length are in; the mesh is mapped back out to world. */
   metric?: StrokeMetric;
 }
@@ -97,12 +98,9 @@ export function clipRibbon(
     ? strokePolylines(path, stroke, style.width, opts.flattenTolerance, opts.metric) : null;
   const polylines = !strokeIn ? [] : strokeIn.polylines
     .map((pl) => (opts.metric && !strokeIn.rectInMetric ? into(pl, opts.metric) : pl));
-  // Wider than any inset, so a window pushed past its subpath by one lands in the gap, and many float32
-  // steps wide at the path's far end, where the lengths are read.
-  const gap = Math.max(1 + 2 * (si + ei), polylinesLength(polylines) * 2 ** -14);
   const ribbon: ClipRibbon = {
     mesh: ribbonMesh({ verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [] }, path),
-    trim: new Float32Array(0), subpaths: [], pieces: [], style, startInset: si, endInset: ei, margin: gap / 4,
+    trim: new Float32Array(0), subpaths: [], style, startInset: si, endInset: ei,
     ...(opts.metric ? { metric: opts.metric } : {}),
   };
   if (!strokeIn) return ribbon;
@@ -111,34 +109,37 @@ export function clipRibbon(
   const dash = (pls: MeasuredPolyline[]) => dashPolylines(pls, stroke.dash, undefined, dashLength, stroke.dashOffset);
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [], lengths: [] };
   const trim: number[] = [];
-  const tag = (from: number, lo: number, hi: number, kind: number) => {
-    for (let v = from; v < out.verts.length / 2; v++) trim.push(out.lengths![v] ?? lo, lo, hi, kind);
+  const tag = (from: number, length: number, kind: number) => {
+    for (let v = from; v < out.verts.length / 2; v++) trim.push(out.lengths![v] ?? 0, length, kind);
   };
 
-  let offset = 0;
   for (const pl of polylines) {
     const length = polylinesLength([pl]);
+    const pieces: MeasuredPolyline[] = [];
+    const firstIndex = out.idx.length;
+    let polyline = pl, measure: ClipSubpath['measure'];
     if (metric) {
       const world = { ...pl, points: pl.points.slice() };
       polylineOutOfMetric(world, metric);
-      ribbon.subpaths.push({ polyline: world, offset, length, measure: { world: cumulative(world), ribbon: cumulative(pl) } });
-    } else {
-      ribbon.subpaths.push({ polyline: pl, offset, length });
+      polyline = world;
+      measure = { world: cumulative(world), ribbon: cumulative(pl) };
     }
     if (pl.closed) {
       let from = out.verts.length / 2;
       for (const piece of dash([pl])) expandPolyline(piece, style, out);
-      tag(from, offset, offset + length, CLIP_WHOLE);
+      tag(from, length, CLIP_WHOLE);
       from = out.verts.length / 2;
-      expandPieces(dash([measured(opened(pl), offset)]), style, out, ribbon.pieces);
-      tag(from, offset, offset + length, CLIP_CUT);
+      expandPieces(dash([measured(opened(pl), 0)]), style, out, pieces);
+      tag(from, length, CLIP_CUT);
     } else {
       const run = trimPolyline(pl, si, ei);
       const from = out.verts.length / 2;
-      if (run) expandPieces(dash([measured(run, offset + (run === pl ? 0 : runStart(pl, run, si)))]), style, out, ribbon.pieces);
-      tag(from, 0, 0, CLIP_OPEN);
+      if (run) expandPieces(dash([measured(run, run === pl ? 0 : runStart(pl, run, si))]), style, out, pieces);
+      tag(from, 0, CLIP_OPEN);
     }
-    offset += length + gap;
+    ribbon.subpaths.push({
+      polyline, length, ...(measure ? { measure } : {}), pieces, firstIndex, indexCount: out.idx.length - firstIndex,
+    });
   }
   ribbon.mesh = ribbonMesh(out, path);
   if (metric) coordsOutOfMetric(ribbon.mesh.vertices, metric);

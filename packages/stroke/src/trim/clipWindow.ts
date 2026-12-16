@@ -11,11 +11,24 @@ import { trimSpan } from './trimSpan';
 
 const EPS = 1e-9;
 
-/** What one trim draws of a {@link ClipRibbon}. */
-export interface ClipWindow {
-  /** The lengths a fragment must fall between, ends included; a cut's bound is one float32 step inside it. */
+/** The bound of a window that cuts nothing on that side: past any length a float32 holds. */
+const UNCUT = (2 - 2 ** -23) * 2 ** 127;
+
+/** Some of a {@link ClipRibbon}'s triangles, and the window of lengths they are clipped to. */
+export interface ClipRange {
+  firstIndex: number;
+  indexCount: number;
+  /** The lengths along its own subpath a fragment must fall between, ends included; a cut's bound is one float32
+   *  step inside it, and an uncut side's is past any length. */
   from: number;
   to: number;
+}
+
+/** What one trim draws of a {@link ClipRibbon}. */
+export interface ClipWindow {
+  /** What to draw of the ribbon, in order: each subpath the trim cuts in a range of its own, and
+   *  those between, which it covers whole, in one. At most three; none where `ends` is all there is. */
+  ranges: ClipRange[];
   /** What the window draws beside the clipped ribbon, where a cut ends it, or `null` for nothing. */
   ends: Mesh | null;
 }
@@ -38,10 +51,7 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
   const subs = ribbon.subpaths;
   if (subs.length === 0) return null;
   // No trim covers every subpath, a path of only dots included, whose trim `{}` spans no length.
-  if (trim === undefined) {
-    const tail = subs[subs.length - 1];
-    return { from: subs[0].offset - ribbon.margin, to: tail.offset + tail.length + ribbon.margin, ends: null };
-  }
+  if (trim === undefined) return { ranges: rangesOf(subs, 0, subs.length - 1, -UNCUT, UNCUT), ends: null };
   const span = trimSpan(path, trim);
   if (!span) return null;
   const first = Math.max(span.from.run, 0);
@@ -54,7 +64,7 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
   const hi = at(last, span.to.run === last ? span.to : null) ?? subs[last].length;
   if (first === last && hi - lo <= EPS) return null;
 
-  const { margin, startInset, endInset } = ribbon;
+  const { startInset, endInset } = ribbon;
   // A curve position never falls in a subpath of no length, so a dot the window reaches at its very
   // start or end sits beside the first or last run, not in it; it is drawn whole, as `windowPolylines` draws it.
   const isDot = (r: number) => r >= 0 && r < subs.length && subs[r].length <= EPS;
@@ -64,30 +74,44 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
   const head = subs[r0], tail = subs[r1];
   const cutsHead = lo > EPS;
   const cutsTail = tail.length - hi > EPS;
-  // Uncut, an end reaches the gap, so the ribbon's own cap and a closed subpath's whole build both show.
-  let from = cutsHead ? head.offset + lo + (head.polyline.closed ? 0 : startInset) : head.offset - margin;
-  let to = cutsTail ? tail.offset + hi - (tail.polyline.closed ? 0 : endInset) : tail.offset + tail.length + margin;
-  if (from >= to) return null;
+  // Uncut, a closed subpath's whole build and an open one's own cap both show.
+  let from = cutsHead ? lo + (head.polyline.closed ? 0 : startInset) : -UNCUT;
+  let to = cutsTail ? hi - (tail.polyline.closed ? 0 : endInset) : UNCUT;
+  const alone = r0 === r1;
+  if (alone && from >= to) return null;
 
   const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [] };
-  const end = (sub: ClipSubpath) => sub.offset + sub.length;
   const reach = Math.max(seam, 0) * 2;
-  const headTo = cutsHead ? Math.min(from + reach, end(head), to) : from;
-  const tailFrom = cutsTail ? Math.max(to - reach, tail.offset, from) : to;
-  if (first === last && cutsHead && cutsTail && headTo >= tailFrom) {
-    drawSpan(ribbon, from, to, true, true, out);
-    return { from: to + margin, to: from - margin, ends: meshOf(out, path, ribbon) };
+  const headTo = Math.min(from + reach, head.length, alone ? to : UNCUT);
+  const tailFrom = Math.max(to - reach, 0, alone ? from : 0);
+  if (alone && cutsHead && cutsTail && headTo >= tailFrom) {
+    drawSpan(head, ribbon.style, from, to, true, true, out);
+    return { ranges: [], ends: meshOf(out, path, ribbon) };
   }
   // Each cut bound is exclusive in the shader's float32, so a join whose lengths all equal the cut is clipped.
   if (cutsHead) {
-    drawSpan(ribbon, from, headTo, true, false, out);
-    from = float32Past(Math.min(from + seam, end(head) + margin / 2), true);
+    drawSpan(head, ribbon.style, from, headTo, true, false, out);
+    from = float32Past(from + seam, true);
   }
   if (cutsTail) {
-    drawSpan(ribbon, tailFrom, to, false, true, out);
-    to = float32Past(Math.max(to - seam, tail.offset - margin / 2), false);
+    drawSpan(tail, ribbon.style, tailFrom, to, false, true, out);
+    to = float32Past(to - seam, false);
   }
-  return { from, to, ends: meshOf(out, path, ribbon) };
+  return { ranges: rangesOf(subs, r0, r1, from, to), ends: meshOf(out, path, ribbon) };
+}
+
+/** Subpaths `r0` to `r1` with `from` bounding the first and `to` the last, uncut neighbors sharing a range. */
+function rangesOf(subs: readonly ClipSubpath[], r0: number, r1: number, from: number, to: number): ClipRange[] {
+  const out: ClipRange[] = [];
+  for (let r = r0; r <= r1; r++) {
+    const { firstIndex, indexCount } = subs[r];
+    if (indexCount === 0) continue;
+    const lo = r === r0 ? from : -UNCUT, hi = r === r1 ? to : UNCUT;
+    const prev = out.at(-1);
+    if (prev && lo === -UNCUT && hi === UNCUT && prev.from === -UNCUT && prev.to === UNCUT) prev.indexCount += indexCount;
+    else out.push({ firstIndex, indexCount, from: lo, to: hi });
+  }
+  return out;
 }
 
 const F32 = new Float32Array(1);
@@ -126,12 +150,13 @@ function inRibbonMeasure(sub: ClipSubpath, length: number): number {
 }
 
 /**
- * Everything the ribbon strokes between lengths `a` and `b`, with a cap at
+ * Everything the ribbon strokes of `sub` between lengths `a` and `b`, with a cap at
  * each piece's own end inside that span and, where `capA` or `capB`, at a cut
  * at `a` or `b`.
  */
-function drawSpan(ribbon: ClipRibbon, a: number, b: number, capA: boolean, capB: boolean, out: RibbonOut): void {
-  const { pieces, style } = ribbon;
+function drawSpan(
+  { pieces }: ClipSubpath, style: RibbonStyle, a: number, b: number, capA: boolean, capB: boolean, out: RibbonOut,
+): void {
   const butt = { ...style, cap: 'butt' as const };
   for (let k = firstPieceAfter(pieces, a); k < pieces.length; k++) {
     const piece = pieces[k];

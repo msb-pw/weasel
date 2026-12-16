@@ -116,13 +116,6 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
-- **(P3) [agent] A trimmed ribbon's clip loses float32 precision on very long ribbons** (ruled 2026-12-06).
-  `clipRibbon` (`packages/stroke`) tags each vertex with its absolute cumulative length in a float32, so past tens of
-  millions of units a short subpath's stations round together and a trim inside it draws the whole run. Needs lengths
-  relative to each subpath and a per-subpath window: the tag layout in stroke, and the trimmed-ribbon shader and draw
-  in renderer. Scour defect stroke_4 D6. Closes when a trim on a subpath 1e8 units along draws only its window, with a
-  test.
-
 - **(P3) [agent] Imported SVG markers have no lifetime owner** (ruled 2026-12-06). `svgNodesToKitDrafts` registers
   each custom marker in stroke's process-global `registerMarker` registry (`packages/stroke/src/strokeMarkers.ts`)
   and drops the disposer, and scenes name markers only by key, so every distinct marker ever imported stays

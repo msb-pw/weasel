@@ -134,7 +134,7 @@ every reader cuts its own flattening at those; a dash phase stays in the reader'
   (`pathThroughPoseFrame`, 2026-11-02); the framed outline then has the local path's segments and a
   trim's curve positions name the same points on both.
 - **Caches**: a stroke too large to batch is built once untrimmed with an arc length on every vertex
-  (stroke's `clipRibbon`) and clipped in the shader, each cut end drawn as a little geometry of its
+  (stroke's `clipRibbon`; along its own subpath since 2026-12-16, each cut subpath drawn under a window of its own) and clipped in the shader, each cut end drawn as a little geometry of its
   own (`clipWindow`; renderer `draw/clippedTrim.ts`, 2026-11-03). The clipped ribbon keeps each
   segment's whole quad at a turn, so it covers some ground twice: an opaque solid stroke draws
   straight, and any other marks what it covers on stencil bit 0 and paints its untrimmed ribbon there
