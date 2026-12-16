@@ -67,7 +67,7 @@ const plainCtx = createPart((shapes: NodeShapes) => Object.freeze({ scale: 1, sh
  *  which no world box can hold: a `{ px }` stroke's, or how far a silhouette sized
  *  on screen overflows the box. */
 export function nodeBroadBox(
-  node: object,
+  node: object & { readonly kind?: string },
   pose: unknown,
   derived: Path | null | undefined,
   inherited: InheritedPaint | undefined,
@@ -100,7 +100,10 @@ export function nodeBroadBox(
     // where it is largest, whatever the view's scale.
     const screen = painter.silhouetteKey !== undefined
       && painter.silhouetteKey(node as never, AT_ONE) !== painter.silhouetteKey(node as never, AT_TWO);
-    const over = findShapeOverflow(node as never, pose, screen ? { ...ctx, scale: LARGEST } : ctx);
+    const upright = node.kind !== 'group' && derived == null && poseFrameOf(pose) === null;
+    // The painter in hand answers for an upright box; any other goes through its frame.
+    const over = upright && !screen ? painter.overflowBounds(node as never, pose, ctx)
+      : findShapeOverflow(node as never, pose, screen ? { ...ctx, scale: LARGEST } : ctx);
     if (over) grow(out, over, outsetInWorld(pose, outset));
     const small = screen ? findShapeOverflow(node as never, pose, { ...ctx, scale: 1 / LARGEST }) : null;
     if (small) past = Math.max(out[0] - small.x, out[1] - small.y, small.x + small.width - out[2], small.y + small.height - out[3]) / LARGEST;

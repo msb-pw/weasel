@@ -110,9 +110,23 @@ class PickIndex implements ScenePickIndex {
     const box: Box2 = [0, 0, 0, 0];
     let markers = markerGeneration();
     let outside = outsideGeneration();
+    // A build asks for a node's box, its tags and its children in turn, and an update for its box and tags: one lookup.
+    let heldId: string | null = null;
+    let held: ReturnType<AnyScene['get']>;
+    const nodeOf = (id: string): ReturnType<AnyScene['get']> => {
+      if (id !== heldId) {
+        held = scene.get(asNodeId(id));
+        heldId = id;
+      }
+      return held;
+    };
+    /** Whether nothing is overridden, so a root is shown as it is stored. */
+    let bare = false;
     return {
       dim: 2,
       changesSince: (token) => {
+        heldId = null;
+        bare = scene.overrides.ids().length === 0;
         const changed = scene.changesSince(token);
         // A marker's shape and the faces overflowing text is set in both land outside the scene.
         const landed = this.overflowing && outsideGeneration() !== outside;
@@ -121,18 +135,19 @@ class PickIndex implements ScenePickIndex {
         outside = outsideGeneration();
         return { ...changed, ids: 'unknown', parents: new Set(), structural: true };
       },
-      childrenOf: (id) => (id === null ? scene.roots : scene.get(asNodeId(id))?.children ?? []),
+      childrenOf: (id) => (id === null ? scene.roots : nodeOf(id)?.children ?? []),
       parentOf: (id) => {
         const node = scene.get(asNodeId(id));
         return node === undefined ? undefined : node.parent;
       },
       ownBox: (id, out, at) => {
-        const raw = scene.get(asNodeId(id));
+        const raw = nodeOf(id);
         if (raw === undefined) return BOX_NONE;
+        const stored = bare && raw.parent === null && raw.derivePose === undefined && raw.dependsOn === undefined;
         if (raw.copiesFromPose !== undefined) this.copiers.add(id);
         else if (this.copiers.size > 0) this.copiers.delete(id);
         // Boxed as shown, so a data override that grows a node's ink is met where it is painted.
-        const node = nodeAsShown(scene.overrides, raw) as unknown as PickCandidate<unknown>;
+        const node = (stored ? raw : nodeAsShown(scene.overrides, raw)) as unknown as PickCandidate<unknown>;
         const parents = parentsOf(node);
         // Also hit wherever a copy of it is painted, which its own box does not cover: an ancestor's, or
         // its own where it is drawn in place of its children.
@@ -141,8 +156,8 @@ class PickIndex implements ScenePickIndex {
         let outsetPx: number;
         try {
           const inherited = inheritsPaint(node) ? inheritedPaintOf(node, parents) : undefined;
-          const at = poseOf(node as never);
-          outsetPx = nodeBroadBox(node, at, pathOf(node, at), inherited, descriptor, box, shapes);
+          const at = stored ? raw.pose : poseOf(node as never);
+          outsetPx = nodeBroadBox(node, at, stored ? null : pathOf(node, at), inherited, descriptor, box, shapes);
         } catch {
           return BOX_ALL;
         }
@@ -152,7 +167,7 @@ class PickIndex implements ScenePickIndex {
         return BOX_SOME;
       },
       tagsOf: (id) => {
-        const node = scene.get(asNodeId(id));
+        const node = nodeOf(id);
         return node === undefined ? 0 : 1 << this.tagOf(node.layer);
       },
     };
