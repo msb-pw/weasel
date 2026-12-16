@@ -164,6 +164,19 @@ function createClockView(run: Run, hub: Hub, seekable: boolean, speeds: readonly
   return clock;
 }
 
+/** The transport `spec`'s clock runs on, standing at 0, and the mix it makes there. */
+function openTransport(spec: ClockSpec, keep: number) {
+  // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
+  // history with a tape reaching back `keep` ms; `jump` keeps a seek ahead from moving the rate or a ramp.
+  const t = createTransport(spec.mix ? { history: { ms: keep, tape: createHistory }, seek: 'jump' } : {});
+  const mix = spec.mix?.(t) ?? null;
+  // Nothing seeks to before the first sync: the run's 0 is that sync's time.
+  t.sync(0);
+  t.rebase();
+  if (mix && !Object.is(mix.now, t.now)) throw new Error("ClockSpec.mix makes its mix on the transport it is given");
+  return { t, mix };
+}
+
 /** A clock, opened from its declaration and, for a run reopened, where it
  *  stood. */
 export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
@@ -185,15 +198,7 @@ export function createClock(spec: ClockSpec, at?: ClockPosition): ClockHandle {
   const loop = at?.loop ?? spec.loop ?? false;
   checkLoop(loop);
   if (spec.keep !== undefined) checkKeep(spec.keep);
-  // A transport with no mix seeks and runs back as a clock alone. One with a mix seeks it by restoring, which needs
-  // history with a tape reaching back `keep` ms; `jump` keeps a seek ahead from moving the rate or a ramp.
-  const keep = keepFor(spec, duration * passesOf(loop), duration);
-  const t = createTransport(spec.mix ? { history: { ms: keep, tape: createHistory }, seek: 'jump' } : {});
-  const mix = spec.mix?.(t) ?? null;
-  // Nothing seeks to before the first sync: the run's 0 is that sync's time.
-  t.sync(0);
-  t.rebase();
-  if (mix && !Object.is(mix.now, t.now)) throw new Error("ClockSpec.mix makes its mix on the transport it is given");
+  const { t, mix } = openTransport(spec, keepFor(spec, duration * passesOf(loop), duration));
   const run: Run = {
     duration,
     loop,
