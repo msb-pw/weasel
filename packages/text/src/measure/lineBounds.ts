@@ -131,9 +131,28 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
   const k = size * SHAPED, n = text.length;
   const wraps = wrapAt !== Infinity;
   let { lines, line, word, widest, space, before } = tally;
+  // What an unbroken stretch may hold and need nothing asked of it: all but white space where the text wraps.
+  const least = wraps ? 33 : 32;
   for (let i = 0; i < n; i++) {
-    const c = text.charCodeAt(i);
+    let c = text.charCodeAt(i);
     let em = c < LATIN ? latin[c] : Number.NaN;
+    // Most characters are read here, with no break between them to ask about.
+    if (space === 0 && em >= 0 && c >= least) {
+      const from = i;
+      let ems = 0;
+      let next = c;
+      do {
+        ems += em;
+        c = next;
+        if (++i === n) break;
+        next = text.charCodeAt(i);
+        em = next < LATIN ? latin[next] : Number.NaN;
+      } while (em >= 0 && next >= least);
+      word += ems * k + (i - from) * spacing;
+      before = c;
+      i--;
+      continue;
+    }
     if (!(em >= 0)) {
       if (em !== em) em = classify(face, c, shaped);
       if (em === REFUSED) return false;
