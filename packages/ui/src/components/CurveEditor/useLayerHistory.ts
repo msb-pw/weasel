@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createHistory, type Op } from '@weasel-js/history';
 import { deepEqual } from '@weasel-js/registry';
-import type { LayerEntry } from './layerHost';
+import { openLayer, type LayerEntry } from './layerHost';
 
 /** Undo steps the built-in history keeps. */
 export const HISTORY_DEPTH = 100;
@@ -49,13 +49,12 @@ export function useLayerHistory(layers: () => readonly LayerEntry[]) {
       const current = entry.state;
       if (snap.has(entry) && !deepEqual(prev, current)) {
         restored.current = true;
-        entry.onInput?.(prev);
-        entry.onChange?.(prev, current);
+        openLayer(entry)?.commit(prev);
       }
     }
   });
 
-  /** Record an edit that started from `before` and has already been reported. */
+  /** Record an edit that started from `before` and is being reported. */
   const record = useCallback((before: LayerSnapshot) => {
     history.recordEntry([editOp(before, snapshot, (snap) => restore.current(snap))], 'edit');
   }, [history, snapshot, restore]);

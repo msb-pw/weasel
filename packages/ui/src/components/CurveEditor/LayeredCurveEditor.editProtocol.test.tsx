@@ -201,39 +201,6 @@ describe('curve layers and the edit protocol', () => {
   });
 });
 
-describe('CurveEditor and the edit protocol', () => {
-  const POINTS = [{ x: 0, y: 0 }, { x: 0.5, y: 0.5 }, { x: 1, y: 1 }];
-  const middle = () => document.querySelectorAll('[data-anchor-index]')[1] as Element;
-
-  it('a commit-only editor draws the drag and commits once at the release', () => {
-    const onChange = vi.fn();
-    render(<CurveEditor value={POINTS} onChange={onChange} width={200} height={100} />);
-    const before = middle().getAttribute('cy');
-    fireEvent.pointerDown(middle(), { clientX: 100, clientY: 50, pointerId: 1, buttons: 1 });
-    fireEvent.pointerMove(document, { clientX: 100, clientY: 40, pointerId: 1, buttons: 1 });
-    fireEvent.pointerMove(document, { clientX: 100, clientY: 30, pointerId: 1, buttons: 1 });
-    expect(middle().getAttribute('cy')).not.toBe(before);
-    fireEvent.pointerUp(document, { clientX: 100, clientY: 30, pointerId: 1 });
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][1]).toBe(POINTS);
-    expect(onChange.mock.calls[0][0][1].y).toBeCloseTo(0.7);
-  });
-
-  it('Escape cancels a drag and reports it', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const onCancel = vi.fn();
-    render(<CurveEditor value={POINTS} onInput={onInput} onChange={onChange} onCancel={onCancel} width={200} height={100} />);
-    fireEvent.pointerDown(middle(), { clientX: 100, clientY: 50, pointerId: 1, buttons: 1 });
-    fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1, buttons: 1 });
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(onInput.mock.calls.at(-1)![0]).toEqual(POINTS);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    fireEvent.pointerUp(document, { clientX: 120, clientY: 30, pointerId: 1 });
-    expect(onChange).not.toHaveBeenCalled();
-  });
-});
-
 describe('two layers editing on one key', () => {
   const counter = (id: string): CurveLayer<number> => ({
     id,

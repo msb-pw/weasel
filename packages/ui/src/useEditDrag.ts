@@ -7,8 +7,10 @@ export interface EditDragOptions<P> {
   /** Where the press itself put the part, previewed at once. A press that moves nothing leaves it out. */
   pressed?: P;
   /** What a release at `ev` commits, where it means something a move there does not, such as a drop off the track.
-   *  Undefined commits what `place` answers. */
-  released?: (ev: PointerEvent) => P | undefined;
+   *  `moved` says the pointer has moved since it was last placed. Undefined commits what `place` answers. */
+  released?: (ev: PointerEvent, moved: boolean) => P | undefined;
+  /** What a cancel puts back, where it is not what the edit began from. */
+  restore?: () => P | undefined;
   /** The drag is over, however it ended, and its edit is about to end if it has not. */
   onOver?: () => void;
   /** As `openPointerSession`'s. Default true. */
@@ -55,15 +57,16 @@ export function useEditDrag(): EditDrag {
         },
         onEnd: (ev) => {
           over();
-          let at = edit.open ? opts.released?.(ev) : undefined;
-          if (at === undefined && (ev.clientX !== point.x || ev.clientY !== point.y)) at = place(ev);
+          const moved = ev.clientX !== point.x || ev.clientY !== point.y;
+          let at = edit.open ? opts.released?.(ev, moved) : undefined;
+          if (at === undefined && moved) at = place(ev);
           if (at !== undefined) edit.commit(at);
           else if (last) edit.commit(last.at);
           else edit.commit();
         },
         onCancel: () => {
           over();
-          edit.cancel();
+          edit.cancel(edit.open ? opts.restore?.() : undefined);
         },
       }, { capture: opts.capture });
       running.current = { session, edit: edit as unknown as Edit<never> };

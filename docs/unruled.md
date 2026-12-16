@@ -5822,3 +5822,17 @@ Calls the lanes made without a ruling:
   claims nothing": a slot may hold `null` as a value, as the field label's target does.
 - 2026-12-16 (my call): when a claim is made or changed over a value an app wrote while the attribute was claimed, the last
   release gives back the app's value, not the one from before the first claim. Ruling 1 covers only a release.
+
+## One edit session, stage 3 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `Timeline` refuses its keys from the press on a key or an easing handle, and no
+  longer from a press on an empty part of a lane or a segment, which starts no edit. The 2026-11-20 call said any press
+  on the lanes.
+- 2026-12-16 (my call): a `Timeline` lane is drawn under its row's fold, not its index, so a drag carries on in its own
+  lane when a track before it is removed. One whose track is given another label mid-drag is canceled.
+- 2026-12-16 (my call): an owner that copies the tracks it is sent keeps its drag: the key is the one at the same place,
+  while its track keeps its kind, label and key count, and the list around it its length.
+- 2026-12-16 (the builder's call): `CurveEditor` still draws the pointer rather than `value` while an anchor is held, and
+  commits what the caller last wrote back, as it did. The edit under it is of the one point that moved.
+- 2026-12-16 (the builder's call): pressing an anchor or a key previews it as active through a built-in curve layer's
+  `onInput`, so a canceled press there still calls `onCancel`. `CurveEditor` and `Timeline` report none, having sent none.

@@ -4,8 +4,9 @@ export interface LaneRow {
   /** The dotted index path, unique among the rows. */
   key: string;
   /** What the row folds by: each timeline's label down to it, or its kind for one with none, told apart from siblings
-   *  of its kind sharing that by an ordinal. A track the last build saw keeps its fold, and one new to it takes the
-   *  first that no seen sibling keeps, so a track inserted or removed beside it from outside leaves it open or shut. */
+   *  of its kind sharing that by an ordinal. A track the last build saw keeps its fold, one put in the place of a track now
+   *  gone takes that track's, and any other takes the first that no sibling keeps, so a track inserted or removed
+   *  beside it from outside, or an edit of its own, leaves it open or shut. With `kind`, it tells a row from the rest. */
   fold: string;
   /** Index path into the track tree, outermost first. */
   path: number[];
@@ -39,11 +40,11 @@ function isNumeric(track: Track): boolean {
 export function buildLanes(
   tracks: readonly Track[],
   expanded: ReadonlySet<string>,
-  prior?: WeakMap<Track, string>,
+  prior?: Folds,
 ): LaneRow[] {
   const out: LaneRow[] = [];
   const walk = (list: readonly Track[], path: number[], parent: string, depth: number, offset: number, start: number, end: number): void => {
-    const folds = foldsIn(list, depth > 0 ? `${parent}/` : '', prior);
+    const folds = foldsIn(list, path, depth > 0 ? `${parent}/` : '', prior);
     list.forEach((track, i) => {
       const nextPath = [...path, i];
       const fold = folds[i]!;
@@ -73,18 +74,34 @@ export function buildLanes(
   return out;
 }
 
-/** Each row's fold by its track, for the next {@link buildLanes}. */
-export const foldsOf = (rows: readonly LaneRow[]): WeakMap<Track, string> => new WeakMap(rows.map((r) => [r.track, r.fold]));
+/** The folds a build gave: by track, and by {@link LaneRow.key} with the track that had it. */
+export interface Folds {
+  of: WeakMap<Track, string>;
+  at: ReadonlyMap<string, { track: Track; fold: string }>;
+}
 
-/** The folds of a list of siblings under `prefix`: a track `prior` saw keeps its fold, and the rest take, in order, the
+/** Each row's fold, for the next {@link buildLanes}. */
+export const foldsOf = (rows: readonly LaneRow[]): Folds => ({
+  of: new WeakMap(rows.map((r) => [r.track, r.fold])),
+  at: new Map(rows.map((r) => [r.key, r])),
+});
+
+/** The folds of the siblings at `path` under `prefix`: a track `prior` saw keeps its fold, one standing where `prior` had
+ *  a track now gone takes that one's, as an edit puts a new object in a track's place, and the rest take, in order, the
  *  first of their name's folds that no sibling of their kind holds. */
-function foldsIn(list: readonly Track[], prefix: string, prior?: WeakMap<Track, string>): string[] {
+function foldsIn(list: readonly Track[], path: readonly number[], prefix: string, prior?: Folds): string[] {
   const taken = new Set<string>();
-  const kept = list.map((track) => {
-    const was = prior?.get(track);
+  const here = new Set(list);
+  const take = (track: Track, was: string | undefined): string | undefined => {
     if (was === undefined || !isFoldOf(was, prefix + foldName(track)) || taken.has(`${track.kind}:${was}`)) return undefined;
     taken.add(`${track.kind}:${was}`);
     return was;
+  };
+  const seen = list.map((track) => take(track, prior?.of.get(track)));
+  const kept = list.map((track, i) => {
+    if (seen[i] !== undefined) return seen[i];
+    const was = prior?.at.get([...path, i].join('.'));
+    return was && !here.has(was.track) ? take(track, was.fold) : undefined;
   });
   return list.map((track, i) => {
     if (kept[i] !== undefined) return kept[i];

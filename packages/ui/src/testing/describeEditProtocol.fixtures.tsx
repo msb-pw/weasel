@@ -22,6 +22,8 @@ export interface EditSubject<V> {
   holds?: false;
   /** What the control draws of its value, to tell a draft from the value: equal where it draws alike. */
   drawn(): unknown;
+  /** A control that only draws its edits, telling no `onInput` of one until it commits. */
+  drafts?: true;
   /** A pointer drag: what is pressed, and where. `to` and `past` each leave a value apart from the start's and from
    *  the other's, and `from` again leaves the start's exactly. */
   drag?: {
@@ -52,7 +54,8 @@ type Caller = 'a caller that echoes onInput' | 'a commit-only caller';
 /** Mounts the control for one kind of caller, whose owner can also write its value and hold it. */
 function mount<V>(subject: EditSubject<V>, caller: Caller) {
   const log: Call<V>[] = [];
-  const echoes = caller === 'a caller that echoes onInput';
+  const listens = caller === 'a caller that echoes onInput';
+  const echoes = listens && !subject.drafts;
   let write!: (next: (was: V) => V) => void;
   let hold!: (next: HoldProps) => void;
   let value!: V;
@@ -63,7 +66,7 @@ function mount<V>(subject: EditSubject<V>, caller: Caller) {
     write = (next) => setAt((was) => ({ v: next(was.v) }));
     hold = setHeld;
     return subject.render(at.v, {
-      ...(echoes ? { onInput: (next: V) => { log.push(['input', next]); setAt({ v: next }); } } : {}),
+      ...(listens ? { onInput: (next: V) => { log.push(['input', next]); setAt({ v: next }); } } : {}),
       onChange: (next) => { log.push(['change', next]); setAt({ v: next }); },
       onCancel: () => { log.push(['cancel']); },
     }, held);

@@ -5,7 +5,7 @@ import type { Track } from '@weasel-js/animator';
 import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
 import { BandEditor } from './components/BandEditor/BandEditor';
 import { useScale, useSpan } from './components/Slider/useSpan';
-import { Lane } from './components/Timeline/Lane';
+import { LaneUnderTest } from './components/Timeline/LaneUnderTest.fixtures';
 import { buildLanes } from './components/Timeline/lanes';
 
 const TRACK_WIDTH = 500;
@@ -47,7 +47,7 @@ describe('targets.snapRadiusPx', () => {
     const onKeyChange = vi.fn();
     const track = { kind: 'sampled', label: 'x', keys: [{ t: 0, value: 0 }, { t: 500, value: 10 }], onTick: () => {} } as Track;
     render(under(settings, (
-      <Lane window={{ from: 0, to: 1000 }} mode="dope" selection={null} onSelectionChange={() => {}} onKeyInput={() => {}}
+      <LaneUnderTest window={{ from: 0, to: 1000 }} mode="dope" selection={null} onSelectionChange={() => {}} onKeyInput={() => {}}
         onKeyChange={onKeyChange} onInsert={() => {}} onExpandedChange={() => {}} expanded={false} snapTimes={[600]}
         row={buildLanes([track], new Set())[0]} />
     )));

@@ -8,7 +8,8 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { undoKeyStep } from '@weasel-js/routing';
-import { deepEqual } from '@weasel-js/registry';
+import { arrowMove } from '@weasel-js/quantity';
+import { useLatest } from '@weasel-js/react';
 import {
   Plot2D,
   type Plot2DHandle,
@@ -19,8 +20,8 @@ import {
 import { dlog } from '../../dlog';
 import { fromKeyboard, watchMenuKeys } from '../Menu/useContextMenu';
 import s from './CurveEditor.module.css';
-import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerEdit, type LayerPoint } from './layerDispatch';
-import { LayerHostContext, settleLayer, useLayerRegistry, type LayerHost } from './layerHost';
+import { dispatchContextMenu, dispatchKey, dispatchPress, type LayerPoint } from './layerDispatch';
+import { LayerHostContext, openLayer, useLayerRegistry, type LayerEntry, type LayerHost } from './layerHost';
 import { readModifiers, usePlotLayerCtx } from './layerCtx';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
@@ -111,23 +112,20 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
   const records = historyEnabled && !hold.refuses;
 
-  /** Report a finished one-shot edit, as one undo step back to `before`. One that changed nothing was still published
-   *  as it was made, so it closes that preview with a cancel. */
-  const settleEdit = useCallback((before: LayerSnapshot, edit: LayerEdit) => {
-    if (deepEqual(edit.next, edit.prev)) { settleLayer(edit.entry, 'cancel'); return; }
-    if (records) record(before);
-    settleLayer(edit.entry, { commit: edit.next, prev: edit.prev });
-  }, [records, record]);
+  const recordLatest = useLatest((before: LayerSnapshot) => { if (records) record(before); });
 
-  const { start, busy, cancel, cancelIf, activeEntry } = useLayerGesture({
+  /** Opens a layer's edit as one undo step back to `before`, recorded if it commits. */
+  const opening = useCallback((before: LayerSnapshot) => (entry: LayerEntry) =>
+    openLayer(entry, () => recordLatest.current(before)), [recordLatest]);
+
+  const { start, busy, cancel, activeEntry } = useLayerGesture({
     toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
     ctxFor: makeCtx,
-    onEdit: (before) => { if (records) record(before); },
   });
-  useLayoutEffect(() => { onLeaveRef.current = cancelIf; }, [onLeaveRef, cancelIf]);
+  useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
 
   // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
-  useEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);
+  useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, cancel]);
 
   const onSvgPointerDown = useCallback((
     e: ReactPointerEvent<SVGSVGElement>,
@@ -137,23 +135,21 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     const ls = layers();
     dlog('layered-curve-editor', 'pointerdown', { plot: coords.plot, model: coords.model, layers: ls.length });
     const before = snapshot();
-    const press = dispatchPress(ls, coords, e.nativeEvent, makeCtx(readModifiers(e)));
+    const press = dispatchPress(ls, coords, e.nativeEvent, makeCtx(readModifiers(e)), opening(before));
     if (!press) return;
     e.stopPropagation();
-    if (press.gesture) {
-      // A press may publish an edit and then drag it, as an insert does: the gesture starts from before the press,
-      // so a cancel takes the edit back and one undo removes both, even where the consumer applied it at once.
-      start(press.entry, e, press.gesture, before, press.edit ? { state: press.edit.next } : undefined);
-      return;
-    }
-    if (press.edit) settleEdit(before, press.edit);
-  }, [busy, start, makeCtx, snapshot, settleEdit, layers]);
+    if (press.drag) start(press.entry, e, press.drag.gesture, press.drag.edit);
+  }, [busy, start, makeCtx, snapshot, opening, layers]);
 
   const onSvgKeyDown = useCallback((e: ReactKeyboardEvent<SVGSVGElement>) => {
     // A drag in flight owns the edit until it ends; Escape reaches its session, which cancels it. A key a mark inside
     // the plot already handled is spent.
-    if (busy() || e.nativeEvent.defaultPrevented) return;
+    if (e.nativeEvent.defaultPrevented) return;
     const step = historyEnabled ? undoKeyStep(e.nativeEvent) : null;
+    if (busy()) {
+      if (step || arrowMove(e.key, e.shiftKey)) e.preventDefault();
+      return;
+    }
     if (step && hold.refuses) return;
     if (step) {
       if (step === 'redo') redo();
@@ -163,25 +159,21 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
     }
     // A layer prevents default on the native event, which the synthetic
     // event's `isDefaultPrevented` does not observe.
-    dispatchKey(layers(), e.nativeEvent, makeCtx(readModifiers(e)), (made) => {
-      const snap = snapshot();
-      for (const edit of made) snap.set(edit.entry, edit.next);
-      return snap;
-    }, settleEdit);
-  }, [busy, historyEnabled, hold.refuses, undo, redo, makeCtx, snapshot, settleEdit, layers]);
+    dispatchKey(layers(), e.nativeEvent, makeCtx(readModifiers(e)), (entry, made) =>
+      opening(new Map([...snapshot(), ...made]))(entry));
+  }, [busy, historyEnabled, hold.refuses, undo, redo, makeCtx, snapshot, opening, layers]);
 
   const onSvgContextMenu = useCallback((
     e: ReactMouseEvent<SVGSVGElement>,
     coords: LayerPoint,
   ) => {
     // A long press opens a menu after its pointerdown has started a drag; the menu wins, as from where the drag began.
-    if (busy()) flushSync(cancel);
+    if (busy()) flushSync(() => cancel());
     const at = menuPoint(e, coords, plotRef.current);
     if (!at) return;
     const before = snapshot();
-    const edit = dispatchContextMenu(layers(), at, e.nativeEvent, makeCtx(readModifiers(e)));
-    if (edit) settleEdit(before, edit);
-  }, [busy, cancel, makeCtx, snapshot, settleEdit, layers]);
+    dispatchContextMenu(layers(), at, e.nativeEvent, makeCtx(readModifiers(e)), opening(before));
+  }, [busy, cancel, makeCtx, snapshot, opening, layers]);
 
   // ── render ─────────────────────────────────────────────────────────
   const host = useMemo<LayerHost>(() => ({ register, base: renderCtxBase, active: activeEntry }), [register, renderCtxBase, activeEntry]);

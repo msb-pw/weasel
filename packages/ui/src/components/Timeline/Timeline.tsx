@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import type { EasingSpec } from '@weasel-js/geom';
 import { isEditableTarget } from '@weasel-js/gestures';
-import { useLatest } from '@weasel-js/react';
 import type { Keyframe, SampledTrack, Track } from '@weasel-js/animator';
 import type { HoldProps } from '../Disabled';
 import { useControlHold, type ControlHold } from '../Disabled/controlHold';
@@ -9,11 +8,11 @@ import s from './Timeline.module.css';
 import { Lane, type LaneHold } from './Lane';
 import { TimeRuler } from './TimeRuler';
 import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Transport';
-import { buildLanes, foldsOf, rowTimes, rulerExtent, type LaneRow } from './lanes';
-import { deleteKey, samePath, type KeyEdit, type KeySeed, type KeySelection } from './keys';
-import { bindLaneEdits } from './laneEdits';
+import { buildLanes, foldsOf, rowTimes, rulerExtent, type Folds, type LaneRow } from './lanes';
+import { deleteKey, samePath, type KeySeed, type KeySelection } from './keys';
+import { useTrackEdits } from './useTrackEdits';
 import type { TimeWindow } from './timeScale';
-import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useKeyAndSegment, useKeyEditsHeldByPress, useTimeWindow } from './timelineState';
+import { ownLaneOf, TIMELINE_ROOT, useFolds, useHeld, useKeyAndSegment, useTimeWindow } from './timelineState';
 import { TimelineInspector } from './TimelineInspector';
 
 export type { KeySeed, KeySelection } from './keys';
@@ -25,8 +24,8 @@ export interface KeyEditorCtx<T = unknown> {
   track: SampledTrack<T>;
   selection: KeySelection;
   /** Replace the selected key's value — `next`'s time and easing are ignored.
-   *  Routed through this component's `onChange`. Like `setEasing`, it changes nothing while a press on the lanes is
-   *  held, since that drag's release would undo it. */
+   *  Routed through this component's `onChange`. Like `setEasing`, it changes nothing while a key is
+   *  dragged, from its press on. */
   commit: (next: Keyframe<T>) => void;
   /** Set the easing shaping the approach into this key. */
   setEasing: (easing: EasingSpec | undefined) => void;
@@ -51,7 +50,9 @@ export interface TimelineProps extends HoldProps {
   onModeChange?: (mode: 'dope' | 'graph') => void;
 
   /** The kit's edit protocol (`docs/conventions.md`, "Edit callbacks"): a key dragged, stepped or inserted, and a
-   *  value or easing set, are each one edit. Escape cancels a drag. */
+   *  value or easing set, are each one edit, and one runs at a time. Escape cancels a drag, and so does anything that
+   *  takes its row away: folding it, switching the mode, or an unmount. A drag whose key or track is removed ends
+   *  with `onCancel` alone. */
   onInput?: (next: Track[]) => void;
   onChange: (next: Track[]) => void;
   onCancel?: () => void;
@@ -85,25 +86,12 @@ export function Timeline(props: TimelineProps): ReactElement {
   const extent = useMemo(() => rulerExtent(tracks, duration), [tracks, duration]);
   const { win, bounds, setWindow } = useTimeWindow(props.window, extent, props.onWindowChange);
   const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, preview } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);
-  const { expanded, toggle, foldedAway } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
+  const { expanded, toggle } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
-  const pressHold = useKeyEditsHeldByPress();
-  const latest = useLatest(tracks);
+  const { onInput, onChange, onCancel, seedKey: seed } = props;
+  const { editing, lane, apply } = useTrackEdits(tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, preview, selectKey });
 
   const { rows, snapTimes } = useRows(tracks, expanded, duration);
-
-  const onInput = props.onInput && ((next: Track[]): void => {
-    send(next);
-    props.onInput?.(next);
-  });
-  const onChange = (next: Track[]): void => {
-    send(next);
-    props.onChange(next);
-  };
-  const commit = (r: KeyEdit): void => {
-    onChange(r.tracks);
-    selectKey(r.selection, r.tracks);
-  };
 
   const onRootKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
     if (e.defaultPrevented || isEditableTarget(e.target)) return;
@@ -118,7 +106,8 @@ export function Timeline(props: TimelineProps): ReactElement {
     const target = marked === undefined ? (e.target === e.currentTarget ? selection : null) : marked;
     if (target && deletable(target, rows)) {
       e.preventDefault();
-      commit(deleteKey(tracks, target));
+      const r = deleteKey(tracks, target);
+      apply(r.tracks, r.selection);
     }
   };
 
@@ -132,7 +121,6 @@ export function Timeline(props: TimelineProps): ReactElement {
       data-held={hold.held}
       tabIndex={-1}
       onKeyDown={onRootKeyDown}
-      onKeyDownCapture={pressHold.onKeyDownCapture}
     >
       {label != null && label !== false && label !== '' ? <div className={s.label}>{label}</div> : null}
 
@@ -156,12 +144,12 @@ export function Timeline(props: TimelineProps): ReactElement {
         </div>
       </div>
 
-      <div className={s.lanes} onPointerDownCapture={pressHold.onPointerDownCapture}>
+      <div className={s.lanes}>
         {rows.map((row) => {
           const trackPath = row.path;
           return (
             <Lane
-              key={row.key}
+              key={`${row.kind}:${row.fold}`}
               row={row}
               window={win}
               mode={mode}
@@ -171,10 +159,8 @@ export function Timeline(props: TimelineProps): ReactElement {
               limit={duration}
               hold={laneHold}
               onExpandedChange={() => toggle(row)}
-              foldedAway={() => foldedAway(row.key)}
               onSelectionChange={(keyIndex) => selectKey({ trackPath, keyIndex })}
-              {...bindLaneEdits(tracks, () => latest.current, trackPath, { onInput, onChange, commit, preview }, props.seedKey)}
-              onCancel={props.onCancel}
+              laneEdits={lane(trackPath)}
               selectedSegment={segmentSelection && samePath(segmentSelection.trackPath, trackPath) ? segmentSelection.keyIndex : null}
               onSelectSegment={(keyIndex) => selectSegment({ trackPath, keyIndex })}
               onPressEmpty={dropSegment}
@@ -189,8 +175,8 @@ export function Timeline(props: TimelineProps): ReactElement {
         segmentSelection={drawn(segmentSelection, rows)}
         renderKeyEditor={renderKeyEditor}
         held={hold.held}
-        pressHeld={pressHold.pressHeld}
-        onChange={onChange}
+        editing={editing}
+        onChange={apply}
       />
     </div>,
   ));
@@ -236,7 +222,7 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
 /** The rows drawn, and the times a dragged key snaps to on them. */
 function useRows(tracks: readonly Track[], expanded: ReadonlySet<string>, duration: number) {
   // Each track's fold as the last build gave it, so a track keeps its fold while siblings come and go.
-  const folds = useRef<WeakMap<Track, string> | undefined>(undefined);
+  const folds = useRef<Folds | undefined>(undefined);
   const rows = useMemo(() => buildLanes(tracks, expanded, folds.current), [tracks, expanded]);
   useEffect(() => { folds.current = foldsOf(rows); }, [rows]);
   const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);

@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
-import { type Keyframe, type SampledTrack, type TimelineTrack } from '@weasel-js/animator';
+import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
+import { type SampledTrack, type TimelineTrack } from '@weasel-js/animator';
 import { DisclosureMark } from '../Disclosure';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
@@ -9,6 +9,7 @@ import { steppedWithin } from '../CurveEditor/keyframeEdits';
 import { LaneGraph } from './LaneGraph';
 import { rowTimes, timelineSpan, type LaneRow } from './lanes';
 import { useKeyDrag } from './useKeyDrag';
+import { useDrawn, type LaneEdits } from './useTrackEdits';
 import { KeyGhost, KeyMarks, SegmentMarks, type MarkHold } from './LaneMarks';
 
 /** One arrow-key step, in ms; shift multiplies by ten. */
@@ -35,20 +36,7 @@ export interface LaneProps {
   /** Index of the selected key on THIS row, or null. */
   selection: number | null;
   onSelectionChange: (keyIndex: number) => void;
-  /** Live during a dope-sheet drag. Unset, a canceled drag calls nothing. */
-  onKeyInput?: (keyIndex: number, toMs: number) => void;
-  /** A dope-sheet drag was canceled: hand back the tracks it began from. */
-  onKeyRevert?: () => void;
-  /** Once, at the end of a dope-sheet gesture. */
-  onKeyChange: (keyIndex: number, toMs: number) => void;
-  /** Live during a graph-mode key drag: the row's whole key list, and the dragged key's index in it, or none once the
-   *  drag's preview is put back. Unset, a canceled drag calls nothing. */
-  onKeysInput?: (keys: readonly Keyframe<number>[], keyIndex?: number) => void;
-  /** Once per graph-mode edit: the row's whole key list, and the selected key's index in it. */
-  onKeysChange?: (keys: readonly Keyframe<number>[], keyIndex: number | null) => void;
-  /** A drag in either mode was canceled, after its preview was put back. */
-  onCancel?: () => void;
-  onInsert: (atMs: number) => void;
+  laneEdits: LaneEdits;
   onExpandedChange: (next: boolean) => void;
   expanded: boolean;
   /** Times a dragged key snaps to. */
@@ -62,14 +50,11 @@ export interface LaneProps {
   onPressEmpty?: () => void;
   /** Default: nothing held. */
   hold?: LaneHold;
-  /** Asked as the lane unmounts mid-drag: true when the timeline folded it away, so the drag is put back and canceled
-   *  as for Escape. Default: an unmounted drag reports nothing. */
-  foldedAway?: () => boolean;
 }
 
 export function Lane(props: LaneProps): ReactElement {
   const {
-    row, window: win, mode, selection, onKeyInput, onKeyChange, onInsert, expanded, snapTimes,
+    row, window: win, mode, selection, laneEdits, expanded, snapTimes,
     limit = Infinity, selectedSegment = null, hold = FREE,
   } = props;
   const { onSelect, onSelectSegment, onPressEmpty, toggleExpanded, mark } = gated(props, hold);
@@ -78,12 +63,12 @@ export function Lane(props: LaneProps): ReactElement {
   // Only a numeric sampled row has an honest value axis to graph.
   const graph = mode === 'graph' && row.numeric;
   const refocusRef = useFocusFollowsKey(trackRef, selection);
-  const going = useGoing();
-  // A drag can re-sort the key to another index, as an arrow step can.
-  const onDragEnd = (i: number, t: number): void => { refocusRef.current = true; onKeyChange(i, t); };
+  // An edit can re-sort the key to another index.
+  const onLanded = (): void => { refocusRef.current = true; };
+  const drawsKeys = useDrawn(!graph);
   const { drag, msAt, onKeyPointerDown } = useKeyDrag({
-    trackRef, window: win, offset: row.offset, limit, snapTimes, times, onSelect, onKeyInput, onKeyChange: onDragEnd, onRevert: props.onKeyRevert, onCancel: props.onCancel, drags: hold.edits && !graph,
-    revertsOnUnmount: props.foldedAway,
+    trackRef, window: win, offset: row.offset, limit, snapTimes, times, onSelect, laneEdits,
+    own: { live: () => drawsKeys.current, landed: onLanded },
   });
   const pct = (ms: number): string => toPercent(win, ms + row.offset);
   // A drag draws its keys where they were at press, which a consumer echoing the preview back would otherwise re-sort.
@@ -92,7 +77,10 @@ export function Lane(props: LaneProps): ReactElement {
 
   const deletes = hold.edits && row.kind === 'sampled';
 
-  const onKeyDown = markKeys({ edits: hold.edits, last: Math.max(0, limit - row.offset), onKeyChange, onSelect, refocus: refocusRef });
+  const onKeyDown = markKeys({
+    edits: hold.edits, last: Math.max(0, limit - row.offset), onSelect,
+    onStep: (i, t) => laneEdits.step(i, { t }, onLanded),
+  });
 
   return (
     <div className={s.lane} data-lane-key={row.key} data-depth={row.depth} data-mode={mode} data-graph={graph ? 'true' : undefined}>
@@ -107,12 +95,12 @@ export function Lane(props: LaneProps): ReactElement {
         }}
         onKeyDown={(e) => {
           // The timeline deletes the key as this bubbles up; focus goes to the key it selects in its place.
-          if (deletes && (e.key === 'Delete' || e.key === 'Backspace') && (e.target as Element).closest('[data-keyframe-index]')) refocusRef.current = true;
+          if (deletes && !laneEdits.active && (e.key === 'Delete' || e.key === 'Backspace') && (e.target as Element).closest('[data-keyframe-index]')) refocusRef.current = true;
         }}
         onDoubleClick={(e) => {
           if (row.kind !== 'sampled' || !hold.edits) return;
           if ((e.target as Element).closest('[data-keyframe-index], [data-handle-index]')) return;
-          onInsert(msAt(e.clientX));
+          laneEdits.insert(msAt(e.clientX));
         }}
       >
         <AfterEnd end={row.end} win={win} />
@@ -129,18 +117,10 @@ export function Lane(props: LaneProps): ReactElement {
             selectedSegment={selectedSegment}
             onSelect={onSelect}
             onSelectSegment={onSelectSegment}
-            // Not held back with `edits`, which refuses new previews: a hold arriving mid-drag still puts one back.
-            onKeysInput={props.onKeysInput}
-            // A drag can re-sort the key, as in the dope sheet.
-            onKeysChange={(keys, keyIndex) => {
-              if (!hold.edits) return;
-              refocusRef.current = true;
-              props.onKeysChange?.(keys, keyIndex);
-            }}
-            onCancel={props.onCancel}
+            laneEdits={laneEdits}
+            onLanded={onLanded}
             edits={hold.edits}
             mark={mark}
-            putsBack={() => !going.current || (props.foldedAway?.() ?? false)}
           />
         ) : (
           <>
@@ -177,25 +157,20 @@ function gated(props: LaneProps, hold: LaneHold) {
   };
 }
 
-/** A key mark's keys: the arrows step it, unless the lane refuses edits, and Enter or Space selects it. `refocus` is
- *  set only for a key that will change, or a render for another reason would pull focus to the selected key. */
-function markKeys({ edits, last, onKeyChange, onSelect, refocus }: {
+/** A key mark's keys: the arrows step it, unless the lane refuses edits, and Enter or Space selects it. */
+function markKeys({ edits, last, onStep, onSelect }: {
   edits: boolean;
   /** The latest time, in the row's own, a step lands on. */
   last: number;
-  onKeyChange: LaneProps['onKeyChange'];
+  onStep: (keyIndex: number, toMs: number) => void;
   onSelect: (keyIndex: number) => void;
-  refocus: { current: boolean };
 }) {
   return (i: number, t: number) => (e: ReactKeyboardEvent<HTMLDivElement>): void => {
     const dx = arrowMove(e.key, e.shiftKey)?.dx ?? 0;
     if (dx !== 0 && edits) {
       e.preventDefault();
       const to = steppedWithin(t, t + dx * KEY_STEP_MS, [0, last]);
-      if (to !== t) {
-        refocus.current = true;
-        onKeyChange(i, to);
-      }
+      if (to !== t) onStep(i, Math.max(0, to));
     }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(i); }
   };
@@ -242,17 +217,6 @@ function NestedBar({ track, row, win }: { track: TimelineTrack; row: LaneRow; wi
 function AfterEnd({ end, win }: { end: number; win: TimeWindow }) {
   if (!(end < win.to)) return null;
   return <div aria-hidden="true" className={s.afterEnd} data-testid="timeline-after-end" style={{ left: toPercent(win, Math.max(end, win.from)), right: 0 }} />;
-}
-
-/** Set as the lane unmounts, ahead of its children's cleanups: a drag they cancel then may be on tracks no longer the
- *  consumer's. */
-function useGoing() {
-  const going = useRef(false);
-  useLayoutEffect(() => {
-    going.current = false;
-    return () => { going.current = true; };
-  }, []);
-  return going;
 }
 
 /** A keyboard move can re-sort the key to another index, and a delete selects another: set `refocus` and focus follows
