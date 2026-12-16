@@ -31,7 +31,7 @@ const show = (value: unknown): string => JSON.stringify(value) ?? String(value);
 
 interface Probe {
   name: string;
-  rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'inert';
+  rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'read' | 'inert';
   sample: Sample<unknown, object>;
   run(value?: { set: unknown }): Swept;
 }
@@ -47,7 +47,7 @@ function probe({ name, rule, sample, run }: Probe): string[] {
   for (const value of sample.changes) {
     const swept = run({ set: value });
     const at = `${name} = ${show(value)}`;
-    if (rule === 'kept') {
+    if (rule === 'kept' || rule === 'read') {
       if (outputs(swept)) written++;
       else if (!warns(swept)) faults.push(`${at} is lost without a word.`);
     } else if (rule === 'inert') {
@@ -95,7 +95,8 @@ export type KeySamples<R> = { readonly [K in keyof R]: Sample<string, Readonly<R
 
 /**
  * The faults of `vocabulary`: each key's samples set alone on `base` and given to `read`, and then a key it does not
- * name, which must be named in a warning.
+ * name, which must be named in a warning. A `'read'` key may change the output or only warn, as a turn that a diagram
+ * cannot draw does.
  */
 export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: {
   vocabulary: Vocabulary<R>; samples: KeySamples<R>; base?: Readonly<Record<string, string>>; read(pairs: Readonly<Record<string, string>>): Swept;
@@ -107,7 +108,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     const pairs: Readonly<Record<string, string>> = { ...o.base, ...(sample.given as Readonly<Record<string, string>> | undefined) };
     return probe({
       name: key,
-      rule: rule === 'read' ? 'kept' : 'inert' in rule ? 'inert' : {
+      rule: rule === 'read' ? 'read' : 'inert' in rule ? 'inert' : {
         lost: (value) => (unset?.(value as string) === true || rule.unless?.(value as string) === true ? undefined : rule.lost),
       },
       sample: sample as Sample<unknown, object>,

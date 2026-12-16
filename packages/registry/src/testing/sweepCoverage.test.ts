@@ -51,7 +51,7 @@ describe('sweepVocabulary', () => {
   it('catches a read key the reader ignores and a key nobody reports', () => {
     expect(sweepVocabulary({ vocabulary: KEYS, samples, read: read(true, true) })).toEqual([]);
     expect(sweepVocabulary({ vocabulary: KEYS, samples, read: read(false, false) })).toEqual([
-      'color = "red" is lost without a word.', 'color is declared kept, and no value changed the output.',
+      'color = "red" is lost without a word.',
       'A key the vocabulary does not name is dropped without a word.',
     ]);
   });
