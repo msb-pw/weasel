@@ -591,12 +591,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   rows the way D17's `ReorderLine.pointer` did before it took `about`. Closes when BarAlong passes `about` and a drag
   across a seam keeps its row, with a test.
 
-- **(P3) [agent] `useClockLoop` counts an unreported target as on screen** (2026-12-06, found fixing scour 264
-  `react.hooks` D6). `packages/clock/src/useClockLoop.ts` treats a target its IntersectionObserver hasn't reported on
-  yet as seen, so it runs frames for an off-screen canvas until the first report. `useVisibleRaf` now judges such a
-  target by its bounding rectangle against the viewport (`packages/react/src/visibleRafTarget.ts`). Closes when
-  `useClockLoop` does the same, with a test of an off-screen target before its first report.
-
 - **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
   `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced
   colors and leaves its focus outline transparent, so keyboard focus vanishes in Windows high contrast; Switch had the
