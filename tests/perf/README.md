@@ -710,6 +710,32 @@ batch about 0.7 ms either side. `animation-stress.spec.ts`, the one perf spec th
 read a 448.5 ms mean cycle before and 448.4 after on the same node; it does not cull. The runs are in
 `tests/perf/recorded/visibility-2026-11-19/`.
 
+## A region render
+
+`scene/region-render.bench.ts` times planning a region (`planPixelRender`) and writing its PDF, for one page and for all
+ten of a 50,500-node document and for documents wholly on the page, and canvas frames of text. `ab.mjs` runs a bench
+like it, one that writes its records to `$WEASEL_PERF_OUT`, against two versions of some packages' sources by turns in
+one job:
+
+    onto do --kind bench --solo --out region-ab -- node tests/perf/ab.mjs --base <sha> --packages core,renderer --out region-ab -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/region-render.bench.ts
+
+Before and after a region render culled to its region, medians of five runs a side on teitou (Apple M5 Max),
+2026-12-16, the runs in `tests/perf/recorded/region-render-2026-12-16/`:
+
+| case | before (ms) | after (ms) | commands before | after |
+|---|---:|---:|---:|---:|
+| 50,500 nodes: one page, the document's first render | 70.1 | 66.8 | 50,000 | 5,000 |
+| 50,500 nodes: one page, again | 41.5 | 6.6 | 50,000 | 5,000 |
+| 50,500 nodes: ten pages, the first render | 453 | 245 | 500,000 | 50,000 |
+| 50,500 nodes: the ten-page PDF | 3337 | 578 | 26.1 MB | 2.6 MB |
+| 1,000 nodes, all on the page: the PDF | 6.75 | 8.45 | 47.9 KB | 47.9 KB |
+| 100 / 1,000 / 10,000 nodes, all on the page | 0.072 / 0.65 / 6.6 | 0.115 / 1.09 / 11.1 | | same |
+| a canvas frame built and drawn, 1,000 labels all in view | 3.21 | 3.41 | 1,000 | 1,000 |
+| a canvas frame built and drawn, 100 of 10,000 labels in view | 32.4 | 7.6 | 10,000 | 121 |
+
+Where every node is on the page culling only costs: about 0.4 µs a node to box it, which a PDF pays twice, once to
+find what to load. "Drawn" is against a context that records, so it has no GPU time in it.
+
 ## Ghosts
 
 `scene/ghost.bench.ts` times a frame of the two ghost layers on the CPU: drags of 1, 1k and 10k roots, of a group of 10k,
