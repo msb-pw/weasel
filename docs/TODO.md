@@ -47,19 +47,6 @@ Owner tags, after the priority (2026-10-26):
   stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
   overflowing glyphs picks the node, or a test pins that it shouldn't.
 
-- **(P3) [agent] kernel3d line pass: cover each translucent line once (stencil), so its head seam, sharp-turn overlaps
-  and self-crossings blend once** (2026-12-05). Scour kernel3d_3 D8, ruled filed: the shaft runs `HEAD_OVERDRAW` under
-  the head and `LinePass` blends without depth or stencil, so a translucent arrow's seam, sharp turns and
-  self-crossings are covered twice. Covering each line once needs stencil (as the 2D marks use) in a context the host
-  owns, a redesign of `LinePass`, not a fix run. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] kernel3d line pass: cap the arrowhead by the run's true projected length, not tip density times
-  length** (2026-12-05). Scour kernel3d_3 D11, D24, ruled filed: `layoutLine` and `LINE_VS` read a run's on-screen
-  length as tip density times its whole length, so a run whose early segments project shorter than its last keeps a
-  head past `maxShare` (D11), and a nearly end-on last segment shrinks the head and shaft of a long visible line (D24).
-  The vertex shader cannot sum a run's projected segments; the true length needs a per-draw CPU projection or new
-  packed data, a change to the pack/pass split. Closes when the scour defects' scenarios pass, with tests.
-
 - **(P3) [agent] 3D snap: cull candidates by screen distance about each probe's ray, not a world sphere at the probe's
   depth** (2026-12-05). Scour kernel3d_5 D2, ruled filed: `worldPerPx` sizes one world sphere at the farthest probe's
   depth and promises it drops nothing in reach, but a target farther along the view projects within `reachPx` from

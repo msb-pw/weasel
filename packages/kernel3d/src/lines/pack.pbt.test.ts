@@ -9,7 +9,9 @@ import fc from 'fast-check';
 import { nearestPointOnSegment, compose, type Vec3 } from '@weasel-js/geom/3d';
 import { quat, runs, tally, timeoutFor } from '../pbt.fixture';
 import { HEAD, HEAD_OVERDRAW, headFor, layoutLine, type HeadShape } from './head';
-import { LINE_FLOATS, packLines, visibleRuns, type Line3, type LineRun3 } from './pack';
+import {
+  LINE_FLOATS, LINE_STARTS, STARTS_LINE, STARTS_RUN, STARTS_SEGMENT, packLines, visibleRuns, type Line3, type LineRun3,
+} from './pack';
 
 const RUNS = 300;
 const T = timeoutFor(RUNS, 3);
@@ -101,11 +103,11 @@ function offRun(p: Vec3, r: LineRun3): number {
 }
 
 describe('packLines, property', () => {
-  it('packs six vertices a segment, three more on each of a headed run’s, and three a joint, finite, with lengths measured along each run', () => {
+  it('packs six vertices a segment, three more on each of a headed run’s, and three a joint, finite, marking where each segment and run starts', () => {
     const seen = tally();
     fc.assert(fc.property(fc.array(line, { maxLength: 3 }), (lines) => {
       const packed = packLines(lines);
-      const visible = lines.flatMap((l) => visibleRuns(l).map((r) => ({ r, head: l.head === undefined ? HEAD : l.head })));
+      const visible = lines.flatMap((l) => visibleRuns(l).map((r, i) => ({ r, head: l.head === undefined ? HEAD : l.head, first: i === 0 })));
       const want = visible.reduce((s, { r }) => {
         const segments = r.closed ? r.points.length : r.points.length - 1;
         return s + (6 + (r.headed ? 3 : 0)) * segments + 3 * (r.closed ? segments : segments - 1);
@@ -114,25 +116,15 @@ describe('packLines, property', () => {
       expect(packed.every(Number.isFinite)).toBe(true);
       if (visible.some(({ r }) => r.headed)) seen.count('headed');
       let at = 0;
-      for (const { r } of visible) {
+      for (const { r, first } of visible) {
         const segments = r.closed ? r.points.length : r.points.length - 1;
-        const total = Math.fround(runLength(r.points, r.closed));
-        let before = Infinity;
         for (let i = 0; i < segments; i++) {
           const count = 6 + (r.headed ? 3 : 0) + (r.closed || i < segments - 1 ? 3 : 0);
-          const length = Math.fround(distance(r.points[i]!, r.points[(i + 1) % r.points.length]!));
-          let toEnd = 0;
           for (let k = 0; k < count; k++) {
-            const v = packed.subarray(at * LINE_FLOATS, (at + 1) * LINE_FLOATS);
-            expect(v[11]).toBe(length);
-            toEnd = v[12]!;
-            expect(toEnd).toBeGreaterThanOrEqual(0);
-            if (i === segments - 1) expect(toEnd).toBe(0);
-            if (before !== Infinity) expect(Math.abs(toEnd + v[11]! - before)).toBeLessThanOrEqual(1e-5 * (1 + total));
-            expect(Math.abs(v[13]! - total)).toBeLessThanOrEqual(1e-5 * (1 + total));
+            const want = k > 0 ? 0 : i > 0 ? STARTS_SEGMENT : STARTS_RUN | STARTS_SEGMENT | (first ? STARTS_LINE : 0);
+            expect(packed[at * LINE_FLOATS + LINE_STARTS]).toBe(want);
             at++;
           }
-          before = toEnd;
         }
         seen.count('run');
       }
@@ -177,17 +169,15 @@ describe('headFor and layoutLine, property', () => {
 
   it('stop the shaft inside the line, under the head by all but its overdraw', () => {
     const seen = tally();
-    fc.assert(fc.property(nonNeg, nonNeg, nonNeg, fc.option(shape, { nil: null }), (half, length, pxPerUnit, head) => {
-      const out = layoutLine(half, length, pxPerUnit, head);
-      expect([out.headLen, out.headHalf, out.shaftHalf, out.shaftEnd].every(Number.isFinite)).toBe(true);
-      expect(out.shaftEnd).toBeLessThanOrEqual(length);
-      expect(out.shaftEnd).toBeGreaterThanOrEqual(-1e-12 * length);
-      if (head && pxPerUnit > 0) {
-        const gap = (length - out.shaftEnd) * pxPerUnit;
-        expect(Math.abs(gap - out.headLen * (1 - HEAD_OVERDRAW))).toBeLessThanOrEqual(1e-9 * (1 + out.headLen + length * pxPerUnit));
-        if (out.headLen > 0) seen.count('headed');
-      }
+    const onScreen = fc.oneof(nonNeg, fc.double({ min: 1, max: 1e4, noNaN: true }));
+    fc.assert(fc.property(onScreen, onScreen, fc.option(shape, { nil: null }), (half, runPx, head) => {
+      const out = layoutLine(half, runPx, head);
+      expect([out.headLen, out.headHalf, out.shaftHalf, out.cutPx].every(Number.isFinite)).toBe(true);
+      expect(out.cutPx).toBeGreaterThanOrEqual(0);
+      expect(out.cutPx).toBe(out.headLen * (1 - HEAD_OVERDRAW));
+      if (!head || head.maxShare <= 1) expect(out.cutPx).toBeLessThanOrEqual(runPx);
+      if (out.headLen > 0) seen.count('headed');
     }), runs(RUNS));
-    seen.atLeast('headed', 8);
+    seen.atLeast('headed', 4);
   }, T);
 });

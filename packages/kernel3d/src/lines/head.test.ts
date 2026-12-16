@@ -42,38 +42,25 @@ describe('headFor', () => {
 
 describe('layoutLine', () => {
   it('stops the shaft under the head, by all but its overdraw', () => {
-    // 100 units at 2 px a unit: a 200 px line with the default 16 px head, 8 units long.
-    const l = layoutLine(2, 100, 2, HEAD);
+    const l = layoutLine(2, 200, HEAD);
     expect(l.headLen).toBeCloseTo(16);
-    expect(l.shaftEnd).toBeCloseTo(100 - 8 * (1 - HEAD_OVERDRAW));
+    expect(l.cutPx).toBeCloseTo(16 * (1 - HEAD_OVERDRAW));
   });
 
   it('runs a headless line to its end at full width', () => {
-    expect(layoutLine(3, 50, 2, null)).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 3, shaftEnd: 50 });
+    expect(layoutLine(3, 100, null)).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 3, cutPx: 0 });
   });
 
-  it('draws no head where the scale on screen is unknown', () => {
-    expect(layoutLine(3, 50, 0, HEAD).shaftEnd).toBe(50);
-    expect(layoutLine(3, 50, Number.NaN, HEAD).headLen).toBe(0);
-  });
-
-  it('stops the shaft where perspective puts the head’s base, given the last segment’s depths', () => {
-    // 100 px of a 10-unit segment coming from w 2 to w 1 at the tip: 14.4 px back on screen is 0.144 of the screen
-    // length, which perspective puts at 0.144 / (2 * 0.856 + 0.144) of the segment's length.
-    const l = layoutLine(2, 10, 10, HEAD, { px: 100, reach: 10, wTip: 1, wBack: 2 });
-    expect(l.shaftEnd).toBeCloseTo(10 - 10 * (0.144 / 1.856), 9);
-  });
-
-  it('keeps the scale estimate for a head longer than its last segment', () => {
-    expect(layoutLine(2, 10, 10, HEAD, { px: 10, reach: 1, wTip: 1, wBack: 2 }).shaftEnd).toBeCloseTo(10 - 1.44, 9);
+  it('draws no head on a run with no length on screen', () => {
+    expect(layoutLine(3, 0, HEAD).cutPx).toBe(0);
+    expect(layoutLine(3, Number.NaN, HEAD).headLen).toBe(0);
   });
 
   it('draws no head under half a pixel, and runs the shaft to the end', () => {
-    expect(layoutLine(2, 10, 1e-4, HEAD)).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 2, shaftEnd: 10 });
+    expect(layoutLine(2, 1e-3, HEAD)).toEqual({ headLen: 0, headHalf: 0, shaftHalf: 2, cutPx: 0 });
   });
 
-  it('caps against the whole line, however it is cut into segments', () => {
-    // 30 units at 2 px a unit is 60 px of line, so the 48 px a 6 px shaft asks for is cut to 30.
-    expect(layoutLine(6, 30, 2, HEAD).headLen).toBeCloseTo(30);
+  it('caps against the whole run on screen', () => {
+    expect(layoutLine(6, 60, HEAD).headLen).toBeCloseTo(30);
   });
 });
