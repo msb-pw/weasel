@@ -710,7 +710,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   chrome colors a host hands a canvas (and a 3D host its own), with the repaint on change. Closes when the kit's
   chrome reads that record, a mode switch repaints it, and Stoat's step drops its `WeakMap`.
 
-- **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
 
 ## forge
 

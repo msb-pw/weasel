@@ -1,8 +1,8 @@
 import { isPrefScope, prefLeaves, prefStoredSelectors, type PrefGroup, type PrefLeaf, type PrefScope, type PrefScopeSpec } from '@weasel-js/prefs';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { weaselTheme, type Theme } from '../theme.ts';
-import { prefOfCss, tokenLeafKind } from './leaf.ts';
-import { foldAxes, rowCssAt, tokenTable, type TokenRow } from './tokens.ts';
+import { aliasLeafKind, prefOfCss, tokenLeafKind, type TokenLeafKind } from './leaf.ts';
+import { foldAxes, rowCssAt, tokenTable, tokenTargets, type TokenRow } from './tokens.ts';
 
 /** The key of the group a theme's axes are chosen in: `axis.mode` is the leaf holding the mode. */
 export const THEME_PREFS_AXIS = 'axis';
@@ -34,10 +34,10 @@ const shortName = (row: TokenRow): string => (row.name.startsWith(`${row.group}-
  * token that differs along none is one plain value. Its default is the CSS
  * folded along those axes, so a store nothing was written to reads the theme.
  */
-function tokenLeaf(row: TokenRow, table: ReturnType<typeof tokenTable>): PrefLeaf {
+function tokenLeaf(row: TokenRow, kind: TokenLeafKind, table: ReturnType<typeof tokenTable>): PrefLeaf {
   const name = shortName(row);
   const leaf = {
-    ...tokenLeafKind(row), name, description: row.description, default: undefined as unknown,
+    ...kind, name, description: row.description, default: undefined as unknown,
     ...(name === row.name ? {} : { tags: [row.name] }),
   } as PrefLeaf;
   const held = foldAxes(table.axes, (selection) => prefOfCss(leaf, rowCssAt(row, table.axes, selection)), scopeByAxis);
@@ -59,7 +59,8 @@ function tokenLeaf(row: TokenRow, table: ReturnType<typeof tokenTable>): PrefLea
  * a leaf for every token the theme resolves and every override hook, named
  * without its group's prefix: a
  * `color`, a `number` in the token's unit, or a `string` of CSS text for what
- * neither holds. A leaf is at `<group>.<token>`, the token named without
+ * neither holds, or may come to hold: a token that follows one edited as text
+ * is edited as text too. A leaf is at `<group>.<token>`, the token named without
  * `--wzl-`, and is scoped by the axes its value differs along.
  *
  * A token starts auto (`auto.on`), following the theme: its `auto.value` is
@@ -81,14 +82,17 @@ export function themePrefsSchema(theme: Theme = weaselTheme): PrefGroup {
     } satisfies PrefLeaf);
   }
   const children: Record<string, PrefGroup> = { [THEME_PREFS_AXIS]: { name: 'Axes', children: axes } };
+  const kinds = new Map(table.rows.map((row) => [row.name, tokenLeafKind(row)]));
+  const targetsOf = tokenTargets(theme);
   for (const row of table.rows) {
+    const kind = aliasLeafKind(kinds.get(row.name)!, [...targetsOf(row.name)].map((target) => kinds.get(target)!));
     const key = groupKey(row.group);
     let group = getOwn(children, key);
     if (!group) {
       group = { name: labeled(row.group), resettable: true, children: {} };
       setOwn(children, key, group);
     }
-    setOwn(group.children, row.name, tokenLeaf(row, table));
+    setOwn(group.children, row.name, tokenLeaf(row, kind, table));
   }
   return { name: `${labeled(theme.name)} theme`, children };
 }

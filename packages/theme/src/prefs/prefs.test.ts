@@ -251,6 +251,44 @@ describe('a hook whose value may be a gradient', () => {
   });
 });
 
+describe('an alias of a token edited as something else', () => {
+  const theme = defineTheme({
+    name: 'loose',
+    extends: weaselTheme,
+    pins: {
+      'loose-gap': { value: '8px', type: 'string' },
+      'loose-step': { value: '{loose-gap}', type: 'dimension' },
+      'loose-end': { value: '{loose-step}', type: 'dimension' },
+      'loose-bare': { value: '0', type: 'number' },
+      'loose-px': { value: '{loose-bare}', type: 'dimension' },
+      'firm-gap': { value: '8px', type: 'dimension' },
+      'firm-end': { value: '{firm-gap}', type: 'dimension' },
+    },
+  });
+  const schema = themePrefsSchema(theme);
+  const at = (values: Record<string, unknown>, path: string) => (values[path.split('.')[0]!] as Record<string, unknown>)[path.split('.')[1]!];
+  const path = (name: string) => [...prefLeaves(schema).keys()].find((key) => key.endsWith(`.${name}`))!;
+
+  it.each(['loose-step', 'loose-end'])('shows the CSS %s resolves to once its target holds a calc(), and pins it', (name) => {
+    const store = open(schema);
+    store.set(path('loose-gap'), 'calc(1rem + 2px)');
+    expect(at(themePrefsValues(store, theme).values, path(name))).toBe('calc(1rem + 2px)');
+    store.set(path(name), 'calc(1rem + 2px)');
+    store.set(path('loose-gap'), '3px');
+    expect(resolveTheme(themeFromPrefs(store, theme))[`--wzl-${name}` as '--wzl-accent']).toBe('calc(1rem + 2px)');
+  });
+
+  it('shows a number in a unit the target takes that the alias would not', () => {
+    const store = open(schema);
+    store.set(path('loose-bare'), 5);
+    expect(at(themePrefsValues(store, theme).values, path('loose-px'))).toBe('5');
+  });
+
+  it('stays a number where its target is one of the same unit', () => {
+    expect(prefLeaves(schema).get(path('firm-end'))).toMatchObject({ kind: 'number', default: 8, unit: { suffix: 'px' } });
+  });
+});
+
 describe('themePrefsReferences', () => {
   const refer = themePrefsReferences(SCHEMA);
 
