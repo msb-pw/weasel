@@ -1962,6 +1962,7 @@
     "joinAnchorsAt": "function",
     "keepOnPage": "function",
     "keepToolOptions": "function",
+    "keptWorldPoses": "function",
     "key": "function",
     "keySpecRoute": "function",
     "keySpecShortcut": "function",

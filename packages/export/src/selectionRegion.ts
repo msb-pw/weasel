@@ -1,6 +1,6 @@
 import {
-  annotationLayerIds, documentOf, drawnBoundsScene, contentBoxes, hiddenLayerIds, sceneContentBounds, scenePoseAdapter,
-  withoutPageStructure, worldPoseLookup, type DrawnBoundsScene, type NodeId,
+  annotationLayerIds, documentOf, drawnBoundsScene, contentBoxes, hiddenLayerIds, keptWorldPoses, sceneContentBounds,
+  withoutPageStructure, type DrawnBoundsScene, type NodeId,
 } from '@weasel-js/core';
 import type { ExportRegion, ExportScene } from './exportTypes';
 
@@ -27,11 +27,11 @@ export function selectionRegion(
 ): ExportRegion | null {
   const { name, scale } = typeof opts === 'string' ? { name: opts, scale: undefined } : opts ?? {};
   const doc = documentOf(scene);
-  const world = worldPoseLookup(scenePoseAdapter(doc), doc.composition.compose as (p: unknown, c: unknown) => unknown);
+  const world = keptWorldPoses(doc);
   const drawn = exportedLayers(drawnBoundsScene(doc), doc);
   const hidden = hiddenLayerIds(drawn);
   const { boxOf, childrenBoxOf, ownBoxOf } = contentBoxes(drawn, world, scale !== undefined ? { scale } : {});
-  const box = sceneContentBounds(doc, boxOf, (n) => (world(n.id) ?? n.pose) as typeof n.pose, {
+  const box = sceneContentBounds(doc, boxOf, (n) => world(n.id) ?? n.pose, {
     of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true, childrenBoxOf, ownBoxOf, scale,
   });
   if (box === null || !(box.width > 0 && box.height > 0)) return null;

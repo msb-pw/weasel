@@ -217,9 +217,12 @@ export function ownDrawnBoundsOf(
   opts: DrawnBoundsOptions = {},
   paints: PaintsOwn = paintsOwn,
 ): Bounds | null {
+  return boundsAlone(scene, id, pose, clips, { ...opts, alone: true }, paints);
+}
+
+function boundsAlone(scene: DrawnBoundsScene, id: NodeId, pose: unknown, clips: boolean, alone: ReaderOptions, paints: PaintsOwn): Bounds | null {
   const node = clips ? scene.get(id) : undefined;
-  if (node !== undefined && !paints(node, pose)) return null;
-  return drawnBoundsOf(scene, id, pose, { ...opts, alone: true } as ReaderOptions);
+  return node !== undefined && !paints(node, pose) ? null : drawnBoundsOf(scene, id, pose, alone);
 }
 
 /** Whether a node drawn at a pose paints anything itself; see {@link paintsOwn}. */
@@ -252,6 +255,7 @@ export function contentBoxes(
 ): ContentBoxes {
   const childrenBoxes = new Map<NodeId, Bounds | null>();
   const read: ReaderOptions = { ...opts, worldPoseOf: poseOf, childrenBoxes };
+  let alone: ReaderOptions | null = null;
   const boxOf = (id: NodeId): Bounds | null => {
     const pose = poseOf(id);
     return pose === null || pose === undefined ? null : drawnAabbOf(scene, id, pose, read);
@@ -264,7 +268,7 @@ export function contentBoxes(
     },
     ownBoxOf(id, clips) {
       const pose = poseOf(id);
-      const own = pose === null || pose === undefined ? null : ownDrawnBoundsOf(scene, id, pose, clips, read, opts.paints);
+      const own = pose === null || pose === undefined ? null : boundsAlone(scene, id, pose, clips, alone ??= { ...read, alone: true }, opts.paints ?? paintsOwn);
       return own === null ? null : axisAlignedBounds(own);
     },
   };

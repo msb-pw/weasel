@@ -81,6 +81,14 @@ describe('sceneContentBounds under clips', () => {
     expect(fit(scene, { of: [outer] })).toEqual(box(-20, 0, 70, 60));
   });
 
+  it('counts what clips cut away where asked to, boxing a container whole', () => {
+    const scene = make();
+    const g = add(scene, { at: box(0, 0, 10, 10), clip: rect(0, 0, 50, 50), copies: [[0, 100]] });
+    const m = mark(scene, g, box(0, 0, 400, 5));
+    expect(fit(scene, { clips: false })).toEqual(box(0, 0, 400, 105));
+    expect(fit(scene, { clips: false, of: [m] })).toEqual(box(0, 0, 400, 105));
+  });
+
   it('keeps the pages of a document, whatever is on them', () => {
     const scene = createScene<unknown, 'main', RectPose>({
       systemLayers: [{ id: 'main' }], pages: { pages: [{ id: 'p', width: 200, height: 100 }], layout: {} },

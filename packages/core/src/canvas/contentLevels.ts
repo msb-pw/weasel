@@ -39,6 +39,11 @@ export interface ClipLevel {
   readonly box: Bounds;
   /** Where the cut content is drawn: the container's own copies, and what is above it. */
   readonly outside: ContentLevel | null;
+  /** What a read has met under it: the containers that draw copies, the boxes of nodes asked for, and what it leaves of
+   *  all its children, once each is known. */
+  copiers: unknown[] | null;
+  held: (Bounds | null)[] | null;
+  left: readonly Bounds[] | null;
 }
 
 /** Whether a node can clip its children: one that does not is spared working its clip out. */
@@ -52,7 +57,7 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
   constructor(
     private readonly scene: Scene<TData, TLayer, TPose>,
     private readonly poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
-    private readonly reads: Pick<ContentBoundsOptions, 'scale' | 'planeOf'>,
+    private readonly reads: Pick<ContentBoundsOptions, 'scale' | 'planeOf' | 'clips'>,
   ) {}
 
   /** What a container puts on its content; null for one with no copy or clip at or above it, and for no container. */
@@ -66,8 +71,8 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
     const own = node.copiesFromPose ? this.copiesOf(node) : NO_COPIES;
     let level = own.length === 0 ? up
       : { own, up, places: (up?.places ?? 1) * (own.length + 1), composed: null, clip: up?.clip ?? null };
-    const box = mayClip(node) ? this.clipBoxOf(node) : null;
-    if (box !== null) level = { own: NO_COPIES, up: null, places: 1, composed: null, clip: { id, box, outside: level } };
+    const box = this.reads.clips !== false && mayClip(node) ? this.clipBoxOf(node) : null;
+    if (box !== null) level = { own: NO_COPIES, up: null, places: 1, composed: null, clip: { id, box, outside: level, copiers: null, held: null, left: null } };
     this.known.set(id, level);
     return level;
   }
@@ -79,16 +84,14 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
   }
 
   private clipBoxOf(node: Node<TData, TLayer, TPose>): Bounds | null {
-    const { scale, planeOf = null } = this.reads;
+    const { scale, planeOf } = this.reads;
     const pose = this.poseOf(node);
+    if (typeof node.clipFromPose === 'function') return clipBox(node.clipFromPose(pose), planeOf, node.layer);
     const derived = (): Path | null => (this.derivedPathOf ??= sceneDerivedPathOf(this.scene))(node, pose);
     const clip = ownClipOf(
       node as unknown as ClipBearing<TPose>, pose, derived, nodeShapesOf(this.scene), typeof scale === 'object' ? meanScale(scale) : scale,
     );
-    if (clip === null) return null;
-    const { x, y, width, height } = boundsOfPath(clipCarrier(planeOf)(clip, node.layer, undefined));
-    // A clip with no finite box cuts nothing that can be told from here.
-    return Number.isFinite(x + width) && Number.isFinite(y + height) ? { x, y, width, height } : null;
+    return clipBox(clip, planeOf, node.layer);
   }
 
   private copiesOf(node: Node<TData, TLayer, TPose>): readonly Affine[] {
@@ -98,6 +101,14 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
     const carry = copyCarrier(planeOf);
     return own.map((m) => carry(m, node.layer, undefined));
   }
+}
+
+/** The box of `clip`, made on `layer`; null for no clip, and for one with no finite box, which cuts nothing that can be
+ *  told from here. */
+function clipBox(clip: Path | null, planeOf: ContentBoundsOptions['planeOf'], layer: string): Bounds | null {
+  if (clip === null) return null;
+  const { x, y, width, height } = boundsOfPath(planeOf ? clipCarrier(planeOf)(clip, layer, undefined) : clip);
+  return Number.isFinite(x + width) && Number.isFinite(y + height) ? { x, y, width, height } : null;
 }
 
 const NO_COPIES: readonly Affine[] = [];
@@ -141,7 +152,7 @@ export function cutEach(boxes: readonly (Bounds | null)[], clip: Bounds): Bounds
   if (!(clip.width > 0 && clip.height > 0)) return out;
   for (const b of boxes) {
     if (b === null) continue;
-    const a = axisAlignedBounds(b);
+    const a = b.rotation === undefined && b.transform === undefined && b.width >= 0 && b.height >= 0 ? b : axisAlignedBounds(b);
     const x = Math.max(a.x, clip.x), right = Math.min(a.x + a.width, clip.x + clip.width);
     const y = Math.max(a.y, clip.y), bottom = Math.min(a.y + a.height, clip.y + clip.height);
     // A flat line has no area and is drawn; a box whose edge is all that touches the clip is not.

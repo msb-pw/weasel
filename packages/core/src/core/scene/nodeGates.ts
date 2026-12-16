@@ -106,39 +106,8 @@ export function nodeGates(scene: GateSource, layerDraws?: (layer: string) => boo
     ? (node: GatedNode) => node.locked === true
     : (node: GatedNode) => node.locked === true || (!isPageStructure(node) && lockedLayers.has(node.layer));
 
-  /** Whether `test` holds on the node at `parent` or any of its ancestors.
-   *  Only ancestors are remembered, so a walk over a flat scene allocates
-   *  nothing; that walk is every pick made after an edit. */
-  const above = (test: (node: GatedNode) => boolean) => {
-    const memo = new Map<string, boolean>();
-    const path: string[] = [];
-    return (parent: string | null): boolean => {
-      if (parent === null) return false;
-      let out = false;
-      let seen: Set<string> | null = null;
-      path.length = 0;
-      for (let at: string | null = parent; at !== null; ) {
-        const known = memo.get(at);
-        if (known !== undefined) { out = known; break; }
-        const node = scene.get(at as NodeId);
-        if (node === undefined) break;
-        if (path.length > 64) {
-          seen ??= new Set(path);
-          if (seen.has(at)) break;
-          seen.add(at);
-        }
-        path.push(at);
-        if (test(node)) { out = true; break; }
-        at = node.parent ?? null;
-      }
-      for (const id of path) memo.set(id, out);
-      return out;
-    };
-  };
-
-  const hiddenAbove = above(hidesSubtree);
-  const lockedAbove = above(ownLock);
-  const swallowedAbove = above((node) => hidesSubtree(node) || node.consumesChildren === true);
+  const hiddenAbove = above(scene, hidesSubtree);
+  const lockedAbove = above(scene, ownLock);
   return {
     hidden(id) {
       const node = typeof id === 'string' ? scene.get(id as NodeId) : id;
@@ -157,13 +126,49 @@ export function nodeGates(scene: GateSource, layerDraws?: (layer: string) => boo
     structure(id) {
       return isPageStructure(typeof id === 'string' ? scene.get(id as NodeId) : id);
     },
-    parts(id) {
-      const node = typeof id === 'string' ? scene.get(id as NodeId) : id;
-      if (node === undefined) return DRAWS_NOTHING;
-      const parent = node.parent;
-      if (parent !== undefined && parent !== null && swallowedAbove(parent)) return DRAWS_NOTHING;
-      return drawnParts(node, draws(node.layer));
-    },
+    parts: partsGate(scene, draws),
+  };
+}
+
+/** {@link NodeGates.parts} alone, for a read that asks nothing else: made as {@link nodeGates} is, at less cost. */
+export function partsGate(scene: GateSource, draws: (layer: string) => boolean): NodeGates['parts'] {
+  const swallowedAbove = above(scene, (node) => hidesSubtree(node) || node.consumesChildren === true);
+  return (id) => {
+    const node = typeof id === 'string' ? scene.get(id as NodeId) : id;
+    if (node === undefined) return DRAWS_NOTHING;
+    const parent = node.parent;
+    if (parent !== undefined && parent !== null && swallowedAbove(parent)) return DRAWS_NOTHING;
+    return drawnParts(node, draws(node.layer));
+  };
+}
+
+/** Whether `test` holds on the node at `parent` or any of its ancestors.
+ *  Only ancestors are remembered, so a walk over a flat scene allocates
+ *  nothing; that walk is every pick made after an edit. */
+function above(scene: GateSource, test: (node: GatedNode) => boolean): (parent: string | null) => boolean {
+  const memo = new Map<string, boolean>();
+  const path: string[] = [];
+  return (parent: string | null): boolean => {
+    if (parent === null) return false;
+    let out = false;
+    let seen: Set<string> | null = null;
+    path.length = 0;
+    for (let at: string | null = parent; at !== null; ) {
+      const known = memo.get(at);
+      if (known !== undefined) { out = known; break; }
+      const node = scene.get(at as NodeId);
+      if (node === undefined) break;
+      if (path.length > 64) {
+        seen ??= new Set(path);
+        if (seen.has(at)) break;
+        seen.add(at);
+      }
+      path.push(at);
+      if (test(node)) { out = true; break; }
+      at = node.parent ?? null;
+    }
+    for (const id of path) memo.set(id, out);
+    return out;
   };
 }
 
