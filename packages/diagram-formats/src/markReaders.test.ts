@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createScene, type RectPose } from '@weasel-js/core';
 import { DIAGRAM_THEMES, diagramScene, withDiagramRegistry, type DataMark, type DataNode } from '@weasel-js/diagram';
 import { readMarks } from './markReaders';
-import type { ReadNode } from './sceneReaders';
+import type { ReadNode } from './sceneNodes';
 
 const MEASURE = (text: string) => ({ width: text.length * 7, height: 16 });
 

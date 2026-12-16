@@ -275,7 +275,7 @@ export interface DiagramSceneData {
   bodyRow?: number;
   /** On a header's `aside` text, which shares its title's `bodyRow`. */
   bodyAside?: true;
-  /** A body's `field` row: the label its `text` starts with, as `"label: value"`. */
+  /** A body's `field` row, or a cluster's: the label its `text` starts with, as `"label: value"`. */
   bodyField?: string;
   /** On a port label of a body: the id of the port it names, which it moves with when the body is resized. */
   bodyPort?: string;

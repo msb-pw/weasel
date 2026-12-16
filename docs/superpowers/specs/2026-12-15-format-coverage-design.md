@@ -365,6 +365,10 @@ stage fixes the losses its tables turn up instead of declaring them away.
    colors, and connectors naming no router, which draw.io got straight.
 3. **Scene to document** (medium). Restores cluster `rows` and `padding` and the row styles, or reports
    them. Needs no file format change: the document model already has these fields.
+   **Landed 2026-12-16.** `sceneCoverage.test.ts` draws every sample of every field and reads it back equal, so there is no
+   table: the samples already name every field, and a scene cannot warn of what it never held. Besides cluster rows,
+   padding and row fonts, it found row ids, a field row's `room`, port rows, empty slots, the spacing of shapes holding
+   them, and containers' theme roles missing. Scenes now hold the last four, and all are read back.
 4. **Charts and sequences** (medium). `PlotData` by kind and `SequenceData`, both directions.
 5. **SVG** (large). `OWN`, the remaining presentation attributes, and the two stroke copies. Deletes the
    loose `ownValue` calls for properties that do not inherit.

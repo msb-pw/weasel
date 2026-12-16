@@ -7,36 +7,17 @@ import type { RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { deepEqual } from '@weasel-js/registry';
 import {
-  DEFAULT_PORTS, EDGE_STROKE_WIDTH, HEADER_PAD, clusterLabelIdOf, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramContainerOf, diagramEdgeOf, keepsLaidOutSize, layoutOwnsPort,
-  layoutOwnsRoute, poolAxisOf, sequencePartOf, sequenceRootOf, titleIdOf, type DataContainer, type DataEdge, type DataCluster, type DataLane, type DataNode, type DiagramLabel,
-  type DiagramRouter, type DiagramTheme, type EdgeStyle, type NodeStyle, type BodyDivider, type BodyLayout, type HeaderBand, type Row,
+  DEFAULT_CLUSTER_INSET, DEFAULT_PORTS, EDGE_STROKE_WIDTH, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, clusterLabelIdOf, clusterRowIdOf, dataEdgeStyle, dataNodeStyle,
+  dataRegionStyle, diagramContainerOf, diagramEdgeOf, keepsLaidOutSize, layoutOwnsPort, layoutOwnsRoute, poolAxisOf, sequencePartOf, sequenceRootOf, themeFont, titleIdOf,
+  type BodyLayout, type ClusterRow, type DataCluster, type DataContainer, type DataEdge, type DataLane, type DataNode, type DiagramCluster, type DiagramLabel,
+  type DiagramRouter, type DiagramTheme, type EdgeStyle, type FixedBody, type HeaderBand, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
-import { readMarks } from './markReaders';
-
-/** A scene node as the readers see it. The formats are 2D documents, so its pose is a rect. */
-export interface ReadNode {
-  id: string;
-  parent: string | null;
-  pose: RectPose;
-  data: unknown;
-  dependsOn?: readonly string[] | 'children';
-}
-
-/** A scene as the readers see it. */
-export interface ReadScene {
-  get(id: never): ReadNode | undefined;
-  childrenOf(id: never): readonly string[];
-  roots: readonly string[];
-}
-
-type Paint = { paint?: { color?: unknown }; width?: unknown; dash?: unknown; trim?: unknown; markerStart?: unknown; markerEnd?: unknown };
-type Data = {
-  diagram?: Record<string, unknown>; image?: unknown; fill?: Paint; stroke?: Paint; headerFill?: Paint; text?: unknown; bodyRow?: unknown; bodyField?: unknown; bodyAside?: unknown; style?: { fontSize?: unknown };
-};
+import { readMarks, rowStyleOf } from './markReaders';
+import { dataOf, optional, type Paint, type ReadNode, type ReadScene } from './sceneNodes';
+import { fixedRows, headerRow, slotRows, textRow, withDividers, type RowExtras } from './sceneRows';
 
 const ROUTERS: readonly DiagramRouter[] = ['straight', 'bezier', 'orthogonal', 'avoid'];
 
-const dataOf = (node: ReadNode | undefined): Data => ((node?.data ?? {}) as Data);
 export const traitOf = (node: ReadNode): Record<string, unknown> | null => dataOf(node).diagram ?? null;
 const colorOf = (paint: Paint | undefined): string | undefined => (typeof paint?.paint?.color === 'string' ? paint.paint.color : undefined);
 const same = (a: unknown, b: unknown): boolean => deepEqual(a, b, { undefinedAsAbsent: true });
@@ -70,77 +51,16 @@ const textOf = (scene: ReadScene, id: string): string | undefined => {
   return typeof text === 'string' ? text : undefined;
 };
 
-/** Text rows and divider rows, each at its place. */
-function withDividers(text: readonly { index: number; row: Row }[], dividers: readonly BodyDivider[]): Row[] {
-  const all = [...text, ...dividers.map((d) => ({ index: d.index, row: (d.inset === undefined ? { kind: 'divider' } : { kind: 'divider', inset: d.inset }) as Row }))];
-  return all.sort((a, b) => a.index - b.index).map((e) => e.row);
-}
-
-type SlotRow = Extract<Row, { kind: 'slot' }>;
-
-/**
- * The slot rows of a body: each a child drawing an image or a framed slot, and where `body` records its rows' heights,
- * each row no text, header or divider fills. A slot child carries no row number, so it takes the first free place that
- * lies between the text rows above and below it, one of its height first. Its height is the recorded one, else its own;
- * its `width` is kept when it is narrower than the text rows.
- */
-function slotRows(
-  scene: ReadScene, node: ReadNode, body: BodyLayout | undefined, texts: readonly ReadNode[], header: boolean,
-): { index: number; row: Row }[] {
-  const heights = body?.heights;
-  const located = texts.filter((t) => dataOf(t).bodyAside !== true).map((t) => ({ index: dataOf(t).bodyRow as number, y: t.pose.y }));
-  const taken = new Set([...located.map((t) => t.index), ...(body?.dividers ?? []).map((d) => d.index), ...(header ? [0] : [])]);
-  const rows = new Map<number, SlotRow>();
-  heights?.forEach((height, i) => { if (!taken.has(i)) rows.set(i, { kind: 'slot', height }); });
-  const textWidth = texts.find((t) => dataOf(t).bodyAside !== true)?.pose.width;
-  const prefix = `${node.id}/`;
-  const children = scene.childrenOf(node.id as never).map((id) => scene.get(id as never)!)
-    // A slot draws an image, or for one with an id, a frame mark; a node's own marks are named `<id>/mark:<i>`.
-    .filter((c) => typeof dataOf(c).text !== 'string' && !c.id.startsWith(`${prefix}mark:`)
-      && (dataOf(c).image !== undefined || dataOf(c).diagram?.mark !== undefined))
-    .sort((p, q) => p.pose.y - q.pose.y);
-  const last = Math.max(-1, ...taken, ...(heights ?? []).map((_, i) => i));
-  let next = 0;
-  for (const child of children) {
-    const fits = (i: number) => !taken.has(i) && located.every((t) => (t.index < i ? t.y < child.pose.y : t.y > child.pose.y));
-    const open: number[] = [];
-    for (let i = next; i <= last + children.length; i++) {
-      if (heights !== undefined && i >= heights.length) break;
-      if (fits(i)) open.push(i);
-    }
-    const at = open.find((i) => heights === undefined || Math.abs(heights[i]! - child.pose.height) < 0.5) ?? open[0];
-    if (at === undefined) continue;
-    next = at + 1;
-    taken.add(at);
-    const image = dataOf(child).image as SlotRow['image'] | undefined;
-    const rowId = child.id.startsWith(prefix) ? child.id.slice(prefix.length) : '';
-    rows.set(at, {
-      kind: 'slot', height: heights?.[at] ?? child.pose.height,
-      ...(textWidth !== undefined && child.pose.width < textWidth - 0.5 ? { width: child.pose.width } : {}),
-      ...(rowId !== '' && !/^\d+$/.test(rowId) ? { id: rowId } : {}),
-      ...(image !== undefined ? { image: { src: image.src, ...(image.opacity !== undefined ? { opacity: image.opacity } : {}) } } : {}),
-    });
-  }
-  return [...rows].map(([index, row]) => ({ index, row }));
-}
-
-/** A text row as built: a `field` while its text still starts with its label, else a `label`. */
-function textRow(data: Data, ownSize: boolean): Row {
-  const text = data.text as string;
-  const style = ownSize ? { style: { fontSize: data.style?.fontSize as number } } : {};
-  const prefix = typeof data.bodyField === 'string' ? `${data.bodyField}: ` : null;
-  return prefix !== null && text.startsWith(prefix)
-    ? { kind: 'field', label: data.bodyField as string, value: text.slice(prefix.length), ...style }
-    : { kind: 'label', text, ...style };
-}
-
-/** A header row as built: its title, its `aside`, and the pad its band records either side of its text. */
-function headerRow(data: Data, band: HeaderBand, aside: string | undefined, ownSize: boolean): Row {
-  const pad = (band.height - band.text.height) / 2;
-  return {
-    kind: 'header', text: typeof data.text === 'string' ? data.text : '', ...(pad !== HEADER_PAD ? { pad } : {}), ...(aside !== undefined ? { aside } : {}),
-    ...(ownSize ? { style: { fontSize: data.style?.fontSize as number } } : {}),
-  };
+/** The perimeter ports a body was given, less its `ports` rows' own: `undefined` for the compass four, or for those a row's
+ *  ports on a side leave. */
+function ownPorts(ports: DataNode['ports'], fixed: FixedBody | undefined): DataNode['ports'] {
+  if (ports === undefined) return undefined;
+  const rows = (fixed?.rows ?? []).flatMap(({ row }) => (row.kind === 'ports' ? [row] : []));
+  const taken = new Set(rows.flatMap((r) => [...(r.left ?? []), ...(r.right ?? [])].map((p) => p.id)));
+  const has = (side: 'left' | 'right') => rows.some((r) => (r[side]?.length ?? 0) > 0);
+  const own = ports.filter((p) => !taken.has(p.id));
+  const given = DEFAULT_PORTS.filter((p) => !(p.id === 'w' && has('left')) && !(p.id === 'e' && has('right')));
+  return same(own, given) ? undefined : own;
 }
 
 /** A shape: its outline, text rows, box, role, colors, and the body layout and ports it was built with. */
@@ -168,21 +88,33 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   }, trait.ownStyle);
   const body = trait.body as BodyLayout | undefined;
   const dividers = body?.dividers ?? [];
-  const fields = rows.some((r) => typeof dataOf(r).bodyField === 'string');
-  const slots = slotRows(scene, node, body, texts, band !== undefined);
+  const fixed = trait.fixed as FixedBody | undefined;
+  const slots = fixed !== undefined ? fixedRows(scene, node, fixed) : slotRows(scene, node, body, texts, band !== undefined);
+  const rooms = new Map(body?.rooms?.map((r) => [r.index, r.room]));
+  const font = themeFont(theme);
+  const extrasOf = (r: ReadNode): RowExtras => {
+    const id = r.id.startsWith(`${node.id}/`) ? r.id.slice(node.id.length + 1) : '';
+    return {
+      ...optional('style', rowStyleOf(dataOf(r).style, font, ownSize)), ...(id !== '' && !/^\d+$/.test(id) ? { id } : {}),
+      ...optional('room', rooms.get(dataOf(r).bodyRow as number)),
+    };
+  };
+  const built = rows.filter((r) => !isHeader(r)).map((r) => ({ index: dataOf(r).bodyRow as number, row: textRow(dataOf(r), extrasOf(r)) }));
+  const plain = built.every(({ row }) => row.kind === 'label' && row.style === undefined && row.id === undefined);
   // A header with no title has no text child, but its band still says it is there.
   const header = band === undefined ? undefined : rows.find(isHeader);
   const hidden = Array.isArray(trait.folded) ? (trait.folded as Row[]) : null;
+  const spacing = body ?? fixed;
   const marks = readMarks(scene, node, { stroke: colorOf(data.stroke), text: colors?.text ?? themed.text }, theme);
   return {
     id: node.id,
     outline: trait.outline as DataNode['outline'],
-    ...(ownSize || fields || dividers.length > 0 || band !== undefined || slots.length > 0
+    ...(!plain || dividers.length > 0 || band !== undefined || slots.length > 0
       ? { rows: withDividers([
           ...(band !== undefined
-            ? [{ index: 0, row: headerRow(dataOf(header), band, aside === undefined ? undefined : textOf(scene, aside.id), ownSize && header !== undefined) }]
+            ? [{ index: 0, row: headerRow(dataOf(header), band, aside === undefined ? undefined : textOf(scene, aside.id), header === undefined ? {} : extrasOf(header)) }]
             : []),
-          ...rows.filter((r) => r !== header).map((r) => ({ index: dataOf(r).bodyRow as number, row: textRow(dataOf(r), ownSize) })),
+          ...built,
           ...slots,
         ], dividers).concat(hidden ?? []) }
       : { lines: rows.map((r) => dataOf(r).text as string) }),
@@ -193,8 +125,8 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
     ...(typeof trait.style === 'string' ? { style: trait.style } : {}),
     ...(colors !== undefined ? { colors } : {}),
     ...(trait.pinned === true ? { pinned: true } : {}),
-    ...(body !== undefined ? { padding: body.padding, gap: body.gap, verticalAlign: body.verticalAlign } : {}),
-    ...(trait.ports !== undefined && !same(trait.ports, DEFAULT_PORTS) ? { ports: trait.ports as DataNode['ports'] } : {}),
+    ...(spacing !== undefined ? { padding: spacing.padding, gap: spacing.gap, verticalAlign: spacing.verticalAlign } : {}),
+    ...optional('ports', ownPorts(trait.ports as DataNode['ports'], fixed)),
     ...(marks.length > 0 ? { marks } : {}),
   };
 }
@@ -294,9 +226,6 @@ function membersOf(scene: ReadScene, id: string): string[] {
   });
 }
 
-const optional = <K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } =>
-  (value === undefined ? {} : { [key]: value }) as { [P in K]?: V };
-
 /** A container or a pool: its title, members or lanes, box (none for a fitted container), role, and colors. */
 export function readRegion(scene: ReadScene, node: ReadNode, page: Vec2, theme: DiagramTheme): DataContainer {
   const trait = traitOf(node)!;
@@ -343,9 +272,18 @@ function lanesOf(scene: ReadScene, poolId: string, axis: 'x' | 'y', theme: Diagr
   });
 }
 
-/** A cluster: the shapes and clusters it is drawn around, and its label. */
-export function readCluster(scene: ReadScene, node: ReadNode): DataCluster {
-  const cluster = traitOf(node)!.cluster as { reorder?: 'x' | 'y' };
+/** A cluster: the shapes and clusters it is drawn around, its label and the rows under it, and its padding. */
+export function readCluster(scene: ReadScene, node: ReadNode, theme: DiagramTheme): DataCluster {
+  const cluster = traitOf(node)!.cluster as DiagramCluster;
+  const padding = typeof cluster.inset === 'object' ? cluster.inset.left : cluster.inset;
+  const font = themeFont(theme);
+  const rows: ClusterRow[] = [];
+  for (let i = 0; ; i++) {
+    const row = scene.get(clusterRowIdOf(node.id, i) as never);
+    if (row === undefined || typeof dataOf(row).text !== 'string') break;
+    // A heading is set a size under the diagram's, bold or not as its row says.
+    rows.push(textRow(dataOf(row), { ...optional('style', rowStyleOf(dataOf(row).style, { ...font, fontSize: font.fontSize - 1 })) }) as ClusterRow);
+  }
   const members = (Array.isArray(node.dependsOn) ? node.dependsOn : []).filter((id) => {
     const member = scene.get(id as never);
     return member !== undefined && kindOf(member) !== null && kindOf(member) !== 'edge';
@@ -353,6 +291,8 @@ export function readCluster(scene: ReadScene, node: ReadNode): DataCluster {
   return {
     id: node.id, members,
     ...optional('label', textOf(scene, clusterLabelIdOf(node.id))),
+    ...(rows.length > 0 ? { rows } : {}),
+    ...(padding !== undefined && padding !== DEFAULT_CLUSTER_INSET ? { padding } : {}),
     ...optional('reorder', cluster.reorder),
   };
 }

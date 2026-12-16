@@ -9,18 +9,22 @@ import {
 } from './body';
 import { growToFit } from './bodyFit';
 import type { Bounds } from './outline';
-import type { BodyDivider, BodyLayout, BodyRoom, DiagramNode, HeaderBand } from './types';
+import type { BodyDivider, BodyLayout, BodyRoom, DiagramNode, FixedBody, HeaderBand } from './types';
 import { rectsEqual, type Rect } from '@weasel-js/geom';
 
-/** The `body` record a body built from `spec` carries, or `undefined` for one that cannot be laid
+/** The `body` record a body built from `spec` carries, or the `fixed` one of a body that cannot be laid
  *  out again from its text: one with a `ports` or `slot` row, or with port labels drawn outside it. */
-export function bodyLayoutOf(spec: BodySpec, trait: DiagramNode, measure?: MeasureRowText): { body: BodyLayout } | Record<string, never> {
-  if (trait.margin !== undefined || !spec.rows.every((r) => r.kind === 'header' || r.kind === 'label' || r.kind === 'field' || r.kind === 'divider')) return {};
+export function bodyLayoutOf(spec: BodySpec, trait: DiagramNode, measure?: MeasureRowText): { body: BodyLayout } | { fixed: FixedBody } {
+  const spacing = { padding: spec.padding ?? DEFAULT_BODY_PADDING, gap: spec.gap ?? DEFAULT_BODY_GAP, verticalAlign: spec.verticalAlign ?? DEFAULT_BODY_ALIGN };
+  if (trait.margin !== undefined || !spec.rows.every((r) => r.kind === 'header' || r.kind === 'label' || r.kind === 'field' || r.kind === 'divider')) {
+    const rows = spec.rows.flatMap((row, index) => (row.kind === 'ports' || row.kind === 'slot' || row.kind === 'divider' ? [{ index, row }] : []));
+    return { fixed: { ...spacing, rows } };
+  }
   const dividers = dividersOf(spec.rows);
   const rooms = roomsOf(spec.rows);
   return {
     body: {
-      padding: spec.padding ?? DEFAULT_BODY_PADDING, gap: spec.gap ?? DEFAULT_BODY_GAP, verticalAlign: spec.verticalAlign ?? DEFAULT_BODY_ALIGN, rows: spec.rows.length,
+      ...spacing, rows: spec.rows.length,
       heights: rowHeights(spec, measure), ...(dividers.length > 0 ? { dividers } : {}), ...(rooms.length > 0 ? { rooms } : {}),
     },
   };

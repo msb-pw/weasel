@@ -159,8 +159,8 @@ describe('writing Mermaid', () => {
     expect(back(doc, 'p2').data.containers?.map((c) => [c.id, c.members])).toEqual([['p', ['l1', 'l2']], ['l1', ['d']], ['l2', undefined]]);
     expect(warnings).toEqual([
       'Mermaid holds one page; connectors to other pages were dropped.',
-      'Mermaid has no pools or lanes; they were written as nested subgraphs.',
       'Mermaid fits a box to what it holds; containers\' own places, sizes and padding were dropped.',
+      'Mermaid has no pools or lanes; they were written as nested subgraphs.',
       'Mermaid holds no positions; the page is laid out again when read.',
     ]);
   });

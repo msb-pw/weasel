@@ -89,6 +89,8 @@ export interface DiagramNode {
   /** On a built body whose rows are all text or dividers: how it stacks them, so it can be laid out
    *  again when their text changes size. Each row's text node carries its place as `bodyRow`. */
   body?: BodyLayout;
+  /** On any other built body, which is not laid out again: how it was stacked, so it can be read back. */
+  fixed?: FixedBody;
   /** On a built body whose first row is a `header`: the band across its top, flush with its
    *  bounds, which the outline painter fills. */
   header?: HeaderBand;
@@ -120,6 +122,15 @@ export interface BodyLayout {
   dividers?: readonly BodyDivider[];
   /** The `field` rows given a `room`, by place, so one is measured again with the room it was built with. */
   rooms?: readonly BodyRoom[];
+}
+
+/** How a body with a `ports` or `slot` row, or with port labels outside it, was stacked, and its rows that hold no text. */
+export interface FixedBody {
+  padding: number;
+  gap: number;
+  verticalAlign: 'top' | 'center' | 'bottom';
+  /** The ports, slot and divider rows, by place. */
+  rows: readonly { index: number; row: Extract<Row, { kind: 'ports' | 'slot' | 'divider' }> }[];
 }
 
 /** A field row's `room` in a {@link BodyLayout}, by its place among the rows. */

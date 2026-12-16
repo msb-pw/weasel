@@ -163,7 +163,7 @@ export function containerSpecs(
     const [region, ...rest] = specs;
     const trait = region!.data.diagram as DiagramNode;
     const marks = {
-      ...(r.pinned ? { pinned: true } : {}), ...ownNodeStyle(r.colors),
+      ...(r.pinned ? { pinned: true } : {}), ...(r.style !== undefined ? { style: r.style } : {}), ...ownNodeStyle(r.colors),
       ...(r.unsized && !r.fitted ? { container: { ...trait.container, laidOut: builtSize(r, box) } } : {}),
     };
     if (Object.keys(marks).length === 0) return specs as DiagramSpec[];
