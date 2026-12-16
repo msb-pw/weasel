@@ -35,8 +35,11 @@ const keyOf = (table: Readonly<Record<string, unknown>> | undefined, fn: unknown
 const hugs = (node: SceneNode): boolean =>
   node.derivePose !== undefined && node.dependsOn === 'children' && node.derivePath === undefined && node.consumesChildren !== true;
 
+const NONE: Readonly<Record<string, string>> = Object.freeze({});
+
 /** The attributes carrying `node`'s own fields, none for a field at its default. */
-export function fieldAttrs(node: SceneNode, registry: Registry): Record<string, string> {
+export function fieldAttrs(node: SceneNode, registry: Registry): Readonly<Record<string, string>> {
+  if (node.pickable !== false && node.units === undefined && node.lod === undefined && node.layout === undefined && node.derivePose === undefined) return NONE;
   const attrs: Record<string, string> = {};
   if (node.pickable === false) attrs.pickable = 'false';
   if (node.units !== undefined) attrs.units = stringifySnapshot(node.units);
@@ -83,6 +86,8 @@ export const NODE_LOSSES = {
 
 /** Say which fields of `node` a saved document drops, all but its layer, which only the walk over every node can tell. */
 export function sayNodeLosses(node: SceneNode, registry: Registry, warn: (message: string) => void): void {
+  if (node.layout === undefined && node.copiesFromPose === undefined && node.clipFromPose === undefined && node.derivePath === undefined
+    && node.derivePose === undefined && node.dependsOn === undefined) return;
   if (node.layout !== undefined && keyOf(registry.layout, node.layout) === undefined) warn(NODE_LOSSES.layout);
   if (node.copiesFromPose !== undefined) warn(NODE_LOSSES.copies);
   if (node.clipFromPose !== undefined && node.kind === 'mark') warn(NODE_LOSSES.markClip);

@@ -39,14 +39,15 @@ function documentTops(scene: Doc): string[] {
 function nodeAttrs(node: SceneNode | undefined, registry: Doc['registry']): Record<string, string> {
   if (!node) return {};
   const data = (node.data ?? {}) as SvgKitLeafData;
-  return {
-    ...nodeMarksAttrs({ ...(data.label !== undefined ? { label: data.label } : {}), ...(node.locked ? { locked: true } : {}) }),
-    ...(data.path || data.shape !== undefined ? generatorAttrs(data.generator) : {}),
-    ...cornerAttrs(data.path),
-    ...fieldAttrs(node, registry),
-    ...minSizeAttrs(data.minSize),
-    ...(data.text != null ? frameAttrs(data) : {}),
-  };
+  // One object for every node written, each part added only where it holds something: this runs per node.
+  const attrs: Record<string, string> = {};
+  if (data.label !== undefined || node.locked) Object.assign(attrs, nodeMarksAttrs({ ...(data.label !== undefined ? { label: data.label } : {}), ...(node.locked ? { locked: true } : {}) }));
+  if (data.generator !== undefined && (data.path || data.shape !== undefined)) Object.assign(attrs, generatorAttrs(data.generator));
+  if (data.path?.kind === 'polygon') Object.assign(attrs, cornerAttrs(data.path));
+  Object.assign(attrs, fieldAttrs(node, registry));
+  if (data.minSize) Object.assign(attrs, minSizeAttrs(data.minSize));
+  if (data.text != null) Object.assign(attrs, frameAttrs(data));
+  return attrs;
 }
 
 /**
