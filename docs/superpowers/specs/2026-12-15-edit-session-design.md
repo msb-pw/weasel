@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 and 2 are built (see Migration). Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are built (see Migration). Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -201,11 +201,15 @@ edit on the new owner. `from` is read at the first input, not at `begin`, by rul
   `edits.active`. An `opens: 'travel'` drag calls `begin` only after the threshold, so between the press and the
   threshold nothing is active. Either `ControlDrag` gains a hook at the press, or the key drag opens on `'press'` and
   keeps its own threshold, which costs it the click.
+- **A timeline row leaving (stage 5).** React runs a removed lane's cleanup before any effect of the render that removed
+  it, so a cancel sent from there puts the key back on the tracks as they were, the removed one included. The timeline
+  holds the pointer drag itself and asks the lane's `live` in a layout effect; `useControlDrags` has to ask it there too.
 - **`editRun` (stage 4).** It must place the release point only if that differs from where the pointer last was, the
   press included. Placing it always would make a plain click on a thumb at 4.2 commit the step at 4.
 - **A pointer drag, until the driver (stages 3 to 5).** `useEditDrag` (`packages/ui/src/useEditDrag.ts`) follows a press
   with an edit and already keeps `editRun`'s release rule. It takes `released`, for a release that means something a move
-  there does not (a thumb dropped off its track), and the driver needs the same.
+  there does not (a thumb dropped off its track), and `restore`, for a curve layer whose gesture answers what a cancel
+  puts back. The driver needs both.
 - **A control that sends whole lists (stage 3).** A nested slider hands its owner every thumb, so the outer part has to be
   the entries its first input moved. `GradientStops`, `useBandEdits` and `useScaleEdits` each work that out by
   comparing that input with what is drawn; a part over the whole list would put back entries the owner changed.
@@ -394,7 +398,7 @@ Each stage merges alone, with one changeset per visible change.
 |---|---|---|---|---|
 | 1, landed 2026-12-15 | `createControlEdits`, `useControlEdits`, the conformance suite, the table in `docs/conventions.md`. Move `useActionEdit`, the gradient and mesh handles | `useOverlayEdit`, its `EditSession` | Adds to `ui-input` | medium |
 | 2, landed 2026-12-15 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `useLatestHandlers`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
-| 3 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row | large |
+| 3, landed 2026-12-16 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row; behavior per questions 2 and 3 | large |
 | 4 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing` | medium |
 | 5 | Every value drag onto the driver | Their `openPointerSession` calls | None | large |
 | 6 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver | Their `startThresholdDrag` calls | None | medium |
@@ -413,6 +417,13 @@ stop's place, color and opacity, a band editor's seam, band and range end, `Unit
 step and factor. It gained an entry, for typing and a color pick, and a drag that a native input runs. It found one live
 bug: a `TokenPanel` held mid-drag swallowed the putback. `MeshEditor` and the number row's slider moved too, since they used
 `useEditDraft`. `ColorField` keeps its own start over the two edits inside it.
+
+Stage 3 as measured: the non-test sources under `ui` gained 672 lines and lost 640. `describeEditProtocol` runs against a
+`Timeline` key, on a lane and on the graph, and its easing handle, and against `CurveEditor` and a custom curve layer. It
+gained `drafts`, for the handle, which tells no `onInput` of its drag. Run on the code before the stage, 57 of the
+timeline's 118 cases failed, and 22 of the curve editor's 74. `CurveEditor` holds an edit of its points over the layer's
+edit of its state, of the one point that moved. A layer's `refuses` stays with the editor, which cancels through the
+gesture, so a custom `onCancel` is still asked.
 
 ### Order with the other specs
 
