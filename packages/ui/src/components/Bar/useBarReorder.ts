@@ -27,8 +27,9 @@ export interface BarReorderArgs {
   /** Unset, a press reorders nothing. */
   onReorder?: (order: PrefOrder) => void;
   /** How far along the bar's line `at` lies, `el` being the bar's root: x or y for a straight bar, the distance
-   *  along the run for a curved one. */
-  measure: (el: HTMLElement, at: BarPoint) => number;
+   *  along the run for a curved one. A pointer is read with `about`, where the drag's last reading put it, so a closed
+   *  run unwraps about it; a unit's middle is read without. */
+  measure: (el: HTMLElement, at: BarPoint, about?: number) => number;
   /** Every child key of the container at a path, in its drawn order, hidden and overflowed children included; undefined
    *  for a container it cannot list, whose drawn units are then the whole list. */
   keysOf?: (container: string) => readonly string[] | undefined;
@@ -67,6 +68,9 @@ export function useBarReorder({ root, order, onReorder, measure, keysOf }: BarRe
     if (!grabbed || !el.contains(grabbed)) return;
     const { container, key } = grabbedUnit(grabbed, e.shiftKey);
     const along = (p: BarPoint): number => latest.current.measure(el, p);
+    // Read from the press on, so each reading of a closed run unwraps about the one before.
+    let pointer = along(e);
+    const pointerAt = (ev: BarPoint): number => (pointer = latest.current.measure(el, ev, pointer));
     let units: Unit[] = [];
     let from = -1;
     let to = -1;
@@ -89,7 +93,7 @@ export function useBarReorder({ root, order, onReorder, measure, keysOf }: BarRe
       },
       onMove: (ev) => {
         if (from < 0) return;
-        to = gapByMidpoint(units.map((unit) => unit.at), along(ev));
+        to = gapByMidpoint(units.map((unit) => unit.at), pointerAt(ev));
         markDrop(el, units, from, to);
       },
       onEnd: () => {

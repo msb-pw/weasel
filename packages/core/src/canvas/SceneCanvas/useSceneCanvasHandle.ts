@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ForwardedRef, type MutableRefObject } from 'react';
-import { assignRef } from '@weasel-js/react';
+import { relayRef } from '@weasel-js/react';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
 import type { CanvasViewProps } from '../CanvasView';
 import type { CanvasExtensionApi, CanvasViewHandle, SceneCanvasApi } from '../canvasExtension';
@@ -68,15 +68,15 @@ export function useSceneCanvasHandle(args: {
   setAim: SceneCanvasApi['setAim'];
   setPathEdit: SceneCanvasApi['setPathEdit'];
 }): {
-  handleRef: (node: CanvasExtensionApi | null) => void;
+  handleRef: (node: CanvasExtensionApi | null) => (() => void) | undefined;
   /** Whether the handle is attached, as state: an effect needing the handle
    *  keys off this instead of assuming when React attaches it. */
   ready: boolean;
 } {
   const { ref, elementRef, apiRef, onElement, ingest, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit } = args;
   const [ready, setReady] = useState(false);
-  const handleRef = useCallback(
-    (node: CanvasExtensionApi | null) => {
+  const adopt = useCallback(
+    (node: CanvasExtensionApi | null): SceneCanvasApi | null => {
       elementRef.current = node?.element ?? null;
       onElement(elementRef.current);
       const extended: SceneCanvasApi | null = node
@@ -101,9 +101,13 @@ export function useSceneCanvasHandle(args: {
         : null;
       apiRef.current = extended;
       setReady(extended !== null);
-      assignRef(ref, extended);
+      return extended;
     },
-    [ref, elementRef, apiRef, ingest, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit, onElement],
+    [elementRef, apiRef, ingest, viewAnimation, camera, addView, viewAt, aimOf, setAim, setPathEdit, onElement],
+  );
+  const handleRef = useCallback(
+    (node: CanvasExtensionApi | null) => relayRef(ref, adopt(node), () => { adopt(null); }),
+    [ref, adopt],
   );
   return { handleRef, ready };
 }

@@ -1,4 +1,4 @@
-export { assignRef, attachRef } from './assignRef';
+export { assignRef, attachRef, relayRef } from './assignRef';
 export { adoptCss, adoptCssOnce, styleRootOf } from './adoptCss';
 export type { AdoptedCss, StyleRoot } from './adoptCss';
 export { isDev } from '@weasel-js/registry';
@@ -24,6 +24,7 @@ export type { WindowEventOptions } from './useWindowEvent';
 export { DEFAULT_COLOR_SCHEME, systemColorScheme, useSystemColorScheme, watchColorScheme } from './colorScheme';
 export type { ColorScheme } from './colorScheme';
 export { useVisibleRaf } from './useVisibleRaf';
+export { outsideViewport } from './visibleRafTarget';
 export type { VisibleRaf, VisibleRafOptions, VisibleRafTarget } from './useVisibleRaf';
 export { useElapsed, useElapsedRaf } from './useElapsed';
 export { useStableByContent } from './useStableByContent';

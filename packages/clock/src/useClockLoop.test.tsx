@@ -109,6 +109,24 @@ describe('useClockLoop visibility', () => {
     expect(clock.elapsed).toBe(32);
   });
 
+  it('judges a target not yet reported on by where it lies against the viewport', () => {
+    const frames = makeFrames();
+    const registry = createClockRegistry();
+    const el = makeEl();
+    el.getBoundingClientRect = () => new DOMRect(0, window.innerHeight + 500, 100, 100);
+    const handle = createClock({ rate: 1 });
+    registry.register('t1', handle, () => el);
+    mount(registry, frames);
+    frames.flushAt(0);
+    frames.flushAt(16);
+    frames.flushAt(32);
+    expect(handle.clock.elapsed).toBe(0);
+    setIntersecting(el, true);
+    frames.flushAt(48);
+    frames.flushAt(64);
+    expect(handle.clock.elapsed).toBe(16);
+  });
+
   it('never gates the shared clock', () => {
     const frames = makeFrames();
     const shared = createClock({ rate: 1 });

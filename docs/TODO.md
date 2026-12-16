@@ -508,15 +508,9 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
   they differ on duplicate keys. Routing depends only on `prefs-schema`, so one definition means moving `resolveOrder`
   down into it (found beside guided fix 413's D18).
-- **(P3) [agent] ui: `KeyDiagram` passes `inert` as a boolean, which React 18 drops** (2026-12-08). Guided fix 402's
-  D25 fixed the same mistake elsewhere in ui; `packages/ui/src/components/Keycaps/KeyDiagram.tsx:124` still passes
-  `inert: !up || undefined`, so the key stays focusable.
 - **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
   fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
   subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
-- **(P3) [agent] ui: `fitRoom` divides by a zero client scale** (2026-12-07). In
-  `packages/ui/src/components/FitLabel/fitRoom.ts`, `rect.width / clientScaleOf(el, rect).x` gives NaN for an element
-  scaled to zero, the fault guided fix 345 fixed in routing's `useElementSize` (D24).
 - **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
   ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
   both decide it, found by guided fix 331. Closes when both callers use one definition.
@@ -545,34 +539,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
   fixed in the shell's capture. Closes when both send it after the paint.
 
-- **(P3) [agent] `SegmentedBar` keys its segments by `String(item.value)`** (2026-12-06, found fixing scour 255
-  `ui.components.part9_2` D4), so two values that stringify alike collide. That key is also `data-segment` and the key
-  of its measurements, so the fix reaches past the key; ItemList and CheckboxGroup now share `elementKeyFor`
-  (`packages/ui/src/optionKey.ts`). Closes when duplicate-string values render as distinct segments, with a test.
-
-- **(P3) [agent] `assignRef` drops what a callback ref returns** (2026-12-06, found fixing scour 254
-  `ui.components.part7` D15). `packages/react/src/assignRef.ts` calls a React 19 callback ref and throws its cleanup
-  away, so the ref's cleanup never runs. Scour 317 (`ui.components.part5_2` D2) added `attachRef` to
-  `@weasel-js/react`, which keeps the cleanup, and moved ActionButton, ItemList, ReorderHandle, and Ruler onto it.
-  Still on `assignRef`: core's DrawCanvas, SceneViewCanvas, SurfaceCanvas, WorkerSceneView, the scene canvas handle,
-  and BareCanvas, and minimap's MinimapCanvas. Closes when those forward refs with `attachRef` and a forwarded callback
-  ref's cleanup runs on detach.
-
 - **(P3) [agent] loupe's `canvasPixelSource` reads a frame's `width` for its size** (2026-12-07, found fixing scour 324
   `labkit.loupe.sources`). labkit's lens sources now take a frame's intrinsic size (`drawCanvasLens`'s `sourceSize`,
   a per-axis scale in `lensSourceRect`); `@weasel-js/loupe`'s `canvasPixelSource` still reads `frame.width`, so the same
   wrong-size sampling may apply there. Closes when it reads the intrinsic size, with a test.
-
-- **(P3) [agent] BarAlong measures its reorder without `about`** (2026-12-06, found fixing scour 317
-  `ui.components.part5_2` D17). Its reorder calls `positionAt` with no `about`, so a pointer on a closed seam may jump
-  rows the way D17's `ReorderLine.pointer` did before it took `about`. Closes when BarAlong passes `about` and a drag
-  across a seam keeps its row, with a test.
-
-- **(P3) [agent] `useClockLoop` counts an unreported target as on screen** (2026-12-06, found fixing scour 264
-  `react.hooks` D6). `packages/clock/src/useClockLoop.ts` treats a target its IntersectionObserver hasn't reported on
-  yet as seen, so it runs frames for an off-screen canvas until the first report. `useVisibleRaf` now judges such a
-  target by its bounding rectangle against the viewport (`packages/react/src/visibleRafTarget.ts`). Closes when
-  `useClockLoop` does the same, with a test of an off-screen target before its first report.
 
 - **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
   `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced

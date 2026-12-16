@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
 import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider } from '@weasel-js/routing/react';
-import { assignRef } from '@weasel-js/react';
+import { relayRef } from '@weasel-js/react';
 import { PointerProviderIfRoot, useDeviceProfile, usePublishPointer } from '@weasel-js/core';
 import { usePointerPosition, useElementSize } from '@weasel-js/routing/react';
 import { useMinimapInput } from './useMinimapInput';
@@ -156,7 +156,7 @@ function MinimapCanvasInner<TData, TLayer extends string, TPose>(
   // we route both our internal ref and the consumer's ref through one setter.
   const setCanvasRef = useCallback((el: HTMLCanvasElement | null) => {
     localCanvasRef.current = el;
-    assignRef(canvasRef, el);
+    return relayRef(canvasRef, el, () => { localCanvasRef.current = null; });
   }, [canvasRef]);
 
   return (
