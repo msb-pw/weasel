@@ -421,8 +421,8 @@ matched the before runs, and three were slower. Fifteen fresh runs a side read -
 **What the first attempt paid for.** It put six cases over the limit, by up to 10.7% (its runs are in
 `drawn-parts-2026-12-15/`). Looking the layer up twice was not it: taking that out changed nothing. Two things fit what was
 measured. These benches run under Vite's module runner, which turns each imported name into a getter call, and the rules
-added several per node; with Node importing the code itself, the cases of 1,000 nodes or fewer in `visibility` stayed
-within 5%. Three `lod` cases still rose 6 to 15% there. In the profiles no one function held that: the time moved between
+added several per node; with Node importing the code itself, the cases of 1,000 nodes or fewer in `visibility` rose
+5.1% at most. Three `lod` cases still rose 6 to 15% there. In the profiles no one function held that: the time moved between
 `visit` and what it calls, which is what V8 does when a function grows past what it will inline. That last step is an
 inference, not something the profiles prove.
 

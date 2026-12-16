@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { asNodeId } from 'core/scene/types';
 import { LAYERS, intBox, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
-import { buildDrawnScene, dataOf, drawnSpec, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
+import { buildDrawnScene, dataOf, drawnSpecFrom, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
 import { paintCommands } from './drawnItems.fixture';
 import { createSceneLayerStamps } from './sceneLayerStamps';
 
 const RUNS = 150;
+
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 
 const EDITS = ['hide', 'pose', 'data', 'override', 'layer', 'parent', 'order', 'layerShown', 'remove'] as const;
 const anEdit = fc.record({ kind: fc.constantFrom(...EDITS), at: fc.nat(), to: fc.nat(), box: intBox, on: fc.boolean() });
