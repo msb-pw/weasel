@@ -47,34 +47,26 @@ function batchesOf<TData, TLayer extends string, TPose>(
   poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
 ): Batch<Node<TData, TLayer, TPose>, TPose>[] {
   type B = Batch<Node<TData, TLayer, TPose>, TPose>;
-  const batches: B[] = [];
-  const opened = (levels: readonly CopyLevel[]): B => {
-    const batch: B = { levels, roots: [] };
-    batches.push(batch);
-    return batch;
-  };
-  let loose: B | undefined;
+  const loose: B = { levels: NONE, roots: [] };
   /** Per container, the batch what is under it goes in, or null where it is hidden. */
   let sites: Map<NodeId, B | null> | undefined;
-  const siteOf = (parent: NodeId): B | null => {
-    if (hiddenAtOrAbove(scene, parent)) return null;
-    const levels = copyLevels(scene, parent, poseOf);
-    const nearest = levels.at(-1)?.container;
-    if (nearest === undefined) return (loose ??= opened([]));
-    const batch = sites!.get(nearest) ?? opened(levels);
-    sites!.set(nearest, batch);
-    return batch;
-  };
   for (const root of roots) {
     const parent = root.node.parent ?? null;
-    let batch: B | null | undefined;
-    if (parent === null) batch = loose ??= opened([]);
-    else {
+    let batch: B | null | undefined = loose;
+    if (parent !== null) {
       batch = (sites ??= new Map()).get(parent);
-      if (batch === undefined) sites.set(parent, batch = siteOf(parent));
+      if (batch === undefined) {
+        const levels = hiddenAtOrAbove(scene, parent) ? null : copyLevels(scene, parent, poseOf);
+        const nearest = levels?.at(-1)?.container;
+        batch = levels === null ? null : nearest === undefined ? loose : sites.get(nearest) ?? { levels, roots: [] };
+        sites.set(parent, batch);
+        if (nearest !== undefined) sites.set(nearest, batch);
+      }
     }
     batch?.roots.push(ghostOf(root));
   }
+  const batches = loose.roots.length > 0 ? [loose] : [];
+  if (sites !== undefined) for (const batch of new Set(sites.values())) if (batch !== null && batch !== loose) batches.push(batch);
   return batches;
 }
 

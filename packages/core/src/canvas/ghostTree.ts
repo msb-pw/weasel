@@ -52,8 +52,9 @@ export interface GhostCtx<TNode, TPose> {
   /** The scene's painters. */
   readonly shapes: NodeShapes;
   readonly view: View;
+  readonly dpr: number;
   /** What a painter is told of the view it draws in, at a node's rung. */
-  readonly paintCtx: (view: View, rung: string | undefined) => NodePaintCtx;
+  readonly paintCtx: (view: View, dpr: number, rung: string | undefined) => NodePaintCtx;
   readonly lod: LodWalk<TNode, TPose>;
   /** `node` with the data an override shows it with. */
   readonly shown: (node: TNode) => PaintSource;
@@ -70,12 +71,11 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
 ): GhostCtx<Node<TData, TLayer, TPose>, TPose> {
   const gate = chromeStateFrom(data);
   const shapes = nodeShapesOf(scene);
-  const paintCtx = paintCtxFor(shapes);
   return {
     // With no gate the scene's own list says what is drawn.
     layers: gate === null ? scene.layers : scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) })),
-    shapes, view,
-    paintCtx: (v, rung) => paintCtx(v, dpr, rung),
+    shapes, view, dpr,
+    paintCtx: paintCtxFor(shapes),
     lod: createLodWalk({ shapes, dpr, options: slot.lod, state: slot.lodState && lastRungs(slot.lodState, scene.layers) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
     containersOf,
@@ -165,7 +165,7 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
   }
 
   const drawOne = (node: TNode, pose: TPose, view: View, rung?: string): DrawCommand[] => {
-    const own = ctx.paintCtx(view, rung);
+    const own = ctx.paintCtx(view, ctx.dpr, rung);
     const cmds = slot.drawOne(node, pose, view, inheritsPaint(node) ? { ...own, inherited: inheritedPaintOf(node, above(node)) } : own);
     return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (anyFaded ? byId.get(node.id)!.alpha ?? 1 : 1));
   };
