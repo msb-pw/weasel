@@ -23,6 +23,11 @@
   cursor: grabbing;
 }
 
+/* A band's drag captures the pointer to the track, whose cursor then shows. */
+.root[data-dragging] [data-slider-track] {
+  cursor: inherit;
+}
+
 .label {
   font-weight: var(--wzl-font-weight-medium);
   font-size: var(--wzl-font-size-sm);

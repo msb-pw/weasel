@@ -33,24 +33,20 @@ export interface RangeEdgeHandleProps<T> {
   tagged?: Quantity;
   /** Track position as drawn, `[0, 1]`. */
   toUnit: (value: number) => number;
-  /** Pointer position in track units of the committed axis, unclamped and snapped. */
-  pointerUnit: (clientX: number, altKey: boolean) => number;
-  /** A press on the end, and the rescale each point of its drag asks for, or null where there is none. */
-  onDrag: (down: ReactPointerEvent<HTMLElement>, place: (ev: PointerEvent) => RangeEdit<T> | null) => void;
   /** A key step: its preview and its commit at once, with no drag drawn. */
   onStep: (edit: RangeEdit<T>) => void;
   /** The editor's hold: held, the end neither drags nor steps. */
   hold: ControlHold;
 }
 
-/**
- * One end of a `BandEditor`'s range. Dragging it rescales the whole sequence
- * with the other end held, in track units of the axis the drag started on —
- * so on a log scale a locked band keeps its ratio, on a linear one its span.
- */
-export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement {
-  const { edge, committed, min, max, at, limits, scale, display } = props;
-  const locale = useFieldLocale();
+/** The attribute naming which end of the range a handle is. */
+export const RANGE_EDGE_ATTR = 'data-range-edge';
+
+/** Where one end of the range may go, in track units of the committed axis, and the rescale that takes it to a place
+ *  there, or null for none. */
+export function edgeRescale<T>(
+  { edge, committed, min, max, limits, scale }: Pick<RangeEdgeHandleProps<T>, 'edge' | 'committed' | 'min' | 'max' | 'limits' | 'scale'>,
+): { reach: readonly [number, number]; fromBase: (u: number) => number; fit: (to: number) => RangeEdit<T> | null } {
   const edges = unitEdges(committed, scale, min, max);
   // With no bands the track's one span stands for none, and nothing there can stretch: the ends hold.
   const locked = committed.length === 0 ? [true] : committed.map((b) => b.locked === true);
@@ -67,7 +63,7 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
       : limits && unitLimits && u === unitLimits[1] ? limits[1]
         : unit.invert(u);
   // One key step short of the other end, so Home and End have somewhere to go short of collapsing the range.
-  const [reachLo, reachHi] = edgeReach(edges, locked, edge, unitLimits, KEY_STEP);
+  const reach = edgeReach(edges, locked, edge, unitLimits, KEY_STEP);
 
   const fit = (to: number): RangeEdit<T> | null => {
     const next = scaleEdges(edges, locked, edge, to, unitLimits, KEY_STEP);
@@ -80,12 +76,23 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
     }));
     return { range, bands };
   };
+  return { reach, fromBase, fit };
+}
+
+/**
+ * One end of a `BandEditor`'s range. Dragging it, which the editor runs, rescales the whole sequence
+ * with the other end held, in track units of the axis the drag started on —
+ * so on a log scale a locked band keeps its ratio, on a linear one its span.
+ */
+export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement {
+  const { edge, committed, at, display } = props;
+  const locale = useFieldLocale();
+  const { reach: [reachLo, reachHi], fromBase, fit } = edgeRescale(props);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!isPrimaryPress(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    props.onDrag(e, (ev) => fit(props.pointerUnit(ev.clientX, ev.altKey)));
   };
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -111,7 +118,7 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
       aria-valuemax={Number.isFinite(reachHi) ? fromBase(reachHi) : undefined}
       aria-valuenow={at}
       aria-valuetext={qty(props.tagged ?? at, display, { locale }).spoken}
-      data-range-edge={edge}
+      {...{ [RANGE_EDGE_ATTR]: edge }}
       onPointerDown={props.hold.gate(onPointerDown)}
       onKeyDown={props.hold.gate(onKeyDown)}
     />
