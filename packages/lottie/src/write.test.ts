@@ -228,6 +228,14 @@ describe('writeLottie', () => {
     expect(warnings).toEqual([]);
   });
 
+  it("writes a path's frame as its group's transform, its stroke in the frame", () => {
+    // A path parseSvg read under scale(2 8): its geometry and mean-width stroke in the document, its frame kept.
+    const framed = path('a', 'M0 0 L100 0', { frame: [2, 0, 0, 8, 0, 0], stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 8 } } as Partial<SvgNode>);
+    const [layer] = writeLottie([framed], clipOf({})).layers;
+    expect(itemsOf(layer.shapes[0], 'st')[0]).toMatchObject({ w: { a: 0, k: 2 } });
+    expect(itemsOf(layer.shapes[0], 'tr')[0]).toMatchObject({ s: { a: 0, k: [200, 800] } });
+  });
+
   it('keeps a non-scaling stroke\'s width under an even scale, and its mean under an uneven one, warning that it will scale', () => {
     const node = path('a', 'M0 0 L50 0', { stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: { px: 3 } } } as Partial<SvgNode>);
     const written = (transform: Affine) => {

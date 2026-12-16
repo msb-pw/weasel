@@ -250,7 +250,8 @@ group, is left out.
   above it that turns, moves and scales evenly; the layer and group transforms are then identities apart from the
   layer's position. A transform that scales unevenly or skews is not baked: the path stays in its own coordinates and
   its group's `tr` carries the transform (position, rotation, a skew along x, and scale), so its stroke and its trim,
-  measured along the path as SVG's `pathLength` measures it, follow the transform as SVG's do.
+  measured along the path as SVG's `pathLength` measures it, follow the transform as SVG's do. A path's `frame` is
+  one such transform, its path and stroke taken into the frame first (`framedContentOf`).
 - **The stroke width scales with a baked transform**, by the square root of its area scale, and with a carried one
   through the group's `tr`. A width kept on screen (`{ px }`) is written as one that scales, warned; under a carried
   transform it is written at the mean scale, warned again.
