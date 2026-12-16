@@ -1,7 +1,7 @@
 /**
  * The dispatcher behind one root's control drags: pointer presses alone, over the root's own actions. At rest it is
- * one listener. The dispatcher is built at a press and let go once no drag is running, so a panel of controls holds
- * one only for the control being dragged.
+ * one listener, or none where the root has no drags of its own. The dispatcher is built at a press and let go once no
+ * drag is running, so a panel of controls holds one only for the control being dragged.
  */
 import { isApplePlatform, pressedElementOf } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
@@ -21,9 +21,14 @@ export interface ControlDragSources {
   kitSettings(): KitSettingsStore;
 }
 
+/** A press as a handler has it: the pointer event, or React's around it. */
+export type ControlDragPress = PointerEvent | { readonly nativeEvent: PointerEvent };
+
 export interface ControlDragInput {
   /** Listen on `root` in place of the element listened on before, canceling that one's drags. */
   listenOn(root: HTMLElement | null): void;
+  /** Offer `press` to `drags` as a press on the element listened on, wherever it landed. Whether one began. */
+  start(press: ControlDragPress, drags: readonly ControlDrag[]): boolean;
   /** Cancel each drag that says it is no longer live. */
   check(): void;
 }
@@ -51,15 +56,19 @@ function actionsOf(drags: () => readonly ControlDrag[], host: ControlDragHost): 
 function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
   let disposed = false;
   let press: PointerEvent | null = null;
+  let offered: readonly ControlDrag[] = [];
+  let began = false;
+  const firm = new Set<number>();
   const running = new Map<number, ControlDragRun>();
   let ending: { pointerId: number; by: 'missed' | 'escape' } | null = null;
   const keys = listenerSet();
   const win = root.ownerDocument.defaultView;
   const dragPx = (): number | undefined => src.kitSettings().get('gestures.dragPx');
-  const actions = actionsOf(src.drags, {
+  const actions = actionsOf(() => offered, {
     press: () => press,
     dragPx,
     began(pointerId, run, opens) {
+      began = true;
       // A key's modifiers matter only to a drag under way.
       if (running.size === 0) {
         keys.on(win, 'keydown', pointer.modifiersChanged, true);
@@ -73,6 +82,7 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
     },
     ended(pointerId) {
       running.delete(pointerId);
+      firm.delete(pointerId);
       ending = null;
       if (running.size > 0) return;
       keys.removeAll();
@@ -93,19 +103,27 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
   const pointer = pointerInput(core, {
     longPress: () => undefined, kitSettings: src.kitSettings, onClick: () => undefined, onDoubleClick: () => undefined,
     clicks: { last: null }, hover: NO_HOVER, controls: () => 'take', presses: () => 'all', secondaryDrags: false, onlyOpened: true,
+    firm: (pointerId) => firm.has(pointerId),
     endsBy: (pointerId, by) => { ending = by === 'missed' || by === 'escape' ? { pointerId, by } : null; },
   });
   return {
-    press(e: PointerEvent): void {
+    /** Offers `e` to `drags`, ahead of whatever is inside the root with `first`. Whether one began. */
+    press(e: PointerEvent, drags: readonly ControlDrag[], first: boolean): boolean {
+      offered = drags;
       // Two drags sharing an id throw here, before the press opens anything.
       actions();
       press = e;
+      began = false;
+      // A pointer already dragging keeps the standing its own press had.
+      if (first && !running.has(e.pointerId)) firm.add(e.pointerId);
       try {
         pointer.onPointerDown(e);
       } finally {
         press = null;
+        if (!running.has(e.pointerId)) firm.delete(e.pointerId);
         if (running.size === 0) idle();
       }
+      return began;
     },
     check(): void {
       for (const [pointerId, run] of [...running]) if (run.live?.() === false) pointer.cancel(pointerId);
@@ -123,20 +141,31 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
 export function createControlDragInput(src: ControlDragSources): ControlDragInput {
   let root: HTMLElement | null = null;
   let attached: ReturnType<typeof attach> | null = null;
-  const onPress = (e: PointerEvent): void => {
+  let listening = false;
+  const offer = (e: PointerEvent, drags: readonly ControlDrag[], first: boolean): boolean => {
     attached ??= attach(root!, src, () => { attached = null; });
-    attached.press(e);
+    return attached.press(e, drags, first);
+  };
+  const onPress = (e: PointerEvent): void => { offer(e, src.drags(), false); };
+  const hear = (hears: boolean): void => {
+    if (hears === listening) return;
+    listening = hears;
+    if (hears) root?.addEventListener('pointerdown', onPress);
+    else root?.removeEventListener('pointerdown', onPress);
   };
   return {
     listenOn(next) {
-      if (next === root) return;
-      root?.removeEventListener('pointerdown', onPress);
-      const was = attached;
-      attached = null;
-      root = next;
-      root?.addEventListener('pointerdown', onPress);
-      was?.dispose();
+      if (next !== root) {
+        hear(false);
+        const was = attached;
+        attached = null;
+        root = next;
+        was?.dispose();
+      }
+      // A drag's cancel may have moved the root on.
+      if (root === next) hear(root !== null && src.drags().length > 0);
     },
+    start: (press, drags) => root !== null && drags.length > 0 && offer('nativeEvent' in press ? press.nativeEvent : press, drags, true),
     check: () => attached?.check(),
   };
 }

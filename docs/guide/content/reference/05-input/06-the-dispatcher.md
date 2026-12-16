@@ -368,6 +368,17 @@ heard where it was.
 A `'press'` drag begun on the root itself captures the pointer at once. One begun on something inside the root never
 does, so what is drawn there keeps its own click and cursor. A `'travel'` drag captures it past the threshold.
 
+`useControlDrags` answers a function, `start(press, drags?)`, for a drag begun from a handler the caller places, such as
+the `onPointerDown` a list gives each row's grip. It offers the press, React's event or the DOM's, to `drags`, or to the
+root's own when absent, wherever on the page it landed, and answers whether one began. The drag is the root's from
+there on: it outlives the element pressed, is asked `live()`, and ends with the root. A press a drag inside the root has
+taken is left to it. A root given no `drags` listens to nothing.
+
+```tsx
+const start = useControlDrags(list, []);
+const grip = (id: string) => ({ onPointerDown: (e: React.PointerEvent) => { start(e, [rowDrag(id)]); } });
+```
+
 `editRun(edit, place, opts?)` is a run that drives a control's `Edit` (`@weasel-js/ui-input`): it previews what
 `place` answers for each move, and places the release point before it commits, only where the pointer moved.
 `opts` are `pressed`, what the press itself places; `released` and `restore`, what a release and a cancel mean

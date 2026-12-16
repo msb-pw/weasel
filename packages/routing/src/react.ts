@@ -11,7 +11,8 @@
  */
 export { useGestureDispatcher } from './interactions/dispatcher/useGestureDispatcher';
 export { usePageActions } from './interactions/dispatcher/usePageActions';
-export { useControlDrags } from './interactions/controlDrag/useControlDrags';
+export { useControlDrags, type StartControlDrag } from './interactions/controlDrag/useControlDrags';
+export type { ControlDragPress } from './interactions/controlDrag/controlDragInput';
 export type {
   UseGestureDispatcherOptions, DispatcherChannels, HeldPointerFeed,
 } from './interactions/dispatcher/useGestureDispatcher';

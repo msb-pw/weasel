@@ -1,7 +1,14 @@
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import type { ControlDrag } from './controlDrag';
-import { createControlDragInput } from './controlDragInput';
+import { createControlDragInput, type ControlDragPress } from './controlDragInput';
+
+/**
+ * Starts a drag on a root's behalf from a press a handler heard, wherever it landed: offers it to `drags`, or to the
+ * root's own when absent, and answers whether one began. The drag is the root's from there on, as one heard on it is.
+ * False too with no root, for a press that is not primary, and for one a drag inside the root has already taken.
+ */
+export type StartControlDrag = (press: ControlDragPress, drags?: readonly ControlDrag[]) => boolean;
 
 /**
  * The pointer drags a control takes on `root`, as actions on a dispatcher of its own that hears presses and nothing
@@ -10,9 +17,12 @@ import { createControlDragInput } from './controlDragInput';
  * window blur, an unmount, or the run's own `live`. A press none of them takes is left alone, its click and the drags
  * of whatever is around `root` included.
  *
+ * The function answered starts one from a handler the caller places instead, and is the same for the hook's life. A root
+ * whose every drag is started that way is given no `drags`, and listens to nothing.
+ *
  * Call it below the hooks holding what its runs drive, so `live` is asked once they have taken in each render.
  */
-export function useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[]): void {
+export function useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[]): StartControlDrag {
   const latest = useLatest({ drags, kitSettings: useKitSettings() });
   const [input] = useState(() => createControlDragInput({
     drags: () => latest.current.drags,
@@ -23,4 +33,9 @@ export function useControlDrags(root: RefObject<HTMLElement | null>, drags: read
   // Not a layout effect: a parent's ref is attached only after its children's have run.
   useEffect(() => { input.listenOn(root.current); });
   useLayoutEffect(() => () => { input.listenOn(null); }, [input]);
+  return useCallback((press, own) => {
+    // The root may have been attached, or replaced, by a render that was not this component's.
+    input.listenOn(root.current);
+    return input.start(press, own ?? latest.current.drags);
+  }, [input, root, latest]);
 }
