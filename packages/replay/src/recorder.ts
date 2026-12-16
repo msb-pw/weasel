@@ -4,6 +4,7 @@
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, isElement, isNode } from '@weasel-js/gestures';
+import { createEmitter } from '@weasel-js/registry';
 import { keyRecordOf, physicalKeyOf, wheelRecordOf, type Target } from './eventRecords';
 import { PointerLog } from './pointerLog';
 import type { InputRecorder, RecordedEvent, Recording, RecordingBaseline, RecordingProfile } from './recording';
@@ -90,8 +91,14 @@ export function createInputRecorder<TView = unknown>(opts: {
     return 'other';
   };
   const now = (): number => clock() - startTime;
+  const changed = createEmitter();
+  const add = (rec: RecordedEvent): void => {
+    decide(false);
+    events.push(rec);
+    changed.emit();
+  };
 
-  const pointers = new PointerLog((rec) => events.push(rec));
+  const pointers = new PointerLog(add);
   const handlePointer = (type: RecordedEvent['type']) => (e: Event): void => {
     const pe = e as PointerEvent;
     if (type === 'pointermove') pointers.move(pe, now(), classifyTarget(pe.target));
@@ -104,7 +111,7 @@ export function createInputRecorder<TView = unknown>(opts: {
     if (e.target === doc.defaultView) pointers.cancelAll(now());
   };
   const handleWheel = (e: Event): void => {
-    events.push(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
+    add(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
   };
   /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
   const keysDown = new Set<string>();
@@ -131,7 +138,7 @@ export function createInputRecorder<TView = unknown>(opts: {
     if (owner === null || owner === 'focus' || (owner === 'binding' && type === 'keyup')) return;
     if (type === 'keydown') keysDown.add(physical);
     const rec = keyRecordOf(type, ke, now(), classifyTarget(ke.target));
-    events.push(rec);
+    add(rec);
     if (owner === 'binding') undecided.push({ e: ke, rec, physical });
   };
 
@@ -158,6 +165,7 @@ export function createInputRecorder<TView = unknown>(opts: {
         ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: handleKey(type) })),
         ...(doc.defaultView ? [{ on: doc.defaultView, type: 'blur' as const, fn: handleBlur }] : []),
       ]);
+      changed.emit();
     },
     stop() {
       if (!unlisten) return { version: 1, startedAt: new Date().toISOString(), viewport: viewportNow(), scene: null, events: [] };
@@ -169,7 +177,10 @@ export function createInputRecorder<TView = unknown>(opts: {
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, ...origin, scene, events };
       scene = null;
       events = [];
+      changed.emit();
       return out;
     },
+    eventCount: () => events.length,
+    subscribe: changed.subscribe,
   };
 }

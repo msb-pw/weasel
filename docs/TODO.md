@@ -414,12 +414,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 
 ## Selection, actions & UI panels
 
-- **(P3) [agent] An input recording can't be counted while it records, and a recording session can't set its
-  throttle** (2026-12-13, seen in the guide's Chapter 50 example). `InputRecorder` (`replay/src/recording.ts`) hands its
-  events over only from `stop()`, so a readout of events captured so far updates only on Stop; and
-  `createRecordingSession` starts its recorder without `throttleMs` (`replay/src/session.ts`), so a session always
-  drops moves inside 16 ms. Closes when the recorder offers a live count with a subscription and the session
-  passes `throttleMs` through, and Chapter 50's Events readout counts during a recording.
 - **(P3) [agent] devtools' `useToolReflection` misses every binding a preset brings** (2026-12-13, seen in the
   guide's Chapter 49 example). It reflects a canvas's two tool slots, and its comment says resize and rotate live in
   the ambient one, but a preset's move, resize, and rotate bindings reach the dispatcher as the canvas's

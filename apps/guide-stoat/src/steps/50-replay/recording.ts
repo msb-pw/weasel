@@ -9,7 +9,7 @@ export type Phase = 'idle' | 'recording' | 'playing';
 /** What the readout and the buttons show. */
 export interface RecorderState {
   phase: Phase;
-  /** How many events the last recording holds; 0 before the first. */
+  /** How many events the recording in flight holds so far, else the last one; 0 before the first. */
   events: number;
   /** How many of them the replay in flight, or the last one, has dispatched. */
   replayed: number;
@@ -41,6 +41,12 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
     state = { ...state, ...next };
     changed.emit();
   };
+  // --8<-- [start:live-count]
+  // Told of each event it keeps, so the readout counts while a recording runs.
+  input.subscribe(() => {
+    if (input.isRecording()) set({ events: input.eventCount() });
+  });
+  // --8<-- [end:live-count]
   return {
     state: () => state,
     subscribe(listener) {
@@ -58,7 +64,7 @@ export function createRecorder(scene: StoatScene, canvas: () => SceneCanvasApi |
       if (!api) return;
       // Every move a drag makes, where the default keeps one each 16 ms: a short session replays as it was made.
       input.start({ snapshotScene: () => baselineOf(scene, api), throttleMs: 0 });
-      set({ phase: 'recording' });
+      set({ phase: 'recording', replayed: 0 });
     },
     // --8<-- [end:record]
     replay(mode) {

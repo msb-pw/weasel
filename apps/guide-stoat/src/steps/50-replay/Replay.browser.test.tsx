@@ -146,6 +146,10 @@ it('counts in the readout the events a drag dispatched while recording', async (
 
   const { from, to } = startDrag(app.scene);
   const sent = app.drag(app.client(from), app.client(to));
+  // Counted while the recording still runs, and the same once it stops.
+  await expect.poll(() => app.figure('Events')).toBe(String(sent));
+  expect(app.enabled('Stop')).toBe(true);
   app.press('Stop');
+  await expect.poll(() => app.enabled('Record')).toBe(true);
   await expect.poll(() => app.figure('Events')).toBe(String(sent));
 });

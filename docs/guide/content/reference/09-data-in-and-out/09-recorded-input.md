@@ -131,6 +131,8 @@ function createInputRecorder<TView = unknown>(opts: {
 | `start(opts?)` | Attaches the listeners and takes the baseline. Does nothing while a recording is in flight. |
 | `stop()` | Removes the listeners and returns the `Recording`. Called when not recording, it returns an empty one (`scene: null`, no events). |
 | `isRecording()` | Whether listeners are attached. |
+| `eventCount()` | How many events the recording in flight holds so far, 0 when none is. A chord typed in a text field counts until the next event shows that no binding took it. |
+| `subscribe(listener)` | Calls `listener` when `eventCount()` changes and when a recording starts or stops. Returns the unsubscribe. |
 
 | `start` option | Default | Meaning |
 |---|---|---|
@@ -268,6 +270,7 @@ the element as both `canvas` and `surface`, so input on the app's chrome is left
 |---|---|---|
 | `recordKey` | none | The key that starts and stops a recording, in the form `matchKeyEvent` reads. The recorder leaves it out, or replaying a recording would end by starting another. |
 | `filePrefix` | `'recording'` | How a saved file's name starts. |
+| `throttleMs` | `16` | The recorder's `throttleMs`, for every recording the session makes. |
 
 | `RecordingSession` | Rule |
 |---|---|
