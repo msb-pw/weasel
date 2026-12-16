@@ -15,6 +15,7 @@ import { createSpreadTarget, paintLensFor, paintOpacityOf } from './smilPaints';
 import { createDisplayTarget } from './smilDisplay';
 import { createDraftTree } from './smilReach';
 import { createTransformTargets } from './smilTransforms';
+import { createPlacements } from './smilPlacement';
 import { NEUTRAL, transformTypeOf } from './smilValues';
 import { isCssTransformType } from './cssTransformTrack';
 
@@ -115,8 +116,9 @@ export function svgClipBinder(
     if (own.stroke) statics.set(`${own.stroke.id}.stroke-opacity`, own.stroke.value);
   }
   const fades = createFadeTargets(scene, leaves, statics);
-  const geometry = createGeometryTargets(scene, tree.scale);
-  const transforms = createTransformTargets(scene);
+  const placements = createPlacements();
+  const geometry = createGeometryTargets(scene, tree.scale, placements);
+  const transforms = createTransformTargets(scene, placements);
   const spreads = new Map<string, Target<unknown> | undefined>();
 
   /** How much the lengths of the shape drafted as `node` grew on their way into it, as the parse recorded for its

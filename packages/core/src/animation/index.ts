@@ -26,10 +26,11 @@ export { createWrittenPoseTarget, type WrittenPoseTargetOptions } from './writte
 export { sceneDataTarget, showDataField, restDataField, type DataLens, type DataTargetScene } from './dataTarget';
 export { sceneClipTargets, type SceneClipTargetsOptions } from './clipTargets';
 export {
-  tweenPose, springPose, staggerSpringPose,
-  type TweenPoseOptions, type SpringPoseOptions, type StaggerSpringPoseOptions,
+  tweenPose, springPose,
+  type TweenPoseOptions, type SpringPoseOptions,
   type PoseAnimationAdapter,
 } from './poseHelpers';
+export { staggerSpringPose, type StaggerSpringPoseOptions } from './staggerSpringPose';
 export { pathMotion, type PathMotion, type PathMotionOptions } from './pathMotion';
 export * from './wrappers';
 export {

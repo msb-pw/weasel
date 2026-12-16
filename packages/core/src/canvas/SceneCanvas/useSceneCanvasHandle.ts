@@ -60,7 +60,7 @@ export function useSceneCanvasHandle(args: {
   /** Told the element whenever it attaches or detaches. */
   onElement: (element: HTMLElement | null) => void;
   ingest: SceneCanvasApi['ingest'];
-  viewAnimation: Pick<ViewAnimationApi, 'animate' | 'stop' | 'isAnimating' | 'target'>;
+  viewAnimation: Pick<ViewAnimationApi, 'animate' | 'animateToBounds' | 'stop' | 'isAnimating' | 'target'>;
   camera: SceneCanvasApi['camera'];
   addView: SceneCanvasApi['addView'];
   viewAt: SceneCanvasApi['viewAt'];
@@ -84,6 +84,10 @@ export function useSceneCanvasHandle(args: {
             ...node,
             ingest,
             animateView: viewAnimation.animate,
+            animateViewToBounds: (bounds, opts) => {
+              const { width, height } = node.getSurfaceRect();
+              return viewAnimation.animateToBounds(bounds, { width, height }, opts);
+            },
             stopViewAnimation: viewAnimation.stop,
             isViewAnimating: viewAnimation.isAnimating,
             viewAnimationTarget: viewAnimation.target,

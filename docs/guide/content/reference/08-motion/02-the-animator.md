@@ -36,7 +36,9 @@ How a shown value stands in for a committed one is [§3.15](../03-the-scene/15-o
 
 `useAnimator(opts?: UseAnimatorOptions): Animator` makes the animator for a component. One frame loop drives every
 animation it owns, and everything still running is canceled on unmount, which also clears its `colorOverrides` and
-`trimOverrides`.
+`trimOverrides`. A canceled animation commits where it stands, except one no frame has shown yet: that one leaves its
+target's committed value as it started it. So under React's Strict Mode, whose remount runs no frame, an effect that
+starts a tween with a `from` leaves the document as a single mount does.
 
 | `UseAnimatorOptions` field | Default | Meaning |
 |---|---|---|

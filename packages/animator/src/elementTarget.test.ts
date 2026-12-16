@@ -31,6 +31,16 @@ describe('createElementTarget', () => {
     expect(() => createElementTarget({ element, style, value: 0, sampleRate: 30 })).not.toThrow();
   });
 
+  it('shows its starting value as it is made', () => {
+    const element = fakeElement();
+    createElementTarget({ element, value: 0.25, style: (v: number) => ({ opacity: v, '--open': v }) });
+    expect(element.style.opacity).toBe('0.25');
+    expect(element.style['--open']).toBe('0.25');
+    const kept = fakeElement();
+    createElementTarget({ element: kept, style: (v: number) => ({ opacity: v }), get: () => 0.5, set: () => {} });
+    expect(kept.style.opacity).toBe('0.5');
+  });
+
   it('shows a value committed while nothing moves it', () => {
     const element = fakeElement();
     const t = createElementTarget({ element, value: 0, style: (v: number) => ({ opacity: v }) });
