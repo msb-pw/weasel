@@ -105,6 +105,24 @@ describe('titlebar', () => {
     expect(Math.abs(offsets().before - offsets().after)).toBeLessThan(2);
   });
 
+  it('centers the title on the strip with an action on one side only, and leaves a start-aligned one at the start', () => {
+    const frame = (vars?: Record<string, string>) => (
+      <Scope vars={vars}>
+        <MotifFrame title="Hi" motif={titlebar()} actions={<button type="button">Close window</button>}>
+          x
+        </MotifFrame>
+      </Scope>
+    );
+    const { rerender } = render(frame());
+    const strip = () => stripOf('Hi').getBoundingClientRect();
+    const title = () => titleOf('Hi').getBoundingClientRect();
+    expect(title().left - strip().left).toBeLessThan(16);
+    rerender(frame({ '--wzl-titlebar-align': 'center' }));
+    const middle = (r: DOMRect) => (r.left + r.right) / 2;
+    expect(Math.abs(middle(title()) - middle(strip()))).toBeLessThan(1);
+    expect(title().right).toBeLessThanOrEqual(screen.getByRole('button', { name: 'Close window' }).getBoundingClientRect().left);
+  });
+
   it('patches the ground behind the title, for a strip drawn in stripes', () => {
     render(
       <Scope vars={{ '--wzl-titlebar-label-surface': 'rgb(221, 221, 221)' }}>

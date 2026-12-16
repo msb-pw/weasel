@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/react';
+import { useCommittedElement, useLatest } from '@weasel-js/react';
 import { type RefObject, useContext, useEffect } from 'react';
 import { LabContext } from '../../lab/LabContext';
 import { observeLater } from '../../surface/observeLater';
@@ -9,7 +9,7 @@ const CAPTURE = { capture: true, passive: true } as const;
 /**
  * Calls `moved` while `on` whenever `host` can have moved or resized with no render to say so: a scroll anywhere in its
  * window, the window resizing, and the host's own box changing (a splitter, a collapsing sidebar). The same triggers the
- * full loupe's `useLensRemeasure` watches.
+ * full loupe's `useLensRemeasure` watches. An element mounted or swapped in behind `host` later is watched from then.
  */
 export function useHostMoves(
   host: RefObject<HTMLElement | null>,
@@ -17,8 +17,8 @@ export function useHostMoves(
   moved: () => void,
 ): void {
   const movedRef = useLatest(moved);
+  const el = useCommittedElement(host);
   useEffect(() => {
-    const el = host.current;
     if (!on || !el) return;
     const fire = () => movedRef.current();
     const view = el.ownerDocument.defaultView ?? window;
@@ -32,7 +32,7 @@ export function useHostMoves(
       unobserve?.();
       resized?.disconnect();
     };
-  }, [host, on, movedRef]);
+  }, [el, on, movedRef]);
 }
 
 /**

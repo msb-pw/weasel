@@ -536,15 +536,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Timeline_1 D5 (ruled filed 2026-12-06) are the same cause; Timeline_1 D4 widens it: the row's mapping also yields
   the nested bar's parent-time span, honoring loop count, remap length, and a parent-time window, so a 1,000 ms child
   at 200 ms with rate 2 draws its bar to 700 ms.
-- **(P3) [agent] A titlebar's centered title is centered in the leftover space, not on its strip** (ruled 2026-12-06).
-  `titlebar.module.css` applies `--wzl-titlebar-align` as `justify-content` on `.mid`, the flex item between `leading`
-  and `actions`, so in Platinum a trailing Close action with no leading control pushes the title left by half the
-  action's width and gap, though the hook's description says the alignment is along the strip. Deferred because
-  centering on the strip means wrapping each side's controls in a group that grows equally only when the title is
-  centered, and the CSS cannot switch on the token's keyword without a style query or a new theme hook (for example a
-  centered flag beside `titlebar-align`). Closes when a centered titlebar keeps its title at the strip's center with an
-  action on one side only, while space allows, and a start-aligned one is unchanged, with a story or test beside
-  `titlebar.tsx`. Scour defect ui.components.MotifFrame_2 D22.
 
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
@@ -553,20 +544,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   inside a `row` and `gridcell`, or groups as `role="group"` labeled by `cutLabel`), and nesting rows changes the flat
   sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
   when every mode with cuts passes an axe check with a focused bar still moving by key.
-
-- **(P3) [agent] A pill Badge inside an underlined link shows the link's underline** (ruled 2026-12-06). Pills are
-  `display: inline` so they wrap with `box-decoration-break: slice`, and CSS gives a descendant no way to cancel an
-  ancestor's propagated underline, so the comment in `packages/ui/src/components/Badge/Badge.module.css` promising that
-  a badge inside a link suppresses the underline holds for the inline-flex shapes but not for `pill` or `plain`. The
-  only fix is an atomic box for a pill in that context (inline-block), which drops its wrapping there: a trade to
-  decide. Scour defect ui.components.Badge_1 D5. Closes when that trade is decided and the comment says what holds, with
-  a browser test of a pill inside an underlined link.
-
-- **(P3) [agent] Hosts given as a `RefObject` attach once: an element swapped or mounted later behind the same ref gets
-  no input** (2026-12-05). Scour labkit.loupe.lite D9, D15, ruled filed: routing's `useGestureDispatcher` attaches once
-  per ref object (its effect keys on the ref), and labkit's `HostActions` and `LiteLoupe` read `hostRef.current` the
-  same way, so a host mounted or swapped later behind the ref never takes input or hover. The fix spans routing and
-  every ref-taking host. Closes when the scour defects' scenarios pass, with tests.
 
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
   ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
@@ -590,16 +567,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   contribution re-attaches (a theme change re-memos `useHudContribution`) stays lit and keeps repeating, since the
   HUD outlives the attachment. Closes when unwatch's doc says which, with a test.
 
-- **(P3) [agent] `useFitScope`'s `settleSpent` checks the scope's own step, not the shown one** (2026-12-05). Scour
-  ui.components.part3 D2 (fixed in guided fix 219) made `--fit-natural` measure only when the shown step, outer scope
-  included, is 0; `settleSpent` (`packages/ui/src/components/FitLabel/useFitScope.ts`) still decides the labels are at
-  their last forms from the scope's own step, so a nested scope whose outer scope has stepped may settle early. Not
-  reproduced. Closes when `settleSpent` reads the shown step, with a nested-scope test, or a test showing it can't.
-
-- **(P3) [agent] FitLabel's `useCommittedElement` and `Bar/useBarOverflow.ts` write one pattern twice** (2026-12-05).
-  Guided fix 219 added `useCommittedElement` in `packages/ui/src/components/FitLabel/FitLabel.tsx` to follow a new
-  element rendered under the same ref; `useBarOverflow.ts` does the same inline. Closes when both use one hook.
-
 - **(P3) [agent] A plot gesture's preview can't show a mark its proposed layout adds** (2026-12-04). `OngoingHandle`'s
   `previewIds` and a `TransformFollower`'s `TransformPreviewNode`s name only nodes already in the scene, so a mark a
   gesture would add appears only at commit; one it drops is shown painting nothing. Since 2026-12-14 a value drag
@@ -610,21 +577,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
   `plotResize.test.ts`.
 
-- **(P3) [agent] A `CurveEditor` key dragged back to the pixel it was pressed on commits a value it never had**
-  (2026-11-27). In a `Timeline`'s graph mode, a key at value 0 pressed, dragged away and returned to its press point
-  commits value `-1.5e-16`: the drag reads its value back from the pointer's y through the plot's scale, so the
-  round trip misses, and `onLayerCommit`'s `deepEqual` sees an edit. Found writing `Lane.test.tsx`'s offset-row snap
-  test. Closes when a key returned to its press point commits nothing, with a test in `createKeyframeLayer.test.tsx`.
-
 - **(P3) [agent] Check whether a `Timeline` graph lane's curve marks draw over its label column** (2026-12-06).
   Unverified: scour fix 234 (`ui.components.Timeline_2` D13) widened the track's clip margin so edge keys and focus
   rings show whole; in graph mode the curve editor's marks just outside the window may now paint over the label
   column. Closes with a browser test in `Timeline.browser.test.tsx` that either shows they don't, or a fix.
-
-- **(P3) [agent] A `Slider` drag that returns to its start ends with neither commit nor cancel** (2026-12-06). In
-  `packages/ui/src/components/Slider/useThumbDrags.ts`, `finish()` sends nothing for a drag that previewed and came
-  back, so a caller that opened an action on the first preview (`useActionEdit`) never closes it. InlineRange had the
-  same gap (scour fix 237 D1, `f8a3b150e3`: preview the start and call cancel). Closes with the same, and a test.
 
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself

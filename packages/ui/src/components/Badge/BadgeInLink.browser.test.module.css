@@ -1,0 +1,9 @@
+/* A link whose underline is thick and pure red, so any of it drawn under a badge shows in the pixels. */
+.link {
+  display: inline-block;
+  margin: var(--wzl-space-6);
+  font-size: 20px;
+  color: rgb(0, 0, 0);
+  background: rgb(255, 255, 255);
+  text-decoration: underline 4px rgb(255, 0, 0);
+}

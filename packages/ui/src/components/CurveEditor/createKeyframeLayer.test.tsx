@@ -161,6 +161,19 @@ describe('createKeyframeLayer — key drag', () => {
     expect(next.selectedKey).toBe(1);
   });
 
+  it('commits nothing for a key dragged away and back to the pixel it was pressed on', () => {
+    const onCommit = vi.fn();
+    const onChange = vi.fn();
+    // Value 0 sits off the pixel grid at y ≈ 68.27, so the press reads a value the key never had.
+    render(<Harness initial={{ selectedKey: 0 }} yRange={[-3.3, 7.1]} onCommit={onCommit} onChange={onChange} />);
+    down(1, 68);
+    move(40, 20);
+    move(1, 68);
+    up(1, 68);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect((onChange.mock.calls.at(-1)![0] as KeyframeLayerState).keys).toBe(KEYS);
+  });
+
   it('snaps a dragged key to a nearby snap time', () => {
     const onCommit = vi.fn();
     render(<Harness config={{ snapX: [600] }} onCommit={onCommit} />);
