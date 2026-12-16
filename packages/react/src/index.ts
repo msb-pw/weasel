@@ -5,6 +5,7 @@ export { isDev } from '@weasel-js/registry';
 export { useCanvasFocus } from './useCanvasFocus';
 export type { UseCanvasFocusOptions, UseCanvasFocusReturn } from './useCanvasFocus';
 export { useLatest } from './useLatest';
+export { useClaim, type UseClaimOptions } from './useClaim';
 export { useLatestOnly } from './useLatestOnly';
 export { useCommittedElement } from './useCommittedElement';
 export { createLatest, type Latest } from '@weasel-js/registry';

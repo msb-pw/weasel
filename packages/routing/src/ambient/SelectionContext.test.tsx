@@ -275,6 +275,48 @@ describe('usePublishSelection — unmount', () => {
     expect(seen).toEqual(['x']);
   });
 
+  it('never falls back to a selection set by hand that a canvas has published over since', () => {
+    let ctx: ReturnType<typeof useSelectionContext> = null;
+    function Imperative(): ReactNode {
+      ctx = useSelectionContext();
+      return null;
+    }
+    const tree = (ids: readonly NodeId[], second: boolean) => (
+      <SelectionContextProvider>
+        <Publisher ids={[asNodeId('under')]} />
+        {second ? <Publisher ids={ids} /> : null}
+        <Imperative />
+      </SelectionContextProvider>
+    );
+    const { rerender } = render(tree([asNodeId('a')], true));
+    act(() => ctx!.publishSelection([asNodeId('by-hand')]));
+    expect(ctx!.selection).toEqual(['by-hand']);
+    rerender(tree([asNodeId('b')], true));
+    expect(ctx!.selection).toEqual(['b']);
+    rerender(tree([asNodeId('b')], false));
+    expect(ctx!.selection).toEqual(['under']);
+  });
+
+  it('does not re-render one publisher when another publishes', () => {
+    let renders = 0;
+    function Counted(): ReactNode {
+      usePublishSelection([asNodeId('a')]);
+      renders++;
+      return null;
+    }
+    let select: (ids: readonly NodeId[]) => void = () => {};
+    function Other(): ReactNode {
+      const [ids, setIds] = useState<readonly NodeId[]>([]);
+      select = setIds;
+      usePublishSelection(ids);
+      return null;
+    }
+    render(<SelectionContextProvider><Counted /><Other /></SelectionContextProvider>);
+    const before = renders;
+    act(() => select([asNodeId('b')]));
+    expect(renders).toBe(before);
+  });
+
   it('keeps a selection published in the commit that removes the canvas that held the slot before', () => {
     let seen: readonly NodeId[] = [];
     let hideFirst: () => void = () => {};

@@ -4,7 +4,7 @@
  * registration lives in the node it was made in, and a lookup starts at a leaf
  * and walks up, so one canvas never answers for another.
  */
-import { createEmitter, createPart, type Emitter } from '@weasel-js/registry';
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 
 /** What every node of one tree shares: a version and the listeners to it. */
 export interface ScopeTree {
@@ -105,30 +105,3 @@ export class ScopeNode<N extends ScopeNode<N>> {
     for (let n: N | null = this as unknown as N; n; n = n.parent) yield n;
   }
 }
-
-/**
- * Push `value` onto an owner stack and hand back its release.
- *
- * Newest wins, but the release takes out *its own* entry wherever it now sits,
- * so a displaced owner leaving cannot disturb the one above it. A `null` value
- * registers nothing and releases to a no-op. Double-release safe.
- */
-export function pushOwner<T>(stack: T[], value: T | null): () => void {
-  if (value === null) return () => {};
-  const slots = slotsOf(stack);
-  const slot = {};
-  stack.push(value);
-  slots.push(slot);
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    const i = slots.indexOf(slot);
-    if (i === -1) return;
-    stack.splice(i, 1);
-    slots.splice(i, 1);
-  };
-}
-
-/** One token per entry of each owner stack, beside it, so a release finds its own push when a value is pushed twice. */
-const slotsOf = createPart((_stack: unknown[]): object[] => []);

@@ -5,7 +5,7 @@ widget that can hold another of its kind.
 Answers: which "wrong instance" defects share a cause, what registry, react and gestures gain to remove
 it, and which of these defects are already handled or are better left to review.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 and 2 are built; what they
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are built; what they
 measured and found is under Migration.
 
 ## Verdict
@@ -396,7 +396,7 @@ Each stage merges alone.
 |---|---|---|---|---|
 | 1. Emitter (landed 2026-12-15) | small | Counted subscriptions; one listener table under both emitters | Five wrapper closures; the test pinning the old rule | None added. Behavior: one function subscribed twice needs both releases |
 | 2. Holds (landed 2026-12-15) | small | `createHolds`, eight conversions, the nine by-value releases, rule A for the `delete` form | Eight hand counts | Added: `createHolds`, `Holds` |
-| 3. Claims | medium | `Reflectable.replace`, `createClaims`, `useClaim`, the conversions above; rule A's `filter` form | `ToolsSlot`, `pushOwner`, `slotsOf`, five labkit stacks | Added: `replace`, `createClaims`, `useClaim` and types |
+| 3. Claims (landed 2026-12-16) | medium | `Reflectable.replace`, `createClaims`, `useClaim`, the conversions above; rule A's `filter` form | `ToolsSlot`, `pushOwner`, `slotsOf`, five labkit stacks | Added: `replace`, `createClaims`, `useClaim` and types |
 | 4. Own elements | medium | The three queries, eight conversions, six unscoped queries read, a nesting test for each | Eight filters | Added in `gestures` |
 | 5. Attributes | small | `claimAttribute`, both `inertOutside` helpers, Orbit, prefs | The body of `hostAttributes.ts`; ui's `holds` map | Added in `react` |
 | 6. Pointers and documents | medium | `onPointerEnd`, its conversions, rules B and C with their fixes | Four hand-written endings | Added in `gestures` |
@@ -421,6 +421,27 @@ listeners, sits inside the quartiles of both. A subscription keeps 174 bytes whe
 it also reports hand-written counts and two releases by value the scan had skipped, `heldOpen` (labkit `openLab.ts`)
 and `registerDropZone` (core `pointerDrag.ts`); both now hold. `registerMarker` keeps an entry of its own per
 registration. Tests and fixtures are outside the rule. The two standing exemptions are `dispatchCore` and `fixedSeat`.
+
+**Stage 3, measured.** Medians of 40 processes each on msb-uai, old and new code interleaved in one job, with the old code
+timed twice. React's production build on jsdom, from a canvas's new selection to the reader committing it. Raw rows:
+`scripts/bench-selection.runs.jsonl`, from `scripts/bench-selection.mjs`; its first 30 are the before, taken alone, and the
+next 120 an earlier run of the new code on teitou that gave the same ratios.
+
+| ms | Old | Old again | New |
+|---|---|---|---|
+| Publish 1 id, two canvases taking turns | 0.0237 | 0.0236 | 0.0092 |
+| Publish 100 | 0.0307 | 0.0307 | 0.0106 |
+| Publish 10,000 | 0.627 | 0.632 | 0.165 |
+| The newer canvas leaves, 10,000 each | 0.474 | 0.471 | 0.169 |
+
+It is faster because a publish no longer re-renders the canvases that only publish, each of which turned its ids into a
+string again, and because the slot compares the string its publisher already made. Publishing moved from a passive effect
+to a layout effect.
+
+**Stage 3, as built.** `useClaim` takes `null` for `claims`, not for `value`: a slot may hold `null` as a value, as
+`useLabelTarget`'s does. `Claim.set` with the value already held notifies no one. Rule A's `filter` form also reads a list
+rebuilt with a spread or pushed to, and a React state setter's updater. `useMountedHistory` and `useLabelTarget` now read
+their slot through `useSyncExternalStore`.
 
 Stage 1 comes first because 2 and 3 notify through the emitter. Stage 5 needs 3. Stages 4 and 6 stand alone.
 

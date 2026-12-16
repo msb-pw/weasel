@@ -1,5 +1,5 @@
 import { useLatest } from '@weasel-js/core';
-import { createPart } from '@weasel-js/registry';
+import { createClaims, createPart } from '@weasel-js/registry';
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import type { SurfaceScope } from '../surface/measureTiles';
 import { useSurfaceOptional } from '../surface/useSurfaceTile';
@@ -7,24 +7,18 @@ import type { SurfaceHandle } from '../surface/useTiledSurface';
 import { useLightboxLayers } from './LightboxLayers';
 import { inertOutside, liftStack } from './modal';
 
-/** The lightboxes open in each document, oldest first. Escape closes only the last: with one
+/** The lightboxes open in each document. Escape closes only the last: with one
  *  open inside another, every one hears the key on the document, and the outer
  *  one, listening longest, would hear it first. A lightbox in a frame is its own document's. */
-const openOrderOf = createPart((_doc: Document): object[] => []);
+const openOrderOf = createPart((_doc: Document) => createClaims<object>());
 
-/** The scopes open lightboxes set on each surface, oldest first. A surface has one scope slot, so closing a
+/** The scopes open lightboxes set on each surface. A surface has one scope slot, so closing a
  *  lightbox hands it to the newest one still open rather than clearing it. */
-const scopesOf = createPart((_surface: SurfaceHandle): SurfaceScope[] => []);
-
-function pushScope(surface: SurfaceHandle, scope: SurfaceScope): () => void {
-  const scopes = scopesOf(surface);
-  scopes.push(scope);
-  surface.scope(scope);
-  return () => {
-    scopes.splice(scopes.indexOf(scope), 1);
-    surface.scope(scopes.at(-1) ?? null);
-  };
-}
+const scopesOf = createPart((surface: SurfaceHandle) => {
+  const scopes = createClaims<SurfaceScope>();
+  scopes.subscribe(() => surface.scope(scopes.current() ?? null));
+  return scopes;
+});
 
 /**
  * While `expanded`, make the root a modal: lift it and the `<LightboxLayers>` around it into the top layer,
@@ -57,11 +51,11 @@ export function useLightboxModal(
     const release = inertOutside(stack);
     // A shared buffer lifted with this one must stop painting every other tile
     // over it. A tile inside a lifted layer came along too, so it stays.
-    const unscope = surface ? pushScope(surface, stack) : undefined;
+    const scope = surface && scopesOf(surface).claim(stack);
     if (focusable(focused) && focused !== el.ownerDocument.activeElement && focused.isConnected)
       focused.focus({ preventScroll: true });
     return () => {
-      unscope?.();
+      scope?.release();
       release();
       unlift();
     };
@@ -100,16 +94,16 @@ export function useLightboxModal(
     const doc = rootRef.current?.ownerDocument ?? document;
     const openOrder = openOrderOf(doc);
     const me = {};
-    openOrder.push(me);
+    const { release } = openOrder.claim(me);
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || e.defaultPrevented || openOrder.at(-1) !== me) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || openOrder.current() !== me) return;
       e.preventDefault();
       setRef.current(false);
     };
     doc.addEventListener('keydown', onKey);
     return () => {
       doc.removeEventListener('keydown', onKey);
-      openOrder.splice(openOrder.indexOf(me), 1);
+      release();
     };
   }, [expanded, setRef, rootRef]);
 }

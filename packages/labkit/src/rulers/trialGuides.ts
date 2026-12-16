@@ -6,7 +6,8 @@ import {
   type Rulers,
   useGuides,
 } from '@weasel-js/guides';
-import { createContext, useCallback, useMemo, useRef, useState } from 'react';
+import { createClaims } from '@weasel-js/registry';
+import { createContext, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Point } from '../instrument/types';
 import { TRIAL_GUIDES_OP } from '../trial/trialEditOp';
 import type { TrialSnapshot } from '../trial/useTrialSnapshot';
@@ -71,11 +72,9 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
     setShown(next);
   }, []);
   const { addGuide, removeGuide, getGuides, subscribe } = useGuides();
-  // Changed where an offer is made or withdrawn, never in a state updater React runs later: a withdrawal and a
-  // re-offer within one commit (StrictMode's remount) must leave the newest live offer as the target.
-  const offers = useRef<readonly RulersTarget[]>([]);
-  const [offered, setOffered] = useState(false);
-  const target = useCallback((): RulersTarget | null => offers.current.at(-1) ?? null, []);
+  const [offers] = useState(() => createClaims<RulersTarget>());
+  const isOffered = useCallback(() => offers.current() !== undefined, [offers]);
+  const offered = useSyncExternalStore(offers.subscribe, isOffered, isOffered);
   const snapshotRef = useLatest(snapshot);
 
   const store = useMemo<GuideStore>(
@@ -90,21 +89,14 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
     [addGuide, removeGuide, getGuides, write],
   );
 
-  const offer = useCallback((t: RulersTarget) => {
-    offers.current = [...offers.current, t];
-    setOffered(true);
-    return () => {
-      offers.current = offers.current.filter((o) => o !== t);
-      setOffered(offers.current.length > 0);
-    };
-  }, []);
+  const offer = useCallback((t: RulersTarget) => offers.claim(t).release, [offers]);
 
   // Built once: the rulers' contribution and the camera's deps close over these, and must not be rebuilt when a
   // switch flips.
   const stable = useMemo(() => {
     const snapDep = createPointSnapDep(
       [guideSnapSource({ getGuides })],
-      () => target()?.rulers.get().view ?? null,
+      () => offers.current()?.rulers.get().view ?? null,
     );
     const shownNow = (): TrialGuidesShown => live.current;
     return {
@@ -119,7 +111,7 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
         snapshotRef.current('guides.change', step);
       },
       snap: (p: Point): Point => {
-        const t = target();
+        const t = offers.current();
         if (!t || !live.current.snap || !live.current.guides || getGuides().length === 0) return p;
         const local = { x: p.x, y: p.y * t.yDir };
         const session = snapDep.begin({ gesture: 'point', press: local });
@@ -128,7 +120,7 @@ export function useTrialGuides(snapshot: TrialSnapshot): TrialGuides {
         return { x: out.x, y: out.y * t.yDir };
       },
     };
-  }, [getGuides, write, snapshotRef, target]);
+  }, [getGuides, write, snapshotRef, offers]);
 
   return useMemo<TrialGuides>(
     () => ({ ...stable, shown, store, getGuides, subscribe, offered, offer }),
