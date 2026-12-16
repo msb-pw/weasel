@@ -158,12 +158,6 @@ Owner tags, after the priority (2026-10-26):
   `along/pathTable.ts`'s `anchorRun`, and per-anchor color lookups all read the same way. Closes when the scour
   defect's scenario passes, with tests.
 
-- **(P3) [agent] `serializeSvg` with no `textLayout` cannot size an overflowing text line** (2026-12-06).
-  Scour fix 256 (svg.smil D2) made the export's frame take in each line `textLayout` lays the text out into, but a
-  caller that passes no `textLayout` still gets a frame cut at the text box, since nothing measures the line. Needs a
-  default measurer or a documented requirement. Closes when an export without `textLayout` frames an overflowing
-  line, with a test.
-
 - **(P3) [agent] Baking a turn or skew leaves a group's own box-relative paint unmapped** (ruled 2026-12-06).
   `withTransformsBaked` (`packages/svg`) maps each path's own `objectBoundingBox` gradient or pattern through a baked
   rotation or skew, but a group's own such paint passes through unmapped, so a child inheriting it exports it pointing
@@ -1176,21 +1170,22 @@ only story runner in the repo.
   for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
   registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
-- **(P3) [agent] The edit overlay can't show a small-caps character the canvas expands differently** (ruled
-  2026-12-06). The overlay keeps one DOM character per source character (`packages/text-dom/src/overlayBreaks.ts`),
-  so `ẞ` under `lowercase` shows as one capital where the canvas draws small-cap `SS`, and `ß` or `ﬁ` under
-  `capitalize` shows as two small capitals where the canvas draws a full capital and a small one
-  (`overlaySmallCaps.ts`). Needs a stand-in that shows text other than its source. Scour defects text-dom_3 D6 and
-  D16. Closes when both cases open in the overlay looking as the canvas draws them, with tests beside
-  `overlaySmallCaps`.
-
 - **(P3) [agent] A variable font's named instance kerns and embeds as its default instance.** The default outline
   parser draws a named instance at its `fvar` coordinates (ruled 2026-12-02, scour defect font.outline.parser D3), its
   outlines through opentype.js's `gvar`/`CFF2` support and its advances through `HVAR`. Three parts stay at the
   default instance: GPOS kerning (`gposPairKerning` reads no variation store), advances in a font with no `HVAR`
   (opentype.js reads no phantom points), and the vertical metrics (`MVAR`). The face offers no `embedding`, so a PDF
   draws an instance's text as outlines; embedding it needs the font instanced to its coordinates first.
-  `packages/font/src/outline/opentypeParser.ts`.
+  `packages/font/src/outline/opentypeParser.ts`. Four parts, each its own pass, in this order (2026-12-15):
+  1. Kerning: read GPOS pair deltas through GDEF's item variation store at the instance's normalized coordinates
+     (`fvar` then `avar`). Closes when a named instance's pair kerning matches the font instanced at its
+     coordinates, with a test on a variable font in the repo's fixtures.
+  2. Advances in a font with no `HVAR`: from `gvar`'s phantom points. Closes when such a font's instance advances
+     match its instanced copy, with a test.
+  3. Vertical metrics from `MVAR`. Closes when ascender, descender and line gap of an instance match its
+     instanced copy, with a test.
+  4. Embedding: instance the font to static tables and offer it as the face's `embedding`. Closes when a PDF
+     embeds a named instance's text as that instance, with a test reading the embedded font's coordinates back.
 
 ## Scale
 

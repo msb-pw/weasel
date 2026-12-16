@@ -13,6 +13,7 @@
 import { isHardLineBreak, type StyledRun } from '@weasel-js/text';
 import { CELLS, isBlock, isUndisplayed, isVisible, shownChildren, spaceMode, UNSEEN, type SpaceMode } from './pasteElements';
 import { BREAK_ATTR, restoreBreak } from './overlayBreaks';
+import { SHOWS_ATTR } from './overlayLines';
 import { createPasteWriter, type PasteWriter } from './pasteWriter';
 import { EMPTY_STYLE, styleStateFromElement, type StyleState } from './runStyle';
 
@@ -43,6 +44,11 @@ function visit(out: PasteWriter, node: Node, style: StyleState, mode: SpaceMode,
   const code = node.hasAttribute(BREAK_ATTR) ? parseInt(node.getAttribute(BREAK_ATTR)!, 16) : NaN;
   if (Number.isInteger(code) && code !== 10 && isHardLineBreak(code)) {
     if (visible) out.text(restoreBreak(node), style, 'keep');
+    return;
+  }
+  // The overlay's stand-in for a character the canvas draws as other text: the character, not what it shows.
+  if (node.hasAttribute(SHOWS_ATTR)) {
+    if (visible) out.text(node.firstChild?.textContent ?? '', style, 'keep');
     return;
   }
   const block = isBlock(node);
