@@ -69,7 +69,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     return { ...spot, className: s.item!, side: sideAtRun(run, spot.at) };
   };
   const first = leading != null ? 1 : 0;
-  const reorder = useBarReorder({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p) => positionAt(along.band.current ?? el, run, p) });
+  const reorder = useBarReorder({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p, about) => positionAt(along.band.current ?? el, run, p, about) });
   const keys = useBarReorderKeys({ root: rootRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, vertical: false, dir: screenDirection(run) });
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation: 'horizontal', itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
