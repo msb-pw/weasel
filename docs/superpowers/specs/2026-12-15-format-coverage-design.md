@@ -386,8 +386,10 @@ stage fixes the losses its tables turn up instead of declaring them away.
    property have a vocabulary too. A `Vocabulary` gained `skip`, for other programs' names. The writer has tables for each kind of `SvgNode`,
    text styles, runs, strokes, paints, and a scene node's data by what draws it. Losses fixed rather than declared: geometry and
    `transform` set in CSS, the `font` and `marker` shorthands, `font-variant-caps`, `text-decoration-line`, `white-space`, `tab-size`,
-   `pathLength`, clips on a `<symbol>` and a nested `<svg>`, a text stroke's trim and per-vertex widths, and `minSize` on anything but text. Still
-   with no table: what a scene node itself holds beside its data (`pickable`, `units`, `layout`, `lod`), which a saved document drops.
+   `pathLength`, clips on a `<symbol>` and a nested `<svg>`, a text stroke's trim and per-vertex widths, and `minSize` on anything but text. A scene
+   node's own fields have a table for marks, for groups, and for pages, swept through `exportDocumentSvg` and `addSvgDrafts`. Now written and
+   read back: `pickable`, `units`, `lod`, a registered `layout`, a pose taken from children, a group's box where its content does not give it,
+   and how pages are laid out, whose origin it used to lose and so moved their content. The rest is reported (`NODE_LOSSES`).
 6. **Lottie** (small). Both directions. Deletes `FEATURES` and `RawShape`'s index signature.
    **Landed 2026-12-16** (see "Stages 6 and 7's measurement"). The reader has a vocabulary for each shape item it reads, for
    transforms, layers, precompositions and the animation, and checks each object in place rather than through a `Bag`: its raw
@@ -488,19 +490,24 @@ Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage
 
 ### Stage 5's measurement
 
-Measured on teitou against `322c0b69b2`, 5,000 items under jsdom, five runs a side, alternating, with no other `onto` job on the node. Medians
-of the runs' medians in ms. **Every case is within the limit.**
+Measured on teitou against `322c0b69b2`, 5,000 items under jsdom, sides alternating, with no other `onto` job on the node. Medians
+of the runs' medians in ms. **Every case is within the limit.** The scene cases write 5,000 shapes in 100 groups with `documentSvgNodes`,
+and read that file's drafts back with `svgNodesToKitDrafts`.
 
-| Case | Before | After | Change |
-|---|---:|---:|---:|
-| Write | 15.35 | 15.96 | +4.0% |
-| Read, styled by attributes | 164.04 | 153.78 | -6.3% |
-| Read, with an editor's attributes and defaults | 173.24 | 161.71 | -6.7% |
-| Read, styled by `style` attributes | 150.53 | 139.61 | -7.3% |
-| Read, styled by a stylesheet | 158.25 | 144.24 | -8.9% |
-| The XML parser alone, which did not change | 43.57 | 44.66 | +2.5% |
+| Case | Before | After | Change | Runs a side |
+|---|---:|---:|---:|---:|
+| A scene document's nodes | 4.38 | 4.57 | +4.5% | 15 |
+| Write | 15.62 | 15.61 | -0.1% | 5 |
+| Drafts of a scene document | 1.35 | 1.34 | -0.8% | 5 |
+| Read, with an editor's attributes and defaults | 172.31 | 163.11 | -5.3% | 5 |
+| Read, styled by attributes | 164.13 | 153.61 | -6.4% | 5 |
+| Read, styled by `style` attributes | 151.34 | 138.64 | -8.4% | 5 |
+| Read, styled by a stylesheet | 159.61 | 145.10 | -9.1% | 5 |
+| The XML parser alone, which did not change | 44.26 | 44.29 | +0.1% | 5 |
 
-The last row is how far two equal sides came apart. Raw runs, and the script that prints these: `tests/perf/recorded/svg-coverage-2026-12-16/`.
+The last row is how far two equal sides came apart. The five-run rows are `a091e8e634`; the first case read +8.7% there (4.33 to
+4.71) and is `9ad45246f1`, which builds each node's `wzs:` attributes in one object. Raw runs, and the script that prints these:
+`tests/perf/recorded/svg-coverage-2026-12-16/` (`first` before the node fields, `second` and `third` after).
 
 **Quiet:** no file saved by Inkscape or Illustrator was in the repository, so `quiet.test.ts` holds one of each typed after its form, and reading
 a real one is still open. The 128 SVG files on hand (the docs, draw's examples, fixtures, and those in `node_modules`) warn only of what does not

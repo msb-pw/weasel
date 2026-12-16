@@ -1,0 +1,60 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "9ad45246f1281ac57f248b63df93597a1906b0f7",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T15:07:27.283Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      4.83,
+      5.36,
+      4.59
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/svg-coverage.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/svg-coverage.bench.ts > SVG, 5,000 items, a document's nodes > a document's nodes",
+      "params": {
+        "file": "tests/perf/bench/svg-coverage.bench.ts",
+        "group": "SVG, 5,000 items, a document's nodes",
+        "name": "a document's nodes"
+      },
+      "metrics": {
+        "median": {
+          "value": 4.524854000000005,
+          "unit": "ms",
+          "stat": "median of 100 samples"
+        },
+        "min": {
+          "value": 3.0419580000000224,
+          "unit": "ms",
+          "stat": "min of 100 samples"
+        },
+        "mean": {
+          "value": 4.093983300000012,
+          "unit": "ms",
+          "stat": "mean of 100 samples"
+        },
+        "rme": {
+          "value": 3.7670643371341366,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

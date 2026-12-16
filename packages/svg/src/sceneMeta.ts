@@ -1,7 +1,7 @@
 /**
  * The scene's own vocabulary in an SVG file: what a weasel scene holds that SVG has no word for. A node's
- * name and lock, a polygon's or star's generator, a path's editable corners, a live path effect, a text
- * frame's edge, shadow and minimum size, the document's pages, and the background under them each ride on
+ * name, lock and other fields of its own (`sceneMetaFields`), a polygon's or star's generator, a path's editable
+ * corners, a live path effect, a text frame's edge and shadow, a node's smallest size, the document's pages and layout, and the background under them each ride on
  * the element they belong to as attributes in the `wzs` namespace. `parseSvg` always reads it and the
  * document export always writes it, so any reader draws the file and weasel reopens what it was.
  */
@@ -35,7 +35,8 @@ export function withSceneMeta<T extends { meta?: NamespaceMeta }>(node: T, attrs
   return { ...node, meta: { ...node.meta, [SCENE_META_PREFIX]: { ...bucket, attrs: { ...bucket?.attrs, ...attrs } } } };
 }
 
-function sceneMetaBucketOf(meta: NamespaceMeta | undefined): NamespaceMeta[string] | undefined {
+/** The `wzs:` bucket of `meta`, a node's or the document's. */
+export function sceneMetaBucketOf(meta: NamespaceMeta | undefined): NamespaceMeta[string] | undefined {
   return meta && Object.hasOwn(meta, SCENE_META_PREFIX) ? meta[SCENE_META_PREFIX] : undefined;
 }
 

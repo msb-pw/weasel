@@ -71,7 +71,9 @@ export interface SceneSvgWalk {
   include?(node: SceneNode, reads: SceneSvgReads): boolean;
   /** Mark what the walk writes: see `SvgNodesFromKitOptions`. A derived node's parts reach `stamp` as one
    *  group, `effect` telling it which node's they are. */
-  marks?: Pick<SvgNodesFromKitOptions, 'group' | 'mark' | 'stamp'> & {
+  marks?: Pick<SvgNodesFromKitOptions, 'mark' | 'stamp'> & {
+    /** Decorate the `<g>` written for a group; `worldPoseOf` gives any node's world pose. */
+    group?(id: string, group: SvgGroupNode, worldPoseOf: SceneSvgReads['worldPoseOf']): SvgGroupNode;
     /** Decorate the group a path effect's parts are written in. */
     effect?(node: SceneNode, group: SvgGroupNode): SvgGroupNode;
   };
@@ -200,7 +202,7 @@ function walkWith(scene: ReturnType<typeof documentOf<ExportScene>>, walk: Scene
   return svgNodesFromKit(tree, {
     shapes,
     ...(walk.onWarn ? { onWarn: walk.onWarn } : {}),
-    ...(marks.group ? { group: marks.group } : {}),
+    ...(marks.group ? { group: (id, g) => marks.group!(id, g, pose) } : {}),
     ...(marks.mark ? { mark: marks.mark } : {}),
     ...(marks.stamp ? { stamp: marks.stamp } : {}),
     include(id) {

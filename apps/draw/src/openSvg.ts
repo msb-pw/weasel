@@ -1,7 +1,7 @@
 import { onePage, placedPagesOf, replacePages } from '@weasel-js/core';
 import { DEFAULT_PAPER, isPaperKey, paperSize, pickFile } from '@weasel-js/editor';
 import {
-  addSvgDrafts, parseSvg, svgDocumentBackground, svgDocumentPages, svgNodesToKitDrafts,
+  addSvgDrafts, parseSvg, svgDocumentBackground, svgDocumentPageLayout, svgDocumentPages, svgNodesToKitDrafts,
   type ParseResult, type SvgSceneDraft,
 } from '@weasel-js/svg';
 import { setBackground } from './docBackground';
@@ -33,8 +33,8 @@ function parseDrafts(scene: DrawScene, text: string, onWarn: OnWarn): { parsed: 
 
 /** Call inside a batch: `drafts` on the default layer, each root on the page the file saved it on with
  *  `keepPages`, and otherwise on the page holding it. */
-const addDrafts = (scene: DrawScene, drafts: readonly SvgSceneDraft[], keepPages: boolean): void => {
-  addSvgDrafts(scene, drafts, { layer: 'default', pages: keepPages });
+const addDrafts = (scene: DrawScene, drafts: readonly SvgSceneDraft[], keepPages: boolean, onWarn: OnWarn): void => {
+  addSvgDrafts(scene, drafts, { layer: 'default', pages: keepPages, onWarn });
 };
 
 /** The pages a file lists, else one page of the paper size it declares, else none. */
@@ -62,11 +62,12 @@ export function openSvgText(
 ): OpenedSvg {
   const { parsed, drafts } = parseDrafts(scene, text, onWarn);
   const listed = pagesOf(parsed);
-  const pages = listed ? { pages: listed } : onePage(placedPagesOf(scene)[0] ?? paperSize(DEFAULT_PAPER));
+  const { pasteboard, ...layout } = svgDocumentPageLayout(parsed);
+  const pages = listed ? { pages: listed, layout } : onePage(placedPagesOf(scene)[0] ?? paperSize(DEFAULT_PAPER));
   beforeReplace();
   scene.batch('Open', () => {
-    replacePages(scene, pages);
-    addDrafts(scene, drafts, true);
+    replacePages(scene, pages, pasteboard ? { pasteboard } : {});
+    addDrafts(scene, drafts, true, onWarn);
     setBackground(scene, svgDocumentBackground(parsed) ?? DEFAULT_BG_COLOR);
   });
   return { filename: fileName };
@@ -79,7 +80,7 @@ export function openSvgText(
  */
 export function importSvgText(scene: DrawScene, text: string, onWarn: OnWarn = () => {}): void {
   const { drafts } = parseDrafts(scene, text, onWarn);
-  scene.batch('Import SVG', () => addDrafts(scene, drafts, false));
+  scene.batch('Import SVG', () => addDrafts(scene, drafts, false, onWarn));
 }
 
 /** Where an opened file lands: the scene, and the document state beside it. */

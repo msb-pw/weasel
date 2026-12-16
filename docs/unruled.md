@@ -5945,7 +5945,7 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): `shape-rendering` and `text-rendering` are called inert, as hints. `image-rendering` is reported at
   `pixelated` and `optimizeSpeed`, where the picture looks different.
 - 2026-12-16 (the builder's call): a nested `<svg>`'s `clip-path` is taken in the space its content is drawn in, after its `x` and `y`.
-  SVG 2 can be read either way; this is how I understand Chromium to do it, and I did not check it in a browser.
+  SVG 2 can be read either way; Chromium draws it so (`nestedClip.browser.test.ts`).
 - 2026-12-16 (the builder's call): a `pathLength` is not read where its dash is animated, which is reported, since a clip's samples
   would not be scaled with it.
 - 2026-12-16 (the builder's call): an unused `<filter>` or `<mask>` is no longer reported; each element that uses one is.
@@ -5970,3 +5970,13 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the controller's call, not Mike's): clips apply from the bottom up, each before its own container's copies:
   the innermost clip cuts first, the cut boxes are then carried through that container's copies, and the next clip up
   cuts those.
+- 2026-12-16 (the builder's call): a saved document reports a function that keeps working only in the scene (copies, a derived path or pose,
+  a shape's own clip) though its picture is written, since the reopened node no longer follows. One that reopens as itself, such as a path
+  effect or a boolean group, is not reported.
+- 2026-12-16 (the builder's call): which layer a node is on is reported, not written, where the document uses more than one, since the TODO
+  entry on draw's measurements leaves what a file says of layers to the maintainer.
+- 2026-12-16 (the builder's call): a file shrunk to fit on drop loses its containers' layouts, and says so to the `ingest` debug channel, since a
+  registered layout's gaps cannot be shrunk with it. `units` are left as they are: they hold ratios, and no length.
+- 2026-12-16 (the builder's call): a page node's own lock, hiding, `units`, `lod` and layout are reported (`NODE_LOSSES.page`), not written. A
+  `Page` holds none of them, and a reopened page node is made by `createPageRun` from the page list, not from a draft, so carrying them
+  needs a reader of page fields beside `svgDocumentPages` and a caller applying it: new API, left for a ruling.

@@ -5,7 +5,8 @@
 // @ts-expect-error — jsdom ships no types, and only its DOMParser is used.
 import { JSDOM } from 'jsdom';
 import { pathFromD } from '@weasel-js/geom';
-import { parseSvg, serializeSvg, type SvgNode } from '@weasel-js/svg';
+import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { documentSvgNodes, parseSvg, serializeSvg, svgNodesToKitDrafts, type SvgNode } from '@weasel-js/svg';
 import { group } from './group';
 
 globalThis.DOMParser ??= new JSDOM().window.DOMParser;
@@ -58,6 +59,22 @@ const nodes: SvgNode[] = Array.from({ length: N / 50 }, (_, g): SvgNode => ({
 }));
 const heard = { viewBox: { x: 0, y: 0, width: 900, height: 900 }, onWarn: () => {} };
 
+// The same count of items as a scene, in groups of 50, each group's box its content's.
+const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+scene.untracked(() => scene.batch('Fill', () => {
+  for (let g = 0; g < N / 50; g++) {
+    const at = { x: (g % 10) * 120, y: Math.floor(g / 10) * 60 };
+    scene.add({ id: `g${g}` as NodeId, kind: 'group', layer: 'main', pose: { ...at, width: 108, height: 48 }, data: {} });
+    for (let j = 0; j < 50; j++) {
+      scene.add({
+        id: `g${g}n${j}` as NodeId, kind: 'mark', layer: 'main', parent: `g${g}` as NodeId, pose: { x: (j % 10) * 11, y: Math.floor(j / 10) * 10, width: 9, height: 8 },
+        data: { shape: 'rect', fill: { paint: { kind: 'solid', color: COLORS[j % 4]! } }, stroke: { paint: { kind: 'solid', color: '#000000' }, width: 1 } },
+      });
+    }
+  }
+}));
+const document = parseSvg(serializeSvg(documentSvgNodes(scene as never), heard), { keepHidden: true });
+
 const only = process.env.BENCH_ONLY === undefined ? null : new RegExp(process.env.BENCH_ONLY);
 
 /** Each case is a test of its own: a whole read takes long under jsdom, and a test has a minute. */
@@ -70,3 +87,8 @@ timed('read, a stylesheet', () => { parseSvg(sheeted); }, 20);
 timed('read, as an editor saves it', () => { parseSvg(edited); }, 20);
 timed('XML parser alone, attributes', () => { new DOMParser().parseFromString(attributes, 'image/svg+xml'); }, 20);
 timed('write', () => { serializeSvg(nodes, heard); }, 100);
+timed('a document\'s nodes', () => { documentSvgNodes(scene as never, { onWarn: () => {} }); }, 100);
+timed('drafts of a document', () => {
+  let id = 0;
+  svgNodesToKitDrafts(document, () => `d${id++}`);
+}, 100);

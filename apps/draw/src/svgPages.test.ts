@@ -109,6 +109,18 @@ describe('saving a drawing of several pages', () => {
     expect(unminted(await save(opened))).toBe(unminted(svg));
   });
 
+  it('opens with its pages laid out as they were saved, the pasteboard included, and its shapes where they were', async () => {
+    const scene = emptyScene();
+    createPageRun(scene, PAGES, { direction: 'column', gap: 12, align: 'center', origin: { x: 30, y: 40 }, pasteboard: true });
+    square(scene, 'page-1', '#ff0000');
+    const opened = emptyScene();
+    openSvgText(opened, await save(scene), 'a.svg');
+    expect(pagesOf(opened)).toEqual(pagesOf(scene));
+    expect(opened.get(pageRunOf(opened)!)!.pageRun!.pasteboard).toBe(true);
+    expect(placedPagesOf(opened)).toEqual(placedPagesOf(scene));
+    expect(onPages(opened)).toEqual(onPages(scene));
+  });
+
   it('writes the first page\'s paper size as wd:paperSize, which a reader from before pages takes', async () => {
     const svg = await save(twoPages());
     expect(parseSvg(svg, { namespaces: LEGACY_DRAW_NAMESPACES }).documentMeta?.wd?.attrs?.paperSize).toBe('letter');
