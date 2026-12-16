@@ -25,9 +25,9 @@ skulkr defects").
 |---|---|
 | `edit-session-7` | Finished at `b8fec385ca`; its source diff is read and sound. HUD drags and `LensZoom`. No move got slower. `LensZoom.browser.test.tsx` has run nowhere yet. Its `check:proto-index` and `check:part-caches` failures are the batch's, fixed on `main` |
 | `edit-session-6` | Four of its eleven drags are done, at `98ba559664`, mergeable as it stands, its diff unread: `ToolbarDock`, `SpanStrip`, and prefs-editor's `Palette` and `GhostSurface`. It also fixes a live bug: a threshold drag released out of the page's sight committed wherever the pointer came back. **Two moves got slower by more than noise, so it waits on Mike** (below). Its two check failures are the batch's, fixed on `main` |
-| `edit-protocol-rest` | An agent is adding `describeEditProtocol` runs for the four controls with none: `ColorField`'s wrapper, `useActionEdit`, the number row's slider, `MeshEditor`'s own fields |
+| `edit-protocol-rest` | Finished at `2b1a70e0af`, its diff unread. `describeEditProtocol` now runs on `ColorField`'s wrapper, `useActionEdit`, the number row and `MeshEditor`'s own fields, with the faults it found fixed. Adds a public prop, `InlineRange` `unset`. The root typecheck last ran one commit before its tip |
 
-The agent belongs to the session "Weasel drawn-walk and format-coverage batch" and stops if it closes. **Before acting on "no agent is running",
+No agent is running (2026-12-16, ~11:10 EST). **Before acting on "no agent is running",
 look at each branch's last commit and `onto jobs`:** on 2026-12-16 two sessions, one per account, were both controlling this batch, because the
 ccm one had been told "resume" and the two cannot message each other.
 
@@ -40,9 +40,15 @@ Mike's call, so log it in `docs/unruled.md`. Next agent: a fresh one, on a branc
 msb-uai at fifteen rounds: a `SpanStrip` move 0.0897 to 0.0971 ms (+0.0074), a dock bar's 0.0370 to 0.0423 ms (+0.0054). The seven drags left
 would likely cost about the same. Until he answers, `edit-session-6` does not land; the other branches can.
 
-**Next:** read the diffs; merge the three into a new batch (expect conflicts in the edit-session spec, `docs/unruled.md` and the sentence in
-`docs/conventions.md` naming controls not yet on the protocol, which then names none); typecheck, `check:proto-index` and `check:part-caches`
-before the suite; run it; fast-forward `main`; retire the `edit-session` TODO entry, and the "Architecture from the skulkr defects" section with it.
+**Next:**
+1. Read `edit-protocol-rest`'s diff and check one suspicion its agent left untested: a `GradientStops` stop's key step may be accepted while its
+   opacity track is pressed but unmoved. Write the failing case in its protocol run, and fix it if it fails.
+2. Batch `edit-session-7` and `edit-protocol-rest` (with `edit-session-6` if Mike has said yes): merge into a new `batch/<date>` from `main` in
+   `.worktrees/batch-16f`; typecheck, `check:proto-index` and `check:part-caches` before the suite; run it; fast-forward `main`. Expect conflicts in
+   the edit-session spec, `docs/unruled.md`, `scripts/bench-control-drags.mjs` and its runs file: keep every side.
+3. Beside it, one fresh agent builds the three additions and moves the seven drags, on a branch from `edit-session-6`.
+4. When stage 6 is whole and on `main`: `docs/conventions.md` names no control as not yet on the protocol, the TODO entries "one edit session"
+   and "the kit's own drags run outside a dispatcher" are retired, and the "Architecture from the skulkr defects" section goes with them.
 
 **Limits on speed.** Mike allowed a slider or Timeline drag 0.01 ms more a move, and a one-node ghost drag 10.3% (2026-12-16). Every other case
 keeps its spec's limit, and a brief must not exempt new ones.
