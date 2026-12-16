@@ -5,6 +5,7 @@
  */
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
+import { clamp01 } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
@@ -52,28 +53,29 @@ function heldUnder<TData, TLayer extends string, TPose>(
   return { frame, levels: copyLevels(scene, parent, poseOf), containers: containers.map((n) => nodeAsShown(scene.overrides, n)) };
 }
 
-/** Removals next to each other that fade alike and stand under the same copying container, drawn in one walk. */
-interface Batch<TNode, TPose> { alpha: number; levels: readonly CopyLevel[]; roots: GhostNode<TNode, TPose>[] }
+/** Removals next to each other that stand under the same copying container, or under none, drawn in one walk. */
+interface Batch<TNode, TPose> { levels: readonly CopyLevel[]; roots: GhostNode<TNode, TPose>[] }
 
 /**
- * `(removed, world pose, parent's frame) => its ghost`, folding what it took along as `buildSceneTree` folds: an
+ * `(removed, world pose, parent's frame, fade) => its ghost`, folding what it took along as `buildSceneTree` folds: an
  * envelope's children share its parent's frame, and a frame's children sit in its pose moved by the scroll it had when
- * it went.
+ * it went. `fade` fades every node of it.
  */
 function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>) {
   type N = Node<TData, TLayer, TPose>;
   const { compose, scroll } = scene.composition;
   const composes = composesFrames(scene.composition);
   const scrollBy = scrolledFrames(scene) === undefined ? undefined : scroll;
-  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, parentFrame: TPose | null): GhostNode<N, TPose> => {
+  const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, parentFrame: TPose | null, fade: number): GhostNode<N, TPose> => {
     const frame = !composes ? null
       : !definesFrame(r.node) ? parentFrame
       : r.scroll && scrollBy ? scrollBy(pose, r.scroll) : pose;
+    const alpha = fade * (r.alpha ?? 1);
     return {
       node: 'data' in r ? shownAsRemoved(r as RemovedNode<unknown, object>) as N : r.node,
       pose,
-      ...(r.alpha !== undefined ? { alpha: r.alpha } : {}),
-      children: r.children.length === 0 ? NONE : r.children.map((c) => ghostOf(c, frame !== null ? compose(frame, c.pose) : c.pose, frame)),
+      ...(alpha !== 1 ? { alpha } : {}),
+      children: r.children.length === 0 ? NONE : r.children.map((c) => ghostOf(c, frame !== null ? compose(frame, c.pose) : c.pose, frame, fade)),
     };
   };
   return ghostOf;
@@ -104,6 +106,8 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         const poseOf = slotDrawnPoseOf(sc, slot);
         const above = new Map<string, readonly N[]>();
         const batches: Batch<N, TPose>[] = [];
+        // What leaves together fades as one group; nodes leaving one after another each carry their own fade.
+        const together = leaving.every((d) => d.alpha === leaving[0]!.alpha);
         for (const { removal, pose, alpha } of leaving) {
           const parent = removal.parent !== null && sc.get(removal.parent) ? removal.parent : null;
           // As the scene paints it: nothing under a hidden container still in the scene.
@@ -114,14 +118,15 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           const { frame, levels, containers } = held;
           if (containers.length > 0) above.set(removal.id, containers);
           const last = batches.at(-1);
-          const fade = Math.max(0, Math.min(1, alpha));
-          const batch = last?.alpha === fade && last.levels.at(-1)?.container === levels.at(-1)?.container ? last : { alpha: fade, levels, roots: [] };
+          const batch = last !== undefined && last.levels.at(-1)?.container === levels.at(-1)?.container ? last : { levels, roots: [] };
           if (batch !== last) batches.push(batch);
-          batch.roots.push(ghostOf(removal, frame !== null ? compose(frame, pose) : pose, frame));
+          batch.roots.push(ghostOf(removal, frame !== null ? compose(frame, pose) : pose, frame, together ? 1 : clamp01(alpha)));
         }
         const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE);
-        return batches.map(({ alpha, levels, roots }): DrawCommand => (
-          { kind: 'group', alpha, children: underCopiesAbove(ghostCommands(roots, slot, ctx), levels, ctx) }));
+        return batches.map(({ levels, roots }): DrawCommand => ({
+          kind: 'group', ...(together ? { alpha: clamp01(leaving[0]!.alpha) } : {}),
+          children: underCopiesAbove(ghostCommands(roots, slot, ctx), levels, ctx),
+        }));
       },
     };
   }, [departures, sceneRef, slotRef]);
