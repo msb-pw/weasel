@@ -15,6 +15,7 @@ import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';
 import { underPointer } from '../underPointer';
 import type { HoverCursorInput } from './hoverCursor';
+import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { menuHeldPointer, nativeMenus } from './nativeMenus';
 import { touchView } from './touchView';
 
@@ -40,6 +41,8 @@ export interface PointerInputOptions {
   /** Let go at once of a press that opened no gesture as it went down, leaving it to whatever is around the surface,
    *  and capture a pointer only once it travels, or when asked to ({@link PointerInput.capture}). */
   onlyOpened?: boolean;
+  /** Called ahead of a release the document never saw, read off a later move: where it was let go is unknown. */
+  releaseMissed?(pointerId: number): void;
 }
 
 export interface PointerInput {
@@ -264,23 +267,6 @@ function pressSampleOf(core: PointerDispatchCore, e: PointerEvent, button: Point
   };
 }
 
-/** Whether the browser's own `dblclick` after a double click stands for one this channel acted on, which is spent: it is
- *  marked handled, so a container that opens or toggles on double-click leaves it alone. */
-function nativeDoubleClicks(observed: () => boolean) {
-  let claimed = false;
-  return {
-    pressed: (): void => { claimed = false; },
-    released: ({ doubleClick }: { doubleClick?: 'handled' | 'unhandled' }): void => {
-      if (doubleClick) claimed = doubleClick === 'handled' || observed();
-    },
-    take(e: MouseEvent): void {
-      if (!claimed) return;
-      claimed = false;
-      e.preventDefault();
-    },
-  };
-}
-
 export function pointerInput(core: PointerDispatchCore, opts: PointerInputOptions): PointerInput {
   const { canvas, routeAt, routeDown, routeRelease } = core;
   const sessions = new Map<number, PointerSession>();
@@ -308,6 +294,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
     // Released before it moved, and the item's own session took the press: it clicks, not this surface.
     if (claims.yielded(e, session)) { onCancel(e.pointerId); opts.hover.released(e); return; }
+    if (e.type !== 'pointerup') opts.releaseMissed?.(e.pointerId);
     routeAt(e.pointerId, e.clientX, e.clientY);
     drop(e.pointerId);
     menus.ended(e.pointerId, e);

@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
-import { ActionsProvider } from '@weasel-js/routing/react';
-import type { Action } from '@weasel-js/routing';
+import { ActionsProvider, useControlDrags } from '@weasel-js/routing/react';
+import type { Action, ControlDrag } from '@weasel-js/routing';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { PrefGroup, PrefLeaf, PrefOrder } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
@@ -140,6 +140,29 @@ describe('useBarReorder on a straight bar', () => {
     // front at 200..240, back at 240..280.
     drag(button('front'), 220, [250, 270]);
     expect(onReorder).toHaveBeenCalledWith({ arrange: ['back', 'front'] });
+  });
+
+  // The bar hears the press in the capture phase, ahead of what is inside it.
+  it('a Cmd-drag moves a unit from a press on a control in it that runs a drag of its own', () => {
+    const onReorder = vi.fn();
+    const inner: ControlDrag = { id: 'inner', label: 'inner', opens: 'press', begin: () => ({ move: () => {}, end: () => {} }) };
+    function Knob() {
+      const ref = useRef<HTMLDivElement>(null);
+      useControlDrags(ref, [inner]);
+      return <div ref={ref} data-testid="knob" />;
+    }
+    function Row() {
+      const root = useRef<HTMLDivElement>(null);
+      const reorder = useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX });
+      return (
+        <div ref={root} {...reorder}>
+          {['a', 'b', 'c'].map((key) => <span key={key} {...{ [BAR_UNIT]: key, [BAR_IN]: '' }}>{key === 'a' && <Knob />}</span>)}
+        </div>
+      );
+    }
+    render(<Row />);
+    drag(screen.getByTestId('knob'), 20, [40, 110]);
+    expect(onReorder).toHaveBeenCalledWith({ '': ['b', 'c', 'a'] });
   });
 
   it('does not capture the pointer at the press', () => {

@@ -9,8 +9,10 @@
 // edit-session spec removed it) or `useControlDrags` with `editRun` (routing). Mount and unmount of the panel, heap held
 // per control at rest and once each has been dragged, and ms per move. `Slider` is the kit's own, as that checkout runs
 // its drag, and `SliderAndDriver` the same with `useControlDrags` beside it. `Timeline` is one timeline of 200 keys with
-// its middle key dragged, ms per move. `Hud` is a canvas with a HUD window moved by its titlebar and a lens whose zoom
-// is dragged along its ring, ms per move of each. An arm is the working tree's, or with `@<ref>` that git ref's.
+// its middle key dragged, ms per move. `SpanStrip` is a panel of 200 strips that seek, and `ToolbarDock` one dock of 200
+// bars with its middle bar dragged by its handle: mount and unmount of the dock, and ms per move. `Hud` is a canvas with a HUD window moved
+// by its titlebar and a lens whose zoom is dragged along its ring, ms per move of each. An arm is the working
+// tree's, or with `@<ref>` that git ref's.
 //
 // Every variant and arm gets a process of its own each round and the order rotates, so a shared node's load falls on
 // all alike. Name one twice to read the run's own noise. One JSON line per process goes to --out; keep the rows in
@@ -30,7 +32,7 @@ const { values } = cli(import.meta.url, {
   summary: 'Time a core canvas drag at any git refs, and a panel of 200 controls dragged by useEditDrag and by useControlDrags, round by round in processes of their own.',
   options: {
     variants: { type: 'string', placeholder: '<label=ref,…>', default: 'tree=tree', description: 'core canvases to time: a label and a git ref, or `tree` for the working tree; empty for none' },
-    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver`, `Timeline` or `Hud`, from the working tree or `@<ref>`; empty for none' },
+    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver`, `SpanStrip`, `Timeline`, `ToolbarDock` or `Hud`, from the working tree or `@<ref>`; empty for none' },
     rounds: { type: 'string', placeholder: '<n>', default: '15', description: 'processes per variant and arm' },
     out: { type: 'string', placeholder: '<file>', default: '.bench/control-drags.runs.jsonl', description: 'where each process appends its row' },
     child: { type: 'string', placeholder: '<module>', description: 'time this bundle and print its row (internal)' },
@@ -59,6 +61,9 @@ const PANEL = (src) => `${REACT}
   ${existsSync(join(src, 'ui/src/useEditDrag.ts')) ? `export { useEditDrag } from ${JSON.stringify(join(src, 'ui/src/useEditDrag.ts'))};` : ''}
   export { Slider } from ${JSON.stringify(join(src, 'ui/src/components/Slider/index.ts'))};
   export { Timeline } from ${JSON.stringify(join(src, 'ui/src/components/Timeline/index.ts'))};
+  export { SpanStrip } from ${JSON.stringify(join(src, 'ui/src/components/SpanStrip/index.ts'))};
+  export { ToolbarDock } from ${JSON.stringify(join(src, 'ui/src/components/ToolbarDock/index.ts'))};
+  export { Bar } from ${JSON.stringify(join(src, 'ui/src/components/Bar/index.ts'))};
   export { icons as uiIcons } from ${JSON.stringify(join(src, 'ui/src/icons.table.ts'))};
   export { IconRegistryProvider } from '@weasel-js/icons/react';
   export { editRun } from '@weasel-js/routing';
@@ -138,7 +143,7 @@ async function canvas(bundle) {
 }
 
 function panelOf(m, arm) {
-  const { createElement: h, useRef, useState, useControlEdits, useEditDrag, useControlDrags, editRun, Slider } = m;
+  const { createElement: h, useRef, useState, useControlEdits, useEditDrag, useControlDrags, editRun, Slider, SpanStrip } = m;
   const dom = (ref, shown, more) => h('div', { ref, className: 'track', ...more },
     h('div', { className: 'fill', style: { width: `${shown}%` } }),
     h('div', { className: 'thumb', role: 'slider', tabIndex: 0, 'aria-valuenow': shown, style: { left: `${shown}%` } }));
@@ -147,6 +152,7 @@ function panelOf(m, arm) {
     min: 0, max: 100, step: 1, thumbs: [{ value, label: 'x' }], onInput: (t) => onInput(t[0].value), onChange: (t) => onChange(t[0].value),
   });
   const CONTROL = {
+    SpanStrip: ({ value, onInput }) => h(SpanStrip, { className: 'track', spans: STRIP, at: value, 'aria-label': 'x', onSeek: onInput }),
     Slider: (props) => {
       const ref = useRef(null);
       return h('div', { ref }, slider(props));
@@ -183,6 +189,9 @@ function panelOf(m, arm) {
   }
   return ({ n }) => h('div', null, Array.from({ length: n }, (_, i) => h(Row, { key: i })));
 }
+
+/** 100 ms of strip in two spans. */
+const STRIP = [{ id: 'a', label: 'a', ms: 60 }, { id: 'b', label: 'b', ms: 40 }];
 
 async function panel(bundle, arm) {
   await page();
@@ -228,15 +237,15 @@ async function panel(bundle, arm) {
     'panel/mount': median(mount), 'panel/unmount': median(unmount), 'panel/mount+unmount': median(mount.map((up, i) => up + unmount[i])),
     'panel/heap KB': Number(((atRest - empty) / N / 1024).toFixed(3)), 'panel/heap KB, dragged': Number(((used - empty) / N / 1024).toFixed(3)),
   };
-  // jsdom lays nothing out, and a slider reads its place from its rail: 200 px for 100 units.
-  if (arm.startsWith('Slider')) window.Element.prototype.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 20, width: 200, height: 20, x: 0, y: 0 });
+  // jsdom lays nothing out, and a slider or a strip reads its place from its box: 200 px for 100 units.
+  if (arm.startsWith('S')) window.Element.prototype.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 20, width: 200, height: 20, x: 0, y: 0 });
   const track = tracks()[CONTROLS / 2];
   fire(track, 'pointerdown', 10, 10);
   const moves = timeMoves(4_000, (i) => { flushSync(() => { fire(track, 'pointermove', 12 + ((i + 500) % 30), 10); }); });
   fire(track, 'pointerup', 30, 10, { buttons: 0 });
   flushSync(() => {});
-  const now = (arm.startsWith('Slider') ? track : track.querySelector('[role=slider]')).getAttribute('aria-valuenow');
-  if (now !== (arm.startsWith('Slider') ? '60' : '70')) throw new Error(`the drag ended at ${now}`);
+  const now = (track.closest('[role=slider]') ?? track.querySelector('[role=slider]')).getAttribute('aria-valuenow');
+  if (now !== (arm.startsWith('Slider') ? '60' : arm === 'SpanStrip' ? '15' : '70')) throw new Error(`the drag ended at ${now}`);
   row['panel/move'] = median(moves);
   return row;
 }
@@ -312,6 +321,52 @@ async function hud(bundle) {
   return { 'hud/window move': median(moved), 'hud/zoom move': median(zoomed) };
 }
 
+/** One `ToolbarDock` of 200 bars in one row, 10 px each: mounting it, and ms per move of its middle bar, each rendered. */
+async function dock(bundle) {
+  await page();
+  const { createElement: h, createRoot, flushSync, useState, ToolbarDock, Bar, IconRegistryProvider, uiIcons } = await import(pathToFileURL(bundle).href);
+  const boxOf = (left, width) => ({ left, right: left + width, top: 0, bottom: 30, width, height: 30, x: left, y: 0 });
+  const bars = Array.from({ length: CONTROLS }, (_, i) => ({
+    id: `b${i}`, label: `b${i}`, docks: ['top'], render: () => h(Bar, { label: `b${i}`, lead: 'label' }, h('button', { type: 'button' }, 'go')),
+  }));
+  const docks = [{ id: 'top', edge: 'top' }];
+  const order = [];
+  window.Element.prototype.getBoundingClientRect = function () {
+    const id = this.getAttribute('data-dock-bar');
+    return id === null ? boxOf(0, CONTROLS * 10) : boxOf((order.at(-1) ?? bars.map((b) => b.id)).indexOf(id) * 10, 10);
+  };
+  function Page() {
+    const [layout, setLayout] = useState(() => ({ docks: { top: [bars.map((b) => b.id)] }, floating: {} }));
+    return h(IconRegistryProvider, { icons: [uiIcons] }, h(ToolbarDock, {
+      docks, bars, layout, movable: true, onLayoutChange: (next) => { order.push(next.docks.top[0]); setLayout(next); },
+    }));
+  }
+  const at = createRoot(window.document.getElementById('root'));
+  const times = [];
+  for (let i = -3; i < 12; i++) {
+    const from = performance.now();
+    flushSync(() => at.render(h(Page)));
+    flushSync(() => {});
+    await settle();
+    const up = performance.now() - from;
+    const then = performance.now();
+    flushSync(() => at.render(null));
+    flushSync(() => {});
+    if (i >= 0) times.push(up + performance.now() - then);
+    await settle();
+  }
+  flushSync(() => at.render(h(Page)));
+  await settle();
+  const handle = window.document.querySelectorAll('[data-dock-handle]')[CONTROLS / 2];
+  fire(handle, 'pointerdown', 1005, 10);
+  fire(window.document, 'pointermove', 1020, 10);
+  const moves = timeMoves(400, (i) => { flushSync(() => { fire(window.document, 'pointermove', 1100 + ((i + 500) % 300), 10); }); });
+  fire(window.document, 'pointerup', 1201, 10, { buttons: 0 });
+  flushSync(() => {});
+  if (order.length !== 1 || order[0].indexOf(`b${CONTROLS / 2}`) !== 119) throw new Error(`the bar ended at ${order[0]?.indexOf(`b${CONTROLS / 2}`)}`);
+  return { 'dock/mount+unmount': median(times), 'dock/move': median(moves) };
+}
+
 async function bundle(dir, contents, outfile) {
   const { build } = await import('esbuild');
   await build({
@@ -327,7 +382,12 @@ async function bundle(dir, contents, outfile) {
     outfile, bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'error',
     define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
     banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-    loader: { '.css': 'empty', '.module.css': 'empty', '.woff2': 'empty', '.svg': 'text', '.wasm': 'binary' },
+    loader: { '.css': 'empty', '.woff2': 'empty', '.svg': 'text', '.wasm': 'binary' },
+    // Each class is its own name: the bar reads one as it loads.
+    plugins: [{
+      name: 'css-modules',
+      setup: (b) => b.onLoad({ filter: /\.module\.css$/ }, () => ({ contents: 'export default new Proxy({}, { get: (_, key) => String(key) });', loader: 'js' })),
+    }],
     // Every workspace package from that checkout's source, by its own paths.
     tsconfig: join(dir, 'tsconfig.base.json'),
   });
@@ -347,7 +407,7 @@ function treeAt(ref, i) {
 }
 
 if (values.child) {
-  const child = values.arm === 'Hud' ? hud(values.child) : values.arm === 'Timeline' ? timeline(values.child) : values.arm ? panel(values.child, values.arm) : canvas(values.child);
+  const child = values.arm === 'Hud' ? hud(values.child) : values.arm === 'Timeline' ? timeline(values.child) : values.arm === 'ToolbarDock' ? dock(values.child) : values.arm ? panel(values.child, values.arm) : canvas(values.child);
   console.log(JSON.stringify(await child));
   process.exit(0);
 } else {

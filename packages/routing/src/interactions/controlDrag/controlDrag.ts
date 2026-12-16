@@ -31,7 +31,7 @@ export interface ControlDragRun {
   /** The pointer is at `at`, in client pixels. Not called before the pointer first leaves the press's point. */
   move(at: { x: number; y: number }, ctx: InvocationCtx): void;
   /** The drag is over, called once. A commit carries where it was released. A drag that `opens` on `'travel'` and was
-   *  released short of it was a click, and is canceled. */
+   *  released short of it was a click, and is canceled, as is one short of it whose release the page never saw. */
   end(how: 'commit' | 'cancel', release?: ControlRelease): void;
   /** Asked after each render; false cancels: its row was folded away, its mode changed. */
   live?(): boolean;
@@ -61,6 +61,8 @@ export interface ControlDragHost {
   began(pointerId: number, run: ControlDragRun, opens: ControlDrag['opens']): void;
   /** That pointer's run is about to end. */
   ended(pointerId: number): void;
+  /** Whether that pointer's release went unseen, and the point it ends at is only where it was next heard from. */
+  releaseMissed(pointerId: number): boolean;
 }
 
 const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
@@ -101,9 +103,11 @@ export function controlDragAction(drag: ControlDrag, host: ControlDragHost): Act
             run.move(to, move);
           },
           onEnd(end, how) {
+            const missed = host.releaseMissed(pointerId);
             host.ended(pointerId);
             const to = pointOf(end);
-            if (how === 'commit' && reaches(to)) run.end('commit', { at: to, moved: !samePoint(to, last), ctx: end });
+            // Short of the threshold an unseen release starts nothing, however far off the pointer comes back.
+            if (how === 'commit' && (missed ? open : reaches(to))) run.end('commit', { at: to, moved: !samePoint(to, last), ctx: end });
             else run.end('cancel');
           },
         };

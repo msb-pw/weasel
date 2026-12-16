@@ -428,8 +428,9 @@ the rest during a drag is in everything sent after it, the putback included.
 (`packages/ui/src/useControlEdits.ts`) is it for a controlled control. A new control is written on it and runs
 `describeEditProtocol` (`packages/ui/src/testing/describeEditProtocol.fixtures.tsx`), which tests every row it has a
 gesture for. A pointer drives an edit through `editRun`, a run of `useControlDrags` (`@weasel-js/routing`), which places the
-release point only where the pointer has moved since it was last placed. The controls not yet on these are `SpanStrip` and `TimeRuler`, until
-`docs/superpowers/specs/2026-12-15-edit-session-design.md` moves them. A HUD widget holds its `Edit` with no React, driven from its own
+release point only where the pointer has moved since it was last placed. The control not yet on these is `TimeRuler`, until
+`docs/superpowers/specs/2026-12-15-edit-session-design.md` moves it; `packages/ui/docs/concepts.md` ("Input") lists every drag in `ui` still on a
+session of its own. A HUD widget holds its `Edit` with no React, driven from its own
 `onPointer`, and runs the table through `describeHudEdits` (`packages/hud/src/hudEdits.fixture.tsx`).
 
 `openPointerSession`'s `escape` option (and `useHandleDrag`'s) is the Escape rule for a drag.

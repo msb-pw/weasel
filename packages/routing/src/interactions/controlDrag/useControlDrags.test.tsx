@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { StrictMode, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { StrictMode, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
@@ -77,6 +78,20 @@ describe('useControlDrags', () => {
     fire(getByTestId('root'), 'pointerdown', 10);
     fire(getByTestId('root'), 'pointerup', 60);
     expect(log).toEqual(['a begin DIV 10', 'a commit 60 true']);
+  });
+
+  // The pointer came up over another window, so where it comes back says nothing of where it was let go.
+  it("cancels a 'travel' drag short of the threshold whose release was missed, wherever the pointer comes back", () => {
+    const log: string[] = [];
+    const { getByTestId } = render(<Root drags={[logged(log, 'a', 'travel')]} />);
+    fire(getByTestId('root'), 'pointerdown', 10);
+    fire(getByTestId('root'), 'pointermove', 60, { buttons: 0 });
+    expect(log).toEqual(['a begin DIV 10', 'a cancel']);
+    log.length = 0;
+    fire(getByTestId('root'), 'pointerdown', 10);
+    fire(getByTestId('root'), 'pointermove', 20);
+    fire(getByTestId('root'), 'pointermove', 60, { buttons: 0 });
+    expect(log).toEqual(['a begin DIV 10', 'a move 20', 'a commit 60 true']);
   });
 
   it('reads the drag threshold from the kit settings', () => {
@@ -267,6 +282,31 @@ describe('useControlDrags', () => {
       add.mockRestore();
       remove.mockRestore();
     }
+  });
+
+  it.each(['press', 'travel'] as const)("cancels a '%s' run whose own begin unmounts the root, and lets go of Escape", (opens) => {
+    const log: string[] = [];
+    function Page() {
+      const [shown, setShown] = useState(true);
+      const [drags] = useState(() => {
+        const of = logged(log, 'a', opens);
+        return [{ ...of, begin: (...args: Parameters<ControlDrag['begin']>) => {
+          const run = of.begin(...args);
+          flushSync(() => setShown(false));
+          return run;
+        } }];
+      });
+      return shown ? <Root drags={drags} /> : null;
+    }
+    const { getByTestId } = render(<Page />);
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const add = vi.spyOn(window, 'addEventListener');
+    fire(getByTestId('root'), 'pointerdown', 0);
+    expect(log).toEqual(['a begin DIV 0', 'a cancel']);
+    const keys = (calls: readonly (readonly unknown[])[]) => calls.filter(([type]) => type === 'keydown' || type === 'keyup').length;
+    expect(keys(add.mock.calls)).toBe(keys(remove.mock.calls));
+    add.mockRestore();
+    remove.mockRestore();
   });
 
   it('works under StrictMode, whose effects run twice', () => {

@@ -6007,3 +6007,20 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): labkit's lens zoom hears its press end through `openPointerSession`, since a press that
   moved nothing still has to hand the keys back and the slider tells nothing of one. Focus now goes back as soon as the drag's
   undo entry is made, not after every other listener of that release.
+## One edit session, stage 6 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a control drag that opens on travel and whose release the page never saw, short of the
+  threshold, is canceled rather than committed where the pointer comes back. The spec's endings table says so for an
+  edit with nothing input; this holds it for every such drag.
+- 2026-12-16 (the builder's call): Escape over a pressed dock handle or palette tool that has not moved yet ends the press and goes no
+  further, as it does for every control drag. It used to pass on to the page and leave the press able to become a drag.
+- 2026-12-16 (the builder's call): `useDockHandle()`'s props no longer hold an `onPointerDown`. The dock hears the press on its root
+  and knows a handle by the `data-dock-handle` the same props carry, so a handle drawn by spreading them works as before.
+- 2026-12-16 (the builder's call): a palette press that never became a drag tells its owner nothing however it ends; an interrupted one
+  used to send `onDrag(null)`. A drag's opening move is sent once, where it was sent twice.
+- 2026-12-16 (the builder's call): `SpanStrip` captures the pointer itself from the press, as it did, since a control drag begun on something
+  inside its root does not.
+- 2026-12-16 (the builder's call): `ToolPalette/useToolCarry.tsx` stays off the driver, since `startCarry` owns its pointer and its only session
+  watches for the release after an Escape. `Properties/sliderStops.ts` stays too: it watches a native range and starts nothing.
+- 2026-12-16 (the builder's call): drags the driver cannot express are left as they were rather than watched by listeners of their own
+  beside it, as the curve layers and the segmented sweep do for their one missing fact each.

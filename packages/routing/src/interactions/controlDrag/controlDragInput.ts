@@ -52,6 +52,7 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
   let disposed = false;
   let press: PointerEvent | null = null;
   const running = new Map<number, ControlDragRun>();
+  let missed: number | null = null;
   const keys = listenerSet();
   const win = root.ownerDocument.defaultView;
   const dragPx = (): number | undefined => src.kitSettings().get('gestures.dragPx');
@@ -72,10 +73,12 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
     },
     ended(pointerId) {
       running.delete(pointerId);
+      missed = null;
       if (running.size > 0) return;
       keys.removeAll();
       idle();
     },
+    releaseMissed: (pointerId) => missed === pointerId,
   });
   const dispatcher = createDispatcher();
   const target: DispatcherViewTarget = { id: null, dispatcher, affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined };
@@ -90,6 +93,7 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
   const pointer = pointerInput(core, {
     longPress: () => undefined, kitSettings: src.kitSettings, onClick: () => undefined, onDoubleClick: () => undefined,
     clicks: { last: null }, hover: NO_HOVER, controls: () => 'take', presses: () => 'all', secondaryDrags: false, onlyOpened: true,
+    releaseMissed: (pointerId) => { missed = pointerId; },
   });
   return {
     press(e: PointerEvent): void {

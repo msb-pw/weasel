@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import type { ThresholdDragHandle } from '@weasel-js/routing';
-import { useKitSetting, useLatest } from '@weasel-js/react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { useControlDrags } from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
 import { activeNear } from '../../focusNear';
 import { DOCK_HANDLE } from './dockContext';
 import { barElement, drawnBars, drawnLayout, isRtlAt, keyTarget, movedLayout, placeWords, spreadTarget, type DockDropMark } from './dockDrop';
-import { startBarDrag } from './dockPointer';
+import { barDrag } from './dockPointer';
 import { floatWhereDrawn, homeTarget } from './dockTear';
 import { floatOf, resolveLayout, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 import { isNudgeChord } from '@weasel-js/ui-input';
-import { isPrimaryPress } from '@weasel-js/gestures';
 
 /**
  * What a drag in progress shows: the bar it lifted, the drawn docks that bar may not enter, where it would drop, and
@@ -45,9 +44,8 @@ export interface DockDragArgs {
   movable: boolean;
 }
 
-/** The handlers one bar's handle takes. */
+/** The handlers one bar's handle takes. Its drag needs none: the dock's root hears the press. */
 export interface DockHandleHandlers {
-  onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
   onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => void;
 }
 
@@ -75,26 +73,15 @@ const ARROWS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
  * nothing is stepped over and keeps its place.
  */
 export function useDockDrag({ root, layer, docks, bars, layout: given, source, onLayoutChange, movable }: DockDragArgs): DockDrag {
-  const dragPx = useKitSetting('gestures.dragPx');
   const [held, setHeld] = useState<{ next: ToolbarLayout; over: ToolbarLayout | undefined } | null>(null);
   const holding = held !== null && held.over === source;
   // Reconciled afresh, so the held move takes in docks and bars the host has changed since.
   const kept = useMemo(() => (holding ? resolveLayout(docks, bars, held.next) : null), [holding, held, docks, bars]);
   const layout = kept ?? given;
-  const latest = useLatest({ docks, bars, layout, source, onLayoutChange, dragPx });
-  const drag = useRef<ThresholdDragHandle | null>(null);
+  const latest = useLatest({ docks, bars, layout, source, onLayoutChange, movable });
   const refocus = useRef<string | null>(null);
   const [view, setView] = useState<DockDragView | null>(null);
   const [announcement, setAnnouncement] = useState('');
-
-  useEffect(() => () => drag.current?.cancel(), []);
-  useEffect(() => {
-    if (!movable) drag.current?.cancel();
-  }, [movable]);
-  // A bar taken away mid-drag ends its drag, as Escape would.
-  useEffect(() => {
-    if (view && !bars.some((b) => b.id === view.barId)) drag.current?.cancel();
-  }, [view, bars]);
 
   // A moved bar may be drawn afresh in its new row, or in the floating layer, so its handle is found again by the bar's mark.
   useLayoutEffect(() => {
@@ -113,16 +100,8 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     latest.current.onLayoutChange?.(next);
   };
 
-  const onPointerDown = (barId: string, e: ReactPointerEvent<HTMLElement>): void => {
-    const el = root.current;
-    const into = layer.current;
-    const bar = barOf(barId);
-    if (!el || !into || !bar || !movable || !latest.current.onLayoutChange || drag.current !== null || !isPrimaryPress(e)) return;
-    const done = () => {
-      drag.current = null;
-    };
-    drag.current = startBarDrag({ root: el, layer: into, bar, now: latest, setView, commit, done }, e);
-  };
+  const [drags] = useState(() => [barDrag({ root, layer, now: () => latest.current, setView, commit })]);
+  useControlDrags(root, drags);
 
   /** Alt+Enter: a docked bar floats where it is drawn, and a floating one docks at the end of its home dock. */
   const toggleFloat = (was: ToolbarLayout, bar: DockBar, drawn: ReadonlySet<string>): { next: ToolbarLayout; words: string } | null => {
@@ -159,21 +138,20 @@ export function useDockDrag({ root, layer, docks, bars, layout: given, source, o
     commit(moved.next);
   };
 
-  const handlers = useStableHandlers(onPointerDown, onKeyDown, bars);
+  const handlers = useStableHandlers(onKeyDown, bars);
   return { view, layout, announcement, handlers };
 }
 
 /**
- * One handler object per bar, the same across renders, calling the latest `down` and `key`. Stable, so the dock's
+ * One handler object per bar, the same across renders, calling the latest `key`. Stable, so the dock's
  * context for each bar does not change, and redraw every bar, on each frame of a drag. A bar no longer in `bars`
  * lets its handlers go.
  */
 function useStableHandlers(
-  down: (barId: string, e: ReactPointerEvent<HTMLElement>) => void,
   key: (barId: string, e: ReactKeyboardEvent<HTMLElement>) => void,
   bars: readonly DockBar[],
 ): DockDrag['handlers'] {
-  const on = useLatest({ down, key });
+  const on = useLatest(key);
   const made = useRef(new Map<string, DockHandleHandlers>());
   useEffect(() => {
     const ids = new Set(bars.map((b) => b.id));
@@ -182,7 +160,7 @@ function useStableHandlers(
   return useCallback((barId: string): DockHandleHandlers => {
     let got = made.current.get(barId);
     if (!got) {
-      got = { onPointerDown: (e) => on.current.down(barId, e), onKeyDown: (e) => on.current.key(barId, e) };
+      got = { onKeyDown: (e) => on.current(barId, e) };
       made.current.set(barId, got);
     }
     return got;
