@@ -1,6 +1,6 @@
 /**
- * Where a reader of a scene disagrees with the painter today, one case each, numbered as in
- * `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`. Each is an expected failure: the change that fixes one
+ * Where a reader of a scene disagrees with the painter, one case each, numbered as in
+ * `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`. Each still open is an expected failure: the change that fixes one
  * turns it into a plain test, and puts the feature back into that reader's scenes in `drawnScene.pbt.test.ts` or
  * `drawnGhosts.pbt.test.ts`. Defects 4 to 6 and 9 are in `export`, `svg` and `symmetry`; 8 is in `lodWorkerPick.test.tsx`.
  */
@@ -119,13 +119,13 @@ describe('what a press lands on beside what is painted on top', () => {
 });
 
 describe('the painter beside its own rules', () => {
-  it.fails('10: a node that consumes its children draws no copies of them as a box either', () => {
+  it('10: a node that consumes its children draws no copies of them as a box either', () => {
     const spec = drawn([{ group: true, consumes: true, copies: right(20), lod: COLLAPSED }]);
     expect(brief(modelItems(spec))).toEqual(['n0 self 0,0']);
     expect(brief(itemsOf(buildDrawnScene(spec), spec))).toEqual(['n0 self 0,0']);
   });
 
-  it.fails('13: a cut to the view keeps a container whose box stands in for a copy there', () => {
+  it('13: a cut to the view keeps a container whose box stands in for a copy there', () => {
     const spec = drawn([{ group: true, copies: right(500), lod: COLLAPSED }], { view: { x: 450, y: 0, scale: { x: 1, y: 1 } } });
     const scene = buildDrawnScene(spec);
     scene.batch('pad', () => {

@@ -8,7 +8,8 @@ import { deriveParallaxView, type ParallaxOptions, type PlaneMap } from 'core/vi
 import { createLayerPlaneLookup } from './pickWalk';
 import { clipCarrier, copyCarrier, planeTransform } from './planeClips';
 import { splitOverChildren } from './overChildren';
-import { hidesSubtree } from 'core/scene/nodeGates';
+import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, partsAtRung } from 'core/scene/drawnParts';
+import { ownCopiesOf, type CopyBearing } from './copiesAbove';
 import type { LodWalk } from './lod/lodWalk';
 
 /** The scene-tree reading surface `buildSceneTree` walks. A `SceneCanvasAdapter` is one. */
@@ -76,23 +77,17 @@ function wrapperFor(
   };
 }
 
-/** The transforms of the copies `node` draws of its children at `pose`. */
-function copiesOf<TPose>(node: unknown, pose: TPose): readonly Affine[] | null {
-  const container = node as { copiesFromPose?: (pose: TPose, node: unknown) => readonly Affine[] | null };
-  return typeof container.copiesFromPose === 'function' ? container.copiesFromPose(pose, node) : null;
-}
-
 /** Push the paint `standIn` draws in place of a subtree under each of `copies`, as the subtree is drawn. */
 function pushUnderCopies(
   bucket: DrawCommand[],
-  copies: readonly Affine[] | null,
+  copies: readonly Affine[],
   standIn: () => DrawCommand[],
   pickId: number | undefined,
   ancestorClips: readonly ChainEntry[],
   layer: string,
   carry: Carriers,
 ): void {
-  if (copies === null || copies.length === 0) return;
+  if (copies.length === 0) return;
   const cmds = standIn();
   for (const copy of copies) bucket.push(wrapperFor(pickId, [...ancestorClips, { copy, layer }], layer, carry)(cmds));
 }
@@ -136,13 +131,40 @@ function pruneFor(
   return prune(viewOf, painting);
 }
 
+/** How {@link buildSceneTree} walks, each part optional. */
+export interface SceneTreeOptions<TNode, TPose> {
+  /** When set, only nodes on this layer paint (others are still walked for
+   *  ancestor clips) and only this layer's group is returned. */
+  forLayer?: string;
+  /** The path a container computes from its dependencies' poses: the scene's
+   *  lookup, or `adapterDerivedPathOf` for an adapter with no scene. Left out,
+   *  a derived container contributes no clip. */
+  derivedPathOf?: (node: TNode, pose: TPose) => Path | null;
+  /** True for a node whose paint cannot be seen — see `paintMissesView`. Its
+   *  painter is not called; its clip and its children are walked as usual. */
+  culled?: (node: TNode, pose: TPose, view: View) => boolean;
+  /** Where a node is drawn, given its world pose: the scene's output grid moves it. Its cull
+   *  and its painter both read this pose. Absent, a node is drawn at its world pose. */
+  drawnPose?: (node: TNode, pose: TPose) => TPose;
+  /** The camera parallax planes are placed from. Default `view`, as on screen; a render that
+   *  resamples a camera's frame at another scale passes that camera, and null draws no planes. */
+  camera?: View | null;
+  /** The painters a `clip: 'outline'` container is outlined by. Default `defaultNodeShapes`. */
+  shapes?: NodeShapes;
+  /** A visibility index: a subtree it says cannot paint in the view is not walked at all, so it
+   *  emits no painter, no clip and no wrapper group. Copies are walked whole. */
+  prune?: SubtreeCullFor;
+  /** Level of detail: the rung each node shows at its size on screen. A rung that skips children
+   *  draws in place of the subtree, which is not visited; `'none'` draws nothing. */
+  lod?: LodWalk<TNode, TPose>;
+}
+
 /**
  * Walk the adapter's scene tree once and emit each node's own paint into the bucket for
- * **that node's own `layer`** — not its parent's. A node carrying `hidden` is skipped with
- * its whole subtree; see `nodeGates`. So a child whose `layer` differs from its
+ * **that node's own `layer`** — not its parent's. What of each node is drawn is `drawnParts`'
+ * answer. So a child whose `layer` differs from its
  * parent draws in its own layer's pass while staying a tree child for hit-testing / move /
- * reparent. Output is one group per visible layer, in adapter (`getLayers`) order. A node that
- * consumes its children paints none of them.
+ * reparent. Output is one group per visible layer, in adapter (`getLayers`) order.
  *
  * A node paints before its children. What its `drawOne` wraps in `overChildren` paints after
  * them instead, in the node's own layer.
@@ -166,31 +188,9 @@ export function buildSceneTree<
   /** `rung` is the representation `lod` chose for the node, when it has more than one. */
   drawOne: (obj: TNode, pose: TPose, view: View, rung?: string) => DrawCommand[],
   view: View,
-  /** When set, only nodes on this layer paint (others are still walked for
-   *  ancestor clips) and only this layer's group is returned. */
-  forLayer?: string,
-  /** The path a container computes from its dependencies' poses: the scene's
-   *  lookup, or `adapterDerivedPathOf` for an adapter with no scene. Left out,
-   *  a derived container contributes no clip. */
-  derivedPathOf?: (node: TNode, pose: TPose) => Path | null,
-  /** True for a node whose paint cannot be seen — see `paintMissesView`. Its
-   *  painter is not called; its clip and its children are walked as usual. */
-  culled?: (node: TNode, pose: TPose, view: View) => boolean,
-  /** Where a node is drawn, given its world pose: the scene's output grid moves it. Its cull
-   *  and its painter both read this pose. Absent, a node is drawn at its world pose. */
-  drawnPose?: (node: TNode, pose: TPose) => TPose,
-  /** The camera parallax planes are placed from. Default `view`, as on screen; a render that
-   *  resamples a camera's frame at another scale passes that camera, and null draws no planes. */
-  camera: View | null = view,
-  /** The painters a `clip: 'outline'` container is outlined by. Default `defaultNodeShapes`. */
-  shapes?: NodeShapes,
-  /** A visibility index: a subtree it says cannot paint in the view is not walked at all, so it
-   *  emits no painter, no clip and no wrapper group. Copies are walked whole. */
-  prune?: SubtreeCullFor,
-  /** Level of detail: the rung each node shows at its size on screen. A rung that skips children
-   *  draws in place of the subtree, which is not visited; `'none'` draws nothing. */
-  lod?: LodWalk<TNode, TPose>,
+  options: SceneTreeOptions<TNode, TPose> = {},
 ): DrawCommand[] {
+  const { forLayer, derivedPathOf, culled, drawnPose, camera = view, shapes, prune, lod } = options;
   const layers = adapter.getLayers();
   // A hidden layer gets no bucket, and a node with no bucket is not painted.
   const buckets = new Map<string, DrawCommand[]>();
@@ -203,26 +203,30 @@ export function buildSceneTree<
   const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
   const carry: Carriers = { clip: clipCarrier(planes), copy: copyCarrier(planes) };
 
-  /** The children of `node`, as authored and under each copy it draws, computed from `drawn` as its paint is. */
+  /** The children `node` draws, as authored and under each copy it draws. Its clip and its copies are computed from
+   *  `drawn`, as its paint is, and only where there are children to take them: most nodes walked are leaves. */
   function visitBelow(
     id: string,
     node: TNode,
     pose: TPose,
     drawn: TPose,
+    v: View,
     ancestorClips: readonly ChainEntry[],
-    ownClip: ChainEntry | null,
     parentFrame: TPose | null,
     copied: boolean,
   ): void {
+    const children = adapter.getChildren(id);
+    if (children.length === 0) return;
+    const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));
+    const ownClip: ChainEntry | null = clip ? { path: clip, layer: node.layer } : null;
     const ownClips = ownClip ? [...ancestorClips, ownClip] : ancestorClips;
     // An envelope's children share its own parent's frame.
     const childFrame = definesFrame(node as never) ? (scrolled ? scrolled(id, pose) : pose) : parentFrame;
-    const children = node.consumesChildren === true ? [] : adapter.getChildren(id);
-    for (const cid of keep && !copied && children.length > 0 ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied);
+    for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied);
 
     // A copy is a copy of the clipped content, so its transform encloses the
     // container's own clip and sits inside every clip above it.
-    for (const copy of copiesOf(node, drawn) ?? []) {
+    for (const copy of ownCopiesOf(node as CopyBearing<TPose>, drawn)) {
       const chain: ChainEntry[] = [...ancestorClips, { copy, layer: node.layer }, ...(ownClip ? [ownClip] : [])];
       for (const cid of children) visit(cid, chain, childFrame, true);
     }
@@ -236,28 +240,27 @@ export function buildSceneTree<
     copied: boolean,
   ): void {
     const node = adapter.getNode(id);
-    if (!node || hidesSubtree(node)) return;
+    if (!node) return;
+    const layerBucket = buckets.get(node.layer);
+    const own = drawnParts(node, layerBucket !== undefined);
+    if (own === DRAWS_NOTHING) return;
     const local = adapter.getPose(id);
     // Fold once, on the way down: O(1) per node where walking the parent chain
     // per node would be O(depth).
     const pose = compose && parentFrame !== null ? compose(parentFrame, local) : local;
     // Skip the (potentially expensive) painter for nodes we won't emit; their
     // clip still extends the chain for descendants below.
-    const bucket = forLayer === undefined || node.layer === forLayer
-      ? buckets.get(node.layer) : undefined;
+    const bucket = forLayer === undefined || node.layer === forLayer ? layerBucket : undefined;
     const v = planeViews?.get(node.layer) ?? view;
     // One pose for everything the node draws: its rung, its cull, its paint and its clip.
     const drawn = drawnPose ? drawnPose(node, pose) : pose;
-    // A node on a hidden layer draws no rung, so it stands in for nothing below it.
-    const pick = buckets.has(node.layer) ? lod?.pick(node, drawn, v) ?? null : null;
-    if (pick?.rung === 'none') return;
+    const pick = (own & DRAWS_SELF) !== 0 ? lod?.pick(node, drawn, v) ?? null : null;
+    const parts = pick === null ? own : partsAtRung(own, pick);
+    if (parts === DRAWS_NOTHING) return;
     // The cull bounds the full paint, not a coarser rung's.
     const cullable = !copied && (pick === null || pick.rung === 'full');
     const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? drawOne(node, drawn, v, pick?.rung) : null;
     const { under: self, over } = splitOverChildren(painted ?? []);
-
-    const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));
-    const ownClip: ChainEntry | null = clip ? { path: clip, layer: node.layer } : null;
 
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree
     // shape stable. A node's own clip is its children's, so its own paint, over
@@ -265,9 +268,8 @@ export function buildSceneTree<
     const pickId = adapter.pickIdOf?.(id);
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
-    // A rung that skips children draws in their place, under each copy too.
-    if (pick?.skip !== true) visitBelow(id, node, pose, drawn, ancestorClips, ownClip, parentFrame, copied);
-    else if (bucket) pushUnderCopies(bucket, copiesOf(node, drawn), () => painted ?? drawOne(node, drawn, v, pick.rung), pickId, ancestorClips, node.layer, carry);
+    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, node, pose, drawn, v, ancestorClips, parentFrame, copied);
+    else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? drawOne(node, drawn, v, pick?.rung), pickId, ancestorClips, node.layer, carry);
 
     if (bucket && over.length > 0) bucket.push(wrap(over));
   }

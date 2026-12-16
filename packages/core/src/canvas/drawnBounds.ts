@@ -15,7 +15,8 @@ import {
 import { localToWorld, targetCorners, targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { axisAlignedBounds, unionBounds } from 'core/geometry/unionBounds';
 import type { Node, NodeId } from 'core/scene/types';
-import { hiddenLayerIds, hidesSubtree, type GatedLayer } from 'core/scene/nodeGates';
+import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/drawnParts';
+import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeGates';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { boundsOfPath, meanScale, type Path, type Scale2 } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
@@ -91,7 +92,7 @@ export function inkExtentsOf(
   if (!node) return NO_INK_EXTENTS;
   const own = framedBounds(pose, descriptorFor(scene, id, opts));
   const unframed = { x: own.x, y: own.y, width: own.width, height: own.height };
-  const members = node.consumesChildren === true ? [] : paintedMembers(scene, scene.childrenOf?.(id) ?? [], hiddenLayerIds(scene));
+  const members = paintedMembers(scene, node);
   const reached = members.length > 0 ? membersExtents(scene, members, own, opts) : NO_INK_EXTENTS;
   const ctx = inkCtx(opts.scale, own);
   const drawn = node.kind === 'group'
@@ -107,15 +108,18 @@ export function inkExtentsOf(
   };
 }
 
-/** Of `ids`, the nodes the walk paints: a hidden one shows nothing, and in
- *  place of one on a hidden layer, what it paints of its own children. */
-function paintedMembers(scene: DrawnBoundsScene, ids: readonly NodeId[], hiddenLayers: Set<string> | null): NodeId[] {
-  return ids.flatMap((m) => {
+/** The nodes the walk paints under `node`, which draws itself: each child that does, and in place of one that only
+ *  draws its children, what it paints of them. */
+function paintedMembers(scene: DrawnBoundsScene, node: Node<unknown, string, unknown>): NodeId[] {
+  if (node.consumesChildren === true) return [];
+  const hiddenLayers = hiddenLayerIds(scene);
+  const under = (id: NodeId): NodeId[] => (scene.childrenOf?.(id) ?? []).flatMap((m) => {
     const member = scene.get(m);
-    if (member === undefined || hidesSubtree(member)) return [];
-    if (hiddenLayers === null || !hiddenLayers.has(member.layer)) return [m];
-    return member.consumesChildren === true ? [] : paintedMembers(scene, scene.childrenOf?.(m) ?? [], hiddenLayers);
+    const parts = member === undefined ? 0 : drawnParts(member, hiddenLayers?.has(member.layer) !== true);
+    if ((parts & DRAWS_SELF) !== 0) return [m];
+    return (parts & DRAWS_CHILDREN) !== 0 ? under(m) : [];
   });
+  return under(node.id);
 }
 
 /** The box of a node drawn along `path`: the path's own, grown by the stroke
@@ -130,7 +134,7 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   const ctx = { ...withInherited(scene, node, inkCtx(opts.scale, { x: 0, y: 0, width: 0, height: 0 })), derivedPath: path };
   const drawn = findShapeDrawnBounds(node, pose, ctx);
   const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
-  const members = node.consumesChildren === true ? [] : paintedMembers(scene, scene.childrenOf?.(id) ?? [], hiddenLayerIds(scene));
+  const members = paintedMembers(scene, node);
   return members.length > 0 ? outsetBox(box, membersExtents(scene, members, box, opts)) : box;
 }
 

@@ -232,5 +232,6 @@ export {
 } from '../canvas/reach/reachTypes';
 export type { PickBroad, PickCandidate } from '../canvas/pickWalk';
 export type { ClipBearing } from '../canvas/ownClip';
+export type { CopyBearing } from '../canvas/copiesAbove';
 export { findMountedCanvas, mountedCanvasRegistry, type MountedCanvas } from '../canvas/mountedCanvases';
 export { arrivalBounds } from '../domains/ingestion/placement';

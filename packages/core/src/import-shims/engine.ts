@@ -67,6 +67,8 @@ export type { PathDerivingNode } from '../core/scene/derivedPath';
 export { documentOf } from '../core/scene/documentOf';
 export { replaceDoc } from '../core/scene/docValues';
 export type { SceneDoc, SceneDocValues, SerializedDoc } from '../core/scene/docValues';
+export { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, partsAtRung } from '../core/scene/drawnParts';
+export type { DrawnParts, PartsNode } from '../core/scene/drawnParts';
 export { createEditingSession, isEditingSession } from '../core/scene/editingSession';
 export type { EditingSession } from '../core/scene/editingSession';
 export type { SceneEditPass, SceneEditPassOptions, SceneEditPasses, SceneEditSummary } from '../core/scene/editPass';

@@ -76,7 +76,7 @@ Reading the current code against the painter turned up nine more. None is in the
 9. **The symmetry knob ignores visible children of a container on a hidden layer.** `reachUnder` in
    `packages/symmetry/src/frames.ts` skips the node and its subtree on `scene.isHidden`.
 
-The painter has one slip of its own, number 10 in the tests. A node that consumes its children draws no copies of
+The painter had one slip of its own, number 10 in the tests, fixed in stage 2. A node that consumes its children draws no copies of
 them, but `buildSceneTree` draws its stand-in under each copy when a rung skips children.
 
 Stage 1 confirmed all ten by running them, and found seven more:
@@ -85,7 +85,7 @@ Stage 1 confirmed all ten by running them, and found seven more:
     the ancestors of a node draw, never into its own. Stage 5.
 12. **A press on a group's paint over its children lands on the child.** The painter draws `overChildren` last, and
     `pickWalk` answers in tree order. Stage 5.
-13. **The cull drops a collapsed container whose copy alone is in view.** The visibility index carries a container's
+13. (Fixed in stage 2.) **The cull drops a collapsed container whose copy alone is in view.** The visibility index carries a container's
     children through its copies and not its own box, which a rung that skips children paints there.
 14. **A ghost ignores an override's alpha.** `buildSceneLayer` applies `slot.alphaFor`, and no ghost does. Stage 3.
 15. **A departure ghost shows a node's stored data**, whatever an override was showing it with. `RemovedNode` carries the
@@ -150,11 +150,11 @@ export const DRAWS_CHILDREN = 2;  // what is under it, as authored and in each c
 /** With DRAWS_SELF: its paint stands in for its children, so it is drawn in each copy too. */
 export const DRAWS_STAND_IN = 4;
 
-export interface PartsNode { readonly layer?: string; readonly hidden?: boolean; readonly consumesChildren?: boolean }
+export interface PartsNode { readonly hidden?: boolean; readonly consumesChildren?: boolean }
 
-/** `node`'s parts by its own flags and layer. For a walk going down, which prunes where this is
- *  DRAWS_NOTHING and does not descend without DRAWS_CHILDREN. */
-export function drawnParts(node: PartsNode, layerDraws: (layer: string) => boolean): DrawnParts;
+/** `node`'s parts by its own flags and whether its layer draws. For a walk going down, which prunes
+ *  where this is DRAWS_NOTHING and does not descend without DRAWS_CHILDREN. */
+export function drawnParts(node: PartsNode, layerDraws: boolean): DrawnParts;
 
 /** `parts` once a level-of-detail rung is chosen. Ask for a rung only where `parts & DRAWS_SELF`. */
 export function partsAtRung(
@@ -381,7 +381,7 @@ Each stage merges alone and leaves the tree consistent.
 | Stage | What lands | What is deleted | Public API | Size |
 |---|---|---|---|---|
 | 1. Differential test. **Landed**: 17 disagreements confirmed; 1,500 to 3,000 scenes an arm | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
-| 2. Rules. **Built, measured and stopped**: see "Stage 2's first measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
+| 2. Rules. **Landed**: no case rose past 5%; fixes 10 and 13. See "Stage 2's measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
 | 4. Bounds and SVG | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'` | Medium |
 | 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
@@ -389,26 +389,54 @@ Each stage merges alone and leaves the tree consistent.
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
 `08-what-a-container-does-for-its-children.md`, and stage 5 its `16-picking.md`.
 
-### Stage 2's first measurement
+### Stage 2's measurement
 
-Stage 2 was built and benchmarked on 2026-12-15 and did not land: six of the 17 timed cases rose by more than the 5%
-that stops it. Measured on teitou, five runs a side, alternating, medians of the runs' medians in ms; the raw runs are in
-`tests/perf/recorded/drawn-parts-2026-12-15/`.
+Measured on teitou on 2026-12-16, before and after alternating. Figures are medians of the runs' medians in ms. The raw
+runs and the script that made them are in `tests/perf/recorded/drawn-parts-2026-12-16/`.
 
-| Case | Before | After | Change |
-|---|---:|---:|---:|
-| `lod`: 1000 rects alone | 0.855 | 0.946 | +10.7% |
-| `lod`: 10000 all on screen | 9.298 | 10.281 | +10.6% |
-| `visibility`: 1000, cull off | 0.462 | 0.500 | +8.1% |
-| `lod`: 100k in 1000 groups, collapsed | 0.597 | 0.637 | +6.6% |
-| `visibility`: 100, cull off | 0.046 | 0.049 | +6.3% |
-| `visibility`: 100k flat, one dragged | 1.306 | 1.384 | +6.0% |
+| Case | Runs a side | Before | After | Change |
+|---|---:|---:|---:|---:|
+| `visibility`: 100, cull on | 15 | 0.106 | 0.104 | -1.7% |
+| `visibility`: 100, cull off | 15 | 0.045 | 0.043 | -4.4% |
+| `visibility`: 1000, cull on | 15 | 0.879 | 0.861 | -2.1% |
+| `visibility`: 1000, cull off | 15 | 0.449 | 0.435 | -3.1% |
+| `visibility`: 10000, cull on | 15 | 9.451 | 9.191 | -2.7% |
+| `visibility`: 10000, cull off | 15 | 4.766 | 4.603 | -3.4% |
+| `visibility`: 1k alone | 15 | 0.847 | 0.817 | -3.6% |
+| `visibility`: 100k flat, 1% on screen | 15 | 1.742 | 1.702 | -2.3% |
+| `visibility`: 100k flat, one dragged | 15 | 1.235 | 1.232 | -0.3% |
+| `visibility`: 100k nested, 1% on screen | 15 | 1.474 | 1.465 | -0.6% |
+| `visibility`: 100k nested, one dragged | 15 | 1.134 | 1.120 | -1.3% |
+| `lod`: 1000 all on screen | 5 | 0.846 | 0.852 | +0.6% |
+| `lod`: 10000 all on screen | 5 | 8.574 | 8.553 | -0.2% |
+| `lod`: 100k nested, 1% on screen | 5 | 1.350 | 1.267 | -6.2% |
+| `lod`: 100k in 1000 groups, collapsed | 5 | 0.574 | 0.590 | +2.8% |
+| `lod`: 100k in 1000 groups, in full | 5 | 107.719 | 106.447 | -1.2% |
+| `lod`: 1000 rects alone | 5 | 0.839 | 0.830 | -1.1% |
 
-The other eleven ran from -10.6% to +4.3%, and index memory did not move. Some of the six overlap run to run, but in the
-first every run after was slower than every run before, so it is not noise. What costs the time was not profiled.
+Index memory did not move (242 bytes a node). The `visibility` rows are a second set of runs. In the first five a side, two
+of them rose past the limit, `10000, cull on` by 15.1% and `100k flat, one dragged` by 11.1%: two of the five after runs
+matched the before runs, and three were slower. Fifteen fresh runs a side read -2.7% and -0.3%, so that was noise.
 
-The output held: command trees for 200 seeded scenes matched but for pick-id numbers, since a consuming node on a hidden
-layer is no longer given one before it paints.
+**What the first attempt paid for.** It put six cases over the limit, by up to 10.7% (its runs are in
+`drawn-parts-2026-12-15/`). Looking the layer up twice was not it: taking that out changed nothing. Two things fit what was
+measured. These benches run under Vite's module runner, which turns each imported name into a getter call, and the rules
+added several per node; with Node importing the code itself, the cases of 1,000 nodes or fewer in `visibility` rose
+5.1% at most. Three `lod` cases still rose 6 to 15% there. In the profiles no one function held that: the time moved between
+`visit` and what it calls, which is what V8 does when a function grows past what it will inline. That last step is an
+inference, not something the profiles prove.
+
+**What paid it back.** The walk worked out a clip, a child frame and copies for every node, though only children take them
+and most nodes have none. It now does so only under a node with children, and applies a rung only where one was chosen. The
+rules still cost something per node; the work dropped covers it.
+
+With Node importing the code, which is nearer what ships, two cases read over 5% in the first five runs a side: `100k
+flat, one dragged` by 16.0% and `100k flat, 1% on screen` by 7.7%. Fifteen fresh runs a side gave 0.729 and 0.739 ms
+(+1.4%), and 1.203 and 1.216 ms (+1.1%), the runs of each side overlapping. No other `visibility` case in that set rose
+more than 1.6%.
+
+The output held: command trees for 200 seeded scenes matched, 191 of them exactly and the other nine but for pick-id
+numbers, since a consuming node on a hidden layer is no longer given one before it paints.
 
 ### Order with the other specs
 

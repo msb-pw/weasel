@@ -51,7 +51,7 @@ describe('buildSceneTree — parallax layers', () => {
   it('culls a parallax layer against its own view', () => {
     const scene = makeScene();
     const culled = vi.fn(() => false);
-    buildSceneTree(sceneToAdapter(scene) as never, (() => []) as never, CAMERA, undefined, undefined, culled as never);
+    buildSceneTree(sceneToAdapter(scene) as never, (() => []) as never, CAMERA, { culled: culled as never });
     expect((culled.mock.calls[0] as unknown[])[2]).toEqual(deriveParallaxView(CAMERA, SKY));
     expect((culled.mock.calls[1] as unknown[])[2]).toBe(CAMERA);
   });

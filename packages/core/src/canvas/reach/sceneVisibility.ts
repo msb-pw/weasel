@@ -9,7 +9,7 @@
  * scale up to the next one; crossing one builds a tree for the new octave.
  */
 import { createPart } from '@weasel-js/registry';
-import { poseFrameOf, type Rect } from '@weasel-js/geom';
+import { poseFrameOf, type Affine, type Rect } from '@weasel-js/geom';
 import { markerGeneration } from '@weasel-js/stroke';
 import type { View } from 'core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
@@ -19,11 +19,12 @@ import { drawnPoseOf } from 'core/scene/outputGrid';
 import { scenePaintedPoseOf } from '../derivedPath';
 import { defaultPaintBounds, defaultReachBounds } from '../defaultDrawOne';
 import type { PaintBoundsFn } from '../paintCull';
+import { ownCopiesOf, type CopyBearing } from '../copiesAbove';
 import { sceneCullPaintBounds } from '../sceneSlotWiring';
 import type { SubtreeCullFor } from '../buildSceneTree';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree, type ReachTree } from './reachTree';
-import { BOX_ALL, BOX_NONE, type ReachQuery, type ReachRegion, type ReachSource } from './reachTypes';
+import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxKind, type ReachQuery, type ReachRegion, type ReachSource } from './reachTypes';
 
 type AnyNode = Node<unknown, string, unknown>;
 type AnyScene = Scene<unknown, string, unknown>;
@@ -134,6 +135,11 @@ export function sceneReachSource(
   const drawnAt = drawnPoseOf(scene);
   const fallback = octaves.values().next().value as View | undefined;
   let markers = markerGeneration();
+  // Where the walk draws a node, so a copy computed from its pose is boxed where it is painted.
+  const drawnAtPose = (node: AnyNode): unknown => {
+    const pose = painted(node);
+    return drawnAt ? drawnAt(nodeAsShown(scene.overrides, node), pose) : pose;
+  };
   return {
     dim: 2,
     changesSince: (token) => {
@@ -151,8 +157,7 @@ export function sceneReachSource(
     ownBox: (id, out, at) => {
       const node = scene.get(asNodeId(id));
       if (node === undefined) return BOX_NONE;
-      const pose = painted(node);
-      const drawn = drawnAt ? drawnAt(nodeAsShown(scene.overrides, node), pose) : pose;
+      const drawn = drawnAtPose(node);
       const view = octaves.get(node.layer) ?? fallback;
       if (view === undefined) return BOX_ALL;
       let b;
@@ -161,19 +166,36 @@ export function sceneReachSource(
       } catch {
         b = null;
       }
-      return writeBounds(b, poseFrameOf(drawn), out, at);
+      const kind = writeBounds(b, poseFrameOf(drawn), out, at);
+      return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
     },
     tagsOf: (id) => {
       const node = scene.get(asNodeId(id));
       return node === undefined ? 0 : 1 << tagOf(node.layer);
     },
     imagesOf: (id) => {
-      const node = scene.get(asNodeId(id)) as (AnyNode & { copiesFromPose?: (p: unknown, n: unknown) => readonly import('@weasel-js/geom').Affine[] | null }) | undefined;
-      if (typeof node?.copiesFromPose !== 'function') return null;
-      const copies = node.copiesFromPose(painted(node), node);
-      return copies && copies.length > 0 ? copies.map(affineImage) : null;
+      const node = scene.get(asNodeId(id));
+      if (node?.copiesFromPose === undefined) return null;
+      const copies = ownCopiesOf(node as CopyBearing<unknown>, drawnAtPose(node));
+      return copies.length > 0 ? copies.map(affineImage) : null;
     },
   };
+}
+
+/** The box at `out[at…]` grown to hold each of `copies` of it. A rung that skips a container's children draws its own
+ *  box in each copy in their place, and the box is taken before any rung is chosen. */
+function withStandIns(copies: readonly Affine[], out: Float64Array, at: number): BoxKind {
+  if (copies.length === 0) return BOX_SOME;
+  const own = out.slice(at, at + 4);
+  const image = new Float64Array(4);
+  for (const m of copies) {
+    if (affineImage(m)(own, 0, image, 0) === BOX_ALL) return BOX_ALL;
+    for (const k of [0, 1]) {
+      out[at + k] = Math.min(out[at + k]!, image[k]!);
+      out[at + 2 + k] = Math.max(out[at + 2 + k]!, image[2 + k]!);
+    }
+  }
+  return BOX_SOME;
 }
 
 /** How many `paintBounds` / `toPose` pairs a scene keeps an index for, the least recently used dropped past it.

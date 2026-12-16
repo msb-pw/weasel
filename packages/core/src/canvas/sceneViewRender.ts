@@ -193,18 +193,17 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     hierarchy as Parameters<typeof buildSceneTree>[0],
     wrappedDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
-    undefined,
-    derivedPathOf as unknown as Parameters<typeof buildSceneTree>[4],
-    culled as Parameters<typeof buildSceneTree>[5],
-    drawnAt
-      ? ((node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose)) as Parameters<typeof buildSceneTree>[6]
-      : undefined,
-    camera,
-    nodeShapesOf(scene),
-    cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect) as Parameters<typeof buildSceneTree>[9] : undefined,
-    createLodWalk({
-      shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}),
-    }) as Parameters<typeof buildSceneTree>[10],
+    {
+      derivedPathOf,
+      culled,
+      drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
+      camera,
+      shapes: nodeShapesOf(scene),
+      prune: cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect) : undefined,
+      lod: createLodWalk({
+        shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}),
+      }),
+    } as unknown as Parameters<typeof buildSceneTree>[3],
   );
   const children = cull && cullRect ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
   if (extraCommands && extraCommands.length > 0) {

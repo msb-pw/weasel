@@ -16,6 +16,7 @@ Everything here is `@weasel-js/core`'s, and nothing on this page needs React.
 | The type `NodeId` | Yes | No |
 | `asNodeId`, `hasChildren`, `isLeaf`, `statedFields` | Yes | Yes |
 | `nodeGates`, `isNodeHidden`, `isNodeLocked`, `hidesSubtree`, `hiddenLayerIds`, and the types `NodeGates`, `GateSource`, `GatedNode`, `GatedLayer` | Yes | Yes |
+| `drawnParts`, `partsAtRung`, `DRAWS_NOTHING`, `DRAWS_SELF`, `DRAWS_CHILDREN`, `DRAWS_STAND_IN`, and the types `DrawnParts`, `PartsNode` | Yes | Yes |
 | `defaultDrawOne` and the type `GroupBoxData` | Yes | No: they belong to the 2D drawing stack |
 
 The scene that holds nodes, and the reads that find them (`get`, `nodes`, `roots`, `childrenOf`), are
@@ -263,7 +264,9 @@ a scene, can call directly.
 
 | Function | Signature | Answers |
 |---|---|---|
-| `nodeGates` | `(scene: GateSource) => NodeGates` | The gates over `scene` as it stands now: `hidden(id)`, `locked(id)`, and `structure(id)`, each taking an id or the node a walk already holds. Ancestor answers are remembered, so build one per walk and a fresh one after an edit. |
+| `drawnParts` | `(node: PartsNode, layerDraws: boolean) => DrawnParts` | What of a node is drawn by its own flags and whether its layer draws, as bits: `DRAWS_SELF` for its own paint and `DRAWS_CHILDREN` for what is under it. A hidden node draws neither, one on a layer not drawn only its children, and one that consumes its children only itself. For a walk going down. |
+| `partsAtRung` | `(parts: DrawnParts, pick: { rung, skip } \| null) => DrawnParts` | `parts` once a level-of-detail rung is chosen. A rung that skips children answers `DRAWS_SELF` with `DRAWS_STAND_IN`: the node's paint is drawn in each copy in place of its children. |
+| `nodeGates` | `(scene: GateSource, layerDraws?: (layer: string) => boolean) => NodeGates` | The gates over `scene` as it stands now: `hidden(id)`, `locked(id)`, `structure(id)`, and `parts(id)`, which is `drawnParts` with ancestors counted and `layerDraws` saying which layers draw (default, those the scene shows). Each takes an id or the node a walk already holds. Ancestor answers are remembered, so build one per walk and a fresh one after an edit. |
 | `isNodeHidden` | `(scene: GateSource, id: NodeId) => boolean` | `NodeGates.hidden` for one id. |
 | `isNodeLocked` | `(scene: GateSource, id: NodeId) => boolean` | `NodeGates.locked` for one id. |
 | `hidesSubtree` | `(node: { hidden?: boolean }) => boolean` | Whether the node's own flag hides it and its subtree. A walk from the roots down prunes on it. |

@@ -178,6 +178,7 @@ describe('buildSceneTree', () => {
       kind: 'group', layer: 'bg', pose: POSE, data: { label: 'bed' },
       clipFromPose: (pose: Pose) => { received = pose; return null; },
     });
+    scene.add({ kind: 'mark', layer: 'bg', pose: POSE, data: { label: 'plant' }, parent: id });
     const adapter = sceneToAdapter(scene);
     const moved: Pose = { x: 70, y: 80, width: 10, height: 10 };
     scene.setPose(id, moved);

@@ -12,6 +12,8 @@ import fc from 'fast-check';
 import type { Rect } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR as descriptor } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
+import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF } from 'core/scene/drawnParts';
+import { nodeGates } from 'core/scene/nodeGates';
 import type { NodeId } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 import { worldPoses } from 'interactions/actions/poseFrame';
@@ -86,9 +88,7 @@ const unit = fc.double({ min: 0, max: 1, noNaN: true });
 describe('the painter', () => {
   it('draws what the rules say, in order, each where its copies and clips put it', () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (spec) => {
-      // Defect 10: a consuming node drawn as its box draws it under each of its copies.
-      const s = { ...spec, nodes: spec.nodes.map((n) => (n.consumes && n.lod ? { ...n, copies: [] } : n)) };
+    fc.assert(fc.property(drawnSpec, (s) => {
       const model = modelItems(s).map((t) => lineOf(t));
       expect(itemsOf(buildDrawnScene(s), s).map((t) => lineOf(t))).toEqual(model);
       for (const f of FEATURES) if (JSON.stringify(modelItems(without(s, f)).map((t) => lineOf(t))) !== JSON.stringify(model)) seen.count(f);
@@ -96,11 +96,23 @@ describe('the painter', () => {
     expectCounted(seen, ...FEATURES);
   }, timeoutFor(RUNS, 60));
 
+  it('is what a node’s gates say of it, ancestors counted', () => {
+    fc.assert(fc.property(drawnSpec, (full) => {
+      const spec = without(full, 'lod');
+      const scene = buildDrawnScene(spec);
+      const gates = nodeGates(scene);
+      const drew = new Set(itemsOf(scene, spec).filter((t) => t.part !== 'over').map((t) => t.i));
+      spec.nodes.forEach((_n, i) => {
+        const parts = gates.parts(nodeIdOf(i));
+        expect((parts & DRAWS_SELF) !== 0, `n${i}`).toBe(drew.has(i));
+        if ((parts & DRAWS_CHILDREN) === 0) for (const [j, k] of spec.nodes.entries()) if (k.parent === i) expect(gates.parts(nodeIdOf(j))).toBe(DRAWS_NOTHING);
+      });
+    }), runs(RUNS));
+  }, timeoutFor(RUNS, 40));
+
   it('cut to a view, and pruned by the visibility index, draws what meets it', () => {
     let cut = 0, kept = 0;
-    fc.assert(fc.property(drawnSpec, (full) => {
-      // Defect 13: the cull boxes a container drawn as its box without the copies it stands in for.
-      const spec = wholeWhereCopying(full);
+    fc.assert(fc.property(drawnSpec, (spec) => {
       const scene = buildDrawnScene(spec);
       // Enough nodes for the index to answer, none of them near the view.
       const pad = { ...spec.nodes[0]!, badge: false, bare: false, copies: [] };
