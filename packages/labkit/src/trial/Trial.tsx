@@ -1,30 +1,27 @@
 import { createPointerStore } from '@weasel-js/core';
-import { memo, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useContext, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
 import type { Instrument, InstrumentList } from '../instrument/types';
 import { useLabCommands } from '../lab/LabContext';
 import { PresentedTransport } from '../lab/PresentedTransport';
-import { useTrialRulersPart } from '../rulers/rulersPart';
 import { TrialGuidesContext, useTrialGuides } from '../rulers/trialGuides';
 import { LabStoreContext } from '../state/context';
 import type { LabStore } from '../state/store';
 import type { TrialRecord } from '../state/types';
 import { useLoupeSwitch } from './loupeSwitch';
 import { MissingTrial } from './MissingTrial';
-import { createRenderContext } from './renderContext';
 import { TrialChrome, type TrialChromeOptions } from './TrialChrome';
 import { TrialBodyScope, TrialContexts } from './TrialContexts';
 import { TrialMarkOverlays } from './TrialMarkOverlays';
 import { createTrialActions } from './TrialScope';
 import { useKeptMarks } from './useKeptMarks';
 import { useTargetCanvas } from './useTargetCanvas';
-import { useTrialBody } from './useTrialBody';
 import { useTrialCamera } from './useTrialCamera';
 import { useTrialClock } from './useTrialClock';
 import { useTrialConfig } from './useTrialConfig';
+import { useTrialDrawing } from './useTrialDrawing';
 import { useTrialEdits } from './useTrialEdits';
 import { useTrialJob } from './useTrialJob';
-import { useTrialLayerStack } from './useTrialLayerStack';
 import { useTrialTool } from './useTrialTool';
 
 /** Props for `<Trial>`: the trial, and how the lab dresses its chrome. */
@@ -92,27 +89,17 @@ function TrialRuntime({
   const [pointer] = useState(createPointerStore);
   const [actions] = useState(createTrialActions);
   const [mount] = useState(() => ({}));
-  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
-  const updateTrialState = useStore(store, (s) => s.updateTrialState);
-  const updateTrialView = useStore(store, (s) => s.updateTrialView);
+  const canvasHost = useRef<HTMLDivElement | null>(null);
 
   const { schema, config, marked, reports, reportAuto, over } = useTrialConfig(instrument, record);
   const { loupeSwitch, loupeBindings } = useLoupeSwitch();
 
   const clock = useTrialClock({ instrument, config, record, store });
 
-  const setView = (v: unknown): void => updateTrialView(record.id, v);
-
-  const cam = useTrialCamera({
-    instrument,
-    trialId: record.id,
-    view: record.view,
-    setView,
-    canvasHost: canvasContainerRef,
-  });
+  const cam = useTrialCamera({ instrument, store, record, canvasHost });
 
   const annotationsCap = useLabCommands().marks ? instrument.annotations : undefined;
-  const target = useTargetCanvas(instrument, canvasContainerRef);
+  const target = useTargetCanvas(instrument, canvasHost);
   const edits = useTrialEdits({
     store,
     record,
@@ -124,21 +111,8 @@ function TrialRuntime({
     keptMarks,
     shownMarks: annotationsCap,
   });
-  const { snapshot: snapshotIfNeeded, writes, mounted } = edits;
-  const guides = useTrialGuides(snapshotIfNeeded);
-  const rulers = useTrialRulersPart(instrument, guides, cam.view2d);
-
-  const layerStack = useTrialLayerStack({
-    instrument,
-    state: record.state,
-    config,
-    over,
-    clock: clock.handle?.clock,
-    snapshot: snapshotIfNeeded,
-  });
-
-  const { keep } = target;
-  useLayoutEffect(() => keep(layerStack.canvasLayers), [keep, layerStack.canvasLayers]);
+  const { snapshot, writes, mounted } = edits;
+  const guides = useTrialGuides(snapshot);
 
   const tool = useTrialTool(store, instrument, instruments, record);
 
@@ -150,44 +124,30 @@ function TrialRuntime({
     state: record.state,
   });
 
-  const renderCtx = createRenderContext({
+  const { ctx, body, extraChrome } = useTrialDrawing({
+    store,
+    instrument,
     record,
     mount,
     config,
     over,
     ...writes,
     reportAuto,
-    emit: snapshotIfNeeded,
-    setView,
-    zoom: cam.zoom,
-    setZoom: cam.setZoom,
-    toolSlot: tool.slot.trial,
-    visibleLayers: layerStack.visibleLayers,
-    pointer,
-    clock: clock.handle?.clock,
-    job,
-    snap: guides.snap,
-  });
-
-  const { body, extraChrome } = useTrialBody({
-    instrument,
-    state: record.state,
-    config,
-    setState: (next) => updateTrialState(record.id, next as never),
-    snapshot: snapshotIfNeeded,
-    layerStack,
-    ctx: renderCtx,
+    snapshot,
     cam,
-    canvasHost: canvasContainerRef,
-    ticks: clock.ticks,
-    setView,
-    rulers,
+    canvasHost,
+    guides,
+    keepLayers: target.keep,
+    clock,
+    toolSlot: tool.slot.trial,
+    pointer,
+    job,
   });
 
   return (
     <TrialContexts
       trialId={record.id}
-      writes={renderCtx}
+      writes={ctx}
       orbit={cam.orbit}
       instrument={instrument}
       clock={clock.provided}

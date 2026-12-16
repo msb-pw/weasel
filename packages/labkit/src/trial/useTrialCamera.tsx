@@ -1,5 +1,6 @@
 import { type Camera3d, clampCamera, createCamera } from '@weasel-js/kernel3d';
 import { type ReactNode, type RefObject, useContext, useMemo, useRef, useState } from 'react';
+import { useStore } from 'zustand/react';
 import { type CameraGestures, CameraGesturesContext } from '../canvas/cameraGestures';
 import { useRegisteredCamera } from '../canvas/cameraRegistry';
 import { zoomCameraTo } from '../canvas/cameraZoom';
@@ -15,6 +16,8 @@ import type {
 } from '../instrument/types';
 import { useIsPresented } from '../lab/presentation';
 import type { TrialRulersPart } from '../rulers/rulersPart';
+import type { LabStore } from '../state/store';
+import type { TrialRecord } from '../state/types';
 import { as2DView, as3DView, DEFAULT_VIEW, withZoom } from '../state/view';
 import { cameraOf, type InstrumentCamera } from './homeView';
 import type { TrialOrbit } from './useTrialOrbit';
@@ -22,9 +25,8 @@ import { useViewPlacement, type ViewPlacement } from './useViewPlacement';
 
 interface TrialCameraOptions {
   instrument: Instrument;
-  trialId: string;
-  view: unknown;
-  setView: (view: unknown) => void;
+  store: LabStore;
+  record: TrialRecord;
   /** The element a `canvas` camera fills; the others bring their own. */
   canvasHost: RefObject<HTMLDivElement | null>;
 }
@@ -32,6 +34,8 @@ interface TrialCameraOptions {
 /** A trial's camera, whichever kind its instrument declares. */
 export interface TrialCamera {
   camera: InstrumentCamera;
+  /** Writes the trial's view, whatever shape its camera keeps. */
+  setView: (view: unknown) => void;
   /** The view as a 2D camera reads it, or `null` when it holds another shape. */
   view2d: ViewTransform2D | null;
   /** The instrument's gestures under the lab's. */
@@ -93,22 +97,10 @@ function gesturesOf(
     : { ...camera?.capability.gestures, ...lab };
 }
 
-/**
- * Everything a trial does with its camera that does not depend on which kind
- * it is: placement, the `home` gesture, the zoom it reports, and the orbit
- * handle. A 2D view and an orbit are both read out of the trial's opaque
- * `view` here and nowhere else in `<Trial>`.
- */
-export function useTrialCamera({
-  instrument,
-  trialId,
-  view,
-  setView,
-  canvasHost,
-}: TrialCameraOptions): TrialCamera {
-  const camera = cameraOf(instrument);
+/** The element a camera brings, the pane an orbit's instrument draws in when it names one, and whichever of the two
+ *  the view is measured by. */
+function useCameraHost() {
   const cameraHost = useRef<HTMLDivElement | null>(null);
-  // The pane an orbit's instrument draws in, when it names one.
   const [pane, setPane] = useState<HTMLElement | null>(null);
   const measured = useMemo<RefObject<HTMLElement | null>>(
     () => ({
@@ -118,6 +110,25 @@ export function useTrialCamera({
     }),
     [pane],
   );
+  return { cameraHost, pane, setPane, measured };
+}
+
+/**
+ * Everything a trial does with its camera that does not depend on which kind
+ * it is: placement, the `home` gesture, the zoom it reports, and the orbit
+ * handle. A 2D view and an orbit are both read out of the trial's opaque
+ * `view` here and nowhere else in `<Trial>`.
+ */
+export function useTrialCamera({
+  instrument,
+  store,
+  record: { id: trialId, view },
+  canvasHost,
+}: TrialCameraOptions): TrialCamera {
+  const updateTrialView = useStore(store, (s) => s.updateTrialView);
+  const setView = (next: unknown): void => updateTrialView(trialId, next);
+  const camera = cameraOf(instrument);
+  const { cameraHost, pane, setPane, measured } = useCameraHost();
   const gestures = gesturesOf(camera, useContext(CameraGesturesContext));
   const registered = useRegisteredCamera(trialId);
   const placement = useViewPlacement({
@@ -166,6 +177,7 @@ export function useTrialCamera({
 
   return {
     camera,
+    setView,
     view2d,
     gestures,
     placement,

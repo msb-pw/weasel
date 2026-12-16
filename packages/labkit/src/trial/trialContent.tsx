@@ -17,7 +17,6 @@ export interface TrialContentSources {
   dragDrop: UseDragDropResult;
   canvasHost: RefObject<HTMLDivElement | null>;
   ticks: ComponentProps<typeof CanvasStack>['ticks'];
-  setView: (view: unknown) => void;
   /** The camera's rulers, where its instrument offers them. */
   rulers: TrialRulersPart | null;
 }
@@ -46,10 +45,9 @@ export function renderTrialContent({
   dragDrop,
   canvasHost,
   ticks,
-  setView,
   rulers,
 }: TrialContentSources): ReactNode {
-  const { camera, view2d } = cam;
+  const { camera, view2d, setView } = cam;
   const output = <InstrumentOutput instrument={instrument} ctx={ctx} />;
   if (camera?.kind === 'canvas') {
     const canvas = camera.capability;
