@@ -452,11 +452,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`smilTransforms.ts`); a geometry value updates the record's resting box and redraws through the transform's
   current change, and a commit writes the path with the moved pose instead of reusing the frame recorded at bind.
 
-- **(P3) [agent] `createElementTarget` does not write its starting `value` to the element.** It writes only when
-  something moves the target (`packages/animator/src/elementTarget.ts`), so the element shows its stylesheet's
-  value until then, and the guide's Chapter 41 falls back with `var(--motion-open, 0)` (2026-12-13). Closes when a
-  target given `value` shows it on creation (or the doc comment says it does not and why), with a test.
-
 - **(P3) [agent] Under React's Strict Mode, a scene animation started in an effect commits its first frame.**
   `useAnimator`'s unmount cleanup (`packages/animator/src/useAnimator.ts`) runs `tearDown`, whose `cancelAll`
   commits each run where it stands, so the development double-mount writes a `tweenPose` with `from` into the

@@ -48,7 +48,7 @@
   display: flex;
   flex-shrink: 0;
   justify-content: flex-end;
-  width: calc(var(--motion-open, 0) * var(--motion-panel-width));
+  width: calc(var(--motion-open) * var(--motion-panel-width));
   overflow: hidden;
 }
 /* --8<-- [end:motion-drawer] */

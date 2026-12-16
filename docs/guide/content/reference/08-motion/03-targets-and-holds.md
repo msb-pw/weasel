@@ -270,7 +270,7 @@ thread.
 |---|---|---|
 | `element` | required | A `StyledElement`: anything with `style.setProperty` and `animate`, such as an `HTMLElement` or `SVGElement`. |
 | `style(value)` | required | The CSS a value shows as, an `ElementStyle`: camelCase properties as `Element.animate` takes them (`transform`, `opacity`), or custom properties (`--x`). |
-| `value` | none | The starting value, which the target then keeps itself. |
+| `value` | none | The starting value, which the target then keeps itself. The element shows it as the target is made, as it does `get()` where that is given instead. |
 | `get`, `set` | none | Keep the value yourself instead. Given together or not at all. |
 | `axes` | as `createTarget` | `TargetAxes<T>`. |
 | `sampleRate` | `60` | Keyframes a second a handed-off run is sampled into. |
