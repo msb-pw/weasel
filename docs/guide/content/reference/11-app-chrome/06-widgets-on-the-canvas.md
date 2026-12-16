@@ -322,7 +322,8 @@ and `'default'` otherwise.
   pulls the window back and reports `onMove`. A resize is not clamped.
 - **`setBounds` ends a drag in flight**, except when called from the window's own `onMove` or `onResize`, where it
   overrides that step (a snap, an aspect lock) and the drag goes on.
-- **A canceled drag puts the window back** where it started.
+- **A canceled drag puts the window back** where it started, and reports it. So does hiding or removing the window
+  during one.
 
 ### Headless measure and draw
 

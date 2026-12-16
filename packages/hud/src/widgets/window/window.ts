@@ -150,17 +150,22 @@ export function createWindow(opts: WindowOptions): WindowWidget {
     cursorAt(x, y) { const z = asDrag(zoneOf(x, y)); return z ? cursorForZone(z) : 'default'; },
     content: opts.content,
 
-    // Ends any drag in flight: `dragStart` would otherwise still hold the
-    // pre-call bounds, so the next move would rebase from stale origin. Called
+    // Ends any drag in flight: the next move would otherwise take the window
+    // back to where the drag began, plus its travel. Called
     // from the window's own onMove or onResize, it only overrides where this
     // step of the drag put the window; the drag goes on from where it began.
     setBounds(b) {
       assertNotDisposed();
       bounds = clampOnHost(clampSize(b));
-      if (!reporting) drag.end();
+      if (!reporting) drag.drop();
       rev.changed();
     },
-    setHidden(h) { assertNotDisposed(); hidden = h; rev.changed(); },
+    setHidden(h) {
+      assertNotDisposed();
+      if (h) drag.cancel();
+      hidden = h;
+      rev.changed();
+    },
     setTitle(t) { assertNotDisposed(); appearance.title = t; rev.changed(); },
     setStance(st) { assertNotDisposed(); appearance.stance = st; rev.changed(); },
     setGrade(g) { assertNotDisposed(); appearance.grade = g; rev.changed(); },
@@ -200,8 +205,13 @@ export function createWindow(opts: WindowOptions): WindowWidget {
 
     dispose() {
       if (disposed) return;
-      disposed = true;
-      opts.removeFromHud?.();
+      // While the window can still be moved: putting it back tells its owner, who may answer with `setBounds`.
+      try {
+        drag.cancel();
+      } finally {
+        disposed = true;
+        opts.removeFromHud?.();
+      }
     },
   };
 }

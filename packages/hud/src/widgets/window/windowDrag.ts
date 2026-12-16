@@ -1,5 +1,6 @@
 import type { HudPointerEvent, WidgetBounds } from '../../widget';
 import { clampRectWithin } from '@weasel-js/geom';
+import { createControlEdits, type Edit, type EditPart } from '@weasel-js/ui-input';
 import { applyWindowDrag, type WindowZone } from './zones';
 
 /** The zone a press in `z` drags. With no titlebar to grab, the interior is the move handle — it is
@@ -9,6 +10,8 @@ export function dragZoneFor(z: WindowZone | null, chrome: boolean, passing: bool
   if (z === 'close') return 'title';
   return !passing && z === 'content' ? 'title' : z;
 }
+
+interface Point { x: number; y: number }
 
 const sameBounds = (a: WidgetBounds, b: WidgetBounds) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
@@ -38,57 +41,91 @@ export interface WindowDrag {
   pointer(evt: HudPointerEvent): void;
   /** True while a press is moving the window: dragging its titlebar, or its interior where that moves it. */
   readonly moving: boolean;
-  /** Ends any drag in flight. */
-  end(): void;
+  /** Ends any drag in flight, the window put back where it began. */
+  cancel(): void;
+  /** Ends any drag in flight, the window left where its owner has put it. */
+  drop(): void;
 }
 
+/** A press on the window: the zone it landed in, the one it drags, and where it was. */
+interface WindowPress {
+  zone: WindowZone | null;
+  drags: WindowZone | null;
+  origin: Point;
+  edit: Edit<WidgetBounds> | null;
+  /** Where the window was last dragged to: null for a press that has not moved, whose release is a click. */
+  at: Point | null;
+}
+
+const finite = (evt: Point): boolean => Number.isFinite(evt.x) && Number.isFinite(evt.y);
+
 export function createWindowDrag(host: WindowDragHost): WindowDrag {
-  let dragZone: WindowZone | null = null;
-  let dragStart: WidgetBounds = host.bounds();
-  let dragOrigin = { x: 0, y: 0 };
-  let pressZone: WindowZone | null = null;
-  let pressMoved = false;
+  let press: WindowPress | null = null;
+  // False once the owner has moved the window under a drag, whose edit then has nothing left to change.
+  let held = false;
+  const part: EditPart<WidgetBounds, WidgetBounds> = { read: (b) => (held ? b : undefined), write: (_, b) => b };
+  const callbacks = {
+    onInput(b: WidgetBounds) { if (!sameBounds(b, host.bounds())) host.place(b, press?.drags ?? 'title'); },
+  };
+  const edits = createControlEdits<WidgetBounds>({
+    value: host.bounds, callbacks: () => callbacks, refuses: () => false, redraw: () => {},
+  });
+
+  const cancel = (): void => {
+    edits.end();
+    press = null;
+  };
+  const dragTo = ({ drags, origin, edit }: WindowPress, to: Point): void => {
+    if (!edit || !drags) return;
+    const start = edit.from;
+    const pulled = applyWindowDrag(start, drags, to.x - origin.x, to.y - origin.y, host.minW, host.minH);
+    const dragged = host.fit ? host.fit(start, pulled, drags) : pulled;
+    // Only 'title' translates without resizing (zones.ts), so it is the
+    // one drag where pulling the window back cannot fight the gesture.
+    edit.input(drags === 'title' ? host.clampOnHost(dragged) : dragged);
+  };
+  const release = (was: WindowPress, to: Point): void => {
+    // Only where the pointer has moved since: the window may have been held on its host from there.
+    if (was.at && finite(to) && (to.x !== was.at.x || to.y !== was.at.y)) dragTo(was, to);
+    was.edit?.commit();
+    press = null;
+    if (was.drags === 'close' && host.zoneAt(to.x, to.y) === 'close') host.close();
+    else if (was.zone === 'content' && !was.at && host.zoneAt(to.x, to.y) === 'content') host.click({ x: to.x, y: to.y });
+  };
 
   return {
-    get moving() { return dragZone === 'title' && pressMoved; },
-    end() { dragZone = null; pressZone = null; },
+    get moving() { return press?.drags === 'title' && press.at !== null; },
+    cancel,
+    drop() {
+      held = false;
+      edits.sync();
+      press = null;
+    },
     pointer(evt) {
       switch (evt.type) {
         case 'down': {
-          pressZone = host.zoneAt(evt.x, evt.y);
-          pressMoved = false;
-          dragZone = host.dragZone(pressZone);
-          dragStart = host.bounds();
-          dragOrigin = { x: evt.x, y: evt.y };
+          if (!finite(evt)) break;
+          cancel();
+          const zone = host.zoneAt(evt.x, evt.y);
+          const drags = host.dragZone(zone);
+          held = true;
+          const moves = drags !== null && drags !== 'close' && drags !== 'content';
+          press = { zone, drags, origin: { x: evt.x, y: evt.y }, edit: moves ? edits.begin(part, { same: sameBounds }) : null, at: null };
           break;
         }
         case 'move': {
-          if (!dragZone || !Number.isFinite(evt.x) || !Number.isFinite(evt.y)) break;
+          if (!press?.drags || !finite(evt)) break;
           // The dispatcher sends a move only once the press crossed the `gestures.dragPx` kit setting.
-          pressMoved = true;
-          const pulled = applyWindowDrag(
-            dragStart, dragZone, evt.x - dragOrigin.x, evt.y - dragOrigin.y, host.minW, host.minH,
-          );
-          const dragged = host.fit ? host.fit(dragStart, pulled, dragZone) : pulled;
-          // Only 'title' translates without resizing (zones.ts), so it is the
-          // one drag where pulling the window back cannot fight the gesture.
-          const next = dragZone === 'title' ? host.clampOnHost(dragged) : dragged;
-          if (!sameBounds(next, host.bounds())) host.place(next, dragZone);
+          press.at = { x: evt.x, y: evt.y };
+          dragTo(press, press.at);
           break;
         }
         case 'up': {
-          if (dragZone === 'close' && host.zoneAt(evt.x, evt.y) === 'close') {
-            host.close();
-          } else if (pressZone === 'content' && !pressMoved && host.zoneAt(evt.x, evt.y) === 'content') {
-            host.click({ x: evt.x, y: evt.y });
-          }
-          dragZone = null;
-          pressZone = null;
+          if (press) release(press, evt);
           break;
         }
         case 'cancel': {
-          if (dragZone && !sameBounds(host.bounds(), dragStart)) host.place(dragStart, dragZone);
-          dragZone = null; pressZone = null;
+          cancel();
           break;
         }
         // The cursor is resolved per point via `cursorAt`, so hover carries no

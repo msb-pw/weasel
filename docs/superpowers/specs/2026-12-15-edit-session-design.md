@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 5 are built (see Migration). Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 5 and 7 are built (see Migration). Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -411,7 +411,7 @@ Each stage merges alone, with one changeset per visible change.
 | 4, landed 2026-12-16 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`, `createSweepDrag`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing`, and an optional sink method to `gestures` | medium |
 | 5, landed 2026-12-16 | Every value drag onto the driver | Their `openPointerSession` calls, `useEditDrag` | None | large |
 | 6 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver | Their `startThresholdDrag` calls | None | medium |
-| 7 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
+| 7, landed 2026-12-16 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
 
 Stages 2 and 3 can go in either order. Stage 6 closes the TODO entry "the kit's own drags run outside a dispatcher".
 The exceptions above go into `packages/ui/docs/concepts.md` with it.
@@ -472,6 +472,26 @@ started from against the branch (`scripts/bench-control-drags.mjs`, raw runs bes
 | Heap per `Slider` once dragged | 84.26 KB | 84.27 KB | 81.57 KB, −2.7 KB | 8 KB more: passes |
 
 A timeline's move is its 200 keys rendering again, so the driver's few microseconds there sit under the run's own noise.
+
+Stage 7 as measured: a HUD window, a lens's zoom track and its pin each hold an `Edit`, and `LensZoom` ends its undo step at
+`onChange` or `onCancel`. The non-test sources under `hud` and `labkit` gained 282 lines and lost 127. `describeEditProtocol`
+runs against `LensZoom`, its scene's factor and undo history read as the three callbacks: 14 of the 28 cases failed on the code
+before the stage, every cancel leaving an undo step. A HUD drag tells its owner each value and nothing of how it ended, so
+`describeHudEdits` (`packages/hud/src/hudEdits.fixture.tsx`) runs the table's rows through a canvas's dispatcher instead,
+against a window moved and resized, the zoom, and the pin dragged by its dock and by its target: 24 of 70 cases failed before. It
+found one live bug: a zoom drag whose pointer went 32 px past the ring stopped, and went back to its start at the release.
+
+`LensZoom`'s listeners did two jobs, and the plan named one. They also handed the keys back after a press that moved nothing, of
+which the slider tells nothing, so an uncaptured `openPointerSession` hears the press end. `useMarkGesture` and
+`useWriteGestures` needed no change: a settled draft already ends its gesture, and no control that uses the first sends drafts.
+
+On studio, 15 rounds in processes of their own, the batch the stage started from against the branch
+(`scripts/bench-control-drags.mjs`, arm `Hud`, raw runs beside it):
+
+| Measure | Before | Same again | After | Limit |
+|---|---|---|---|---|
+| Script per move, a HUD window's drag | 0.0976 ms | 0.0978 ms | 0.0982 ms, +0.0006 ms | 0.01 ms more: within noise, quartiles 0.002 ms apart |
+| Script per move, a lens zoom's drag | 0.2370 ms | 0.2369 ms | 0.2373 ms, +0.0003 ms | 0.01 ms more: within noise |
 
 ### Order with the other specs
 

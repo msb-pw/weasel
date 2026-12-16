@@ -325,7 +325,8 @@ What it draws, and what it reads from the model:
   the aim.
 - **Controls** show while the pointer is within 32 px of the ring or the window is moving. The zoom sets the factor
   to the stop nearest the pointer; the pin, dragged onto the canvas, pins the aim where it lands, and a click on the
-  docked pin switches between pinned and following.
+  docked pin switches between pinned and following. A drag of either goes on however far from the ring it is taken,
+  and puts the factor or the aim back if it is canceled or the lens is hidden or disposed during it.
 
 | `LoupeHandle` member | Meaning |
 |---|---|

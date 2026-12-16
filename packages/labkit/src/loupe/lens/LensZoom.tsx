@@ -1,34 +1,24 @@
-import { onPointerEnd } from '@weasel-js/gestures';
 import { multiplier, qty } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
+import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { Along } from '@weasel-js/ui/components/Along';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
-import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef } from 'react';
+import {
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { LoupeShape } from '../lite/types';
 import { FACTOR_MAX, FACTOR_MIN, FACTOR_STOPS } from './lensActionDefs';
-import { applyLensOps, setLensOps, settingsOf } from './lensScene';
+import { settingsOf } from './lensScene';
 import type { LensScene } from './lensTypes';
 import { zoomTrackOf } from './lensZoomTrack';
+import { createZoomWrites } from './zoomWrites';
 
 const times = (factor: number): string => qty(factor, multiplier()).text;
 const STOPS = FACTOR_STOPS.map((value) => ({ value, label: times(value) }));
-
-/** Runs `fn` once `e`, being dispatched now, has reached its last listener: its bubble to `view`, or, if a listener
- *  stopped it short of there, the next task. */
-function afterDispatch(view: Window, e: Event, fn: () => void): void {
-  let done = false;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    view.removeEventListener(e.type, onBubble);
-    fn();
-  };
-  const onBubble = (ev: Event) => {
-    if (ev === e) finish();
-  };
-  view.addEventListener(e.type, onBubble);
-  view.setTimeout(finish, 0);
-}
 
 /** Props for `<LensZoom>`. */
 export interface LensZoomProps<C> {
@@ -46,7 +36,8 @@ export interface LensZoomProps<C> {
 
 /**
  * A lens body's zoom: a slider across the bottom of its rim, stopping at the factors the zoom keys step through. It
- * writes the factor as those keys do, so the reticle resizes with it, and a whole drag folds into one undo entry.
+ * writes the factor as those keys do, so the reticle resizes with it. A whole drag is one undo entry, and a canceled one
+ * leaves none.
  * Only its band and thumb take presses; a press anywhere else on the body reaches the body. A press reaches neither the
  * lens canvas's input element nor its dispatcher, so `onRelease` hands both back when it ends; the arrow keys on a
  * thumb reached by Tab keep it.
@@ -60,37 +51,41 @@ export function LensZoom<C>({
   onFocus,
   onRelease,
 }: LensZoomProps<C>) {
-  const gesture = useRef(0);
+  const [writes] = useState(createZoomWrites);
   const releaseRef = useLatest(onRelease);
-  const press = useRef<(() => void) | null>(null);
-  useEffect(() => () => press.current?.(), []);
+  const press = useRef<PointerSession | null>(null);
+  // Whether a press has ended ahead of the slider's edit, which hears the same release after it.
+  const owed = useRef(false);
+  useEffect(() => () => press.current?.cancel(), []);
+  const handBack = () => {
+    owed.current = writes.open;
+    if (!owed.current) releaseRef.current?.();
+  };
   const watchPress = (down: ReactPointerEvent) => {
-    press.current?.();
-    const view = down.currentTarget.ownerDocument.defaultView ?? window;
-    press.current = onPointerEnd(down.nativeEvent, (e) => {
-      press.current = null;
-      // After every listener of this event, the slider's included, so its commit lands in the press's undo entry
-      // first. A browser runs microtasks between listeners, so a microtask here would come before the slider's.
-      afterDispatch(view, e, () => {
-        gesture.current += 1;
-        releaseRef.current?.();
-      });
-    });
+    // A second pointer leaves the first in charge.
+    if (press.current?.active) return;
+    // The slider runs the drag and takes its Escape: this only hears the press end, which a press that moved nothing
+    // tells the slider's callbacks nothing of.
+    press.current = openPointerSession(
+      down.currentTarget,
+      down,
+      {
+        onEnd: handBack,
+        onCancel: (reason) => {
+          if (reason !== 'aborted' && reason !== 'superseded') handBack();
+        },
+      },
+      { capture: false, escape: false },
+    );
   };
   const thumbs = useMemo<Thumb[]>(() => [{ value: factor, valueText: times(factor) }], [factor]);
-  const write = (next: Thumb[], done: boolean) => {
-    const value = next[0]?.value;
-    if (value !== undefined && value !== settingsOf(scene, lensId)?.factor) {
-      onFocus?.(lensId);
-      scene.batch(
-        'zoom lens',
-        () => applyLensOps(scene, setLensOps(scene, lensId, { factor: value })),
-        {
-          coalesceKey: `lens-zoom:${lensId}:${gesture.current}`,
-        },
-      );
-    }
-    if (done && !press.current) gesture.current += 1;
+  const write = ([thumb]: Thumb[]) => {
+    if (thumb === undefined || thumb.value === settingsOf(scene, lensId)?.factor) return;
+    onFocus?.(lensId);
+    writes.write(scene, lensId, thumb.value);
+  };
+  const over = () => {
+    if (owed.current) handBack();
   };
   const slider = (
     <Slider
@@ -104,8 +99,16 @@ export function LensZoom<C>({
       trackHeight="var(--wzl-slider-track-h)"
       thumbSize="var(--wzl-slider-thumb-size)"
       thumbs={thumbs}
-      onInput={(next) => write(next, false)}
-      onChange={(next) => write(next, true)}
+      onInput={write}
+      onChange={(next) => {
+        write(next);
+        writes.settle();
+        over();
+      }}
+      onCancel={() => {
+        writes.cancel();
+        over();
+      }}
     />
   );
   const track = zoomTrackOf(shape, size);

@@ -58,7 +58,8 @@ interface Model {
   press: WindowZone | null;
   start: WidgetBounds;
   origin: { x: number; y: number };
-  moved: boolean;
+  /** Where the press was last dragged to, from its first move on. */
+  at: { x: number; y: number } | null;
   dims: { width: number; height: number } | null;
   heard: string[];
 }
@@ -88,39 +89,54 @@ function modelOf(c: Config) {
 
   const init = (): Model => {
     const b = sized(c.start);
-    return { b, drag: null, press: null, start: b, origin: { x: 0, y: 0 }, moved: false, dims: null, heard: [] };
+    return { b, drag: null, press: null, start: b, origin: { x: 0, y: 0 }, at: null, dims: null, heard: [] };
+  };
+
+  /** A press on the close box, or on an interior that is no handle, moves nothing. */
+  const moves = (z: WindowZone | null) => z !== null && z !== 'close' && z !== 'content';
+  const dragTo = (s: Model, to: { x: number; y: number }): boolean => {
+    // An edit begins at its first input, from the window as it is by then.
+    if (!s.at) s.start = s.b;
+    s.at = { x: to.x, y: to.y };
+    if (!moves(s.drag)) return false;
+    const dragged = applyWindowDrag(s.start, s.drag!, to.x - s.origin.x, to.y - s.origin.y, minW, minH);
+    const next = s.drag === 'title' ? clamp(s, dragged) : dragged;
+    if (same(next, s.b)) return false;
+    s.b = next; report(s);
+    return true;
+  };
+  /** A cancel puts back where the drag began, and reports it only when that is somewhere else. */
+  const putBack = (s: Model): boolean => {
+    const back = moves(s.drag) && s.at !== null && !same(s.b, s.start);
+    if (back) { s.b = s.start; report(s); }
+    s.drag = null; s.press = null; s.at = null;
+    return back;
   };
 
   /** Applies `cmd`; whether the frame changed. */
   const step = (s: Model, cmd: Cmd): boolean => {
     switch (cmd.t) {
-      case 'down':
+      case 'down': {
+        // A press while one is held says that one's release was lost.
+        const back = putBack(s);
         s.press = zoneAt(s.b, m, cmd.x, cmd.y);
-        s.moved = false; s.drag = asDrag(s.press); s.start = s.b; s.origin = { x: cmd.x, y: cmd.y };
-        return false;
-      case 'move': {
-        if (!s.drag) return false;
-        s.moved = true;
-        const dragged = applyWindowDrag(s.start, s.drag, cmd.x - s.origin.x, cmd.y - s.origin.y, minW, minH);
-        const next = s.drag === 'title' ? clamp(s, dragged) : dragged;
-        if (same(next, s.b)) return false;
-        s.b = next; report(s);
-        return true;
-      }
-      case 'up':
-        if (s.drag === 'close' && zoneAt(s.b, m, cmd.x, cmd.y) === 'close') s.heard.push('close');
-        else if (s.press === 'content' && !s.moved && zoneAt(s.b, m, cmd.x, cmd.y) === 'content') s.heard.push(`click ${cmd.x},${cmd.y}`);
-        s.drag = null; s.press = null;
-        return false;
-      case 'cancel': {
-        // A cancel puts back where the drag began, and reports it only when that is somewhere else.
-        const back = s.drag !== null && !same(s.b, s.start);
-        if (back) { s.b = s.start; report(s); }
-        s.drag = null; s.press = null;
+        s.drag = asDrag(s.press); s.start = s.b; s.origin = { x: cmd.x, y: cmd.y };
         return back;
       }
+      case 'move':
+        return s.drag !== null && dragTo(s, cmd);
+      case 'up': {
+        // The release point is dragged to only where the pointer has moved since it last was.
+        const moved = s.drag !== null && s.at !== null && (s.at.x !== cmd.x || s.at.y !== cmd.y) && dragTo(s, cmd);
+        if (s.drag === 'close' && zoneAt(s.b, m, cmd.x, cmd.y) === 'close') s.heard.push('close');
+        else if (s.press === 'content' && !s.at && zoneAt(s.b, m, cmd.x, cmd.y) === 'content') s.heard.push(`click ${cmd.x},${cmd.y}`);
+        s.drag = null; s.press = null; s.at = null;
+        return moved;
+      }
+      case 'cancel':
+        return putBack(s);
       case 'bounds':
-        s.b = clamp(s, sized(cmd.b)); s.drag = null; s.press = null;
+        s.b = clamp(s, sized(cmd.b)); s.drag = null; s.press = null; s.at = null;
         return true;
       case 'draw': {
         if (!(cmd.width > 0 && cmd.height > 0)) return false;
@@ -134,6 +150,7 @@ function modelOf(c: Config) {
         return true;
       }
       case 'hide':
+        if (cmd.hidden) putBack(s);
         return true;
     }
   };
