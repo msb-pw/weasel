@@ -6,7 +6,7 @@
 import { lineError } from '../../lineError';
 import { frontTitle } from '../common/header';
 import { ARROWS, type Arrow } from './syntax';
-import { hasOwnKey } from '@weasel-js/registry';
+import { bagOf, hasOwnKey, vocabulary, type Warnings } from '@weasel-js/registry';
 
 /** Fragment keywords and the section keyword each continues with. */
 export const FRAGMENTS = { loop: null, alt: 'else', opt: null, par: 'and', critical: 'option', break: null } as const;
@@ -29,12 +29,19 @@ export type SeqStmt = { line: number } & (
   | { kind: 'dropped'; what: string }
 );
 
-/** What {@link parseSequence} reads: the statements, the front matter's title, and what it dropped along the way. */
+/** What {@link parseSequence} reads: the statements, and the front matter's title. */
 export interface ParsedSequence {
   stmts: SeqStmt[];
   title?: string;
-  dropped: string[];
 }
+
+/** The fields of a participant's `@{ … }` metadata a diagram is read from. */
+export const PARTICIPANT_KEYS = vocabulary({ type: 'read', alias: 'read' });
+
+/** One `key: value` of a participant's metadata, either of them quoted or not. */
+const META_PAIR = /(?:"([^"]*)"|'([^']*)'|([\w-]+))\s*:\s*(?:"([^"]*)"|'([^']*)'|([^\s,"'][^,]*))/g;
+const metaPairs = (meta: string): [string, string][] =>
+  Array.from(meta.matchAll(META_PAIR), (m) => [(m[1] ?? m[2] ?? m[3])!, (m[4] ?? m[5] ?? m[6])!.trim()]);
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const MESSAGE = new RegExp(`^(.+?)\\s*(${ARROWS.map(([a]) => escape(a)).join('|')})\\s*([+-]?)\\s*([^:]+?)\\s*(?::(.*))?$`, 's');
@@ -48,29 +55,29 @@ function idAt(text: string, line: number, shown = text): string {
 }
 
 /** A declaration's id, its `@{ ... }` type and alias, and its `as` label. */
-function declaration(rest: string, word: string, create: boolean, line: number): SeqStmt {
+function declaration(rest: string, word: string, create: boolean, line: number, warnings: Warnings): SeqStmt {
   const as = /\s+as\s+(.+)$/is.exec(rest);
   const head = (as === null ? rest : rest.slice(0, as.index)).trim();
-  const meta = /^([^@\s]+)\s*@\{(.*)\}$/s.exec(head);
-  const id = idAt(meta === null ? head : meta[1]!, line, head);
-  const type = (meta && /"type"\s*:\s*"([^"]*)"/.exec(meta[2]!)?.[1]) ?? word.toLowerCase();
-  const alias = meta ? /"alias"\s*:\s*"([^"]*)"/.exec(meta[2]!)?.[1] : undefined;
-  const label = as?.[1]!.trim() ?? alias;
+  const typed = /^([^@\s]+)\s*@\{(.*)\}$/s.exec(head);
+  const meta = typed && bagOf(PARTICIPANT_KEYS, metaPairs(typed[2]!), (v) => v, warnings, 'Mermaid participant metadata a diagram does not hold was dropped');
+  const id = idAt(typed === null ? head : typed[1]!, line, head);
+  const type = meta?.get('type') ?? word.toLowerCase();
+  const label = as?.[1]!.trim() ?? meta?.get('alias');
   return { kind: 'participant', id, type, ...(label !== undefined ? { label } : {}), create, line };
 }
 
 /** One line's statement, or `null` for a blank or a comment. */
-function readStatement(text: string, line: number, dropped: string[]): SeqStmt | null {
+function readStatement(text: string, line: number, warnings: Warnings): SeqStmt | null {
   // A line may end in a `;`, but not the one closing a `#quot;` or `&amp;` reference.
   const t = text.trim().replace(/(?<!(?:#|&#?)[\da-z]+);$/i, '').trim();
   if (t === '' || t.startsWith('%%')) {
-    if (/^%%\{.*\}%%$/s.test(t)) dropped.push('Mermaid configuration directives were dropped.');
+    if (/^%%\{.*\}%%$/s.test(t)) warnings.add('Mermaid configuration directives were dropped.');
     return null;
   }
   const word = /^\S+/.exec(t)![0].toLowerCase();
   const rest = t.slice(word.length).trim();
   const declare = DECLARE.exec(t);
-  if (declare) return declaration(declare[3]!, declare[2]!, declare[1] !== undefined, line);
+  if (declare) return declaration(declare[3]!, declare[2]!, declare[1] !== undefined, line, warnings);
   if (word === 'end') return { kind: 'end', line };
   if (hasOwnKey(FRAGMENTS, word)) return { kind: 'fragment', word, label: rest, line };
   if (word === 'else' || word === 'and' || word === 'option') return { kind: 'section', word, label: rest, line };
@@ -97,22 +104,22 @@ function readStatement(text: string, line: number, dropped: string[]): SeqStmt |
 }
 
 /** The lines of `text` after its front matter, numbered from the file's first line, and the front matter's title. */
-function body(text: string, dropped: string[]): { lines: string[]; first: number; title?: string } {
+function body(text: string, warnings: Warnings): { lines: string[]; first: number; title?: string } {
   const lines = text.split(/\r\n?|\n/);
   if (!/^---\s*$/.test(lines[0] ?? '')) return { lines, first: 1 };
   const close = lines.findIndex((l, i) => i > 0 && /^---\s*$/.test(l));
   if (close < 0) throw lineError('Mermaid', 1, 'the front matter is never closed with ---');
   const front = lines.slice(1, close);
   const raw = front.map((l) => /^title:\s*(.*)$/s.exec(l)?.[1]).find((t) => t !== undefined);
-  if (front.some((l) => l.trim() !== '' && !/^title:/.test(l))) dropped.push('Mermaid front matter other than the title was dropped.');
+  if (front.some((l) => l.trim() !== '' && !/^title:/.test(l))) warnings.add('Mermaid front matter other than the title was dropped.');
   const title = raw === undefined ? undefined : frontTitle(raw);
   return { lines: lines.slice(close + 1), first: close + 2, ...(title !== undefined ? { title } : {}) };
 }
 
-/** Parses a Mermaid sequence diagram into statements. Throws, naming the line, on text that is not one. */
-export function parseSequence(text: string): ParsedSequence {
-  const dropped: string[] = [];
-  const { lines, first, title } = body(text, dropped);
+/** Parses a Mermaid sequence diagram into statements, telling `warnings` what it drops. Throws, naming the line, on text that is
+ *  not one. */
+export function parseSequence(text: string, warnings: Warnings): ParsedSequence {
+  const { lines, first, title } = body(text, warnings);
   const stmts: SeqStmt[] = [];
   let header = false;
   let inDescr: number | null = null;
@@ -128,30 +135,30 @@ export function parseSequence(text: string): ParsedSequence {
       return;
     }
     if (/^\s*%%\{/.test(raw) && !raw.includes('}%%')) {
-      dropped.push('Mermaid configuration directives were dropped.');
+      warnings.add('Mermaid configuration directives were dropped.');
       inDirective = line;
       return;
     }
     if (/^\s*accDescr\s*\{/.test(raw)) {
-      dropped.push('Accessibility titles and descriptions were dropped.');
+      warnings.add('Accessibility titles and descriptions were dropped.');
       if (!raw.includes('}')) inDescr = line;
       return;
     }
     if (!header) {
       const t = raw.trim();
       if (t === '' || t.startsWith('%%')) {
-        readStatement(t, line, dropped);
+        readStatement(t, line, warnings);
         return;
       }
       if (!/^sequenceDiagram\b/.test(t)) throw lineError('Mermaid', line, `expected "sequenceDiagram", found "${t}"`);
       header = true;
       return;
     }
-    const stmt = readStatement(raw, line, dropped);
+    const stmt = readStatement(raw, line, warnings);
     if (stmt !== null) stmts.push(stmt);
   });
   if (inDirective !== null) throw lineError('Mermaid', inDirective, 'a directive opened here is never closed');
   if (inDescr !== null) throw lineError('Mermaid', inDescr, 'an accDescr block is never closed');
   if (!header) throw lineError('Mermaid', first, 'expected "sequenceDiagram", found the end of the file');
-  return { stmts, ...(title !== undefined ? { title } : {}), dropped };
+  return { stmts, ...(title !== undefined ? { title } : {}) };
 }

@@ -1,21 +1,15 @@
 /** A plot page holding a timeline as Mermaid `timeline` text. */
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '@weasel-js/registry';
 import { lineOpening, spelledLine } from '../common/text';
-import { warnDroppedPageName } from '../common/lines';
-
+import { plotToWrite } from '../plotCoverage';
 
 /** The label a period with none is written with, since a line with no label adds events to the period above. */
 const UNTITLED = '(untitled)';
 
-
 /** Writes `page`'s timeline as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidTimeline(page: PlotPage): ExportResult {
-  const data = page.data;
-  if (data.kind !== 'timeline') throw new Error(`Mermaid writes this chart as a timeline only; the page holds a ${(data as { kind: string }).kind}`);
-  const warnings = new Warnings();
+  const { data, warnings } = plotToWrite(page, 'timeline', 'a timeline');
   const text = (s: string) => spelledLine(s, 'timeline', (m) => warnings.add(m));
-  warnDroppedPageName(page, (m) => warnings.add(m));
   const lines = ['timeline'];
   if (data.title !== undefined) lines.push(`  title ${text(data.title)}`);
   let named = false;

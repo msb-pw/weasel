@@ -2,7 +2,6 @@
 import { decodeEntities } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { requireNumber } from '../common/number';
-import { frontMatter } from '../common/header';
 import { statementsOf, type MermaidSource } from '../common/lines';
 
 /** One statement of an xychart, by the keyword that starts it. */
@@ -18,8 +17,6 @@ export interface XyChartText {
   statements: XyStatement[];
   /** The source's front matter title, accessible text and directives, as every line-oriented kind reads them. */
   source: MermaidSource;
-  /** How many lines of front matter other than its title were skipped. */
-  frontOther: number;
 }
 
 const FORMAT = 'Mermaid';
@@ -43,7 +40,6 @@ function listItems(list: string): string[] {
   }
   return out.length === 1 && out[0] === '' ? [] : out;
 }
-
 
 const RANGE = /^(\S+)\s*-->\s*(\S+)$/;
 
@@ -91,14 +87,6 @@ function statementOf(keyword: string, rest: string, line: number): XyStatement {
   }
 }
 
-/** How many lines of `text`'s front matter are neither blank nor its title. */
-function frontOther(text: string): number {
-  const front = frontMatter(text.replace(/\r\n?/g, '\n'));
-  if (front.length === 0) return 0;
-  return text.replace(/\r\n?/g, '\n').slice(0, front.length).split('\n').slice(1, front.lines - 1)
-    .filter((l) => l.trim() !== '' && !/^title:/.test(l.trim())).length;
-}
-
 /** Parses an xychart. Throws, naming the line, on text that is not one. */
 export function parseXyChart(text: string): XyChartText {
   const source = statementsOf(text);
@@ -108,5 +96,5 @@ export function parseXyChart(text: string): XyChartText {
     const k = /^(\S+)\s*(.*)$/s.exec(s.text)!;
     return statementOf(k[1]!, k[2]!.trim(), s.line);
   });
-  return { orientation: m[1] === 'horizontal' ? 'horizontal' : 'vertical', statements, source, frontOther: frontOther(text) };
+  return { orientation: m[1] === 'horizontal' ? 'horizontal' : 'vertical', statements, source };
 }

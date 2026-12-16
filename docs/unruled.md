@@ -5920,3 +5920,16 @@ Calls the lanes made without a ruling:
   reported, since nothing of it is drawn.
 - 2026-12-16 (the builder's call): an effect is still reported whatever its kind, though a slider or other control, which only
   an expression reads, draws nothing.
+
+## Format coverage, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a chart page's width and height are not reported when it is written as Mermaid, though it reads back
+  at its kind's own size. The text has no size; whatever draws it picks one, as for a graph page.
+- 2026-12-16 (the builder's call): `async` on a message whose head is not open is reported as lost in Mermaid, though nothing draws it, as
+  pins are.
+- 2026-12-16 (the builder's call): a box's or region's border width and dash go unreported, since a sequence draws both thin and solid
+  whatever they say.
+- 2026-12-16 (the builder's call): `autonumber` that starts, stops or restarts partway still numbers every message or none, as the last
+  one says, and now warns.
+- 2026-12-16 (the builder's call): a Mermaid gantt's excluded day holding a space or comma is left out with a warning, where it was written
+  and read back as several.

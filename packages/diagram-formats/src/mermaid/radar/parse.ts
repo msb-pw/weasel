@@ -1,5 +1,6 @@
 /** A Mermaid radar's statements, read into the chart they describe. */
 import type { RadarAxis, RadarCurve, RadarData } from '@weasel-js/plot';
+import { readsKey, vocabulary, type ReadKey } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { requireNumber } from '../common/number';
 import type { Statement } from '../common/lines';
@@ -14,7 +15,6 @@ interface PendingCurve {
   entries: { axis?: string; value: number }[];
   line: number;
 }
-
 
 /** An id and its label off `text` at `at`, and where it ends; `null` when no id starts there. */
 function itemAt(text: string, at: number): { id: string; label?: string; end: number } | null {
@@ -105,11 +105,32 @@ function joined(body: readonly Statement[]): Statement[] {
   return out;
 }
 
+/** The statements that set one option of the chart. Mermaid refuses any it does not know, and so does {@link parseRadarBody}. */
+export const RADAR_KEYS = vocabulary({ max: 'read', min: 'read', ticks: 'read', graticule: 'read', showLegend: 'read' });
+
+type RadarOptions = Partial<Pick<RadarData, 'min' | 'max' | 'ticks' | 'graticule' | 'showLegend'>>;
+
+function readOption(opts: RadarOptions, key: ReadKey<(typeof RADAR_KEYS)['rules']>, value: string, line: number): void {
+  switch (key) {
+    case 'max':
+    case 'min':
+    case 'ticks': opts[key] = requireNumber(value, line); break;
+    case 'graticule':
+      if (value !== 'circle' && value !== 'polygon') throw lineError(FORMAT, line, `"${value}" is not a graticule; it is circle or polygon`);
+      opts.graticule = value;
+      break;
+    case 'showLegend':
+      if (value !== 'true' && value !== 'false') throw lineError(FORMAT, line, `"${value}" is not true or false`);
+      opts.showLegend = value === 'true';
+      break;
+  }
+}
+
 /** The chart `body` describes, its `title` statement apart. Throws, naming the line, on a statement it cannot read. */
 export function parseRadarBody(body: readonly Statement[]): { data: RadarData; title?: string } {
   const axes: RadarAxis[] = [];
   const pending: PendingCurve[] = [];
-  const opts: Partial<Pick<RadarData, 'min' | 'max' | 'ticks' | 'graticule' | 'showLegend'>> = {};
+  const opts: RadarOptions = {};
   let title: string | undefined;
   for (const { text, line } of joined(body)) {
     const m = /^(\S+)\s*(.*)$/s.exec(text)!;
@@ -119,19 +140,9 @@ export function parseRadarBody(body: readonly Statement[]): { data: RadarData; t
       case 'title': title = rest; break;
       case 'axis': axes.push(...axesOf(rest, line)); break;
       case 'curve': pending.push(...curvesOf(rest, line)); break;
-      case 'max':
-      case 'min':
-      case 'ticks': opts[keyword] = requireNumber(rest, line); break;
-      case 'graticule':
-        if (rest !== 'circle' && rest !== 'polygon') throw lineError(FORMAT, line, `"${rest}" is not a graticule; it is circle or polygon`);
-        opts.graticule = rest;
-        break;
-      case 'showLegend':
-        if (rest !== 'true' && rest !== 'false') throw lineError(FORMAT, line, `"${rest}" is not true or false`);
-        opts.showLegend = rest === 'true';
-        break;
       default:
-        throw lineError(FORMAT, line, `"${keyword}" is not a radar statement`);
+        if (readsKey(RADAR_KEYS, keyword)) readOption(opts, keyword, rest, line);
+        else throw lineError(FORMAT, line, `"${keyword}" is not a radar statement`);
     }
   }
   const curves = pending.map((p) => resolve(p, axes));

@@ -2,9 +2,9 @@
 import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import { quadrantClassEntries, type QuadrantAxis, type QuadrantPointStyle } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '@weasel-js/registry';
+import type { Warnings } from '@weasel-js/registry';
 import { mermaidIds, mermaidQuoted, oneLine } from '../common/text';
-import { warnDroppedPageName } from '../common/lines';
+import { plotToWrite } from '../plotCoverage';
 
 /** A first word that would read as a statement of its own, or a comment, rather than a point. */
 const STATEMENT = /^(?:(?:title|x-axis|y-axis|quadrant-[1-4]|classDef)(?:\s|$)|%%|acc(?:Title|Descr))/;
@@ -56,11 +56,8 @@ function styleText(style: QuadrantPointStyle | undefined, warnings: Warnings): s
 
 /** Writes `page`'s quadrant chart as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidQuadrant(page: PlotPage): ExportResult {
-  const data = page.data;
-  if (data.kind !== 'quadrant') throw new Error(`Mermaid writes this chart as a quadrant chart only; the page holds a ${(data as { kind: string }).kind}`);
-  const warnings = new Warnings();
+  const { data, warnings } = plotToWrite(page, 'quadrant', 'a quadrant chart');
   const lines = ['quadrantChart'];
-  warnDroppedPageName(page, (m) => warnings.add(m));
   const title = data.title === undefined ? '' : oneLine(data.title, 'quadrant chart', (m) => warnings.add(m)).trim();
   if (title) lines.push(`  title ${title}`);
   for (const axis of ['x', 'y'] as const) {

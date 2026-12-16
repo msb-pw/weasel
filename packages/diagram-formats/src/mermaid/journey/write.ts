@@ -1,9 +1,8 @@
 /** A plot page holding a user journey as Mermaid `journey` text. */
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '@weasel-js/registry';
-import { warnDroppedPageName } from '../common/lines';
 import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';
+import { plotToWrite } from '../plotCoverage';
 
 /** A step's name as it opens its line: `(untitled)` for none, since Mermaid reads a step only with a name, a leading
  *  `%%` dropped, which would make the line a comment, the `{` after a leading `accTitle` or `accDescr` dropped, which
@@ -34,10 +33,7 @@ function stepName(name: string, warn: (m: string) => void): string | null {
 
 /** Writes `page`'s journey as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidJourney(page: PlotPage): ExportResult {
-  const data = page.data;
-  if (data.kind !== 'journey') throw new Error(`Mermaid writes this chart as a journey only; the page holds a ${(data as { kind: string }).kind}`);
-  const warnings = new Warnings();
-  warnDroppedPageName(page, (m) => warnings.add(m));
+  const { data, warnings } = plotToWrite(page, 'journey', 'a journey');
   const plain = (text: string, syntax: RegExp): string => {
     const s = oneLine(text, 'journey', (m) => warnings.add(m));
     if (!syntax.test(s)) return s.trim();
@@ -58,6 +54,7 @@ export function writeMermaidJourney(page: PlotPage): ExportResult {
     for (const t of section.tasks) {
       const score = Math.min(5, Math.max(1, Math.round(Number.isFinite(t.score) ? t.score : 1)));
       if (score !== t.score) warnings.add('Mermaid scores are whole numbers from 1 to 5; others were rounded into that range.');
+      if (t.actors.some((a) => a.trim() === '')) warnings.add('Mermaid holds no actor without a name; those were dropped.');
       const actors = t.actors.map((a) => actorNames.get(a) ?? '').filter((a) => a !== '');
       const name = stepName(plain(t.name, /[#:;]/g), (m) => warnings.add(m));
       if (name === null) continue;

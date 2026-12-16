@@ -2,8 +2,7 @@
 import type { XyChartData } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
 import { mermaidQuoted } from '../common/text';
-import { warnDroppedPageName } from '../common/lines';
-
+import { plotToWrite } from '../plotCoverage';
 
 /** A category bare where Mermaid reads it back the same, else quoted. */
 const category = (s: string): string => (/^[\w.-]+$/.test(s) ? s : mermaidQuoted(s));
@@ -32,13 +31,8 @@ function yAxisLine(y: NonNullable<XyChartData['y']>, warn: (m: string) => void):
 
 /** Writes `page`'s xychart as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidXychart(page: PlotPage): ExportResult {
-  const data = page.data;
-  if (data.kind !== 'xychart') throw new Error(`Mermaid writes this chart as an xychart only; the page holds a ${(data as { kind: string }).kind}`);
-  const warnings: string[] = [];
-  const warn = (m: string) => {
-    if (!warnings.includes(m)) warnings.push(m);
-  };
-  warnDroppedPageName(page, warn);
+  const { data, warnings } = plotToWrite(page, 'xychart', 'an xychart');
+  const warn = (m: string) => warnings.add(m);
   const lines = [data.orientation === 'horizontal' ? 'xychart-beta horizontal' : 'xychart-beta'];
   if (data.title !== undefined) lines.push(`  title ${mermaidQuoted(data.title)}`);
   const x = data.x && xAxisLine(data.x, warn);
@@ -49,5 +43,5 @@ export function writeMermaidXychart(page: PlotPage): ExportResult {
     if (s.values.some((v) => !Number.isFinite(v))) warn('Mermaid holds no missing values; they were written as 0.');
     lines.push(`  ${s.kind}${titled(s.name)} [${s.values.map((v) => (Number.isFinite(v) ? v : 0)).join(', ')}]`);
   }
-  return { text: `${lines.join('\n')}\n`, warnings };
+  return { text: `${lines.join('\n')}\n`, warnings: warnings.all() };
 }

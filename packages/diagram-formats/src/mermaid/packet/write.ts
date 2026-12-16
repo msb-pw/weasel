@@ -1,21 +1,15 @@
 /** A plot page holding a packet diagram as Mermaid `packet-beta` text. */
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '@weasel-js/registry';
 import { mermaidQuoted, oneLine } from '../common/text';
-import { warnDroppedPageName } from '../common/lines';
-
+import { plotToWrite } from '../plotCoverage';
 
 const range = (start: number, end: number): string => (start === end ? `${start}` : `${start}-${end}`);
 
 /** Writes `page`'s packet diagram as Mermaid, a gap as an unlabeled field, since Mermaid rejects a field that does not
  *  start where the one before ends. Throws on a page holding another kind of chart. */
 export function writeMermaidPacket(page: PlotPage): ExportResult {
-  const data = page.data;
-  if (data.kind !== 'packet') throw new Error(`Mermaid writes this chart as a packet diagram only; the page holds a ${(data as { kind: string }).kind}`);
-  const warnings = new Warnings();
-  if (data.bitsPerRow !== undefined && data.bitsPerRow !== 32) warnings.add('Mermaid reads bits per row from its configuration only; it was dropped.');
+  const { data, warnings } = plotToWrite(page, 'packet', 'a packet diagram');
   const lines = ['packet-beta'];
-  warnDroppedPageName(page, (m) => warnings.add(m));
   const title = data.title === undefined ? '' : oneLine(data.title, 'packet', (m) => warnings.add(m)).trim();
   if (title) lines.push(`  title ${title}`);
   let after = -1;

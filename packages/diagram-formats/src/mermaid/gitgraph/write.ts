@@ -1,9 +1,10 @@
 /** A plot page holding a gitgraph as Mermaid `gitGraph` text: front matter for its title, then a line per command. */
 import type { GitCommand } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
-import { titleLines, warnDroppedPageName } from '../common/lines';
+import { titleLines } from '../common/lines';
 import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';
+import { plotToWrite } from '../plotCoverage';
 
 type Warn = (m: string) => void;
 
@@ -84,16 +85,11 @@ function frontLines(title: string | undefined, mainBranch: string): string[] {
 
 /** Writes `page`'s gitgraph as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidGitGraph(page: PlotPage): ExportResult {
-  const data = page.data;
-  if (data.kind !== 'gitgraph') throw new Error(`Mermaid writes this chart as a gitGraph only; the page holds a ${(data as { kind: string }).kind}`);
-  const warnings: string[] = [];
-  const warn: Warn = (m) => {
-    if (!warnings.includes(m)) warnings.push(m);
-  };
-  warnDroppedPageName(page, warn);
+  const { data, warnings } = plotToWrite(page, 'gitgraph', 'a gitGraph');
+  const warn = (m: string) => warnings.add(m);
   const header = data.orientation === undefined ? 'gitGraph' : `gitGraph ${data.orientation}:`;
   const main = data.mainBranch ?? 'main';
   const names = namesIn(data.commands, main, warn);
   const lines = [...frontLines(data.title, names.branch.get(main)!), header, ...data.commands.map((c) => `  ${commandLine(c, names, warn)}`)];
-  return { text: `${lines.join('\n')}\n`, warnings };
+  return { text: `${lines.join('\n')}\n`, warnings: warnings.all() };
 }
