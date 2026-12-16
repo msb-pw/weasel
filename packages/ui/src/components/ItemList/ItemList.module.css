@@ -87,6 +87,12 @@
     background: Highlight;
     color: HighlightText;
   }
+
+  /* The opt-out above keeps the theme's ring color, which can match Highlight. */
+  .row.selected:focus-visible,
+  .row.selected:has(> .cell:focus-visible) {
+    outline-color: HighlightText;
+  }
 }
 
 /* Drag feedback. The seam is an outer shadow of the row beside it: it needs no

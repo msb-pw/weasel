@@ -505,12 +505,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   a per-axis scale in `lensSourceRect`); `@weasel-js/loupe`'s `canvasPixelSource` still reads `frame.width`, so the same
   wrong-size sampling may apply there. Closes when it reads the intrinsic size, with a test.
 
-- **(P3) [agent] A checked Checkbox hides its focus ring in forced colors** (2026-12-06, found fixing scour 275
-  `ui.components.part8_2` D26). `packages/ui/src/components/Checkbox/box.module.css` opts a checked box out of forced
-  colors and leaves its focus outline transparent, so keyboard focus vanishes in Windows high contrast; Switch had the
-  same fault (fixed in be3a4df632). Closes when a checked, focused Checkbox shows a system-color outline under
-  forced colors, with a browser test.
-
 - **(P3) [agent] `ui-input`'s typecheck fails in `selection.pbt.test.ts`** (2026-12-06, found fixing scour 285
   `ui.components.Slider.hooks`). `npx tsc --noEmit -p packages/ui-input` exits 2 with TS2322 at
   `packages/ui-input/src/selection.pbt.test.ts:44:95` and `:44:127`; nothing else in the package errors. Closes when
