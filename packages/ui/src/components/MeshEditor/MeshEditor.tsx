@@ -55,9 +55,10 @@ function CornerField({ part, left, edit, color, label }: {
   const gone = useRef(false);
   useLayoutEffect(() => {
     gone.current = false;
+    const parts = left.current;
     return () => {
       gone.current = true;
-      left.current.push(part);
+      parts.push(part);
     };
   }, [part, left]);
   return (
