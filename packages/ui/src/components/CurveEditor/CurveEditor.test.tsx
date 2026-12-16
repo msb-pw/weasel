@@ -775,10 +775,13 @@ describe('CurveEditor — pointer session', () => {
   it('treats a move with no button held as the release it missed', () => {
     const { onInput, onChange } = dragging();
     fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1, buttons: 1 });
-    const moves = onInput.mock.calls.length;
     fireEvent.pointerMove(document, { clientX: 160, clientY: 10, pointerId: 1, buttons: 0 });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onInput.mock.calls.length).toBe(moves);
+    expect(onChange.mock.calls[0][0][1]).toEqual({ x: 0.8, y: 0.9 });
+    expect(onInput.mock.calls.at(-1)![0]).toEqual(onChange.mock.calls[0][0]);
+    const inputs = onInput.mock.calls.length;
+    fireEvent.pointerMove(document, { clientX: 180, clientY: 10, pointerId: 1, buttons: 0 });
+    expect(onInput.mock.calls.length).toBe(inputs);
   });
 
   it('drags through the committed callbacks, not an abandoned render\'s', () => {
