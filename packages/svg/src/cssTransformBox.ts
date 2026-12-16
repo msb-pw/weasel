@@ -6,7 +6,7 @@
 import { boundsOfPath, transformPoint, type Affine } from '@weasel-js/geom';
 import { declaredOf } from './cascade';
 import { lowerLeaf, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
-import { parseTransform } from './transform';
+import { transformOf } from './cssGeometry';
 import { parseViewBoxAttr } from './viewBox';
 import { underlyingValueOf } from './underlyingValue';
 import { tagOf } from './svgTag';
@@ -63,7 +63,7 @@ export function userBoxOf(el: Element, stroke: boolean): UserBox | null {
   const boxes: UserBox[] = [];
   for (const child of Array.from(el.children)) {
     const box = userBoxOf(child, stroke);
-    if (box) boxes.push(boxThrough(parseTransform(child.getAttribute('transform')), box));
+    if (box) boxes.push(boxThrough(transformOf(child), box));
   }
   return union(boxes);
 }

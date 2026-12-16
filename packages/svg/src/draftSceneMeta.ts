@@ -4,15 +4,16 @@
  * is out, each effect's sources linked from element ids to draft ids.
  */
 import type { SvgKitLeafData } from './fromKit';
+import type { MinSize } from '@weasel-js/core';
 import { hasSceneRole, sceneMetaOf, type SceneMetaAttrs } from './sceneMeta';
 import { pathWithCorners } from './sceneMetaCorners';
 import { effectOf } from './sceneMetaEffect';
-import { frameOf, generatorOf, nodeMarksOf } from './sceneMetaNode';
+import { frameOf, minSizeOf, generatorOf, nodeMarksOf } from './sceneMetaNode';
 import type { SvgGroupNode } from './types';
 import type { SvgDraftEffect, SvgSceneDraft } from './unpack';
 
 /** `data` with what `attrs` add to a leaf: its corners on its path, a polygon's or star's generator, a text
- *  frame's edge, shadow, and minimum size, and its name. */
+ *  frame's edge and shadow, its smallest size, and its name. */
 export function sceneLeafData(data: SvgKitLeafData, attrs: SceneMetaAttrs | undefined): SvgKitLeafData {
   if (!attrs) return data;
   const generator = data.path ? generatorOf(attrs) : undefined;
@@ -22,17 +23,18 @@ export function sceneLeafData(data: SvgKitLeafData, attrs: SceneMetaAttrs | unde
     ...(data.path ? { path: pathWithCorners(data.path, attrs) } : {}),
     ...(generator ? { generator } : {}),
     ...(data.text != null ? frameOf(attrs) : {}),
+    ...minSizeOf(attrs),
     ...(label !== undefined ? { label } : {}),
   };
 }
 
-/** A group draft's name (in its data), lock, and effect, from `n`'s attributes. The effect's sources are
+/** A group draft's name and smallest size (both in its data), lock, and effect, from `n`'s attributes. The effect's sources are
  *  still element ids: {@link linkEffectSources} makes them draft ids. */
-export function sceneGroupFields(n: SvgGroupNode): { label?: string; locked?: true; effect?: SvgDraftEffect } {
+export function sceneGroupFields(n: SvgGroupNode): { label?: string; locked?: true; minSize?: MinSize; effect?: SvgDraftEffect } {
   const attrs = sceneMetaOf(n);
   if (!attrs) return {};
   const link = effectOf(attrs);
-  return { ...nodeMarksOf(attrs), ...(link ? { effect: { effect: link.effect, sources: link.dependsOn } } : {}) };
+  return { ...nodeMarksOf(attrs), ...minSizeOf(attrs), ...(link ? { effect: { effect: link.effect, sources: link.dependsOn } } : {}) };
 }
 
 /** The page id a page's group names, or `undefined` for any other group. */

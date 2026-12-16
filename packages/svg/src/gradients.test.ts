@@ -153,9 +153,9 @@ describe('gradient collection', () => {
 
   it('still warns about a <defs> child it cannot model', () => {
     const r = parseSvg(
-      `<svg xmlns="http://www.w3.org/2000/svg"><defs><filter id="f"/></defs></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg"><defs><solidColor id="c"/></defs></svg>`,
     );
-    expect(r.warnings).toContain('unsupported <defs> child: <filter>');
+    expect(r.warnings).toContain('unsupported <defs> child: <solidColor>');
   });
 
   it('says nothing of a <title>, <desc>, or <metadata> in <defs>, which nothing draws', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { SvgGroupNode, SvgPathNode } from './types';
 import {
-  deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
+  declaredOf, deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
 } from './cascade';
 import { DEFAULT_MEDIA_ENVIRONMENT } from './media';
 import { parseSvg } from './parse';
@@ -434,7 +434,7 @@ describe('declarations CSS rejects', () => {
 
   it('a value this parser only cannot read still wins the cascade', () => {
     const get = els('<svg><rect id="r" display="none" style="display: block"/></svg>');
-    expect(ownProp(get('r'), 'display')).toBe('block');
+    expect(declaredOf(get('r'), 'display')).toBe('block');
   });
 
   it('unset inherits an inherited property, and initial resets it', () => {

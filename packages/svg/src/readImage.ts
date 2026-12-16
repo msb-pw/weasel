@@ -2,10 +2,13 @@
 
 import type { Rect } from '@weasel-js/geom';
 import type { Matrix, SvgImageNode } from './types';
-import { multiply, parseTransform } from './transform';
+import { multiply } from './transform';
+import { geometryAttribute, transformOf } from './cssGeometry';
+import { noteDropped } from './dropped';
+import { ownOf, ownRaw } from './own';
 import { placeNode } from './placeBox';
 import { readLength } from './lengths';
-import { ownValue, specifiedOf } from './cascade';
+import { declaredOf, ownValue } from './cascade';
 import { parseViewBoxAttr } from './viewBox';
 import { tagOf } from './svgTag';
 import { IGNORED_TAGS } from './lowerLeaf';
@@ -65,14 +68,14 @@ function imageNodeAt(
     onWarn(`<image href="${href}"> has a negative ${rawW < 0 ? 'width' : 'height'}, which SVG does not render; dropped`);
     return null;
   }
-  const auto = (['width', 'height'] as const).filter((n) => (boxEl.getAttribute(n)?.trim().toLowerCase() ?? 'auto') === 'auto');
+  const auto = (['width', 'height'] as const).filter((n) => (geometryAttribute(boxEl, n)?.trim().toLowerCase() ?? 'auto') === 'auto');
   if (auto.length > 0) {
     onWarn(`<image href="${href}"> has an auto ${auto.join(' and ')}, which takes the bitmap's own size; this reader does not decode the bitmap, so it reads as 0`);
   }
   const node: SvgImageNode = { kind: 'image', href, x: rawX, y: rawY, width: rawW, height: rawH };
-  const opacity = ownValue(ownerEl, 'opacity');
+  const opacity = ownOf(ownerEl, ownerEl === boxEl ? 'image' : 'group', 'opacity');
   if (opacity != null) node.opacity = opacity;
-  const localTransform = parseTransform(ownerEl.getAttribute('transform'), onWarn);
+  const localTransform = transformOf(ownerEl, onWarn);
   placeNode(node, 'image', multiply(ctm, localTransform), true, onWarn);
   return node;
 }
@@ -94,11 +97,13 @@ export function parseCroppedImage(
   const source = viewport && parseViewBoxAttr(viewport.getAttribute('viewBox'));
   if (!img || !href || !source) return null;
   // Anything the exporter does not write inside the wrapper is drawn by the ordinary reader instead.
-  if (!addsNothing(viewport) || viewport.hasAttribute('transform') || !addsNothing(img)) return null;
-  const flip = parseTransform(img.getAttribute('transform'), onWarn);
+  if (!addsNothing(viewport, 'svg') || viewport.hasAttribute('transform') || declaredOf(viewport, 'transform') !== null || !addsNothing(img, 'image')) return null;
+  const flip = transformOf(img, onWarn);
   if (!isWindowMirror(flip, source)) return null;
   const node = imageNodeAt(viewport, g, href, ctm, onWarn);
   if (!node) return null;
+  noteDropped(viewport, 'svg');
+  noteDropped(img, 'image');
   warnUnlessStretched(viewport, onWarn);
   warnUnlessStretched(img, onWarn);
   if (source.x !== 0 || source.y !== 0 || source.width !== 1 || source.height !== 1) {
@@ -112,10 +117,10 @@ export function parseCroppedImage(
 
 /** Whether `el` leaves what it holds drawn as is: no opacity, clip, `display: none`, or `visibility` of its own
  *  that hides it. */
-function addsNothing(el: Element): boolean {
+function addsNothing(el: Element, kind: 'svg' | 'image'): boolean {
   const visibility = ownValue(el, 'visibility');
-  const clip = specifiedOf(el, 'clip-path');
-  return (ownValue(el, 'opacity') ?? 1) === 1 && ownValue(el, 'display') !== 'none'
+  const clip = ownRaw(el, kind, 'clip-path');
+  return (ownOf(el, kind, 'opacity') ?? 1) === 1 && ownOf(el, kind, 'display') !== 'none'
     && visibility !== 'hidden' && visibility !== 'collapse' && (clip == null || clip.trim().toLowerCase() === 'none');
 }
 

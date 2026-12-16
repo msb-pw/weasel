@@ -6,7 +6,7 @@
  */
 import type { StyleContext } from './cascade';
 import { isPlacedInCoordinates, needsBox, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
-import { isNonScalingStroke, readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
+import { readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
 import { isIdentity } from './transform';
 import type { GradientTable } from './readGradients';
 import type { Paint } from '@weasel-js/core';
@@ -26,6 +26,8 @@ export interface LeafBake {
   own: Matrix;
   fill?: Paint;
   stroke?: Paint;
+  /** Whether its stroke holds its width on screen, where its group's scales. */
+  nonScaling?: boolean;
 }
 
 /** The bake of an element whose `own` transform went into its geometry, `fill`, and `stroke`. */
@@ -45,7 +47,7 @@ export function leafBakeOf(own: Matrix, fill: SvgPaint | undefined, stroke: SvgS
 export function inheritsFrom(el: Element, from: GroupPaintFrom, style: StyleContext, bake?: LeafBake): { inherits?: SvgInherits } {
   const moved = (paint: Paint | undefined): boolean => bake != null && paint != null && isPlacedInCoordinates(paint) && !isIdentity(bake.own);
   const fill = from.fill && !setsOwnFill(el, style) && !moved(bake?.fill);
-  const stroke = from.stroke && !setsOwnStroke(el, style) && !isNonScalingStroke(el)
+  const stroke = from.stroke && !setsOwnStroke(el, style) && bake?.nonScaling !== true
     && !(bake && Math.abs(uniformScaleOf(bake.own) - 1) > 1e-9) && !moved(bake?.stroke);
   return fill || stroke ? { inherits: { ...(fill ? { fill: true } : {}), ...(stroke ? { stroke: true } : {}) } } : {};
 }

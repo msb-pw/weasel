@@ -4,6 +4,7 @@ import { hasMarker, solid } from '@weasel-js/paint';
 import { paintToBoundsUnits, type Paint, type Stroke } from '@weasel-js/core';
 import type { StyledRun } from '@weasel-js/text';
 import type { SvgDraftBounds } from './draftPose';
+import type { Coverage } from '@weasel-js/registry';
 import type { SvgPaint, SvgStroke } from './types';
 
 /** Lower an `SvgPaint` onto the paint of the `kit:path` painter's
@@ -24,6 +25,12 @@ export function fillDataFromSvg(
   }
   return fillInBoxFrame(paint.paint, box);
 }
+
+/** What {@link strokeDataFromSvg} does with each field. `coverage.test.ts` holds it to this. */
+export const SVG_STROKE_COVERAGE: Coverage<SvgStroke> = {
+  paint: 'kept', opacity: 'kept', width: 'kept', cap: 'kept', join: 'kept', dash: 'kept', dashOffset: 'kept', miterLimit: 'kept', align: 'kept', markerStart: 'kept', markerMid: 'kept',
+  markerEnd: 'kept', vertexWidths: 'kept', nib: 'kept', varyingWidthJoinThreshold: 'kept', trim: 'kept',
+};
 
 /** Lower an `SvgStroke` onto the leaf's `data.stroke`, or `undefined` for one
  *  that paints nothing. One that paints no line but carries a marker comes

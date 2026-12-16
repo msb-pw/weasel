@@ -5933,3 +5933,19 @@ Calls the lanes made without a ruling:
   one says, and now warns.
 - 2026-12-16 (the builder's call): a Mermaid gantt's excluded day holding a space or comma is left out with a warning, where it was written
   and read back as several.
+
+## Format coverage, stage 5: SVG (2026-12-16)
+
+- 2026-12-16 (the builder's call): a text's caret and selection colors are reported as lost when a text setting them is written,
+  following the ruling that settings only editing reads do warn. A scene that sets none, the default, says nothing.
+- 2026-12-16 (the builder's call): `parseSvg` names CSS properties and SVG attributes no table lists, but not ones whose value is
+  `none`, `normal`, `auto` or a CSS-wide keyword, since those are the default of nearly every property.
+- 2026-12-16 (the builder's call): CSS that lays out a page's boxes (`margin`, `position`, `flex`, …) goes unreported on any element, and
+  the root's `background` is reported, since a browser paints it.
+- 2026-12-16 (the builder's call): `shape-rendering` and `text-rendering` are called inert, as hints. `image-rendering` is reported at
+  `pixelated` and `optimizeSpeed`, where the picture looks different.
+- 2026-12-16 (the builder's call): a nested `<svg>`'s `clip-path` is taken in the space its content is drawn in, after its `x` and `y`.
+  SVG 2 can be read either way; this is how I understand Chromium to do it, and I did not check it in a browser.
+- 2026-12-16 (the builder's call): a `pathLength` is not read where its dash is animated, which is reported, since a clip's samples
+  would not be scaled with it.
+- 2026-12-16 (the builder's call): an unused `<filter>` or `<mask>` is no longer reported; each element that uses one is.

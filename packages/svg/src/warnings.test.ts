@@ -32,10 +32,10 @@ describe('warnings', () => {
     expect(warnings.some((w) => /no <clipPath>/.test(w))).toBe(true);
   });
 
-  it('warns on <filter>', () => {
+  it('warns on a <filter> something uses', () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg">
       <filter id="f"/>
-      <rect x="0" y="0" width="10" height="10"/>
+      <rect x="0" y="0" width="10" height="10" filter="url(#f)"/>
     </svg>`;
     const { warnings } = parseSvg(svg);
     expect(warnings.some((w) => /filter/i.test(w))).toBe(true);
@@ -44,7 +44,7 @@ describe('warnings', () => {
   it('does not throw on multiple unsupported siblings', () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg">
       <use href="#x"/>
-      <mask id="m"/>
+      <view id="m"/>
       <foreignObject/>
     </svg>`;
     expect(() => parseSvg(svg)).not.toThrow();

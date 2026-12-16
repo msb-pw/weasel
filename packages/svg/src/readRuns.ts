@@ -11,8 +11,10 @@ import { collapseRunWhitespace, preservedRun, preservesSpace } from './textWhite
 import { fontSizeOf } from './fontSize';
 import { ownLang } from './textLang';
 import type { GradientTable } from './readGradients';
-import { deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from './cascade';
-import { readProperty, type PropertyName, type PropertyValue } from './properties';
+import { declaredOf, deriveStyle, ownProp, ownValue, styleValue, visibilityHides, type StyleContext } from './cascade';
+import { noteDropped } from './dropped';
+import { ownOf } from './own';
+import { readProperty, type InheritedPropertyName, type PropertyValue, type ReadPropertyName } from './properties';
 import { getOwn } from '@weasel-js/registry';
 import { readStroke, isNonScalingStroke, setsOwnFill, setsOwnStroke, coreStroke, coreTextFill } from './readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
@@ -29,7 +31,7 @@ const glyphCount = (text: string): number => Array.from(text).length;
 
 /** Whether `el` declares a baseline shift of its own: `inherit` takes the one around it. */
 const declaresShift = (el: Element): boolean => {
-  const own = ownProp(el, 'baseline-shift');
+  const own = declaredOf(el, 'baseline-shift');
   return own != null && own.trim().toLowerCase() !== 'inherit';
 };
 
@@ -195,7 +197,7 @@ class ChainStyle {
     if (shifting.length > 1) out.baselineShift = shifting.reduce((sum, e) => sum + this.rise(chain, chain.indexOf(e)), 0);
     // A shift of zero only stood for a reset of an outer tspan's.
     if (out.baselineShift === 0 && out.script == null) delete out.baselineShift;
-    const opacity = chain.reduce((o, e) => o * (ownValue(e, 'opacity') ?? 1), 1);
+    const opacity = chain.reduce((o, e) => o * (ownOf(e, 'tspan', 'opacity') ?? 1), 1);
     return opacity < 1 ? fadeRun(this.painted(out, chain), opacity) : out;
   }
 
@@ -232,7 +234,7 @@ class ChainStyle {
     const out = { ...run };
     if (out.fill === undefined) out.fill = coreTextFill(style, this.gradients, this.onWarn);
     if (out.stroke === undefined) {
-      const stroke = coreStroke(withOutlinedStroke(this.text, readStroke(style, this.gradients, this.onWarn, isNonScalingStroke(this.text), hasPrivateMarkers(this.text))));
+      const stroke = coreStroke(withOutlinedStroke(this.text, readStroke(style, this.gradients, this.onWarn, isNonScalingStroke(this.text, 'text'), hasPrivateMarkers(this.text))));
       if (stroke) out.stroke = stroke;
     }
     return out;
@@ -252,11 +254,11 @@ function overlay(run: StyledRun, over: StyledRun): void {
 /** The initial value of each property a run reads, as the keyword its reader takes. */
 const INITIAL_WORDS: Readonly<Record<string, string>> = {
   'font-weight': 'normal', 'font-style': 'normal', 'font-size': 'medium', 'letter-spacing': 'normal',
-  'baseline-shift': 'baseline', 'text-transform': 'none', 'font-variant': 'normal',
+  'text-transform': 'none', 'font-variant': 'normal',
 };
 
 /** `el`'s own value of `prop`, with `initial` read as the value it stands for, as `deriveStyle` resets it. */
-function ownRead<K extends PropertyName>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
+function ownRead<K extends InheritedPropertyName & ReadPropertyName>(el: Element, prop: K, onWarn: (m: string) => void, fontSize?: number): PropertyValue<K> | undefined {
   const own = ownProp(el, prop);
   const initial = own?.trim().toLowerCase() === 'initial' ? getOwn(INITIAL_WORDS, prop) : undefined;
   return readProperty(prop, initial ?? own, onWarn, fontSize);
@@ -271,6 +273,7 @@ function readTspanRun(
 ): StyledRun {
   const run: StyledRun = { text: '' };
   const tspanStyle = deriveStyle(style, el);
+  noteDropped(el, 'tspan', tspanStyle);
   const own = ownRead(el, 'font-weight', onWarn);
   // `bolder` and `lighter` are read as the weight they compute to over the text's.
   const fw = own === 'bolder' || own === 'lighter' ? styleValue(tspanStyle, 'font-weight') : own;
@@ -292,7 +295,8 @@ function readTspanRun(
   // `normal` (read as null) resets tracking the text or an outer tspan set.
   if (ls != null) run.letterSpacing = ls;
   else if (ls === null && styleValue(style, 'letter-spacing')) run.letterSpacing = 0;
-  const shift = ownRead(el, 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
+  const initialShift = /^initial$/i.test(declaredOf(el, 'baseline-shift')?.trim() ?? '');
+  const shift = initialShift ? {} as PropertyValue<'baseline-shift'> : ownOf(el, 'tspan', 'baseline-shift', onWarn, fontSizeOf(tspanStyle));
   if (shift?.script != null) run.script = shift.script;
   if (shift?.px != null) run.baselineShift = shift.px / rootSize;
   else if (shift?.baselineShift != null) run.baselineShift = ofRoot(shift.baselineShift);
@@ -314,7 +318,7 @@ function readTspanRun(
   }
   // Only where it overrides one — see `setsOwnStroke` — or pins the one it inherits to pixels.
   const ownStroke = setsOwnStroke(el, tspanStyle);
-  const nonScaling = isNonScalingStroke(el);
+  const nonScaling = isNonScalingStroke(el, 'tspan');
   const stroke = ownStroke || nonScaling ? readStroke(tspanStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)) : undefined;
   // A stroke with no paint draws nothing, so it still replaces the node's.
   if (ownStroke || stroke) run.stroke = coreStroke(withOutlinedStroke(el, stroke)) ?? {};

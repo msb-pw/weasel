@@ -6,7 +6,9 @@ import type { ScreenLength, SvgPaint, SvgStroke } from './types';
 import { trimNumber } from './transform';
 import { WEASEL_NS_PREFIX } from './gradients';
 import type { PaintServerRegistry } from './paintServers';
-import { nibAttr } from './strokeOutlineSvg';
+import { nibAttr, varyingAttrs } from './strokeOutlineSvg';
+import { lossesOf } from '@weasel-js/registry';
+import { TEXT_STROKE_COVERAGE } from './coverage';
 
 export type Warn = (message: string) => void;
 
@@ -87,6 +89,15 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   attrs.push(...dashAttrs(stroke));
   if (stroke.miterLimit != null) attrs.push(`stroke-miterlimit="${trimNumber(stroke.miterLimit)}"`);
   attrs.push(...markerAttrs(stroke, registry, warn));
+  for (const { lost } of lossesOf(TEXT_STROKE_COVERAGE, stroke)) warn(lost);
+  const varying = varyingAttrs(stroke);
+  if (varying.length > 0) {
+    registry.usePrivateNamespace();
+    attrs.push(...varying);
+    if (stroke.vertexWidths?.length || stroke.trim) {
+      warn('a text stroke with per-vertex widths or a trim is written uniform and whole; viewers other than weasel draw it so, and weasel reads them back');
+    }
+  }
   if (stroke.nib) {
     registry.usePrivateNamespace();
     attrs.push(nibAttr(stroke.nib));

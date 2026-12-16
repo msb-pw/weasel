@@ -55,6 +55,11 @@ describe('unpackSvgFiles fit-clamp', () => {
     expect(minSize.width).toBeCloseTo(72);
   });
 
+  it('scales the smallest size of a shape and of a group with their boxes', async () => {
+    const nodes = await drop('<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene"><g wzs:min-size="400 200"><path d="M0 0H4000V100Z" wzs:min-size="400 200"/></g></svg>');
+    expect(nodes.map((n) => (n.data.minSize as { width: number }).width)).toEqual([expect.closeTo(72), expect.closeTo(72)]);
+  });
+
   it('fits a mark with what lies under it outside its own pose', async () => {
     const nodes = await drop('<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">'
       + '<g wzs:role="mark"><path d="M0 0H20V20H0Z"/><g><path d="M1000 1000H1020V1020H1000Z"/></g></g></svg>');

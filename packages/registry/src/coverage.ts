@@ -101,10 +101,12 @@ export interface Vocabulary<R extends Readonly<Record<string, KeyRule>>> {
   readonly silent: ReadonlySet<string>;
   /** Whether `value` sets nothing under any key, as an empty one does in DOT, so dropping it goes unreported. */
   readonly unset?: (value: string) => boolean;
+  /** Whether a key `rules` does not name is another program's, so dropping it goes unreported. */
+  readonly skip?: (key: string) => boolean;
 }
 
 /** A {@link Vocabulary} of `rules`, its keys kept as literals. */
-export function vocabulary<const R extends Readonly<Record<string, KeyRule>>>(rules: R, opts: Pick<Vocabulary<R>, 'unset'> = {}): Vocabulary<R> {
+export function vocabulary<const R extends Readonly<Record<string, KeyRule>>>(rules: R, opts: Pick<Vocabulary<R>, 'unset' | 'skip'> = {}): Vocabulary<R> {
   const silent = new Set(Object.keys(rules).filter((key) => rules[key] === 'read' || 'inert' in (rules[key] as object)));
   return { rules, silent, ...opts };
 }
@@ -126,7 +128,7 @@ export type Bag<R, V> = KeyedBag<ReadKey<R>, V>;
  * after `unknown` each key `vocabulary` does not name. `text` is a value as its rules read it. A map is read in place.
  */
 export function bagOf<R extends Readonly<Record<string, KeyRule>>, V>(
-  { rules, silent, unset }: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
+  { rules, silent, unset, skip }: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
 ): Bag<R, V> {
   const map = pairs instanceof Map ? (pairs as Map<string, V>) : new Map(pairs);
   let get: ((key: string) => string | undefined) | undefined;
@@ -135,8 +137,9 @@ export function bagOf<R extends Readonly<Record<string, KeyRule>>, V>(
     const value = text(held);
     if (unset?.(value) === true) continue;
     const rule = getOwn(rules, key);
-    if (rule === undefined) warnings.list(unknown, key);
-    else if (typeof rule === 'object' && 'lost' in rule) {
+    if (rule === undefined) {
+      if (skip?.(key) !== true) warnings.list(unknown, key);
+    } else if (typeof rule === 'object' && 'lost' in rule) {
       get ??= (k) => {
         const beside = map.get(k);
         return beside === undefined ? undefined : text(beside);

@@ -13,11 +13,14 @@ import {
 import { joinPaths, worldCoords, type Rect } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import type { Matrix, SvgNode, ScreenLength } from './types';
-import { multiply, parseTransform } from './transform';
+import { multiply } from './transform';
+import { transformOf } from './cssGeometry';
+import { noteDropped } from './dropped';
+import { ownOf } from './own';
 import { styleAt } from './styleAt';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import type { GradientTable } from './readGradients';
-import { deriveStyle, ownValue, styleValue, type StyleContext } from './cascade';
+import { deriveStyle, styleValue, type StyleContext } from './cascade';
 import { markerSide } from './lengths';
 import { markerOrient, markerPaint, markerRef } from './markerAttrs';
 import { SUPPORTED_LEAF_TAGS, IGNORED_TAGS, lowerLeaf } from './lowerLeaf';
@@ -225,9 +228,10 @@ function markerEntryFrom(
       const child = parent.children[i];
       const tag = tagOf(child);
       if (isHiddenElement(child, style)) continue;
-      const cm = multiply(m, parseTransform(child.getAttribute('transform'), onWarn));
+      const cm = multiply(m, transformOf(child, onWarn));
       const cs = deriveStyle(style, child);
-      const ca = alpha * (ownValue(child, 'opacity') ?? 1);
+      const ca = alpha * (ownOf(child, 'markerPart', 'opacity') ?? 1);
+      if (tag === 'g' || SUPPORTED_LEAF_TAGS.has(tag)) noteDropped(child, 'markerPart', cs);
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);

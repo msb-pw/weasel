@@ -77,6 +77,13 @@ describe('bagOf', () => {
     expect(warnings()).toEqual(['Shadows were dropped.', 'Not held: glow, constructor.']);
   });
 
+  it('says nothing of a key it skips, unless its rules name it', () => {
+    const warnings = new Warnings();
+    const keys = vocabulary({ 'x-glow': { lost: 'Glows were dropped.' } }, { skip: (key) => key.startsWith('x-') });
+    bagOf(keys, [['x-glow', '1'], ['x-other', '1'], ['other', '1']], (v) => v, warnings, 'Not held');
+    expect(warnings.all()).toEqual(['Glows were dropped.', 'Not held: other.']);
+  });
+
   it('says nothing of a value that sets nothing', () => {
     expect(read({ shadow: '0' }).warnings()).toEqual([]);
     expect(read({ shadow: '', glow: '' }).warnings()).toEqual([]);

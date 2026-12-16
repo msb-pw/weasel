@@ -12,6 +12,7 @@ import { hasOpenSubpath, worldCoords, type Rect } from '@weasel-js/geom';
 import { IDENTITY_MATRIX, type Matrix } from './types';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
 import { readLength, type LengthAxis } from './lengths';
+import { geometryAttribute } from './cssGeometry';
 import { cutStamp } from './cutStamp';
 import { isAnimated } from './smilShapes';
 
@@ -24,6 +25,8 @@ export const SUPPORTED_LEAF_TAGS = new Set([
 export const IGNORED_TAGS = new Set([
   'defs', 'lineargradient', 'radialgradient', 'pattern', 'marker', 'clippath',
   'title', 'desc', 'metadata', 'style', 'symbol',
+  // Drawn only where something uses one, which is reported of what does.
+  'filter', 'mask',
 ]);
 
 /** The geometry of a shape element, through `m`, or null for none. A shape the kernel cannot store, its
@@ -110,7 +113,7 @@ export function shapeGeometry(el: Element, tag: string, onWarn: (msg: string) =>
   const out: Record<string, number | string> = {};
   for (const [name, axis, auto] of getOwn(LENGTHS, tag) ?? []) setOwn(out, name, readLength(el, name, axis, auto ? NaN : 0, onWarn, fontSize));
   if (tag === 'polyline' || tag === 'polygon') out.points = el.getAttribute('points') ?? '';
-  if (tag === 'path') out.d = authoredD(el) ?? el.getAttribute('d') ?? '';
+  if (tag === 'path') out.d = authoredD(el) ?? geometryAttribute(el, 'd') ?? '';
   return out;
 }
 

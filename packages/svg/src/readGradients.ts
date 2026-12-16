@@ -12,7 +12,9 @@ import { collectElementsByTag, type ElementTable } from './elements';
 import { inheritedAttr, inheritedStops, inheritedValue } from './gradientChain';
 import { IGNORED_TAGS, SUPPORTED_LEAF_TAGS } from './lowerLeaf';
 import { WEASEL_NS, WEASEL_NS_PREFIX } from './gradients';
-import { tagOf, taggedIn } from './svgTag';
+import { SVG_NS, tagOf, taggedIn } from './svgTag';
+import { noteDropped } from './dropped';
+import { styleAt } from './styleAt';
 
 /** Collected gradient definitions, keyed by element id. */
 export type GradientTable = Map<string, Paint>;
@@ -78,6 +80,7 @@ export function collectGradients(svg: Element, onWarn?: (m: string) => void): Gr
           ? readMeshGradient(el, warn)
           : readRadialGradient(el, elements, viewport, warn));
     const paint = read(svg, onWarn);
+    noteDropped(el, 'gradient', styleAt(el));
     if (paint) out.set(id, paint);
     if (paint && 'units' in paint && paint.units === 'world' && tag !== 'meshgradient') readers.set(id, (v) => read(v));
   }
@@ -94,12 +97,12 @@ export function gradientsWithin(table: GradientTable, viewport: Element): Gradie
 /** A `<defs>` child something reads: a paint server, marker, clip, style, or what a `<use>` draws. */
 const DEFS_READ = new Set(['pattern', 'marker', 'clippath', 'style', 'g', 'symbol', 'text', 'image', 'use', 'a', 'switch', 'svg']);
 
-/** Say once here which `<defs>` child this package does not model (a `<filter>`, a `<mask>`). */
+/** Say once here which `<defs>` child this package does not model (a `<solidColor>`). Another namespace's draws nothing. */
 function warnUnsupportedDefsChildren(svg: Element, onWarn?: (m: string) => void): void {
   for (const defs of taggedIn(svg, 'defs')) {
     for (const child of Array.from(defs.children)) {
       const tag = tagOf(child);
-      if (GRADIENT_TAGS.has(gradientTagOf(child)) || DEFS_READ.has(tag) || IGNORED_TAGS.has(tag) || SUPPORTED_LEAF_TAGS.has(tag)) continue;
+      if ((child.namespaceURI !== null && child.namespaceURI !== SVG_NS) || GRADIENT_TAGS.has(gradientTagOf(child)) || DEFS_READ.has(tag) || IGNORED_TAGS.has(tag) || SUPPORTED_LEAF_TAGS.has(tag)) continue;
       onWarn?.(`unsupported <defs> child: <${child.tagName}>`);
     }
   }
