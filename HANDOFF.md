@@ -88,6 +88,12 @@ template was `/private/tmp/claude-501/s/289117499807/scratchpad/brief-common.md`
   1.11.0 with an alpo link, and its tests skip where `face` is absent. A P2 entry says the pin moves then.
 - weasel `main` and blits `main` are both unpushed; `git log --oneline @{u}..HEAD` in each says how far.
 
+## Landed: the kind editor (2026-12-16, batch/2026-12-16e)
+
+`KindEditor` (`packages/prefs-editor/src/KindEditor/`, opened by the schema editor's Kinds button) is on `main`; Mike
+said "looks good" to it and its calls. "Kind" there means a prefs leaf kind, not a scene node kind. Not yet tried by
+hand: Mixed in the panel card, the ghost drag, and a host kind's renderer outside the test.
+
 ## Waiting on Mike: the guide examples' palettes (2026-12-14)
 
 The guide's docked toolbars now sit on one wrapping row and History sits under the sidebar's tabs (steps 30, 31,
