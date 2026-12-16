@@ -72,12 +72,15 @@ function click(scene: Doc, k: Kind, i: number, indexed = true): number {
   return pickWalk(scenePickSource(scene, indexed ? { index: { descriptor: AUTO_POSE_DESCRIPTOR } } : {}), q).length;
 }
 
-function timed(name: string, rounds: number, setup: (i: number) => (() => number)): void {
+/** With `cold`, each sample has a scene of its own, and starts from a heap just collected: the scene's making, and a
+ *  frame's drawing, would otherwise be collected inside some of them. */
+function timed(name: string, rounds: number, setup: (i: number) => (() => number), cold = false): void {
   if (!ONLY.test(name)) return;
   const times: number[] = [];
   let hits = 0;
   for (let i = 0; i < rounds; i++) {
     const run = setup(i);
+    if (cold) (globalThis as { gc?: () => void }).gc?.();
     const t0 = performance.now();
     hits += run();
     times.push(performance.now() - t0);
@@ -99,12 +102,12 @@ it('picks over text', async () => {
       const of = `${name}, ${drawn ? 'drawn once' : 'never drawn'}`;
       // Warms the code before the first case that is timed cold.
       click(docOf(k, false), k, 1, false);
-      timed(`${of}: the first pick`, 8, (i) => { const s = docOf(k, drawn); return () => click(s, k, i); });
-      timed(`${of}: the pick that builds the index`, 8, (i) => {
+      timed(`${of}: the first pick`, 16, (i) => { const s = docOf(k, drawn); return () => click(s, k, i); }, true);
+      timed(`${of}: the pick that builds the index`, 16, (i) => {
         const s = docOf(k, drawn);
         click(s, k, i);
         return () => click(s, k, i + 1);
-      });
+      }, true);
       const s = docOf(k, drawn);
       click(s, k, 0);
       click(s, k, 0);
