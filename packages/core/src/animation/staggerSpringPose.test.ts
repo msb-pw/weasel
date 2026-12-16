@@ -5,7 +5,7 @@ import type { PoseAnimationAdapter } from './poseHelpers';
 import { staggerSpringPose } from './staggerSpringPose';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/effectivePose';
-import type { RectPose } from '../core/scene/types';
+import type { NodeId, RectPose } from '../core/scene/types';
 import { sceneToAdapter } from '../canvas/sceneAdapter';
 
 interface Pose { x: number }
@@ -75,9 +75,9 @@ describe('staggerSpringPose with `from`', () => {
     const add = (x: number) => scene.add({ kind: 'mark', layer: 'main', pose: { x, y: 0, width: 10, height: 10 }, data: {} });
     const ids = [add(0), add(20)];
     const adapter = sceneToAdapter(scene) as unknown as PoseAnimationAdapter<RectPose>;
-    const shown = (id: string) => effectivePose(scene, scene.get(id)!);
-    const below = (id: string): RectPose => ({ ...scene.get(id)!.pose, y: 60 });
-    const home = (id: string): RectPose => scene.get(id)!.pose;
+    const shown = (id: NodeId) => effectivePose(scene, scene.get(id)!);
+    const below = (id: NodeId): RectPose => ({ ...scene.get(id)!.pose, y: 60 });
+    const home = (id: NodeId): RectPose => scene.get(id)!.pose;
     return { animator, frame, scene, ids, adapter, shown, below, home };
   }
 
