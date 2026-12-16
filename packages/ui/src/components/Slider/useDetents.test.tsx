@@ -241,6 +241,16 @@ describe('useDetents value resolution', () => {
     expect(thumb.getAttribute('aria-valuenow')).toBe('3');
   });
 
+  it('sends nothing for a press that lets go where it landed on a thumb drawn off its value', () => {
+    const { thumb, track, onInput, onChange } = renderRate({ value: 1.6 });
+    for (const pressed of [thumb, track]) {
+      fireEvent.pointerDown(pressed, { clientX: 150, clientY: 12, button: 0 });
+      fireEvent.pointerUp(document, { clientX: 150, clientY: 12 });
+    }
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('does not emit while resolving a stray value', () => {
     const { onInput, onChange } = renderRate({ value: 1.6 });
     expect(onInput).not.toHaveBeenCalled();

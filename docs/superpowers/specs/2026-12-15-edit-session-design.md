@@ -407,6 +407,13 @@ Stage 1 as measured: `handleOverlay.tsx` went from 297 lines to 149. Both handle
 `describeEditProtocol`. The property test passes 500 runs and fails when the putback is broken by hand. It also added
 `meshHandlePoints` to `@weasel-js/renderer/mesh`, which a mesh handle's part needs to name the points it moves.
 
+Stage 2 as measured: the non-test sources under `ui` and `ui-input` gained 1,048 lines and lost 1,195. `describeEditProtocol`
+runs against a slider's thumb, region and whole list, `useDetents`, `InlineRange`, `OpacityRange`, `ColorChip`, a gradient
+stop's place, color and opacity, a band editor's seam, band and range end, `UnitField`, `ResizeHandle`, and a token scale's
+step and factor. It gained an entry, for typing and a color pick, and a drag that a native input runs. It found one live
+bug: a `TokenPanel` held mid-drag swallowed the putback. `MeshEditor` and the number row's slider moved too, since they used
+`useEditDraft`. `ColorField` keeps its own start over the two edits inside it.
+
 ### Order with the other specs
 
 `useBandDraft`, `LensZoom` and `ScaleSlider` also appear in stage 6 of `2026-12-15-ownership-tokens-design.md`, which
