@@ -10,6 +10,7 @@ import type { Action } from '../actions/action';
 import { createDispatchCore } from '../dispatcher/dispatchCore';
 import { createDispatcher } from '../dispatcher/dispatcher';
 import type { DispatcherContext } from '../dispatcher/dispatcherApi';
+import type { DispatcherViewTarget } from '../dispatcher/gestureDispatcherOptions';
 import { listenerSet } from '../dispatcher/channels/listeners';
 import { pointerInput } from '../dispatcher/channels/pointer';
 import { controlDragAction, type ControlDrag, type ControlDragHost, type ControlDragRun } from './controlDrag';
@@ -74,7 +75,7 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
     },
   });
   const dispatcher = createDispatcher();
-  const target = { id: null, dispatcher };
+  const target: DispatcherViewTarget = { id: null, dispatcher, affordanceAt: undefined, classifyTarget: undefined, clientToWorld: undefined };
   const ctx: DispatcherContext = {
     actions: { list: actions }, depRegistry: createDepRegistry(), activeToolId: null, hotkeyStack: [], entriesById: new Map(),
     apple: isApplePlatform(),
