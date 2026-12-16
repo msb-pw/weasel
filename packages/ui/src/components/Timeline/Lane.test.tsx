@@ -343,13 +343,13 @@ describe('Lane', () => {
 
   // PROXY ASSERTION — see Ruler.test.tsx for why this is asserted rather than
   // the browser behaviour it stands in for.
-  it('never captures the pointer', () => {
+  it('captures the pointer only once a press is a drag, so a click stays a click on its key', () => {
     const capture = vi.fn();
     Element.prototype.setPointerCapture = capture;
     render(<LaneUnderTest {...base} row={laneOf(sampled)} />);
     fireEvent.pointerDown(screen.getAllByTestId('timeline-key')[1], { clientX: 250, button: 0 });
-    fireEvent.pointerMove(document, { clientX: 300, clientY: 10 });
-    fireEvent.pointerUp(document, { clientX: 300, clientY: 10 });
+    fireEvent.pointerMove(document, { clientX: 252, clientY: 0 });
+    fireEvent.pointerUp(document, { clientX: 252, clientY: 0 });
     expect(capture).not.toHaveBeenCalled();
   });
 });

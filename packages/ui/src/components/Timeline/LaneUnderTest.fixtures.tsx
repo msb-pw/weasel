@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import type { Keyframe, Track } from '@weasel-js/animator';
 import { Lane, type LaneProps } from './Lane';
 import { entriesOf } from './keys';
@@ -34,7 +34,8 @@ export function LaneUnderTest(props: LaneUnderTestProps): ReactElement {
     const index = was.findIndex((k) => !now.includes(k));
     return to && index !== -1 && to.t !== was[index]!.t ? [index, to.t] : null;
   };
-  const { lane } = useTrackEdits([track], {
+  const root = useRef<HTMLDivElement | null>(null);
+  const { lane } = useTrackEdits(root, [track], {
     refuses: rest.hold?.edits === false,
     onInput: (onKeysInput ?? onKeyInput) && ((next) => {
       const moved = movedIn(next);
@@ -51,5 +52,5 @@ export function LaneUnderTest(props: LaneUnderTestProps): ReactElement {
     send: nothing, preview: nothing, selectKey: nothing,
   });
   const laneEdits = Object.assign(lane([0]), { insert: onInsert ?? nothing });
-  return <Lane {...rest} row={{ ...row, track }} laneEdits={laneEdits} />;
+  return <div ref={root}><Lane {...rest} row={{ ...row, track }} laneEdits={laneEdits} /></div>;
 }

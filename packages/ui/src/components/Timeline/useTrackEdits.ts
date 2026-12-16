@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Track } from '@weasel-js/animator';
+import type { ControlDrag, ControlDragRun, ControlPress } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
 import type { Edit, EditCallbacks } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
-import { useEditDrag, type EditDrag } from '../../useEditDrag';
 import { insertKey, type KeyEdit, type KeySeed, type KeySelection } from './keys';
 import { keyPart, type KeyPatch } from './keyPart';
 
@@ -14,13 +15,16 @@ export interface LaneDrag {
   landed(): void;
 }
 
+/** Begins the drag of the key mark `keyIndex` from a press on it, or null for none. */
+export type KeyPress = (keyIndex: number, press: ControlPress) => ControlDragRun | null;
+
 /** One lane's edits of its track's keys. The timeline has one edit at a time, over all its lanes. */
 export interface LaneEdits {
   /** Whether a key is held anywhere on the timeline, from the press on. */
   readonly active: boolean;
-  /** Follows the pointer of a key's drag. The timeline's, so a lane leaving does not end it with the tracks as they
-   *  were before that render. */
-  readonly drag: EditDrag;
+  /** Has `begin` answer each press on the key marks in `track`, the lane's own element, until it is offered another.
+   *  The drag is the timeline's, so a lane leaving does not end it with the tracks as they were before that render. */
+  offer(track: Element, begin: KeyPress | null): void;
   /** Opens a drag's edit of `fields` of key `keyIndex`, or null where the timeline takes none. */
   begin(keyIndex: number, fields: readonly (keyof KeyPatch)[], drag: LaneDrag): Edit<KeyPatch> | null;
   /** A key step: an edit at once. */
@@ -57,9 +61,9 @@ interface Opened extends Partial<LaneDrag> {
 
 /**
  * A timeline's edits, one at a time, over its whole track list: `lane` for the keys on one, and `apply` for a list
- * changed elsewhere, selecting `selection` with it when given.
+ * changed elsewhere, selecting `selection` with it when given. `root` holds every lane, and hears their key drags.
  */
-export function useTrackEdits(tracks: readonly Track[], host: TrackEditHost) {
+export function useTrackEdits(root: RefObject<HTMLElement | null>, tracks: readonly Track[], host: TrackEditHost) {
   const opened = useRef<Opened>({});
   const { onInput, onChange, onCancel, send, preview, selectKey } = host;
   const { edits } = useControlEdits<readonly Track[]>(tracks, {
@@ -84,11 +88,24 @@ export function useTrackEdits(tracks: readonly Track[], host: TrackEditHost) {
       onCancel?.();
     },
   }, { refuses: host.refuses });
-  // Ahead of the pointer's own effect, which takes the rest of the drag with an edit that has ended.
+  // Ahead of the drags' own effect, which takes the rest of the drag with an edit that has ended.
   useLayoutEffect(() => {
     if (edits.active && opened.current.live?.() === false) edits.end();
   });
-  const drag = useEditDrag();
+  const [{ lanes, drags }] = useState(() => {
+    const lanes = new WeakMap<Element, KeyPress | null>();
+    const drags: ControlDrag[] = [{
+      id: 'timeline.key.move', label: 'Move key', opens: 'travel',
+      begin: (press) => {
+        const mark = press.element.closest('[data-keyframe-index]');
+        // A lane's own marks are its track's children; a graph's are its plot's, and a nested timeline's its own.
+        const begin = mark?.parentElement && lanes.get(mark.parentElement);
+        return begin ? begin(Number(mark.getAttribute('data-keyframe-index')), press) : null;
+      },
+    }];
+    return { lanes, drags };
+  });
+  useControlDrags(root, drags);
 
   const partOf = (sel: KeySelection, fields: readonly (keyof KeyPatch)[]) => {
     const part = keyPart(tracks, sel, fields);
@@ -102,7 +119,7 @@ export function useTrackEdits(tracks: readonly Track[], host: TrackEditHost) {
   };
   const lane = (trackPath: readonly number[]): LaneEdits => ({
     get active() { return edits.active; },
-    drag,
+    offer: (track, begin) => { lanes.set(track, begin); },
     begin: (keyIndex, fields, own) => {
       if (edits.active) return null;
       const { part, selects } = partOf({ trackPath, keyIndex }, fields);

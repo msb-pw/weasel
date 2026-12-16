@@ -89,7 +89,8 @@ export function Timeline(props: TimelineProps): ReactElement {
   const { expanded, toggle } = useFolds({ selection, segmentSelection, selectKey, dropSegment });
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
   const { onInput, onChange, onCancel, seedKey: seed } = props;
-  const { editing, lane, apply } = useTrackEdits(tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, preview, selectKey });
+  const root = useRef<HTMLDivElement | null>(null);
+  const { editing, lane, apply } = useTrackEdits(root, tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, preview, selectKey });
 
   const { rows, snapTimes } = useRows(tracks, expanded, duration);
 
@@ -115,6 +116,7 @@ export function Timeline(props: TimelineProps): ReactElement {
   const laneHold: LaneHold = { edits, looks: !hold.disabled, tabIndex: hold.access.reachable ? 0 : -1, focus: hold.focus };
   return hold.wrap(hold.scope(
     <div
+      ref={root}
       className={[s.root, className].filter(Boolean).join(' ')}
       data-testid="timeline-root"
       {...{ [TIMELINE_ROOT]: '' }}

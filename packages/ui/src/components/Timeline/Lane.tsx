@@ -9,7 +9,7 @@ import { arrowMove } from '@weasel-js/quantity';
 import { steppedWithin } from '../CurveEditor/keyframeEdits';
 import { LaneGraph } from './LaneGraph';
 import { rowTimes, timelineSpan, type LaneRow } from './lanes';
-import { useKeyDrag } from './useKeyDrag';
+import { keepPress, useKeyDrag } from './useKeyDrag';
 import { useDrawn, type LaneEdits } from './useTrackEdits';
 import { KeyGhost, KeyMarks, SegmentMarks, type MarkHold } from './LaneMarks';
 
@@ -67,8 +67,8 @@ export function Lane(props: LaneProps): ReactElement {
   // An edit can re-sort the key to another index.
   const onLanded = (): void => { refocusRef.current = true; };
   const drawsKeys = useDrawn(!graph);
-  const { drag, msAt, onKeyPointerDown } = useKeyDrag({
-    trackRef, window: win, offset: row.offset, limit, snapTimes, times, onSelect, laneEdits,
+  const { drag, msAt } = useKeyDrag({
+    trackRef, window: win, offset: row.offset, limit, snapTimes, times, onSelect, laneEdits, marks: !graph,
     own: { live: () => drawsKeys.current, landed: onLanded },
   });
   const pct = (ms: number): string => toPercent(win, ms + row.offset);
@@ -134,7 +134,7 @@ export function Lane(props: LaneProps): ReactElement {
             ) : null}
             <KeyMarks
               row={row} times={shownTimes} win={win} pct={pct} mark={mark} selection={selection} draggedIndex={drag?.keyIndex}
-              onKeyPointerDown={onKeyPointerDown} onKeyDown={onKeyDown} onSelect={onSelect}
+              onKeyPointerDown={keepPress} onKeyDown={onKeyDown} onSelect={onSelect}
             />
 
             {drag ? <KeyGhost event={row.kind === 'event'} left={pct(drag.t)} /> : null}
