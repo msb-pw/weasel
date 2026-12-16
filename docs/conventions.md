@@ -256,6 +256,14 @@ A component that can hold another of its kind, through a child, a label or a ren
 `querySelectorAll` or `closest`. Its test renders it inside itself with equal ids and indexes, and checks that each
 one's keys, drags and focus touch only its own parts.
 
+## Input and focus come from the element's own document
+
+A component can be drawn in a popout or a shadow root, so it listens on `el.ownerDocument` or its window, and reads
+focus from `el.getRootNode()`, never from the ambient `document` or `window`. Code that needs only the end of a press
+calls `onPointerEnd` (`@weasel-js/gestures`), which hears that press's own pointer. Lint reports an ambient focus read or
+input listener in the packages that draw DOM, and a bare `pointerup` or `pointercancel` listener anywhere shipped
+(`scripts/eslint/ambient-input.mjs`, `raw-pointer-end.mjs`); neither sees an event type held in a variable.
+
 ## Kit settings
 
 A timing, threshold, target size or rate that a user would set once for

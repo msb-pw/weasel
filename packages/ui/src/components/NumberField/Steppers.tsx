@@ -35,7 +35,7 @@ export function Steppers({ spin, spent, disabled, atMax, atMin, naming }: {
       name={name}
       glyph={glyph}
       disabled={atBound || disabled}
-      onHold={() => repeat.start(key)}
+      onHold={(button) => repeat.start(key, button)}
       onRelease={repeat.stop}
       onTap={() => spin.current(key)}
     />
@@ -58,7 +58,7 @@ interface StepperProps {
   name: StepperName;
   glyph: string;
   disabled: boolean;
-  onHold: () => void;
+  onHold: (button: Element) => void;
   onRelease: () => void;
   onTap: () => void;
 }
@@ -76,7 +76,7 @@ function Stepper({ name, glyph, disabled, onHold, onRelease, onTap }: StepperPro
       onPointerDown={(e) => {
         if (!isPrimaryPress(e)) return;
         e.preventDefault();
-        onHold();
+        onHold(e.currentTarget);
       }}
       onPointerUp={onRelease}
       onPointerLeave={onRelease}

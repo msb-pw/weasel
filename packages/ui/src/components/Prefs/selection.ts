@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { isContextPress, modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
+import { isContextPress, modHeld, onPointerEnd, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { prefersReducedMotion } from '@weasel-js/react';
 import { dropSlot, isDropPath } from './drop';
 import { hiddenAttrs, marksHidden } from './hidden';
@@ -207,16 +207,12 @@ export function useSelectedRow(
     held.current = null;
     pressed.current = path;
     // A press that becomes a drag ends with no click, and its pointer may come up outside the form.
-    const doc = e.currentTarget.ownerDocument;
-    const release = (): void => {
+    const released = (): void => {
       pressed.current = null;
       letGo.current = null;
-      doc.removeEventListener('pointerup', release, true);
-      doc.removeEventListener('pointercancel', release, true);
     };
-    letGo.current = release;
-    doc.addEventListener('pointerup', release, true);
-    doc.addEventListener('pointercancel', release, true);
+    const stop = onPointerEnd(e.nativeEvent, released);
+    letGo.current = () => { stop(); released(); };
     // Only the primary button picks: a secondary press opens a context menu on the selection as it stands.
     if (path === null || e.button !== 0 || isContextPress(e)) return;
     // With Alt as well the press is the start of an alias drag, not a toggle.

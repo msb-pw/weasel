@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement, type RefObject } from 'react';
 import { type SampledTrack, type TimelineTrack } from '@weasel-js/animator';
+import { activeNear, focusIsNowhere } from '../../focusNear';
 import { DisclosureMark } from '../Disclosure';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
@@ -226,13 +227,14 @@ function useFocusFollowsKey(trackRef: RefObject<HTMLDivElement | null>, selectio
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    const marks = trackRef.current?.querySelectorAll<HTMLElement | SVGElement>('[data-keyframe-index]');
+    const track = trackRef.current;
+    if (!track) return;
+    const marks = [...track.querySelectorAll<HTMLElement | SVGElement>('[data-keyframe-index]')];
     // Not from wherever focus went since: a key that asked for this may have changed nothing.
-    const at = document.activeElement;
-    if (at !== null && at !== document.body && ![...(marks ?? [])].includes(at as HTMLElement)) return;
-    const next = selection === null ? undefined : [...(marks ?? [])].find((m) => m.getAttribute('data-keyframe-index') === String(selection));
+    if (!focusIsNowhere(track) && !marks.includes(activeNear(track) as HTMLElement)) return;
+    const next = selection === null ? undefined : marks.find((m) => m.getAttribute('data-keyframe-index') === String(selection));
     // With no key left to take it, focus stays inside the timeline rather than falling to the page.
-    (next ?? trackRef.current?.closest<HTMLElement>('[tabindex]'))?.focus();
+    (next ?? track.closest<HTMLElement>('[tabindex]'))?.focus();
   });
   return refocus;
 }

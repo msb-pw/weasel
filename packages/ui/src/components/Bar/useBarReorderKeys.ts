@@ -5,6 +5,7 @@ import { useLatest } from '@weasel-js/react';
 import { BAR_IN, BAR_ROOT, BAR_UNIT } from './barOrder';
 import { BAR_LEAD } from './useBarOverflow';
 import { containerUnits, grabbedUnit, movedInto, ownUnitAt, ownUnits } from './useBarReorder';
+import { activeNear } from '../../focusNear';
 import { inlineDirection, type RovingDirection } from '../../useRovingTabIndex';
 import { nudgeOf } from '@weasel-js/ui-input';
 
@@ -74,7 +75,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, keysO
     refocus.current = null;
     if (want !== null) {
       const found = ownUnits(el).find((unit) => unit.getAttribute(BAR_UNIT) === want.key && (unit.getAttribute(BAR_IN) ?? '') === want.container);
-      if (found && !found.contains(document.activeElement)) focusableOf(found).focus();
+      if (found && !found.contains(activeNear(found))) focusableOf(found).focus();
     }
     const keys = enabled ? (vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight') : null;
     const now = new Map<HTMLElement, string | null>();

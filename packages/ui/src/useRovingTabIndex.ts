@@ -9,6 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
 } from 'react';
+import { activeNear } from './focusNear';
 import { isRendered } from './isRendered';
 
 /** Which arrow keys walk the items. `'both'` answers to all four, the way a
@@ -243,7 +244,7 @@ export function useRovingTabIndex<T extends HTMLElement = HTMLDivElement>(
   );
 
   const focusedItem = useCallback((): HTMLElement | null => {
-    const active = document.activeElement as HTMLElement | null;
+    const active = activeNear(rootRef.current) as HTMLElement | null;
     return active && items().includes(active) ? active : null;
   }, [items]);
 

@@ -250,7 +250,7 @@ resolves the same `--wzl-*` tokens as the control it belongs to.
 |---|---|
 | `OverlayPortalProvider` | Sets the portal container for every weasel overlay below it, and React Aria's with it. `container: null` means `document.body`. `contained` (default `false`) makes the container stand in for the viewport: a modal dims, traps focus in, and makes inert only what it holds. |
 | `OverlayPortalProps` | `{ portalContainer?: Element | null }` on every overlay; wins over any provider. `null` is the body. |
-| `useOverlayPortal(explicit?)` | `{ anchor, provide, container, ready }`. Render `anchor` in place, pass the React Aria overlay through `provide`, and render it only once `ready`. |
+| `useOverlayPortal(explicit?)` | `{ anchor, provide, container, body, ready }`. Render `anchor` in place, pass the React Aria overlay through `provide`, and render it only once `ready`. An overlay you portal yourself goes in `container`, or with none in `body`, that of the document the anchor is drawn in. |
 | `useOverlayTarget(props?)` | The same for an overlay primitive (a `Popover`, a toast region) used bare. |
 | `useAssignedPortalContainer(explicit?)` | The container an overlay was told to use, or `undefined` when nothing said. |
 | `useContainedRoot(explicit?)` | The container a modal treats as its viewport, or null. |

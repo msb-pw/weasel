@@ -8,7 +8,8 @@ import { OpenPanels } from './ContextMenuHost';
 import { MENU_PART_OF } from './menuParts';
 import { menuUnder } from './menuUnder';
 import { useMenuPortal } from './useMenuPortal';
-import { activeNear, byIdNear, isNode, useViewEvent } from './menuDom';
+import { activeNear } from '../../focusNear';
+import { byIdNear, isNode, useViewEvent } from './menuDom';
 
 /** What {@link useMenuTrigger} hands back. */
 export interface MenuTrigger {

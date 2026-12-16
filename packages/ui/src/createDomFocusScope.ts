@@ -1,5 +1,6 @@
 import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { type FocusScope, type FocusScopeOptions } from '@weasel-js/ui-logic';
+import { activeNear } from './focusNear';
 import { isHtmlElement } from './isHtmlElement';
 import { isRendered } from './isRendered';
 
@@ -56,14 +57,6 @@ function oneRadioPerGroup(els: readonly HTMLElement[], direction: 'next' | 'prev
   });
 }
 
-/** The focused element in `root`'s tree: its shadow root's where it is in one, else its document's. */
-const activeIn = (root: HTMLElement): Element | null => {
-  const tree = root.getRootNode();
-  return tree.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'activeElement' in tree
-    ? (tree as ShadowRoot).activeElement
-    : root.ownerDocument.activeElement;
-};
-
 const follows = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 const inTabOrder = tabBefore(placeOf, follows);
 
@@ -75,12 +68,12 @@ const inTabOrder = tabBefore(placeOf, follows);
  */
 export function createDomFocusScope(root: HTMLElement): FocusScope<HTMLElement> {
   const focusedIn = (): HTMLElement | null => {
-    const a = activeIn(root);
+    const a = activeNear(root);
     return isHtmlElement(a) && root.contains(a) ? a : null;
   };
   const focusEl = (el: HTMLElement, visible: boolean): boolean => {
     el.focus({ focusVisible: visible });
-    return activeIn(root) === el;
+    return activeNear(root) === el;
   };
   const orderFor = (direction: 'next' | 'prev') => oneRadioPerGroup(
     tabSort([...root.querySelectorAll(TABBABLE)].filter(isHtmlElement).filter(isTabbable), placeOf),

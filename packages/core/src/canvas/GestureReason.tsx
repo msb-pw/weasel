@@ -9,6 +9,7 @@ import { canvasToClient, overlaysOf, type Dispatcher } from '@weasel-js/routing'
 import { viewToTransform, type View } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { resolveOverlays } from 'interactions/actions/resolveOverlays';
+import { useElementEffect } from '../input/useElementEffect';
 import type { CanvasExtensionApi } from './canvasExtension';
 import { useOptionalViewRegistry } from './viewRegistry';
 import s from './GestureReason.module.css';
@@ -51,17 +52,17 @@ const throughCanvas = (toCanvas: (x: number, y: number) => { x: number; y: numbe
 export function GestureReason({ dispatcher, canvasRef, viewRef, canvasApi, atPointer = false }: GestureReasonProps) {
   const [shown, setShown] = useState<Shown | null>(null);
   const pointerRef = useRef<readonly [number, number] | null>(null);
-  useEffect(() => {
-    if (!atPointer) return;
+  useElementEffect(() => (atPointer ? canvasRef.current : null), (canvas) => {
+    const doc = canvas.ownerDocument;
     // Capture, so the point is current before the canvas's own handler starts or moves the gesture.
     const onPointer = (e: PointerEvent) => { pointerRef.current = [e.clientX, e.clientY]; };
-    document.addEventListener('pointerdown', onPointer, true);
-    document.addEventListener('pointermove', onPointer, true);
+    doc.addEventListener('pointerdown', onPointer, true);
+    doc.addEventListener('pointermove', onPointer, true);
     return () => {
-      document.removeEventListener('pointerdown', onPointer, true);
-      document.removeEventListener('pointermove', onPointer, true);
+      doc.removeEventListener('pointerdown', onPointer, true);
+      doc.removeEventListener('pointermove', onPointer, true);
     };
-  }, [atPointer]);
+  }, []);
   const registry = useOptionalViewRegistry();
   const views = useSyncExternalStore(registry?.subscribe ?? NO_SUBSCRIBE, registry?.getVersion ?? NO_VERSION);
   useEffect(() => {

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { focusedElementOf } from '@weasel-js/gestures';
+import { rootOf } from '../../focusNear';
 
-/** Whether keyboard focus is on the open tooltip's trigger: the element that tooltip, `tooltipId`, describes. With
- *  no id known, as under a tooltip that is not the kit's, any element a tooltip describes. */
-function focusOnTrigger(tooltipId: string | undefined): boolean {
-  const ids = document.activeElement?.getAttribute('aria-describedby')?.split(' ');
-  if (!ids) return false;
+/** Whether keyboard focus in `doc`, or in a shadow root of it, is on the open tooltip's trigger: the element that
+ *  tooltip, `tooltipId`, describes. With no id known, as under a tooltip that is not the kit's, any element a tooltip describes. */
+function focusOnTrigger(doc: Document, tooltipId: string | undefined): boolean {
+  const focused = focusedElementOf(doc.activeElement);
+  const ids = focused?.getAttribute('aria-describedby')?.split(' ');
+  if (!focused || !ids) return false;
   if (tooltipId !== undefined) return ids.includes(tooltipId);
-  return ids.some((id) => document.getElementById(id)?.getAttribute('role') === 'tooltip');
+  return ids.some((id) => rootOf(focused).getElementById(id)?.getAttribute('role') === 'tooltip');
 }
 
 /** An Escape on its way through the document: the stops made on it there so far, held back. */
@@ -33,7 +36,7 @@ export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<strin
   useLayoutEffect(() => {
     if (!open) return;
     const before = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || focusOnTrigger(tooltipId.current)) return;
+      if (e.key !== 'Escape' || focusOnTrigger(e.currentTarget as Document, tooltipId.current)) return;
       const own = Object.getOwnPropertyDescriptor(e, 'stopPropagation');
       const pending: HeldEscape = {
         stops: 0,
@@ -46,6 +49,7 @@ export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<strin
       e.stopPropagation = () => { pending.stops += 1; };
       held.current = pending;
     };
+    // eslint-disable-next-line no-restricted-syntax -- react-aria listens on the global document, whatever document its trigger is in
     document.addEventListener('keydown', before, true);
     return () => document.removeEventListener('keydown', before, true);
   });
@@ -58,6 +62,7 @@ export function useEscapePassesThrough(open: boolean, tooltipId: RefObject<strin
       pending.restore();
       if (pending.stops > 0) pending.stop();
     };
+    // eslint-disable-next-line no-restricted-syntax -- as the listener above
     document.addEventListener('keydown', after, true);
     return () => document.removeEventListener('keydown', after, true);
   });

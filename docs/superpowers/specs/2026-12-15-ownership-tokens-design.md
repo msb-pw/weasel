@@ -5,8 +5,8 @@ widget that can hold another of its kind.
 Answers: which "wrong instance" defects share a cause, what registry, react and gestures gain to remove
 it, and which of these defects are already handled or are better left to review.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 5 are built; what they
-measured and found is under Migration.
+Status: approved, its questions ruled (Mike, 2026-12-15), and built. What each stage measured and
+found is under Migration.
 
 ## Verdict
 
@@ -399,7 +399,7 @@ Each stage merges alone.
 | 3. Claims (landed 2026-12-16) | medium | `Reflectable.replace`, `createClaims`, `useClaim`, the conversions above; rule A's `filter` form | `ToolsSlot`, `pushOwner`, `slotsOf`, five labkit stacks | Added: `replace`, `createClaims`, `useClaim` and types |
 | 4. Own elements (landed 2026-12-16) | medium | The three queries, eight conversions, six unscoped queries read, a nesting test for each | Eight filters | Added in `gestures` |
 | 5. Attributes (landed 2026-12-16) | small | `claimAttribute`, both `inertOutside` helpers, Orbit, prefs | The body of `hostAttributes.ts`; ui's `holds` map | Added in `react` |
-| 6. Pointers and documents | medium | `onPointerEnd`, its conversions, rules B and C with their fixes | Four hand-written endings | Added in `gestures` |
+| 6. Pointers and documents (landed 2026-12-16) | medium | `onPointerEnd`, its conversions, rules B and C with their fixes | Two hand-written endings; edit-session took the other two | Added in `gestures` |
 
 **Stage 1, measured.** Medians of 15 processes each on msb-uai, old and new code interleaved in one job, with the old
 code timed twice to show the noise. Raw rows: `scripts/bench-emitter.runs.jsonl`, from `scripts/bench-emitter.mjs`.
@@ -456,6 +456,21 @@ still moved with the unit holding it. `usePanelNamed` and the key marks in `Lane
 draws a string or a text field, and a lane's marks and label take nothing from the consumer. Two converted filters had a
 fault of their own. A press on a nested form off its rows was reported to it by the outer row's path, and a history drawn
 in another's `empty` scrolled the outer one.
+
+**Stage 6, as built.** `onPointerEnd` ends the presses of `Prefs/selection.ts` and `LensZoom`. `useBandDraft` is gone, its
+seams driven by `useEditDrag`, and `ScaleSlider` listens for nothing now that its `Slider` runs the edit, so neither was
+converted and neither's bug was left to fix. The one in `Prefs/selection.ts` was real: its test failed first. Rule B
+reported 12 focus reads and 13 listeners, rule C 11 listeners. Both are lists of selectors, in `ambient-input.mjs` and
+`raw-pointer-end.mjs`. Eight of rule B's listeners were fixed. Rule B also lists mouse, touch, wheel and click events and a
+window's `blur`. Its exemptions are `watchMenuKeys`, one watch for the page, and the two listeners in
+`escapePassesThrough.ts`, which stand around React Aria's own on the global document. Rule C's are `alignOverTrigger`,
+`openPresses`, `useGridCellHover` (a hover that a cancel ends) and, in the config, `segmentSweep.tsx`. `useRangeEdit`
+needs none: it adds its listeners in a loop, and neither rule reads a type that is not written in the call. Focus is read
+through ui's `activeNear`, from the root node, and "nothing has focus" through `focusIsNowhere`, from the document, since
+a shadow root also answers null while focus is outside it. Tests drawn in a frame or a shadow root failed first for a
+removed row, a roving tab stop, a tree drag's Alt, a held stepper, a context menu's focus return, a lab's chords, the
+published pointer, the HUDs, a gesture's reason and an anchored panel. One more fault turned up there: a context menu in a
+popout with no theme of its own was drawn in the opener.
 
 Stage 1 comes first because 2 and 3 notify through the emitter. Stage 5 needs 3. Stages 4 and 6 stand alone.
 
