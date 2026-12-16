@@ -12,6 +12,7 @@ import { cornerAttrs } from './sceneMetaCorners';
 import { fieldAttrs, groupBoxAttrs, NODE_LOSSES, sayNodeLosses, sayPageLosses } from './sceneMetaFields';
 import { effectAttrs } from './sceneMetaEffect';
 import type { SvgKitLeafData } from './fromKit';
+import { paintsGroupBox } from './kitLeaf';
 import type { SvgNode } from './types';
 
 /** Options for {@link documentSvgNodes}. */
@@ -91,7 +92,7 @@ export function documentSvgNodes(live: ExportScene, opts: DocumentSvgNodesOption
         }
         const data = node?.data as SvgKitLeafData | undefined;
         const box = node ? groupBoxAttrs(
-          worldPoseOf(node), scene.childrenOf(node.id).map((c) => worldPoseOf(nodeOf(c)!)), Boolean(data?.background || data?.border) || (node.clip !== undefined && !node.clipFromPose),
+          worldPoseOf(node), scene.childrenOf(node.id).map((c) => worldPoseOf(nodeOf(c)!)), paintsGroupBox(data) || (node.clip !== undefined && !node.clipFromPose),
         ) : {};
         return { ...withSceneMeta(g, { ...attrsOf(id), ...box }), id };
       },

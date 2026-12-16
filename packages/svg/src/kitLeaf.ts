@@ -185,6 +185,10 @@ const heldStill = (paint: SvgPaint): boolean => paint.kind === 'gradient' && inD
 /** `paint` through the pose frame `m` its geometry was baked with, unless it is placed in the document's space. */
 const localPaintThrough = (paint: SvgPaint, m: Matrix): SvgPaint => (heldStill(paint) ? paint : paintThroughMatrix(paint, m));
 
+/** Whether a group with `data` paints a box, as {@link groupBoxLeaf} draws one. */
+export const paintsGroupBox = (data: SvgKitLeafData | null | undefined): boolean =>
+  Boolean(resolveFill(data?.background) || resolveStroke(data?.border));
+
 /** The box a group paints from its `background` and `border`, as a path, or `null` when it paints none. */
 export function groupBoxLeaf(data: SvgKitLeafData | null, pose: SvgKitPose): SvgPathNode | null {
   const fill = resolveFill(data?.background);
