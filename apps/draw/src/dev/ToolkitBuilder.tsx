@@ -106,7 +106,8 @@ function ToolkitForSetup({ base, tools, paths, text }: Setup): ReactElement {
         <p className={s.hint}>
           Interact with the canvas to populate the dispatch trace on the right.
           Slots: <code>{reflection.slots.registry.length}</code> registry,{' '}
-          <code>{reflection.slots.ambient.length}</code> ambient.
+          <code>{reflection.slots.ambient.length}</code> ambient,{' '}
+          <code>{reflection.slots.contribution?.length ?? 0}</code> from presets.
         </p>
       </section>
 
