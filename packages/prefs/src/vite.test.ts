@@ -46,7 +46,8 @@ describe('weaselPrefsCss', () => {
   afterAll(async () => {
     await server?.close();
     rmSync(root, { recursive: true, force: true, maxRetries: 3 });
-  });
+    // Closing waits on the same watcher.
+  }, FOLLOWS.timeout);
 
   const sheetUrl = async (): Promise<string> => {
     const main = (await server.transformRequest('/main.js'))?.code ?? '';
