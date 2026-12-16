@@ -1,42 +1,47 @@
-import type { RefObject } from 'react';
-import type { ControlEdits } from '@weasel-js/ui-input';
-import { useEditDrag } from '../../useEditDrag';
-import type { SliderGeometry } from './sliderGeometry';
+import { useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useLatest } from '@weasel-js/react';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { useSliderRegions } from './SliderRegion';
+import { sliderDrags, type SliderPress } from './sliderDrags';
+import type { HeldThumb } from './thumbDrags';
 import { onThumbKeyDown } from './thumbKeys';
+import { thumbPart } from './thumbParts';
 import type { SliderProps, Thumb } from './types';
-import { useSliderPointer } from './useSliderPointer';
 import type { SliderHold } from './useSliderHold';
-import type { useScale, useSpan } from './useSpan';
-import { useThumbDrags } from './useThumbDrags';
 
 /** What a slider's input reads: its props, the span and scale, and where its track lies. */
-export interface SliderInputArgs<T extends Thumb> {
+export interface SliderInputArgs<T extends Thumb> extends Omit<SliderPress<T>, 'props' | 'refuses'> {
   /** The slider's props, its thumbs as drawn. */
   props: SliderProps<T> & { range?: readonly [number, number] };
-  edits: ControlEdits<readonly T[]>;
   hold: SliderHold;
-  span: ReturnType<typeof useSpan>;
-  scale: ReturnType<typeof useScale>;
-  geometry: SliderGeometry;
-  trackRef: RefObject<HTMLDivElement | null>;
-  /** Thumb `i`'s own element, which a track press focuses. */
-  thumbAt: (i: number) => HTMLElement | null;
   /** The direction values run on screen, and the one a region is laid out in. */
   keyDirection: 'ltr' | 'rtl';
   direction: 'ltr' | 'rtl';
 }
+
+/** A press the slider took is the slider's alone, for handlers around it. */
+const keepTaken = (e: ReactPointerEvent): void => { if (e.nativeEvent.defaultPrevented) e.stopPropagation(); };
 
 /** A slider's drags, regions, presses, and keys, under its hold, each an edit from the one `edits`: while one is open the
  *  rest start nothing. */
 export function useSliderInput<T extends Thumb>({ props, edits, hold, span, scale, geometry, trackRef, thumbAt, keyDirection, direction }: SliderInputArgs<T>) {
   const { thumbs, step, constraint } = props;
   const { stops, min, max } = span;
-  const { valueToFraction, valueAt } = scale;
-  const drag = useEditDrag();
-  const drags = useThumbDrags<T>({ props, edits, drag, span, scale, geometry });
-  const regions = useSliderRegions<T>({ props: hold.refuses ? { ...props, regionDrag: false } : props, edits, drag, min, max, scale, geometry, direction });
-  const pointer = hold.pointer(useSliderPointer<T>({ thumbs, props, trackRef, thumbAt, geometry, valueAt, valueToFraction, edits, drags }));
+  // A thumb that draws itself differently while held is found again in each render's list.
+  const [held, setHeld] = useState<HeldThumb | null>(null);
+  const live = useLatest<SliderPress<T>>({ props, edits, refuses: hold.refuses, span, scale, geometry, trackRef, thumbAt });
+  const [drags] = useState(() => sliderDrags<T>(() => live.current, setHeld));
+  useControlDrags(trackRef, drags);
+  const regions = useSliderRegions<T>({ props, min, max, valueToFraction: scale.valueToFraction, geometry, direction });
+
+  const onThumbContextMenu = (index: number) => (e: ReactMouseEvent) => {
+    if (hold.refuses || !props.onRemoveThumb) return;
+    e.preventDefault();
+    // A touch long-press opens the menu mid-drag, and the slider takes one edit at a time.
+    if (edits.active || !props.onRemoveThumb(index)) return;
+    edits.step(null, thumbPart(thumbs, index));
+  };
   const keyDown = hold.keys(onThumbKeyDown<T>({ thumbs, stops, min, max, step, constraint, keyStep: props.keyStep, range: props.range, edits, direction: keyDirection }));
-  return { dragged: drags.dragged, regions, pointer, keyDown };
+  const dragged = held ? held.locate(thumbs) : -1;
+  return { dragged: dragged < 0 ? null : dragged, regions, onThumbPointerDown: keepTaken, onThumbContextMenu, keyDown };
 }
