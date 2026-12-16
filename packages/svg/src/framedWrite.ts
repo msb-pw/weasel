@@ -20,7 +20,8 @@ function inFrameGroup(n: SvgPathNode): SvgNode {
   const content = framedContentOf(n);
   if (!content) return n;
   const { frame, inherits: _inherits, rotation: _rotation, ...rest } = n;
-  return { kind: 'group', transform: frame!, framesLeaf: true, children: [{ ...rest, ...content }] } satisfies FrameGroup;
+  const group: FrameGroup = { kind: 'group', transform: frame!, framesLeaf: true, children: [{ ...rest, ...content }] };
+  return group;
 }
 
 /** `nodes` with every framed path in a group carrying its frame. */
