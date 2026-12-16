@@ -736,6 +736,30 @@ Before and after a region render culled to its region, medians of five runs a si
 Where every node is on the page culling only costs: about 0.4 µs a node to box it, which a PDF pays twice, once to
 find what to load. "Drawn" is against a context that records, so it has no GPU time in it.
 
+## Cubic crossings
+
+`scene/crossings.bench.ts` times `crossingsAmong`, which every boolean on curves finds its crossings with, through
+`ab.mjs` as above with `--packages geom`. Before and after a piece of a cubic was split once for every curve it
+crosses, medians of five runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/crossings-2026-12-16/`.
+Each case found the same crossings on both sides:
+
+| case | crossings | before (ms) | after (ms) |
+|---|---:|---:|---:|
+| 200 cubics over one another | 15,505 | 212.9 | 92.4 |
+| 20 cubics over one another | 116 | 1.65 | 0.93 |
+| 2 cubics | 2 | 0.024 | 0.019 |
+| 4,000 short cubics, few crossing | 2,058 | 44.9 | 44.9 |
+| 60 arches at shallow angles | 3,540 | 1100 | 143 |
+| 400 loops | 400 | 6.5 | 4.9 |
+
+## A clipped ribbon
+
+`scene/trimmed-ribbon.bench.ts` times drawing a stroke too large to batch, trimmed and not, against a context that
+records, through `ab.mjs` with `--packages stroke,renderer`. Before and after its lengths were counted along each subpath
+(2026-12-16, the runs in `tests/perf/recorded/trimmed-ribbon-2026-12-16/`), every frame of a kept ribbon read within 3%, which
+is the spread of its runs, and a first draw, which builds the ribbon, 6 to 11% less. A trim across many subpaths takes up to two draws
+more: 4 for 2 on 200 subpaths. No GPU time is measured.
+
 ## Ghosts
 
 `scene/ghost.bench.ts` times a frame of the two ghost layers on the CPU: drags of 1, 1k and 10k roots, of a group of 10k,
