@@ -461,10 +461,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
   `useDockDrag.keys.test.tsx`.
 
-- **(P3) [agent] Forge sends `rendered` from inside a frame callback, before the paint** (2026-12-06, found fixing
-  scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
-  fixed in the shell's capture. Closes when both send it after the paint.
-
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
   `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or

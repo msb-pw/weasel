@@ -3,6 +3,7 @@ import type { createKitRoot } from '../kitIcons';
 import { type FromFrame, type StoryGlobals, configKey, type ToFrame } from '../protocol/messages';
 import { answerSchema, schemaActionAt } from '../protocol/schema';
 import type { Decorator, LoadedStory, StoryContext } from '../story/types';
+import { afterPaint } from './afterPaint';
 import { fault } from './fault';
 import { StoryHost } from './StoryHost';
 
@@ -29,28 +30,6 @@ export interface StorySession {
   dispose(): void;
 }
 
-/**
- * The shell unhides the frame on `rendered` and fades it in, so a webfont
- * swapping in after that message reads as the story gliding. Waiting for the
- * fonts and then one painted frame means the story the shell reveals is the
- * settled one.
- *
- * `document.fonts` is absent in jsdom, so the message stays synchronous
- * there; the deferral is only exercised in a browser.
- */
-function announceRendered(send: (msg: FromFrame) => void, live: () => boolean): void {
-  const { fonts } = document;
-  if (!fonts) {
-    send({ type: 'rendered' });
-    return;
-  }
-  const afterPaint = () =>
-    requestAnimationFrame(() => {
-      if (live()) send({ type: 'rendered' });
-    });
-  void fonts.ready.then(afterPaint, afterPaint);
-}
-
 /** Holds one story's config, state and globals, and renders it each time the trial changes one. */
 export function createStorySession({
   story,
@@ -61,8 +40,7 @@ export function createStorySession({
   onCommit,
 }: StorySessionOptions): StorySession {
   let initialized = false;
-  let rendered = false;
-  let disposed = false;
+  let cancelAnnounce: (() => void) | undefined;
   let config: unknown;
   let state: unknown = null;
   let globals: StoryGlobals = {};
@@ -113,10 +91,8 @@ export function createStorySession({
       send(fault('render', error, seq));
       return;
     }
-    if (!rendered) {
-      rendered = true;
-      announceRendered(send, () => !disposed);
-    }
+    // The shell reveals the frame on `rendered`, so it waits for the fonts: one swapping in later reads as a glide.
+    cancelAnnounce ??= afterPaint(document.documentElement, () => send({ type: 'rendered' }));
     onCommit();
   };
 
@@ -126,7 +102,7 @@ export function createStorySession({
 
   return {
     dispose: () => {
-      disposed = true;
+      cancelAnnounce?.();
       offStale?.();
     },
     init: (msg) =>

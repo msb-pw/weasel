@@ -19,8 +19,7 @@ import { cli } from './lib/help.mjs';
 const ALLOWED = new Map([
   ['packages/react/src/scheduledFrame.ts', ['the gate itself: `useVisibleRaf` schedules each loop\'s frame here, on its target\'s window', 2]],
   ['packages/forge/src/test/runStory.tsx', 'not a loop: a story test waits for one painted frame before checking faults'],
-  ['packages/forge/src/shell/storyShow.ts', 'not a loop: an in-document story waits for one painted frame after its fonts settle before announcing it rendered'],
-  ['packages/forge/src/frame/storySession.tsx', 'not a loop: a story frame waits for one painted frame after its fonts settle before announcing it rendered'],
+  ['packages/forge/src/frame/afterPaint.ts', 'not a loop: a story waits for one painted frame after its fonts settle before announcing it rendered'],
   ['packages/text-dom/src/testing/overlayReady.ts', 'test helper, not a loop: waits a bounded number of frames for the edit overlay to mount and settle'],
   ['packages/react/src/testing/renderSettled.tsx', ['test helper, not a loop: swaps the frame functions to hold the frames an async act would otherwise never outlast, and puts them back', 6]],
   ['packages/react/src/testing/leakProbe.ts', ['test helper, not a loop: wraps the frame and interval functions to count what a tree leaves scheduled, and puts them back', 4]],
@@ -33,7 +32,6 @@ const ALLOWED = new Map([
   ['packages/forge/src/vite/watchRecovery.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats served files while the file watcher is quiet', 2]],
   ['packages/forge/src/vite/gitRefs.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats git\'s refs for a move no file event reported', 2]],
   ['packages/devtools/src/page/hook.ts', ['not a loop: a devtools session waits one frame to send the change notices that frame gathered as one, where the platform has frames', 2]],
-  ['packages/forge/src/frame/index/startIndex.tsx', 'not a loop: an index page waits for one painted frame after its fonts settle before announcing it rendered'],
   ['apps/chart/src/testing/pointer.ts', 'test helper, not a loop: waits a given number of frames for a dispatched pointer event to paint'],
   ['packages/hud/src/textInputHost.ts', 'not React-owned: while a HUD text edit runs, its hidden input reads the canvas\'s rect once a frame to follow a move no event reports, and stops with the edit'],
   ['packages/replay/src/replay.ts', ['not a loop: a recording replays one event per frame, and finishes', 2]],
