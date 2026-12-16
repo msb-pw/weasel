@@ -13,7 +13,7 @@ import {
   type InkExtents,
 } from 'core/geometry/inkExtents';
 import { localToWorld, targetCorners, targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
-import { axisAlignedBounds, unionBounds } from 'core/geometry/unionBounds';
+import { axisAlignedBounds, unionAabb, unionBounds } from 'core/geometry/unionBounds';
 import type { Node, NodeId } from 'core/scene/types';
 import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/drawnParts';
 import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeGates';
@@ -93,7 +93,7 @@ export function inkExtentsOf(
   const own = framedBounds(pose, descriptorFor(scene, id, opts));
   const unframed = { x: own.x, y: own.y, width: own.width, height: own.height };
   const members = paintedMembers(scene, node);
-  const reached = members.length > 0 ? membersExtents(scene, members, own, opts) : NO_INK_EXTENTS;
+  const reached = members.length > 0 ? membersExtents(scene, id, members, own, opts) : NO_INK_EXTENTS;
   const ctx = inkCtx(opts.scale, own);
   const drawn = node.kind === 'group'
     ? groupBoxDrawnBounds(node, pose, ctx)
@@ -135,7 +135,7 @@ function derivedBoundsOf(scene: DrawnBoundsScene, id: NodeId, pose: unknown, pat
   const drawn = findShapeDrawnBounds(node, pose, ctx);
   const box = turnedBy(drawn === null ? own : unionBounds([own, drawn]) ?? own, frame);
   const members = paintedMembers(scene, node);
-  return members.length > 0 ? outsetBox(box, membersExtents(scene, members, box, opts)) : box;
+  return members.length > 0 ? outsetBox(box, membersExtents(scene, id, members, box, opts)) : box;
 }
 
 /** `box`, an unturned box in `frame`'s parent, as `frame`'s turn about its own center
@@ -150,19 +150,27 @@ function turnedBy(box: Bounds, frame: Bounds): Bounds {
   return turned;
 }
 
+/** The options of a {@link contentBoxes} reader, which keeps what each container's members cover as it is measured. */
+interface ReaderOptions extends DrawnBoundsOptions { readonly childrenBoxes?: Map<NodeId, Bounds | null> }
+
 /** A parent's member extents: its members' drawn boxes, taken into its own frame,
  *  past its own box. */
 function membersExtents(
   scene: DrawnBoundsScene,
+  id: NodeId,
   members: readonly NodeId[],
   own: Bounds,
   opts: DrawnBoundsOptions,
 ): InkExtents {
   const xf = targetTransformOf(own);
   const worldPoseOf = opts.worldPoseOf ?? ((m: NodeId) => scene.get(m)?.pose);
+  const { childrenBoxes } = opts as ReaderOptions;
+  // Where the parent is turned, its members' corners in world are not those in its frame.
+  const turned: Bounds[] | null = childrenBoxes !== undefined && !xf.identity ? [] : null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const m of members) {
     const box = drawnBoundsOf(scene, m, worldPoseOf(m), opts);
+    turned?.push(box);
     for (const c of targetCorners(box, targetTransformOf(box))) {
       const p = worldToLocal(xf, c.x, c.y);
       if (!p) continue;
@@ -170,8 +178,9 @@ function membersExtents(
       x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
     }
   }
-  if (x0 === Infinity) return NO_INK_EXTENTS;
-  return inkExtentsBetween(normalized(own), { x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+  const reached = x0 === Infinity ? null : { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  childrenBoxes?.set(id, turned === null ? reached : unionAabb(turned));
+  return reached === null ? NO_INK_EXTENTS : inkExtentsBetween(normalized(own), reached);
 }
 
 /** {@link drawnBoundsOf} as an axis-aligned box: what a turned node covers. */
@@ -182,6 +191,40 @@ export function drawnAabbOf(
   opts: DrawnBoundsOptions = {},
 ): Bounds {
   return axisAlignedBounds(drawnBoundsOf(scene, id, pose, opts));
+}
+
+/** The boxes one reader takes of a scene's nodes, upright and in world, strokes included and copies left out. */
+export interface ContentBoxes {
+  /** The box of a node with everything under it, or `null` for one with no pose. */
+  boxOf(id: NodeId): Bounds | null;
+  /** What a container's children cover, with nothing of its own: the union of the boxes of what it paints of them, or
+   *  `null` where it paints none. */
+  childrenBoxOf(id: NodeId): Bounds | null;
+}
+
+/**
+ * {@link drawnAabbOf} for a reader of many nodes, each at the world pose `poseOf` answers. Measuring a container takes
+ * what its children cover, which is kept, so asking for both costs one measurement. Make one a read, and a new one after
+ * an edit.
+ */
+export function contentBoxes(
+  scene: DrawnBoundsScene,
+  poseOf: (id: NodeId) => unknown,
+  opts: Pick<DrawnBoundsOptions, 'descriptor' | 'scale'> = {},
+): ContentBoxes {
+  const childrenBoxes = new Map<NodeId, Bounds | null>();
+  const read: ReaderOptions = { ...opts, worldPoseOf: poseOf, childrenBoxes };
+  const boxOf = (id: NodeId): Bounds | null => {
+    const pose = poseOf(id);
+    return pose === null || pose === undefined ? null : drawnAabbOf(scene, id, pose, read);
+  };
+  return {
+    boxOf,
+    childrenBoxOf(id) {
+      if (!childrenBoxes.has(id)) boxOf(id);
+      return childrenBoxes.get(id) ?? null;
+    },
+  };
 }
 
 /** The painter's {@link NodeShapeEntry.drawnBounds} for `node`, or `null`

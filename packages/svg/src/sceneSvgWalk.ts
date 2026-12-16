@@ -4,6 +4,7 @@
  * leaves out, and how it marks what it writes.
  */
 import {
+  annotationLayerIds,
   boundsOfPath,
   composeWorldPose,
   composesFrames,
@@ -11,11 +12,13 @@ import {
   derivedDepOf,
   derivedPartsOf,
   documentOf,
+  drawnParts,
+  DRAWS_CHILDREN,
+  DRAWS_SELF,
   effectivePose,
   findNodeShape,
   hiddenLayerIds,
   INHERIT,
-  isAnnotationNode,
   nodeShapesOf,
   pathInPoseBox,
   resolvePartPaint,
@@ -45,6 +48,16 @@ import type { SvgGroupNode, SvgNode } from './types';
 /** A node of an export's document. */
 export type SceneNode = NonNullable<ReturnType<ExportScene['get']>>;
 
+/** What {@link SceneSvgWalk.include} reads a scene with. */
+export interface SceneSvgReads {
+  /** Any node's world pose. */
+  worldPoseOf(node: SceneNode): RectPose;
+  /** The painters the walk draws with, `painters` first. */
+  shapes: NodeShapes;
+  /** Whether what is on a layer is exported: one shown, and not for annotations. */
+  layerDraws(layer: string): boolean;
+}
+
 /** How one export walks a scene. */
 export interface SceneSvgWalk {
   /** Painters asked before the registered ones (`registerNodeShape`), the first that claims a node drawing it. */
@@ -53,9 +66,9 @@ export interface SceneSvgWalk {
   onWarn?: (message: string) => void;
   /** The ids the walk starts from, in paint order. */
   roots: readonly string[];
-  /** Whether a node on a shown layer is written, with what is under it; `worldPoseOf` reads any node's world pose,
-   *  and `shapes` are the painters the walk draws with, `painters` first. */
-  include?(node: SceneNode, worldPoseOf: (node: SceneNode) => RectPose, shapes: NodeShapes): boolean;
+  /** Whether a node on an exported layer is written, with what is under it. Of a node on any other layer, only what is
+   *  under it is, each node there asked in its turn. */
+  include?(node: SceneNode, reads: SceneSvgReads): boolean;
   /** Mark what the walk writes: see `SvgNodesFromKitOptions`. A derived node's parts reach `stamp` as one
    *  group, `effect` telling it which node's they are. */
   marks?: Pick<SvgNodesFromKitOptions, 'group' | 'mark' | 'stamp'> & {
@@ -86,6 +99,13 @@ const derives = (node: SceneNode): boolean =>
 const isPathEffect = (node: SceneNode): boolean =>
   (node.data as { pathEffect?: unknown } | undefined)?.pathEffect !== undefined;
 
+/** Whether a layer of `scene` is exported: see {@link SceneSvgReads.layerDraws}. */
+function exportedLayers(scene: ExportScene): (layer: string) => boolean {
+  const hidden = hiddenLayerIds(scene);
+  const annotations = annotationLayerIds(scene.layers);
+  return (layer) => hidden?.has(layer) !== true && !annotations.has(layer);
+}
+
 /** `scene`'s document walked as `walk` says. */
 export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] {
   // An export writes the document, not what an open gesture or edit is showing.
@@ -95,7 +115,7 @@ export function sceneSvgNodes(live: ExportScene, walk: SceneSvgWalk): SvgNode[] 
 
 function walkWith(scene: ReturnType<typeof documentOf<ExportScene>>, walk: SceneSvgWalk, shapes: NodeShapes): SvgNode[] {
   const warn = warnOncePerCall(walk.onWarn);
-  const hiddenLayers = hiddenLayerIds(scene) ?? new Set<string>();
+  const layerDraws = exportedLayers(scene);
   const poseCache = new Map<string, RectPose>();
   // A child stores its pose in its parent's frame; the walk below is handed every pose in the world.
   const poses = { ...scenePoseAdapter(scene as never), getPose: (id: string) => effectivePose(scene, scene.get(id as never)!) };
@@ -176,6 +196,7 @@ function walkWith(scene: ReturnType<typeof documentOf<ExportScene>>, walk: Scene
   };
 
   const marks = walk.marks ?? {};
+  const reads: SceneSvgReads = { worldPoseOf: pose, shapes, layerDraws };
   return svgNodesFromKit(tree, {
     shapes,
     ...(walk.onWarn ? { onWarn: walk.onWarn } : {}),
@@ -184,8 +205,11 @@ function walkWith(scene: ReturnType<typeof documentOf<ExportScene>>, walk: Scene
     ...(marks.stamp ? { stamp: marks.stamp } : {}),
     include(id) {
       const node = scene.get(id as never);
-      if (!node || hiddenLayers.has(node.layer) || isAnnotationNode(scene as never, id)) return false;
-      return walk.include ? walk.include(node, pose, shapes) : true;
+      if (!node) return false;
+      // A hidden node is written, marked hidden, so its flag is left out of the question.
+      const parts = drawnParts({ consumesChildren: node.consumesChildren === true }, layerDraws(node.layer));
+      if ((parts & DRAWS_SELF) === 0) return (parts & DRAWS_CHILDREN) !== 0 ? 'children' : false;
+      return walk.include ? walk.include(node, reads) : true;
     },
     leaf(id, kit, inherited) {
       const node = scene.get(id as never)!;

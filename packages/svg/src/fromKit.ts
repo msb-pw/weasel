@@ -57,8 +57,10 @@ export interface SvgKitTree<TId extends string = string> {
 export interface SvgNodesFromKitOptions<TId extends string = string> {
   /** Walk these ids, in this order, instead of the tree's roots. */
   roots?: readonly TId[];
-  /** `false` leaves a node out, with everything under it — a hidden layer. */
-  include?(id: TId): boolean;
+  /** `false` leaves a node out, with everything under it. `'children'` leaves out only what is its own: what is
+   *  under it is written in its place, in its clip and in each copy it draws, as a node on a hidden layer is drawn.
+   *  A node that consumes its children is left out either way. */
+  include?(id: TId): boolean | 'children';
   /** Lower a leaf yourself; `null` leaves it out, and `undefined` writes the
    *  default: for a node a painter of the app's own draws (`registerNodeShape`),
    *  the path commands that painter returns; for any other, {@link svgLeafFromKit}
@@ -108,13 +110,37 @@ export function svgNodesFromKit<TId extends string>(
   const shapes = options.shapes ?? nodeShapesOf(tree);
   const compose = tree.composition?.compose as ((parent: SvgKitPose, child: SvgKitPose) => SvgKitPose) | undefined;
   // `frame`: the world pose of the frame `id` is stored in, null at the top. `carried`: whether a `<g>`
-  // written above holds `up`, which is false at the top of a walk that starts below the tree's top.
-  const emit = (id: TId, up: SvgKitInherited, frame: SvgKitPose | null, carried: boolean): SvgNode | null => {
+  // written above holds `up`, which is false at the top of a walk that starts below the tree's top, and
+  // under a container written as its children alone.
+  const emit = (id: TId, up: SvgKitInherited, frame: SvgKitPose | null, carried: boolean): SvgNode[] => {
     const stored = tree.get(id);
-    const node = stored && compose && frame ? { ...stored, pose: compose(frame, stored.pose) } : stored;
-    const own = node && definesFrame(node as { dependsOn?: unknown; derivePose?: unknown }) ? node.pose : frame;
-    const out = node && (!include || include(id)) ? lower(id, node, up, own, carried) : null;
-    return out && node?.hidden === true ? { ...out, hidden: true } : out;
+    const written = stored !== undefined && (include ? include(id) : true);
+    if (stored === undefined || written === false) return [];
+    const node = compose && frame ? { ...stored, pose: compose(frame, stored.pose) } : stored;
+    const own = definesFrame(node as { dependsOn?: unknown; derivePose?: unknown }) ? node.pose : frame;
+    const whole = written === 'children' ? null : lower(id, node, up, own, carried);
+    const out = written === 'children' ? childrenOnly(id, node, up, own) : whole === null ? [] : [whole];
+    return node.hidden === true ? out.map((n) => ({ ...n, hidden: true })) : out;
+  };
+  /** What is under `id`, emitted afresh for each copy: a node object is never shared by two groups. */
+  const emitUnder = (id: TId, below: SvgKitInherited, frame: SvgKitPose | null, carried: boolean): SvgNode[] =>
+    tree.childrenOf(id).flatMap((c) => emit(c, below, frame, carried));
+  const clipOf = (node: SvgKitTreeNode): Path | undefined => (node.clipFromPose
+    ? node.clipFromPose(node.pose)
+    : node.clip === 'outline' ? clipOutline(node as never, node.pose, undefined, shapes) : null) ?? undefined;
+  const copiesOf = (node: SvgKitTreeNode): readonly Matrix[] => node.copiesFromPose?.(node.pose, node as never) ?? [];
+  /** What `node` shows of its children where nothing of its own is written. */
+  const childrenOnly = (id: TId, node: SvgKitTreeNode, up: SvgKitInherited, frame: SvgKitPose | null): SvgNode[] => {
+    if (node.consumesChildren === true) return [];
+    const clip = clipOf(node);
+    const below = paintBelow(node.data as SvgKitLeafData | null, up);
+    const content = (): SvgNode[] => {
+      const children = emitUnder(id, below, frame, false);
+      return clip && children.length > 0 ? [{ kind: 'group', children, clip }] : children;
+    };
+    const authored = content();
+    if (authored.length === 0) return [];
+    return [...authored, ...copiesOf(node).map((transform): SvgGroupNode => ({ kind: 'group', transform, children: content() }))];
   };
   /** `id`'s ancestors, outermost first. */
   const ancestorsOf = (id: TId): SvgKitTreeNode[] => {
@@ -160,22 +186,11 @@ export function svgNodesFromKit<TId extends string>(
       custom !== undefined ? custom : svgLeafFromKit(data!, node.pose), own ?? {}, carried ? up : NO_UP_PAINT,
     );
     const self = drawn && stamp ? stamp(id, drawn) : drawn;
-    const kids = tree.childrenOf(id);
-    if (!isGroup && kids.length === 0) return self;
+    if (!isGroup && tree.childrenOf(id).length === 0) return self;
     const below = paintBelow(own, up);
-    // Emitted afresh for each copy: a node object is never shared by two groups.
-    const emitChildren = (): SvgNode[] => {
-      const children: SvgNode[] = [];
-      for (const c of kids) {
-        const child = emit(c, below, frame, true);
-        if (child) children.push(child);
-      }
-      return children;
-    };
-    const clip = (node.clipFromPose
-      ? node.clipFromPose(node.pose)
-      : node.clip === 'outline' ? clipOutline(node as never, node.pose, undefined, shapes) : null) ?? undefined;
-    const copies = node.copiesFromPose?.(node.pose, node as never) ?? [];
+    const emitChildren = () => emitUnder(id, below, frame, true);
+    const clip = clipOf(node);
+    const copies = copiesOf(node);
     const content = (): SvgGroupNode => ({ kind: 'group', children: emitChildren(), ...(clip ? { clip } : {}) });
     const paint = groupPaintFromKit(own, below, node.pose, carried);
     if (booleans) {
@@ -202,8 +217,7 @@ export function svgNodesFromKit<TId extends string>(
   const out: SvgNode[] = [];
   for (const id of options.roots ?? tree.roots) {
     const chain = ancestorsOf(id);
-    const n = emit(id, paintAbove(chain), frameAbove(chain), false);
-    if (n) out.push(n);
+    out.push(...emit(id, paintAbove(chain), frameAbove(chain), false));
   }
   return out;
 }

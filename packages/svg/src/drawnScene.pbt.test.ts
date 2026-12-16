@@ -10,6 +10,7 @@ import {
   nodeOfColorForTests as nodeOfColor, pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor,
   roundedForTests as rounded, withoutForTests as without, type DrawnSpecForTests as DrawnSpec,
 } from '@weasel-js/core/test-seams';
+import { regionSvgNodes } from './regionSvgNodes';
 import { sceneSvgNodes } from './sceneSvgWalk';
 import type { SvgNode } from './types';
 
@@ -43,9 +44,7 @@ const lines = (items: readonly Pick<Written, 'i' | 'box' | 'clips'>[]) =>
 describe('a document export', () => {
   it('writes each node at each box the painter draws it, hidden ones marked', () => {
     const seen = tally();
-    fc.assert(fc.property(drawnSpec, (full) => {
-      // Defect 5: what is under a node on a layer not exported is not written.
-      const spec = without(full, 'strays');
+    fc.assert(fc.property(drawnSpec, (spec) => {
       const painted = (s: DrawnSpec) => itemsOf(buildDrawnScene(s), s, { camera: null }).filter((t) => t.part === 'self');
       const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
       const items = painted(doc);
@@ -59,10 +58,34 @@ describe('a document export', () => {
       differs('detail ignored', { ...doc, nodes: doc.nodes.map((n, i) => ({ ...n, lod: spec.nodes[i]!.lod })) });
       differs('copies', without(doc, 'copies'));
       differs('clips', without(doc, 'clips'));
+      differs('strays', without({ ...doc, layers: spec.layers }, 'strays', 'annotations'));
       if (items.some((t) => spec.nodes[t.i]!.faded)) seen.count('faded written');
     }), runs(RUNS));
-    for (const w of ['hidden written', 'annotations left out', 'overrides ignored', 'detail ignored', 'copies', 'clips', 'faded written']) {
+    for (const w of ['hidden written', 'annotations left out', 'overrides ignored', 'detail ignored', 'copies', 'clips', 'strays', 'faded written']) {
       expect(seen.get(w), `${w} in ${seen.dump()}`).toBeGreaterThan(0);
     }
+  }, timeoutFor(RUNS, 60));
+});
+
+describe('a region export', () => {
+  it('writes everything painted in the region, and nothing the painter does not draw', () => {
+    const seen = tally();
+    const q = fc.integer({ min: -150, max: 300 }).map((n) => n + 0.4);
+    const side = fc.integer({ min: 1, max: 120 }).map((n) => n + 0.2);
+    fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
+      const region = { x, y, width, height };
+      const inside = (b: Rect) => b.x < x + width && x < b.x + b.width && b.y < y + height && y < b.y + b.height;
+      const doc = without(spec, 'annotations', 'lod', 'faded', 'poseOverrides', 'dataOverrides', 'grid');
+      const items = itemsOf(buildDrawnScene(doc), doc, { camera: null }).filter((t) => t.part === 'self');
+      const out = lines(written(regionSvgNodes(buildDrawnScene(spec) as never, region)).filter((t) => !t.hidden));
+      const painted = new Set(lines(items));
+      for (const l of out) expect(painted).toContain(l);
+      for (const t of items) if (inside(t.box)) {
+        expect(out).toContain(lines([t])[0]);
+        seen.count(t.copied ? 'a copy' : 'authored');
+      }
+      if (out.length < items.length) seen.count('some left out');
+    }), runs(RUNS));
+    for (const w of ['a copy', 'authored', 'some left out']) expect(seen.get(w), `${w} in ${seen.dump()}`).toBeGreaterThan(0);
   }, timeoutFor(RUNS, 60));
 });

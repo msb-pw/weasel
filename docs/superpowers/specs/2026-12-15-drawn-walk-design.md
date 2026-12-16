@@ -62,18 +62,18 @@ Reading the current code against the painter turned up nine more. None is in the
 2. **A ghosted group's label is covered by its children.** `defaultDrawOne` returns it through `overChildren`. Only
    `buildSceneTree` paints that part after the children.
 3. **A ghost ignores level of detail.** A group drawn as one box turns into all its members while dragged.
-4. **The selection crop carries a group's own border through its copies.** `boxesOf` in
+4. (Fixed in stage 4.) **The selection crop carries a group's own border through its copies.** `boxesOf` in
    `packages/export/src/selectionRegion.ts` does what d-77a15d2020 fixed in `sceneContentBounds`.
-5. **SVG drops a visible child of a container on a hidden layer.** `include` in `packages/svg/src/sceneSvgWalk.ts`
+5. (Fixed in stage 4.) **SVG drops a visible child of a container on a hidden layer.** `include` in `packages/svg/src/sceneSvgWalk.ts`
    answers `false` for the container, which leaves out everything under it. The painter draws the child, and the
    selection crop makes room for it.
-6. **A region SVG loses copies drawn by a nested group.** `include` in `packages/svg/src/regionSvgNodes.ts` tests a
+6. (Fixed in stage 4.) **A region SVG loses copies drawn by a nested group.** `include` in `packages/svg/src/regionSvgNodes.ts` tests a
    node's own box and the copies above it, not the copies drawn further down.
 7. (Fixed in stage 5.) **A click on a copy can select the node behind it.** The painter draws a container's copies after all its authored
    children. `pickWalk` answers in tree order, so where child A's copy covers child B, it ranks B on top.
 8. (Fixed in stage 5.) **In worker mode a press picks inside a collapsed group.** Only the page's scene layers write the page's `LodState`,
    and a worker paints those layers.
-9. **The symmetry knob ignores visible children of a container on a hidden layer.** `reachUnder` in
+9. (Fixed in stage 4.) **The symmetry knob ignores visible children of a container on a hidden layer.** `reachUnder` in
    `packages/symmetry/src/frames.ts` skips the node and its subtree on `scene.isHidden`.
 
 The painter had one slip of its own, number 10 in the tests, fixed in stage 2. A node that consumes its children draws no copies of
@@ -93,8 +93,7 @@ Stage 1 confirmed all ten by running them, and found seven more:
     shown pose and not the shown data. Stage 3.
 16. **A copy drawn above a ghost's root by a container on a parallax layer lands off its plane.** Both ghosts apply
     `copiesWithin` in the camera's world without carrying it, as `copyCarrier` does for the painter. Stage 3.
-17. **A minimap's fit leaves out the box a group paints.** `sceneLeafBounds` boxes marks alone. Stage 4, which section 6
-    already plans.
+17. (Fixed in stage 4.) **A minimap's fit leaves out the box a group paints.** `sceneLeafBounds` boxes marks alone.
 
 ### The cause
 
@@ -260,6 +259,8 @@ export interface ContentBoundsOptions {
   of?: readonly NodeId[];
   /** Which layers count. Default: those the scene shows. */
   layerDraws?: (layer: string) => boolean;
+  /** What a container's children cover, with nothing of its own. Default: the union of `boxOf` over them. */
+  childrenBoxOf?: (id: NodeId) => Bounds | null;
 }
 export function sceneContentBounds<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -312,7 +313,8 @@ drawn. They are not part of what is drawn.
 | kernel3d | No change to picks. A host deciding what to draw in 3D can ask `nodeGates(scene).parts` |
 
 SVG's `include` widens from `boolean` to `boolean | 'children'`: write what is under the node and nothing of its own.
-Its clip and copies still apply. With neither, the children are written in its place, with no extra `<g>` to come back
+Its clip and copies still apply, and a leaf that inherits paint from it is written with that paint, as no `<g>` carries
+it. A hidden container's children are each marked hidden. With neither clip nor copies, the children are written in its place, with no extra `<g>` to come back
 as a group on import.
 
 ### 7. Where each piece lives
@@ -387,7 +389,7 @@ Each stage merges alone and leaves the tree consistent.
 | 1. Differential test. **Landed**: 17 disagreements confirmed; 1,500 to 3,000 scenes an arm | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
 | 2. Rules. **Landed**: no case rose past 5%; fixes 10 and 13. See "Stage 2's measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
-| 4. Bounds and SVG | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'` | Medium |
+| 4. Bounds and SVG. **Landed, but for ruling 1**: no case rose past 5%. See "Stage 4's measurement" | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9, 17 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'`; adds `paintsGroupBox` and `contentBoxes` | Medium |
 | 5. Picking. **Landed**: no case rose past 5% at fifteen runs a side; fixes 7, 8, 11 and 12, and ruling 2. See "Stage 5's measurement" | Paint position under copies; page-side rungs in worker mode; the marquee and lasso read the view's rungs | Nothing | Adds `LodState.paintedOver`, `PickSource.overOf`, `CanvasPickers.lodFor`, a third argument to `regionPickOptions`, and the renderer's `commandsBox`; a click on a copy can now select a different node | Medium |
 
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
@@ -441,6 +443,50 @@ more than 1.6%.
 
 The output held: command trees for 200 seeded scenes matched, 191 of them exactly and the other nine but for pick-id
 numbers, since a consuming node on a hidden layer is no longer given one before it paints.
+
+### Stage 4's measurement
+
+Measured on teitou on 2026-12-16, before and after alternating, each job alone on the node. Figures are medians of the runs'
+medians in ms, over scenes of 10,000 marks. Both sides gave the same answer in every case. The raw runs, the profiles and the
+scripts are in `tests/perf/recorded/drawn-walk-bounds-2026-12-16/`; the table is `one-answer.runs.jsonl`,
+where `after4` is what was committed.
+
+| Case | Runs a side | Before | After | Change |
+|---|---:|---:|---:|---:|
+| content flat | 15 | 6.513 | 6.342 | -2.6% |
+| selection flat: every mark | 15 | 8.402 | 6.088 | -27.5% |
+| selection flat: one mark, 1000 times | 15 | 1.216 | 0.893 | -26.6% |
+| region svg flat: 1% | 15 | 9.133 | 8.987 | -1.6% |
+| content 100 groups | 15 | 9.258 | 9.670 | +4.4% |
+| selection 100 groups: groups | 15 | 7.716 | 7.627 | -1.2% |
+| selection 100 groups: every mark | 15 | 11.399 | 8.286 | -27.3% |
+| selection 100 groups: one mark, 1000 times | 15 | 1.589 | 1.190 | -25.2% |
+| region svg 100 groups: 1% | 15 | 10.018 | 10.324 | +3.1% |
+| content 100 groups of 8 copies | 15 | 19.984 | 19.207 | -3.9% |
+| selection 100 groups of 8 copies: groups | 15 | 8.091 | 8.211 | +1.5% |
+| selection 100 groups of 8 copies: every mark | 15 | 39.193 | 23.948 | -38.9% |
+| selection 100 groups of 8 copies: one mark, 1000 times | 15 | 4.038 | 3.524 | -12.7% |
+| region svg 100 groups of 8 copies: 1% | 15 | 11.125 | 11.447 | +2.9% |
+| content 10 of 4 copies, 10 of 8 in each | 15 | 30.693 | 29.757 | -3.0% |
+| selection 10 of 4 copies, 10 of 8 in each: groups | 15 | 9.163 | 9.211 | +0.5% |
+| selection 10 of 4 copies, 10 of 8 in each: every mark | 15 | 126.815 | 84.841 | -33.1% |
+| selection 10 of 4 copies, 10 of 8 in each: one mark, 1000 times | 15 | 11.982 | 10.855 | -9.4% |
+| region svg 10 of 4 copies, 10 of 8 in each: 1% | 15 | 19.769 | 16.257 | -17.8% |
+
+**The region SVG asks of each node once.** The walk asks whether a node reaches the region again for every copy it writes the
+node in, and the answer counts all the copies. Asked each time, a region SVG of nested copies rose 7.5%
+(`children-rerun.runs.jsonl`); answered once and kept, it falls 17.8%. What is left of the rise at one level is the visit under
+each node whose own box misses the region, for containers there that draw copies: what defect 6 left out. In a profile taken
+before the answer was kept, that took 0.50 ms a call where the base took 0.09, of about 10.
+
+**Three earlier versions cost more.** The first measured a copying group's members twice, once for its box and once for its
+copies, and the four cases over copying groups rose 62 to 85% (`first.runs.jsonl`). The second kept each member's box in a
+map, and they rose 10 to 17% (`member-map-rerun.runs.jsonl`). Its profile put 0.6 ms a crop in `membersExtents`, where the map was
+written, and 0.65 ms in boxing the members a second time. `contentBoxes` now keeps one box a container, what its children
+cover, which measuring the container works out anyway. Both crop cases are level with the base.
+
+A selection of every mark takes 27 to 39% less, as the crop no longer climbs each id's ancestors for its gates and again for
+its copies.
 
 ### Stage 5's measurement
 
@@ -567,6 +613,14 @@ Mike answered yes to every question here on 2026-12-15, so each recommendation b
    and the guide says so. A whole-document SVG already cuts to clips (`svgBoundsOf`), so one picture gets two frames.
    *Recommendation: yes, as a follow-on to stage 4. A clipped-away part is not drawn, and an export should not be
    framed around it. Fits would get tighter in documents with clip groups. Selection boxes would not change.*
+   *Not built (2026-12-16): it needs three answers this document does not give.*
+   - *Where a node's own box comes from. `boxOf` answers a node and everything under it as one box, and only the children's
+     part is clipped. `contentBoxes` now answers the children's part apart from the rest, but not the node's own. On a
+     canvas `boxOf` can be a consumer's `geometry.boundsOf`, which answers neither.*
+   - *Whether a group's pose box still counts where it paints nothing. The intended differences say it does. An envelope
+     group's pose is the union of its children, the clipped parts included, so with that rule its fit would not tighten.*
+   - *How a clip goes through nested copies. Each container's clip sits inside its own copies and outside those below it,
+     so one box can no longer be carried through the composed copies.*
 2. **Should a marquee or lasso treat a group drawn as one box as one item?** A click does. Region selects ignore level
    of detail, by the guide, so a marquee over a collapsed group selects members nobody can see. *Recommendation: yes,
    in stage 5. `pickWalk` already supports it; the region selects only need to be handed the view's record.*

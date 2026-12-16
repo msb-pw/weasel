@@ -1,6 +1,6 @@
 import {
-  annotationLayerIds, carriedBounds, copiesWithin, documentOf, drawnAabbOf, drawnBoundsScene, nodeGates, scenePoseAdapter,
-  unionAabb, withoutPageStructure, worldPoseLookup, type DrawnBoundsScene, type NodeId,
+  annotationLayerIds, documentOf, drawnBoundsScene, contentBoxes, hiddenLayerIds, sceneContentBounds, scenePoseAdapter,
+  withoutPageStructure, worldPoseLookup, type DrawnBoundsScene, type NodeId,
 } from '@weasel-js/core';
 import type { ExportRegion, ExportScene } from './exportTypes';
 
@@ -29,21 +29,11 @@ export function selectionRegion(
   const doc = documentOf(scene);
   const world = worldPoseLookup(scenePoseAdapter(doc), doc.composition.compose as (p: unknown, c: unknown) => unknown);
   const drawn = exportedLayers(drawnBoundsScene(doc), doc);
-  const copiesOf = (id: NodeId) => copiesWithin(doc, id, (n) => (world(n.id) ?? n.pose) as typeof n.pose);
-  const boxOf = (id: NodeId) => {
-    const pose = world(id);
-    return pose === null ? null : drawnAabbOf(drawn, id, pose, { worldPoseOf: (m) => world(m), ...(scale !== undefined ? { scale } : {}) });
-  };
-  const boxesOf = (id: NodeId) => {
-    const box = boxOf(id);
-    if (box === null) return [];
-    const nested = nestedCopyContainers(doc, id).flatMap((c) => {
-      const own = unionAabb(shownIds(doc, drawn, doc.childrenOf(c)).map(boxOf));
-      return own === null ? [] : copiesOf(c).map((m) => carriedBounds(own, m));
-    });
-    return [box, ...copiesOf(id).map((m) => carriedBounds(box, m)), ...nested];
-  };
-  const box = unionAabb(shownIds(doc, drawn, withoutPageStructure(doc, ids)).flatMap(boxesOf));
+  const hidden = hiddenLayerIds(drawn);
+  const { boxOf, childrenBoxOf } = contentBoxes(drawn, world, scale !== undefined ? { scale } : {});
+  const box = sceneContentBounds(doc, boxOf, (n) => (world(n.id) ?? n.pose) as typeof n.pose, {
+    of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true, childrenBoxOf,
+  });
   if (box === null || !(box.width > 0 && box.height > 0)) return null;
   return { x: box.x, y: box.y, width: box.width, height: box.height, ...(name !== undefined ? { name } : {}) };
 }
@@ -53,38 +43,6 @@ function exportedLayers(drawn: DrawnBoundsScene, doc: ExportScene): DrawnBoundsS
   const annotations = annotationLayerIds(doc.layers);
   if (annotations.size === 0) return drawn;
   return { ...drawn, layers: doc.layers.map((l) => (annotations.has(l.id) ? { ...l, visible: false } : l)) };
-}
-
-/** The containers under `id` that draw copies of their children: each one not hidden, and not
- *  inside a node that consumes its children, which draws no children of its own. */
-function nestedCopyContainers(doc: ExportScene, id: NodeId): NodeId[] {
-  const flags = nodeGates({ get: (n) => doc.get(n) });
-  const found: NodeId[] = [];
-  const visit = (parent: NodeId) => {
-    for (const c of doc.childrenOf(parent)) {
-      const node = doc.get(c);
-      if (node === undefined || flags.hidden(node) || node.consumesChildren === true) continue;
-      if (node.copiesFromPose) found.push(c);
-      visit(c);
-    }
-  };
-  if (doc.get(id)?.consumesChildren !== true) visit(id);
-  return found;
-}
-
-/** `ids` as an export draws them: a hidden node and its subtree dropped, an operand of a consuming node dropped,
- *  and a node on a layer `drawn` hides replaced by its children, unless it consumes them, as the render walk paints them. */
-function shownIds(doc: ExportScene, drawn: DrawnBoundsScene, ids: readonly string[]): NodeId[] {
-  const flags = nodeGates({ get: (id) => doc.get(id) });
-  const gates = nodeGates({ get: (id) => doc.get(id), layers: drawn.layers ?? [] });
-  const consumed = (id: NodeId) => doc.ancestorsOf(id).some((a) => doc.get(a)?.consumesChildren === true);
-  const shown = (id: NodeId): NodeId[] => {
-    const node = doc.get(id);
-    if (node === undefined || flags.hidden(node)) return [];
-    if (!gates.hidden(node)) return [id];
-    return node.consumesChildren === true ? [] : doc.childrenOf(id).flatMap(shown);
-  };
-  return ids.filter((id) => !consumed(id as NodeId)).flatMap((id) => shown(id as NodeId));
 }
 
 /**

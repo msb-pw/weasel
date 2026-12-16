@@ -20,7 +20,7 @@ import { worldPoses } from 'interactions/actions/poseFrame';
 import { tally } from 'interactions/actions/pbtScene.fixture';
 import { sceneContentBounds } from './contentBounds';
 import { drawnBoundsScene } from './derivedPath';
-import { drawnAabbOf } from './drawnBounds';
+import { drawnAabbOf, contentBoxes } from './drawnBounds';
 import { createLodState, type LodState } from './lod/lodState';
 import { defaultPaintBounds } from './defaultDrawOne';
 import { modelLocked, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
@@ -273,6 +273,30 @@ describe('bounds', () => {
       if (items.length === 0) seen.count('nothing');
     }), runs(RUNS));
     expectCounted(seen, 'drawn off the stored pose', 'faded counts', 'an unpainted group box counts', 'clips ignored', 'detail ignored', 'copies', 'nothing');
+  }, timeoutFor(RUNS, 60));
+
+  it('of some nodes are the union of what is drawn at and under them, in every copy, on the layers asked for', () => {
+    const seen = tally();
+    fc.assert(fc.property(drawnSpec, fc.array(fc.nat(), { maxLength: 3 }), (full, at) => {
+      const spec = without(full, 'lod');
+      const scene = buildDrawnScene(spec);
+      // A layer is left out by what the reader is told, as an export leaves out annotations.
+      const shown = without(spec, 'annotations');
+      const off = new Set<string>(shown.layers.filter((l) => !l.visible).map((l) => l.id));
+      const world = worldPoses(scene);
+      const reads = { ...drawnBoundsScene(scene), layers: shown.layers.map((l) => ({ id: l.id, visible: l.visible })) };
+      const boxOf = (id: NodeId) => drawnAabbOf(reads, id, world(id), { worldPoseOf: world as never });
+      const ids = at.map((k) => k % spec.nodes.length);
+      const under = itemsOf(buildDrawnScene(shown), shown, { camera: null }).filter((t) => selfAndAbove(spec, t.i).some((k) => ids.includes(k)));
+      const asked = { of: ids.map(nodeIdOf), layerDraws: (l: string) => !off.has(l) };
+      expectCovers(sceneContentBounds(scene, boxOf, (n) => world(n.id), asked), under, seen);
+      const boxes = contentBoxes(reads, world);
+      expectCovers(sceneContentBounds(scene, boxes.boxOf, (n) => world(n.id), { ...asked, childrenBoxOf: boxes.childrenBoxOf }), under, seen);
+      if (under.some((t) => t.copied)) seen.count('copies');
+      if (ids.length > 0 && under.length === 0) seen.count('nothing');
+      if (spec.layers.some((l) => l.visible && l.annotation) && under.length > 0) seen.count('a layer left out');
+    }), runs(RUNS));
+    expectCounted(seen, 'copies', 'nothing', 'a layer left out');
   }, timeoutFor(RUNS, 60));
 
   it('of a node are the union of what is drawn at and under it, its copies left out', () => {

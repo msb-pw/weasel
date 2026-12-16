@@ -217,7 +217,7 @@ group; `consumesChildren` writes the derived path, then a hidden `<g>` of the op
 | `SvgNodesFromKitOptions` | Default | Meaning |
 |---|---|---|
 | `roots` | the tree's roots | Walk these ids, in this order. |
-| `include(id)` | everything | `false` leaves a node out with its subtree. |
+| `include(id)` | everything | `false` leaves a node out with its subtree. `'children'` leaves out only its own drawing: what is under it is written in its place, inside its clip and in each copy it draws, with no `<g>` of its own. |
 | `leaf(id, node, inherited)` | see below | Write a leaf yourself. `null` leaves it out; `undefined` keeps the default. |
 | `group(id, group)` | none | Decorate the `<g>` of a scene group, with `meta` for instance. |
 | `stamp(id, written)` | none | Decorate what a mark's own drawing was written as. |
@@ -446,7 +446,11 @@ through `exportRegionSvg(scene, region, opts)`: the `viewBox` is the region, its
 first, and only nodes on visible content layers whose drawn box meets the region. `title` defaults to the region's
 `name`. `SvgExportOptions` reads `title`, `pretty`, `text`, and `painters`. `regionSvgNodes(scene, region,
 { painters?, onWarn? })` is the walk alone: a node an app's painter claims is written by that painter, a connector or
-any node that derives its path along that path, and anything else by `svgLeafFromKit`.
+any node that derives its path along that path, and anything else by `svgLeafFromKit`. It writes a node whose drawn box,
+with every copy of it or of anything under it, meets the region.
+
+An export writes a visible child of a container on a hidden or annotation layer, as the canvas draws it, without the
+container.
 
 ## Who calls it
 

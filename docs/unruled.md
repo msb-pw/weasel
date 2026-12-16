@@ -5885,3 +5885,13 @@ Calls the lanes made without a ruling:
   label over a child still resolves to the child; only `pickEvery`'s order changed.
 - 2026-12-16 (the builder's call): a marquee's and a lasso's hits come in paint order too, not tree order.
 - 2026-12-16 (the builder's call): a region select in a `<CanvasView>`, and a shift range, still ignore level of detail.
+## What is drawn, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): an SVG export writes the children of a hidden container on a layer not exported, each
+  marked hidden, so the file keeps them.
+- 2026-12-16 (the builder's call): a page on a hidden layer is exported as its content inside the page's clip, without the
+  mark that makes it a page again on reopening. It used to lose the content.
+- 2026-12-16 (the builder's call): a region SVG asks whether the one box over a node and all its copies meets the region,
+  as the spec says, so a node can be written whose copies lie on either side of the region and none in it.
+- 2026-12-16 (the builder's call): the reach of a symmetry group's knob leaves out the operands of a node that consumes
+  them, which it used to count.

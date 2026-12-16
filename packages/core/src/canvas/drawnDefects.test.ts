@@ -2,7 +2,7 @@
  * Where a reader of a scene disagrees with the painter, one case each, numbered as in
  * `docs/superpowers/specs/2026-12-15-drawn-walk-design.md`. Each still open is an expected failure: the change that fixes one
  * turns it into a plain test, and puts the feature back into that reader's scenes in `drawnScene.pbt.test.ts` or
- * `drawnGhosts.pbt.test.ts`. Defects 4 to 6 and 9 are in `export`, `svg` and `symmetry`; 8 is in `lodWorkerPick.test.tsx`.
+ * `drawnGhosts.pbt.test.ts`. Defects 4 to 6, 9 and 17 were in `export`, `svg`, `symmetry` and `minimap`, whose tests name them; 8 is in `lodWorkerPick.test.tsx`.
  */
 import { describe, expect, it } from 'vitest';
 import type { Rect } from '@weasel-js/geom';

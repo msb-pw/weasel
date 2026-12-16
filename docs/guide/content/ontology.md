@@ -405,7 +405,7 @@ Written up: [What a container does for its children](reference/03-the-scene/08-w
 - **Clipping.** Only when declared: `clipFromPose`, or `clip: 'outline'` (the painter's silhouette); `setClip`,
   `CLIP_NOTHING`, `ownClipOf`, `clipOutline`.
 - **Copies.** `copiesFromPose` draws children again under transforms; symmetry is built on it (§6.13);
-  `copiesWithin`, and the bounds copies carry (`sceneContentBounds`, `carriedBounds`).
+  `copiesWithin`, and the bounds copies carry (`sceneContentBounds`, `contentBoxes`, `carriedBounds`).
 - **Units.** `units` (a `UnitScope`, `setUnits`) sets the units children are shown, typed, and snapped in;
   poses stay in the root's base units. `drawnAt` and true lengths; `sceneUnitScopes`, `sceneMagnification`,
   and the undeclared-magnification check (`undeclaredMagnifications`).
@@ -746,7 +746,7 @@ Written up: [Painters](reference/04-drawing/06-painters.md).
   walk adds rotation and alpha. Its `NodePaintCtx` carries `pixelScale`, `scale`, `shapes`, `rung`, derived
   paths, inherited paint, and `PaintOverrides`.
 - **The default painter.** `defaultDrawOne`: shapes, paths, images, derived paths (`kit:derived`), path poses
-  (`kit:path-pose`), a group's own box (`GroupBoxData`), the `data.label` overlay, the `'box'` and `'none'`
+  (`kit:path-pose`), a group's own box (`GroupBoxData`, `paintsGroupBox`), the `data.label` overlay, the `'box'` and `'none'`
   rungs, and the rect fallback; `defaultPaintBounds`.
 - **Node shapes.** A registry of painters claimed by predicate and priority (`registerNodeShape` with
   `priority` and `replace`, `nodeShapesOf(scene)`, `createNodeShapes`, `defaultNodeShapes`, a preset's

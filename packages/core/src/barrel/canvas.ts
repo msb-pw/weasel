@@ -79,13 +79,13 @@ export { paintLodBox, LOD_BOX_FILL } from '../canvas/lod/lodBox';
 // A node kind's outline as paths, and the generation its geometry moves on.
 export { NodeOutlineError, contentKeysOf, findNodeOutline, sceneNodeOutline, geometryGenerationOf } from '../canvas/nodeOutline';
 export type { NodeOutline, NodeOutlineCtx, PaintedPath } from '../canvas/nodeOutline';
-export { drawnBoundsOf, drawnAabbOf, inkExtentsOf, findShapeDrawnBounds } from '../canvas/drawnBounds';
+export { drawnBoundsOf, drawnAabbOf, contentBoxes, inkExtentsOf, findShapeDrawnBounds } from '../canvas/drawnBounds';
 export { inheritedPaintIn, paintAbove, withInheritedPaintBounds, withInheritedPaints } from '../canvas/inheritedPaints';
 export { inheritedPaintOf, inheritsPaint, withInheritedPaint } from '../core/scene/inheritedPaint';
 export type { ResolvedPaintFields } from '../core/scene/inheritedPaint';
-export type { DrawnBoundsOptions, DrawnBoundsScene } from '../canvas/drawnBounds';
+export type { DrawnBoundsOptions, DrawnBoundsScene, ContentBoxes } from '../canvas/drawnBounds';
 export { drawnBoundsScene } from '../canvas/derivedPath';
-export { carriedBounds, sceneContentBounds } from '../canvas/contentBounds';
+export { carriedBounds, sceneContentBounds, type ContentBoundsOptions } from '../canvas/contentBounds';
 export { paintedSceneLayers } from '../canvas/sceneLayerPaint';
 export type { ViewLayerPaint } from '../canvas/sceneLayerPaint';
 export type { InkExtents } from '../core/geometry/inkExtents';

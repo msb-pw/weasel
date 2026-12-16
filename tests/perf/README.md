@@ -686,7 +686,8 @@ the scene-bench config, reads only what the merge-base before the index had, and
 
     onto do --kind bench -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/visibility.bench.ts
 
-`VIS_GROUPS=small,closing,edits,memory` picks groups. On msb-uai (Apple M3 Max) on 2026-11-19, medians
+`VIS_GROUPS=small,closing,edits,memory,bounds` picks groups; `bounds` times boxing the content, a selection and
+a region's SVG at 10k nodes, and `VIS_ONLY`, a pattern, picks cases in it. On msb-uai (Apple M3 Max) on 2026-11-19, medians
 of 200 frames (300 for a drag), merge-base `4d40952c` against the branch at `f9760950`:
 
 | case | before (ms) | after (ms) |

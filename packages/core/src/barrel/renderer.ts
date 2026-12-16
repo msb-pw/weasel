@@ -202,7 +202,7 @@ export type { UseSceneTrivialOptions } from '../core/scene/useScene';
 export type { DefaultLayer } from '../core/scene/trivialScene';
 export { shapePathOf } from '../canvas/nodeShapes/shapePainter';
 export { textCommand, textCommandFromRuns, textCommandFromRunsInto, textCommandFromPose } from '@weasel-js/renderer';
-export type { GroupBoxData } from '../canvas/nodeShapes/groupBoxPainter';
+export { paintsGroupBox, type GroupBoxData } from '../canvas/nodeShapes/groupBoxPainter';
 export type { Vec2 } from '../core/geometry/vec2';
 export type { Rect } from '@weasel-js/geom';
 

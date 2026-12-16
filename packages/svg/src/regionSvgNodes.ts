@@ -3,20 +3,19 @@
  * each written the way the canvas paints it.
  */
 import {
-  carriedBounds,
   contentRoots,
-  copiesWithin,
   documentOf,
-  drawnAabbOf,
   drawnBoundsScene,
-  type DrawnBoundsScene,
+  contentBoxes,
+  sceneContentBounds,
+  type ContentBoxes,
   type NodeShapeEntry,
   type NodeId,
   type RectPose,
 } from '@weasel-js/core';
 import type { ExportRegion, ExportScene } from '@weasel-js/export';
 import type { Rect } from '@weasel-js/geom';
-import { sceneSvgNodes, type SceneNode } from './sceneSvgWalk';
+import { sceneSvgNodes, type SceneNode, type SceneSvgReads } from './sceneSvgWalk';
 import type { SvgNode } from './types';
 
 /** Options for {@link regionSvgNodes}. */
@@ -30,14 +29,19 @@ export interface RegionSvgNodesOptions {
   onWarn?: (message: string) => void;
 }
 
+function drawsCopies(scene: ExportScene): boolean {
+  for (const n of scene.nodes.values()) if (n.copiesFromPose) return true;
+  return false;
+}
+
 const meets = (a: Rect, b: Rect): boolean =>
   Math.min(a.x + a.width, b.x + b.width) >= Math.max(a.x, b.x)
   && Math.min(a.y + a.height, b.y + b.height) >= Math.max(a.y, b.y);
 
 /**
  * The `SvgNode`s of everything in `region`, in paint order: every node on a
- * visible content layer whose drawn box, or a copy of it a container above
- * draws, meets the region, with what is under it. A
+ * visible content layer whose drawn box, or the box it covers with every copy
+ * drawn of it or of anything under it, meets the region, with what is under it. A
  * node a consumer painter claims (one of `opts.painters`, else one registered
  * with `registerNodeShape`) is written from that painter's paths, a node that
  * derives its path (a connector) is drawn along that path, and anything else
@@ -49,18 +53,31 @@ export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: Re
   const tops = contentRoots(scene);
   // Measured as drawn — turned, stroked, a group reaching as far as its members — as the raster formats clip,
   // by the painters the walk draws with.
-  let drawn: DrawnBoundsScene | undefined;
+  let boxes: ContentBoxes | undefined;
+  const copying = drawsCopies(scene);
+  const reaches = (node: SceneNode, { worldPoseOf, shapes, layerDraws }: SceneSvgReads): boolean => {
+    const { boxOf, childrenBoxOf } = boxes ??= contentBoxes(
+      { ...drawnBoundsScene(scene as never), shapes, layers: scene.layers.map((l) => ({ ...l, visible: layerDraws(l.id) })) },
+      (id) => { const n = scene.get(id as never); return n && worldPoseOf(n); },
+    );
+    const box = boxOf(node.id as NodeId);
+    if (box === null || meets(box, region)) return box !== null;
+    if (!copying) return false;
+    // A copy that a container above, or one under the node, draws can land in the region though the node does not.
+    const all = sceneContentBounds(scene as never, (id) => (id === node.id ? box : boxOf(id)), (n) => worldPoseOf(n as SceneNode) as never, {
+      of: [node.id as NodeId], layerDraws, childrenBoxOf,
+    });
+    return all !== null && meets(all, region);
+  };
+  // The walk asks of a node again for every copy it writes it in, and the answer counts all of them.
+  const answers = new Map<string, boolean>();
   return sceneSvgNodes(live, {
     ...opts,
     roots: scene.layers.flatMap((l) => tops.filter((id) => scene.get(id)?.layer === l.id)),
-    include(node, worldPoseOf, shapes) {
-      drawn ??= { ...drawnBoundsScene(scene as never), shapes };
-      const worldPose = (id: NodeId) => { const n = scene.get(id as never); return n && worldPoseOf(n); };
-      const box = drawnAabbOf(drawn, node.id as NodeId, worldPoseOf(node), { worldPoseOf: worldPose });
-      if (meets(box, region)) return true;
-      // A copy a container above draws can land in the region though the node does not.
-      return copiesWithin(scene as never, node.id as NodeId, (n) => worldPoseOf(n as SceneNode) as never)
-        .some((m) => { const copy = carriedBounds(box, m); return copy !== null && meets(copy, region); });
+    include(node, reads) {
+      let answer = answers.get(node.id);
+      if (answer === undefined) answers.set(node.id, answer = reaches(node, reads));
+      return answer;
     },
   });
 }
