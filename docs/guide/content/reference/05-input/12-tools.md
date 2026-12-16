@@ -342,8 +342,9 @@ their values; the canvas tunes the actions from them while the tool is live. Sha
 `ToolOptionStep` is `{ option; times?; plus? }`: each step multiplies or divides by `times`, else adds or takes
 away `plus`, else the leaf's `step`, else 1.
 
-**Where values live.** `ToolOptionValues` is `{ get(owner), set(owner, key, value), subscribe(listener) }`,
-kept by owner: a tool's id, or `SHARED_TOOL_OPTIONS` (`'shared'`). `get` is sparse, an option it lacks reading
+**Where values live.** `ToolOptionValues` is `{ get(owner), set(owner, key, value), batch?(write), subscribe(listener) }`,
+kept by owner: a tool's id, or `SHARED_TOOL_OPTIONS` (`'shared'`). `batchToolOptions(values, write)` makes several
+`set`s one change to subscribers, in a store with a `batch`; both stores below have one. `get` is sparse, an option it lacks reading
 its default, and returns the same object until one changes. `createToolOptionValues()` keeps them in memory,
 a dotted key nested. `prefsToolOptionValues(store, base)` keeps them in a prefs store at
 `<base>.<owner>.<key>`, the layout `toolOptionsPrefs(tools, spec?)` builds a schema for: a group per tool with

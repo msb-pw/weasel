@@ -99,6 +99,7 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
 | `schema` | The schema the store was opened over. |
 | `get(path, read?)` | The leaf's value, repaired. Nothing stored reads its default; an auto leaf reads its `auto.value`, `undefined` where it declares none. `read` takes `at` and `weights` ([Scopes and weights](#scopes-and-weights)). |
 | `set(path, value, write?)` | Stores `value`. A path with no leaf warns and is ignored. `undefined` on a clearable leaf that is not split pins it empty. A `PrefScope` given as the value replaces all the leaf holds. |
+| `batch(write)` | Runs `write`, telling subscribers once, when it ends, of every leaf it changed. Nests. Returns what `write` does. |
 | `values(read?)` | Every leaf's value as a nested tree. The same object until something changes; with `at`, built for the call. |
 | `unset()` | The leaves nothing is stored for. The same set until something changes. |
 | `isSet(path)` | Whether anything is stored for the leaf: a value, an empty pin, or an auto mark. A mark the leaf cannot hold (auto on a leaf without `auto`, empty on one not clearable) counts as nothing. |

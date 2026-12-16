@@ -6070,3 +6070,5 @@ Calls the lanes made without a ruling:
   letter under Mod as taken.
 - 2026-12-16 (the builder's call): action entries sharing a key that an `actions` leaf's `order` does not name stay where the registry
   lists them, in a menu, a settings form and the schema editor alike. The form and the editor used to draw them together.
+- 2026-12-16 (the builder's call): `ToolOptionValues.batch` and `ToolOptionPrefsStore.batch` are optional, since hosts implement both
+  interfaces and a required member would break them. Over a store without one, its subscribers hear a paint swap as two sets.

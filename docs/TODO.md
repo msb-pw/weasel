@@ -468,9 +468,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
 
 
-- **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
-  fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
-  subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
 - **(P3) [agent] ui, gestures: one answer to whether an element holds fixed descendants** (2026-12-07).
   ui's `holdsPositioned` (`packages/ui/src/blockFrame.ts`) and gestures' `containsFixed` (`packages/gestures/src/fixedSeat.ts`)
   both decide it, found by guided fix 331. Closes when both callers use one definition.

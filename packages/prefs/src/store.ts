@@ -1,4 +1,4 @@
-import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
+import { createChangeBatch, createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import { createMemoryAdapter, createRecordCache, type OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
@@ -39,6 +39,10 @@ export interface PrefsStore<S extends PrefGroup> {
    *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a clearable leaf
    *  that is not split pins it empty; only `reset` stores nothing for it. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
+  /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
+   *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
+   *  before it. Returns what `write` does. */
+  batch<T>(write: () => T): T;
   /** What the leaf holds where its value is split, each member repaired. */
   scope(path: PrefPath<S>): PrefScope | undefined;
   /** What every split leaf holds, by its path. The same map until something changes. */
@@ -154,6 +158,14 @@ export function createPrefsStore<S extends PrefGroup>(
   let storedTree: Record<string, unknown> | null = null;
 
   let changed = createEmitter<[PrefChange[]]>();
+  /** The paths changed since subscribers were last told, and by whom. */
+  let untold = new Map<string, PrefChange['origin']>();
+  const telling = createChangeBatch(() => {
+    const told = untold;
+    untold = new Map();
+    const { byPath } = current();
+    changed.emit([...told].map(([path, origin]): PrefChange => ({ path, value: byPath.get(path), origin })));
+  });
   const stopCache = cache.subscribe((changes) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
@@ -172,7 +184,8 @@ export function createPrefsStore<S extends PrefGroup>(
       }
     };
     for (const c of mine) reach(c.name, c.origin);
-    changed.emit([...origins].map(([path, origin]): PrefChange => ({ path, value: now.byPath.get(path), origin })));
+    for (const [path, origin] of origins) untold.set(path, origin);
+    telling.changed();
   });
 
   let closed = false;
@@ -188,6 +201,7 @@ export function createPrefsStore<S extends PrefGroup>(
   return {
     schema,
     set: writes.set,
+    batch: telling.batch,
     auto: () => current().auto,
     isAuto: (path) => current().auto.has(path),
     setAuto: (path, next) => {

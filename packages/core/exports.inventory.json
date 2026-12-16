@@ -1516,6 +1516,7 @@
     "axisUnits": "function",
     "axisZoomFactor": "function",
     "bakeCursor": "function",
+    "batchToolOptions": "function",
     "bendAlongPath": "function",
     "bezierCubic": "const",
     "bezierQuadratic": "const",

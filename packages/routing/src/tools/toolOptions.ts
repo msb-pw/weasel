@@ -10,7 +10,7 @@
 import type { PrefGroup, PrefLeaf, PrefNumber } from '@weasel-js/prefs-schema';
 import { prefBoundedNumber, prefClampNumber, prefValueAbsent, repairPrefValue } from '@weasel-js/prefs-schema';
 import { endlessAllows } from '@weasel-js/quantity';
-import { createEmitter, createPart, deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { createChangeBatch, createEmitter, createPart, deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 
 /** How a step action moves one option: by a factor, or by an amount. */
 export interface ToolOptionStep {
@@ -56,7 +56,16 @@ export interface ToolOptionValues {
    *  The same object until one of them changes. */
   get(owner: string): Readonly<Record<string, unknown>>;
   set(owner: string, key: string, value: unknown): void;
+  /** Runs `write`, telling subscribers once, when it ends, of every `set` it made; nests. Write through
+   *  {@link batchToolOptions}, which runs `write` alone where a store has none and each `set` is told of. */
+  batch?(write: () => void): void;
   subscribe(listener: () => void): () => void;
+}
+
+/** Runs `write`, several `set`s on `values`, as one change to its subscribers where the store can. */
+export function batchToolOptions(values: ToolOptionValues, write: () => void): void {
+  if (values.batch) values.batch(write);
+  else write();
 }
 
 const NONE: Readonly<Record<string, unknown>> = Object.freeze({});
@@ -101,7 +110,8 @@ function withValueAt(tree: Readonly<Record<string, unknown>> | undefined, path: 
  *  store keeps it. */
 export function createToolOptionValues(): ToolOptionValues {
   const values = new Map<string, Record<string, unknown>>();
-  const changed = createEmitter();
+  const told = createEmitter();
+  const changes = createChangeBatch(told.emit);
   return {
     get: (owner) => values.get(owner) ?? NONE,
     set(owner, key, value) {
@@ -109,9 +119,10 @@ export function createToolOptionValues(): ToolOptionValues {
       const at = held && entryAt(held, key);
       if (at && deepEqual(at.value, value)) return;
       values.set(owner, withValueAt(held, key, value));
-      changed.emit();
+      changes.changed();
     },
-    subscribe: changed.subscribe,
+    batch: changes.batch,
+    subscribe: told.subscribe,
   };
 }
 
@@ -282,8 +293,15 @@ export function setToolOption(
 }
 
 /** Write each of `toolId`'s options that `params` sets to a new value into its slot, a leaf in a group read from
- *  `params` nested. A clearable option `params` holds as `undefined` (or `null`) is cleared in its slot. */
+ *  `params` nested. A clearable option `params` holds as `undefined` (or `null`) is cleared in its slot. All of them
+ *  are one change to a store that can batch. */
 export function keepToolOptions(
+  toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, params: Readonly<Record<string, unknown>>,
+): void {
+  batchToolOptions(values, () => writeParams(toolId, options, values, params));
+}
+
+function writeParams(
   toolId: string, options: ToolOptionsSpec, values: ToolOptionValues, params: Readonly<Record<string, unknown>>,
 ): void {
   const now = toolOptionParams(toolId, options, values);
