@@ -156,6 +156,8 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
             id="keys"
             label={label}
             {...layer}
+            // The label column is beside the plot.
+            clip
             state={state}
             onInput={onLayerChange}
             onChange={onLayerCommit}

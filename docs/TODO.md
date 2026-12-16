@@ -562,11 +562,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
   `plotResize.test.ts`.
 
-- **(P3) [agent] Check whether a `Timeline` graph lane's curve marks draw over its label column** (2026-12-06).
-  Unverified: scour fix 234 (`ui.components.Timeline_2` D13) widened the track's clip margin so edge keys and focus
-  rings show whole; in graph mode the curve editor's marks just outside the window may now paint over the label
-  column. Closes with a browser test in `Timeline.browser.test.tsx` that either shows they don't, or a fix.
-
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
   included. A page can read those pixels only through `getDisplayMedia`; in Chromium, `preferCurrentTab` makes that a

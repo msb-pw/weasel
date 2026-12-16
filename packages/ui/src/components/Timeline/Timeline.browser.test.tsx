@@ -30,6 +30,37 @@ test('marks before the window start leave the label column to its labels', () =>
   expect(atDisclosure?.closest('[data-testid="timeline-nested"]')).toBeNull();
 });
 
+test('a graph lane draws nothing of its curve over the label column, and keeps a key at the window edge whole', async () => {
+  const near = [
+    { kind: 'sampled', label: 'x', keys: [{ t: 980, value: 1 }, { t: 1000, value: 0 }, { t: 1500, value: 2 }], onTick: () => {} },
+  ] as unknown as Track[];
+  const { getByTestId } = render(
+    <div style={{ width: 600 }}>
+      <Timeline
+        tracks={near} duration={2000} playhead={0} mode="graph" window={{ from: 1000, to: 2000 }} onChange={() => {}} onSeek={() => {}}
+      />
+    </div>,
+  );
+  const track = getByTestId('timeline-lane-track');
+  const keys = await vi.waitFor(() => {
+    const found = [...track.querySelectorAll('[data-keyframe-index]')];
+    expect(found).toHaveLength(3);
+    return found.map((k) => k.getBoundingClientRect());
+  });
+  const box = track.getBoundingClientRect();
+  expect(keys[0]!.right).toBeGreaterThan(box.left - 32);
+  const drawnAt = (x: number, y: number) =>
+    document.elementFromPoint(x, y)?.closest('[data-keyframe-index], [data-curve-element], [data-segment-index]') ?? null;
+  // Between the early key and the one at the edge, clear of both.
+  const over: string[] = [];
+  for (let x = box.left - 31; x < keys[1]!.left - 1; x++) {
+    for (let y = box.top; y < box.bottom; y++) if (drawnAt(x, y)) over.push(`${Math.round(x - box.left)},${Math.round(y - box.top)}`);
+  }
+  expect(over).toEqual([]);
+  const edge = keys[1]!;
+  expect(drawnAt(edge.left + 2, edge.top + edge.height / 2)?.getAttribute('data-keyframe-index')).toBe('1');
+});
+
 test('lanes that scroll keep their tracks as wide as the ruler', () => {
   // The suite hides scrollbars everywhere; this test needs one that takes width.
   const hide = [...document.querySelectorAll('style')].find((el) => el.textContent?.includes('scrollbar-width: none'));
