@@ -363,7 +363,8 @@ export interface OngoingInvoker<P = Record<string, unknown>> {
    * binding's own `dragThresholdPx` wins over it. Until then the gesture is held for this action and
    * nothing else takes it, and a release short of it ends the gesture with `start` never called.
    * A drag whose input carries no client point (a programmatic one) starts at its first move.
-   * Unset, the action starts once the press is a drag at all (`gestures.dragPx`).
+   * Unset, the action starts once the press is a drag at all (`gestures.dragPx`). An action bound to
+   * the press itself (`pointerDown`) starts there, whatever this says.
    */
   dragThresholdPx?: number;
 }

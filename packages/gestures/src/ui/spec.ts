@@ -186,9 +186,10 @@ export interface DragSpec {
  * can wait for the release belongs on a `click` spec, which does not fire on
  * a press that turns into a drag.
  *
- * A matching binding does NOT own the gesture: the same press goes on to open
- * a drag or synthesize a click as usual. Bind an immediate action here, not an
- * ongoing one.
+ * An immediate action bound here does NOT own the gesture: the same press goes
+ * on to open a drag or synthesize a click as usual. An ongoing one does. It
+ * starts at the press, with no travel to wait for, hears every move and ends
+ * at the release, and the press makes no drag, click or long-press.
  */
 export interface PointerDownSpec {
   kind: 'pointerDown';

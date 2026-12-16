@@ -93,5 +93,6 @@ steps, each cell live, and `across` makes a grid of two parameters. A `Segmented
 ## Input: actions on a dispatcher, not pointer handlers
 
 A new way of dragging is almost never a new pointer handler. It is an action bound to a gesture on a gesture
-dispatcher, which already settles which surface hears a press and which binding wins. `SegmentedBar`'s sweep works
-this way. Read [docs/taxonomy.md](../../../docs/taxonomy.md) ("Interaction") before writing a `pointerdown`.
+dispatcher, which already settles which surface hears a press and which binding wins. A control's own drag is a
+`ControlDrag` passed to `useControlDrags` (`@weasel-js/routing/react`), with `editRun` driving its edit;
+`SegmentedBar`'s sweep and `ItemList`'s cuts work this way. Read [docs/taxonomy.md](../../../docs/taxonomy.md) ("Interaction") before writing a `pointerdown`.

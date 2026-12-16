@@ -41,11 +41,10 @@ export interface CutDrag {
 export const sameCuts = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((c, i) => c === b[i]);
 
 /**
- * Starts dragging the cut in `slot` of the host's cuts. `win` hears the drag's Escape: the window the list is in.
+ * Starts dragging `cut`, one of the host's cuts.
  * Under `rtl` a horizontal list's rows run right to left, so positions along it are read mirrored.
  */
-export function startCutDrag(host: () => CutDragHost, slot: number, win: Window, dir: 'ltr' | 'rtl'): CutDrag {
-  const cut = host().cuts[slot]!;
+export function startCutDrag(host: () => CutDragHost, cut: string, dir: 'ltr' | 'rtl'): CutDrag {
   let gap: number | null = null;
   let shown: CutPreview | null = null;
   let over = false;
@@ -73,14 +72,6 @@ export function startCutDrag(host: () => CutDragHost, slot: number, win: Window,
     host().onPreview(next);
   };
 
-  // The gesture dispatcher hears no keys, so the drag takes its own Escape.
-  const onKey = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || event.isComposing) return;
-    event.preventDefault();
-    event.stopPropagation();
-    drag.end('cancel');
-  };
-
   const drag: CutDrag = {
     get over() { return over; },
     follow(pt) {
@@ -94,14 +85,12 @@ export function startCutDrag(host: () => CutDragHost, slot: number, win: Window,
     end(how) {
       if (over) return;
       over = true;
-      win.removeEventListener('keydown', onKey, true);
       const next = how === 'commit' ? placed() : null;
       host().onPreview(null);
       if (next && !sameCuts(next.cuts, host().cuts)) host().onCutsChange([...next.cuts]);
     },
   };
 
-  win.addEventListener('keydown', onKey, true);
   show();
   return drag;
 }

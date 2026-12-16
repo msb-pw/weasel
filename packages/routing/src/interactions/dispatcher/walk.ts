@@ -25,8 +25,8 @@ import {
 } from './ranking';
 
 /** What running a candidate came to: `'fired'` ends the walk, `'empty-handle'`
- *  falls through to the next candidate, `'misbound'` ends it unhandled. */
-export type AttemptResult = 'fired' | 'empty-handle' | 'misbound';
+ *  falls through to the next candidate. */
+export type AttemptResult = 'fired' | 'empty-handle';
 /** `params` are the binding's, as resolved for the gate that passed: an immediate action runs with exactly those. */
 export type Attempt = (
   match: MatchResult, action: Action, deps: ActionDeps, params: Record<string, unknown> | undefined,
@@ -246,15 +246,11 @@ export function walk(
     judged.ran.push(invocationOf(match));
     if (stop !== 'exhausted') { push({ kind: 'outranked' }); continue; }
     if (!attempt) {
-      // As a dispatch would: a carry stage the action does not run at passes it, a hover walks on past a misbound
-      // action, and any other input ends there unhandled.
+      // As a dispatch would: a carry stage the action does not run at passes it, and a hover walks on past a misbound
+      // action.
       const fit = invokerFit(event, action);
       if (fit === 'wrong-stage') { push({ kind: 'empty-handle' }); continue; }
-      if (fit === 'misbound') {
-        push({ kind: event.kind === 'hover' ? 'empty-handle' : 'misbound' });
-        if (event.kind !== 'hover') stop = 'misbound';
-        continue;
-      }
+      if (fit === 'misbound') { push({ kind: 'misbound' }); continue; }
       push({ kind: 'would-fire' });
       stop = 'fired';
       winner = { match, action, params };
@@ -262,9 +258,9 @@ export function walk(
     }
     const result = attempt(match, action, deps, params);
     if (result === 'empty-handle') { push({ kind: 'empty-handle' }); continue; }
-    push({ kind: result === 'fired' ? 'fired' : 'misbound' });
-    stop = result;
-    if (result === 'fired') winner = { match, action, params };
+    push({ kind: 'fired' });
+    stop = 'fired';
+    winner = { match, action, params };
   }
   return { steps, stop, winner };
 }

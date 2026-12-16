@@ -194,9 +194,8 @@ export interface Dispatcher {
   /**
    * Route an input event through the binding pipeline. Returns `'handled'`
    * when a binding matched and the action invoked successfully (whether it
-   * returned ops or not). Returns `'unhandled'` when no binding matched, the
-   * matched action's `enabled()` returned a disabled reason, or the action
-   * was misbound.
+   * returned ops or not). Returns `'unhandled'` when no binding matched, or the
+   * matched action's `enabled()` returned a disabled reason.
    */
   handleInput(event: InputEvent, ctx: DispatcherContext): 'handled' | 'unhandled';
 

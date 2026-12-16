@@ -266,18 +266,16 @@ describe('the dispatch record', () => {
     expect(rows(lastRecord())).toEqual(['bail first empty-handle', 'pan order fired']);
   });
 
-  it('records a misbound candidate as nothing fired', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('predicts a misbound candidate as firing nothing, and asks the one after it', () => {
     const held: Action = {
-      id: 'held', label: 'held', defaultBinding: { kind: 'pointerDown' },
+      id: 'held', label: 'held', defaultBinding: { kind: 'hover' },
       invoker: { timing: 'ongoing', start: () => ({ onEnd: vi.fn() }) },
     };
-    createDispatcher().handleInput(press({ stage: 'press' }), ctxOf([held]));
-    const record = lastRecord();
-    expect(rows(record)).toEqual(['held first misbound']);
-    expect(record.fired).toBeNull();
-    expect(record.outcome).toBe('unhandled');
-    error.mockRestore();
+    const follow: Action = { id: 'follow', label: 'follow', defaultBinding: { kind: 'hover' }, invoker: { timing: 'immediate', run: vi.fn() } };
+    const { stage: _, ...over } = press() as InputEvent & { kind: 'pointerdown' };
+    const record = createDispatcher().explain({ ...over, kind: 'hover' } as InputEvent, ctxOf([held, follow]));
+    expect(rows(record)).toEqual(['held first misbound', 'follow order would-fire']);
+    expect(record.fired).toBe('follow');
   });
 
   it('marks a record from explain() as predicted, with a would-fire winner, and invokes nothing', () => {

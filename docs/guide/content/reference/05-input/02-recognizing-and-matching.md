@@ -61,7 +61,9 @@ Rules that bite:
 
 - **A press is dispatched twice.** The copy with `stage: 'press'` goes out at once and matches only `pointerDown`
   specs. The copy without `stage` is held until the pointer crosses the drag threshold and matches only `drag` specs;
-  it is what opens a drag. So one press never fires both. A press with a button other than the primary makes no
+  it is what opens a drag. So one press never fires both. Where
+  the sink's `pressInFlight(pointerId)` says the first copy opened a gesture, the second is never sent, and no click or
+  long-press follows. A press with a button other than the primary makes no
   `'press'` copy, and carries `pointerButton` (`'middle'` or `'secondary'`; absent is `'primary'`).
 - **A click happens at the release, on what the press landed on.** `x`, `y`, `clientX`, `clientY`, and the
   modifiers are the release's; `affordance`, `bodyTarget`, and `bodyKind` are the press's, so a `{ kindOf }`

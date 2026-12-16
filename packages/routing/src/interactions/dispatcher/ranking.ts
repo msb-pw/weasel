@@ -191,9 +191,8 @@ export interface Ranking {
 export interface Walked {
   /** Survivors of both filters, best first, each with what the walk did. */
   steps: Array<{ match: MatchResult; step: WalkStep }>;
-  /** Why the walk ended: a candidate fired (or would), one was misbound, or
-   *  every candidate was exhausted. */
-  stop: 'fired' | 'misbound' | 'exhausted';
-  /** The candidate that fired, or would; null when the walk stopped on a misbound one. */
+  /** Why the walk ended: a candidate fired (or would), or every candidate was exhausted. */
+  stop: 'fired' | 'exhausted';
+  /** The candidate that fired, or would. */
   winner: { match: MatchResult; action: Action; params: Record<string, unknown> | undefined } | null;
 }

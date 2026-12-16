@@ -26,6 +26,9 @@ export interface RecognizerSink {
   dispatch(ev: InputEvent): 'handled' | 'unhandled';
   /** Whether a multitouch gesture of `fingers` fingers is running, to be pumped. */
   multiTouchInFlight(fingers: number): boolean;
+  /** Whether the press of `pointerId`, dispatched just before this is asked, opened a gesture that follows the pointer
+   *  from there. It is then spent: no drag, click or long-press comes of it. Absent, no press does. */
+  pressInFlight?(pointerId: number): boolean;
 }
 
 /** What a host hears about beyond the events themselves, to drive press feedback. */
@@ -87,7 +90,7 @@ export interface PointerRecognizer {
 interface Held {
   pos: Point;
   /** The press, withheld until movement crosses the drag threshold. Null once
-   *  forwarded, spent by a long-press, or claimed by multitouch. */
+   *  forwarded, spent by a long-press or a gesture opened at the press, or claimed by multitouch. */
   buffered: InputEvent | null;
   down: PressFacts;
   pressedAt: number;
@@ -208,7 +211,7 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
 
   // MULTI-POINTER POLICY: multitouch takes every finger that has not already
   // committed to a gesture, by clearing its buffered press. One that already
-  // opened a drag has no buffer left to claim, so its drag survives the second
+  // opened a drag, or a gesture at its press, has no buffer left to claim, so it survives the second
   // finger: yanking it from someone who rested a palm is worse than letting it finish.
   const claimForMultiTouch = (s: PointerSample): void => {
     const hand = fingers();
@@ -234,13 +237,18 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
       // The press dispatches twice, to disjoint spec kinds: now for
       // `pointerDown` bindings, and buffered for `drag`. A second finger's is
       // withheld, or it would act under the pinch it belongs to.
-      if (hand < 2) sink.dispatch({ ...ev, stage: 'press' });
+      if (hand < 2) {
+        sink.dispatch({ ...ev, stage: 'press' });
+        if (sink.pressInFlight?.(s.pointerId)) rec.buffered = clicks.last = null;
+      }
       if ((s.pointerType === 'touch' || s.pointerType === 'pen') && held.size === 1) {
         rec.holdType = s.pointerType;
-        hold.arm(
-          { pointerId: s.pointerId, pointerType: s.pointerType, press: rec.down, startedAt: clock.now(), duration: longPressMs() },
-          () => { fireLongPress(held.get(s.pointerId), sink, observer, clicks); },
-        );
+        if (rec.buffered) {
+          hold.arm(
+            { pointerId: s.pointerId, pointerType: s.pointerType, press: rec.down, startedAt: clock.now(), duration: longPressMs() },
+            () => { fireLongPress(held.get(s.pointerId), sink, observer, clicks); },
+          );
+        }
       }
       if (hand >= 2) claimForMultiTouch(s);
     },

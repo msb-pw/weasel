@@ -19,7 +19,7 @@ function hostOf(over: Partial<CutDragHost> = {}) {
 describe('startCutDrag', () => {
   it('keeps a change the owner made to another cut mid-drag', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 0, window, 'ltr');
+    const drag = startCutDrag(() => h, h.cuts[0]!, 'ltr');
     drag.follow(gap(3));
     h.cuts = ['c', 'f'];
     drag.sync();
@@ -29,7 +29,7 @@ describe('startCutDrag', () => {
 
   it('reads the gap against the rows shown now, not those at the press', () => {
     const h = hostOf({ cuts: ['d'] });
-    const drag = startCutDrag(() => h, 0, window, 'ltr');
+    const drag = startCutDrag(() => h, h.cuts[0]!, 'ltr');
     h.ids = ['x', 'a', 'b', 'c', 'd', 'e', 'f'];
     h.spans = stacked(h.ids);
     drag.follow(gap(3));
@@ -39,7 +39,7 @@ describe('startCutDrag', () => {
 
   it('drops a cut below the last row under minGroup 0, naming the end', () => {
     const h = hostOf({ cuts: ['c'], rules: { minGroup: 0 } });
-    const drag = startCutDrag(() => h, 0, window, 'ltr');
+    const drag = startCutDrag(() => h, h.cuts[0]!, 'ltr');
     drag.follow({ x: 0, y: ROW * 6 + 30 });
     drag.end('commit');
     expect(h.onCutsChange).toHaveBeenCalledWith([LIST_END]);
@@ -47,7 +47,7 @@ describe('startCutDrag', () => {
 
   it('ends without a change when the list is held mid-drag', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 0, window, 'ltr');
+    const drag = startCutDrag(() => h, h.cuts[0]!, 'ltr');
     drag.follow(gap(3));
     h.movable = false;
     drag.sync();
@@ -58,7 +58,7 @@ describe('startCutDrag', () => {
 
   it('ends without a change when its cut is removed mid-drag', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 0, window, 'ltr');
+    const drag = startCutDrag(() => h, h.cuts[0]!, 'ltr');
     drag.follow(gap(3));
     h.cuts = ['e'];
     drag.sync();
@@ -70,7 +70,7 @@ describe('startCutDrag', () => {
 
   it('shows the moved cut in its own slot, and reports once at the release', () => {
     const h = hostOf();
-    const drag = startCutDrag(() => h, 1, window, 'ltr');
+    const drag = startCutDrag(() => h, h.cuts[1]!, 'ltr');
     drag.follow(gap(5));
     expect(h.onPreview).toHaveBeenLastCalledWith({ cuts: ['c', 'f'], slot: 1 });
     expect(h.onCutsChange).not.toHaveBeenCalled();
@@ -79,25 +79,12 @@ describe('startCutDrag', () => {
     expect(h.onCutsChange).toHaveBeenCalledWith(['c', 'f']);
   });
 
-  it('hears Escape in the window the list is in', () => {
-    const frame = document.body.appendChild(document.createElement('iframe'));
-    const win = frame.contentWindow! as Window & typeof globalThis;
-    const h = hostOf();
-    const drag = startCutDrag(() => h, 0, win, 'ltr');
-    drag.follow(gap(3));
-    win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(drag.over).toBe(true);
-    drag.end('commit');
-    expect(h.onCutsChange).not.toHaveBeenCalled();
-    frame.remove();
-  });
-
   it('reads a right-to-left horizontal list from the right', () => {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
     // Row 0 at the right: each row 20 px wide, leftward from 120.
     const spans = () => ids.map((_, i) => ({ start: 120 - ROW * (i + 1), end: 120 - ROW * i }));
     const h = hostOf({ ids, cuts: ['d'], axis: 'x', spans });
-    const drag = startCutDrag(() => h, 0, window, 'rtl');
+    const drag = startCutDrag(() => h, h.cuts[0]!, 'rtl');
     // Just left of row 1's left edge (x 80): past rows 0 and 1, so gap 2.
     drag.follow({ x: 79, y: 0 });
     drag.end('commit');

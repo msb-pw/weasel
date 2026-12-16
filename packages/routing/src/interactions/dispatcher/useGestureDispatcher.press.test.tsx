@@ -115,25 +115,6 @@ describe('pointerDown bindings', () => {
     expect(dragSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses an ongoing invoker rather than colliding with the drag handle', () => {
-    const startSpy = vi.fn();
-    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const bad: Action = {
-      id: 'demo.badPress',
-      label: 'bad',
-      defaultBinding: { kind: 'pointerDown' },
-      invoker: { timing: 'ongoing', start: () => { startSpy(); return { onEnd: () => {} }; } },
-    };
-    const { container } = render(
-      <Harness><Probe actionDef={bad} classifyTarget={() => ({ bodyTarget: 'empty' })} /></Harness>,
-    );
-    const canvas = container.querySelector('canvas')!;
-    act(() => { fire(canvas, 'pointerdown', { clientX: 0, clientY: 0, pointerId: 1 }); });
-    expect(startSpy).not.toHaveBeenCalled();
-    expect(err).toHaveBeenCalledWith(expect.stringContaining('pointerDown spec'));
-    err.mockRestore();
-  });
-
   it('no click is synthesized once the pointer passes the drag threshold', () => {
     // Even with nothing bound to `drag`. "No drag handle opened" used to be
     // the only condition, so a tool that binds click but not drag saw a

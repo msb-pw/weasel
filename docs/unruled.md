@@ -5853,3 +5853,16 @@ Calls the lanes made without a ruling:
   root too, where it returned it to the shadow host.
 - 2026-12-16 (my call): a dev HUD follows the pointer of its canvas's document alone, so one in a popout no longer
   moves with the opener's pointer.
+## One edit session, stage 4 (2026-12-16)
+
+- 2026-12-16 (the builder's call): `useControlDrags` calls every drag's `begin` at the press, one that opens on travel
+  included, and ends that one with `'cancel'` when the press was a click. Asking past the threshold instead would leave
+  a timeline's keys live under a held key and let a later drag in the list take the press first.
+- 2026-12-16 (the builder's call): a root of `useControlDrags` is not a dispatcher surface. A press in it that no drag
+  takes goes to the dispatcher around it, and a press there activates the canvas around it, as though it ran none.
+- 2026-12-16 (the builder's call): a control drag hears no move until the pointer first leaves the press's point, so
+  Shift pressed over a held thumb that has not moved does not snap it to its step.
+- 2026-12-16 (the builder's call): an action bound to `pointerDown` ignores `dragThresholdPx`, its own and its binding's.
+- 2026-12-16 (the builder's call): a resting pointer shows the cursor of an ongoing `pointerDown` action ahead of the
+  drag's, since the press would go to it.
+- 2026-12-16 (the builder's call): a `sweep` function is asked at the press, so a click on a segment asks it too.

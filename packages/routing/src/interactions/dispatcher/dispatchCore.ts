@@ -92,7 +92,7 @@ export interface DispatchCoreSources {
   clientToLocal(): UseGestureDispatcherOptions['clientToLocal'];
   /** The dispatcher context, less the parts that depend on the routed view. */
   context(): DispatcherContext;
-  actions(): ActionsRegistry;
+  actions(): Pick<ActionsRegistry, 'activate' | 'isActive' | 'holdsKeys'>;
   /** With no canvas: stand aside while a canvas on `actions()` itself holds the keys. */
   yieldKeys?: boolean;
   /** Whether the keyboard channel is on; with it off, activating leaves the keys where they are. */
