@@ -16,31 +16,48 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 `ownership-tokens`. Each one's migration table marks what has landed, with its measurement. The numbers to move are the
 four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; each closes when its spec's stages are done.
 
-**On `main`:** `edit-session` 1 and 2, `ownership-tokens` 1 and 2, `format-coverage` 1, `drawn-walk` 1. Not pushed.
+**On `main`:** `edit-session` 1 and 2, `ownership-tokens` 1 and 2, `format-coverage` 1, `drawn-walk` 1.
 
-**Ready, reviewed, not merged:** `ownership-tokens-2` (stages 3 and 5). Its tip has had no fleet run since its last
-one-line allowlist fix. It test-merged cleanly with `main`.
+**One combined batch (Mike, 2026-12-16, ~00:45 EST):** "we want to combine as many of these branches as possible because
+there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
+their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**Running in the old session** ("Baton handoff workflow", ccw), which stays open only for them and messages its
-successor as each reports:
+**Merged into `batch/2026-12-16h`** (worktree `.worktrees/batch-16f`), each reviewed, conflicts resolved, nothing run on the
+merged tip yet:
+
+| Branch | Stage | To know |
+|---|---|---|
+| `ownership-tokens-2` | 3 and 5 | |
+| `ownership-tokens-4` | 4 | |
+| `edit-session-3` | 3 | The review added a commit: lanes are keyed by their row's fold, and a drag survives an owner that copies its tracks. Only `Timeline.follow.test.tsx` and `Timeline.editProtocol.test.tsx` have run since it; the rest of `Timeline/*.test.*` has not, nor either typecheck. |
+
+**Still to come for that batch,** both run by agents in the old session ("Baton handoff workflow", ccw), which stays open
+only for them and messages its successor as each reports:
 
 | Worktree | Stage | To know |
 |---|---|---|
-| `drawn-walk-2` | 2, second attempt | The first was correct but slowed six of 17 bench cases past the 5% limit (worst +10.7%). The agent profiles first. Its code is `.worktrees/drawn-walk-stage2.patch`. A lead from reading only: `visit` looks each node's layer up twice. A second inlined copy of the rules is not an acceptable fix. Stages 3 to 5 wait on this. |
-| `edit-session-3` | 3, Timeline and CurveEditor | Both halves are committed; its checks were running. It branched before `ownership-tokens` changed `layerHost.ts`, so expect a small merge there. |
-| `format-coverage-2` | 2 and 3 | First job: tell a label the layout placed from one a person dragged, so only the second warns on export. |
+| `format-coverage-2` | 2 and 3 | Built at `ff02bed7c8`, not reviewed. Hold it until its agent commits the spec's 5% codec benchmark on top. Batch both stages together: stage 2 alone has a test with a wrong warning order. It test-merges cleanly into the batch branch. Its agent says: no root typecheck of the final commit; documents saved before it have no `laidOut` mark, so they warn until laid out again; `FieldRule` gained `'warned'`; stage 3 has no table, a round-trip test stands in. The spec's "Quiet" check (import real draw.io files, read each warning) is not done, and belongs before stage 4. |
+| `drawn-walk-2` | 2, second attempt | Waiting for a node for its final before/after comparison. The first attempt slowed six of 17 bench cases past the 5% limit (worst +10.7%); its code is `.worktrees/drawn-walk-stage2.patch`. Stages 3 to 5 wait on this. Run the batch without it if it is still benchmarking when `format-coverage-2` is ready. |
 
 If that session is gone, resume each from its branch, its uncommitted worktree edits, and its spec.
 
-**Next:** batch `ownership-tokens-2` with whatever else is ready. Then, each in a worktree from `main`:
-`ownership-tokens` 4 and 6 (independent of each other); `edit-session` 4 once 3 lands; `format-coverage` 4, 6 and 7
-once 2 and 3 land. `format-coverage` 5 waits for `drawn-walk` 4. `edit-session` 4 must settle the Timeline key drag,
-which the planned driver can't hold from the press; the spec gives two ways ("What the later stages have to mind").
+**Next:**
+1. Review `format-coverage-2`'s diff.
+2. Start two agents, each in a worktree branched from `batch/2026-12-16h`, not from `main`: `ownership-tokens` 6, and
+   `edit-session` 4. They touch different files, but for `LensZoom` and `ScaleSlider`, where `ownership-tokens` 6 skips what an
+   edit already drives. They go in the batch after this one, unless they finish first.
+3. `edit-session` 4 must settle the Timeline key drag, which the planned driver can't hold from the press. My
+   suggestion, not a ruling: have the driver call `begin` at the press even for `opens: 'travel'`, since an edit sends
+   nothing before its first input. `useKeyDrag` works that way now, and a click is still a click.
+4. When `format-coverage-2` is ready, merge it, and `main`, which has this handoff commit, into the batch branch and run it.
+5. Then `format-coverage` 4, 6 and 7. `format-coverage` 5 waits for `drawn-walk` 4.
+
+Once merged, remove the worktrees and branches of what landed, with `.worktrees/edit-session-3-base`, a baseline checkout.
 
 **How it runs:**
 - Four agents at once at most. Brief: `.worktrees/arch-brief-common.md`, plus the stage, its traps and its stop rule.
   Read each diff before batching it.
-- Reuse `.worktrees/batch-16f` for the next batch: `git switch -c batch/<date> main`, merge, then
+- Reuse `.worktrees/batch-16f` for a later batch: `git switch -c batch/<date> main`, merge. Run one with
   `.worktrees/arch-batch.sh ../<log>` from inside it. That runs the drawn-scene property tests, then `test:batch`, and
   exits with the real code. An `echo` after `npm run test:batch` hid a red run on 2026-12-16.
 - `*.pbt.test.ts` files are skipped by routine and fleet runs. Run the ones a change touches with `WEASEL_PBT=1`.
@@ -51,7 +68,9 @@ which the planned driver can't hold from the press; the spec gives two ways ("Wh
 **Calls made unasked, for Mike to confirm or reverse** (each in `docs/unruled.md`): a `TokenPanel` scale given only
 `onChange` now commits once per drag instead of on every move; a `useActionEdit` edit still running at unmount is
 canceled, not committed; DOT export warns about any container whose box isn't fitted to its members; a kit claim written
-over an app's own attribute value gives the app's value back at the end (on `ownership-tokens-2`).
+over an app's own attribute value gives the app's value back at the end; and, all in the waiting batch, a `Bar` counts as a
+nested instance only while it reorders, a `Timeline` drag carries on when a track before it is removed, and a press on an
+empty part of a lane no longer refuses key edits.
 
 **Seen and not chased:** opt-in property tests `trialUndo` and loupe `model` fail with the old emitter too; ui-input
 `slider` and registry `match` each failed once during `ownership-tokens` 1, unchecked against the old code.
