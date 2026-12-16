@@ -5,11 +5,12 @@
  * The point query and the region query read a node differently, so the box is
  * the union of both: the region's `regionBoundsOf` through the node's own
  * descriptor, and the frame box the point query's `poseContainsRotated` tests,
- * grown in the pose's own frame by the ink's `outset`. A derived node is read
+ * grown in the pose's own frame by the ink's `outset`. A silhouette that can
+ * reach past the pose box is in it too. A derived node is read
  * by its path alone, as both queries read it.
  */
 import { transformPoint, boundsOfPath, poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
-import { findShapeInk, type NodeShapes } from 'canvas/NodeShape';
+import { findNodeShape, findShapeInk, findShapeOverflow, type NodeShapes } from 'canvas/NodeShape';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
 import { regionBoundsOf } from 'core/geometry/regionHit';
@@ -54,7 +55,8 @@ function pad(b: Box2): void {
 const UNINHERITED = Object.freeze({ scale: 1 });
 
 /** Writes the box into `out` and returns the ink's reach measured on screen,
- *  which no world box can hold. */
+ *  which no world box can hold: `Infinity` for a silhouette that overflows
+ *  its pose box by an amount the view's scale sets. */
 export function nodeBroadBox(
   node: object,
   pose: unknown,
@@ -81,6 +83,13 @@ export function nodeBroadBox(
       framedBox(out, pose, descriptor, outset);
     }
   }
+  let past = 0;
+  const over = findShapeOverflow(node as never, pose, ctx);
+  if (over) {
+    grow(out, over, outset);
+    const key = findNodeShape(node as never, shapes)?.silhouetteKey;
+    if (key && key(node as never, ctx) !== key(node as never, { ...ctx, scale: 2 })) past = Infinity;
+  }
   pad(out);
-  return Math.max(0, ink?.outsetPx ?? 0);
+  return Math.max(past, ink?.outsetPx ?? 0);
 }

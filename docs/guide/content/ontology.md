@@ -754,7 +754,7 @@ Written up: [Painters](reference/04-drawing/06-painters.md).
     - An entry (`NodeShapeEntry`): `paint`, `ink` (filled, outset, inset), the silhouette, `bounds` and
       `drawnBounds`, `outline`, `effectItems`, a `ladder` of rungs (its `sizeOf` is the size for level of
       detail), and the cache keys (`contentKeys`, `geometryGeneration`, `silhouetteKey`).
-    - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeBounds`,
+    - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeOverflow`, `findShapeBounds`,
       `findShapeDrawnBounds`, `shapeCoversPoint`.
     - Helpers for writing one: `nodeMemo` and `PAINT_SLOT`, `paintsPose`, `inkReach`, `strokedBounds`.
     - Painters a package registers: text (`TEXT_PAINTER`), measurements (`MEASURE_PAINTER`), diagram bodies

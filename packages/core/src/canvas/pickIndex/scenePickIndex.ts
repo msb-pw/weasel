@@ -11,7 +11,7 @@ import { createPart } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import { createSettledCache, type SettledCache } from '@weasel-js/geom/nd';
 import { markerGeneration } from '@weasel-js/stroke';
-import { nodeShapeEntries } from 'canvas/NodeShape';
+import { findNodeShape, nodeShapeEntries } from 'canvas/NodeShape';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/inheritedPaint';
 import { nodeAsShown, nodesAsShown } from 'core/scene/nodeAsShown';
 import { nodeMemoGeneration } from 'core/scene/nodeMemo';
@@ -55,6 +55,9 @@ function hasCopyingAncestor(parents: Order): boolean {
 class PickIndex implements ScenePickIndex {
   /** The largest screen-pixel reach any node's ink has had; it only grows, which only adds candidates. */
   maxOutsetPx = 0;
+  /** Whether a node boxed here has had a silhouette that can reach past its pose box, so that it moves with what
+   *  its painter reads outside the scene. */
+  private overflowing = false;
   private tree: ReachTree | null = null;
   private readonly settle: SettledCache<true> = createSettledCache();
   private bits: { layers: readonly unknown[]; of: Map<string, number> } | null = null;
@@ -99,12 +102,16 @@ class PickIndex implements ScenePickIndex {
     const shapes = nodeShapesOf(scene);
     const box: Box2 = [0, 0, 0, 0];
     let markers = markerGeneration();
+    let outside = outsideGeneration();
     return {
       dim: 2,
       changesSince: (token) => {
         const changed = scene.changesSince(token);
-        if (markerGeneration() === markers) return changed;
+        // A marker's shape and the faces overflowing text is set in both land outside the scene.
+        const landed = this.overflowing && outsideGeneration() !== outside;
+        if (markerGeneration() === markers && !landed) return changed;
         markers = markerGeneration();
+        outside = outsideGeneration();
         return { ...changed, ids: 'unknown', parents: new Set(), structural: true };
       },
       childrenOf: (id) => (id === null ? scene.roots : scene.get(asNodeId(id))?.children ?? []),
@@ -121,6 +128,7 @@ class PickIndex implements ScenePickIndex {
         // Also hit wherever a copy of it is painted, which its own box does not cover: an ancestor's, or
         // its own where it is drawn in place of its children.
         if (typeof node.copiesFromPose === 'function' || hasCopyingAncestor(parents)) return BOX_ALL;
+        if (!this.overflowing && findNodeShape(node as never, shapes)?.overflowsPose !== undefined) this.overflowing = true;
         let outsetPx: number;
         try {
           const inherited = inheritsPaint(node) ? inheritedPaintOf(node, parents) : undefined;

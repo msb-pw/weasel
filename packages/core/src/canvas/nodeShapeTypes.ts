@@ -131,6 +131,10 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
    *  frame; what `drawnBoundsOf` puts the selection chrome on. Not
    *  conservative, unlike `bounds`. Absent or `null` is the pose box. */
   drawnBounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeInkCtx): Bounds | null;
+  /** Optional: whether the silhouette can reach past the pose box, as a text node's lines do when they
+   *  run out of it. Picking asks the silhouette of such a node wherever the query is; of any other it
+   *  asks only inside the box, grown by `ink`'s reach. Absent is `false`. */
+  overflowsPose?(node: Node<TData, string, TPose>): boolean;
   /** Snap to the node's pose box — its edges, corners and center — rather
    *  than its silhouette. For content whose silhouette is no drawn outline,
    *  as text's line boxes and an image's pixels are not. */

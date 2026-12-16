@@ -162,6 +162,7 @@ export interface PickQuery<TPose> {
     node: PickCandidate<TPose>,
     pose: TPose,
     derived?: Path | null,
+    shapes?: NodeShapes,
   ): boolean;
   /** The same question asked in a parallax plane's world: the region carried
    *  through `map`, and any screen-pixel slop re-derived at the plane's scale.

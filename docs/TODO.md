@@ -42,11 +42,6 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
-- **(P3) [agent] text-tools: glyphs that overflow a text node's box can't be picked** (2026-12-10, from guided fix 759's
-  text-tools D7, read from the code, not run). `scenePointQuery` admits a point only inside the pose box (plus slop and
-  stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
-  overflowing glyphs picks the node, or a test pins that it shouldn't.
-
 - **(P3) [agent] 3D snap: cull candidates by screen distance about each probe's ray, not a world sphere at the probe's
   depth** (2026-12-05). Scour kernel3d_5 D2, ruled filed: `worldPerPx` sizes one world sphere at the farthest probe's
   depth and promises it drops nothing in reach, but a target farther along the view projects within `reachPx` from

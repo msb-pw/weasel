@@ -49,6 +49,7 @@ export {
   findNodeShape,
   findShapeSilhouette,
   findShapeInk,
+  findShapeOverflow,
   findShapeBounds,
   DEFAULT_INK,
   shapeCoversPoint,

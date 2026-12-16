@@ -136,6 +136,7 @@ others, `kit:derived` wins for a derived node whose `data` also carries `path`, 
 | `ink` | `(node, pose, ctx?) => NodeInk | null` | How the silhouette is inked, for picking. Absent: `DEFAULT_INK`, `{ filled: true, outset: 0, inset: 0 }`. |
 | `bounds` | `(node, pose, ctx?) => Bounds | null` | A box enclosing every pixel `paint` can put down, stroke, markers, and miter spikes included, in `paint`'s frame before rotation. Conservative. Absent or `null`: always painted. |
 | `drawnBounds` | `(node, pose, ctx?) => Bounds | null` | The tight box `paint` covers, stroke as drawn, in `bounds`' frame; what selection chrome sits on. Absent or `null`: the pose box. |
+| `overflowsPose` | `(node) => boolean` | Whether the silhouette can reach past the pose box, as overflowing text's does. A pick of such a node asks its silhouette wherever the query is. Absent: `false`. |
 | `snapsToBox` | `boolean` | Snap to the pose box's edges, corners, and center rather than the silhouette. |
 | `drawsLabel` | `boolean` | `paint` draws `data.label` itself, so `defaultDrawOne` lays none over it. |
 | `outline` | `(node, pose, ctx?) => NodeOutline | null` | The geometry the node is made of where `silhouette` does not carry it, such as glyphs. Booleans, Create Outlines, and Outline Stroke read it; absent or `null`, the node is not converted to paths. |
@@ -218,6 +219,7 @@ Each takes the registry on its `ctx` or options (`shapes`), defaulting to `defau
 | `findNodeShape(node, shapes?)` | The painter that draws `node`, or `undefined`. Memoized per node on its `data`, `kind`, pose shape, and whether it derives a path. |
 | `findShapeSilhouette(node, pose, ctx?)` | The silhouette in **world** coordinates, the pose's rotation and `transform` applied, or `null`. Memoized on `data` and `pose`, except when `ctx.derivedPath` is a path. |
 | `findShapeInk(node, pose, ctx?)` | The painter's `NodeInk`, or `null`; callers substitute `DEFAULT_INK`. |
+| `findShapeOverflow(node, pose, ctx?)` | The box of the silhouette, in world, where the painter's `overflowsPose` says it can reach past the pose box; otherwise `null`. |
 | `findShapeBounds(node, pose, ctx?)` | The painter's `bounds`, or `null`. |
 | `findShapeDrawnBounds(node, pose, ctx?)` | The painter's `drawnBounds`, or `null`. |
 | `clipOutline(node, pose, derived?, shapes?, scale?)` | What `clip: 'outline'` clips children to, in world coordinates: the silhouette, else a group's box, else `null`. |
@@ -297,7 +299,8 @@ The helpers the kit's painters and text-tools' are built from:
 | Field | What it does |
 |---|---|
 | `paint` | The box's `background`, `edge`, and `shadow`, then the glyphs, cut to the box under `overflow: 'clip'`. Memoized with the layout scale, inherited paint, and the faces and layout engines as keys. |
-| `silhouette` | The whole box when `background` resolves; otherwise the line boxes, cut to the box under `overflow: 'clip'`; `null` with no non-blank line. |
+| `silhouette` | The whole box, with any line that runs out of it, when `background` resolves; otherwise the line boxes; either cut to the box under `overflow: 'clip'`. `null` with no background and no non-blank line. |
+| `overflowsPose` | `true` unless `overflow` is `'clip'`, so a click or a marquee on a line past the box takes the node. |
 | `ink` | Always `filled`, since the silhouette is line boxes and not glyph ink; reach is the widest stroke's. |
 | `bounds` | None: a text node is always painted, then its commands are culled by their glyphs. |
 | `drawnBounds` | With a stroke, the line boxes grown by it; joined with the shadow's box when there is one. Otherwise `null`. |

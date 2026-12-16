@@ -7,7 +7,7 @@
  * rect, rotated if the pose is.
  */
 import type { Scene, NodeId } from 'core/scene/types';
-import { transformPoint, boundsOfPath, meanScale, pathIntersectsRect, type Affine, type Rect } from '@weasel-js/geom';
+import { transformPoint, boundsOfPath, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
   framedBounds,
@@ -19,13 +19,15 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import {
   pickWalk,
   scenePickSource,
+  type PickCandidate,
   type PickQuery,
   type ScenePickSourceOptions,
 } from 'canvas/pickWalk';
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 import type { PickingView } from 'interactions/actions/depSchema';
-import { findShapeInk, findShapeSilhouette } from 'canvas/NodeShape';
+import { findShapeInk, findShapeOverflow, findShapeSilhouette, type NodeShapes } from 'canvas/NodeShape';
+import { unionBounds } from 'core/geometry/unionBounds';
 import {
   polygonRegion,
   poseOutline,
@@ -145,14 +147,17 @@ export function regionPickQuery(
   descriptor: PoseDescriptor<unknown>,
   query: RegionQueryOptions,
 ): PickQuery<unknown> {
+  const overflowOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined) =>
+    findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) });
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
     broad: { box: r.bounds },
     ...(query.scale !== undefined ? { scale: query.scale } : {}),
-    clipAdmits: (clip, node, pose, derived) => {
+    clipAdmits: (clip, node, pose, derived, shapes) => {
       const g = poseDescriptorForNode(descriptor, node);
-      const meet = overlapOf(derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, g), r.bounds);
+      const meet = overlapOf(derived ? boundsOfPath(derived) : visualBoundsViaDescriptor(pose, g), r.bounds)
+        ?? overlapOf(overflowOf(node, pose, derived, shapes), r.bounds);
       return meet !== null && pathIntersectsRect(clip, meet);
     },
     hits: (node, pose, derived, inherited, shapes) => {
@@ -160,8 +165,11 @@ export function regionPickQuery(
       // depends on `node.data` bounds itself rather than its pose's default.
       const g = poseDescriptorForNode(descriptor, node);
       // A derived node's pose is a placeholder: its path is the extent and the fallback outline.
-      const b = derived ? boundsOfPath(derived) : regionBoundsOf(node as object, pose, g);
-      const decided = regionTakesByBounds(r, mode, b);
+      let b = derived ? boundsOfPath(derived) : regionBoundsOf(node as object, pose, g);
+      let decided = regionTakesByBounds(r, mode, b);
+      // A center is the pose box's, whatever runs out of it.
+      const over = decided === false && mode !== 'centers' ? overflowOf(node, pose, derived, shapes) : null;
+      if (over) decided = regionTakesByBounds(r, mode, b = unionBounds([b, over])!);
       if (decided !== undefined) return decided;
       let ink: boolean | undefined;
       const filled = (): boolean => ink ??= findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived })?.filled !== false;
@@ -175,7 +183,8 @@ export function regionPickQuery(
 }
 
 /** Where `a` and `b` meet, edges inclusive, or null where they do not. */
-function overlapOf(a: Rect, b: Rect): Rect | null {
+function overlapOf(a: Rect | null, b: Rect): Rect | null {
+  if (a === null) return null;
   const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
   const width = Math.min(a.x + a.width, b.x + b.width) - x, height = Math.min(a.y + a.height, b.y + b.height) - y;
   return width >= 0 && height >= 0 ? { x, y, width, height } : null;

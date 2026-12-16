@@ -13,7 +13,7 @@
  * Every lookup asks a registry (`nodeShapeRegistry.ts`): the scene's own, `nodeShapesOf(scene)`,
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
-import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathThroughPoseFrame, type Path } from '@weasel-js/geom';
 import { strokeTrimKey, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
@@ -179,6 +179,20 @@ export function findShapeInk<TData, TPose>(
   ctx?: NodeInkCtx,
 ): NodeInk | null {
   return findNodeShape(node, ctx?.shapes)?.ink?.(node, pose, ctx) ?? null;
+}
+
+/** The box of `node`'s silhouette, in world, where its painter says it can reach past the pose box
+ *  ({@link NodeShapeEntry.overflowsPose}), and `null` where the pose box holds it. For a pick's
+ *  pre-filter, which the pose box alone would get wrong. */
+export function findShapeOverflow<TData, TPose>(
+  node: Node<TData, string, TPose>,
+  pose: TPose,
+  ctx?: NodeSilhouetteCtx,
+): Bounds | null {
+  if (node.kind === 'group' || ctx?.derivedPath != null) return null;
+  if (findNodeShape(node, ctx?.shapes)?.overflowsPose?.(node) !== true) return null;
+  const sil = findShapeSilhouette(node, pose, ctx);
+  return sil && boundsOfPath(sil);
 }
 
 /** Find the painter for `node` and ask for the box its paint fits in. `null`

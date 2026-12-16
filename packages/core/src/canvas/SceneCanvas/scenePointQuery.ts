@@ -1,6 +1,6 @@
 import { invert, transformPoint, meanScale, pathContainsPoint } from '@weasel-js/geom';
 import type { PickBroad, PickQuery } from 'canvas/pickWalk';
-import { findShapeInk, shapeCoversPoint } from 'canvas/NodeShape';
+import { findShapeInk, findShapeOverflow, shapeCoversPoint } from 'canvas/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { poseContains, poseContainsRotated } from './poseGeometry';
@@ -38,7 +38,8 @@ export function scenePointQuery<TPose>(
         const admitted = derived
           ? poseContains(derived as never, px, py, slop, d as PoseDescriptor<unknown>)
           : poseContainsRotated(pose, px, py, slop, d as PoseDescriptor<unknown>);
-        if (!admitted) return false;
+        // Ink past the box, as overflowing text's, is for the silhouette alone to judge.
+        if (!admitted && !(shapePicking && findShapeOverflow(n as never, pose, { scale, shapes, derivedPath: derived }))) return false;
         // `shapeCoversPoint` narrows the rect to the ink the painter actually
         // lays down (and answers `true` for painters that have no silhouette,
         // so nothing becomes unpickable).

@@ -89,6 +89,7 @@ export function textPoseOf(d: TextNodeData, p: RectPose, inherited?: InheritedPa
 export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:text',
   snapsToBox: true,
+  overflowsPose: (node) => (node.data as TextNodeData).overflow !== 'clip',
   ladder: TEXT_LADDER,
   matches: (node) => {
     if (!paintsPose(node.pose)) return false;
@@ -121,14 +122,18 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   // reading "no silhouette" falls back to the pose rect, which keeps an empty text
   // node pickable.
   //
-  // A background is ink across the whole box, so a node with one is its box.
-  // A clipped node's lines are cut to the box, as they are drawn.
+  // A background is ink across the whole box, so a node with one is its box and
+  // the lines that run out of it. A clipped node's lines are cut to the box, as they are drawn.
   silhouette: (node, pose, ctx) => {
     const d = node.data as TextNodeData;
-    if (resolveFill(d.background)) {
-      return { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height };
-    }
+    const backed = Boolean(resolveFill(d.background));
+    const box: Rect = { x: pose.x, y: pose.y, width: pose.width, height: pose.height };
+    if (backed && d.overflow === 'clip') return { kind: 'rect', ...box };
     const lines = textLineBoxes(textPoseOf(d, pose), { scale: textLayoutScale(d, ctx?.scale) });
+    if (backed) {
+      const past = lines.filter((l) => !holds(box, l));
+      return past.length === 0 ? { kind: 'rect', ...box } : rectsToPath([upright(box), ...past]);
+    }
     const boxes = d.overflow === 'clip' ? cutRects(lines, pose) : lines;
     if (boxes.length === 0) return null;
     return rectsToPath(boxes);
@@ -203,6 +208,17 @@ function paintText(d: TextNodeData, pose: RectPose, inherited: InheritedPaint | 
   const out = textBackdropOf(d, pose);
   out.push(text);
   return out;
+}
+
+/** `r` with its sides positive, so its contour winds as every other's does. */
+const upright = (r: Rect): Rect =>
+  ({ x: Math.min(r.x, r.x + r.width), y: Math.min(r.y, r.y + r.height), width: Math.abs(r.width), height: Math.abs(r.height) });
+
+/** Whether `r` lies within `box`, less the rounding of a layout that fills it exactly. */
+function holds(box: Rect, r: Rect): boolean {
+  const b = upright(box);
+  const e = 1e-6 * (1 + b.width + b.height);
+  return r.x >= b.x - e && r.y >= b.y - e && r.x + r.width <= b.x + b.width + e && r.y + r.height <= b.y + b.height + e;
 }
 
 /** Each of `rects` cut to `box`, leaving out any it does not overlap. */
