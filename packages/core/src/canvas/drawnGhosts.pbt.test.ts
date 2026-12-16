@@ -10,12 +10,13 @@ import fc from 'fast-check';
 import type { Rect } from '@weasel-js/geom';
 import { tally } from 'interactions/actions/pbtScene.fixture';
 import { intBox, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
-import { buildDrawnScene, dataOf, drawnSpec, without, type DrawnSpec } from './drawnScene.fixture';
+import { buildDrawnScene, dataOf, drawnSpecFrom, without, type DrawnSpec } from './drawnScene.fixture';
 import { isOperand, itemsOf, lineOf, selfAndAbove, type DrawnItem } from './drawnItems.fixture';
 import { departureGhostItems, previewGhostItems, sentAway } from './drawnGhosts.fixture';
 
 
 const RUNS = 200;
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 
 /** `spec` without what the ghosts of `roots` get wrong: defects 1 and 3 under a root, 14 (a faded node ghosts whole),
  *  and 16 (a copy drawn by a container above a root, on a parallax layer, lands off its plane). */

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { boundsOfPath, multiply, type Affine, type Rect } from '@weasel-js/geom';
 import {
-  buildDrawnSceneForTests as buildDrawnScene, carriedForTests as carried, drawnSpecForTests as drawnSpec, itemsOfForTests as itemsOf,
+  buildDrawnSceneForTests as buildDrawnScene, carriedForTests as carried, drawnSpecFromForTests as drawnSpecFrom, itemsOfForTests as itemsOf,
   nodeOfColorForTests as nodeOfColor, pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor,
   roundedForTests as rounded, withoutForTests as without, type DrawnSpecForTests as DrawnSpec,
 } from '@weasel-js/core/test-seams';
@@ -14,6 +14,7 @@ import { sceneSvgNodes } from './sceneSvgWalk';
 import type { SvgNode } from './types';
 
 const RUNS = 300;
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
 
 interface Written { i: number; box: Rect; clips: Rect[]; hidden: boolean }
 

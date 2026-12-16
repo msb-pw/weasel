@@ -9,7 +9,7 @@ import { planeMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import type { LodOptions } from './lod/lodWalk';
 import type { LodState } from './lod/lodState';
-import { LAYERS, clipBox, type LayerId } from './pbt.fixture';
+import { LAYERS, clipBox, type LayerId } from './boxScene.fixture';
 import { buildSceneViewCommands } from './sceneViewRender';
 import { GRID_SHIFT, copyAt, drawMarked, nodeOfColor, type DrawnNodeSpec, type DrawnScene, type DrawnSpec, type Part } from './drawnScene.fixture';
 
