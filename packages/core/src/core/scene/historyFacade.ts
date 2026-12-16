@@ -28,6 +28,8 @@ export interface SceneHistoryEnv {
   causing(op: Op): Op;
   /** Run a step that replays recorded ops: an undo, a redo, a cancel. */
   replay(step: () => void): void;
+  /** Run the engine's restore, which hands each rebuilt op what was saved of it. */
+  restoring<T>(restore: () => T): T;
   notify(): void;
   refuseUntracked(verb: string): void;
   /** Run an op-driven edit with its arrivals settled into the same batch. */
@@ -153,7 +155,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         return report;
       }
       // Only the stacks are rebuilt: no op applies.
-      const report = engine.restore(snapshot, options);
+      const report = env.restoring(() => engine.restore(snapshot, options));
       // Read what the engine kept: a best-effort restore drops entries too malformed to walk.
       named = idsNamedBy(engine.serialize());
       notify();

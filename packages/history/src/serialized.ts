@@ -40,6 +40,9 @@ export interface Entry {
 export interface SerializedOp {
   name: string;
   args: unknown;
+  /** What the op's `replayMemory` saved, which only that reads. Absent for an op with nothing to remember, and in
+   *  snapshots that predate it. */
+  state?: unknown;
 }
 
 /** Wire form of one history entry. `forwardOps` / `baseOps` mirror the
@@ -214,7 +217,8 @@ export function touchedIdsOf(ops: readonly Op[]): ReadonlySet<string> {
  *  missing `name` — the caller drops the containing entry. */
 function opToSerial(op: Op): SerializedOp | null {
   if (typeof op.name !== 'string') return null;
-  return { name: op.name, args: op.args };
+  const state = op.replayMemory?.save();
+  return state === undefined ? { name: op.name, args: op.args } : { name: op.name, args: op.args, state };
 }
 
 /** Project a runtime entry to its serialized form, its `sessionOnly` ops left out, or `null` if any other op in
@@ -231,8 +235,9 @@ function entryToSerial(e: Entry, logger: HistoryLogger): SerializedHistoryEntry 
     }
     forwardOps.push(s);
   }
-  const baseOps: SerializedOp[] = [];
-  for (const op of e.baseOps) {
+  // An entry nothing coalesced into holds one list as both halves, and so does its wire form.
+  const baseOps: SerializedOp[] = e.baseOps === e.forwardOps ? forwardOps : [];
+  for (const op of baseOps === forwardOps ? [] : e.baseOps) {
     if (op.sessionOnly) continue;
     const s = opToSerial(op);
     if (s === null) {

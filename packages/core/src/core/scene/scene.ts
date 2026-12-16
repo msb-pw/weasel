@@ -191,7 +191,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     notifier,
     mode,
     passAdapter: () => ({ ...sceneMutators(scene), ...documentReads(scene) }),
-    stale: doc.stale,
+    stale: doc.stale, memory: doc.memory,
     lifted: locks.lifted,
     selection: sessions.actingSelection,
     eachSelection: (fn) => sessions.each((held) => fn(held.selection)),

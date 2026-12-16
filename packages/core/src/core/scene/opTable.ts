@@ -5,16 +5,19 @@
  */
 import type { Op } from 'core/ops/types';
 import { createReflectable, ExtensionConflictError, type Reflection } from '@weasel-js/registry';
+import { OpMemory, type OpMemoryEnv } from './opMemory';
 import type { RegisteredOp } from './types';
 
 /** What the table asks of the scene when one of its ops runs. */
 export interface OpTableEnv {
   /** Whether replaying this op would address a node that is no longer where
    *  its entry left it; such an op reports a no-op. */
-  skips(kind: string, payload: unknown, forward: boolean): boolean;
+  skips(memory: OpMemory, forward: boolean): boolean;
+  /** What each op's memory reads of the scene. */
+  memory: OpMemoryEnv;
   /** Called after an op built by {@link OpTable.op} has applied, with the
    *  direction it ran in. */
-  applied(kind: string, payload: unknown, reverted: boolean): void;
+  applied(memory: OpMemory, reverted: boolean): void;
   /** Whether an edit of the scene's is running. An op applied outside one
    *  is a replay by a history the scene does not own: a mode journal's undo,
    *  redo or cancel. */
@@ -35,6 +38,10 @@ export interface OpTable {
   register(kind: string, handler: RegisteredOp<unknown>, options?: { replace?: boolean }): void;
   /** Apply a kind's forward half. Throws when nothing is registered for it. */
   run(kind: string, payload: unknown): void;
+  /** {@link run}, answering the memory {@link ran} makes its op with. */
+  runRemembered(kind: string, payload: unknown): OpMemory;
+  /** As {@link op}, for one {@link runRemembered} has run. */
+  ran(memory: OpMemory): Op;
   /** A registered op as an engine `Op`. `invert()` flips the direction with
    *  the same payload, so undo replays `revert` and redo replays `apply`; the
    *  inverse is named {@link revertName} of the kind, so its `name` and `args`
@@ -79,29 +86,33 @@ export function createOpTable(env: OpTableEnv): OpTable {
     return token === undefined ? undefined : `${kind}:${token}`;
   }
 
-  function run(kind: string, payload: unknown, forward: boolean): 'noop' | undefined {
+  function run(memory: OpMemory, forward: boolean): 'noop' | undefined {
+    const { kind, payload } = memory;
     const handler = requireHandler(kind);
-    if (env.skips(kind, payload, forward)) return 'noop';
+    if (env.skips(memory, forward)) return 'noop';
+    memory.running(forward);
     env.touching(kind, payload);
     (forward ? handler.apply : handler.revert)(payload);
     env.touched(kind, payload);
-    env.applied(kind, payload, !forward);
+    memory.ran(forward);
+    env.applied(memory, !forward);
     return undefined;
   }
 
-  function op(kind: string, payload: unknown, forward = true): Op {
+  function op(kind: string, payload: unknown, forward = true, memory = new OpMemory(env.memory, kind, payload)): Op {
     requireHandler(kind);
     return {
       name: forward ? kind : revertName(kind),
       args: payload,
       coalesceKey: coalesceKeyFor(kind, payload),
+      replayMemory: memory,
       apply: () => {
-        if (env.driven()) return run(kind, payload, forward);
+        if (env.driven()) return run(memory, forward);
         let result: 'noop' | undefined;
-        env.replayAlone(() => { result = run(kind, payload, forward); });
+        env.replayAlone(() => { result = run(memory, forward); });
         return result;
       },
-      invert: () => op(kind, payload, !forward),
+      invert: () => op(kind, payload, !forward, memory),
     };
   }
 
@@ -119,6 +130,19 @@ export function createOpTable(env: OpTableEnv): OpTable {
       env.touching(kind, payload);
       handler.apply(payload);
       env.touched(kind, payload);
+    },
+    runRemembered(kind, payload) {
+      const handler = requireHandler(kind);
+      const memory = new OpMemory(env.memory, kind, payload);
+      memory.running(true);
+      env.touching(kind, payload);
+      handler.apply(payload);
+      env.touched(kind, payload);
+      return memory;
+    },
+    ran(memory) {
+      memory.ran(true);
+      return op(memory.kind, memory.payload, true, memory);
     },
     op: (kind, payload) => op(kind, payload),
     rebuild(name, args) {

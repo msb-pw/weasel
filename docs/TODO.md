@@ -458,14 +458,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
   when every mode with cuts passes an axe check with a focused bar still moving by key.
 
-- **(P3) [agent] Stale replay: keep skip state and node identity durable across history save/restore and coalescing**
-  (2026-12-05). Scour core.core.scene.part3_2 D20, D23, D24, ruled filed: Real: `staleReplay`'s skip state lives in a
-  `WeakMap` keyed by payload object, so it is lost when history is serialized and restored, and is missed when
-  coalesced moves carry different base and forward payloads; redo then applies a move whose undo was skipped. Fixing
-  it needs the skip state carried in the history engine's serialized form and restore/walk (packages/history) as well
-  as core's op table, the same redesign D23 and D24 need. One entry for all three. Closes when the scour defects'
-  scenarios pass, with tests.
-
 - **(P3) [human] When a HUD contribution detaches, should the presses its window holds open be canceled?**
   `createOpenPresses().watch`'s unwatch (`packages/hud/src/openPresses.ts`) clears a release's queued sweep and
   sends nothing, and `openPresses.test.ts` "unwatching drops a sweep its release had queued" holds that on purpose

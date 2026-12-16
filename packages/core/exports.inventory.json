@@ -1015,6 +1015,7 @@
     "RepeatAlongPathOptions": "type",
     "RepeatStation": "type",
     "RepeatableTransform": "type",
+    "ReplayMemory": "type",
     "RequirementMismatch": "type",
     "ResizeAnchor": "type",
     "ResizeHandleAnchor": "type",

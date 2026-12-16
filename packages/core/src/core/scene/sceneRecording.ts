@@ -12,6 +12,7 @@ import type { EditMode } from './editMode';
 import { createEditPasses } from './editPass';
 import { createSceneHistory, type SceneHistoryMethods } from './historyFacade';
 import type { Notifier } from './notifier';
+import type { OpMemoryEnv } from './opMemory';
 import type { PoseWriteLog } from './poseWrites';
 import { createOpTable, type OpTable } from './opTable';
 import { createOuterOps } from './outerOps';
@@ -25,6 +26,7 @@ export interface SceneRecordingEnv {
   notifier: Notifier;
   mode: EditMode;
   stale: StaleReplay;
+  memory: OpMemoryEnv;
   /** Run with the lock guard lifted. */
   lifted<T>(fn: () => T): T;
   selection: Pick<SceneSelection, 'get' | 'set' | 'replace'>;
@@ -63,7 +65,7 @@ export interface SceneRecording {
 }
 
 export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
-  const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites } = env;
+  const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
   const passes = createEditPasses({
     adapter: env.passAdapter, untracked: mode.untracked,
@@ -84,10 +86,10 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const ops = createOpTable({
     driven: mode.open,
     replayAlone: (step) => { replay(step); notify(); },
-    skips: stale.skips, touched: env.touched, touching: env.touching,
+    skips: stale.skips, memory: env.memory, touched: env.touched, touching: env.touching,
     // Only a replay is logged: a first apply is recorded by the entry it
     // creates, and reverting it would leave that entry describing nothing.
-    applied: (kind, payload, reverted) => { if (!mode.records()) logApplied(kind, payload, reverted); },
+    applied: (op, reverted) => { if (!mode.records()) logApplied(op, reverted); },
   });
 
   const outer = createOuterOps({
@@ -121,8 +123,10 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     mode,
     engine,
     journal: () => targetJournal(),
-    runOp: ops.run,
+    runOp: ops.runRemembered,
     makeOp: ops.op,
+    ranOp: ops.ran,
+    unrecorded: (kind) => { if (kind === 'kit:add') lineage.unrecorded(); },
     log,
     arrivals,
     passes,
@@ -137,7 +141,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
    *  also reverts the scene writes of the op that threw partway. Another
    *  scene's ops replay `fresh`: one that does not fit throws, not skips. */
   function replay(step: () => void, fresh = false): void {
-    poseWrites.replaying(() => atomically(() => lifted(() => (fresh ? engineDriven(step) : stale.during(() => engineDriven(step)))), () => true));
+    poseWrites.replaying(() => atomically(() => lifted(() => (fresh ? lineage.fromPeer(() => engineDriven(step)) : stale.during(() => engineDriven(step)))), () => true));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -147,6 +151,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     applying: (step) => atomically(() => engineDriven(step), () => true),
     causing: outer.causing,
     replay,
+    restoring: lineage.adopting,
     notify,
     refuseUntracked,
     runArrivalEdit: runEdit,
@@ -157,7 +162,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   return {
     ops,
     recorder,
-    clearHistory: clear, namesNode,
+    clearHistory: () => { clear(); lineage.forget(); }, namesNode,
     journalOpen: () => anyJournalOpen() || outer.activeJournal() !== null,
     methods: {
       registerOp(kind, handler, options) {

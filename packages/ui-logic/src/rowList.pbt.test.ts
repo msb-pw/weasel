@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { type MeasureEnv } from './measure';
+import { collapseLabelWhitespace, type MeasureEnv } from './measure';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 import { ROW_GAP, listMode, measureRowList, rowAtY } from './rowList';
 
@@ -44,7 +44,7 @@ describe('measureRowList', () => {
         if (r.trailing && r.label.width > 0) expect(r.label.x + r.label.width).toBeLessThanOrEqual(r.trailing.x);
         // Held to its width, a row's parts still fit when the list is as wide as its widest row.
         if (c.maxWidth === Infinity) {
-          expect(r.label.width).toBeGreaterThanOrEqual(f.rows[i]!.label.length * 5);
+          expect(r.label.width).toBeGreaterThanOrEqual(collapseLabelWhitespace(f.rows[i]!.label).length * 5);
           if (r.trailing) expect(r.trailing.x + r.trailing.width).toBeLessThanOrEqual(m.width);
           t.count('fits');
         }

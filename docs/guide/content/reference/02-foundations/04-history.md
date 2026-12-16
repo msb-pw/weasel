@@ -27,7 +27,21 @@ An `Op` is an invertible mutation.
 | `name`, `args` | A stable factory name and serializable args that together rebuild the op from a saved history. An op with no `name` cannot be serialized. |
 | `elideNoop` | Leaves the op out of the recorded entry when its first apply reports a no-op. For an op an owner appends to every edit in case it is needed. |
 | `sessionOnly` | The op changes only what no document saves, such as a placed guide, and no other op depends on it. A snapshot leaves it out and keeps the entries around it. |
+| `replayMemory` | What the op's owner remembers of it between replays, a `ReplayMemory`. The history carries it and never reads it. See [below](#replay-memory). |
 | `caused()` | What the entry records in this op's place once it has applied: the ops that replay what it did. For an op whose effect is decided as it runs, so that undo and redo return to what it wrote. Read once, after the batch's first apply. |
+
+### Replay memory
+
+An owner whose next replay of an op depends on how the last one went gives the op a `replayMemory`, which its inverse
+and any wrapper of either share. A scene's ops use one to skip the redo of an undo they skipped.
+
+| Member | Called |
+|---|---|
+| `save()` | By `serialize`. What it answers goes beside the op as `SerializedOp.state`, so it is as serializable as `args`; undefined leaves `state` out. |
+| `load(saved)` | By `restore`, on each rebuilt op, with what `save` answered or undefined where the snapshot holds none. Only once the whole snapshot has rebuilt, so never for a refused one. |
+| `pass(next)` | After a step over a coalesced entry, whose two halves hold different ops for one edit: `next` is the memory of the op the step back runs in this one's place, matched by `coalesceKey`. |
+
+A best-effort placeholder saves the `state` it was read with.
 
 Two rules bind every op:
 
@@ -182,7 +196,8 @@ options?)` replaces the stacks with a snapshot's contents.
   entries nearer than the first, and counts the rest in `droppedEntries`.
 - **A `sessionOnly` op is left out and cuts nothing.** An entry of nothing else is skipped, uncounted, and the
   entries on both sides of it stay.
-- **Op `args` are carried by reference**, so the snapshot is as serializable as they are.
+- **Op `args` are carried by reference**, so the snapshot is as serializable as they are. An entry nothing coalesced into
+  holds one list as both `forwardOps` and `baseOps`.
 - **The engine knows no op registry.** `restore` rebuilds each op through `rebuildOp(name, args, context)`,
   from the restore's options first and then the history's. It returns the op, `null` for a name it does not
   know, or `{ unresolved: reason }` for one it knows but cannot make usable.
