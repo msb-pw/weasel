@@ -42,13 +42,12 @@ export const setPathStartAction: Action & { requires: string[] } = {
       const flat = loneAnchor(deps);
       if (!dep || flat === null) return;
       let start = -1;
-      const changed = commitAnchorEdit(dep, START_LABEL, (set) => {
+      commitAnchorEdit(dep, START_LABEL, (set) => {
         const loc = locateAnchor(set, flat);
         if (!loc) return false;
         start = flat - loc.idx;
         return setSubpathStart(set, flat);
-      });
-      if (changed) dep.setSelectedAnchors([start]);
+      }, () => [start]);
     },
   } as ImmediateInvoker,
   enabled: (deps) => {
@@ -81,8 +80,7 @@ function reverseInPathEdit(deps: ActionDeps): boolean {
   if (!dep) return false;
   const selected = [...dep.selectedAnchors];
   let after: number[] = [];
-  const changed = commitAnchorEdit(dep, REVERSE_LABEL, (set) => reverseSelected(set, selected, (a) => { after = a; }));
-  if (changed) dep.setSelectedAnchors(after);
+  commitAnchorEdit(dep, REVERSE_LABEL, (set) => reverseSelected(set, selected, (a) => { after = a; }), () => after);
   return true;
 }
 

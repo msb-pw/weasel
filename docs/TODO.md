@@ -164,12 +164,6 @@ Owner tags, after the priority (2026-10-26):
   `movesWithView.ts`, `retainStamp.ts`) and the SVG export (`paintServers.ts`, `markerDefs.ts`) read the scene before
   the global registry. Reference counting per scene would need a scene lifetime, which `Scene` does not have.
 
-- **(P3) [agent] Carry path edit's anchor selection in undo history** (2026-12-05). Scour path-tools.part1_2 D16, ruled
-  filed: path edit's anchor selection lives outside undo history, so every anchor command that adds or removes anchors
-  (Add Extremes here) leaves the selected indices pointing at different anchors after Undo or Redo. Carry the anchor
-  selection in the edit's history entry, as `CommitSelection` does for node selection, across core's `applyEdit` and
-  path-tools' callers. Closes when the scour defects' scenarios pass, with tests.
-
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
   re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact

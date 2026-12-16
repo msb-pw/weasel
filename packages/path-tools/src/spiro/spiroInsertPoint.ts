@@ -80,7 +80,9 @@ function spiroInsertDrag(insert: SpiroInsertAt): OngoingHandle {
         dep.setSelectedAnchors(before);
         return;
       }
-      dep.applyEdit(id, control(endCtx.world.x, endCtx.world.y), 'Add spiro point');
+      // The entry carries the selection from before the press, so undo puts it back.
+      dep.setSelectedAnchors(before);
+      dep.applyEdit(id, control(endCtx.world.x, endCtx.world.y), 'Add spiro point', undefined, undefined, [flat]);
     },
     previewIds: preview.previewIds,
     previewPose: preview.previewPose,

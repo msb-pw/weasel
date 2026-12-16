@@ -11,17 +11,19 @@ const ARCHES = 'M 0 0 C 0 -80 100 -80 100 0 C 100 -80 200 -80 200 0 L 260 0';
 function setup(selected: number[], refuse = false) {
   let current = pathFromD(ARCHES) as PolygonPath;
   const labels: string[] = [];
+  const committedSelection: (number[] | null)[] = [];
   const dep = makeEditAnchorsDep({
     editingId: 'p1',
     getEditablePath: () => current,
-    applyEdit: (_id, path, label) => {
+    applyEdit: (_id, path, label, _origins, _select, anchors) => {
       current = path as PolygonPath;
       labels.push(label);
+      committedSelection.push(anchors ? [...anchors] : null);
     },
     ...(refuse ? { finishEdit: () => null } : {}),
   });
   dep.setSelectedAnchors(selected);
-  return { dep, deps: { editAnchors: dep } as unknown as ActionDeps, labels, anchors: () => pathToAnchors(current).anchors[0] };
+  return { dep, deps: { editAnchors: dep } as unknown as ActionDeps, labels, committedSelection, anchors: () => pathToAnchors(current).anchors[0] };
 }
 
 const run = (deps: ActionDeps, params: Record<string, unknown> = {}) => (addExtremeAnchorsAction.invoker as ImmediateInvoker).run(deps, params);
@@ -41,6 +43,12 @@ describe('addExtremeAnchorsAction', () => {
     expect([anchors()[2].x, anchors()[2].y]).toEqual([150, -60]);
     // (100,0) and (200,0) are now flat 1 and 3, the new extreme 2.
     expect([...dep.selectedAnchors].sort()).toEqual([1, 2, 3]);
+  });
+
+  it('commits the new anchors\' selection with the split, so undo puts back the one from before', () => {
+    const { deps, committedSelection } = setup([]);
+    run(deps);
+    expect(committedSelection).toEqual([[1, 3]]);
   });
 
   it('leaves the selection alone when an extension refuses the split', () => {

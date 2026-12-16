@@ -30,6 +30,7 @@ import {
 } from './pathEditCommits';
 import { useTransformFollower } from './transformFollowers';
 import { createPathEditState, isSelectedNode, type PathEditState } from 'domains/paths/pathEditState';
+import { createSetAnchorSelectionOp, type AnchorSelectionHolder } from 'domains/paths/anchorSelectionOp';
 import { resolveParams, type ActionTunings } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
 import { quantizedShape } from 'core/scene/outputGrid';
@@ -88,7 +89,7 @@ export function useEditAnchorsDepSource(
     // hand them out alongside an empty id.
     const selectedAnchors = effectiveId ? state.getSelectedAnchors() : EMPTY_ANCHOR_SELECTION;
     const marquee = effectiveId ? state.getMarquee() : null;
-    const access = pathAccess(sc, ad, state.getExtensions());
+    const access = pathAccess(sc, ad, state.getExtensions(), () => stateRef.current);
     return {
       editingId: effectiveId,
       // Every setter reads the state as it is when called, not as it was when the dep
@@ -165,6 +166,7 @@ function pathAccess(
   sc: Scene<unknown, string, unknown>,
   ad: OpsApplier,
   extensions: readonly PathEditExtension[],
+  anchorSelection: () => AnchorSelectionHolder,
 ): Pick<
   EditAnchorsDep,
   | 'getEditablePath' | 'getOutlinePath' | 'getStorageKind' | 'getNodeShape' | 'applyEdit' | 'editOps' | 'finishEdit'
@@ -203,9 +205,13 @@ function pathAccess(
       return frame ? frame.local(worldPose) : worldPose;
     },
     quantized: (_id, stored) => quantizedShape(sc, stored),
-    applyEdit(id, worldPath, label, origins, select) {
+    applyEdit(id, worldPath, label, origins, select, anchors) {
       const ops = editOps(id, worldPath, label, origins);
-      if (ops.length > 0) ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label)], label);
+      if (ops.length === 0) return;
+      const live = anchorSelection();
+      const from = live.getEditingId() === id ? [...live.getSelectedAnchors()] : [];
+      const selectAnchors = createSetAnchorSelectionOp(anchorSelection, id, from, anchors ? [...anchors] : from, label);
+      ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label);
     },
     editOps,
     finishEdit(id: string, worldPath: unknown, origins?: readonly (PointOrigin | null)[]) {
