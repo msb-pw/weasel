@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { createHolds } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { fixedSeat, type FixedSeat, isPrimaryPress } from '@weasel-js/gestures';
 import { openPointerSession, pastDragThreshold, type PointerSession, swallowClick, swallowNextClick } from '@weasel-js/routing';
@@ -18,23 +19,18 @@ interface DropZone {
   onMove?: (payload: DragPayload, clientX: number, clientY: number) => void;
 }
 
-const dropZones = new Set<DropZone>();
 let activeDrag: { payload: DragPayload; ghost: HTMLElement; seat: FixedSeat; lastZone: DropZone | null } | null = null;
 
-function registerDropZone(zone: DropZone): () => void {
-  dropZones.add(zone);
-  return () => {
-    if (activeDrag?.lastZone === zone) activeDrag.lastZone = null;
-    dropZones.delete(zone);
-  };
-}
+const dropZones = createHolds<DropZone>((zone) => () => {
+  if (activeDrag?.lastZone === zone) activeDrag.lastZone = null;
+});
 
 /** The innermost zone under the point in `doc` that accepts `kind`. */
 function findZone(doc: Document, x: number, y: number, kind: string): DropZone | null {
   const el = doc.elementFromPoint(x, y);
   if (!el) return null;
   let best: DropZone | null = null;
-  for (const z of dropZones) {
+  for (const z of dropZones.keys()) {
     if (!z.el.contains(el) || (best && !best.el.contains(z.el))) continue;
     if (zoneAccepts(z, kind)) best = z;
   }
@@ -267,7 +263,7 @@ export function useDropZone<T extends HTMLElement>(opts: DropZoneOptions): (el: 
     cleanupRef.current?.();
     cleanupRef.current = null;
     if (!el) return;
-    cleanupRef.current = registerDropZone({
+    cleanupRef.current = dropZones.hold({
       el,
       accepts: (k) => optsRef.current.accepts(k),
       onDrop: (p, x, y) => optsRef.current.onDrop(p, x, y),

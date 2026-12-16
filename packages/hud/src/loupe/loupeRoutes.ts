@@ -2,18 +2,16 @@ import type { CanvasExtensionApi } from '@weasel-js/core';
 import { createLoupeAimActions, type LoupeAimInput } from '@weasel-js/loupe';
 import type { Action } from '@weasel-js/core';
 import type { Hud } from '../hud';
+import { createHolds, createPart } from '@weasel-js/registry';
 
 /** The loupes built on each HUD, as what `loupe.aim` drives. */
-const loupesByHud = new WeakMap<Hud, Set<LoupeAimInput>>();
+const loupesOf = createPart((_hud: Hud) => createHolds<LoupeAimInput>());
 /** The HUD attached to each surface, by {@link surfaceKey}. */
 const hudBySurface = new WeakMap<object, Hud>();
 
 /** List `input` among `hud`'s loupes; returns the unlisting. */
 export function registerLoupe(hud: Hud, input: LoupeAimInput): () => void {
-  let set = loupesByHud.get(hud);
-  if (!set) loupesByHud.set(hud, (set = new Set()));
-  set.add(input);
-  return () => { set.delete(input); };
+  return loupesOf(hud).hold(input);
 }
 
 /** A surface by the element its input comes from, which every handle on it names alike. */
@@ -42,7 +40,7 @@ function holds(surface: object, x: number, y: number): boolean {
  */
 export function loupeAimActions(hud: Hud | undefined, surfaces: ReadonlySet<object>): Action[] {
   const drive = (on: Hud | undefined, fn: (input: LoupeAimInput) => void): void => {
-    for (const input of (on && loupesByHud.get(on)) ?? []) fn(input);
+    for (const input of on ? loupesOf(on).keys() : []) fn(input);
   };
   let aimedOn: object | null = null;
   const aimAt = (clientX: number, clientY: number, held: boolean): void => {

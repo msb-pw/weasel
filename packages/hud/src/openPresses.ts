@@ -1,3 +1,4 @@
+import { createHolds } from '@weasel-js/registry';
 import type { Hud } from './hud';
 import type { HudPointerEvent, Widget } from './widget';
 
@@ -57,9 +58,6 @@ export function createOpenPresses(): OpenPresses {
   // Held only until the press it belongs to is recorded or its pointer ends, so a later press no pointerdown
   // preceded does not inherit it.
   let down: { win: Window; pointerId: number } | null = null;
-  // How many watchers each window has: one unwatching leaves `down` to the others.
-  const watchers = new Map<Window, number>();
-
   const drives = (widget: Widget, by: object): boolean => {
     if (refused.has(by)) return false;
     const press = open.get(widget);
@@ -79,6 +77,11 @@ export function createOpenPresses(): OpenPresses {
   const cancelNow = (ends: (press: Press) => boolean): void => {
     for (const [widget, press] of [...open]) if (ends(press)) cancel(widget, press);
   };
+  // One of a window's watchers unwatching leaves `down` and its presses to the others.
+  const watchers = createHolds<Window>((win) => () => {
+    if (down?.win === win) down = null;
+    cancelNow((press) => press.win === win || (press.win === undefined && watchers.size === 0));
+  });
   return {
     opened(widget, hud, by) {
       const from = down;
@@ -120,7 +123,7 @@ export function createOpenPresses(): OpenPresses {
         if (down?.win === win) down = null;
         sweep(undefined);
       };
-      watchers.set(win, (watchers.get(win) ?? 0) + 1);
+      const unwatch = watchers.hold(win);
       win.addEventListener('pointerdown', onDown, true);
       win.addEventListener('pointerup', onEnd, true);
       win.addEventListener('pointercancel', onEnd, true);
@@ -133,11 +136,7 @@ export function createOpenPresses(): OpenPresses {
         for (const id of pending) win.clearTimeout(id);
         pending.clear();
         if (hud) cancelNow((press) => press.hud === hud);
-        const left = (watchers.get(win) ?? 1) - 1;
-        if (left > 0) { watchers.set(win, left); return; }
-        watchers.delete(win);
-        if (down?.win === win) down = null;
-        cancelNow((press) => press.win === win || (press.win === undefined && watchers.size === 0));
+        unwatch();
       };
     },
   };

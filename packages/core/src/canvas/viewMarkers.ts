@@ -29,9 +29,10 @@ export interface ViewMarkerRegistry {
   gateMarkers(open: () => boolean): () => void;
 }
 
-/** @internal A live marker: its layer, and the frame it was registered to draw in. A stack lists it by that
+/** @internal One registration of a marker: its props, its layer, and the frame it was registered to draw in. A stack lists it by that
  *  target, not a live read, so every stack agrees until the marker registers again under a new one. */
 export interface RegisteredMarker {
+  props: () => ViewMarkerProps;
   layer: RenderLayer<unknown>;
   target: string | null;
 }
@@ -48,7 +49,7 @@ export interface ViewMarkerRegistryDeps {
 
 /** @internal */
 export function createViewMarkerRegistry(
-  markers: Map<() => ViewMarkerProps, RegisteredMarker>,
+  markers: Set<RegisteredMarker>,
   deps: ViewMarkerRegistryDeps,
 ): ViewMarkerRegistry {
   let gate: (() => boolean) | null = null;
@@ -60,32 +61,34 @@ export function createViewMarkerRegistry(
     return v ? aimSpace2d(target, v.view, v.rect) : null;
   };
   /** Markers already reported for a taken id, so a skipped one logs once. */
-  const reported = new WeakSet<() => ViewMarkerProps>();
-  const report = (props: () => ViewMarkerProps, id: string): void => {
-    if (reported.has(props)) return;
-    reported.add(props);
+  const reported = new WeakSet<RegisteredMarker>();
+  const report = (marker: RegisteredMarker, id: string): void => {
+    if (reported.has(marker)) return;
+    reported.add(marker);
     console.error(`[weasel] registerMarker: marker "${id}" is already on this surface, so this one is skipped until that one goes away. Marker ids are unique per surface; rename one.`);
   };
   /** The markers drawn and hit, in mount order: the first to hold an id; later ones wait for it. */
   const live = (): { props: ViewMarkerProps; layer: RenderLayer<unknown>; registered: string | null }[] => {
     const held = new Set<string>();
     const out: { props: ViewMarkerProps; layer: RenderLayer<unknown>; registered: string | null }[] = [];
-    for (const [thunk, { layer, target }] of markers) {
-      const props = thunk();
-      if (held.has(props.id)) { report(thunk, props.id); continue; }
+    for (const marker of markers) {
+      const { layer, target } = marker;
+      const props = marker.props();
+      if (held.has(props.id)) { report(marker, props.id); continue; }
       held.add(props.id);
-      reported.delete(thunk);
+      reported.delete(marker);
       out.push({ props, layer, registered: target });
     }
     return out;
   };
   return {
     registerMarker: (props) => {
-      const { id } = props();
-      for (const held of markers.keys()) if (held().id === id) report(props, id);
-      markers.set(props, { layer: createViewMarkerLayer(props, deps.host), target: props().target });
+      const { id, target } = props();
+      const marker: RegisteredMarker = { props, layer: createViewMarkerLayer(props, deps.host), target };
+      for (const held of markers) if (held.props().id === id) report(marker, id);
+      markers.add(marker);
       deps.changed();
-      return () => { if (markers.delete(props)) deps.changed(); };
+      return () => { if (markers.delete(marker)) deps.changed(); };
     },
     markerLayers: (target) => live().filter((m) => m.registered === target).map((m) => m.layer),
     markerAt: (target, world) => {

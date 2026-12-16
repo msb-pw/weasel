@@ -47,8 +47,12 @@ cursors.get('pen'); // 'crosshair'
   takes.
 - `RegisterOptions` — the `{ source }` that `push` and `set` accept.
 - `createEmitter()` and `Emitter` — a listener set with `subscribe`, `emit`,
-  and `size`. A listener that throws is reported to `console.error` and does
-  not stop the rest.
+  and `size`. Every subscription has its own unsubscribe, even two of one
+  listener. A listener that throws is reported to `console.error` and does not
+  stop the rest.
+- `createHolds(begin)` and `Holds` — keys kept until the last of their holders
+  releases, with `begin` run on the first hold and what it returns on the last
+  release.
 - `isPlainObject(value)` and `isPlainPrototype(proto)` — plain-object tests
   that hold for objects from another realm.
 - `isFiniteNumber(value)` — whether `value` is a finite number, as a type guard

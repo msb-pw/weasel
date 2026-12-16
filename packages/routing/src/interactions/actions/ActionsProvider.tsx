@@ -13,7 +13,7 @@ import {
 } from 'react';
 import type { Action } from './action';
 import { isDev, useLatest } from '@weasel-js/react';
-import { createReflectable } from '@weasel-js/registry';
+import { createHolds, createReflectable } from '@weasel-js/registry';
 import {
   useOptionalDepRegistry,
   type DepRegistry,
@@ -47,7 +47,10 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   /** An id releasing its last registrant keeps its place in registration order until the tick ends, so a
    *  release followed at once by a register — what `useAction` does when its action object changes — keeps its slot. */
   private readonly actions = createReflectable<Action>({ name: 'actions', layered: true, holdPlace: true });
-  private readonly muted = new Map<string, number>();
+  private readonly muted = createHolds<string>(() => {
+    this.changed();
+    return () => this.changed();
+  });
   private readonly tunings = new Map<string, ActionTuning[]>();
   private readonly overrides: BindingOverrides[] = [];
   private overrideCache: { version: number; resolved: ResolvedBindingOverrides } | null = null;
@@ -237,20 +240,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     unregister: (id: string) => {
       this.actions.delete(id);
     },
-    mute: (id: string) => {
-      this.muted.set(id, (this.muted.get(id) ?? 0) + 1);
-      this.changed();
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        const held = this.muted.get(id);
-        if (held === undefined) return;
-        if (held > 1) this.muted.set(id, held - 1);
-        else this.muted.delete(id);
-        this.changed();
-      };
-    },
+    mute: (id: string) => this.muted.hold(id),
     tune: (id: string, tuning: ActionTuning) => {
       if (tuning.bindings) validateActionBindings(id, tuning.bindings, 'tuning binding');
       let stack = this.tunings.get(id);
@@ -262,7 +252,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
         if (released) return;
         released = true;
         release();
-        if (stack.length === 0) this.tunings.delete(id);
+        if (stack.length === 0 && this.tunings.get(id) === stack) this.tunings.delete(id);
         this.changed();
       };
     },

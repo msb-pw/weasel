@@ -27,12 +27,14 @@ export function deferredStart(
     (from && ctx.screen ? Math.hypot(ctx.screen.x - from.x, ctx.screen.y - from.y) : undefined);
   // A drag with no client point to measure (a programmatic one) cannot be held, and starts at its first move.
   const shortOf = (ctx: InvocationCtx): boolean => (at(ctx) ?? thresholdPx) < thresholdPx;
-  const listeners = new Map<() => void, (() => void) | undefined>();
+  // One per subscription, so a listener subscribed twice is let go by each unsubscribe in turn.
+  const subscriptions = new Set<{ changed: () => void; off?: (() => void) | undefined }>();
   // A listener the subscription tells at once may unsubscribe there, before its unsubscribe is recorded.
   const hear = (handle: OngoingHandle): void => {
-    for (const changed of [...listeners.keys()]) {
-      const off = handle.subscribe?.(changed);
-      if (listeners.has(changed)) listeners.set(changed, off);
+    for (const sub of [...subscriptions]) {
+      if (!subscriptions.has(sub)) continue;
+      const off = handle.subscribe?.(sub.changed);
+      if (subscriptions.has(sub)) sub.off = off;
       else off?.();
     }
   };
@@ -95,10 +97,10 @@ export function deferredStart(
   };
   // Heard from the press on, so a dispatcher subscribing then hears the handle `start` returns later.
   const subscribe = (changed: () => void): (() => void) => {
-    listeners.set(changed, inner?.subscribe?.(changed));
+    const sub = { changed, off: inner?.subscribe?.(changed) };
+    subscriptions.add(sub);
     return () => {
-      listeners.get(changed)?.();
-      listeners.delete(changed);
+      if (subscriptions.delete(sub)) sub.off?.();
     };
   };
   // A proxy rather than a copy of each field: an absent method and one answering null mean

@@ -39,7 +39,7 @@ export function subscribePortalHosts(doc: Document, onChange: () => void): () =>
     HOST_WATCHERS.set(doc, watcher);
   }
   const { observer, changed } = watcher;
-  const unsubscribe = changed.subscribe(() => onChange());
+  const unsubscribe = changed.subscribe(onChange);
   let held = true;
   return () => {
     if (!held) return;
@@ -47,6 +47,7 @@ export function subscribePortalHosts(doc: Document, onChange: () => void): () =>
     unsubscribe();
     if (changed.size > 0) return;
     observer.disconnect();
+    // eslint-disable-next-line weasel/release-own-hold -- the emitter counts the owners; the last to leave takes the observer with it
     HOST_WATCHERS.delete(doc);
   };
 }

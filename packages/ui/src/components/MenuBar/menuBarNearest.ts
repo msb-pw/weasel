@@ -1,12 +1,12 @@
+import { createHolds } from '@weasel-js/registry';
 import type { MenuBarHandle } from './menuBarHandle';
 
 /** Every mounted bar with a title to focus, across documents. */
-const bars = new Set<MenuBarHandle>();
+const bars = createHolds<MenuBarHandle>();
 
 /** Counts `bar` among the bars F10 picks from, until the returned release runs. */
 export function joinBars(bar: MenuBarHandle): () => void {
-  bars.add(bar);
-  return () => { bars.delete(bar); };
+  return bars.hold(bar);
 }
 
 /**
@@ -20,7 +20,7 @@ export function barNearestFocus(own: MenuBarHandle): MenuBarHandle {
   if (!doc || !active) return own;
   const up = new Map<Node, number>();
   for (let n: Node | null = active, i = 0; n; n = n.parentNode, i++) up.set(n, i);
-  const mounted = [...bars].flatMap((bar) => {
+  const mounted = [...bars.keys()].flatMap((bar) => {
     const el = bar.element();
     return el && el.ownerDocument === doc ? [{ bar, el }] : [];
   });

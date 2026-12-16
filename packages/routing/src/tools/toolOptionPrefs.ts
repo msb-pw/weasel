@@ -271,6 +271,6 @@ export function prefsToolOptionValues(store: ToolOptionPrefsStore, base: string)
       return out;
     },
     set: (owner, key, value) => store.set(pathOf(base, owner, key), value),
-    subscribe: (listener) => store.subscribe(() => listener()),
+    subscribe: (listener) => store.subscribe(listener),
   };
 }
