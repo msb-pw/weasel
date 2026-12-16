@@ -30,7 +30,7 @@ const ONLY = process.env.GHOST_ONLY?.split(',');
 
 const records: Record<string, unknown>[] = [];
 const median = (xs: readonly number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN;
-const TOTAL = 10;
+const TOTAL = 11;
 let step = 0;
 
 /** Time `draw(i)` once a frame, or `reps` times a frame where one is too short to time. */
@@ -69,13 +69,13 @@ function drag(scene: BenchScene, ids: readonly NodeId[], held = false): (i: numb
   };
 }
 
-/** Everything `ids` are the tops of, removed and leaving half faded. */
-function leaving(scene: BenchScene, ids: readonly NodeId[]): () => unknown {
+/** Everything `ids` are the tops of, removed and leaving: half faded, or each at a fade of its own. */
+function leaving(scene: BenchScene, ids: readonly NodeId[], staggered = false): () => unknown {
   const gone: { pose: Pose }[] = [];
   const off = scene.onPoseWrite((_writes, removed) => { gone.push(...removed); });
   scene.batch('remove', () => { for (const id of ids) scene.remove(id); });
   off();
-  const shown = gone.map((removal) => ({ removal, pose: removal.pose, alpha: 0.5 }));
+  const shown = gone.map((removal, i) => ({ removal, pose: removal.pose, alpha: staggered ? (i + 1) / (gone.length + 1) : 0.5 }));
   const departures = { shown: () => shown };
   const { result } = renderHook(() => useDepartureGhostLayer({ scene, sceneSlot: slotOf(scene), departures: departures as never }));
   return () => result.current.draw(undefined, VIEW, DIMS);
@@ -118,6 +118,7 @@ it('ghosts: what a frame of them costs', () => {
   time('drag a group of 100 with 64 copies', 100, drag(copying.scene, [copying.group]), 10);
   time('drag 100 roots under 64 copies', 100, drag(copying.scene, copying.marks), 10);
   time('1000 nodes leaving', 1000, leaving(flat.scene, flat.ids.slice(0, 1000)), 4);
+  time('1000 nodes leaving one after another', 1000, leaving(flat.scene, flat.ids.slice(1000, 2000), true), 4);
   time('a group of 10000 leaving', 10_000, leaving(big.scene, [big.group]));
   time('a group of 100 with 64 copies leaving', 100, leaving(copying.scene, [copying.group]), 10);
   const file = OUT.endsWith('.json') ? OUT : join(OUT, `ghost-${Date.now()}.json`);
