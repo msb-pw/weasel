@@ -655,10 +655,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   their last forms from the scope's own step, so a nested scope whose outer scope has stepped may settle early. Not
   reproduced. Closes when `settleSpent` reads the shown step, with a nested-scope test, or a test showing it can't.
 
-- **(P3) [agent] FitLabel's `useCommittedElement` and `Bar/useBarOverflow.ts` write one pattern twice** (2026-12-05).
-  Guided fix 219 added `useCommittedElement` in `packages/ui/src/components/FitLabel/FitLabel.tsx` to follow a new
-  element rendered under the same ref; `useBarOverflow.ts` does the same inline. Closes when both use one hook.
-
 - **(P3) [agent] A plot gesture's preview can't show a mark its proposed layout adds** (2026-12-04). `OngoingHandle`'s
   `previewIds` and a `TransformFollower`'s `TransformPreviewNode`s name only nodes already in the scene, so a mark a
   gesture would add appears only at commit; one it drops is shown painting nothing. Since 2026-12-14 a value drag

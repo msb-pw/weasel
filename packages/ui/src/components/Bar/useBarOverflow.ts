@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { cssPx, useLatest, watchResize } from '@weasel-js/react';
+import { cssPx, useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 import { compositeKey } from '@weasel-js/registry';
 
 /** Marks a bar's child as one of its items, by key, for {@link useBarOverflow} to measure. */
@@ -55,11 +55,7 @@ export function useBarOverflow(
   const signature = compositeKey(keys);
   const keysRef = useLatest(keys);
   // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
-  const [el, setEl] = useState<HTMLDivElement | null>(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- no dep says the element changed; the setter keeps an unchanged one.
-  useLayoutEffect(() => {
-    if (bar.current !== el) setEl(bar.current);
-  });
+  const el = useCommittedElement(bar);
 
   useLayoutEffect(() => {
     // A length measured across the line is no length along it.
