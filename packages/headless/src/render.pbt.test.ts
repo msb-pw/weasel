@@ -108,7 +108,8 @@ describe('a request Node sends', () => {
       if (tooBig) big++;
     }), runs(400));
     expect(refused).toBeGreaterThan(50);
-    expect(read).toBeGreaterThan(50);
+    // About one in eight is drawable, so 50 of 400 is a coin toss.
+    expect(read).toBeGreaterThan(20);
     expect(big).toBeGreaterThan(5);
   }, timeoutFor(400, 1));
 });

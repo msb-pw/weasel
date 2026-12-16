@@ -736,6 +736,22 @@ Before and after a region render culled to its region, medians of five runs a si
 Where every node is on the page culling only costs: about 0.4 µs a node to box it, which a PDF pays twice, once to
 find what to load. "Drawn" is against a context that records, so it has no GPU time in it.
 
+## A click over text
+
+`scene/text-pick.bench.ts` times clicks on 10,000 nodes through the pick index and without it, through `ab.mjs` with
+`--packages core,text-tools,editing,renderer`. Before and after a click found the glyphs that overflow a text box, medians
+of five runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/text-pick-2026-12-16/`:
+
+| case | before (ms) | after (ms) |
+|---|---:|---:|
+| rects: first pick / index build / through it / after an edit / no index | 18.9 / 18.8 / 0.019 / 0.024 / 15.0 | 19.3 / 19.1 / 0.020 / 0.025 / 15.0 |
+| text past its box: the first pick in a document just opened | 20.3 | 210.6 |
+| text inside its box: the same | 21.7 | 143.6 |
+| text past its box: index build / through it / after an edit / no index | 18.0 / 0.040 / 0.023 / 15.6 | 27.9 / 0.030 / 0.052 / 22.0 |
+
+The first pick lays out every text node in the document, 14 to 19 µs each, since only its layout says whether it
+overflows; what it finds is kept, so it is paid once until a node or a face changes.
+
 ## Cubic crossings
 
 `scene/crossings.bench.ts` times `crossingsAmong`, which every boolean on curves finds its crossings with, through
