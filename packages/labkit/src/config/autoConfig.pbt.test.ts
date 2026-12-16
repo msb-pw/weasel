@@ -28,8 +28,8 @@ const plan = fc.tuple(
     fc.record({
       key: fc.constant(key),
       pinned: fc.integer({ min: 0, max: 9 }),
-      auto: fc.boolean(),
-      reads: fc.option(fc.subarray([...KEYS], { maxLength: 2 }), { nil: null, freq: 4 }),
+      auto: fc.constantFrom(true, true, false),
+      reads: fc.option(fc.subarray([...KEYS], { maxLength: 4 }), { nil: null, freq: 4 }),
     }),
   ),
 ) as fc.Arbitrary<LeafPlan[]>;
@@ -40,7 +40,8 @@ const read = (c: Record<string, unknown>, k: string): number => {
   return Object.hasOwn(c, k) ? ((v as number | undefined) ?? 0) : 0;
 };
 
-/** What each leaf comes to, or the cycle that stops it, worked out from the plan alone. */
+/** What each leaf comes to, or the cycle that stops it, worked out from the plan alone. A resolver reading its own key
+ *  finds nothing there, which is no cycle. */
 function expected(leaves: readonly LeafPlan[]): Map<string, number | undefined> | 'cycle' {
   const by = new Map(leaves.map((l) => [l.key, l]));
   const out = new Map<string, number | undefined>();
@@ -53,7 +54,7 @@ function expected(leaves: readonly LeafPlan[]): Map<string, number | undefined> 
     if (out.has(k)) return out.get(k);
     if (visiting.has(k)) throw new Error('cycle');
     visiting.add(k);
-    const v = 1 + l.reads.reduce((sum, d) => sum + (value(d) ?? 0), 0);
+    const v = 1 + l.reads.reduce((sum, d) => sum + (d === k ? 0 : (value(d) ?? 0)), 0);
     visiting.delete(k);
     out.set(k, v);
     return v;
@@ -110,10 +111,18 @@ describe('resolveAutoConfig', () => {
           }
           if (leaves.some((l) => l.auto && l.reads?.some((d) => autoPaths.has(d))))
             t.count('read another auto leaf');
+          if (leaves.some((l) => l.auto && l.reads?.includes(l.key))) t.count('read itself');
         }),
         runs(RUNS),
       );
-      for (const what of ['cycle', 'dropped', 'resolved', 'pinned', 'read another auto leaf'])
+      for (const what of [
+        'cycle',
+        'dropped',
+        'resolved',
+        'pinned',
+        'read another auto leaf',
+        'read itself',
+      ])
         t.atLeast(what, 30);
     },
     timeoutFor(RUNS, 5),
