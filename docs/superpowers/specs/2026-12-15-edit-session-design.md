@@ -423,7 +423,8 @@ Stage 3 as measured: the non-test sources under `ui` gained 672 lines and lost 6
 gained `drafts`, for the handle, which tells no `onInput` of its drag. Run on the code before the stage, 57 of the
 timeline's 118 cases failed, and 22 of the curve editor's 74. `CurveEditor` holds an edit of its points over the layer's
 edit of its state, of the one point that moved. A layer's `refuses` stays with the editor, which cancels through the
-gesture, so a custom `onCancel` is still asked.
+gesture, so a custom `onCancel` is still asked. A lane is keyed by its row's fold, which outlives its index, and a key's
+part follows an owner's copies of its tracks by place.
 
 ### Order with the other specs
 

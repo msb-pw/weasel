@@ -122,7 +122,7 @@ describe.each(['dope', 'graph'] as const)('a Timeline in %s mode, with a key hel
     for (const f of Object.values(c)) expect(f).not.toHaveBeenCalled();
   });
 
-  it('puts the key back on the tracks as they are, when another track is removed and its own lane with them', () => {
+  it('puts the key back on the tracks as they are, when they bring its track another lane', () => {
     const c = calls();
     const props = { duration: 1000, playhead: 0, onSeek: nothing, mode, ...c };
     const { rerender } = renderWithIcons(<Timeline {...props} tracks={[TRACKS[1]!, TRACKS[0]!]} />);
@@ -130,8 +130,8 @@ describe.each(['dope', 'graph'] as const)('a Timeline in %s mode, with a key hel
     move();
     expect(c.onInput).toHaveBeenCalledTimes(1);
     const previewed = c.onInput.mock.calls[0]![0] as Track[];
-    rerender(<Timeline {...props} tracks={previewed.slice(1)} />);
-    expect(c.onInput.mock.calls.at(-1)![0]).toEqual([TRACKS[0]]);
+    rerender(<Timeline {...props} tracks={[{ ...previewed[1]!, label: 'renamed' } as Track]} />);
+    expect(c.onInput.mock.calls.at(-1)![0]).toEqual([{ ...TRACKS[0]!, label: 'renamed' }]);
     expect(c.onCancel).toHaveBeenCalledTimes(1);
     expect(c.onChange).not.toHaveBeenCalled();
   });

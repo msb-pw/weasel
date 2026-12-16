@@ -8,7 +8,7 @@ import s from './Timeline.module.css';
 import { Lane, type LaneHold } from './Lane';
 import { TimeRuler } from './TimeRuler';
 import { PlayheadReadout, Transport, type TransportProps } from '../Transport/Transport';
-import { buildLanes, foldsOf, rowTimes, rulerExtent, type LaneRow } from './lanes';
+import { buildLanes, foldsOf, rowTimes, rulerExtent, type Folds, type LaneRow } from './lanes';
 import { deleteKey, samePath, type KeySeed, type KeySelection } from './keys';
 import { useTrackEdits } from './useTrackEdits';
 import type { TimeWindow } from './timeScale';
@@ -149,7 +149,7 @@ export function Timeline(props: TimelineProps): ReactElement {
           const trackPath = row.path;
           return (
             <Lane
-              key={row.key}
+              key={`${row.kind}:${row.fold}`}
               row={row}
               window={win}
               mode={mode}
@@ -222,7 +222,7 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
 /** The rows drawn, and the times a dragged key snaps to on them. */
 function useRows(tracks: readonly Track[], expanded: ReadonlySet<string>, duration: number) {
   // Each track's fold as the last build gave it, so a track keeps its fold while siblings come and go.
-  const folds = useRef<WeakMap<Track, string> | undefined>(undefined);
+  const folds = useRef<Folds | undefined>(undefined);
   const rows = useMemo(() => buildLanes(tracks, expanded, folds.current), [tracks, expanded]);
   useEffect(() => { folds.current = foldsOf(rows); }, [rows]);
   const snapTimes = useMemo(() => snapTimesOf(rows, duration), [rows, duration]);
