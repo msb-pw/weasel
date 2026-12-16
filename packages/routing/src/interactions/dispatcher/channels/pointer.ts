@@ -9,7 +9,7 @@ import {
 import type { KitSettingsStore } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
-import { landedNestedIn, pressedNestedIn, type PointerDispatchCore } from '../dispatchCore';
+import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';
@@ -257,8 +257,8 @@ function takesPress(
   // A surface nested inside this one runs its own gestures for a press in it.
   if (opts.firm?.(e.pointerId) !== true && pressedNestedIn(canvas, pressedElementOf(e))) return null;
   // An item whose own listener ran first already took this press for a drag of its own, or another dispatcher on this
-  // element opened a session for it first.
-  if (heldWithin(e.pointerId, canvas)) return null;
+  // element opened a session for it first. A surface around may also have taken it on its way down to this one.
+  if (heldWithin(e.pointerId, canvas) || pressTakenEarly(e)) return null;
   return { button, onControl };
 }
 

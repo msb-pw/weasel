@@ -1,13 +1,13 @@
 /**
  * The dispatcher behind one root's control drags: pointer presses alone, over the root's own actions. At rest it is
- * one listener, or none where the root has no drags of its own. The dispatcher is built at a press and let go once no
+ * one listener for each phase its drags hear presses in, so none where it has no drags of its own. The dispatcher is built at a press and let go once no
  * drag is running, so a panel of controls holds one only for the control being dragged.
  */
 import { isApplePlatform, pressedElementOf } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { createDepRegistry } from '../actions/depNode';
 import type { Action } from '../actions/action';
-import { createDispatchCore } from '../dispatcher/dispatchCore';
+import { createDispatchCore, takePressEarly } from '../dispatcher/dispatchCore';
 import { createDispatcher } from '../dispatcher/dispatcher';
 import type { DispatcherContext } from '../dispatcher/dispatcherApi';
 import type { DispatcherViewTarget } from '../dispatcher/gestureDispatcherOptions';
@@ -36,6 +36,23 @@ export interface ControlDragInput {
 const NO_HOVER = { moved: () => {}, released: () => {}, onLeave: () => {} };
 // The root is no canvas: pressing it takes neither the keys nor the active scope from one around it.
 const NO_SCOPE = { activate: () => {}, isActive: () => false, holdsKeys: () => false };
+
+type Phase = 'capture' | 'bubble';
+const PHASES: readonly Phase[] = ['capture', 'bubble'];
+
+/** `drags` by the phase each hears its press in, sorted again only for another list. */
+function phases(drags: () => readonly ControlDrag[]): () => { readonly [P in Phase]: readonly ControlDrag[] } {
+  let from: readonly ControlDrag[] | null = null;
+  let sorted: { readonly [P in Phase]: readonly ControlDrag[] } = { capture: [], bubble: [] };
+  return () => {
+    const now = drags();
+    if (now === from) return sorted;
+    from = now;
+    const capture = now.filter((d) => d.phase === 'capture');
+    sorted = capture.length === 0 ? { capture, bubble: now } : { capture, bubble: now.filter((d) => d.phase !== 'capture') };
+    return sorted;
+  };
+}
 
 /** The actions for `drags`, made again only for another list. */
 function actionsOf(drags: () => readonly ControlDrag[], host: ControlDragHost): () => readonly Action[] {
@@ -141,29 +158,36 @@ function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
 export function createControlDragInput(src: ControlDragSources): ControlDragInput {
   let root: HTMLElement | null = null;
   let attached: ReturnType<typeof attach> | null = null;
-  let listening = false;
+  const listening = { capture: false, bubble: false };
   const offer = (e: PointerEvent, drags: readonly ControlDrag[], first: boolean): boolean => {
     attached ??= attach(root!, src, () => { attached = null; });
     return attached.press(e, drags, first);
   };
-  const onPress = (e: PointerEvent): void => { offer(e, src.drags(), false); };
-  const hear = (hears: boolean): void => {
-    if (hears === listening) return;
-    listening = hears;
-    if (hears) root?.addEventListener('pointerdown', onPress);
-    else root?.removeEventListener('pointerdown', onPress);
+  const heardIn = phases(src.drags);
+  const on = {
+    capture: (e: PointerEvent): void => { if (offer(e, heardIn().capture, true)) takePressEarly(e); },
+    bubble: (e: PointerEvent): void => { offer(e, heardIn().bubble, false); },
+  };
+  const hear = (hears: { readonly [P in Phase]: readonly ControlDrag[] } | null): void => {
+    for (const phase of PHASES) {
+      const want = hears !== null && hears[phase].length > 0;
+      if (want === listening[phase]) continue;
+      listening[phase] = want;
+      if (want) root?.addEventListener('pointerdown', on[phase], phase === 'capture');
+      else root?.removeEventListener('pointerdown', on[phase], phase === 'capture');
+    }
   };
   return {
     listenOn(next) {
       if (next !== root) {
-        hear(false);
+        hear(null);
         const was = attached;
         attached = null;
         root = next;
         was?.dispose();
       }
       // A drag's cancel may have moved the root on.
-      if (root === next) hear(root !== null && src.drags().length > 0);
+      if (root === next) hear(root && heardIn());
     },
     start: (press, drags) => root !== null && drags.length > 0 && offer('nativeEvent' in press ? press.nativeEvent : press, drags, true),
     check: () => attached?.check(),

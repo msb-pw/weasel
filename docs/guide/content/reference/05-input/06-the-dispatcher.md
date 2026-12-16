@@ -350,6 +350,7 @@ the keys nor the active scope, and is no surface to a dispatcher around it.
 |---|---|
 | `id`, `label` | The action it runs as. Two drags of one root sharing an `id` throw at the press. |
 | `opens` | `'press'`: its run hears the first move of any size. `'travel'`: the first past `gestures.dragPx`, leaving a click a click. |
+| `phase` | `'capture'` hears the press on its way down to the element pressed, ahead of every drag inside the root. One that begins there keeps the press from them and from a dispatcher's surface inside; the element still hears its `pointerdown`. Absent, the press is heard on its way back up, after they have. |
 | `begin(press, ctx)` | Asked at the press, whichever way it `opens`. A `ControlDragRun` owns the pointer to the release; `null` leaves the press to the next drag, and past the last to whatever is around the root. |
 
 A `ControlPress` is the `element` pressed, `at` in client pixels, and the `event`. A `ControlDragRun` has

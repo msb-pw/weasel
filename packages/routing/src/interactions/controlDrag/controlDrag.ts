@@ -56,6 +56,10 @@ export interface ControlDrag {
    *  captures the pointer at once where the root itself is pressed, and never for a press on something inside it, which
    *  keeps its own click and cursor; a `'travel'` one captures it past the threshold. */
   opens: 'press' | 'travel';
+  /** `'capture'` hears the press on its way down to what was pressed, ahead of every drag inside the root, and one that
+   *  begins there keeps it from them. The element pressed still hears the press itself, and its click if no drag comes of
+   *  it. Default: the press is heard on its way back up, after what is inside the root. */
+  phase?: 'capture';
   /** Begins a run, or with null leaves the press to the next drag, and past the last one to whatever is around the root. */
   begin(press: ControlPress, ctx: InvocationCtx): ControlDragRun | null;
 }

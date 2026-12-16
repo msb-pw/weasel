@@ -6040,3 +6040,11 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the controller's call): `ControlDragRun.end` takes a third argument, why the drag ended: `'release'`, `'missed'`, `'click'`,
   `'escape'` or `'lost'`. `'click'` is only a `'travel'` drag released short of its threshold; a `'press'` drag let go in place is a
   `'release'`, as it was a commit.
+- 2026-12-16 (the controller's call): `useControlDrags` answers `start(press, drags?)`. The drags to offer the press to are the caller's
+  argument (the builder's call), since a list's handler knows which row it was given for and a drag's `begin` hears only the
+  element pressed. A root given no drags of its own adds no listener.
+- 2026-12-16 (the builder's call): a press started from a handler is left to a drag inside the root that already has it, where two
+  pointer sessions used to follow the one press.
+- 2026-12-16 (the controller's call): `phase: 'capture'` on a `ControlDrag`. One that begins there keeps the press from every control
+  drag and dispatcher surface inside the root (the builder's call), or two drags would run on it. The element pressed still hears
+  its `pointerdown`, so a press that becomes no drag clicks it. A pointer session a handler inside opens for itself runs beside it.

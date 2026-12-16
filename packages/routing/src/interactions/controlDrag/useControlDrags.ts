@@ -12,7 +12,7 @@ export type StartControlDrag = (press: ControlDragPress, drags?: readonly Contro
 
 /**
  * The pointer drags a control takes on `root`, as actions on a dispatcher of its own that hears presses and nothing
- * else, with no provider above. Each primary press is offered to `drags` in order, under any modifiers, and the first
+ * else, with no provider above. Each primary press is offered to `drags` in order, those with `phase: 'capture'` first, under any modifiers, and the first
  * whose `begin` answers a run has the pointer until it ends: at the release, or canceled by Escape, a lost pointer, a
  * window blur, an unmount, or the run's own `live`. A press none of them takes is left alone, its click and the drags
  * of whatever is around `root` included.
