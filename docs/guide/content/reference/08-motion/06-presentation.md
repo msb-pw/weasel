@@ -176,6 +176,7 @@ replaces one in flight ([§8.5](05-animating-a-scene.md#the-camera)). A `view` d
 | `mode` | `'contain'` | `'contain'` shows the page whole; `'fill'` covers the viewport and overflows one axis; `'stretch'` scales each axis to match. |
 | `minScale`, `maxScale` | `DEFAULT_MIN_ZOOM`, `DEFAULT_MAX_ZOOM` | The scale clamp. |
 | `anchor` | `'center'` | Where an overflowing axis sits: its middle, or with `'start'` its left or top edge inset by `padding`. |
+| `zoom` | `'fit'` | `'fit'` takes the scale `mode` gives; `'keep'` keeps the current view's; `'out'` keeps it unless the page needs less. |
 
 ## Read from
 

@@ -45,9 +45,10 @@ export interface ViewAnimationApi {
   /** Glide from the live view to `to`. A thunk receives the pending target when
    *  one is in flight, so successive discrete steps compound. */
   animate(to: View | ((base: View) => View), opts?: ViewAnimationOptions): void;
-  /** `fitViewToBounds` composed with `animate`. `false`, and nothing moves, when there is nothing
-   *  to fit; the caller that owns the viewport resolves that to the view Cmd-0 gives. Into a viewport
-   *  with no area it moves nothing, stopping a move in flight, and calls `onDone` at once. */
+  /** `fitViewToBounds` composed with `animate`, fit from where a move in flight is heading, so
+   *  `zoom: 'keep'` keeps the scale it will arrive at. `false`, and nothing moves, when there is
+   *  nothing to fit; the caller that owns the viewport resolves that to the view Cmd-0 gives. Into a
+   *  viewport with no area it moves nothing, stopping a move in flight, and calls `onDone` at once. */
   animateToBounds(bounds: Bounds, dims: ViewportDims, opts?: AnimateToBoundsOptions): boolean;
   /** Cancel. The view stays where it is — no jump to the target. */
   stop(): void;
@@ -208,7 +209,7 @@ function createViewAnimation(
         stop();
         opts.onDone?.();
       } else {
-        animate(fitted, opts);
+        animate((from) => fitViewToBounds(bounds, dims, from, opts) ?? from, opts);
       }
       return true;
     },

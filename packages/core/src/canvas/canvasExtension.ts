@@ -4,7 +4,8 @@ import type { Dims, LayerDims, RenderLayer } from '../core/layers/render';
 import type { LayerStack } from '../core/layers/layerStack';
 import type { View } from '../core/viewport/view';
 import type { IngestItem } from '@weasel-js/routing';
-import type { ViewAnimationOptions } from '../core/viewport/useViewAnimation';
+import type { AnimateToBoundsOptions, ViewAnimationOptions } from '../core/viewport/useViewAnimation';
+import type { Bounds } from '../core/viewport/fitViewToBounds';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
 import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
 import type { CanvasViewProps } from './CanvasView';
@@ -270,6 +271,13 @@ export interface SceneCanvasApi extends CanvasExtensionApi {
    * cancels it.
    */
   animateView(to: View | ((base: View) => View), opts?: ViewAnimationOptions): void;
+  /**
+   * Glide the camera to fit `bounds`, in world space, into the canvas's surface: `fitViewToBounds`
+   * composed with `animateView`. `zoom: 'keep'` centers them at the scale the camera has, or is
+   * heading to, and `zoom: 'out'` zooms out only as far as they need. `false`, and nothing moves,
+   * when the bounds have nothing to fit.
+   */
+  animateViewToBounds(bounds: Bounds, opts?: AnimateToBoundsOptions): boolean;
   /** Cancel a camera animation. The view stays where it is. */
   stopViewAnimation(): void;
   isViewAnimating(): boolean;
