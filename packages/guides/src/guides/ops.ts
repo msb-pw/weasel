@@ -14,8 +14,8 @@ export interface GuideStore {
 /**
  * Add `guide` to `store` as an op, so a canvas's history undoes it. Guides
  * live outside the scene, so the op writes to the store it closes over and
- * leaves the commit adapter alone; with no registry name it is not kept in a
- * serialized history. Over a guide with the same id, it replaces that guide,
+ * leaves the commit adapter alone; a serialized history leaves it out
+ * (`sessionOnly`) and keeps the steps around it. Over a guide with the same id, it replaces that guide,
  * and its inverse puts it back; over an equal one it is a no-op. Taken
  * before apply, its inverse puts back the guide the store holds then.
  */
@@ -31,6 +31,7 @@ function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op
   const heldNow = (): Guide | undefined => store.getGuides().find((g) => g.id === guide.id);
   return {
     label: 'Add Guide',
+    sessionOnly: true,
     apply: () => {
       held = heldNow();
       applied = true;
@@ -56,6 +57,7 @@ export function createReplaceGuideOp(store: GuideStore, from: Guide, to: Guide):
   let held: Guide | undefined;
   return {
     label: 'Move Guide',
+    sessionOnly: true,
     apply: () => {
       held = store.getGuides().find((g) => g.id === to.id);
       applied = true;
@@ -76,6 +78,7 @@ export function createRemoveGuideOp(store: GuideStore, guide: Guide): Op {
   let held: Guide | undefined;
   const op: Op = {
     label: 'Remove Guide',
+    sessionOnly: true,
     apply: () => {
       const list = store.getGuides();
       at = list.findIndex((g) => g.id === guide.id);
@@ -85,7 +88,7 @@ export function createRemoveGuideOp(store: GuideStore, guide: Guide): Op {
       store.removeGuide(guide.id);
       return undefined;
     },
-    invert: () => (!applied ? addGuideOp(store, guide, undefined, op) : held ? addGuideOp(store, held, at, op) : { label: op.label, apply: () => 'noop', invert: () => op }),
+    invert: () => (!applied ? addGuideOp(store, guide, undefined, op) : held ? addGuideOp(store, held, at, op) : { label: op.label, sessionOnly: true, apply: () => 'noop', invert: () => op }),
   };
   return op;
 }

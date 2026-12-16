@@ -163,7 +163,7 @@ export interface History {
    *  reached by stepping across it: the snapshot keeps the undo entries newer
    *  than the last such entry, the redo entries nearer than the first, and
    *  the branches forking from an entry it kept. The rest is counted in
-   *  `droppedEntries`. The in-memory stacks aren't modified. */
+   *  `droppedEntries`. A `sessionOnly` op is left out and cuts nothing. The in-memory stacks aren't modified. */
   serialize(): SerializedHistory;
   /** Replace the current undo + redo stacks with the deserialized contents
    *  of `snapshot`, each op rebuilt through the `rebuildOp` option. An op

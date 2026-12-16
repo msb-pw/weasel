@@ -264,7 +264,8 @@ guides and the derived alignment lines share the type and the layer.
 
 **Guides are not scene objects.** They live in a `GuideStore` outside the scene, which keeps no history and
 persists nothing. The ops make a change an undo step on the canvas's history; they write to the store they close
-over, leave the commit adapter alone, and have no registry name, so a serialized history does not keep them.
+over, leave the commit adapter alone, and are `sessionOnly`, so a serialized history leaves them out and keeps
+the steps around them.
 
 | `GuideStore` member | Meaning |
 |---|---|

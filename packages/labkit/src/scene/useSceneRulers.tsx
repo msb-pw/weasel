@@ -31,8 +31,7 @@ export function useSceneRulers<TLayers extends object | undefined>(
   const getGuides = guides?.getGuides;
   const subscribe = guides?.subscribe;
   const commit = guides?.commit;
-  // Through the trial's named guides step, as on a camera: the scene's saved history then leaves guide edits out
-  // rather than cutting everything before a nameless one.
+  // Through the trial's guides step, as on a camera.
   const entry = useMemo(
     () =>
       rulers && shownNow && commit

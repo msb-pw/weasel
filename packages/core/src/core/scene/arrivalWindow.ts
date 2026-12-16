@@ -101,6 +101,7 @@ function writingThrough(op: Op, own: unknown): Op {
     label: op.label,
     get coalesceKey() { return op.coalesceKey; },
     elideNoop: op.elideNoop,
+    sessionOnly: op.sessionOnly,
     apply: () => op.apply(own),
     invert: () => writingThrough(op.invert(), own),
   };

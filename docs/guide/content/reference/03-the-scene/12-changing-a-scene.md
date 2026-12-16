@@ -97,7 +97,7 @@ scene's own: `registerOp` refuses the prefix.
 
 ## Ops
 
-An op is `{ apply(adapter), invert(), name?, args?, label?, coalesceKey?, elideNoop?, caused? }`
+An op is `{ apply(adapter), invert(), name?, args?, label?, coalesceKey?, elideNoop?, sessionOnly?, caused? }`
 ([§2.4](../02-foundations/04-history.md#an-op)). `apply` writes through an **adapter**, any object with the
 methods it calls ([§3.18](18-the-adapter.md)), and returns `false` or `'noop'` when it changed nothing.
 

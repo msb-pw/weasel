@@ -52,10 +52,12 @@ function layerStateOp(
 ): Op {
   const forward: Op = {
     name: TRIAL_LAYERS_OP,
+    sessionOnly: true,
     label: 'layers',
     apply: () => write(after),
     invert: () => ({
       name: TRIAL_LAYERS_OP,
+      sessionOnly: true,
       label: 'layers',
       apply: () => write(before),
       invert: () => forward,
