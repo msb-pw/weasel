@@ -7,6 +7,7 @@ import { KeyBank } from './KeyBank';
 import { KeyCap } from './Keycap';
 import { placeKeys, type KeyboardKey, type KeyboardLayout, type PlacedKey } from './keyboardLayout';
 import s from './KeyDiagram.module.css';
+import { inertWhen } from '../../inertWhen';
 
 /** What a {@link KeyDiagram} marks a key with, as the action it fires. */
 export interface KeyMark {
@@ -121,7 +122,7 @@ export function KeyDiagram({
     'data-up': up || undefined,
     'data-captioned': captioned || undefined,
     // Hidden by opacity alone, it would still take focus and be read out.
-    inert: !up || undefined,
+    ref: inertWhen(!up),
   };
 
   if (!placement) {
