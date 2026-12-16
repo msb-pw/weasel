@@ -445,13 +445,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`163d03e6ae`, scour D13 of `animator.engine.offsets`); without one, `from` is the value the interrupt commits, so a
   factory that throws leaves the prior animation canceled and nothing started. Closes when that case reads the
   would-be committed value without interrupting, or restores the canceled animation on a throw.
-- **(P3) [agent] svg: an element whose geometry and transform both animate draws and commits them on separate baselines** (2026-12-06, scour `svg.part4_1` D2, D14, D20). `createGeometryTargets` (`packages/svg/src/smilGeometry.ts`) lowers each sample into the document and places it by the frame it took at bind time: a committed geometry value writes the pose box back where that frame says, dropping a translation the transform target committed (D2) and moving the box center a static `rotate(a cx cy)` in the pose turns about (D14), and its on-screen ply draws an absolute `path` that ignores the transform target's pose ply (D20). Needs one owner of an element's pose under both targets, or geometry written in the pose's local frame. Closes when width and translate animated together play, scrub, and commit as a browser shows them, checked beside `smilBinder` tests.
-  Confirmed 2026-12-14: with `width` 10→20 and a translate 0→30 at 500 ms, the transform layer shows the box at x 15
-  width 10 and the geometry layer's width-15 path is squeezed into it (a browser shows width 15 at x 15). Design: one
-  per-node record shared by `createGeometryTargets` (`smilGeometry.ts`) and `createTransformTargets`
-  (`smilTransforms.ts`); a geometry value updates the record's resting box and redraws through the transform's
-  current change, and a commit writes the path with the moved pose instead of reusing the frame recorded at bind.
-
 ## Audio
 
 - **(P3) [maintainer] Decide whether audio's scheduling runs on blits** (2026-12-13, from the guide's Chapter 44).

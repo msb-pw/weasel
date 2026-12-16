@@ -16,6 +16,7 @@ import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
 import { pathPartsOf, sameCommands, writePathData, type PathParts } from './smilPathData';
 import { numberList } from './smilValues';
+import { createPlacements, type Placements } from './smilPlacement';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
@@ -116,10 +117,11 @@ const EMPTY: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new 
  * A maker of geometry targets for the shapes of one import: `target(nodeId, shape, attribute)`
  * is the target of one attribute of the shape drafted as node `nodeId`, the same one each call.
  * Undefined where the node is gone or the shape does not take the attribute. `scale` is how much the import
- * scaled its boxes, for a shape of no size. `keys` are the values the clip's tracks move the attribute through.
+ * scaled its boxes, for a shape of no size. `keys` are the values the clip's tracks move the attribute through. A
+ * node whose transform animates as well is placed where that transform's change puts the box, through `placements`.
  */
 export function createGeometryTargets(
-  scene: SvgClipScene, scale: () => number,
+  scene: SvgClipScene, scale: () => number, placements: Placements = createPlacements(),
 ): (id: string, shape: AnimatedShape, attribute: string, keys?: readonly unknown[]) => Target<Value> | undefined {
   const shapes = new Map<string, Shape>();
   const targets = new Map<string, Target<Value>>();
@@ -130,8 +132,10 @@ export function createGeometryTargets(
   };
 
   const reshow = (id: NodeId, s: Shape, shape: AnimatedShape): void => {
+    const mover = placements.movers.get(id);
     if (s.shown.size === 0) {
       scene.overrides.clear(id, s.ply);
+      if (placements.boxes.delete(id)) mover?.reshow();
       return;
     }
     const g: Record<string, number | string> = { ...s.committed };
@@ -139,10 +143,23 @@ export function createGeometryTargets(
     const path = lowered(shape, g);
     // Geometry SVG draws nothing for is shown as nothing, not as what was there before.
     if (path) {
-      s.ply.path = shownIn(path, s, scene.get(id)?.pose);
+      const shown = shownIn(path, s, scene.get(id)?.pose);
+      if (mover) {
+        // The box at rest, which the transform's change carries: the path goes with it, and the pose beside it.
+        const box = boundsOfPath(shown);
+        placements.boxes.set(id, box);
+        mover.reshow();
+        const pose = mover.shownAt(box);
+        s.ply.pose = pose;
+        s.ply.path = transformPath(shown, [1, 0, 0, 1, pose.x - box.x, pose.y - box.y]);
+      } else {
+        s.ply.path = shown;
+      }
       delete s.ply.alpha;
     } else {
       delete s.ply.path;
+      delete s.ply.pose;
+      if (placements.boxes.delete(id)) mover?.reshow();
       s.ply.alpha = 0;
     }
     if (!scene.overrides.has(id, s.ply)) scene.overrides.set(id, s.ply);
@@ -160,6 +177,7 @@ export function createGeometryTargets(
       committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose, scale), linear: linearOf(node.pose),
     };
     shapes.set(id, state);
+    placements.replacers.set(id, () => { if (state.shown.size > 0) reshow(nid, state, shape); });
     const start = getOwn(state.committed, attribute)!;
     const asValue = (v: number | string): Value => (attribute === 'points' ? numberList(String(v)) ?? [] : v);
     const target: Target<Value> = createTarget<Value>({
@@ -171,9 +189,12 @@ export function createGeometryTargets(
         const drawn = lowered(shape, state.committed);
         const path = drawn ? storedIn(drawn, state.linear) : EMPTY;
         const box = path === EMPTY ? { x: n.pose.x, y: n.pose.y, width: 0, height: 0 } : boundsOfPath(transformPath(path, state.frame));
+        const mover = placements.movers.get(id);
         scene.untracked(() => {
           scene.update(nid, { data: { ...n.data, path } });
-          scene.setPose(nid, { ...n.pose, x: box.x, y: box.y, width: box.width, height: box.height });
+          const rest = { x: box.x, y: box.y, width: box.width, height: box.height };
+          if (mover) mover.commitBox(rest, (pose) => scene.setPose(nid, pose));
+          else scene.setPose(nid, { ...n.pose, ...rest });
         });
       },
       axes: (attribute === 'd' && typeof start === 'string' ? pathDataAxes(start, keys.filter((k): k is string => typeof k === 'string'))
