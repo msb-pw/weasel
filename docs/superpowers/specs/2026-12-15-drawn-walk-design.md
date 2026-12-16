@@ -388,7 +388,7 @@ Each stage merges alone and leaves the tree consistent.
 | 2. Rules. **Landed**: no case rose past 5%; fixes 10 and 13. See "Stage 2's measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
 | 4. Bounds and SVG | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'` | Medium |
-| 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
+| 5. Picking. **Landed**: no case rose past 5% at fifteen runs a side; fixes 7, 8, 11 and 12, and ruling 2. See "Stage 5's measurement" | Paint position under copies; page-side rungs in worker mode; the marquee and lasso read the view's rungs | Nothing | Adds `LodState.paintedOver`, `PickSource.overOf`, `CanvasPickers.lodFor`, a third argument to `regionPickOptions`, and the renderer's `commandsBox`; a click on a copy can now select a different node | Medium |
 
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
 `08-what-a-container-does-for-its-children.md`, and stage 5 its `16-picking.md`.
@@ -441,6 +441,33 @@ more than 1.6%.
 
 The output held: command trees for 200 seeded scenes matched, 191 of them exactly and the other nine but for pick-id
 numbers, since a consuming node on a hidden layer is no longer given one before it paints.
+
+### Stage 5's measurement
+
+`tests/perf/bench/hit-test.bench.ts` on teitou on 2026-12-16, before (`5ba67da02f`) and after (`782d78b966`)
+alternating, fifteen runs a side. Figures are medians of the runs' medians in microseconds. Every case is in the raw
+runs, with the script that made them, in `tests/perf/recorded/drawn-pick-2026-12-16/`; this is a selection.
+
+| Case | Before | After | Change |
+|---|---:|---:|---:|
+| Point pick under 64 copies, on a copy | 2524 | 2538 | +0.6% |
+| Point pick under 64 copies, on the original | 2372 | 2410 | +1.6% |
+| Point pick, indexed, 100 nodes | 0.917 | 0.958 | +4.5% |
+| Point pick, indexed, 1,000 nodes | 1.291 | 1.292 | +0.1% |
+| Point pick, indexed, 10,000 nodes | 8.167 | 8.042 | -1.5% |
+| Point pick, full walk, 10,000 nodes | 3664 | 3667 | +0.1% |
+| Marquee, 1,000 24-gons, 25% of the area | 60.71 | 62.96 | +3.7% |
+| Marquee, 1,000 24-gons, all of them hit | 162.5 | 168.3 | +3.6% |
+| Area pick, full walk, 10,000 nodes, 25% of the area | 493.0 | 465.5 | -5.6% |
+
+The largest rise, 4.5%, is one 42 ns tick of the timer. The first five runs a side had one case over the limit, the
+indexed point pick at 10,000 nodes by 8.8% (7.583 to 8.250); at fifteen it read -1.5%. Between the two sets the walk
+took to reading `overOf` once, so the second set is of slightly different code. The marquee over 24-gons rose in both
+sets, by 2.3 to 5.0%, so part of that is likely real. Not timed: a pick handed a view's rungs, and one that works them
+out for a worker's canvas, which none of these cases does.
+
+A scene without copies allocates nothing for paint position: `reaches` answers one shared empty array, and the walk
+makes its map of positions only at the first hit under a copy or on paint over children.
 
 ### Order with the other specs
 
