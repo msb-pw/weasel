@@ -1,6 +1,7 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import type { LoupeAimMode } from '@weasel-js/loupe';
 import type { IconSpec } from '@weasel-js/icons';
+import { createControlEdits, type Edit } from '@weasel-js/ui-input';
 import type { HudDrawCtx, HudPointerEvent, Widget, WidgetBounds } from '../widget';
 import type { WindowWidget } from '../widgets/window/window';
 import type { GlyphSource } from '../glyph';
@@ -9,6 +10,15 @@ import { PIN_DOCK_REACH, PIN_ICON_PX, PIN_TARGET_R, pinDock, pinLeader, pinNeedl
 import { BAND, pinDockIn, ringBoundsOf } from './rimTracks';
 
 type Point = { x: number; y: number };
+
+/** Where a lens is aimed, as a drag of its pin moves it: `put` aims it there. */
+interface Aim {
+  mode: LoupeAimMode;
+  put(): void;
+}
+
+// Two pins are never one aim: the camera may have moved what is under the pointer since the last was put there.
+const sameAim = (a: Aim, b: Aim): boolean => a.mode === 'follow' && b.mode === 'follow';
 
 /** Px a press travels before it is a drag rather than a click. */
 const SLOP = 3;
@@ -46,9 +56,20 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
   const { win } = host;
   const dock = () => pinDockIn(win.bounds, host.round);
   const pinned = () => host.aimMode() === 'pinned';
-  /** The press in hand: what it grabbed, where it began, how the lens was aimed then and how to put that back, and
-   *  where it is dragged. */
-  let press: { from: 'dock' | 'target'; start: Point; was: LoupeAimMode; restore: () => void; at: Point | null } | null = null;
+  const follow: Aim = { mode: 'follow', put: () => host.setAimMode('follow') };
+  const pinnedAt = (p: Point): Aim => ({ mode: 'pinned', put: () => host.pinAt(p) });
+  const callbacks = { onInput: (aim: Aim) => aim.put() };
+  const edits = createControlEdits<Aim>({
+    value: () => ({ mode: host.aimMode(), put: host.keepAim() }), callbacks: () => callbacks, refuses: () => false, redraw: () => {},
+  });
+  /** The press in hand: what it grabbed, where it began, how the lens was aimed then, its edit of that, and where it
+   *  is dragged. */
+  let press: { from: 'dock' | 'target'; start: Point; was: LoupeAimMode; edit: Edit<Aim>; at: Point | null } | null = null;
+  const end = () => {
+    const was = press;
+    press = null;
+    was?.edit.cancel();
+  };
   let hovered = false;
 
   const grabbable = (p: Point): 'dock' | 'target' | null => {
@@ -81,7 +102,7 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
     // Up with the ring, and through a drag of its own wherever the pointer takes it.
     get hidden() { return win.hidden || win.disposed === true || (!host.shown() && press === null); },
     focusRing: false,
-    dispose() {},
+    dispose: end,
     deps: () => {
       const aim = host.aim();
       return [host.shown(), host.aimMode(), aim.x, aim.y, press?.from, press?.at?.x, press?.at?.y, hovered, win.bounds.x, win.bounds.y, win.bounds.width];
@@ -102,31 +123,28 @@ export function createPinHandle(id: string, host: PinHandleHost): Widget {
       if (evt.type === 'hovermove') { hovered = p !== null && grabbable(p) === 'dock'; return; }
       if (evt.type === 'hoverleave') { hovered = false; return; }
       if (evt.type === 'down') {
+        end();
         const from = p && grabbable(p);
-        press = from ? { from, start: p!, was: host.aimMode(), restore: host.keepAim(), at: null } : null;
+        const edit = from && edits.begin(undefined, { same: sameAim });
+        press = from && edit ? { from, start: p!, was: host.aimMode(), edit, at: null } : null;
         return;
       }
       if (!press) return;
       if (evt.type === 'move' && p) {
         if (!press.at && dist(p, press.start) < SLOP) return;
         press.at = p;
-        if (!overLens(p)) host.pinAt(p);
+        if (!overLens(p)) press.edit.input(pinnedAt(p));
         return;
       }
       if (evt.type !== 'up' && evt.type !== 'cancel') return;
-      const was = press;
+      const { from, was, edit, at } = press;
+      if (evt.type === 'cancel' || !p) { end(); return; }
       press = null;
-      if (evt.type === 'cancel' || !p) {
-        was.restore();
-        return;
-      }
-      if (!was.at) {
-        // A click: the docked pin toggles; the target stays where it is.
-        if (was.from === 'dock') host.setAimMode(was.was === 'pinned' ? 'follow' : 'pinned');
-        return;
-      }
-      if (overLens(p)) host.setAimMode('follow');
-      else host.pinAt(p);
+      if (at) edit.commit(overLens(p) ? follow : pinnedAt(p));
+      // A click: the docked pin toggles; the target stays where it is.
+      else if (from === 'target') edit.cancel();
+      else if (was === 'pinned') edit.commit(follow);
+      else edit.commit({ mode: 'pinned', put: () => host.setAimMode('pinned') });
     },
   };
 }

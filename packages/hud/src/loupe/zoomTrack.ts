@@ -2,6 +2,7 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import { ellipsePath, polylineFromPoints, type TrackShape } from '@weasel-js/geom';
 import { nearestStopIndex } from '@weasel-js/loupe';
 import { solidFill } from '@weasel-js/paint';
+import { createControlEdits, type Edit } from '@weasel-js/ui-input';
 import type { HudDrawCtx, HudPointerEvent, Widget } from '../widget';
 import type { WindowWidget } from '../widgets/window/window';
 import { lensTone } from './lensTone';
@@ -40,21 +41,34 @@ export function createZoomTrack(id: string, host: ZoomTrackHost): Widget {
     const near = track().nearest({ x, y });
     return near.distance <= BAND / 2 ? Math.round(near.f * (stops.length - 1)) : -1;
   };
-  let dragging = false;
-  /** The factor before the drag in hand, put back if it is canceled. */
-  let was = host.factor();
-  const setFromPointer = (x: number, y: number) => {
-    const near = track().nearest({ x, y });
-    host.setFactor(stops[Math.round(near.f * (stops.length - 1))]!);
+  /** The stop a factor is drawn on. */
+  const drawnAt = (factor: number): number => stops[nearestStopIndex(stops, factor)]!;
+  const callbacks = { onInput: host.setFactor };
+  const edits = createControlEdits<number>({
+    value: host.factor, callbacks: () => callbacks, refuses: () => false, redraw: () => {},
+  });
+  /** The press in hand: its edit of the factor, and where the thumb was last put. */
+  let press: { edit: Edit<number>; at: { x: number; y: number } } | null = null;
+  const end = () => {
+    edits.end();
+    press = null;
+  };
+  /** Puts the thumb at the stop nearest (`x`, `y`). At the one it is drawn on, a factor between stops stays as it is. */
+  const dragTo = ({ edit, at }: NonNullable<typeof press>, x: number, y: number) => {
+    at.x = x;
+    at.y = y;
+    const next = stops[Math.round(track().nearest(at).f * (stops.length - 1))]!;
+    if (next !== drawnAt(edit.now())) edit.input(next);
   };
 
   return {
     id,
     get bounds() { return ringBoundsOf(win.bounds); },
-    get hidden() { return !host.shown() || win.hidden || win.disposed === true || stops.length < 2; },
+    // Up with the ring, and through a drag of its own wherever the pointer takes it.
+    get hidden() { return win.hidden || win.disposed === true || stops.length < 2 || (!host.shown() && press === null); },
     focusRing: false,
-    dispose() {},
-    deps: () => [host.shown(), host.factor(), dragging, win.bounds.x, win.bounds.y, win.bounds.width],
+    dispose: end,
+    deps: () => [host.shown(), host.factor(), press !== null, win.bounds.x, win.bounds.y, win.bounds.width],
     draw(ctx: HudDrawCtx): DrawCommand[] {
       const t = ctx.tokens;
       const shape = track();
@@ -88,15 +102,22 @@ export function createZoomTrack(id: string, host: ZoomTrackHost): Widget {
     hitTest: (x, y) => host.shown() && !win.hidden && stopAt(x, y) >= 0,
     cursorAt: (x, y) => (stopAt(x, y) >= 0 ? 'pointer' : 'default'),
     onPointer(evt: HudPointerEvent) {
-      if (evt.type === 'cancel') {
-        if (dragging) host.setFactor(was);
-        dragging = false;
+      if (evt.type === 'cancel') { end(); return; }
+      if (evt.type !== 'down' && evt.type !== 'move' && evt.type !== 'up') return;
+      const { x, y } = evt;
+      const placed = Number.isFinite(x) && Number.isFinite(y);
+      if (evt.type === 'down') {
+        end();
+        const edit = placed ? edits.begin(undefined, { drawn: drawnAt(host.factor()) }) : null;
+        press = edit && { edit, at: { x, y } };
+        if (press) dragTo(press, x, y);
         return;
       }
-      if (evt.type !== 'down' && evt.type !== 'move' && evt.type !== 'up') return;
-      if (!Number.isFinite(evt.x) || !Number.isFinite(evt.y) || evt.type === 'up') { dragging = false; return; }
-      if (evt.type === 'down') { dragging = true; was = host.factor(); setFromPointer(evt.x, evt.y); }
-      else if (dragging) setFromPointer(evt.x, evt.y);
+      if (!press) return;
+      if (placed && (x !== press.at.x || y !== press.at.y)) dragTo(press, x, y);
+      if (evt.type !== 'up') return;
+      press.edit.commit();
+      press = null;
     },
   };
 }

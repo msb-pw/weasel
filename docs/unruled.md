@@ -5992,3 +5992,18 @@ Calls the lanes made without a ruling:
   have added to `routing`'s API in a stage the spec gives none.
 - 2026-12-16 (the builder's call): a slider's readouts below their thumbs restagger the frame after one of them resizes,
   not inside the observer, whose write to the row's height is a ResizeObserver loop. A render still staggers at once.
+
+## One edit session, stage 7 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a HUD window, a lens's zoom or its pin goes back where it was the moment it is hidden or
+  removed during a drag, and tells its owner so. A hidden one used to go back only at the release, and a removed one stayed.
+- 2026-12-16 (the builder's call): a press on the thumb of a lens's HUD zoom, at a factor between two stops, changes
+  nothing, as `Slider` does. It used to set the stop the thumb was drawn on.
+- 2026-12-16 (the builder's call): a pin dropped where its last move put it is pinned there again, so it lands under the
+  pointer even where the camera moved during the drag. Windows and the zoom place a release only where the pointer moved.
+- 2026-12-16 (the builder's call): a canceled drag of labkit's lens zoom takes back its own undo entry rather than running in a
+  history journal, which would also take back whatever else was recorded on the lenses during it. An entry undone before the drag can no
+  longer be redone, as before.
+- 2026-12-16 (the builder's call): labkit's lens zoom hears its press end through `openPointerSession`, since a press that
+  moved nothing still has to hand the keys back and the slider tells nothing of one. Focus now goes back as soon as the drag's
+  undo entry is made, not after every other listener of that release.
