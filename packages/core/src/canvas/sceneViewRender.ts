@@ -171,12 +171,16 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   const derivedPathAt = sceneDerivedPathOf(scene);
   const drawnAt = drawnPoseOf(scene);
   const derivedPathOf = (node: Node<TData, TLayer, TPose>, pose: TPose) => derivedPathAt(nodeAsShown(scene.overrides, node), pose);
+  // Nodes painted, and those of them whose paint lies wholly in the cull rect.
+  let painted = 0;
+  const inside = { count: 0 };
   const wrappedDrawOne = (
     node: Node<TData, TLayer, TPose>,
     pose: TPose,
     v: View,
     rung?: string,
   ): DrawCommand[] => {
+    painted++;
     const overrideAlpha = scene.overrides.read(node.id as NodeId)?.alpha ?? 1;
     const ctx = pixelScaleCtx(v, dpr);
     return wrapNodeOutput(
@@ -190,7 +194,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
 
   const cullRect = cull ? { x: 0, y: 0, width: cull.width, height: cull.height } : undefined;
   const culled = cullRect && cull?.paintBounds
-    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect)
+    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect, inside)
     : undefined;
   const tree: DrawCommand[] = buildSceneTree(
     hierarchy as Parameters<typeof buildSceneTree>[0],
@@ -208,7 +212,8 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
       }),
     } as unknown as Parameters<typeof buildSceneTree>[3],
   );
-  const children = cull && cullRect ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
+  // With every node painted wholly in the rect, no command is off it.
+  const children = cull && cullRect && painted > inside.count ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
   if (extraCommands && extraCommands.length > 0) {
     for (const cmd of extraCommands) children.push(cmd);
   }

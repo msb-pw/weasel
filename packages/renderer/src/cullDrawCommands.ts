@@ -102,6 +102,20 @@ export function boundsMissRect(
   return boxMisses(screenBox(x0, y0, x1, y1, transform), slackBox(rect));
 }
 
+/**
+ * Where `bounds`, taken through `transform` to screen space, lies against `rect`: `'outside'` where
+ * {@link boundsMissRect} holds, `'inside'` where `rect` holds all of it, so no command in it can be culled, and
+ * `'across'` otherwise, a bound with a NaN side included.
+ */
+export function boundsAgainstRect(bounds: Rect, transform: GlMat3, rect: Rect): 'inside' | 'across' | 'outside' {
+  const b = screenBox(
+    Math.min(bounds.x, bounds.x + bounds.width), Math.min(bounds.y, bounds.y + bounds.height),
+    Math.max(bounds.x, bounds.x + bounds.width), Math.max(bounds.y, bounds.y + bounds.height), transform,
+  );
+  if (b.minX >= rect.x && b.minY >= rect.y && b.maxX <= rect.x + rect.width && b.maxY <= rect.y + rect.height) return 'inside';
+  return boxMisses(b, slackBox(rect)) ? 'outside' : 'across';
+}
+
 function slackBox(rect: Rect): Box {
   return {
     minX: rect.x - CULL_SLACK_PX,

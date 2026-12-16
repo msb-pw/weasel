@@ -1,7 +1,7 @@
 import type { View } from 'core/viewport/view';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { poseFrameOf, type Rect } from '@weasel-js/geom';
-import { boundsMissRect } from '@weasel-js/renderer';
+import { boundsAgainstRect } from '@weasel-js/renderer';
 import { mat3, viewToMat3 } from '@weasel-js/geom';
 import type { NodePaintCtx } from './nodeShapeTypes';
 
@@ -16,12 +16,14 @@ export type PaintBoundsFn<TNode, TPose> = (
  * A predicate true for the nodes whose paint cannot reach `rect` (screen
  * pixels) under `view`, by `paintBounds` taken through the pose frame
  * (`poseFrameOf`) `wrapNodeOutput` applies and then the view. A node `paintBounds` cannot
- * bound is never culled.
+ * bound is never culled. `inside`, when given, counts the nodes asked about that
+ * lie wholly within `rect`.
  */
 export function paintMissesView<TNode, TPose>(
   paintBounds: PaintBoundsFn<TNode, TPose>,
   view: View,
   rect: Rect,
+  inside?: { count: number },
 ): (node: TNode, pose: TPose, layerView?: View) => boolean {
   // `layerView` is a parallax plane's own view; planes are few, so one slot
   // of memo covers a walk that meets them layer by layer.
@@ -33,6 +35,8 @@ export function paintMissesView<TNode, TPose>(
     if (!b) return false;
     const frame = poseFrameOf(pose);
     const m = frame ? mat3.multiply(toScreen, mat3.fromAffine(frame)) : toScreen;
-    return boundsMissRect(b, m, rect);
+    const at = boundsAgainstRect(b, m, rect);
+    if (at === 'inside' && inside) inside.count++;
+    return at === 'outside';
   };
 }

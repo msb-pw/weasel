@@ -353,6 +353,7 @@ It returns `cmds` itself when nothing was dropped.
 | Function | Answers |
 |---|---|
 | `boundsMissRect(bounds, transform, rect)` | The same test for a caller holding a box rather than a command: whether `bounds`, through `transform`, cannot reach `rect`. Same slack and NaN rule. |
+| `boundsAgainstRect(bounds, transform, rect)` | `'outside'` where `boundsMissRect` holds, `'inside'` where `rect` holds all of `bounds`, so nothing in it can be culled, and `'across'` otherwise. |
 | `commandsBounds(commands, transform, page, scale = 1)` | The rect `commands` can paint, in whole units of the space `transform` maps into, within a `page` of `{ width, height }` from that space's origin; zero-sized where nothing lands on it. |
 | `commandsBox(commands)` | The box `commands` can paint, as a `Rect` in the space they are drawn in, or `null` where they paint nothing or nothing bounds them. |
 | `strokeReachAt(stroke, scale, least = scale)` | How far a stroke reaches past its geometry at a known world-to-screen `scale`; `least` is the scale along the axis the transform shrinks most. For a painter bounding its own output. |
