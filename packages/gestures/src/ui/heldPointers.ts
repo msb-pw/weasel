@@ -109,25 +109,24 @@ export function heldPointers(element: Element): HeldPointers {
   const shared = tracker;
   shared.readers += 1;
   let released = false;
-  /** This reader's subscriptions, each by the unsubscribe that ends it. */
-  const mine = new Map<object, () => void>();
+  /** The unsubscribe of each of this reader's subscriptions. */
+  const mine = new Set<() => void>();
   return {
     count: () => shared.held.size,
     has: (pointerId) => shared.held.has(pointerId),
     subscribe(listener) {
       if (released) return () => {};
-      const token = {};
-      // A wrapper, so one listener subscribed twice is two subscriptions, each ended by its own call.
-      mine.set(token, shared.changes.subscribe(() => listener()));
+      const unsubscribe = shared.changes.subscribe(listener);
+      mine.add(unsubscribe);
       return () => {
-        mine.get(token)?.();
-        mine.delete(token);
+        unsubscribe();
+        mine.delete(unsubscribe);
       };
     },
     release() {
       if (released) return;
       released = true;
-      for (const unsubscribe of mine.values()) unsubscribe();
+      for (const unsubscribe of mine) unsubscribe();
       mine.clear();
       shared.readers -= 1;
       if (shared.readers > 0) return;

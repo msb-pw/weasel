@@ -39,7 +39,7 @@ export function subscribePortalHosts(doc: Document, onChange: () => void): () =>
     HOST_WATCHERS.set(doc, watcher);
   }
   const { observer, changed } = watcher;
-  const unsubscribe = changed.subscribe(() => onChange());
+  const unsubscribe = changed.subscribe(onChange);
   let held = true;
   return () => {
     if (!held) return;

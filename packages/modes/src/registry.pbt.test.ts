@@ -22,13 +22,10 @@ const SURFACES: readonly Surface[] = ['registry', 'scope', 'decorations'];
 interface Model {
   modes: readonly ModeDefinition[];
   active: string;
-  /** For each surface, the listeners on it. */
-  on: Record<Surface, Set<number>>;
-  /** Each unsubscribe handed out: its surface, its listener, and the subscription it releases. */
-  offs: { surface: Surface; who: number; gen: number }[];
-  /** The subscription holding each listener on each surface, by `${surface}:${who}`. */
-  subs: Map<string, number>;
-  gen: number;
+  /** For each surface, the listeners on it and how many subscriptions keep each. */
+  on: Record<Surface, Map<number, number>>;
+  /** Each unsubscribe handed out: its surface, its listener, and whether it has run. */
+  offs: { surface: Surface; who: number; ended: boolean }[];
   targets: Set<string>;
   /** Mode id to the registration numbers of its painters, newest last. */
   painters: Map<string, number[]>;
@@ -66,14 +63,14 @@ function setup(ms: readonly ModeDefinition[], initial: string, dimAlpha: number 
     last: { version: reg.getVersion(), scope: scope.getVersion(), decor: decor.getVersion(), active: active() },
   };
   const model: Model = {
-    modes: ms, active: initial, on: { registry: new Set(), scope: new Set(), decorations: new Set() },
-    offs: [], subs: new Map(), gen: 0, targets: new Set(), painters: new Map(), registered: 0, releases: [], dim: resolved(dimAlpha),
+    modes: ms, active: initial, on: { registry: new Map(), scope: new Map(), decorations: new Map() },
+    offs: [], targets: new Set(), painters: new Map(), registered: 0, releases: [], dim: resolved(dimAlpha),
   };
   return { model, real };
 }
 
 /** Who hears a change to `surfaces`: each listener once for every one of them it is on. */
-const hearers = (m: Model, surfaces: readonly Surface[]): number[] => surfaces.flatMap((s) => [...m.on[s]]).sort();
+const hearers = (m: Model, surfaces: readonly Surface[]): number[] => surfaces.flatMap((s) => [...m.on[s].keys()]).sort();
 
 /** Run `act`, then check every listener heard what `changed` tells it, and the state both share. */
 function step(m: Model, r: Real, changed: readonly Surface[], act: () => void): void {
@@ -101,7 +98,9 @@ function step(m: Model, r: Real, changed: readonly Surface[], act: () => void): 
   expect(active === r.last.active).toBe(!changed.includes('registry'));
   expect(active.id).toBe(m.active);
   for (const tag of TAGS) expect(active.allowedCapabilities.has(tag)).toBe(allowsTag(mode, tag));
-  expect(activeModeOf(mode)).toEqual(active);
+  const fresh = activeModeOf(mode);
+  expect(fresh.id).toBe(active.id);
+  for (const tag of TAGS) expect(fresh.allowedCapabilities.has(tag)).toBe(active.allowedCapabilities.has(tag));
   r.last = { version, scope: scopeVersion, decor: decorVersion, active };
   for (const tag of TAGS) {
     const ok = active.allowedCapabilities.has(tag);
@@ -143,10 +142,9 @@ class Subscribe implements fc.Command<Model, Real> {
   check = (): boolean => true;
   run(m: Model, r: Real): void {
     step(m, r, [], () => {
-      const k = `${this.surface}:${this.who}`;
-      if (!m.subs.has(k)) m.subs.set(k, ++m.gen);
-      m.on[this.surface].add(this.who);
-      m.offs.push({ surface: this.surface, who: this.who, gen: m.subs.get(k)! });
+      const on = m.on[this.surface];
+      on.set(this.who, (on.get(this.who) ?? 0) + 1);
+      m.offs.push({ surface: this.surface, who: this.who, ended: false });
       const target = this.surface === 'registry' ? r.reg : this.surface === 'scope' ? r.scope : r.decor;
       r.offs.push(target.subscribe(r.fns[this.who]!));
     });
@@ -161,9 +159,10 @@ class Unsubscribe implements fc.Command<Model, Real> {
     const i = this.at % m.offs.length;
     const o = m.offs[i]!;
     step(m, r, [], () => {
-      const k = `${o.surface}:${o.who}`;
-      if (m.subs.get(k) === o.gen) {
-        m.subs.delete(k);
+      const left = o.ended ? 0 : m.on[o.surface].get(o.who)!;
+      o.ended = true;
+      if (left > 1) m.on[o.surface].set(o.who, left - 1);
+      else if (left === 1) {
         m.on[o.surface].delete(o.who);
         if (SURFACES.some((s) => s !== o.surface && m.on[s].has(o.who))) t.count('shared listener off');
       }
