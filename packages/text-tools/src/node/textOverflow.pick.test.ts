@@ -89,6 +89,18 @@ describe('picking text that overflows its box', () => {
     expect(click(scene, ...BELOW)).toEqual([]);
   });
 
+  it('is clicked by a stroke that reaches past the overflowing glyphs, in a stretched box too', () => {
+    const stroke = { paint: solid('#000'), width: 12 };
+    const at = (pose: object, x: number, y: number) => click(sceneWith({ ...TALL, stroke }, pose), x, y);
+    // The last line ends at y 100; its stroke reaches 6 past, then 4 px of slop.
+    expect(at(POSE, 12, 108)).toEqual(['t']);
+    expect(at(POSE, 12, 112)).toEqual([]);
+    // Three times as tall about the box's center, y 40: the lines end at 220.
+    const tall = { ...POSE, transform: [1, 0, 0, 3] };
+    expect(at(tall, 14, 228)).toEqual(['t']);
+    expect(at(tall, 14, 246)).toEqual([]);
+  });
+
   it('is clicked on overflowing text sized on screen, at each scale', () => {
     const scene = sceneWith({ text: 'A\nB\nA\nB', style: { ...STYLE, fontSize: { px: 16 } } });
     expect(click(scene, 12, 85, 1)).toEqual(['t']);

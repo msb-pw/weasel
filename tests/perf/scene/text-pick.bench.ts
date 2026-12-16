@@ -67,6 +67,10 @@ it('picks over text', async () => {
   await registerFont('inter', {}, '/fonts/inter.json', '/fonts/inter.png');
   registerNodeShape(TEXT_PAINTER);
   for (const [kind, data] of Object.entries(KINDS)) {
+    timed(`10k ${kind}: the first pick, in a document just opened`, 8, (i) => {
+      const s = docOf(data);
+      return () => click(s, i, true);
+    });
     timed(`10k ${kind}: the pick that builds the index`, 8, (i) => {
       const s = docOf(data);
       click(s, i, true);

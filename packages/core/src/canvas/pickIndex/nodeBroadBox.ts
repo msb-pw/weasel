@@ -10,7 +10,7 @@
  * by its path alone, as both queries read it.
  */
 import { transformPoint, boundsOfPath, poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
-import { findNodeShape, findShapeInk, findShapeOverflow, type NodeShapes } from 'canvas/NodeShape';
+import { findNodeShape, findShapeOverflow, outsetInWorld, type NodeShapes } from 'canvas/NodeShape';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
 import { regionBoundsOf } from 'core/geometry/regionHit';
@@ -67,7 +67,8 @@ export function nodeBroadBox(
   shapes?: NodeShapes,
 ): number {
   const ctx = inherited === undefined && shapes === undefined && derived == null ? UNINHERITED : { scale: 1, inherited, shapes, derivedPath: derived };
-  const ink = findShapeInk(node as never, pose, ctx);
+  const painter = findNodeShape(node as never, shapes);
+  const ink = painter?.ink?.(node as never, pose, ctx) ?? null;
   const outset = Math.max(0, ink?.outset ?? 0);
   out[0] = out[1] = Infinity;
   out[2] = out[3] = -Infinity;
@@ -84,10 +85,9 @@ export function nodeBroadBox(
     }
   }
   let past = 0;
-  const over = findShapeOverflow(node as never, pose, ctx);
+  const over = painter?.overflowsPose ? findShapeOverflow(node as never, pose, ctx) : null;
   if (over) {
-    grow(out, over, outset);
-    const painter = findNodeShape(node as never, shapes);
+    grow(out, over, outsetInWorld(pose, outset));
     if (painter?.silhouetteKey?.(node as never, ctx) !== painter?.silhouetteKey?.(node as never, { ...ctx, scale: 2 })) past = Infinity;
   }
   pad(out);

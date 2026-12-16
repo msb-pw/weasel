@@ -13,7 +13,8 @@
  * Every lookup asks a registry (`nodeShapeRegistry.ts`): the scene's own, `nodeShapesOf(scene)`,
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
-import { boundsOfPath, pathThroughPoseFrame, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import { strokeTrimKey, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
@@ -192,7 +193,17 @@ export function findShapeOverflow<TData, TPose>(
   if (node.kind === 'group' || ctx?.derivedPath != null) return null;
   if (findNodeShape(node, ctx?.shapes)?.overflowsPose?.(node) !== true) return null;
   const sil = findShapeSilhouette(node, pose, ctx);
-  return sil && boundsOfPath(sil);
+  return sil && (silhouetteBox(sil).box ??= boundsOfPath(sil));
+}
+
+/** A silhouette's box, kept with it: a walk asks it of every overflowing node. */
+const silhouetteBox = createPart((_sil: Path): { box?: Bounds } => ({}));
+
+/** How far in world ink reaching `outset` past a silhouette in `pose`'s own frame can reach past its box there: no less,
+ *  since a frame that stretches carries the ink with it. */
+export function outsetInWorld(pose: unknown, outset: number): number {
+  const f = outset > 0 ? poseFrameOf(pose) : null;
+  return f === null ? outset : outset * Math.hypot(f[0], f[1], f[2], f[3]);
 }
 
 /** Find the painter for `node` and ask for the box its paint fits in. `null`
