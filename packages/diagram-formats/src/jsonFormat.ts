@@ -22,7 +22,9 @@ interface DiagramJson extends DiagramDocument {
 
 function parsed(text: string): unknown {
   try {
-    return reviveTypedArrays(JSON.parse(text));
+    const value: unknown = JSON.parse(text);
+    // Only an outline path puts a typed array in a file, so one with none is not walked for them.
+    return text.includes('"__ta"') ? reviveTypedArrays(value) : value;
   } catch {
     return null;
   }
@@ -212,9 +214,13 @@ function upgradeV2CrossPageEdges(pages: readonly DocumentPage[], edges: readonly
   });
 }
 
+/** Whether a node of `doc` is outlined by a path, which is all that puts a typed array in a document. */
+const holdsPaths = (doc: DiagramDocument): boolean =>
+  doc.pages.some((p) => p.kind === 'graph' && p.data.nodes.some((n) => typeof n.outline === 'object'));
+
 function write(doc: DiagramDocument): ExportResult {
   const json: DiagramJson = { format: FORMAT, version: VERSION, ...doc };
-  return { text: `${JSON.stringify(json, typedArrayReplacer, 2)}\n`, warnings: [] };
+  return { text: `${JSON.stringify(json, holdsPaths(doc) ? typedArrayReplacer : null, 2)}\n`, warnings: [] };
 }
 
 /** A diagram document as JSON, every page in one file, recognized by its `format` field. */
