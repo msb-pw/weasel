@@ -7,7 +7,7 @@ import type { RectPose } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { deepEqual } from '@weasel-js/registry';
 import {
-  DEFAULT_PORTS, EDGE_STROKE_WIDTH, HEADER_PAD, clusterLabelIdOf, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramContainerOf, diagramEdgeOf, layoutOwnsPort,
+  DEFAULT_PORTS, EDGE_STROKE_WIDTH, HEADER_PAD, clusterLabelIdOf, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramContainerOf, diagramEdgeOf, keepsLaidOutSize, layoutOwnsPort,
   layoutOwnsRoute, poolAxisOf, sequencePartOf, sequenceRootOf, titleIdOf, type DataContainer, type DataEdge, type DataCluster, type DataLane, type DataNode, type DiagramLabel,
   type DiagramRouter, type DiagramTheme, type EdgeStyle, type NodeStyle, type BodyDivider, type BodyLayout, type HeaderBand, type Row,
 } from '@weasel-js/diagram';
@@ -203,7 +203,7 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
 function placementOf(trait: Record<string, unknown> | null, page: Vec2): DiagramLabel | undefined {
   const label = trait?.label as DiagramLabel | undefined;
   if (label === undefined) return undefined;
-  const at = typeof label.at === 'object' ? { near: moved(label.at.near, page) } : label.at;
+  const at = typeof label.at === 'object' ? { ...label.at, near: moved(label.at.near, page) } : label.at;
   return {
     at, ...(label.offset !== undefined ? { offset: label.offset } : {}), ...(label.inset !== undefined ? { inset: label.inset } : {}),
     ...(label.dodge === false ? { dodge: false } : {}),
@@ -315,6 +315,7 @@ export function readRegion(scene: ReadScene, node: ReadNode, page: Vec2, theme: 
     ...(role === 'container' ? optional('reorder', container.reorder) : {}),
     ...(role === 'pool' ? { axis, lanes: lanesOf(scene, node.id, axis, theme) } : {}),
     ...(container.fitted === true ? {} : { box: { ...moved(pose, page), width: pose.width, height: pose.height } }),
+    ...(keepsLaidOutSize(container, pose) ? { laidOut: { width: pose.width, height: pose.height } } : {}),
     ...(trait.pinned === true ? { pinned: true } : {}),
     ...optional('style', style),
     ...optional('colors', regionColors(scene, node, themed, NODE_STROKE_WIDTH)),
@@ -329,10 +330,12 @@ function lanesOf(scene: ReadScene, poolId: string, axis: 'x' | 'y', theme: Diagr
   return lanes.map((lane, i) => {
     const pose = lane.pose;
     const members = membersOf(scene, lane.id);
+    const size = axis === 'y' ? pose.height : pose.width;
     return {
       id: lane.id,
       ...optional('label', textOf(scene, titleIdOf(lane.id))),
-      size: axis === 'y' ? pose.height : pose.width,
+      size,
+      ...(keepsLaidOutSize(diagramContainerOf(lane)!, pose) ? { laidOut: size } : {}),
       ...(members.length > 0 ? { members } : {}),
       // A lane's outline is always LANE_STROKE_WIDTH wide, whatever its style says.
       ...optional('colors', regionColors(scene, lane, { ...dataRegionStyle({ role: 'lane' }, theme, i), strokeWidth: LANE_STROKE_WIDTH }, LANE_STROKE_WIDTH)),

@@ -12,7 +12,7 @@ const poseOf = (data: DiagramData, id: string) =>
 /** Halfway between an edge's first two waypoints, where its label's room is. */
 const roomOf = (data: DiagramData, edge: DataEdge) => {
   const [a, b] = traitOf(data, edge).waypoints!;
-  return { near: { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 } };
+  return { near: { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }, laidOut: true };
 };
 
 // `a` feeds `b`, which feeds `c`; `a` also feeds `c` straight, past `b`.

@@ -78,7 +78,7 @@ export function routeWrites(scene: RoutedScene, routes: LayoutRoutes): Map<strin
     if (!labelFollowsLayout(label.at) || stationed.has(deps[0]!)) continue;
     stationed.add(deps[0]!);
     const near = routes.labels?.get(deps[0]!);
-    const at: DiagramLabel['at'] = near === undefined ? 'mid' : { near };
+    const at: DiagramLabel['at'] = near === undefined ? 'mid' : { near, laidOut: true };
     if (sameAt(label.at, at) || scene.isLocked(node.id as never)) continue;
     out.set(node.id, withTrait(node.data, { ...label, at }, 'label'));
   }
@@ -111,7 +111,7 @@ function near(a: readonly Vec2[], b: readonly Vec2[]): boolean {
 }
 
 function sameAt(a: DiagramLabel['at'], b: DiagramLabel['at']): boolean {
-  if (typeof a === 'object' && typeof b === 'object') return near([a.near], [b.near]);
+  if (typeof a === 'object' && typeof b === 'object') return near([a.near], [b.near]) && a.laidOut === b.laidOut;
   return a === b;
 }
 

@@ -4,8 +4,8 @@
  * colors written back as one.
  */
 import type { MarkerRef } from '@weasel-js/core';
-import type { DataEdge, NodeStyle } from '@weasel-js/diagram';
-import type { Warnings } from '@weasel-js/registry';
+import type { NodeStyle } from '@weasel-js/diagram';
+import { bagOf, vocabulary, type KeyedBag, type Warnings } from '@weasel-js/registry';
 import { checkedColor } from '../../colorCheck';
 import { hexColor } from '../../graphWrite';
 import { mermaidNumber } from './number';
@@ -32,12 +32,15 @@ export const propsOf = (text: string): StyleProps => splitTop(text).map((p) => {
   return at < 0 ? [p, ''] : [p.slice(0, at).trim(), p.slice(at + 1).trim()];
 });
 
-const KEPT = ['fill', 'stroke', 'color', 'stroke-width', 'stroke-dasharray'];
+/** The properties a diagram's colors are read from. */
+export const STYLE_KEYS = vocabulary({ fill: 'read', stroke: 'read', color: 'read', 'stroke-width': 'read', 'stroke-dasharray': 'read' });
+/** A style readable by the properties `K` alone. */
+export type StyleBag<K extends string = StyleKey> = KeyedBag<K, string>;
+export type StyleKey = 'fill' | 'stroke' | 'color' | 'stroke-width' | 'stroke-dasharray';
 
-/** Warns of each property a diagram does not hold. */
-export function checkProps(props: StyleProps, warnings: Warnings): void {
-  for (const [key] of props) if (!KEPT.includes(key)) warnings.list('Mermaid style properties a diagram does not hold were dropped', key);
-}
+/** `lists` as one style, a later property over an earlier one, with a warning for each a diagram does not hold. */
+export const styleBag = (lists: readonly (StyleProps | undefined)[], warnings: Warnings): StyleBag =>
+  bagOf(STYLE_KEYS, lists.flatMap((l) => l ?? []), (v) => v, warnings, 'Mermaid style properties a diagram does not hold were dropped');
 
 const NOT_LENGTHS = 'Mermaid style lengths that are not numbers were dropped';
 
@@ -66,7 +69,7 @@ export const mermaidColor = (css: string | undefined, warnings: Warnings): strin
   checkedColor(css, 'Mermaid', (lead, item) => warnings.list(lead, item));
 
 /** A node's colors from the properties that apply to it, `undefined` for none. */
-export function nodeColors(props: ReadonlyMap<string, string>, warnings: Warnings): Partial<NodeStyle> | undefined {
+export function nodeColors(props: StyleBag, warnings: Warnings): Partial<NodeStyle> | undefined {
   const fill = mermaidColor(props.get('fill'), warnings);
   const stroke = mermaidColor(props.get('stroke'), warnings);
   const text = mermaidColor(props.get('color'), warnings);
@@ -82,31 +85,6 @@ export function nodeColors(props: ReadonlyMap<string, string>, warnings: Warning
   return Object.keys(colors).length > 0 ? colors : undefined;
 }
 
-/** Warns, for a kind whose connectors meet no port, that `e`'s ports were dropped. */
-export function dropPorts(e: DataEdge, warn: (message: string) => void): void {
-  if (e.fromPort !== undefined || e.toPort !== undefined) warn('Mermaid has no ports; connectors\' ports were dropped.');
-}
-
-/** Warns, for a kind (`'ER diagrams'`) whose connectors hold no labels at their ends, that those on `edges` were
- *  dropped. */
-export function dropEndLabels(edges: readonly DataEdge[], kind: string, warn: (message: string) => void): void {
-  if (edges.some((e) => e.endLabels !== undefined)) warn(`Mermaid ${kind} have no labels at a connector's ends; they were dropped.`);
-}
-
-const EDGE_COLORS = { stroke: 'line colors', label: 'label colors', width: 'widths', dash: 'dashes' } as const;
-
-/** Warns, for a kind (`'ER diagram'`) whose connectors hold no colors, widths, or dashes but those `kept` names, that the
- *  others on `edges` were dropped. */
-export function dropEdgeColors(
-  edges: readonly DataEdge[], kind: string, warn: (message: string) => void, kept: readonly (keyof typeof EDGE_COLORS)[] = [],
-): void {
-  const keys = (Object.keys(EDGE_COLORS) as (keyof typeof EDGE_COLORS)[]).filter((k) => !kept.includes(k) && edges.some((e) => e.colors?.[k] !== undefined));
-  if (keys.length === 0) return;
-  const words = keys.map((k) => EDGE_COLORS[k]);
-  const list = words.length < 3 ? words.join(' or ') : `${words.slice(0, -1).join(', ')}, or ${words.at(-1)!}`;
-  warn(`Mermaid ${kind} connectors hold no ${list}; they were dropped.`);
-}
-
 /** The dash a Mermaid dotted or dashed line reads back as. */
 export const MERMAID_DASH: readonly number[] = [4, 4];
 
@@ -120,12 +98,20 @@ export function warnDash(dash: readonly number[] | undefined, kind: string, warn
   }
 }
 
+/** A marker's key, `undefined` for none. `warn` hears of a size of its own, which no Mermaid end has. */
+export function markerKey(marker: MarkerRef | null | undefined, warn: (message: string) => void): string | undefined {
+  if (marker === null || marker === undefined) return undefined;
+  if (typeof marker === 'string') return marker;
+  if (marker.size !== undefined) warn('Mermaid draws arrowheads to its own scale; markers\' own sizes were dropped.');
+  return marker.key;
+}
+
 /** Whether `marker` draws a head, for a kind that draws every head as an arrow. `warn` hears, naming `kind`, of a head
  *  that is not one. */
-
 export function arrowHead(marker: MarkerRef | null | undefined, kind: string, warn: (message: string) => void): boolean {
-  if (marker === null || marker === undefined) return false;
-  if ((typeof marker === 'string' ? marker : marker.key) !== 'arrow') warn(`Mermaid ${kind} links end in arrows; other ends were written as arrows.`);
+  const key = markerKey(marker, warn);
+  if (key === undefined) return false;
+  if (key !== 'arrow') warn(`Mermaid ${kind} links end in arrows; other ends were written as arrows.`);
   return true;
 }
 
@@ -149,7 +135,7 @@ export class StyleSheet {
   constructor(private readonly warnings: Warnings) {}
 
   classDef(names: readonly string[], props: StyleProps): void {
-    checkProps(props, this.warnings);
+    styleBag([props], this.warnings);
     for (const name of names) this.defs.set(name, [...(this.defs.get(name) ?? []), ...props]);
   }
 
@@ -158,16 +144,14 @@ export class StyleSheet {
   }
 
   style(id: string, props: StyleProps): void {
-    checkProps(props, this.warnings);
+    styleBag([props], this.warnings);
     this.styles.set(id, [...(this.styles.get(id) ?? []), ...props]);
   }
 
   /** `id`'s colors: the `default` class's, unless `id` is a container, then its classes' in order, then its own style's. */
   colorsOf(id: string, isNode = true): Partial<NodeStyle> | undefined {
-    const props = new Map<string, string>();
     const lists = [isNode ? this.defs.get('default') : undefined, ...(this.classes.get(id) ?? []).map((c) => this.defs.get(c)), this.styles.get(id)];
-    for (const list of lists) for (const [k, v] of list ?? []) props.set(k, v);
-    return nodeColors(props, this.warnings);
+    return nodeColors(styleBag(lists, this.warnings), this.warnings);
   }
 
   /** Reads `classDef`, `style id …`, and, unless `withClass` is false, `class a,b name` statements; whether `text` was one. */

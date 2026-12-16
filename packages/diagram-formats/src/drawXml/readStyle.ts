@@ -10,6 +10,7 @@ import { cellLines } from './cellText';
 import { BOX_NAMES, ORTHOGONAL_EDGE_STYLES, STADIUM_ARC, flippedAway, markerOf, shapeEntry, turnedAway } from './mapping';
 import { checkedColor } from '../colorCheck';
 import { hasStyleName, shapeOf, styleFlag, styleNumber, type CellStyle } from './style';
+import type { ColoredStyle, EdgeCellStyle, RegionStyle, VertexStyle } from './vocabulary';
 import { getOwn } from '@weasel-js/registry';
 
 /** Records one sentence about what a file had that a diagram cannot hold; with `item`, adds it to the one sentence that
@@ -21,21 +22,36 @@ const ABSOLUTE_ARC = 20;
 
 /** Whether a rounded box's corners meet across its shorter side. `arcSize` is a percent of that side, or with
  *  `absoluteArcSize` a corner's diameter in pixels, as a draw app reads it. */
-function roundEnded(style: CellStyle, box: { width: number; height: number } | undefined): boolean {
+function roundEnded(style: CellStyle<'arcSize' | 'absoluteArcSize'>, box: { width: number; height: number } | undefined): boolean {
   if (!styleFlag(style, 'absoluteArcSize')) return (styleNumber(style, 'arcSize') ?? 0) >= STADIUM_ARC;
   if (box === undefined) return false;
   return (styleNumber(style, 'arcSize') ?? ABSOLUTE_ARC) >= Math.min(box.width, box.height);
 }
 
+/** The entry of the shapes table `style` names. */
+const entryOf = (style: VertexStyle) => shapeEntry(shapeOf(style), (key) => style.values.get(key));
+
+/** Warns where a figure is drawn in other proportions than its style gives, or its text is set above or below it, less
+ *  what the shape is written with. */
+function placeLosses(style: VertexStyle, entry: ReturnType<typeof entryOf>, warn: Warn): void {
+  const own = (key: string, plain: readonly string[]): boolean => {
+    const value = style.values.get(key as 'size') ?? '';
+    return value === '' || plain.includes(value) || (entry?.write ?? []).some((part) => Array.isArray(part) && part[0] === key && String(part[1]) === value);
+  };
+  if (!own('size', [])) warn('Figures were drawn in the diagram\'s own proportions; the sizes their styles give were dropped.');
+  if (!own('verticalLabelPosition', ['middle'])) warn('Text set beside its cell was drawn on it.');
+}
+
 /** The outline a vertex `box` big draws as. A shape it does not know is a rect, and one its `direction`, `rotation`, or a flip
  *  turns from how the diagram draws it is drawn unturned, each with a warning. */
-export function outlineOf(style: CellStyle, warn: Warn, box?: { width: number; height: number }): Outline {
+export function outlineOf(style: VertexStyle, warn: Warn, box?: { width: number; height: number }): Outline {
   if ((styleNumber(style, 'rotation') ?? 0) % 360 !== 0) warn('Rotated shapes were drawn unrotated.');
   const shape = shapeOf(style);
-  const known = shapeEntry(shape, (key) => style.values.get(key));
+  const known = entryOf(style);
+  placeLosses(style, known, warn);
   if (known !== undefined) {
     if (turnedAway(known, style.values.get('direction'))) warn(`Shapes of kind "${shape}" turned another way were drawn as the diagram turns them.`);
-    if (flippedAway(known, (key) => style.values.get(key))) warn(`Shapes of kind "${shape}" flipped another way were drawn as the diagram draws them.`);
+    if (flippedAway(known, (key) => style.values.get(key as 'flipH' | 'flipV'))) warn(`Shapes of kind "${shape}" flipped another way were drawn as the diagram draws them.`);
     return known.outline;
   }
   const rounded = styleFlag(style, 'rounded');
@@ -45,14 +61,14 @@ export function outlineOf(style: CellStyle, warn: Warn, box?: { width: number; h
 }
 
 /** A color value: `none` is transparent, `default` or nothing is unset, and one a diagram cannot draw is dropped. */
-function colorOf(style: CellStyle, key: string, warn: Warn, otherwise?: string): string | undefined {
+export function colorOf<K extends string>(style: CellStyle<K>, key: NoInfer<K>, warn: Warn, otherwise?: string): string | undefined {
   const raw = style.values.get(key);
   if (raw === undefined || raw === '' || raw === 'default') return otherwise;
   return raw === 'none' ? 'transparent' : checkedColor(raw, 'Draw-style XML', warn);
 }
 
 /** A stroke's dash in world units. A draw app scales `dashPattern` by the stroke's width unless `fixDash` is set. */
-function dashOf(style: CellStyle): number[] | undefined {
+function dashOf(style: CellStyle<'dashed' | 'dashPattern' | 'fixDash' | 'strokeWidth'>): number[] | undefined {
   if (!styleFlag(style, 'dashed')) return undefined;
   const parsed = (style.values.get('dashPattern') ?? '').split(/\s+/).map(Number).filter((n) => Number.isFinite(n) && n > 0);
   const pattern = parsed.length > 0 ? parsed : [3, 3];
@@ -65,20 +81,24 @@ const defined = <T extends object>(o: { [K in keyof T]?: T[K] | undefined }): Pa
   return Object.keys(out).length > 0 ? out : undefined;
 };
 
-/** The colors a vertex's style names. A text cell draws no fill or stroke unless it says otherwise. */
-export function nodeColorsOf(style: CellStyle, warn: Warn): Partial<NodeStyle> | undefined {
+/** The colors and outline width a vertex's style names. A text cell draws no fill or stroke unless it says otherwise. */
+function paintOf(style: ColoredStyle, warn: Warn) {
   const bare = hasStyleName(style, 'text') ? 'transparent' : undefined;
-  return defined<NodeStyle>({
+  return {
     fill: colorOf(style, 'fillColor', warn, bare), stroke: colorOf(style, 'strokeColor', warn, bare), text: colorOf(style, 'fontColor', warn),
-    strokeWidth: styleNumber(style, 'strokeWidth'), dash: dashOf(style),
-  });
+    strokeWidth: styleNumber(style, 'strokeWidth'),
+  };
 }
+
+/** A shape's colors and dash. */
+export const nodeColorsOf = (style: VertexStyle, warn: Warn): Partial<NodeStyle> | undefined =>
+  defined<NodeStyle>({ ...paintOf(style, warn), dash: dashOf(style) });
 
 /** A container's, pool's, or lane's colors: a swimlane's body is its `swimlaneFillColor`, where it names one, and else its
  *  `fillColor`, which a draw app paints in the header. The diagram outlines a region undashed, so a dash warns. */
-export function regionColorsOf(style: CellStyle, warn: Warn): Partial<NodeStyle> | undefined {
-  const { dash, ...colors } = nodeColorsOf(style, warn) ?? {};
-  if (dash !== undefined) warn('Dashed outlines on containers, pools, and lanes were drawn solid.');
+export function regionColorsOf(style: RegionStyle, warn: Warn): Partial<NodeStyle> | undefined {
+  const colors = paintOf(style, warn);
+  if (styleFlag(style, 'dashed')) warn('Dashed outlines on containers, pools, and lanes were drawn solid.');
   const body = colorOf(style, 'swimlaneFillColor', warn);
   return defined<NodeStyle>(body === undefined ? colors : { ...colors, fill: body });
 }
@@ -88,14 +108,14 @@ export const valueLines = (cell: RawCell): string[] => cellLines(cell.value, sty
 
 /** A vertex's text: plain lines, or label rows when its style sets a font. `fontStyle`'s underline and strikethrough
  *  bits, which a row has no style for, warn. */
-export function textOf(cell: RawCell, warn: Warn): Pick<DataNode, 'lines' | 'rows'> {
+export function textOf(cell: RawCell, own: VertexStyle, warn: Warn): Pick<DataNode, 'lines' | 'rows'> {
   const lines = valueLines(cell);
-  const fontStyle = styleNumber(cell.style, 'fontStyle');
+  const fontStyle = styleNumber(own, 'fontStyle');
   if (fontStyle !== undefined && (fontStyle & 4) === 4) warn('Underlined text was drawn without its underline.');
   if (fontStyle !== undefined && (fontStyle & 8) === 8) warn('Struck-through text was drawn without its line.');
   const style = defined<RowTextStyle>({
-    fontSize: styleNumber(cell.style, 'fontSize'),
-    fontFamily: cell.style.values.get('fontFamily') || undefined,
+    fontSize: styleNumber(own, 'fontSize'),
+    fontFamily: own.values.get('fontFamily') || undefined,
     bold: fontStyle !== undefined && (fontStyle & 1) === 1 ? true : undefined,
     italic: fontStyle !== undefined && (fontStyle & 2) === 2 ? true : undefined,
   });
@@ -106,22 +126,22 @@ export function textOf(cell: RawCell, warn: Warn): Pick<DataNode, 'lines' | 'row
 const VERTICAL: Readonly<Record<string, DataNode['verticalAlign']>> = { top: 'top', middle: 'center', bottom: 'bottom' };
 
 /** Where a vertex's text sits, when its style says, and not only because its shape is written that way. */
-export function verticalAlignOf(style: CellStyle): DataNode['verticalAlign'] {
+export function verticalAlignOf(style: VertexStyle): DataNode['verticalAlign'] {
   const raw = style.values.get('verticalAlign') ?? '';
-  const own = shapeEntry(shapeOf(style), (key) => style.values.get(key))?.write;
+  const own = entryOf(style)?.write;
   if (own?.some((part) => Array.isArray(part) && part[0] === 'verticalAlign' && part[1] === raw)) return undefined;
   return getOwn(VERTICAL, raw);
 }
 
 /** The router an edge style draws with. */
-export function routerOf(style: CellStyle): DiagramRouter {
+export function routerOf(style: EdgeCellStyle): DiagramRouter {
   if (styleFlag(style, 'curved')) return 'bezier';
   return ORTHOGONAL_EDGE_STYLES.has(style.values.get('edgeStyle') ?? '') ? 'orthogonal' : 'straight';
 }
 
 /** The marker at one end. An end the style does not name is unset: the diagram's own, an arrow at the end and none at the
  *  start, as a color the style does not name is the theme's. */
-function markerAt(style: CellStyle, end: 'start' | 'end', warn: Warn): MarkerRef | null {
+function markerAt(style: EdgeCellStyle, end: 'start' | 'end', warn: Warn): MarkerRef | null {
   const name = style.values.get(`${end}Arrow`);
   if (name === undefined) return end === 'end' ? 'arrow' : null;
   const marker = markerOf(name, style.values.get(`${end}Fill`), (near, hollow) =>
@@ -132,7 +152,7 @@ function markerAt(style: CellStyle, end: 'start' | 'end', warn: Warn): MarkerRef
 }
 
 /** The stroke, label color, and markers an edge style names. Markers are kept only where they differ from a connector's own. */
-export function edgeColorsOf(style: CellStyle, warn: Warn): Partial<EdgeStyle> | undefined {
+export function edgeColorsOf(style: EdgeCellStyle, warn: Warn): Partial<EdgeStyle> | undefined {
   const start = markerAt(style, 'start', warn);
   const end = markerAt(style, 'end', warn);
   return defined<EdgeStyle>({
@@ -145,7 +165,7 @@ export function edgeColorsOf(style: CellStyle, warn: Warn): Partial<EdgeStyle> |
 
 /** The compass port nearest an exit or entry point given as fractions of the box, or `undefined` for none. A point
  *  off that port, or offset from it by `Dx` or `Dy`, warns. */
-export function portAt(style: CellStyle, end: 'exit' | 'entry', warn: Warn): string | undefined {
+export function portAt(style: EdgeCellStyle, end: 'exit' | 'entry', warn: Warn): string | undefined {
   const u = styleNumber(style, `${end}X`);
   const v = styleNumber(style, `${end}Y`);
   if (u === undefined || v === undefined) return undefined;

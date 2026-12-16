@@ -15,6 +15,8 @@ const NODE: Coverage<Node> = {
 for (const { lost } of lossesOf(NODE, node)) warnings.add(lost);
 ```
 
+A field the codec reports itself, because telling a loss takes more than the field's own value, is `'warned'`.
+
 `vocabulary` and `bagOf` do the same for a reader: it can read only the keys it declares, and every other key in the file is reported. `Warnings` collects the sentences, each once.
 
 <!-- entry: rank=5 new api -->

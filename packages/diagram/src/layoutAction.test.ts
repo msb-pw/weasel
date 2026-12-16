@@ -124,7 +124,7 @@ describe('routes', () => {
   /** Halfway along the label's rank, between the route's first two waypoints. */
   const roomOf = (scene: Scene<Data, 'main', Rect>, long: string) => {
     const [a, b] = trait(scene, long)['waypoints'] as { x: number; y: number }[];
-    return { near: { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 } };
+    return { near: { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 }, laidOut: true };
   };
 
   it('routes a long edge round the rank it crosses, and marks the route layout\'s', () => {

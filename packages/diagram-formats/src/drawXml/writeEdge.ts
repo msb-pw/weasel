@@ -4,6 +4,7 @@ import {
   DEFAULT_PORTS, edgeIdOf, endLabelIdOf, type DataEdge, type DataNode, type DiagramLabel, type DiagramTheme,
 } from '@weasel-js/diagram';
 import { freshId } from '@weasel-js/registry';
+import { DODGE_KEY } from './cells';
 import type { Warn } from './readStyle';
 import { writeStyle, type StylePart } from './style';
 import { edgeStyle } from './writeStyle';
@@ -41,9 +42,10 @@ function fractionNear(line: readonly Vec2[], p: Vec2): number {
 }
 
 /** A label placement as the format's `x` from -1 to 1 along the edge and `y` off it. */
-function labelGeometry(placement: DiagramLabel | undefined, line: readonly Vec2[]): { x: number; y: number } | undefined {
+function labelGeometry(placement: DiagramLabel | undefined, line: readonly Vec2[], warn: Warn): { x: number; y: number } | undefined {
   if (placement === undefined) return undefined;
   const { at } = placement;
+  if ((placement.inset ?? 0) !== 0 && (at === 'start' || at === 'end')) warn('Room kept between a label and the end of its connector was left out.');
   const fraction = at === 'start' ? 0 : at === 'mid' ? 0.5 : at === 'end' ? 1 : typeof at === 'number' ? at : fractionNear(line, at.near);
   return { x: fraction * 2 - 1, y: placement.offset ?? 0 };
 }
@@ -83,9 +85,10 @@ export function writeEdge(edge: DataEdge, page: EdgePage): string | null {
     ...edgeStyle(edge, page.theme, page.warn),
     ...portParts(page, edge.from, fromPort, 'exit'),
     ...portParts(page, edge.to, toPort, 'entry'),
+    [DODGE_KEY, edge.labelPlacement?.dodge === false ? 0 : undefined],
   ]);
   const line = [endPoint(page, edge.from, fromPort, from), ...points, endPoint(page, edge.to, toPort, to)];
-  const label = labelGeometry(edge.labelPlacement, line);
+  const label = labelGeometry(edge.labelPlacement, line, page.warn);
   const id = freshId(edgeIdOf(edge), page.taken, { from: 2, bare: true });
   page.taken.add(id);
   const ends = (['from', 'to'] as const).filter((end) => edge.endLabels?.[end]).map((end) => {

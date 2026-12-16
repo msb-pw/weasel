@@ -182,7 +182,7 @@ export function moveCluster(doc: EffectDoc, id: string, offset: Vec2): EffectDoc
     : Object.fromEntries(Object.entries(doc.routes).map(([w, r]) => [w, inside.has(w) ? r.map(by) : r]));
   const labels = doc.labels === undefined ? undefined
     : Object.fromEntries(Object.entries(doc.labels).map(([w, l]) =>
-      [w, inside.has(w) && typeof l.at === 'object' ? { ...l, at: { near: by(l.at.near) } } : l]));
+      [w, inside.has(w) && typeof l.at === 'object' ? { ...l, at: { ...l.at, near: by(l.at.near) } } : l]));
   const boxes = doc.clusterBoxes === undefined ? undefined
     : Object.fromEntries(Object.entries(doc.clusterBoxes).map(([g, b]) => [g, clusters.has(g) ? { ...b, ...by(b) } : b]));
   return {

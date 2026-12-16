@@ -2,13 +2,19 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId } from '@weasel-js/registry';
 import { parseStyle, styleFlag, type CellStyle } from './style';
+import type { StructureKey } from './vocabulary';
 
 /** One cell element, with a wrapper's id and label read in. */
 export interface RawCell {
   id: string;
   parent: string | null;
   value: string;
-  style: CellStyle;
+  /** Its style, readable by what tells its kind alone: `styleAs` gives the rest. */
+  style: CellStyle<StructureKey>;
+  /** Every pair its style sets. */
+  pairs: ReadonlyMap<string, string>;
+  /** The names of the properties its wrapper gives it that are neither its id nor its label, nor shown in it. */
+  extras: readonly string[];
   vertex: boolean;
   edge: boolean;
   source: string | null;
@@ -52,6 +58,13 @@ function filled(outer: Element, label: string, html: boolean): string {
   });
 }
 
+/** The attributes of a wrapper that its cell neither is named by nor shows. */
+function extrasOf(outer: Element): string[] {
+  const shown = outer.getAttribute('placeholders') === '1' ? outer.getAttribute('label') ?? '' : '';
+  return Array.from(outer.attributes, (a) => a.name)
+    .filter((name) => name !== 'id' && name !== 'label' && name !== 'placeholders' && !name.startsWith('xmlns') && !shown.includes(`%${name}%`));
+}
+
 function rawCell(outer: Element, cell: Element, id: string): RawCell {
   const wrapped = outer !== cell;
   const style = parseStyle(cell.getAttribute('style'));
@@ -60,7 +73,7 @@ function rawCell(outer: Element, cell: Element, id: string): RawCell {
     id,
     parent: cell.getAttribute('parent'),
     value,
-    style,
+    style, pairs: style.values, extras: wrapped ? extrasOf(outer) : [],
     vertex: cell.getAttribute('vertex') === '1',
     edge: cell.getAttribute('edge') === '1',
     source: cell.getAttribute('source'),
@@ -161,3 +174,7 @@ export const DIRECTION_ATTR = 'weaselDirection';
 /** The style key holding whether a swimlane is a pool or a container, which its shape alone cannot say. A draw app does
  *  not know it, so it ignores it. */
 export const ROLE_KEY = 'weaselRole';
+
+/** The edge style key holding `0` where somebody put the edge's label where it is, so that nothing moves it off what
+ *  covers it. A draw app does not know it, so it ignores it. */
+export const DODGE_KEY = 'weaselDodge';

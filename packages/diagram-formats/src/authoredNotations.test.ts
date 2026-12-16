@@ -140,7 +140,7 @@ describe('a chart drawn from a notation type\'s stencils writes that notation, a
       { stencil: 'subtopic', at: { x: 800, y: 300 } },
     ], [[0, 1], [1, 2]]);
     expect(text).toMatch(/^mindmap/m);
-    expect(warnings).toEqual([]);
+    expect(warnings).toEqual(['Mermaid holds no positions; the page is laid out again when read.']);
     expect(outlines(back)).toEqual(['ellipse', 'roundRect', 'rect']);
   });
 });

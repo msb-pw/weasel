@@ -11,6 +11,9 @@ import type { Warnings } from './warnings';
 export type FieldRule<V, T> =
   /** Written, or written as near as the format comes, with a warning the codec gives itself. */
   | 'kept'
+  /** Never written, or written through what it stands for: the codec warns of each loss itself, since telling one takes
+   *  more than the field's own value. */
+  | 'warned'
   /** Carries nothing in this format; the string says why. */
   | { readonly inert: string }
   | {

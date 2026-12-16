@@ -1,6 +1,9 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
 import { layoutPages } from '@weasel-js/core';
 import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
+import { reviveTypedArrays, typedArrayReplacer } from '@weasel-js/geom';
+import { Warnings } from '@weasel-js/registry';
+import { checkFields } from './jsonFields';
 import { embedProblem, plotDataProblem, sequenceDataProblem } from './jsonPageData';
 import { itemIdsOf, shiftEdge } from './shiftData';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
@@ -19,7 +22,7 @@ interface DiagramJson extends DiagramDocument {
 
 function parsed(text: string): unknown {
   try {
-    return JSON.parse(text);
+    return reviveTypedArrays(JSON.parse(text));
   } catch {
     return null;
   }
@@ -117,7 +120,7 @@ function read(text: string): ImportResult {
   // Files written before pages had kinds hold only graphs.
   const pages = (json as DiagramJson).pages.map((p) => {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
-    return version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page;
+    return mendPaths(version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page);
   });
   const crossPageEdges = cross === undefined ? undefined : version < 3 ? upgradeV2CrossPageEdges(pages, cross as DataEdge[]) : cross as DataEdge[];
   const document: DiagramDocument = {
@@ -125,7 +128,25 @@ function read(text: string): ImportResult {
     ...(crossPageEdges !== undefined ? { crossPageEdges } : {}),
     ...(theme !== undefined ? { theme: theme as DiagramDocument['theme'] } : {}),
   };
-  return { document, warnings: [] };
+  const warnings = new Warnings();
+  for (const page of pages) if (page.kind === 'graph') checkFields(page, warnings);
+  return { document, warnings: warnings.all() };
+}
+
+/** `page` with each outline path a file saved before 2026-12-16 holds as bare JSON made a path again: its typed arrays were
+ *  written as objects of their indexes. */
+function mendPaths(page: DocumentPage): DocumentPage {
+  if (page.kind !== 'graph') return page;
+  const broken = (o: unknown): boolean => isRecord(o) && o.kind === 'polygon' && isRecord(o.coords) && !ArrayBuffer.isView(o.coords);
+  if (!page.data.nodes.some((n) => broken(n.outline))) return page;
+  const numbers = (v: unknown) => Object.values(v as object).map(Number);
+  const nodes = page.data.nodes.map((n) => {
+    if (!broken(n.outline)) return n;
+    const path = n.outline as unknown as Record<string, unknown>;
+    const outline = { ...path, commands: Uint8Array.from(numbers(path.commands ?? {})), coords: Float32Array.from(numbers(path.coords)) };
+    return { ...n, outline: outline as unknown as NonNullable<typeof n.outline> };
+  });
+  return { ...page, data: { ...page.data, nodes } };
 }
 
 /** The first id two pages share, or two nodes, edges, containers, lanes, or clusters anywhere in the document; `null` for none.
@@ -193,7 +214,7 @@ function upgradeV2CrossPageEdges(pages: readonly DocumentPage[], edges: readonly
 
 function write(doc: DiagramDocument): ExportResult {
   const json: DiagramJson = { format: FORMAT, version: VERSION, ...doc };
-  return { text: `${JSON.stringify(json, null, 2)}\n`, warnings: [] };
+  return { text: `${JSON.stringify(json, typedArrayReplacer, 2)}\n`, warnings: [] };
 }
 
 /** A diagram document as JSON, every page in one file, recognized by its `format` field. */

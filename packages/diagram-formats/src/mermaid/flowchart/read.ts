@@ -8,11 +8,11 @@ import type { DataContainer, DataEdge, DataNode, EdgeStyle, LayoutDirection, Out
 import type { ImportResult } from '../../document';
 import { Membership, graphPage } from '../../graphRead';
 import { readPageName } from '../common/lines';
-import { MERMAID_DASH, StyleSheet, checkProps, dashOf, mermaidColor, strokeWidthOf } from '../common/styles';
+import { MERMAID_DASH, StyleSheet, dashOf, mermaidColor, strokeWidthOf, styleBag } from '../common/styles';
 import { textLines } from '../common/text';
 import type { LinkHead, MermaidShape } from './lex';
 import { parseFlowchart, type MermaidLink, type MermaidNodeRef, type MermaidStmt, type StyleProps } from './parse';
-import { freshId, getOwn, Warnings } from '@weasel-js/registry';
+import { bagOf, freshId, getOwn, vocabulary, Warnings } from '@weasel-js/registry';
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = {
   TB: 'down', TD: 'down', BT: 'up', LR: 'right', RL: 'left', V: 'down', '^': 'up', '>': 'right', '<': 'left',
@@ -34,6 +34,9 @@ const META_OUTLINES: Readonly<Record<string, Outline>> = {
   'lean-l': 'parallelogram', 'lean-left': 'parallelogram', 'out-in': 'parallelogram', 'trap-b': 'trapezoid',
   trapezoid: 'trapezoid', priority: 'trapezoid', 'trap-t': 'trapezoid', 'inv-trapezoid': 'trapezoid', manual: 'trapezoid',
 };
+
+/** The fields of a node's `@{ … }` metadata a diagram is read from. */
+export const META_KEYS = vocabulary({ shape: 'read', label: 'read' });
 
 /** Shapes, bracketed and named in metadata, whose outline is the mirror image of the one they read as. */
 const MIRRORED: ReadonlySet<string> = new Set(['lean-left', 'inv-trapezoid', 'lean-l', 'out-in', 'trap-t', 'manual']);
@@ -84,13 +87,19 @@ class MermaidReader {
       draft.outline = this.outline(SHAPE_OUTLINES[ref.shape], ref.shape);
       warnMirrored(ref.shape, this.warnings);
     }
-    if (ref.meta?.shape !== undefined) {
-      draft.outline = this.outline(getOwn(META_OUTLINES, ref.meta.shape), ref.meta.shape);
-      warnMirrored(ref.meta.shape, this.warnings);
-    }
-    if (ref.meta?.label !== undefined) draft.lines = textLines(ref.meta.label);
-    for (const key of Object.keys(ref.meta ?? {})) if (key !== 'shape' && key !== 'label') this.warnings.list('Mermaid node metadata a diagram does not hold was dropped', key);
+    if (ref.meta !== undefined) this.meta(ref.meta, draft);
     for (const c of ref.classes) this.addClass(ref.id, c);
+  }
+
+  meta(pairs: Readonly<Record<string, string>>, draft: NodeDraft): void {
+    const meta = bagOf(META_KEYS, Object.entries(pairs), (v) => v, this.warnings, 'Mermaid node metadata a diagram does not hold was dropped');
+    const shape = meta.get('shape');
+    if (shape !== undefined) {
+      draft.outline = this.outline(getOwn(META_OUTLINES, shape), shape);
+      warnMirrored(shape, this.warnings);
+    }
+    const label = meta.get('label');
+    if (label !== undefined) draft.lines = textLines(label);
   }
 
   outline(outline: Outline | undefined, name: string): Outline {
@@ -162,7 +171,7 @@ class MermaidReader {
         this.styles.style(s.id, s.props);
       } else if (s.kind === 'linkStyle') {
         if (s.curve !== undefined) this.warnings.add('Mermaid link curves (linkStyle … interpolate) were dropped.');
-        this.checkProps(s.props);
+        styleBag([s.props], this.warnings);
         for (const i of s.indexes === 'default' ? ['default' as const] : s.indexes) {
           this.linkStyles.set(i, [...(this.linkStyles.get(i) ?? []), ...s.props]);
         }
@@ -174,28 +183,19 @@ class MermaidReader {
       }
     }
   }
-
-  checkProps(props: StyleProps): void {
-    checkProps(props, this.warnings);
-  }
 }
 
 
 function edgeColors(base: Partial<EdgeStyle> | undefined, props: StyleProps, warnings: Warnings): Partial<EdgeStyle> | undefined {
-  const colors: Partial<EdgeStyle> = { ...base };
-  for (const [k, v] of props) {
-    if (k === 'stroke' || k === 'color') {
-      const color = mermaidColor(v, warnings);
-      if (color !== undefined) colors[k === 'stroke' ? 'stroke' : 'label'] = color;
-    }
-    else if (k === 'stroke-width') {
-      const width = strokeWidthOf(v, warnings);
-      if (width !== undefined) colors.width = width;
-    } else if (k === 'stroke-dasharray') {
-      const dash = dashOf(v, warnings);
-      if (dash !== undefined) colors.dash = dash;
-    }
-  }
+  const own = styleBag([props], warnings);
+  const stroke = mermaidColor(own.get('stroke'), warnings);
+  const label = mermaidColor(own.get('color'), warnings);
+  const width = strokeWidthOf(own.get('stroke-width'), warnings);
+  const dash = dashOf(own.get('stroke-dasharray'), warnings);
+  const colors: Partial<EdgeStyle> = {
+    ...base, ...(stroke !== undefined ? { stroke } : {}), ...(label !== undefined ? { label } : {}),
+    ...(width !== undefined ? { width } : {}), ...(dash !== undefined ? { dash } : {}),
+  };
   return Object.keys(colors).length > 0 ? colors : undefined;
 }
 

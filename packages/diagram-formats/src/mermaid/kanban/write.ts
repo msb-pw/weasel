@@ -5,6 +5,7 @@ import { IdMint } from '../../graphRead';
 import { graphOut, type GraphOut } from '../../graphWrite';
 import { titleLines } from '../common/lines';
 import { fieldName, mermaidEscaped, mermaidIds, oneLine } from '../common/text';
+import { KANBAN_COVERAGE } from './coverage';
 import { CARD, COLUMN } from './read';
 import { freshId } from '@weasel-js/registry';
 
@@ -97,13 +98,16 @@ class KanbanWriter {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid kanban board: its first pool's lanes as columns. */
 export function writeKanban(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid', { pools: true });
+  const out = graphOut(doc, opts, 'Mermaid', KANBAN_COVERAGE, { boxes: false });
   if (out === null) return { text: 'kanban\n', warnings: [] };
   const pools = (out.page.data.containers ?? []).filter((c) => c.role === 'pool');
   const w = new KanbanWriter(out, pools[0]);
   w.lines.push(...titleLines(out.page.name), 'kanban');
   w.board();
-  if (pools.length > 1 || (out.page.data.containers ?? []).some((c) => c.role !== 'pool')) {
+  const board = pools[0];
+  if (board !== undefined && (board.axis ?? 'y') !== 'x') out.warnings.add('Mermaid kanban columns stand side by side; a pool stacking its lanes as rows was written as columns.');
+  if (board?.label !== undefined && board.label !== '' && board.label !== out.page.name) out.warnings.add('Mermaid names a kanban board by its page; a pool\'s title that is not the page\'s name was dropped.');
+  if (pools.length > 1 || (out.page.data.containers ?? []).some((c) => c.role !== 'pool') || (out.page.data.clusters ?? []).length > 0) {
     out.warnings.add('Mermaid kanban boards are one pool; other pools and containers were dropped.');
   }
   if (out.page.data.nodes.some((n) => !w.written.has(n.id))) out.warnings.add('Mermaid kanban cards sit in columns; shapes in none were dropped.');

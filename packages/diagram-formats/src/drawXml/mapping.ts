@@ -22,7 +22,7 @@ const device = (name: string): StylePart[] => [['shape', `mxgraph.networks.${nam
  */
 export const SHAPES: ReadonlyArray<{
   name: string;
-  when?: readonly [string, string];
+  when?: readonly ['outline' | 'gwType' | 'isLoopSub', string];
   outline: Exclude<Outline, object>;
   write?: readonly StylePart[];
 }> = [
@@ -100,7 +100,7 @@ export function flippedAway(entry: (typeof SHAPES)[number] | undefined, value: (
 }
 
 /** The entry a cell's style reads as: its shape name, and the pair that narrows it where one does. */
-export function shapeEntry(name: string | undefined, value: (key: string) => string | undefined): (typeof SHAPES)[number] | undefined {
+export function shapeEntry(name: string | undefined, value: (key: 'outline' | 'gwType' | 'isLoopSub') => string | undefined): (typeof SHAPES)[number] | undefined {
   return SHAPES.find((s) => s.name === name && (s.when === undefined || value(s.when[0]) === s.when[1]));
 }
 

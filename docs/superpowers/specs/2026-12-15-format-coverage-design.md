@@ -356,6 +356,13 @@ stage fixes the losses its tables turn up instead of declaring them away.
 2. **The other graph formats** (large). Mermaid's graph notations, draw.io and Diagram JSON. Deletes
    `dropPorts`, `dropEndLabels`, `dropEdgeColors`, `KEPT`, `checkProps` and `graphOut`'s field checks.
    Fixes state and requirement diagrams' lost fields, and outline paths in Diagram JSON.
+   **Landed 2026-12-16.** One sweep runs over ten Mermaid notations, draw.io, DOT and Diagram JSON, and over the
+   vocabularies of draw.io's shapes, swimlanes, connectors and labels. `FieldRule` gained `'warned'`, for a field its writer
+   reports itself because telling a loss takes more than the field's value: an edge's `style` stands for a stroke, and a
+   note's dash is what Mermaid draws anyway. Layout's own label points and container sizes are now marked `laidOut`, which
+   ends stage 1's false warning. Front matter kept its own check, which already reports everything but the title. Fixed
+   rather than declared: theme role colors in six notations, composite states' colors, group heading rows, draw.io label
+   colors, and connectors naming no router, which draw.io got straight.
 3. **Scene to document** (medium). Restores cluster `rows` and `padding` and the row styles, or reports
    them. Needs no file format change: the document model already has these fields.
 4. **Charts and sequences** (medium). `PlotData` by kind and `SequenceData`, both directions.

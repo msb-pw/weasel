@@ -2,11 +2,12 @@
  *  and edges as relationships. */
 import type { DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
-import { graphOut } from '../../graphWrite';
-import type { Warnings } from '@weasel-js/registry';
+import { edgeStyleIn, graphOut } from '../../graphWrite';
+import { sameList, type Warnings } from '@weasel-js/registry';
 import { titleLines } from '../common/lines';
-import { styleProps } from '../common/styles';
+import { MERMAID_DASH, markerKey, styleProps } from '../common/styles';
 import { fieldName, oneLine } from '../common/text';
+import { REQUIREMENT_COVERAGE } from './coverage';
 import { BLOCK_KINDS, RELATIONS } from './parse';
 
 const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT', right: 'LR', left: 'RL' };
@@ -74,7 +75,7 @@ function blockNames(nodes: readonly DataNode[], warnings: Warnings): Map<string,
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid requirement diagram. */
 export function writeRequirementDiagram(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid');
+  const out = graphOut(doc, opts, 'Mermaid', REQUIREMENT_COVERAGE, { boxes: false });
   if (out === null) return { text: 'requirementDiagram\n', warnings: [] };
   const { page, warnings } = out;
   if (out.clusters.length > 0) warnings.add('Mermaid requirement diagrams have no containers; they were dropped.');
@@ -91,10 +92,15 @@ export function writeRequirementDiagram(doc: DiagramDocument, opts?: WriteOption
     const type = /^<<(\w+)>>$/.exec(e.label ?? '')?.[1];
     const known = RELATIONS.find((r) => r === type);
     if (known === undefined) warnings.add('Mermaid relationships are one of seven kinds, named in their label; others were written as traces.');
+    const { dash, markerStart, markerEnd } = edgeStyleIn(out, e);
+    const heads = [markerStart, markerEnd].map((m) => markerKey(m, (w) => warnings.add(w)));
+    if (!sameList(dash ?? [], MERMAID_DASH) || heads[0] !== undefined || heads[1] !== 'arrow') {
+      warnings.add('Mermaid draws every relationship as a dashed line with an arrow; other lines and ends were written as it.');
+    }
     lines.push(`  ${name(e.from)} - ${known ?? 'traces'} -> ${name(e.to)}`);
   }
   for (const n of page.data.nodes) {
-    const props = n.colors !== undefined ? styleProps(n.colors) : '';
+    const props = styleProps(out.own.node(n) ?? {});
     if (props === '') continue;
     if (/^[\w-]+$/.test(names.get(n.id)!)) lines.push(`  style ${names.get(n.id)} ${props}`);
     else warnings.add('Mermaid styles name a block by one word; colors on blocks with longer names were dropped.');

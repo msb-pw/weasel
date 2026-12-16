@@ -4,12 +4,12 @@
  * the warnings for what neither format holds.
  */
 import {
-  DEFAULT_DATA_ROUTER, DEFAULT_PORTS, dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type ClusterRow, type DataCluster, type DataContainer,
+  dataEdgeStyle, dataNodeStyle, dataRegionStyle, diagramThemeFrom, type ClusterRow, type DataCluster, type DataContainer,
   type DataEdge, type DataLane, type DataNode, type DiagramTheme, type EdgeStyle, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
 import { normalizeHex, rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
 import { deepEqual, lossesOf, Warnings, type Coverage, type CoverageByKind } from '@weasel-js/registry';
-import { requireGraphPage, writtenPage, type DiagramDocument, type GraphPage, type PageLayout, type WriteOptions } from './document';
+import { requireGraphPage, writtenPage, type DiagramDocument, type GraphPage, type WriteOptions } from './document';
 import { drawnRows, rowLines } from './rowLines';
 
 /** A container, pool, lane, or cluster, as the one kind of box a graph format has. */
@@ -20,6 +20,8 @@ export interface Cluster {
   rows?: readonly ClusterRow[];
   /** Its drawn colors; `fill` unset for one that draws none. Unset for a diagram cluster. */
   style?: Partial<NodeStyle>;
+  /** The colors its data gives it, through a theme role or one by one; unset for none. */
+  own?: Partial<NodeStyle>;
   nodes: string[];
   clusters: Cluster[];
 }
@@ -41,6 +43,8 @@ export interface GraphOut {
   /** The styles a node and an edge get when nothing says otherwise. */
   nodeBase: NodeStyle;
   edgeBase: DrawnEdgeStyle;
+  /** What each item's data says of its style, over what the theme gives every one. */
+  own: OwnStyles;
   warnings: Warnings;
 }
 
@@ -48,43 +52,77 @@ export interface GraphOut {
 export interface GraphCoverage {
   page: Coverage<Omit<GraphPage, 'kind'>>;
   node: Coverage<DataNode>;
-  /** Run on the colors a node sets itself. */
+  /** Run on the colors a node's data gives it, through its role or one by one. */
   nodeColors: Coverage<Partial<NodeStyle>>;
+  /** The role the format's own drawing of a node stands for, whose colors it need not write. */
+  plainRole?: (node: DataNode) => string | undefined;
   rows: CoverageByKind<Row>;
   edge: Coverage<DataEdge>;
-  /** Run on the style an edge is drawn in, its theme role's fields included. */
-  edgeStyle: Coverage<EdgeStyle>;
+  /** Run on the style an edge's data gives it, through its role or field by field, and on the trim it is drawn with. */
+  edgeStyle: Coverage<Partial<EdgeStyle>>;
   container: Coverage<DataContainer>;
   lane: Coverage<DataLane>;
   cluster: Coverage<DataCluster>;
+  /** Run on the colors a container's, a pool's, or a lane's data gives it. */
+  regionColors: Coverage<Partial<NodeStyle>>;
 }
 
-/** What a writer holds beyond the plain graph, and its own tables. */
-export interface GraphHolds {
-  /** It has a form of its own for a pool and its lanes, which are then written without a warning. */
-  pools?: boolean;
-  /** Which layouts it writes, which are then written without one too. */
-  layout?: (layout: PageLayout) => boolean;
-  /** What it does with every field. Without it, {@link graphOut} checks the fields no text graph format holds. */
-  coverage?: GraphCoverage;
-}
-
-/** Whether `node` has ports or port labels of its own, which no graph format holds. A scene carries a port's label on
- *  the port, so `documentFromScene` writes `ports` and never `portLabels`. */
-export function ownPorts(node: DataNode): boolean {
-  return node.portLabels !== undefined || (node.ports !== undefined && !deepEqual(node.ports, DEFAULT_PORTS, { undefinedAsAbsent: true }));
-}
-
-/** A node's text, a line per text row. `reported` says a table already reports the rows that hold none. */
-export function nodeLines(node: DataNode, warnings: Warnings, format: string, reported = false): string[] {
+/** A node's text, a line per text row. The rows that hold none are its format's `rows` tables' to report. */
+export function nodeLines(node: DataNode, warnings: Warnings, format: string): string[] {
   return rowLines(
     node,
     () => warnings.add(`${format} has no collapsed shapes; collapsed shapes were written as their header, and the rows they hide were dropped.`),
-    reported ? undefined : () => warnings.add(`${format} holds only text in a shape; its port rows and slots were dropped.`),
   );
 }
 
-function clusterTree(page: GraphPage, theme: DiagramTheme, warnings: Warnings, format: string, warnsPools: boolean) {
+/** What each item's data says of its style: what its theme role changes from the style every item gets, and its own
+ *  fields over that. */
+export class OwnStyles {
+  private readonly nodeRoles = new Map<string, Partial<NodeStyle>>();
+  private readonly edgeRoles = new Map<string, Partial<EdgeStyle>>();
+
+  constructor(private readonly theme: DiagramTheme) {}
+
+  /** A node's colors, `plain` a role whose colors go without saying. A role's header colors are left out: every shape with a
+   *  header row draws its band in some color. */
+  node({ style, colors }: Pick<DataNode, 'style' | 'colors'>, plain?: string): Partial<NodeStyle> | undefined {
+    if (style === undefined || style === plain) return own({}, colors);
+    let role = this.nodeRoles.get(style);
+    if (role === undefined) {
+      const { header: _h, headerText: _t, ...rest } = changed(dataNodeStyle({ style }, this.theme), dataNodeStyle({}, this.theme));
+      this.nodeRoles.set(style, role = rest);
+    }
+    return own(role, colors);
+  }
+
+  edge({ style, colors }: Pick<DataEdge, 'style' | 'colors'>): Partial<EdgeStyle> | undefined {
+    if (style === undefined) return own({}, colors);
+    let role = this.edgeRoles.get(style);
+    if (role === undefined) this.edgeRoles.set(style, role = changed(dataEdgeStyle({ style }, this.theme), dataEdgeStyle({}, this.theme)));
+    return own(role, colors);
+  }
+
+  region({ role, style, colors }: Pick<DataContainer, 'role' | 'style' | 'colors'>): Partial<NodeStyle> | undefined {
+    return own(style === undefined ? {} : changed(dataRegionStyle({ role, style }, this.theme), dataRegionStyle({ role }, this.theme)), colors);
+  }
+}
+
+/** `colors` over `role`, less an empty dash over none, which is the solid line it would be anyway; `undefined` for nothing. */
+function own<T extends { dash?: number[] }>(role: Partial<T>, colors: Partial<T> | undefined): Partial<T> | undefined {
+  const out: Partial<T> = { ...role, ...colors };
+  if (out.dash?.length === 0 && role.dash === undefined) delete out.dash;
+  return Object.values(out).some((v) => v !== undefined) ? out : undefined;
+}
+
+/** A lane's own colors, less a fill, which no lane draws. */
+function laneColors({ colors }: DataLane): Partial<NodeStyle> | undefined {
+  const { fill: _none, ...drawn } = colors ?? {};
+  return own({}, drawn);
+}
+
+const ownOf = (colors: Partial<NodeStyle> | undefined): Pick<Cluster, 'own'> => (colors === undefined ? {} : { own: colors });
+
+function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, warnings: Warnings, format: string, boxes: boolean) {
   const parent = new Map<string, string>();
   const claim = (member: string, owner: string) => {
     if (member === owner) return;
@@ -102,18 +140,18 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, warnings: Warnings, f
   };
   const all: Cluster[] = [];
   for (const c of page.data.containers ?? []) {
-    all.push({ id: c.id, ...(c.label !== undefined ? { label: c.label } : {}), style: dataRegionStyle(c, theme), nodes: [], clusters: [] });
+    all.push({ id: c.id, ...(c.label !== undefined ? { label: c.label } : {}), style: dataRegionStyle(c, theme), ...ownOf(styles.region(c)), nodes: [], clusters: [] });
     for (const m of c.members ?? []) claim(m, c.id);
-    if (c.role === 'pool' && warnsPools) warnings.add(`${format} has no pools or lanes; they were written as nested subgraphs.`);
     (c.lanes ?? []).forEach((lane, i) => {
       const { fill: _fill, ...style } = dataRegionStyle({ role: 'lane', ...(lane.colors ? { colors: lane.colors } : {}) }, theme, i);
-      all.push({ id: lane.id, ...(lane.label !== undefined ? { label: lane.label } : {}), style, nodes: [], clusters: [] });
+      const colors = laneColors(lane);
+      all.push({ id: lane.id, ...(lane.label !== undefined ? { label: lane.label } : {}), style, ...ownOf(colors), nodes: [], clusters: [] });
       claim(lane.id, c.id);
       for (const m of lane.members ?? []) claim(m, lane.id);
     });
   }
   for (const g of page.data.clusters ?? []) {
-    warnings.add(`${format} has no groups; they were written as ${format === 'DOT' ? 'clusters' : 'subgraphs'}, which read back as containers.`);
+    if (boxes) warnings.add(`${format} has no groups; they were written as ${format === 'DOT' ? 'clusters' : 'subgraphs'}, which read back as containers.`);
     all.push({ id: g.id, ...(g.label !== undefined ? { label: g.label } : {}), ...(g.rows !== undefined ? { rows: g.rows } : {}), nodes: [], clusters: [] });
     for (const m of g.members) claim(m, g.id);
   }
@@ -132,13 +170,26 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, warnings: Warnings, f
   return { nodes, clusters: roots, clusterIds: new Set(byId.keys()) };
 }
 
-/** Warns of each field of `page` and its items that `coverage` says is lost. */
-function reportLosses(page: GraphPage, theme: DiagramTheme, coverage: GraphCoverage, warnings: Warnings): void {
-  const report = <T extends object>(table: Coverage<T>, item: T) => { for (const { lost } of lossesOf(table, item)) warnings.add(lost); };
+type Report = <T extends object>(table: Coverage<T>, item: T) => void;
+
+/** Warns of each field of `page` and its items that `coverage` says is lost, for a writer that takes nothing else from here. */
+export function pageLosses(page: GraphPage, theme: DiagramTheme, coverage: GraphCoverage, warn: (message: string) => void): void {
+  const report: Report = (table, item) => { for (const { lost } of lossesOf(table, item)) warn(lost); };
   report(coverage.page, page);
+  reportLosses(page, theme, new OwnStyles(theme), coverage, report);
+}
+
+/** Warns of each field of `page`'s items that `coverage` says is lost. */
+function reportLosses(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, coverage: GraphCoverage, report: Report): void {
   for (const c of page.data.containers ?? []) {
     report(coverage.container, c);
-    for (const lane of c.lanes ?? []) report(coverage.lane, lane);
+    const colors = styles.region(c);
+    if (colors !== undefined) report(coverage.regionColors, colors);
+    for (const lane of c.lanes ?? []) {
+      report(coverage.lane, lane);
+      const drawn = laneColors(lane);
+      if (drawn !== undefined) report(coverage.regionColors, drawn);
+    }
   }
   for (const g of page.data.clusters ?? []) {
     report(coverage.cluster, g);
@@ -146,41 +197,23 @@ function reportLosses(page: GraphPage, theme: DiagramTheme, coverage: GraphCover
   }
   for (const n of page.data.nodes) {
     report(coverage.node, n);
+    const colors = styles.node(n, coverage.plainRole?.(n));
     // Header colors draw nothing on a shape with no header row.
-    if (n.colors !== undefined && n.rows?.[0]?.kind === 'header') report(coverage.nodeColors, n.colors);
+    if (colors !== undefined) report(coverage.nodeColors, n.rows?.[0]?.kind === 'header' ? colors : { ...colors, header: undefined, headerText: undefined });
     for (const row of drawnRows(n)) report<object>(coverage.rows[row.kind], row);
   }
   for (const e of page.data.edges) {
     report(coverage.edge, e);
-    report(coverage.edgeStyle, dataEdgeStyle(e, theme));
+    const style = styles.edge(e);
+    const { trim } = dataEdgeStyle(e, theme);
+    if (style !== undefined || trim !== undefined) report(coverage.edgeStyle, { ...style, trim });
   }
 }
 
-/** {@link reportLosses} for a writer with no tables: the fields no text graph format holds. */
-function checkLosses(page: GraphPage, theme: DiagramTheme, format: string, warnings: Warnings, holdsLayout?: (layout: PageLayout) => boolean): void {
-  if ((page.embeds ?? []).length > 0) warnings.add(`${format} holds no charts or sequences among shapes; those on the page were left out.`);
-  for (const n of page.data.nodes) {
-    if (n.marks !== undefined && n.marks.length > 0) warnings.add(`${format} has no marks; the marks drawn over shapes were dropped.`);
-    if (ownPorts(n)) warnings.add(`${format} has no ports of a shape's own; shapes' ports and port labels were dropped.`);
-  }
-  if (page.data.edges.some((e) => (e.waypoints?.length ?? 0) > 0 || (e.routed?.length ?? 0) > 0)) {
-    warnings.add(`${format} holds no routes; connectors' bends were dropped.`);
-  }
-  const { layout } = page;
-  if (layout !== undefined && !holdsLayout?.(layout) && (layout.name !== 'layered' || Object.keys(layout.options ?? {}).length > 0)) {
-    warnings.add(`${format} holds no layout settings; the page's layout and its options were dropped.`);
-  }
-  if (page.data.edges.some((e) => (e.router ?? DEFAULT_DATA_ROUTER) !== DEFAULT_DATA_ROUTER)) {
-    warnings.add(`${format} holds no connector routers; connectors read back curved.`);
-  }
-  if (page.data.edges.some((e) => dataEdgeStyle(e, theme).trim !== undefined)) {
-    warnings.add(`${format} draws a connector whole; trims were dropped.`);
-  }
-}
-
-/** The page `opts` names, ready to write, with the warnings every graph format shares. `null` for a document with no pages. */
+/** The page `opts` names, ready to write, with a warning for each thing on it `coverage` says `format` drops. `boxes: false`
+ *  says it writes no container or group at all, which its writer warns of. `null` for a document with no pages. */
 export function graphOut(
-  doc: DiagramDocument, opts: WriteOptions | undefined, format: string, { pools = false, layout: holdsLayout, coverage }: GraphHolds = {},
+  doc: DiagramDocument, opts: WriteOptions | undefined, format: string, coverage: GraphCoverage, { boxes = true } = {},
 ): GraphOut | null {
   const written = writtenPage(doc, opts);
   if (written === null) return null;
@@ -188,19 +221,21 @@ export function graphOut(
   const warnings = new Warnings();
   const theme = diagramThemeFrom(doc.theme);
   const byId = new Map(page.data.nodes.map((n) => [n.id, n]));
-  const tree = clusterTree(page, theme, warnings, format, !pools && coverage === undefined);
+  const own = new OwnStyles(theme);
+  const report: Report = (table, item) => { for (const { lost } of lossesOf(table, item)) warnings.add(lost); };
+  report(coverage.page, page);
+  const tree = clusterTree(page, theme, own, warnings, format, boxes);
   const onPage = (id: string) => byId.has(id) || tree.clusterIds.has(id);
   if ((doc.crossPageEdges ?? []).some((e) => onPage(e.from) || onPage(e.to))) {
     warnings.add(`${format} holds one page; connectors to other pages were dropped.`);
   }
-  if (coverage !== undefined) reportLosses(page, theme, coverage, warnings);
-  else checkLosses(page, theme, format, warnings, holdsLayout);
+  reportLosses(page, theme, own, coverage, report);
   if (page.data.nodes.some((n) => n.outline !== undefined && typeof n.outline !== 'string')) {
     warnings.add(`${format} has no drawn outlines; those shapes were written as rectangles.`);
   }
   const edges = page.data.edges.filter((e) => onPage(e.from) && onPage(e.to));
   if (edges.length < page.data.edges.length) warnings.add(`${format} connectors whose ends are not on their page were left out.`);
-  return { page, theme, ...tree, byId, edges, nodeBase: dataNodeStyle({}, theme), edgeBase: drawnEdgeStyle({}, theme), warnings };
+  return { page, theme, ...tree, byId, edges, nodeBase: dataNodeStyle({}, theme), edgeBase: drawnEdgeStyle({}, theme), own, warnings };
 }
 
 /**
@@ -217,11 +252,14 @@ export function hexColor(css: string, names: 'keep' | 'hex' = 'keep'): string {
   return normalizeHex(rgbaToHex(rgba), /\/|(?:,[^,]*){3}/.test(css) || rgba[3] < 1 ? 'rgba' : 'rgb');
 }
 
+/** A style field's value, `undefined` for an empty dash, which draws the solid line none does. */
+const meant = (value: unknown): unknown => (Array.isArray(value) && value.length === 0 ? undefined : value);
+
 /** `style`'s fields that differ from `base`. */
 export function changed<T extends object>(style: T, base: T): Partial<T> {
   const out: Partial<T> = {};
   for (const key of Object.keys(style) as (keyof T)[]) {
-    if (!deepEqual(style[key], base[key], { undefinedAsAbsent: true })) out[key] = style[key];
+    if (!deepEqual(meant(style[key]), meant(base[key]), { undefinedAsAbsent: true })) out[key] = style[key];
   }
   return out;
 }

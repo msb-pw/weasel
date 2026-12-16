@@ -2,6 +2,7 @@
 import { FLOWCHART_NOTATION } from '@weasel-js/diagram';
 import type { GraphCoverage } from '../graphWrite';
 import {
+  NO_HEADER_ROW,
   textGraphCluster, textGraphContainer, textGraphEdge, textGraphEdgeStyle, textGraphLane, textGraphNode, textGraphNodeColors, textGraphPage, textGraphRows,
 } from '../textGraphCoverage';
 
@@ -48,4 +49,5 @@ export const DOT_COVERAGE: GraphCoverage = {
   },
   lane: { ...textGraphLane(FORMAT), id: 'kept', label: 'kept', members: 'kept', colors: 'kept' },
   cluster: { ...textGraphCluster(FORMAT), id: 'kept', members: 'kept', label: 'kept', rows: 'kept' },
+  regionColors: { ...NO_HEADER_ROW, fill: 'kept', stroke: 'kept', text: 'kept', strokeWidth: 'kept', dash: 'kept' },
 };

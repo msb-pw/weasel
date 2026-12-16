@@ -3,9 +3,11 @@ import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { DataEdge, DataNode, LayoutDirection, Outline } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../../graphWrite';
-import { dashed, dropEndLabels, dropPorts, styleProps } from '../common/styles';
+import { dashed, markerKey, styleProps } from '../common/styles';
 import { mermaidIds, mermaidText } from '../common/text';
 import { withEdgeIds } from '../../graphRead';
+import { rowText } from '../../rowLines';
+import { FLOWCHART_COVERAGE } from './coverage';
 import { REST_KEYWORDS } from './lex';
 import { DOTTED_DASH } from './read';
 
@@ -73,7 +75,8 @@ class MermaidWriter {
   }
 
   cluster(c: Cluster, indent: string): void {
-    this.lines.push(`${indent}subgraph ${this.id(c.id)}${c.label !== undefined ? ` [${mermaidText([c.label])}]` : ''}`);
+    const title = [c.label, ...(c.rows ?? []).map(rowText)].filter((l) => l !== undefined);
+    this.lines.push(`${indent}subgraph ${this.id(c.id)}${title.length > 0 ? ` [${mermaidText(title)}]` : ''}`);
     for (const id of c.nodes) this.node(this.out.byId.get(id)!, `${indent}  `);
     for (const child of c.clusters) this.cluster(child, `${indent}  `);
     this.lines.push(`${indent}end`);
@@ -82,8 +85,8 @@ class MermaidWriter {
   link(edge: DataEdge): string {
     const { markerStart, markerEnd, dash, width } = edgeStyleIn(this.out, edge);
     const head = (m: typeof markerEnd) => {
-      if (m === null || m === undefined) return '';
-      const key = typeof m === 'string' ? m : m.key;
+      const key = markerKey(m, (w) => this.out.warnings.add(w));
+      if (key === undefined) return '';
       if (key === 'circle') return 'o';
       if (key !== 'arrow') this.out.warnings.add('Mermaid flowchart links end in arrows or circles; other ends were written as arrows.');
       return '>';
@@ -100,9 +103,7 @@ class MermaidWriter {
   }
 
   edges(): void {
-    dropEndLabels(this.out.edges, 'flowcharts', (m) => this.out.warnings.add(m));
     for (const e of this.out.edges) {
-      dropPorts(e, (m) => this.out.warnings.add(m));
       const label = e.label !== undefined && e.label !== '' ? `|${mermaidText([e.label])}|` : '';
       const id = this.named.has(e) ? `${e.id!}@` : '';
       this.lines.push(`  ${this.id(e.from)} ${id}${this.link(e)}${label} ${this.id(e.to)}`);
@@ -146,9 +147,8 @@ class MermaidWriter {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid flowchart. */
 export function writeFlowchart(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid');
+  const out = graphOut(doc, opts, 'Mermaid', FLOWCHART_COVERAGE);
   if (out === null) return { text: 'flowchart TD\n', warnings: [] };
-  if (out.page.data.nodes.some((n) => n.at !== undefined)) out.warnings.add('Mermaid holds no positions; the page is laid out again when read.');
   const w = new MermaidWriter(out);
   const { page } = out;
   if (page.name !== undefined) w.lines.push('---', `title: ${JSON.stringify(page.name)}`, '---');

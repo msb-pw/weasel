@@ -1,9 +1,11 @@
 /** One graph page as a Mermaid mind map: the tree its edges make from the root, indented, each node in its outline's brackets. */
 import type { DataNode } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
-import { graphOut, nodeLines } from '../../graphWrite';
+import { edgeStyleIn, graphOut, nodeLines } from '../../graphWrite';
 import { ACC_WORDS, readsAsStatement, titleLines } from '../common/lines';
 import { mermaidEscaped, mermaidIds } from '../common/text';
+import { markerKey } from '../common/styles';
+import { BRANCHES, MINDMAP_COVERAGE } from './coverage';
 import { mindmapIds } from './read';
 import { getOwn } from '@weasel-js/registry';
 
@@ -13,12 +15,14 @@ const BRACKETS: Readonly<Record<string, readonly [string, string]>> = {
 
 /** Writes the page `opts.page` names, else the first, as a Mermaid mind map. */
 export function writeMindmap(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'Mermaid');
+  const out = graphOut(doc, opts, 'Mermaid', MINDMAP_COVERAGE, { boxes: false });
   if (out === null) return { text: 'mindmap\n', warnings: [] };
   const { page, warnings } = out;
   if (out.clusters.length > 0) warnings.add('Mermaid mind maps have no containers; they were dropped.');
-  if (out.edges.some((e) => e.label !== undefined || e.endLabels !== undefined)) warnings.add('Mermaid mind maps have no connector labels; they were dropped.');
-  if (page.data.nodes.some((n) => n.colors !== undefined)) warnings.add('Mermaid mind maps hold no colors; they were dropped.');
+  for (const e of out.edges) {
+    const { markerStart, markerEnd } = edgeStyleIn(out, e);
+    if ([markerStart, markerEnd].some((m) => markerKey(m, () => {}) !== undefined)) warnings.add(BRANCHES.lost);
+  }
   const children = new Map<string, string[]>();
   const hasParent = new Set<string>();
   for (const e of out.edges) {

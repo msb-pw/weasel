@@ -7,7 +7,6 @@ import { freshId, Warnings } from '@weasel-js/registry';
 import type { DocumentPage, ImportResult } from '../document';
 import { DIRECTION_ATTR } from './cells';
 import { readPage, type IdSpace } from './readPage';
-import type { Warn } from './readStyle';
 
 const childElements = (el: Element): Element[] => Array.from(el.childNodes).filter((n): n is Element => n.nodeType === 1);
 
@@ -74,21 +73,21 @@ const sizeOf = (model: Element, name: 'pageWidth' | 'pageHeight'): number | unde
 
 const DIRECTIONS: ReadonlySet<string> = new Set<LayoutDirection>(['down', 'up', 'right', 'left']);
 
-function directionOf(model: Element, warn: Warn): LayoutDirection | undefined {
+function directionOf(model: Element, warnings: Warnings): LayoutDirection | undefined {
   const value = model.getAttribute(DIRECTION_ATTR);
   if (value === null) return undefined;
   if (DIRECTIONS.has(value)) return value as LayoutDirection;
-  warn(`A page direction a diagram does not have was dropped: ${value}.`);
+  warnings.add(`A page direction a diagram does not have was dropped: ${value}.`);
   return undefined;
 }
 
-function pageOf(model: Element, id: string, name: string | undefined, ids: IdSpace, warn: Warn): DocumentPage {
+function pageOf(model: Element, id: string, name: string | undefined, ids: IdSpace, warnings: Warnings): DocumentPage {
   const width = sizeOf(model, 'pageWidth');
   const height = sizeOf(model, 'pageHeight');
-  const direction = directionOf(model, warn);
+  const direction = directionOf(model, warnings);
   const page = readPage(model, {
     id, ...(name !== undefined ? { name } : {}), ...(width !== undefined ? { width } : {}), ...(height !== undefined ? { height } : {}),
-  }, ids, warn);
+  }, ids, warnings);
   return direction !== undefined && page.kind === 'graph' ? { ...page, direction } : page;
 }
 
@@ -102,7 +101,6 @@ function pageOf(model: Element, id: string, name: string | undefined, ids: IdSpa
 export async function readDrawXml(text: string): Promise<ImportResult> {
   const root = parseXml(text, 'The file');
   const warnings = new Warnings();
-  const warn: Warn = (message, item) => (item === undefined ? warnings.add(message) : warnings.list(message, item));
   const ids: IdSpace = new Set();
   const pageIds: IdSpace = new Set();
   const pageId = (want: string | null, index: number): string => {
@@ -113,7 +111,7 @@ export async function readDrawXml(text: string): Promise<ImportResult> {
   };
   const pages: DocumentPage[] = [];
   if (root.tagName === 'mxGraphModel') {
-    pages.push(pageOf(root, pageId(null, 0), undefined, ids, warn));
+    pages.push(pageOf(root, pageId(null, 0), undefined, ids, warnings));
   } else if (root.tagName === 'mxfile') {
     const diagrams = childElements(root).filter((c) => c.tagName === 'diagram');
     if (diagrams.length === 0) throw new Error('The file has no pages');
@@ -121,7 +119,7 @@ export async function readDrawXml(text: string): Promise<ImportResult> {
       const given = diagram.getAttribute('name');
       const name = given === null || given === `Page ${i + 1}` ? undefined : given;
       const model = await modelOf(diagram, `"${given ?? i + 1}"`);
-      pages.push(pageOf(model, pageId(diagram.getAttribute('id'), i), name, ids, warn));
+      pages.push(pageOf(model, pageId(diagram.getAttribute('id'), i), name, ids, warnings));
     }
   } else {
     throw new Error(`A draw-style XML file has an mxfile or mxGraphModel root element, not <${root.tagName}>`);

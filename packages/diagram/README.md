@@ -839,7 +839,11 @@ author's own ports and waypoints win. A label's `offset` is the gap between the
 route and the label's near side. A label whose edge sets no `labelPlacement`
 of its own, or one at `'mid'`, sits in the room layout left it, placed with
 `at: { near }`, which stations a label where its route passes nearest a point,
-so a bend added or removed elsewhere leaves it where it was.
+so a bend added or removed elsewhere leaves it where it was. A point layout
+chose carries `laidOut: true`; one an author or an imported file gives does not,
+and `authoredLabel` answers a label's placement with layout's own choice taken
+out. A container, pool or lane built at a size its data did not give keeps that
+size as `laidOut` in the same way.
 
 `clusters` draws a box around some nodes, with an optional `label` inside it:
 

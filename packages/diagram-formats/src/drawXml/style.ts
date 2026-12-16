@@ -2,15 +2,21 @@
  * A draw-style XML cell's style string: `key=value` pairs and bare style
  * names, each ending in a semicolon, as in `ellipse;fillColor=#fff;`.
  */
+import type { KeyedBag } from '@weasel-js/registry';
 
-/** A parsed style string: its bare names in order, and its pairs, a later one winning. */
-export interface CellStyle {
+/** A cell's style: its bare names in order, and its pairs, readable by the keys `K` alone. */
+export interface CellStyle<K extends string = string> {
   names: readonly string[];
+  values: KeyedBag<K, string>;
+}
+
+/** A parsed style string: every pair, a later one winning. */
+export interface ParsedStyle extends CellStyle {
   values: ReadonlyMap<string, string>;
 }
 
 /** Reads a style string. A missing one is empty. */
-export function parseStyle(text: string | null | undefined): CellStyle {
+export function parseStyle(text: string | null | undefined): ParsedStyle {
   const names: string[] = [];
   const values = new Map<string, string>();
   for (const token of (text ?? '').split(';')) {
@@ -24,7 +30,7 @@ export function parseStyle(text: string | null | undefined): CellStyle {
 }
 
 /** A pair's value as a number, or `undefined` when it is missing or not one. */
-export function styleNumber(style: CellStyle, key: string): number | undefined {
+export function styleNumber<K extends string>(style: CellStyle<K>, key: NoInfer<K>): number | undefined {
   const raw = style.values.get(key);
   if (raw === undefined || raw.trim() === '') return undefined;
   const n = Number(raw);
@@ -32,14 +38,14 @@ export function styleNumber(style: CellStyle, key: string): number | undefined {
 }
 
 /** Whether a pair is set to `1`. */
-export const styleFlag = (style: CellStyle, key: string): boolean => style.values.get(key) === '1';
+export const styleFlag = <K extends string>(style: CellStyle<K>, key: NoInfer<K>): boolean => style.values.get(key) === '1';
 
 /** Whether the style has `name` as a bare name, or as its `shape`. */
-export const hasStyleName = (style: CellStyle, name: string): boolean =>
+export const hasStyleName = (style: CellStyle<'shape'>, name: string): boolean =>
   style.names.includes(name) || style.values.get('shape') === name;
 
 /** The shape a style draws: its `shape` pair, else its first bare name. */
-export function shapeOf(style: CellStyle): string | undefined {
+export function shapeOf(style: CellStyle<'shape'>): string | undefined {
   return style.values.get('shape') ?? style.names[0];
 }
 
