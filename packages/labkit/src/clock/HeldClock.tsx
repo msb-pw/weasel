@@ -21,6 +21,7 @@ import { runs, runTo } from './runTo';
 import { resumeRateOf } from './transportHold';
 import {
   type ClockCapability,
+  type ClockPosition,
   createTrialClock,
   declaredShape,
   openingShape,
@@ -48,8 +49,20 @@ function warnOnce(spec: ClockCapability, kind: string, message: string): void {
   console.warn(message);
 }
 
-const openHeld = (spec: ClockCapability): TrialClockHandle =>
-  createTrialClock({ ...spec, rate: 0, speed: declaredSpeed(spec) });
+const openHeld = (spec: ClockCapability, at?: ClockPosition): TrialClockHandle =>
+  createTrialClock({ ...spec, rate: 0, speed: declaredSpeed(spec) }, at);
+
+/** A held clock opened from `spec` and placed at `at`. With no mix, a clock's run builds up nothing but its position,
+ *  and nothing hears one that is only opening, so it opens there instead of playing up to it. */
+function openPlaced(spec: ClockCapability, at: number, line: Line): TrialClockHandle {
+  const handle = openHeld(spec);
+  if (runs(handle) && !handle.mix && at > handle.clock.elapsed) {
+    const passEnd = sideOf(handle, at, line) === 'end';
+    return openHeld(spec, { elapsed: at, rate: 0, ...(passEnd ? { passEnd } : {}) });
+  }
+  place(spec, handle, at, line);
+  return handle;
+}
 
 /** Whether `handle`'s clock can be moved to `at` where it stands, rather than opened again: a clock that runs there
  *  goes only forward. */
@@ -67,10 +80,13 @@ function endsPass(duration: number, at: number): boolean {
 /** Which side of a pass's line a held time stands on; unset, the end of the pass it closes. */
 type Line = 'start' | 'end' | undefined;
 
+const sideOf = ({ clock }: TrialClockHandle, at: number, line: Line): 'start' | 'end' =>
+  line ?? (endsPass(clock.duration, at) ? 'end' : 'start');
+
 /** Moves `handle`'s paused clock to `at`, as far as it can go. */
 function place(spec: ClockCapability, handle: TrialClockHandle, at: number, line: Line): void {
   const { clock } = handle;
-  const side = line ?? (endsPass(clock.duration, at) ? 'end' : 'start');
+  const side = sideOf(handle, at, line);
   if (clock.seekable) clock.seek(at, side);
   else if (!runs(handle))
     warnOnce(
@@ -102,9 +118,7 @@ function createHeldKeeper() {
      *  `keep` to move, else one opened and placed there, which nothing listens to yet. */
     take(spec: ClockCapability, at: number, line: Line): TrialClockHandle {
       if (held && held.spec === spec && reaches(held.handle, at)) return held.handle;
-      const handle = openHeld(spec);
-      place(spec, handle, at, line);
-      return handle;
+      return openPlaced(spec, at, line);
     },
     /** Commits `handle` at `at`: moves it there if it is the one kept, and has its next sync report a frame. */
     keep(spec: ClockCapability, handle: TrialClockHandle, at: number, line: Line): void {
