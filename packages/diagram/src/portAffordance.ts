@@ -113,9 +113,13 @@ export interface PortAffordanceOptions<TPose> extends FrameOptions<TPose> {
    *  consumer draws itself is still hittable. */
   sizePx?: number;
   /** One fill for every port, or a function of the port — its `type`, say.
-   *  With neither `fill` nor `stroke` set, {@link DEFAULT_PORT_FILL} and
+   *  A function is asked at each paint, so one that reads the theme follows a
+   *  mode switch with no edit. With neither `fill` nor `stroke` set, {@link DEFAULT_PORT_FILL} and
    *  {@link DEFAULT_PORT_STROKE}. */
   fill?: CommandFill | ((port: Port) => CommandFill);
+  /** Hears that a `fill` function may answer differently, a theme or mode switch
+   *  say (`watchThemeOf`), so the port layer repaints. Returns the stop. */
+  fillChanged?: (fn: () => void) => () => void;
   stroke?: CommandStroke;
   /** Default `'square'`. */
   shape?: 'square' | 'circle';
@@ -158,6 +162,7 @@ export function createPortAffordance<TPose>(
     strength = 'exclusive',
   } = opts;
   const portOpts = { frame: frameFor(opts), ...(opts.read ? { read: opts.read } : {}) };
+  const lookIsLive = typeof opts.fill === 'function' && sizePx > 0;
   const paintOf = (port: Port): AffordanceRegion['paint'] => {
     if (sizePx <= 0) return undefined;
     const fill = typeof opts.fill === 'function' ? opts.fill(port) : opts.fill;
@@ -181,7 +186,7 @@ export function createPortAffordance<TPose>(
     id: `${node.id}:${port.id}`,
     targetId: null,
     shape: { kind: 'point', x: port.point.x, y: port.point.y, hitRadiusPx },
-    ...withPaint(paintOf(port)),
+    ...(lookIsLive ? {} : withPaint(paintOf(port))),
     ...(opts.cursor !== undefined ? { cursor: opts.cursor } : {}),
     strength,
     claimedKinds: ['pointer'],
@@ -211,7 +216,12 @@ export function createPortAffordance<TPose>(
   };
   const held = createSettledCache<PortAt[]>({ reads: 1 });
   const portsAt = (key: readonly unknown[]): PortAt[] => held.read(key, allPorts) ?? allPorts();
-  const regionAt = (entry: PortAt): AffordanceRegion => (entry.region ??= regionOf(entry.participant.node, entry.port));
+  // A fill function may read state the generation does not cover, a theme's mode say, so its
+  // answer is asked at each paint rather than held with the port's place.
+  const regionAt = (entry: PortAt): AffordanceRegion => {
+    const base = (entry.region ??= regionOf(entry.participant.node, entry.port));
+    return lookIsLive ? { ...base, ...withPaint(paintOf(entry.port)) } : base;
+  };
   const index = keyedIndex(generation ?? (() => undefined), () => {
     const at = portsAt(generation!());
     return { at, boxes: boxIndex(at.map(({ port: { point: p } }) => [p.x, p.y, p.x, p.y] as const)) };
@@ -228,7 +238,7 @@ export function createPortAffordance<TPose>(
     for (const participant of participants()) {
       if (!shown(participant, state)) continue;
       for (const port of portsOf(participant.node, participant.pose, portOpts)) {
-        if (showsPort(port)) out.push(regionOf(participant.node, port));
+        if (showsPort(port)) out.push(regionAt({ participant, port }));
       }
     }
     return out;

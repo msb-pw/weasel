@@ -50,6 +50,29 @@ describe('step 3: specificity within a tier', () => {
     expect(shifted).not.toHaveBeenCalled();
   });
 
+  it('gives a double-click on a handle to the handle, not to the body beneath it', () => {
+    const onBody = vi.fn();
+    const onHandle = vi.fn();
+    const entry: Contribution<never> = {
+      id: 'e',
+      eligibility: { always: true },
+      bindings: [
+        { spec: { kind: 'doubleClick', target: 'kind:path' }, actionId: 'onBody' },
+        { spec: { kind: 'doubleClick', target: 'affordance:layer:handles' }, actionId: 'onHandle' },
+      ],
+    };
+    const e: InputEvent = {
+      kind: 'doubleclick', x: 0, y: 0, ...noMods,
+      bodyKind: 'path', bodyTarget: 'unselected-body', affordance: { kind: 'layer:handles' },
+    };
+    createDispatcher().handleInput(e, makeCtx({
+      actions: makeRegistry([clickAction('onBody', onBody), clickAction('onHandle', onHandle)]),
+      entriesById: new Map([['e', entry]]),
+    }));
+    expect(onHandle).toHaveBeenCalledOnce();
+    expect(onBody).not.toHaveBeenCalled();
+  });
+
   it('ranks required modifiers ahead of phase', () => {
     const phased = vi.fn();
     const shifted = vi.fn();

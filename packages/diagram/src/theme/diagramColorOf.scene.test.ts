@@ -23,6 +23,16 @@ describe('diagramColorOf', () => {
     expect(diagramColorOf(scene, 'n', 'fill')).toBe('#0000ff');
   });
 
+  it('holds the text color set on a shape whose only text row is its header', () => {
+    const scene = createScene<unknown, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: diagramScene({ nodes: [{ id: 'n', rows: [{ kind: 'header', text: 'Title' }] }], edges: [] }, { layout: 'none' }) as never,
+      registry: withDiagramRegistry(),
+    });
+    setDiagramColor(scene, ['n'], 'text', '#ff0000');
+    expect(diagramColorOf(scene, 'n', 'text')).toBe('#ff0000');
+  });
+
   it("reads a connector's label wherever its id puts it", () => {
     const scene = themedScene();
     const label = scene.get(`${AB}/label` as never)!;

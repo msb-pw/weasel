@@ -47,21 +47,6 @@ Owner tags, after the priority (2026-10-26):
   stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
   overflowing glyphs picks the node, or a test pins that it shouldn't.
 
-- **(P3) [agent] Diagram ports keep the colors they had when the scene last changed** (2026-12-13). The port layer
-  (`packages/diagram/src/portAffordance.ts`, the `held` cache over `allPorts`) holds each port's region, look
-  included, for as long as the participants' `generation` holds, so a `fill` that reads the theme keeps the old
-  mode's color after a light/dark switch until the next edit. Read, not run; the guide's step 47 kept the default
-  colors for this reason. Closes when a theme-reading `fill` repaints on a mode switch with no edit, with a test
-  beside the port layer's.
-
-- **(P3) [agent] Diagram layer handles don't claim double-click from the path edit trigger** (2026-12-06). The
-  waypoint and edge-label layers (`weasel-diagram-waypoints`, `weasel-diagram-label-drag`) bind double-click on
-  their `affordance:layer:…` targets at the same rank as `mode.edit.trigger` on `kind:path`, and claim only
-  `['pointer']`. Today no path body sits under those handles, so nothing competes (scour fix 260's conflict check
-  treats an affordance as meeting only itself). If a diagram edge's body is ever classed as `path`, a double-click on a
-  handle would hit both. Closes when the layers claim `doubleClick` too, or a test shows a handle's double-click on
-  a path-classed edge reaches only the layer.
-
 - **(P3) [agent] kernel3d line pass: cover each translucent line once (stencil), so its head seam, sharp-turn overlaps
   and self-crossings blend once** (2026-12-05). Scour kernel3d_3 D8, ruled filed: the shaft runs `HEAD_OVERDRAW` under
   the head and `LinePass` blends without depth or stencil, so a translucent arrow's seam, sharp turns and
@@ -571,9 +556,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
 - **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
   fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
   subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.
-- **(P3) [agent] plot: a gitgraph cherry-pick naming a removed commit keeps a stale id** (2026-12-07). Guided fix 349's
-  D1 keeps each pick on its commit across insert, remove, move, and kind changes, but a pick whose commit the edit
-  removes keeps the old id, which can then name another commit (`docs/unruled.md`, D1).
 - **(P3) [agent] ui: `fitRoom` divides by a zero client scale** (2026-12-07). In
   `packages/ui/src/components/FitLabel/fitRoom.ts`, `rect.width / clientScaleOf(el, rect).x` gives NaN for an element
   scaled to zero, the fault guided fix 345 fixed in routing's `useElementSize` (D24).
@@ -1388,11 +1370,6 @@ these entries are what is left of them.
   right of `pos`, where Graphviz centers it. The reader can't measure text; the fix is either measuring at read time
   or recording the center for the scene to honor. Scour defect diagram-formats D68. Closes on a ruling either way.
 
-- **(P3) [agent] A shape whose only text row is its header loses its own text color on export** (2026-11-28).
-  `diagramScene` paints the text color only on body rows below a header, so a collapsed class box, or one with no
-  fields, has nowhere in the scene that holds it, and `readShape` (`diagram-formats/src/sceneReaders.ts`) cannot read
-  it back; expanding the shape after a round trip shows the theme's text color. Needs the trait to carry the own text
-  color (as `folded` carries hidden rows). Closes when `documentFromScene` returns `colors.text` for such a shape.
 - **(P3) [maintainer] Check `@weasel-js/rig`'s and `@weasel-js/diagram-formats`' trusted-publisher
   registration.** Both are on the registry at 1.11.1 under `latest` and `pre` (`npm view`,
   2026-10-21); whether each is registered as a trusted publisher (`docs/releasing.md`, "Setting up a
