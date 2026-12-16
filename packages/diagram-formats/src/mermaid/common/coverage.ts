@@ -27,10 +27,15 @@ export const mermaidPage = (kind: string, layout?: (layout: PageLayout) => boole
   } satisfies SharedLosses<GraphPage>;
 };
 
+/** The least a shape is drawn at when it holds a line of text, so that a smaller least size changes nothing: half an inch,
+ *  which the DOT reader gives a circle of no set size as Graphviz does. */
+const TEXT_FILLS = 36;
+const holdsText = (n: DataNode): boolean => (n.lines ?? []).some((l) => l !== '') || (n.rows ?? []).some((r) => r.kind !== 'divider' && r.kind !== 'slot' && r.kind !== 'ports');
+
 /** A node. `sized` says which get their size from the kind's own drawing, as a fork's bar does. */
 export const mermaidNode = (sized: (node: DataNode) => boolean = () => false) => {
   // A page whose shapes had places says it is laid out again, which is when they are sized to their text.
-  const size = { lost: 'Mermaid sizes a shape to its text; shapes\' own sizes were dropped.', unless: (_v: number, n: DataNode) => n.at !== undefined || sized(n) };
+  const size = { lost: 'Mermaid sizes a shape to its text; shapes\' own sizes were dropped.', unless: (v: number, n: DataNode) => n.at !== undefined || sized(n) || (v <= TEXT_FILLS && holdsText(n)) };
   return {
     ...textGraphNode(FORMAT),
     at: { lost: 'Mermaid holds no positions; the page is laid out again when read.' },

@@ -90,8 +90,8 @@ export type KeyRule =
   | {
     /** The sentence reported. */
     readonly lost: string;
-    /** True where `value` says nothing. */
-    readonly unless?: (value: string) => boolean;
+    /** True where `value` says nothing, given what the file sets beside it: `get` answers any key, declared or not. */
+    readonly unless?: (value: string, get: (key: string) => string | undefined) => boolean;
   };
 
 /** The keys a reader knows, as {@link vocabulary} makes them. */
@@ -129,13 +129,20 @@ export function bagOf<R extends Readonly<Record<string, KeyRule>>, V>(
   { rules, silent, unset }: Vocabulary<R>, pairs: Iterable<readonly [string, V]>, text: (value: V) => string, warnings: Warnings, unknown: string,
 ): Bag<R, V> {
   const map = pairs instanceof Map ? (pairs as Map<string, V>) : new Map(pairs);
+  let get: ((key: string) => string | undefined) | undefined;
   for (const [key, held] of map) {
     if (silent.has(key)) continue;
     const value = text(held);
     if (unset?.(value) === true) continue;
     const rule = getOwn(rules, key);
     if (rule === undefined) warnings.list(unknown, key);
-    else if (typeof rule === 'object' && 'lost' in rule && rule.unless?.(value) !== true) warnings.add(rule.lost);
+    else if (typeof rule === 'object' && 'lost' in rule) {
+      get ??= (k) => {
+        const beside = map.get(k);
+        return beside === undefined ? undefined : text(beside);
+      };
+      if (rule.unless?.(value, get) !== true) warnings.add(rule.lost);
+    }
   }
   return map;
 }

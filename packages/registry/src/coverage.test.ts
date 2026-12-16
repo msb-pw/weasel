@@ -20,6 +20,20 @@ describe('lossesOf', () => {
   });
 });
 
+describe('a key rule', () => {
+  it('may be excused by what the file sets beside it, a key it does not name included', () => {
+    const keys = vocabulary({ fill: 'read', behind: { lost: 'Boxes were left out.', unless: (v, get) => v === get('fill') || get('other') === '1' } });
+    const said = (...pairs: [string, string][]) => {
+      const warnings = new Warnings();
+      bagOf(keys, pairs, (v) => v, warnings, 'Unknown');
+      return warnings.all().filter((w) => !w.startsWith('Unknown'));
+    };
+    expect(said(['behind', 'red'], ['fill', 'blue'])).toEqual(['Boxes were left out.']);
+    expect(said(['behind', 'red'], ['fill', 'red'])).toEqual([]);
+    expect(said(['behind', 'red'], ['other', '1'])).toEqual([]);
+  });
+});
+
 describe('lossReporter', () => {
   it('gives a sentence that is always the same once over many items, and one made from its value each time', () => {
     const table: Coverage<Box> = { id: { lost: 'Spacing.', unless: (v) => v === '' }, pad: { lost: 'Spacing.' }, tags: { lost: (v) => `${v.length} tags.` } };

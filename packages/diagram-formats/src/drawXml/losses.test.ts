@@ -22,6 +22,36 @@ describe('what draw-style XML lost without a word', () => {
     expect((await read(`<mxfile><diagram id="p"><mxGraphModel><root/></mxGraphModel></diagram><diagram id="q">${page}</diagram></mxfile>`)).warnings).toEqual(lost);
   });
 
+  it('says nothing of text settings on a cell with no text, or of what only editing uses', async () => {
+    const cell = (id: string, style: string, value = '') => `<mxCell id="${id}" value="${value}" style="${style}" vertex="1" parent="1"><mxGeometry width="40" height="20" as="geometry"/></mxCell>`;
+    const page = (cells: string) => `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cells}</root></mxGraphModel>`;
+    const below = 'outlineConnect=0;verticalLabelPosition=bottom;verticalAlign=top;align=left;spacingTop=4;fontStyle=12;labelBackgroundColor=#ff0000;';
+    expect((await read(page(cell('a', below)))).warnings).toEqual([]);
+    // Cells of one style, one with no text: each is read for itself, in either order.
+    const said = ['Text set beside its cell was drawn on it.', 'Text set to one side was centered.', 'Room set around cells\' text was dropped.', 'Boxes drawn behind text were left out.'];
+    for (const cells of [cell('a', below) + cell('b', below, 'B'), cell('b', below, 'B') + cell('a', below)]) {
+      expect((await read(page(cells))).warnings).toEqual(expect.arrayContaining(said));
+    }
+    const line = '<mxCell id="e" style="fontSize=20;align=left;verticalAlign=bottom;" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>';
+    expect((await read(page(cell('a', '') + cell('b', '') + line))).warnings).toEqual([]);
+    expect((await read(page(cell('g', 'group;fontColor=#ff0000;') + cell('a', '').replace('parent="1"', 'parent="g"')))).warnings).toEqual([]);
+  });
+
+  it('says nothing of a box behind text in the color of the shape it is on', async () => {
+    const warningsOf = async (style: string) => (await read(`<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="A" style="${style}" vertex="1" parent="1"><mxGeometry width="40" height="20" as="geometry"/></mxCell></root></mxGraphModel>`)).warnings;
+    expect(await warningsOf('labelBackgroundColor=white;')).toEqual([]);
+    expect(await warningsOf('labelBackgroundColor=#FF0000;fillColor=#ff0000;')).toEqual([]);
+    for (const style of ['labelBackgroundColor=white;fillColor=#ff0000;', 'labelBackgroundColor=white;fillColor=none;', 'labelBackgroundColor=white;labelPosition=left;']) {
+      expect(await warningsOf(style)).toContain('Boxes drawn behind text were left out.');
+    }
+  });
+
+  it('names a double outline, and only where there is one', async () => {
+    const warningsOf = async (double: string) => (await read(`<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="a" value="A" style="double=${double};" vertex="1" parent="1"><mxGeometry width="40" height="20" as="geometry"/></mxCell></root></mxGraphModel>`)).warnings;
+    expect(await warningsOf('0')).toEqual([]);
+    expect(await warningsOf('1')).toEqual(['Double outlines were drawn single.']);
+  });
+
   it('writes a connector that names no router as the curve the diagram draws', async () => {
     expect((await read(write({ nodes: PLACED, edges: [{ from: 'a', to: 'b' }] }).text)).data.edges[0]!.router).toBe('bezier');
   });

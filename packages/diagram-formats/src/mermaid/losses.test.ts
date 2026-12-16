@@ -37,6 +37,17 @@ describe('what a Mermaid writer lost without a word', () => {
     expect(nodes.find((n) => n.id === 'a')!.colors).toEqual({ fill: '#ff0000', stroke: '#0000ff' });
   });
 
+  it('says nothing of connectors on an empty mind map', () => {
+    expect(write({ nodes: [], edges: [] }, 'mindmap').warnings).toEqual([]);
+  });
+
+  it('says nothing of how a shape with no text spaces it, or of a least size its text outgrows', () => {
+    const quiet = { nodes: [{ id: 'a', lines: [''], verticalAlign: 'top' as const, padding: 20 }, { id: 'b', lines: ['Begin'], width: 36, height: 36 }], edges: [] };
+    expect(write(quiet).warnings).toEqual([]);
+    expect(write({ nodes: [{ id: 'b', lines: [], width: 36 }], edges: [] }).warnings).toEqual(['Mermaid sizes a shape to its text; shapes\' own sizes were dropped.']);
+    expect(write({ nodes: [{ id: 'a', lines: ['A'], padding: 20 }], edges: [] }).warnings).toHaveLength(1);
+  });
+
   it('writes a group\'s heading rows under its title in a flowchart', () => {
     const data: DiagramData = { nodes: AB, edges: [], clusters: [{ id: 'g', label: 'Group', rows: [{ kind: 'field', label: 'n', value: '3' }], members: ['a'] }] };
     expect(back(data).containers![0]!.label).toBe('Group\nn: 3');

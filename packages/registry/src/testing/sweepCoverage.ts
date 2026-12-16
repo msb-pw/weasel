@@ -109,7 +109,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     return probe({
       name: key,
       rule: rule === 'read' ? 'read' : 'inert' in rule ? 'inert' : {
-        lost: (value) => (unset?.(value as string) === true || rule.unless?.(value as string) === true ? undefined : rule.lost),
+        lost: (value) => (unset?.(value as string) === true || rule.unless?.(value as string, (k) => (k === key ? value as string : pairs[k])) === true ? undefined : rule.lost),
       },
       sample: sample as Sample<unknown, object>,
       run: (value) => o.read(value === undefined ? pairs : { ...pairs, [key]: value.set as string }),

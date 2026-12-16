@@ -5,7 +5,7 @@ import {
   type RowTextStyle,
 } from '@weasel-js/diagram';
 import type { Vec2 } from '@weasel-js/core/math';
-import { offsetOf, type CellGeometry, type RawCell } from './cells';
+import { hasText, offsetOf, type CellGeometry, type RawCell } from './cells';
 import { cellLines } from './cellText';
 import { BOX_NAMES, ORTHOGONAL_EDGE_STYLES, STADIUM_ARC, flippedAway, markerOf, shapeEntry, turnedAway } from './mapping';
 import { checkedColor } from '../colorCheck';
@@ -31,25 +31,25 @@ function roundEnded(style: CellStyle<'arcSize' | 'absoluteArcSize'>, box: { widt
 /** The entry of the shapes table `style` names. */
 const entryOf = (style: VertexStyle) => shapeEntry(shapeOf(style), (key) => style.values.get(key));
 
-/** Warns where a figure is drawn in other proportions than its style gives, or its text is set above or below it, less
- *  what the shape is written with. */
-function placeLosses(style: VertexStyle, entry: ReturnType<typeof entryOf>, warn: Warn): void {
+/** Warns where a figure is drawn in other proportions than its style gives, or the text it holds, if `worded`, is set above or
+ *  below it, less what the shape is written with. */
+function placeLosses(style: VertexStyle, entry: ReturnType<typeof entryOf>, worded: boolean, warn: Warn): void {
   if (!style.values.has('size') && !style.values.has('verticalLabelPosition')) return;
   const own = (key: string, plain: readonly string[]): boolean => {
     const value = style.values.get(key as 'size') ?? '';
     return value === '' || plain.includes(value) || (entry?.write ?? []).some((part) => Array.isArray(part) && part[0] === key && String(part[1]) === value);
   };
   if (!own('size', [])) warn('Figures were drawn in the diagram\'s own proportions; the sizes their styles give were dropped.');
-  if (!own('verticalLabelPosition', ['middle'])) warn('Text set beside its cell was drawn on it.');
+  if (worded && !own('verticalLabelPosition', ['middle'])) warn('Text set beside its cell was drawn on it.');
 }
 
 /** The outline a vertex `box` big draws as. A shape it does not know is a rect, and one its `direction`, `rotation`, or a flip
- *  turns from how the diagram draws it is drawn unturned, each with a warning. */
-export function outlineOf(style: VertexStyle, warn: Warn, box?: { width: number; height: number }): Outline {
+ *  turns from how the diagram draws it is drawn unturned, each with a warning. `worded` is whether the vertex holds text. */
+export function outlineOf(style: VertexStyle, warn: Warn, box?: { width: number; height: number }, worded = true): Outline {
   if ((styleNumber(style, 'rotation') ?? 0) % 360 !== 0) warn('Rotated shapes were drawn unrotated.');
   const shape = shapeOf(style);
   const known = entryOf(style);
-  placeLosses(style, known, warn);
+  placeLosses(style, known, worded, warn);
   if (known !== undefined) {
     if (turnedAway(known, style.values.get('direction'))) warn(`Shapes of kind "${shape}" turned another way were drawn as the diagram turns them.`);
     if (flippedAway(known, (key) => style.values.get(key as 'flipH' | 'flipV'))) warn(`Shapes of kind "${shape}" flipped another way were drawn as the diagram draws them.`);
@@ -112,8 +112,9 @@ export const valueLines = (cell: RawCell): string[] => cellLines(cell.value, sty
 export function textOf(cell: RawCell, own: VertexStyle, warn: Warn): Pick<DataNode, 'lines' | 'rows'> {
   const lines = valueLines(cell);
   const fontStyle = styleNumber(own, 'fontStyle');
-  if (fontStyle !== undefined && (fontStyle & 4) === 4) warn('Underlined text was drawn without its underline.');
-  if (fontStyle !== undefined && (fontStyle & 8) === 8) warn('Struck-through text was drawn without its line.');
+  const worded = hasText(cell);
+  if (worded && fontStyle !== undefined && (fontStyle & 4) === 4) warn('Underlined text was drawn without its underline.');
+  if (worded && fontStyle !== undefined && (fontStyle & 8) === 8) warn('Struck-through text was drawn without its line.');
   const style = defined<RowTextStyle>({
     fontSize: styleNumber(own, 'fontSize'),
     fontFamily: own.values.get('fontFamily') || undefined,

@@ -15,7 +15,7 @@ export const ARCHITECTURE_COVERAGE: GraphCoverage = {
   },
   node: {
     ...NODE, id: 'kept', lines: 'kept', rows: 'kept', outline: 'kept', collapsed: 'kept', style: 'warned', colors: 'warned',
-    padding: { lost: NODE.padding.lost, unless: (v, n) => NODE.padding.unless(v) || n.outline === 'start' },
+    padding: { lost: NODE.padding.lost, unless: (v, n) => NODE.padding.unless(v, n) || n.outline === 'start' },
   },
   nodeColors: { ...MERMAID_NODE_COLORS, ...PLAIN },
   rows: {

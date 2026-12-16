@@ -1542,6 +1542,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   so whoever writes a new `at` drops the mark. A point with no mark is the author's, so a chart saved before this with
   laid-out labels warns on export until its layout runs again. Guessing from the value would silence a point read from
   a draw.io file. A dragged label was never stored as a point: it is a fraction of the route with `dodge: false`.
+- 2026-12-16 (my call, format coverage stage 2): a shape with text whose least size is 36 or under says nothing of it when
+  written as Mermaid, since any line of text outgrows that. The DOT reader gives every circle of no set size that one.
+- 2026-12-16 (my call, format coverage stage 2): a draw.io box behind text goes unreported where it is the color of the
+  shape it is on, a shape naming no fill counting as white.
 - 2026-12-16 (my call, format coverage stage 2): a draw.io label keeps "nothing moves it" as `weaselDodge=0`, a style key
   draw apps ignore, as `weaselRole` is.
 - 2026-12-15 (my call, format coverage stage 1): a DOT attribute set as a default (`node [xlabel=x]`) that no shape or

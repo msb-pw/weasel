@@ -29,6 +29,10 @@ export const textGraphPage = (format: string, plain = 'flowchart') => ({
   embeds: { lost: `${format} holds no charts or sequences among shapes; those on the page were left out.`, unless: none },
 }) satisfies SharedLosses<GraphPage>;
 
+/** Whether a node is given no text and nothing else to hold, so that nothing shows how it spaces what it holds. */
+const blank = ({ lines, rows }: DataNode): boolean =>
+  (rows !== undefined ? rows.every((r) => (r.kind === 'label' || r.kind === 'header') && r.text === '') : lines !== undefined && lines.every((l) => l === ''));
+
 export const textGraphNode = (format: string) => {
   const ports = `${format} has no ports of a shape's own; shapes' ports and port labels were dropped.`;
   return {
@@ -37,9 +41,9 @@ export const textGraphNode = (format: string) => {
     ports: { lost: ports, unless: (v) => same(v, DEFAULT_PORTS) },
     portLabels: { lost: ports, unless: (v) => Object.keys(v).length === 0 },
     pinned: { lost: editing(format), unless: off },
-    padding: { lost: spacing(format), unless: (v) => v === DEFAULT_BODY_PADDING },
-    gap: { lost: spacing(format), unless: (v) => v === DEFAULT_BODY_GAP },
-    verticalAlign: { lost: spacing(format), unless: (v) => v === DEFAULT_BODY_ALIGN },
+    padding: { lost: spacing(format), unless: (v, n) => v === DEFAULT_BODY_PADDING || blank(n) },
+    gap: { lost: spacing(format), unless: (v, n) => v === DEFAULT_BODY_GAP || blank(n) },
+    verticalAlign: { lost: spacing(format), unless: (v, n) => v === DEFAULT_BODY_ALIGN || blank(n) },
   } satisfies SharedLosses<DataNode>;
 };
 

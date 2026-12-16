@@ -144,6 +144,9 @@ export function cellsOf(model: Element): RawCell[] {
   });
 }
 
+/** Whether a cell has any text for its style to set. */
+export const hasText = (cell: Pick<RawCell, 'value'>): boolean => cell.value !== '' && cell.value.trim() !== '';
+
 /** A cell's geometry. A missing one is an empty box at the origin. A negative width or height
  *  reaches back from `x` or `y`, as a draw app renders it, so it reads as that box; a relative
  *  geometry's `x` and `y` are fractions, along an edge or of a parent vertex's box, and stay as written. */

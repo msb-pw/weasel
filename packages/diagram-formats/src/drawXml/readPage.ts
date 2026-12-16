@@ -5,7 +5,7 @@ import type { DataContainer, DataEdge, DataCluster, DataLane, DataNode, DiagramD
 import type { DocumentPage } from '../document';
 import { PAGE_MARGIN } from '../pageLayout';
 import { shiftData } from '../shiftData';
-import { DODGE_KEY, geometryOf, pointsOf, type RawCell } from './cells';
+import { DODGE_KEY, geometryOf, hasText, pointsOf, type RawCell } from './cells';
 import { pageCells, type PageCells } from './pageCells';
 import { shapeOf, styleNumber } from './style';
 import { BOX_NAMES } from './mapping';
@@ -45,7 +45,7 @@ function readNode({ page, idOf, warn, warnings }: Reader, cell: RawCell): DataNo
   const style = styleAs(VERTEX_KEYS, cell, warnings);
   return {
     id: idOf.get(cell)!,
-    outline: outlineOf(style, warn, box),
+    outline: outlineOf(style, warn, box, hasText(cell)),
     ...textOf(cell, style, warn),
     at: { x: box.x, y: box.y },
     width: box.width,
@@ -110,7 +110,8 @@ function keptGroups(page: PageCells, warn: Warn): Set<RawCell> {
 }
 
 function readGroup({ page, idOf, groups, warn, warnings }: Reader, cell: RawCell): DataCluster {
-  if (colorOf(styleAs(LABEL_KEYS, cell, warnings), 'fontColor', warn) !== undefined) warn('Colors of groups\' titles were dropped.');
+  const color = colorOf(styleAs(LABEL_KEYS, cell, warnings), 'fontColor', warn);
+  if (color !== undefined && hasText(cell)) warn('Colors of groups\' titles were dropped.');
   return {
     id: idOf.get(cell)!, members: groupMembers(page, cell, (c) => groups.has(c)).map((c) => idOf.get(c)!), ...optional('label', labelOf(cell)),
   };

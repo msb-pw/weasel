@@ -42,7 +42,7 @@ export function writeMindmap(doc: DiagramDocument, opts?: WriteOptions): ExportR
   if (root !== undefined) visit(root.id, 0);
   if (seen.size < page.data.nodes.length) warnings.add('Mermaid mind maps hold one tree; shapes outside the first root\'s were dropped.');
   const kept = out.edges.filter((e) => seen.has(e.from) && seen.has(e.to)).length;
-  if (kept > seen.size - 1) warnings.add('Mermaid mind maps hold a tree; connectors that would join a shape to a second parent, or close a loop, were dropped.');
+  if (kept > Math.max(0, seen.size - 1)) warnings.add('Mermaid mind maps hold a tree; connectors that would join a shape to a second parent, or close a loop, were dropped.');
   const generated = mindmapIds(order.map(() => ({})));
   const ids = mermaidIds(order.map(({ node }) => node.id), { reserved: ACC_WORDS });
   const lines = [...titleLines(page.name), 'mindmap'];
