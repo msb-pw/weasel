@@ -430,8 +430,10 @@ inference, not something the profiles prove.
 and most nodes have none. It now does so only under a node with children, and applies a rung only where one was chosen. The
 rules still cost something per node; the work dropped covers it.
 
-Run the same way but with Node importing the code, five a side, two cases read over 5%: `100k flat, one dragged` +16.0%
-and `100k flat, 1% on screen` +7.7%, their before and after runs overlapping. They were not run again there.
+With Node importing the code, which is nearer what ships, two cases read over 5% in the first five runs a side: `100k
+flat, one dragged` by 16.0% and `100k flat, 1% on screen` by 7.7%. Fifteen fresh runs a side gave 0.729 and 0.739 ms
+(+1.4%), and 1.203 and 1.216 ms (+1.1%), the runs of each side overlapping. No other `visibility` case in that set rose
+more than 1.6%.
 
 The output held: command trees for 200 seeded scenes matched, 191 of them exactly and the other nine but for pick-id
 numbers, since a consuming node on a hidden layer is no longer given one before it paints.
