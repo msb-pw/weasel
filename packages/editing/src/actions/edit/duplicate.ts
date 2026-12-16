@@ -1,6 +1,6 @@
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
-import { copyOps, translateLead, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
+import { copyOps, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
@@ -41,14 +41,15 @@ export function copySelection(
 
   const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor));
   const frame = scenePoseFrame(scene);
+  // As a drag moves them: a child is left to its frame, unless its group is not one, as a boolean group isn't.
+  const moved = new Set(translateTargets(scene, frame, ids));
   // The first copy leads the rest, as the first node of a move does.
   let lead = given;
   const { ops, copies } = copyOps(
     scene,
     ids,
-    (id, node, isRoot) => {
-      // A child's pose is relative to its frame, which the root's offset carries.
-      if (!isRoot) return node.pose;
+    (id, node) => {
+      if (!moved.has(id)) return node.pose;
       const d = descriptorOf(id);
       lead ??= translateLead(frame, d, id, dx, dy);
       const l = storedDelta(frame, d, id, dx, dy);
