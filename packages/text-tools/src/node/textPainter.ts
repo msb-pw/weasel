@@ -200,10 +200,11 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
  *  something in `{ px }`, else 1, so world-sized text keeps its memo through a zoom. */
 export function textLayoutScale(d: Pick<TextNodeData, 'style' | 'runs'>, scale: number | undefined): number {
   if (scale === undefined || scale === 1) return 1;
-  const sized = (s: Pick<TextStyle, 'fontSize' | 'letterSpacing'> | undefined): boolean =>
-    typeof s?.fontSize === 'object' || typeof s?.letterSpacing === 'object';
-  return sized(d.style) || (d.runs?.some(sized) ?? false) ? scale : 1;
+  return sizedOnScreen(d.style) || (d.runs?.some(sizedOnScreen) ?? false) ? scale : 1;
 }
+
+const sizedOnScreen = (s: Pick<TextStyle, 'fontSize' | 'letterSpacing'> | undefined): boolean =>
+  typeof s?.fontSize === 'object' || typeof s?.letterSpacing === 'object';
 
 /** A `{ px }` text node's commands and the scale and inherited paint they were laid out under. */
 interface HeldPaint { scale: number; inherited: InheritedPaint | undefined; layout: number; cmds: DrawCommand[] }

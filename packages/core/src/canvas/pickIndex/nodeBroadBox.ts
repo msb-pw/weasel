@@ -55,6 +55,8 @@ function pad(b: Box2): void {
 
 /** A view scale past any in use, at which what is sized on screen has no size in world. */
 const LARGEST = 2 ** 20;
+/** Two scales to tell by whether a silhouette is sized on screen. */
+const AT_ONE = Object.freeze({ scale: 1 }), AT_TWO = Object.freeze({ scale: 2 });
 
 const UNINHERITED = Object.freeze({ scale: 1 });
 
@@ -97,7 +99,7 @@ export function nodeBroadBox(
     // Sized on screen, it reaches as far in pixels as it does where the view is smallest, and in world as far as
     // where it is largest, whatever the view's scale.
     const screen = painter.silhouetteKey !== undefined
-      && painter.silhouetteKey(node as never, ctx) !== painter.silhouetteKey(node as never, { ...ctx, scale: 2 });
+      && painter.silhouetteKey(node as never, AT_ONE) !== painter.silhouetteKey(node as never, AT_TWO);
     const over = findShapeOverflow(node as never, pose, screen ? { ...ctx, scale: LARGEST } : ctx);
     if (over) grow(out, over, outsetInWorld(pose, outset));
     const small = screen ? findShapeOverflow(node as never, pose, { ...ctx, scale: 1 / LARGEST }) : null;
