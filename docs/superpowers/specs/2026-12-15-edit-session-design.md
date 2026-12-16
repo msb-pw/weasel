@@ -198,9 +198,8 @@ edit on the new owner. `from` is read at the first input, not at `begin`, by rul
 **What the later stages have to mind**, from writing each on paper against this API:
 
 - **Timeline on the driver (stage 5).** Its keys are refused from the press (ruled 2026-11-20), through
-  `edits.active`. An `opens: 'travel'` drag calls `begin` only after the threshold, so between the press and the
-  threshold nothing is active. Either `ControlDrag` gains a hook at the press, or the key drag opens on `'press'` and
-  keeps its own threshold, which costs it the click.
+  `edits.active`. Settled in stage 4: `begin` is called at the press whichever way a drag opens, so the edit is active
+  from there ("The drag", below). A plain `opens: 'travel'` drag does it, with no hook and no threshold of its own.
 - **A timeline row leaving (stage 5).** React runs a removed lane's cleanup before any effect of the render that removed
   it, so a cancel sent from there puts the key back on the tracks as they were, the removed one included. The timeline
   holds the pointer drag itself and asks the lane's `live` in a layout effect; `useControlDrags` has to ask it there too.
@@ -273,29 +272,40 @@ export interface ControlPress {
 }
 export interface ControlDragRun {
   move(at: { x: number; y: number }, ctx: InvocationCtx): void;
-  end(how: 'commit' | 'cancel'): void;
+  /** A commit carries where it was released, and whether the pointer moved since the run last heard where it was. */
+  end(how: 'commit' | 'cancel', release?: { at: { x: number; y: number }; moved: boolean; ctx: InvocationCtx }): void;
   /** Asked after each render; false cancels: its row was folded away, its mode changed. */
   live?(): boolean;
 }
 export interface ControlDrag {
   id: string;
   label: string;
-  /** 'press' follows the pointer from the press; 'travel' waits for the drag threshold, leaving a click a click. */
+  /** When the run hears its first move: 'press' at any travel, 'travel' past the drag threshold, leaving a click a
+   *  click. Both begin at the press. */
   opens: 'press' | 'travel';
   /** Null leaves the press to the next binding. */
-  begin(press: ControlPress): ControlDragRun | null;
+  begin(press: ControlPress, ctx: InvocationCtx): ControlDragRun | null;
 }
 export function useControlDrags(root: RefObject<HTMLElement | null>, drags: readonly ControlDrag[]): void;
 
 /** Drives `edit` from `place`, which answers null where there is no place to read (a hidden lane). */
 export function editRun<P>(
   edit: Edit<P>, place: (at: { x: number; y: number }, ctx: InvocationCtx) => P | null,
+  opts?: { pressed?: P; released?(release): P | null; restore?(): P | null; live?(): boolean; over?(): void },
 ): ControlDragRun;
 ```
 
-- `useControlDrags` mounts a pointer-only dispatcher with its own registry and no providers, as `usePageActions` does
-  for keys. It replaces the three-provider wrappers in `cutDrag.tsx` and `segmentSweep.tsx`.
+- `useControlDrags` runs a pointer-only dispatcher over its own actions with no providers, as `usePageActions` does
+  for keys. At rest it is one listener on the root: the dispatcher is built at a press and let go as the drag ends. It replaces the three-provider wrappers in `cutDrag.tsx` and `segmentSweep.tsx`.
 - `editRun` places the release point before it commits, so no control can forget to.
+- **`begin` is called at the press, for `'travel'` too.** It has to be, for three reasons. The edit must refuse the
+  control's keys from the press. "Null leaves the press to the next drag" needs one moment when every drag is asked:
+  asked past the threshold, a `'travel'` drag would lose to a `'press'` one listed after it, which had already taken
+  the press. And a press nobody takes must be let go before the surface around the root hears it. It costs nothing,
+  since an edit sends nothing before its first input. A click ends such a run with `'cancel'`, and the pointer is not
+  captured before the threshold, so the browser's click lands where it was pressed.
+- A press no drag takes is let go within the same event, and the root counts as no surface to a dispatcher around it.
+  A list's reorder still starts from a label inside a row's control.
 - Each drag binds with `ANY_MODS`, since Shift and Alt change a slider drag and a spec without `mods` would refuse them.
 - `routing` is the home because the driver is gestures and DOM, and `routing` already depends on `ui-input`.
 - **2D by choice.** `at` is client pixels because these are DOM controls. `ControlEdits` has no dimension: a kernel3d

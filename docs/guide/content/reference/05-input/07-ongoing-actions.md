@@ -77,7 +77,8 @@ Rules that bite:
 ### The drag threshold
 
 `dragThresholdPx` (on the invoker, or the binding's, which wins) is screen travel in CSS pixels a pointer drag
-makes before `start` is called. It applies only on a `pointerdown` and only above 0. Unset, the action starts once
+makes before `start` is called. It applies only to a drag and only above 0: an action bound to `pointerDown` starts
+at the press. Unset, the action starts once
 the press is a drag at all (`gestures.dragPx`, [§5.2](02-recognizing-and-matching.md)).
 
 - Until the threshold is crossed the gesture is held for this action and nothing else takes it. The held handle

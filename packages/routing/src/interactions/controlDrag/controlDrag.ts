@@ -1,0 +1,111 @@
+/**
+ * A control's pointer drag as an action: it follows one pointer from the press that begins it. Its points are client
+ * pixels, because what it drags is a DOM control; an edit it drives has no dimension of its own.
+ */
+import { ANY_MODS, isElement, pastDragThreshold, pressedElementOf } from '@weasel-js/gestures';
+import type { Action } from '../actions/action';
+import type { InvocationCtx } from '../actions/invoker';
+
+interface Point { x: number; y: number }
+
+/** The press a {@link ControlDrag} begins from. */
+export interface ControlPress {
+  /** The element pressed, from the event itself rather than a hit test. */
+  element: Element;
+  /** In client pixels. */
+  at: { x: number; y: number };
+  /** The press's own event, to focus a thumb or prevent the default. */
+  event: PointerEvent;
+}
+
+/** Where a {@link ControlDragRun} was released. */
+export interface ControlRelease {
+  at: { x: number; y: number };
+  /** Whether the pointer has moved since the run last heard where it was: its last `move`, or with none, the press. */
+  moved: boolean;
+  ctx: InvocationCtx;
+}
+
+/** One drag, from the press that began it. */
+export interface ControlDragRun {
+  /** The pointer is at `at`, in client pixels. Not called before the pointer first leaves the press's point. */
+  move(at: { x: number; y: number }, ctx: InvocationCtx): void;
+  /** The drag is over, called once. A commit carries where it was released. A drag that `opens` on `'travel'` and was
+   *  released short of it was a click, and is canceled. */
+  end(how: 'commit' | 'cancel', release?: ControlRelease): void;
+  /** Asked after each render; false cancels: its row was folded away, its mode changed. */
+  live?(): boolean;
+}
+
+/** A drag a control offers, for `useControlDrags`. */
+export interface ControlDrag {
+  /** Names the action it runs as; no two of a root's share one. */
+  id: string;
+  label: string;
+  /** When the run hears its first move: `'press'` at any travel, `'travel'` once the pointer passes the drag threshold
+   *  (`gestures.dragPx`), leaving a click a click. Both begin, and own the pointer, at the press. */
+  opens: 'press' | 'travel';
+  /** Begins a run, or with null leaves the press to the next drag, and past the last one to whatever is around the root. */
+  begin(press: ControlPress, ctx: InvocationCtx): ControlDragRun | null;
+}
+
+/** What a {@link controlDragAction} asks of the input that drives it. */
+export interface ControlDragHost {
+  /** The event being dispatched as a press. */
+  press(): PointerEvent | null;
+  /** The drag threshold, in CSS pixels, or undefined for the default. */
+  dragPx(): number | undefined;
+  /** A run began on this pointer. */
+  began(pointerId: number, run: ControlDragRun, opens: ControlDrag['opens']): void;
+  /** That pointer's run is about to end. */
+  ended(pointerId: number): void;
+}
+
+const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
+const pointOf = (ctx: InvocationCtx): Point => ctx.screen ?? ctx.world;
+
+/** `drag` as an ongoing action bound to the press, under any modifiers. */
+export function controlDragAction(drag: ControlDrag, host: ControlDragHost): Action {
+  return {
+    id: drag.id,
+    label: drag.label,
+    defaultBinding: { kind: 'pointerDown', mods: ANY_MODS },
+    invoker: {
+      timing: 'ongoing',
+      start(ctx) {
+        const event = host.press();
+        const element = event && pressedElementOf(event);
+        if (!event || !isElement(element)) return {};
+        const from = { x: event.clientX, y: event.clientY };
+        const run = drag.begin({ element, at: from, event }, ctx);
+        if (!run) return {};
+        const { pointerId } = event;
+        host.began(pointerId, run, drag.opens);
+        let open = drag.opens === 'press';
+        let left = false;
+        let last: Point = from;
+        const reaches = (to: Point): boolean => {
+          open ||= pastDragThreshold({ clientX: from.x, clientY: from.y }, { clientX: to.x, clientY: to.y }, host.dragPx());
+          return open;
+        };
+        return {
+          kind: drag.id,
+          onMove(move) {
+            const to = pointOf(move);
+            // A modifier pressed over a pointer that has not moved, or a browser's own repeat of the press.
+            left ||= !samePoint(to, from);
+            if (!left || !reaches(to)) return;
+            last = to;
+            run.move(to, move);
+          },
+          onEnd(end, how) {
+            host.ended(pointerId);
+            const to = pointOf(end);
+            if (how === 'commit' && reaches(to)) run.end('commit', { at: to, moved: !samePoint(to, last), ctx: end });
+            else run.end('cancel');
+          },
+        };
+      },
+    },
+  };
+}

@@ -2,15 +2,15 @@
  * A segmented bar's sweep: a drag across its segments sets each one it
  * reaches to what the press set the pressed one to, through the bar's
  * selection model; pressed with Alt, it solos the segments it reaches
- * (ui-input's `soloSweepFrom`). A pointer-only dispatcher of its own on the bar's row runs
- * it, so the drag is settled by the gesture system like any other: a segment
- * running a drag of its own, or a nested surface, takes the press instead. A
+ * (ui-input's `soloSweepFrom`). It is a control drag on the bar's row
+ * (`useControlDrags`), so it is settled by the gesture system like any other:
+ * a segment running a drag of its own, or a nested surface, takes the press instead. A
  * segment's slot is never swept, nor is a bar nested in it.
  */
-import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useAction, useActionsRegistry, useGestureDispatcher } from '@weasel-js/routing/react';
-import { createSweepAction, type ModifierState } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
+import { createSweepDrag, type ModifierState } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
-import { useEffect, useMemo, useRef, type ReactElement, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { SLOT_ATTR } from './segmentCell';
 import { createLiveSelectionModel, refill, soloSweepFrom, sweepFrom, type SelectionModel, type SelectState } from '@weasel-js/ui-input';
@@ -108,9 +108,6 @@ export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?:
 
 const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 
-const CHANNELS = { pointer: true, wheel: false, pinch: false, contextMenu: false, ingest: false, carry: false } as const;
-const NO_ENTRIES = new Map();
-
 /** Whether `a` and `b` list the same values in the same order. */
 function sameValues<V>(a: readonly V[], b: readonly V[]): boolean {
   return a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -149,11 +146,11 @@ function usePressingPointer(root: RefObject<HTMLElement | null>): RefObject<{ id
   return pointer;
 }
 
-function Dispatch<V>(props: SegmentSweeperProps<V>): null {
+/** Runs the sweep on a segmented bar's row. Renders nothing. */
+export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): null {
   const latest = useLatest(props);
   const pointer = usePressingPointer(props.rootRef);
-  const registry = useActionsRegistry();
-  const action = useMemo(() => createSweepAction<number>({
+  const drags = useMemo(() => [createSweepDrag<number>({
     surface: () => latest.current.rootRef.current,
     keyOf: (el) => {
       // A bar nested in a segment's slot numbers its own segments, and they are not this bar's.
@@ -181,55 +178,19 @@ function Dispatch<V>(props: SegmentSweeperProps<V>): null {
       const moved = (): boolean => !sameValues(latest.current.values, pressed);
       const undo = (): void => (moved() ? revertByValue(was, latest.current) : run.revert());
       const by = pointer.current.id;
-      // A bar portaled into another frame hears its keys in that frame's window.
-      const win = p.rootRef.current?.ownerDocument.defaultView ?? window;
-      let over = false;
       const finish = (end: 'commit' | 'cancel'): void => {
-        if (over) return;
-        over = true;
-        win.removeEventListener('keydown', onKey, true);
         // Escape and a blur cancel with the pointer still down, to click as it releases; a lost pointer makes no click.
         const how: SweepEnd = end === 'cancel' && !pointer.current.down ? 'lost' : end;
         latest.current.swept(how, by);
         if (how !== 'commit') undo();
         else if (latest.current.refill) refill(latest.current.model, latest.current.values.length, latest.current.sweepable);
       };
-      // The dispatcher hears no keys here, so the sweep takes its own Escape, and stops it there as a drag's does.
-      const onKey = (event: KeyboardEvent): void => {
-        if (event.key !== 'Escape' || event.isComposing) return;
-        event.preventDefault();
-        event.stopPropagation();
-        finish('cancel');
-      };
-      win.addEventListener('keydown', onKey, true);
       return {
-        enter: ({ key: index }) => { if (!over && !moved()) flushSync(() => run.reach(index)); },
+        enter: ({ key: index }) => { if (!moved()) flushSync(() => run.reach(index)); },
         end: finish,
       };
     },
-  }), [latest, pointer]);
-  useAction(action);
-  useGestureDispatcher({
-    canvasRef: props.rootRef,
-    actions: registry!,
-    entriesById: NO_ENTRIES,
-    keyboard: false,
-    hears: 'own',
-    controls: 'take',
-    channels: CHANNELS,
-  });
+  })], [latest, pointer]);
+  useControlDrags(props.rootRef, drags);
   return null;
-}
-
-/** Mounts the sweep's dispatcher on a segmented bar's row. Renders nothing. */
-export function SegmentSweeper<V>(props: SegmentSweeperProps<V>): ReactElement {
-  return (
-    <DepRegistryProvider>
-      <ActiveToolContextProvider>
-        <ActionsProvider>
-          <Dispatch {...props} />
-        </ActionsProvider>
-      </ActiveToolContextProvider>
-    </DepRegistryProvider>
-  );
 }

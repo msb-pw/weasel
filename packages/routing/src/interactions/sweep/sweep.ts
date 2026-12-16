@@ -9,6 +9,7 @@
 import { ANY_MODS, type GestureSpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../actions/action';
 import type { InvocationCtx } from '../actions/invoker';
+import type { ControlDrag } from '../controlDrag/controlDrag';
 import { containsComposed, deepElementAt, flatParentOf } from '../elementAt';
 
 /** One item a sweep reaches: its key, and the element `keyOf` named it from. */
@@ -83,9 +84,13 @@ const MAX_STEPS = 4096;
  *  into it count, or `null`. */
 function itemAt<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], x: number, y: number): SweepItem<K> | null {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  let el = deepElementAt(surface, x, y);
-  if (!el || !containsComposed(surface, el)) return null;
-  for (; el && el !== surface; el = flatParentOf(el)) {
+  return itemOf(surface, keyOf, deepElementAt(surface, x, y));
+}
+
+/** The item `el` is or is inside, up to `surface`, or `null`. */
+function itemOf<K>(surface: Element, keyOf: SweepOptions<K>['keyOf'], from: Element | null): SweepItem<K> | null {
+  if (!from || !containsComposed(surface, from)) return null;
+  for (let el: Element | null = from; el && el !== surface; el = flatParentOf(el)) {
     const key = keyOf(el);
     if (key !== undefined) return { key, element: el };
   }
@@ -98,6 +103,35 @@ function isOther<K>(a: SweepItem<K> | null, b: SweepItem<K>): boolean {
   if (!a) return true;
   if (Object.is(a.key, b.key)) return false;
   return (typeof b.key !== 'object' && typeof b.key !== 'function') || b.key === null || a.element !== b.element;
+}
+
+/** Enters `first`, pressed at `from`, and answers what takes the pointer on from there, entering each item its path crosses. */
+function travelFrom<K>(
+  surface: Element, keyOf: SweepOptions<K>['keyOf'], run: SweepRun<K>, first: SweepItem<K>, from: { x: number; y: number },
+): (to: { x: number; y: number }) => void {
+  let current: SweepItem<K> | null = first;
+  let last = from;
+  const reach = (x: number, y: number): void => {
+    const item = itemAt(surface, keyOf, x, y);
+    // A gap ends the item, so the one it left is entered again when the drag comes back.
+    if (!item) current = null;
+    else if (isOther(current, item)) {
+      current = item;
+      run.enter(item);
+    }
+  };
+  run.enter(first);
+  return (to) => {
+    // A point that is no number lands nowhere, and the next move travels from the last one that did.
+    if (!Number.isFinite(to.x) || !Number.isFinite(to.y)) return;
+    const dx = to.x - last.x;
+    const dy = to.y - last.y;
+    const length = Math.hypot(dx, dy);
+    const steps = Number.isFinite(length) ? Math.min(MAX_STEPS, Math.max(1, Math.ceil(length / STEP_PX))) : 1;
+    for (let i = 1; i < steps; i++) reach(last.x + (dx * i) / steps, last.y + (dy * i) / steps);
+    reach(to.x, to.y);
+    last = to;
+  };
 }
 
 /**
@@ -129,29 +163,7 @@ export function createSweepAction<K>(opts: SweepOptions<K>): Action {
         // An empty handle hands the drag on to the next candidate.
         const run = opts.begin({ ...first, ctx });
         if (!run) return {};
-        let current: SweepItem<K> | null = first;
-        let last = ctx.drag?.start ?? ctx.world;
-        run.enter(first);
-        const reach = (x: number, y: number): void => {
-          const item = itemAt(surface, opts.keyOf, x, y);
-          // A gap ends the item, so the one it left is entered again when the drag comes back.
-          if (!item) current = null;
-          else if (isOther(current, item)) {
-            current = item;
-            run.enter(item);
-          }
-        };
-        const travel = (to: { x: number; y: number }): void => {
-          // A point that is no number lands nowhere, and the next move travels from the last one that did.
-          if (!Number.isFinite(to.x) || !Number.isFinite(to.y)) return;
-          const dx = to.x - last.x;
-          const dy = to.y - last.y;
-          const length = Math.hypot(dx, dy);
-          const steps = Number.isFinite(length) ? Math.min(MAX_STEPS, Math.max(1, Math.ceil(length / STEP_PX))) : 1;
-          for (let i = 1; i < steps; i++) reach(last.x + (dx * i) / steps, last.y + (dy * i) / steps);
-          reach(to.x, to.y);
-          last = to;
-        };
+        const travel = travelFrom(surface, opts.keyOf, run, first, ctx.drag?.start ?? ctx.world);
         travel(ctx.world);
         return {
           kind: 'sweep',
@@ -162,6 +174,38 @@ export function createSweepAction<K>(opts: SweepOptions<K>): Action {
           },
         };
       },
+    },
+  };
+}
+
+/**
+ * The same sweep as a control drag, for `useControlDrags` on the surface: a surface with no dispatcher and no
+ * providers of its own. `begin` is asked at the press, which a `null` leaves to the next drag, and a press released
+ * short of the drag threshold enters no item and never hears `end`.
+ */
+export function createSweepDrag<K>(opts: Omit<SweepOptions<K>, 'binding'>): ControlDrag {
+  return {
+    id: opts.id ?? 'sweep',
+    label: opts.label ?? 'Sweep',
+    opens: 'travel',
+    begin(press, ctx) {
+      const surface = opts.surface();
+      const first = surface && itemOf(surface, opts.keyOf, press.element);
+      if (!surface || !first || opts.accepts?.(first, { deps: ctx.deps }) === false) return null;
+      const run = opts.begin({ ...first, ctx });
+      if (!run) return null;
+      let travel: ((to: { x: number; y: number }) => void) | null = null;
+      const to = (at: { x: number; y: number }): void => {
+        travel ??= travelFrom(surface, opts.keyOf, run, first, press.at);
+        travel(at);
+      };
+      return {
+        move: to,
+        end(how, release) {
+          if (release) to(release.at);
+          if (travel) run.end?.(how);
+        },
+      };
     },
   };
 }

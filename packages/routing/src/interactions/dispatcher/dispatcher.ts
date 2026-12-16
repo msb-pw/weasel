@@ -57,10 +57,10 @@ interface Pass {
 }
 
 /** The first action the walks asked whose `enabled` refused, and its answer; `null` when an action they reached passed
- *  its gate (and declined to run, or was misbound), since then not every action reached refused. */
+ *  its gate (and declined to run), since then not every action reached refused. */
 function firstRefusal(passes: readonly Pass[]): Refusal | null {
   const steps = passes.flatMap(({ r, walked }) => walked.steps.map((s) => ({ r, ...s })));
-  if (steps.some(({ step }) => step.kind === 'empty-handle' || step.kind === 'misbound')) return null;
+  if (steps.some(({ step }) => step.kind === 'empty-handle')) return null;
   for (const { r, match, step } of steps) {
     if (step.kind !== 'declined') continue;
     const action = r.actionMap.get(match.binding.actionId);

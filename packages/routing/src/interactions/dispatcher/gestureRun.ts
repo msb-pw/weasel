@@ -247,14 +247,12 @@ function pumpCarry(run: GestureRun, event: InputEvent & { kind: 'carry' }): Outc
 
 const firstMisbound = createFirstSeen();
 
-/** Once per action and spec: a hover binding reaches this on every pointer move. */
-function reportMisbound(actionId: string, hover: boolean): void {
-  const key = `${hover ? 'hover' : 'press'}:${actionId}`;
-  if (!firstMisbound(key)) return;
-  const spec = hover ? 'hover spec, which has no press to own' : 'pointerDown spec, which fires at press time';
+/** Once per action: a hover binding reaches this on every pointer move. */
+function reportMisbound(actionId: string): void {
+  if (!firstMisbound(actionId)) return;
   console.error(
-    `weasel dispatcher: action "${actionId}" has an ongoing invoker but is bound to a `
-    + `${spec}. Bind it to a drag spec, or give the action an immediate invoker.`,
+    `weasel dispatcher: action "${actionId}" has an ongoing invoker but is bound to a hover spec, which has no `
+    + 'press to own. Bind it to a drag or pointerDown spec, or give the action an immediate invoker.',
   );
 }
 
@@ -285,8 +283,8 @@ export function invokeAction(
 
   if (action.invoker?.timing === 'ongoing') {
     if (fit === 'misbound') {
-      reportMisbound(action.id, event.kind === 'hover');
-      return 'misbound';
+      reportMisbound(action.id);
+      return 'empty-handle';
     }
     const gestureId = gestureIdFor(event);
     // A gesture no later input continues (a key, a click, a wheel) is ended by nothing else.
@@ -296,7 +294,10 @@ export function invokeAction(
     const { invoker } = action;
     const pressCtx = ctxFor(run, event, deps, gestureId);
     const begin = () => invoker.start(pressCtx, bindingOptionsOf(match.binding));
-    const threshold = match.binding.opts?.dragThresholdPx ?? invoker.dragThresholdPx;
+    // A drag's alone: an action bound to the press itself starts there.
+    const threshold = event.kind === 'pointerdown' && event.stage !== 'press'
+      ? match.binding.opts?.dragThresholdPx ?? invoker.dragThresholdPx
+      : undefined;
     // As an immediate action's throw: the press is spent, and nothing is left in flight.
     const threw = (err: unknown, on: 'start' | 'subscribe' = 'start'): void => {
       console.error(`weasel dispatcher: action "${action.id}" threw on ${on}`, err);
@@ -305,7 +306,7 @@ export function invokeAction(
     let handle: OngoingHandle;
     let started: (() => boolean) | undefined;
     try {
-      if (event.kind === 'pointerdown' && threshold !== undefined && threshold > 0) {
+      if (threshold !== undefined && threshold > 0) {
         ({ handle, started } = deferredStart(begin, threshold, (err, on) => {
           threw(err, on);
           // Only its own: a `start` that canceled may have opened a fresh drag in this slot before it threw.

@@ -94,7 +94,7 @@ export type WalkStep =
   /** An ongoing action's `start()` returned an empty handle, or an
    *  immediate one's `run()` returned `'pass'`. */
   | { kind: 'empty-handle' }
-  /** An ongoing action bound to a press-time `pointerDown` spec; refused. */
+  /** Predicted records only: an ongoing action bound to a hover, which has no press to own. A hover walks on past it. */
   | { kind: 'misbound' }
   /** Its action was already tried higher up with the same params; each variant is tried at most once. */
   | { kind: 'duplicate' }

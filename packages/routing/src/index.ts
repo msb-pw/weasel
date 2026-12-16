@@ -204,7 +204,11 @@ export { tuneToolOptions } from './tools/tuneToolOptions';
 export type { ThresholdDragOptions, ThresholdDragHandle } from './interactions/thresholdDrag';
 export { startCarry } from './interactions/carry';
 export type { Carry, CarryCallbacks, CarryOptions, CarryPayload, CarryPointer, CarryStage } from './interactions/carry';
-export { createSweepAction, SWEEP_SPEC } from './interactions/sweep';
+export { editRun } from './interactions/controlDrag';
+export type {
+  ControlDrag, ControlDragRun, ControlPress, ControlRelease, EditRunOptions,
+} from './interactions/controlDrag';
+export { createSweepAction, createSweepDrag, SWEEP_SPEC } from './interactions/sweep';
 export type { SweepItem, SweepOptions, SweepPress, SweepRun } from './interactions/sweep';
 export type {
   PointerSession, PointerSessionOptions, PointerSessionCallbacks, PointerSessionCancelReason, SwallowClickOptions,

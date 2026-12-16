@@ -1,0 +1,298 @@
+#!/usr/bin/env node
+// What a pointer drag costs in script, on jsdom with React's production build and nothing painted.
+//
+// `--variants` names git refs (`tree` for the working tree) and times a core canvas: ms per move of one node dragged
+// among 200 by the select and move presets, and ms per move of an idle hover over them. Both go through the gesture
+// dispatcher, so this is what a change to it costs where it cannot help.
+//
+// `--arms` times the working tree's panel of 200 controls, alike but for what runs their drag: `useEditDrag` (ui) or
+// `useControlDrags` with `editRun` (routing). Mount and unmount of the panel, heap held per control at rest and once
+// each has been dragged, and ms per move. `Slider` is
+// the kit's own, on `useEditDrag`, and `SliderAndDriver` the same with `useControlDrags` beside it, which is no less than
+// a slider moved onto the driver costs.
+//
+// Every variant and arm gets a process of its own each round and the order rotates, so a shared node's load falls on
+// all alike. Name one twice to read the run's own noise. One JSON line per process goes to --out; keep the rows in
+// scripts/bench-control-drags.runs.jsonl.
+//
+//   node scripts/bench-control-drags.mjs --variants before=<ref>,again=<ref>,after=tree \
+//     --arms editDrag=useEditDrag,editDragAgain=useEditDrag,driver=useControlDrags,slider=Slider,sliderDriver=SliderAndDriver --out scripts/bench-control-drags.runs.jsonl
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, rmSync } from 'node:fs';
+import { hostname } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { cli } from './lib/help.mjs';
+
+const { values } = cli(import.meta.url, {
+  summary: 'Time a core canvas drag at any git refs, and a panel of 200 controls dragged by useEditDrag and by useControlDrags, round by round in processes of their own.',
+  options: {
+    variants: { type: 'string', placeholder: '<label=ref,…>', default: 'tree=tree', description: 'core canvases to time: a label and a git ref, or `tree` for the working tree; empty for none' },
+    arms: { type: 'string', placeholder: '<label=hook,…>', default: 'editDrag=useEditDrag,driver=useControlDrags', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider` or `SliderAndDriver`; empty for none' },
+    rounds: { type: 'string', placeholder: '<n>', default: '15', description: 'processes per variant and arm' },
+    out: { type: 'string', placeholder: '<file>', default: '.bench/control-drags.runs.jsonl', description: 'where each process appends its row' },
+    child: { type: 'string', placeholder: '<module>', description: 'time this bundle and print its row (internal)' },
+    arm: { type: 'string', placeholder: '<hook>', description: 'the panel a child times, or none for the canvas (internal)' },
+  },
+});
+
+const CONTROLS = 200;
+const root = join(import.meta.dirname, '..');
+const quantile = (xs, q) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length * q)];
+const median = (xs) => Number(quantile(xs, 0.5).toFixed(5));
+const listOf = (text) => text.split(',').filter(Boolean).map((v) => v.split('='));
+
+const REACT = `
+  export { createElement, memo, useRef, useState } from 'react';
+  export { flushSync } from 'react-dom';
+  export { createRoot } from 'react-dom/client';
+`;
+const CANVAS = `${REACT}
+  export { SceneCanvas, useScene } from '@weasel-js/core';
+  export { namedFeatures } from '@weasel-js/editing';
+`;
+const PANEL = (src) => `${REACT}
+  export { useControlEdits } from ${JSON.stringify(join(src, 'ui/src/useControlEdits.ts'))};
+  export { useEditDrag } from ${JSON.stringify(join(src, 'ui/src/useEditDrag.ts'))};
+  export { Slider } from ${JSON.stringify(join(src, 'ui/src/components/Slider/index.ts'))};
+  export { editRun } from '@weasel-js/routing';
+  export { useControlDrags } from '@weasel-js/routing/react';
+`;
+
+async function page() {
+  const { JSDOM } = await import('jsdom');
+  const { window } = new JSDOM('<div id="root"></div>', { pretendToBeVisual: true });
+  // No frame is ever run: a frame is the renderer's cost, not a move's.
+  window.requestAnimationFrame = () => 0;
+  window.cancelAnimationFrame = () => {};
+  window.HTMLCanvasElement.prototype.getContext = () => null;
+  window.Element.prototype.setPointerCapture = () => {};
+  window.Element.prototype.releasePointerCapture = () => {};
+  for (const key of ['ResizeObserver', 'IntersectionObserver']) window[key] = class { observe() {} unobserve() {} disconnect() {} };
+  window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  window.PointerEvent ??= class PointerEvent extends window.MouseEvent {
+    constructor(type, init = {}) { super(type, init); this.pointerId = init.pointerId ?? 0; this.pointerType = init.pointerType ?? ''; }
+  };
+  for (const key of Object.getOwnPropertyNames(window)) {
+    if (!(key in globalThis)) try { globalThis[key] = window[key]; } catch { /* a getter jsdom refuses */ }
+  }
+  Object.assign(globalThis, {
+    window, document: window.document, Event: window.Event, EventTarget: window.EventTarget, KeyboardEvent: window.KeyboardEvent,
+    requestAnimationFrame: window.requestAnimationFrame, cancelAnimationFrame: window.cancelAnimationFrame,
+    __WEASEL_CORE_VERSION__: 'bench', __WEASEL_BUILD_DATE__: 'bench',
+  });
+  return window;
+}
+
+const settle = () => new Promise((r) => { setTimeout(r, 0); });
+
+const fire = (el, type, x, y, init) =>
+  el.dispatchEvent(new window.PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: y, ...init }));
+
+/** Each of `n` moves from `step` timed alone, after a tenth as many untimed. */
+function timeMoves(n, step) {
+  const out = [];
+  for (let i = -Math.round(n / 10); i < n; i++) {
+    const from = performance.now();
+    step(i);
+    if (i >= 0) out.push(performance.now() - from);
+  }
+  return out;
+}
+
+async function canvas(bundle) {
+  await page();
+  const { createElement: h, createRoot, flushSync, SceneCanvas, useScene, namedFeatures } = await import(pathToFileURL(bundle).href);
+  const items = Array.from({ length: CONTROLS }, (_, i) => ({
+    id: `n${i}`, data: {}, pose: { x: (i % 20) * 40, y: Math.floor(i / 20) * 40, width: 30, height: 30 },
+  }));
+  let scene;
+  const features = namedFeatures('select', 'move');
+  function Page() {
+    scene = useScene({ items });
+    return h(SceneCanvas, { scene, width: 800, height: 400, dpr: 1, features });
+  }
+  flushSync(() => createRoot(window.document.getElementById('root')).render(h(Page)));
+  await settle();
+  const el = window.document.querySelector('canvas');
+  const hover = timeMoves(2_000, (i) => fire(el, 'pointermove', 5 + ((i + 500) % 700), 15, { buttons: 0 }));
+  fire(el, 'pointerdown', 15, 15);
+  await settle();
+  const drag = timeMoves(4_000, (i) => fire(el, 'pointermove', 40 + ((i + 500) % 600), 40 + (i & 63)));
+  fire(el, 'pointerup', 300, 100);
+  await settle();
+  const pose = scene.get('n0').pose;
+  if (pose.x < 100) throw new Error(`the drag moved nothing: ${JSON.stringify(pose)}`);
+  return { 'canvas/drag move': median(drag), 'canvas/hover move': median(hover) };
+}
+
+function panelOf(m, arm) {
+  const { createElement: h, useRef, useState, useControlEdits, useEditDrag, useControlDrags, editRun, Slider } = m;
+  const dom = (ref, shown, more) => h('div', { ref, className: 'track', ...more },
+    h('div', { className: 'fill', style: { width: `${shown}%` } }),
+    h('div', { className: 'thumb', role: 'slider', tabIndex: 0, 'aria-valuenow': shown, style: { left: `${shown}%` } }));
+  const from = (value, x0) => (x) => Math.max(0, Math.min(100, value + x - x0));
+  const slider = ({ value, onInput, onChange }) => h(Slider, {
+    min: 0, max: 100, step: 1, thumbs: [{ value, label: 'x' }], onInput: (t) => onInput(t[0].value), onChange: (t) => onChange(t[0].value),
+  });
+  const CONTROL = {
+    Slider: (props) => {
+      const ref = useRef(null);
+      return h('div', { ref }, slider(props));
+    },
+    SliderAndDriver: (props) => {
+      const ref = useRef(null);
+      useControlDrags(ref, [{ id: 'move', label: 'Move', opens: 'press', begin: () => null }]);
+      return h('div', { ref }, slider(props));
+    },
+    useEditDrag: ({ value, onInput, onChange }) => {
+      const ref = useRef(null);
+      const { shown, edits } = useControlEdits(value, { onInput, onChange });
+      const drag = useEditDrag();
+      return dom(ref, shown, { onPointerDown: (e) => {
+        const edit = edits.begin();
+        const at = from(value, e.clientX);
+        if (edit) drag.start(e.currentTarget, e, edit, (ev) => at(ev.clientX));
+      } });
+    },
+    useControlDrags: ({ value, onInput, onChange }) => {
+      const ref = useRef(null);
+      const { shown, edits } = useControlEdits(value, { onInput, onChange });
+      useControlDrags(ref, [{ id: 'move', label: 'Move', opens: 'press', begin: (press) => {
+        const edit = edits.begin();
+        const at = from(value, press.at.x);
+        return edit && editRun(edit, (to) => at(to.x));
+      } }]);
+      return dom(ref, shown);
+    },
+  }[arm];
+  function Row() {
+    const [value, setValue] = useState(50);
+    return h(CONTROL, { value, onInput: setValue, onChange: setValue });
+  }
+  return ({ n }) => h('div', null, Array.from({ length: n }, (_, i) => h(Row, { key: i })));
+}
+
+async function panel(bundle, arm) {
+  await page();
+  const m = await import(pathToFileURL(bundle).href);
+  const { createElement: h, createRoot, flushSync } = m;
+  const Panel = panelOf(m, arm);
+  const at = createRoot(window.document.getElementById('root'));
+  /** Runs a commit and the passive effects it leaves, which is where a listener is attached and taken off. */
+  const commit = (el) => {
+    const from = performance.now();
+    flushSync(() => at.render(el));
+    flushSync(() => {});
+    return performance.now() - from;
+  };
+  const mount = [];
+  const unmount = [];
+  for (let i = -15; i < 60; i++) {
+    const up = commit(h(Panel, { n: CONTROLS }));
+    await settle();
+    const down = commit(null);
+    await settle();
+    if (i >= 0) { mount.push(up); unmount.push(down); }
+  }
+  const heap = async () => {
+    for (let i = 0; i < 4; i++) { await settle(); globalThis.gc(); }
+    return process.memoryUsage().heapUsed;
+  };
+  const N = CONTROLS * 5;
+  const empty = await heap();
+  commit(h(Panel, { n: N }));
+  const atRest = await heap();
+  const tracks = () => [...window.document.querySelectorAll(arm.startsWith('Slider') ? '[role=slider]' : '.track')];
+  const held = tracks();
+  for (const el of held) { fire(el, 'pointerdown', 10, 10); fire(el, 'pointermove', 12, 10); fire(el, 'pointerup', 12, 10, { buttons: 0 }); }
+  flushSync(() => {});
+  held.length = 0;
+  const used = await heap();
+  commit(null);
+  await settle();
+  commit(h(Panel, { n: CONTROLS }));
+  await settle();
+  const row = {
+    'panel/mount': median(mount), 'panel/unmount': median(unmount), 'panel/mount+unmount': median(mount.map((up, i) => up + unmount[i])),
+    'panel/heap KB': Number(((atRest - empty) / N / 1024).toFixed(3)), 'panel/heap KB, dragged': Number(((used - empty) / N / 1024).toFixed(3)),
+  };
+  if (arm.startsWith('Slider')) return row;
+  const track = tracks()[CONTROLS / 2];
+  fire(track, 'pointerdown', 10, 10);
+  const moves = timeMoves(4_000, (i) => { flushSync(() => { fire(track, 'pointermove', 12 + ((i + 500) % 30), 10); }); });
+  fire(track, 'pointerup', 30, 10, { buttons: 0 });
+  flushSync(() => {});
+  const now = track.querySelector('[role=slider]').getAttribute('aria-valuenow');
+  if (now !== '70') throw new Error(`the drag ended at ${now}`);
+  row['panel/move'] = median(moves);
+  return row;
+}
+
+async function bundle(dir, contents, outfile) {
+  const { build } = await import('esbuild');
+  await build({
+    stdin: { contents, resolveDir: dir, loader: 'ts' },
+    outfile, bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'error',
+    define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true' },
+    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+    loader: { '.css': 'empty', '.module.css': 'empty', '.woff2': 'empty', '.svg': 'text', '.wasm': 'binary' },
+    // Every workspace package from that checkout's source, by its own paths.
+    tsconfig: join(dir, 'tsconfig.base.json'),
+  });
+}
+
+/** A checkout of `ref`'s packages, made under .bench unless it is the working tree. */
+function treeAt(ref, i) {
+  if (ref === 'tree') return root;
+  const dir = join(root, '.bench', `control-drags-${i}`);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const tar = join(dir, 'packages.tar');
+  execFileSync('git', ['archive', '-o', tar, ref, 'packages', 'tsconfig.base.json'], { cwd: root });
+  execFileSync('tar', ['-xf', tar, '-C', dir]);
+  rmSync(tar);
+  return dir;
+}
+
+if (values.child) {
+  console.log(JSON.stringify(await (values.arm ? panel(values.child, values.arm) : canvas(values.child))));
+  process.exit(0);
+} else {
+  const out = join(root, values.out);
+  mkdirSync(dirname(out), { recursive: true });
+  mkdirSync(join(root, '.bench'), { recursive: true });
+  const runs = [];
+  for (const [i, [label, ref]] of listOf(values.variants).entries()) {
+    const path = join(root, '.bench', `control-drags-canvas-${i}.mjs`);
+    await bundle(treeAt(ref, i), CANVAS, path);
+    runs.push({ group: 'canvas', label, of: ref === 'tree' ? 'tree' : execFileSync('git', ['rev-parse', ref], { cwd: root, encoding: 'utf8' }).trim(), args: ['--child', path], rows: [] });
+  }
+  const arms = listOf(values.arms);
+  if (arms.length > 0) {
+    const path = join(root, '.bench', 'control-drags-panel.mjs');
+    await bundle(root, PANEL(join(root, 'packages')), path);
+    for (const [label, arm] of arms) runs.push({ group: 'panel', label, of: arm, args: ['--child', path, '--arm', arm], rows: [] });
+  }
+  const rounds = Number(values.rounds);
+  const run = new Date().toISOString();
+  for (let round = 0; round < rounds; round++) {
+    for (let i = 0; i < runs.length; i++) {
+      const v = runs[(i + round) % runs.length];
+      const row = JSON.parse(execFileSync(process.execPath, ['--expose-gc', import.meta.filename, ...v.args], { cwd: root, encoding: 'utf8' }));
+      v.rows.push(row);
+      appendFileSync(out, `${JSON.stringify({ run, node: hostname().split('.')[0], runtime: process.version, round, label: v.label, of: v.of, ...row })}\n`);
+    }
+    console.log(`onto: progress ${round + 1}/${rounds} rounds`);
+  }
+  for (const group of ['canvas', 'panel']) {
+    const these = runs.filter((v) => v.group === group);
+    for (const key of Object.keys(these.at(0)?.rows[0] ?? {}).concat(group === 'panel' ? ['panel/move'] : []).filter((k, i, all) => all.indexOf(k) === i)) {
+      const cell = (v) => {
+        const xs = v.rows.map((r) => r[key]).filter((x) => x !== undefined);
+        return xs.length ? `${v.label} ${quantile(xs, 0.5)} (${quantile(xs, 0.25)}–${quantile(xs, 0.75)})` : `${v.label} –`;
+      };
+      console.log(`${key.padEnd(26)}${these.map((v) => cell(v).padEnd(40)).join('')}`);
+    }
+  }
+}

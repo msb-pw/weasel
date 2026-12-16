@@ -2,7 +2,7 @@
 import type { Action } from '../actions/action';
 import type { InputEvent } from './matcher';
 
-/** `'misbound'`: an ongoing invoker on an input with no press to own (a hover) or that fires at press time.
+/** `'misbound'`: an ongoing invoker on a hover, which has no press to own.
  *  `'wrong-stage'`: a carry stage the invoker's timing does not run at, which passes to the next candidate. */
 export type InvokerFit = 'fits' | 'misbound' | 'wrong-stage';
 
@@ -17,8 +17,5 @@ export function invokerFit(event: InputEvent, action: Action): InvokerFit {
   if (!action.invoker) return 'fits';
   if (!carryStageFits(event, action.invoker.timing)) return 'wrong-stage';
   if (action.invoker.timing !== 'ongoing') return 'fits';
-  // A `pointerDown` binding fires at press time, on the same `pointer-<id>` gesture id the drag will use: an ongoing
-  // handle opened there would make the drag's own dispatch find one in flight and silently do nothing.
-  const misbound = event.kind === 'hover' || (event.kind === 'pointerdown' && event.stage === 'press');
-  return misbound ? 'misbound' : 'fits';
+  return event.kind === 'hover' ? 'misbound' : 'fits';
 }

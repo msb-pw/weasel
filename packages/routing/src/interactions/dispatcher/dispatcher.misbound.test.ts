@@ -1,4 +1,4 @@
-/** An ongoing action bound to a hover or press spec is reported once, not on every event that reaches it. */
+/** An ongoing action bound to a hover is reported once, not on every event that reaches it. */
 import { describe, expect, it, vi } from 'vitest';
 import { createDispatcher } from './dispatcher';
 import type { Action } from '../actions/action';
@@ -35,17 +35,5 @@ describe('an ongoing action on a spec it cannot run on', () => {
     const ctx = makeCtx({ actions: makeRegistry([ongoing('misbound.hover', { kind: 'hover' }), follow]) });
     expect(d.resolveOnly(hoverAt(0), ctx)?.actionId).toBe('follow');
     expect(d.explain(hoverAt(0), ctx).fired).toBe('follow');
-  });
-
-  it('is not predicted to fire for a press', () => {
-    const d = createDispatcher();
-    const press: InputEvent = {
-      kind: 'pointerdown', stage: 'press', x: 0, y: 0, clientX: 0, clientY: 0,
-      altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
-    } as InputEvent;
-    const ctx = makeCtx({ actions: makeRegistry([ongoing('misbound.press', { kind: 'pointerDown' })]) });
-    expect(d.resolveOnly(press, ctx)).toBeNull();
-    expect(d.resolveAll(press, ctx).map((c) => c.verdict.kind)).not.toContain('would-fire');
-    expect(d.explain(press, ctx).fired).toBeNull();
   });
 });

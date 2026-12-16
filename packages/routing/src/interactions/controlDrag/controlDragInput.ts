@@ -1,0 +1,134 @@
+/**
+ * The dispatcher behind one root's control drags: pointer presses alone, over the root's own actions. At rest it is
+ * one listener. The dispatcher is built at a press and let go once no drag is running, so a panel of controls holds
+ * one only for the control being dragged.
+ */
+import { isApplePlatform } from '@weasel-js/gestures';
+import type { KitSettingsStore } from '@weasel-js/react';
+import { createDepRegistry } from '../actions/depNode';
+import type { Action } from '../actions/action';
+import { createDispatchCore } from '../dispatcher/dispatchCore';
+import { createDispatcher } from '../dispatcher/dispatcher';
+import type { DispatcherContext } from '../dispatcher/dispatcherApi';
+import { listenerSet } from '../dispatcher/channels/listeners';
+import { pointerInput } from '../dispatcher/channels/pointer';
+import { controlDragAction, type ControlDrag, type ControlDragHost, type ControlDragRun } from './controlDrag';
+
+/** What a root's control drags read, each thunk for the hook's latest render. */
+export interface ControlDragSources {
+  drags(): readonly ControlDrag[];
+  kitSettings(): KitSettingsStore;
+}
+
+export interface ControlDragInput {
+  /** Listen on `root` in place of the element listened on before, canceling that one's drags. */
+  listenOn(root: HTMLElement | null): void;
+  /** Cancel each drag that says it is no longer live. */
+  check(): void;
+}
+
+const NO_HOVER = { moved: () => {}, released: () => {}, onLeave: () => {} };
+// The root is no canvas: pressing it takes neither the keys nor the active scope from one around it.
+const NO_SCOPE = { activate: () => {}, isActive: () => false, holdsKeys: () => false };
+
+/** The actions for `drags`, made again only for another list. */
+function actionsOf(drags: () => readonly ControlDrag[], host: ControlDragHost): () => readonly Action[] {
+  let from: readonly ControlDrag[] | null = null;
+  let made: readonly Action[] = [];
+  return () => {
+    const now = drags();
+    if (now === from) return made;
+    const ids = new Set(now.map((d) => d.id));
+    if (ids.size < now.length) throw new Error(`useControlDrags: two drags share an id, among ${now.map((d) => `"${d.id}"`).join(', ')}`);
+    from = now;
+    made = now.map((d) => controlDragAction(d, host));
+    return made;
+  };
+}
+
+/** The dispatcher and pointer channel for `root`, with `idle` called as its last drag ends. */
+function attach(root: HTMLElement, src: ControlDragSources, idle: () => void) {
+  let disposed = false;
+  let press: PointerEvent | null = null;
+  const running = new Map<number, ControlDragRun>();
+  const keys = listenerSet();
+  const win = root.ownerDocument.defaultView;
+  const dragPx = (): number | undefined => src.kitSettings().get('gestures.dragPx');
+  const actions = actionsOf(src.drags, {
+    press: () => press,
+    dragPx,
+    began(pointerId, run, opens) {
+      // A key's modifiers matter only to a drag under way.
+      if (running.size === 0) {
+        keys.on(win, 'keydown', pointer.modifiersChanged, true);
+        keys.on(win, 'keyup', pointer.modifiersChanged, true);
+      }
+      running.set(pointerId, run);
+      if (opens === 'press') pointer.capture(pointerId);
+    },
+    ended(pointerId) {
+      running.delete(pointerId);
+      if (running.size > 0) return;
+      keys.removeAll();
+      idle();
+    },
+  });
+  const dispatcher = createDispatcher();
+  const target = { id: null, dispatcher };
+  const ctx: DispatcherContext = {
+    actions: { list: actions }, depRegistry: createDepRegistry(), activeToolId: null, hotkeyStack: [], entriesById: new Map(),
+    apple: isApplePlatform(),
+  };
+  const core = createDispatchCore({
+    canvas: root, root: () => target, views: () => undefined, clientToLocal: () => undefined, context: () => ctx,
+    actions: () => NO_SCOPE, uses: () => {}, disposed: () => disposed,
+  });
+  const pointer = pointerInput(core, {
+    longPress: () => undefined, kitSettings: src.kitSettings, onClick: () => undefined, onDoubleClick: () => undefined,
+    clicks: { last: null }, hover: NO_HOVER, controls: () => 'take', presses: () => 'all', secondaryDrags: false, onlyOpened: true,
+  });
+  return {
+    press(e: PointerEvent): void {
+      // Two drags sharing an id throw here, before the press opens anything.
+      actions();
+      press = e;
+      try {
+        pointer.onPointerDown(e);
+      } finally {
+        press = null;
+        if (running.size === 0) idle();
+      }
+    },
+    check(): void {
+      for (const [pointerId, run] of [...running]) if (run.live?.() === false) pointer.cancel(pointerId);
+    },
+    dispose(): void {
+      pointer.cancelHeld();
+      disposed = true;
+      pointer.dispose();
+      dispatcher.cancelAll('cancel');
+      keys.removeAll();
+    },
+  };
+}
+
+export function createControlDragInput(src: ControlDragSources): ControlDragInput {
+  let root: HTMLElement | null = null;
+  let attached: ReturnType<typeof attach> | null = null;
+  const onPress = (e: PointerEvent): void => {
+    attached ??= attach(root!, src, () => { attached = null; });
+    attached.press(e);
+  };
+  return {
+    listenOn(next) {
+      if (next === root) return;
+      root?.removeEventListener('pointerdown', onPress);
+      const was = attached;
+      attached = null;
+      root = next;
+      root?.addEventListener('pointerdown', onPress);
+      was?.dispose();
+    },
+    check: () => attached?.check(),
+  };
+}

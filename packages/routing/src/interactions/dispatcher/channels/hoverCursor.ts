@@ -8,6 +8,7 @@ import { actionCursor } from '../../actions/action';
 import { capturedMoveOf, type DispatchCore } from '../dispatchCore';
 import type { Dispatcher, ResolveOnlyResult } from '../dispatcherApi';
 import type { InputEvent } from '../matcher';
+import { pressOpens } from '../pressOpens';
 import { underPointer, type UnderPointer } from '../underPointer';
 import { anyBinding } from '../walk';
 import { hoverReports, type Hover } from './hoverFacts';
@@ -101,12 +102,12 @@ function idleCursor(
   const where = whereAt(h) ?? underPointer(core.target(), h, w);
   const ctx = core.ctxNow();
   const d = core.dispatcherNow();
-  const press: InputEvent = { kind: 'pointerdown', x: w.x, y: w.y, clientX: h.clientX, clientY: h.clientY, ...where };
-  if (ctx.trace?.recording()) ctx.trace.setLive(() => d.explain(press, ctx));
+  const press: InputEvent & { kind: 'pointerdown' } = { kind: 'pointerdown', x: w.x, y: w.y, clientX: h.clientX, clientY: h.clientY, ...where };
+  if (ctx.trace?.recording()) ctx.trace.setLive(() => d.explain(pressOpens(d, press, ctx) ? { ...press, stage: 'press' } : press, ctx));
   if (where.affordance?.cursor) return where.affordance.cursor;
   const click: InputEvent = { kind: 'click', x: w.x, y: w.y, pressX: w.x, pressY: w.y, ...where };
   const cursorOf = (r: ResolveOnlyResult | null) => (r ? actionCursor(r.action, r.params) : undefined);
-  return cursorOf(d.resolveOnly(press, ctx)) ?? cursorOf(core.dispatcherNow().resolveOnly(click, ctx)) ?? null;
+  return cursorOf(pressOpens(d, press, ctx) ?? d.resolveOnly(press, ctx)) ?? cursorOf(core.dispatcherNow().resolveOnly(click, ctx)) ?? null;
 }
 
 export interface HoverCursorSources {
