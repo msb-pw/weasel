@@ -296,13 +296,14 @@ per render layer. The canvas measures only while its `fps` flag is on, so the ta
 Views over a canvas in the same page, read directly rather than over a transport. `useToolReflection({ actions?,
 bindingOverrides? })` follows a canvas's tool set through `<SceneCanvas onToolsCreated>` and answers a
 `ToolReflection`: `onToolsCreated`, `defs`, `tools`, `slots`, `shortcuts`, `routes`, `conflicts`, `activeToolId`,
-and `hotkeyStack`.
+and `hotkeyStack`. Its tools, routes, and conflicts cover what the canvas's presets bring beside its tools too, such as
+the selection's move, resize, and rotate, in the `contribution` slot.
 
 | View | Takes | Shows |
 |---|---|---|
-| `ToolTable` | `tools`, `slots`, `shortcuts` | Each mounted tool: id, hook, slot, and switch key. |
+| `ToolTable` | `tools`, `slots`, `shortcuts` | Each mounted tool and each preset's entry: id, hook, slot, and switch key. |
 | `ActionTable` | `actions` | Each registered action: bindings, required deps, and whether it is enabled now. |
-| `RouteTable` | `routes`, `slots` | Every route the tools bind, with owner, slot, modifiers, and specificity. |
+| `RouteTable` | `routes`, `slots` | Every route those bind, with owner, slot, modifiers, and specificity. |
 | `ConflictTable` | `conflicts` | Routes more than one binding claims, as a tie or a shadow. |
 | `ResolutionView` | `tools`, `actions`, `activeToolId`, `hotkeyStack?`, `apple?`, `bindingOverrides?` | Every binding a picked input matches, in dispatch order, the winner marked and each loser's reason. |
 | `RegistryBrowser` | `categories`, `selected`, `onSelectionChange`, `detail`, `defaultOpen?`, `filter?`, `onFilterChange?` | A filterable list of categories beside a detail pane; the Registry tab is built on it. |

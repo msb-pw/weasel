@@ -1,5 +1,5 @@
 import type { ToolEntry, ToolOptionValues } from '@weasel-js/routing';
-import type { Tool, ToolsApi } from '../../tools/overlayBinding';
+import type { Contribution, Tool, ToolsApi } from '../../tools/overlayBinding';
 import type { BuiltinToolId } from './builtinToolSets';
 
 /**
@@ -33,8 +33,9 @@ export interface SceneCanvasToolProps {
   tools?: ToolsApi | Record<string, Tool | true | false>;
 
   /** Called with the `ToolsApi` SceneCanvas constructs or receives, whenever its identity
-   *  changes. For introspection. */
-  onToolsCreated?: (tools: ToolsApi) => void;
+   *  changes, and with the entries its `features` presets bring beside those tools (the selection's move, resize
+   *  and rotate, say), which the dispatcher walks too, whenever what they bind changes. For introspection. */
+  onToolsCreated?: (tools: ToolsApi, presetEntries: readonly Contribution[]) => void;
 
   /**
    * Built-in tools SceneCanvas registers in its internal `useTools`, on top

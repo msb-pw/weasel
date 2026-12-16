@@ -237,7 +237,7 @@ over the tool's option shares). Keep both stable: a new array or object rebuilds
 | `ambient` | `Contribution[]` | none | Always-on entries beside the tools. |
 | `toolOptions` | `SceneCanvasToolOptions` | none | Options for offered tools, by tool (`lasso.mode`, `insert.behaviors`), handed to every preset's `build`. Packages add keys by declaration merging. |
 | `toolOptionValues` | `ToolOptionValues` | a store held in memory | Where the tools' option values are kept, published as the `toolOptionValues` dep. |
-| `onToolsCreated` | `(tools: ToolsApi) => void` | none | Called with the `ToolsApi` the canvas builds or receives, whenever its identity changes. |
+| `onToolsCreated` | `(tools: ToolsApi, presetEntries: readonly Contribution[]) => void` | none | Called with the `ToolsApi` the canvas builds or receives, whenever its identity changes, and the entries its presets bring beside those tools, whenever what they bind changes. |
 | `enableKeybindings` | `boolean` | `true` | Whether `useKeybindings` runs. |
 
 **The patch form**, per id: `true` mounts the offered tool of that id, as listing it in `defaultTools` does (an

@@ -108,7 +108,7 @@ describe('tool slots', () => {
   it('counts an id in both slots once, under registry', () => {
     const { result } = renderHook(() => useToolReflection());
     act(() => result.current.onToolsCreated({ ...both, active: 'hand', routed: 'hand' } as unknown as ToolsApi));
-    expect(result.current.slots).toEqual({ registry: ['hand'], ambient: ['resize'] });
+    expect(result.current.slots).toEqual({ registry: ['hand'], ambient: ['resize'], contribution: [] });
   });
 });
 
