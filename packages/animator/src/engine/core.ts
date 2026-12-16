@@ -11,6 +11,7 @@ import { createHandoffs, type Handoffs } from './handoff/handoffs';
 import { createTargetBook } from './offsets';
 import { createIds } from './ids';
 import { createTable, each, type Table } from './table';
+import { createUnshown } from './unshown';
 import { createEmitter } from '@weasel-js/registry';
 
 /** What {@link createAnimatorCore} needs of whoever hosts it: a clock and a frame loop. */
@@ -44,6 +45,10 @@ export interface AnimatorCore {
   suspended(): void;
   /** Says the frame loop is back after time unseen, which is charged to no animation. */
   resumed(): void;
+  /** Cancels everything as its host unmounts. Each animation commits where it stands, as
+   *  `cancelAll` has it, but one no frame has shown leaves its target's committed value as it
+   *  started it, so a remount that starts it again finds the value a single mount would. */
+  cancelOnUnmount(): void;
 }
 
 export function createAnimatorCore(host: CoreHost): AnimatorCore {
@@ -98,6 +103,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     },
     columns: (table) => codec.columns(table),
   });
+  const unshown = createUnshown(table);
   const frame = createFrame({
     clock, table, codec, targets, hub, afterTicks, faults, subscribers, refold: refoldTouched,
     afterShow: () => handoffs.frame(), keepsTime: () => handoffs.any(), requestFrame: host.requestFrame, tripwire: host.tripwire,
@@ -118,7 +124,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
       try { return start(); } finally { atEnd = wasEnd; ahead = wasAhead; }
     },
     seedClock,
-    ...createClaims(table, codec),
+    ...createClaims(table, codec, unshown.add),
     has: (id) => table.animations.has(id),
     sleep: table.sleep,
     reportEnd: table.reportEnd,
@@ -153,9 +159,9 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   return {
     api,
     // The animator's own frames only go forward, whichever way an outside clock last moved.
-    tick(t) { checkFrame(t, 1); frameOnto('tick', t); pacing.outside.on = false; pacing.framed(t); driveTo(table, handoffs, clock, 1); frame.tick(t); },
+    tick(t) { checkFrame(t, 1); unshown.framed(); frameOnto('tick', t); pacing.outside.on = false; pacing.framed(t); driveTo(table, handoffs, clock, 1); frame.tick(t); },
     follow(t, rate, wall) {
-      checkFrame(t, rate); frameOnto('follow', t); pacing.follow(rate, wall);
+      checkFrame(t, rate); unshown.framed(); frameOnto('follow', t); pacing.follow(rate, wall);
       const moved = clock.frameT == null ? 0 : t - clock.frameT;
       driveTo(table, handoffs, clock, moved < 0 || (moved === 0 && rate < 0) ? -1 : 1);
       frame.tick(t);
@@ -166,15 +172,19 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
       handoffs.resumed();
       if (handoffs.any()) host.requestFrame();
     },
+    cancelOnUnmount: () => unshown.cancelAll(api.cancelAll),
   };
 }
 
 /** How a start registers and interrupts its key: the voices the interrupt stops play on until
  *  the start registers, having cued its own, which may take them over. */
-function createClaims(table: Pick<Table, 'register' | 'cancelByKey'>, codec: Pick<Codec, 'park' | 'flush'>) {
+function createClaims(table: Pick<Table, 'register' | 'cancelByKey'>, codec: Pick<Codec, 'park' | 'flush'>, registered: (id: number) => void) {
   return {
     register(seed: AnimationSeed): AnimationHandle {
-      try { return table.register(seed); } finally { codec.flush(seed.id); }
+      let handle: AnimationHandle;
+      try { handle = table.register(seed); } finally { codec.flush(seed.id); }
+      registered(seed.id);
+      return handle;
     },
     interrupt(key: string, by: AnimationSeed): void {
       codec.park(by.id);

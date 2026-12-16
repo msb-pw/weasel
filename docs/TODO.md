@@ -452,13 +452,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`smilTransforms.ts`); a geometry value updates the record's resting box and redraws through the transform's
   current change, and a commit writes the path with the moved pose instead of reusing the frame recorded at bind.
 
-- **(P3) [agent] Under React's Strict Mode, a scene animation started in an effect commits its first frame.**
-  `useAnimator`'s unmount cleanup (`packages/animator/src/useAnimator.ts`) runs `tearDown`, whose `cancelAll`
-  commits each run where it stands, so the development double-mount writes a `tweenPose` with `from` into the
-  document at its starting pose. The guide's Chapter 42 survives it only because each tween names its destination;
-  one that records its op would leave the wrong pose in history (found reading the source, 2026-12-13; not run).
-  Closes when a Strict Mode remount leaves the document as a single mount would, with a test under `<StrictMode>`.
-
 - **(P3) [agent] `SceneCanvasApi` has no `animateToBounds`, and no fit that keeps the zoom.**
   `ViewAnimationApi.animateToBounds` (`packages/core/src/core/viewport/useViewAnimation.ts`) is not on the canvas's
   handle, which has only `animateView`, so the guide's Chapter 42 eases to a box with `fitViewToBounds` and pins
