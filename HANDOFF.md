@@ -38,20 +38,17 @@ children cover, and only the children's part is clipped; a clipping container th
 children, not its pose box; clips are applied from the bottom up, each before its container's own copies. Put these in
 `docs/unruled.md` if the agent did not.
 
-**For Mike, both over an approved limit, neither answered:**
-- **`drawn-walk-3`, ghosts** (built, reviewed, in its worktree, held). Dragging one node's ghost takes 0.90 µs a frame against 0.81
-  (+10.3%, fifteen a side), where the spec allows 5%. It is the price of three checks the old ghosts left out (alpha, paint
-  over children, level of detail); without them the case reads +0.9%. Every other ghost case is level or faster, up to -95%.
-  Recommended: accept. It will conflict with `main` in the drawn-walk spec (keep both sides). Once it lands,
-  `drawnDefects.test.ts` should have no expected failure left; the nine there now are all its own.
-- **`edit-session` stage 5.** The control-drag driver adds about 0.005 ms a pointer move (0.0229 to 0.0274 ms on a minimal control,
-  +20%; about 9% on a real slider, an estimate), where the spec allows nothing past noise. Recommended: restate the limit as
-  0.01 ms a move. Stages 6 and 7 use the same driver and wait with it.
+**Ruled (Mike, 2026-12-16): "yes to both, land drawn-walk-3 and restate the limit".**
+- **`drawn-walk-3`, ghosts,** lands though a drag of one node is 10.3% slower. That one case only: 5% holds for the rest. It is
+  merged onto `main` in `batch/2026-12-16j` (`.worktrees/batch-16f`), spec conflicts resolved, and the four branches above join it.
+  Once it lands, `drawnDefects.test.ts` has no expected failure left.
+- **`edit-session` 5 to 7** may go ahead: the limit for a slider or Timeline drag is now 0.01 ms a move, and the spec says so. A core
+  canvas drag still allows nothing past noise. Not started: it takes the first agent slot that frees.
 
 **`format-coverage`'s "Quiet" check** was done on two real draw.io files and the templates. No file saved by Graphviz was on this
 machine, so that half is open. Documents saved before stage 2 have no `laidOut` mark, so they warn until laid out again.
 
-**Next:** read each branch's diff as it reports, batch the four, then whatever Mike has ruled on.
+**Next:** read each branch's diff as it reports and batch the four with `drawn-walk-3`; start `edit-session` 5 when a slot frees.
 
 **Briefing agents:** `.worktrees/arch-brief-common.md`, then `.worktrees/arch-brief-addendum-2.md`, which names the shell forms that
 hang them and who owns which files.
