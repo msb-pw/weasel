@@ -22,35 +22,37 @@ four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; eac
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
 their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**Merged into `batch/2026-12-16h`** (worktree `.worktrees/batch-16f`), each reviewed, conflicts resolved, nothing run on the
-merged tip yet:
+**Merged into `batch/2026-12-16h`** (worktree `.worktrees/batch-16f`), each reviewed, conflicts resolved:
+`ownership-tokens-2` (stages 3 and 5), `ownership-tokens-4` (4), `edit-session-3` (3). The controller then fixed one test on
+the batch branch: a track rebuilt as it was mid-drag keeps its drag, where an older test took it for a track now gone.
+Seen passing on the merged code: the Timeline, CurveEditor, ToolbarDock, BandEditor, Bar, HistoryList and Prefs tests of
+`ui`. Neither typecheck has run on it.
 
-| Branch | Stage | To know |
-|---|---|---|
-| `ownership-tokens-2` | 3 and 5 | |
-| `ownership-tokens-4` | 4 | |
-| `edit-session-3` | 3 | The review added a commit: lanes are keyed by their row's fold, and a drag survives an owner that copies its tracks. Only `Timeline.follow.test.tsx` and `Timeline.editProtocol.test.tsx` have run since it; the rest of `Timeline/*.test.*` has not, nor either typecheck. |
-
-**Still to come for that batch,** both run by agents in the old session ("Baton handoff workflow", ccw), which stays open
-only for them and messages its successor as each reports:
+**Still to come for that batch,** both run by agents in "Baton handoff workflow" (ccw), which stays open only for them and
+messages the controller as each reports. Don't edit those worktrees until it says the agent is finished:
 
 | Worktree | Stage | To know |
 |---|---|---|
-| `format-coverage-2` | 2 and 3 | Built at `ff02bed7c8`, not reviewed. Hold it until its agent commits the spec's 5% codec benchmark on top. Batch both stages together: stage 2 alone has a test with a wrong warning order. It test-merges cleanly into the batch branch. Its agent says: no root typecheck of the final commit; documents saved before it have no `laidOut` mark, so they warn until laid out again; `FieldRule` gained `'warned'`; stage 3 has no table, a round-trip test stands in. The spec's "Quiet" check (import real draw.io files, read each warning) is not done, and belongs before stage 4. |
-| `drawn-walk-2` | 2, second attempt | Waiting for a node for its final before/after comparison. The first attempt slowed six of 17 bench cases past the 5% limit (worst +10.7%); its code is `.worktrees/drawn-walk-stage2.patch`. Stages 3 to 5 wait on this. Run the batch without it if it is still benchmarking when `format-coverage-2` is ready. |
+| `format-coverage-2` | 2 and 3 | Reviewed up to `9583a9a8b6`, with no changes asked for; read only what comes after it. The three test files that had failed pass there, by its agent's report. Still to come from it: the bench medians against the 5% limit, draw.io read included, then its final typecheck and lint. Its benchmark runs after `drawn-walk-2`'s. Documents saved before it have no `laidOut` mark, so they warn until laid out again. The spec's "Quiet" check (import real draw.io files, read each warning) is not done, and belongs before stage 4. |
+| `drawn-walk-2` | 2, second attempt | Its final before/after comparison (five alternating runs a side, 5% limit) was running on teitou at 00:57 EST. The first attempt slowed six of 17 bench cases past the limit (worst +10.7%); its code is `.worktrees/drawn-walk-stage2.patch`. Stages 3 to 5 wait on this. Run the batch without it if it isn't done when `format-coverage-2` is. |
 
-If that session is gone, resume each from its branch, its uncommitted worktree edits, and its spec.
+**For the batch after,** both branched from `batch/2026-12-16h` before the controller's test fix, and run by agents in
+"Weasel architecture specs stages" (ccw, the session that started them), which likewise stays open only for them:
+
+| Worktree | Stage | To know |
+|---|---|---|
+| `ownership-tokens-6` | 6, the spec's last | Told to skip what an edit already drives, to leave `cutDrag.tsx`, `cutDragSession.ts` and `segmentSweep.tsx` alone, and to say whether the spec's TODO entry can close. |
+| `edit-session-4` | 4 | Told to settle the Timeline key drag: the suggestion, not a ruling, is that the driver calls `begin` at the press even for `opens: 'travel'`. Told to benchmark a panel of 200 controls on `useControlDrags` against `useEditDrag`, which says whether stage 5 is viable, and to stop at the spec's limits. |
+
+The two meet in lint: 6 adds rules against raw `pointerup` and ambient listeners, so check `edit-session-4`'s new files against
+them at the merge. If either session is gone, resume its work from the branch, the uncommitted worktree edits, and the spec.
 
 **Next:**
-1. Review `format-coverage-2`'s diff.
-2. Start two agents, each in a worktree branched from `batch/2026-12-16h`, not from `main`: `ownership-tokens` 6, and
-   `edit-session` 4. They touch different files, but for `LensZoom` and `ScaleSlider`, where `ownership-tokens` 6 skips what an
-   edit already drives. They go in the batch after this one, unless they finish first.
-3. `edit-session` 4 must settle the Timeline key drag, which the planned driver can't hold from the press. My
-   suggestion, not a ruling: have the driver call `begin` at the press even for `opens: 'travel'`, since an edit sends
-   nothing before its first input. `useKeyDrag` works that way now, and a click is still a click.
-4. When `format-coverage-2` is ready, merge it, and `main`, which has this handoff commit, into the batch branch and run it.
-5. Then `format-coverage` 4, 6 and 7. `format-coverage` 5 waits for `drawn-walk` 4.
+1. When `format-coverage-2` is ready, merge it and `main` into the batch branch, typecheck once as a fleet job, and run the
+   batch. If either of the next two is done by then, reviewed, it goes in too.
+2. Green: fast-forward `main`, drop the register entries, and clean up (below).
+3. Review `ownership-tokens-6` and `edit-session-4` as they report, and batch them with `drawn-walk-2` if it was left out.
+4. Then `format-coverage` 4, 6 and 7. `format-coverage` 5 waits for `drawn-walk` 4. `edit-session` 5 waits for 4's benchmark.
 
 Once merged, remove the worktrees and branches of what landed, with `.worktrees/edit-session-3-base`, a baseline checkout.
 
