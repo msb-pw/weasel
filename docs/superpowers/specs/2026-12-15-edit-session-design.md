@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 4 are built (see Migration). Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 5 are built (see Migration). Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -410,7 +410,7 @@ Each stage merges alone, with one changeset per visible change.
 | 2, landed 2026-12-15 | Slider, detents, `InlineRange`, `OpacityRange`, `ColorChip`, `GradientStops`, `BandEditor`, `UnitField`, `ResizeHandle`, `TokenPanel`'s scale | `useEditDraft`, `useRecountWatch`, `useLatestHandlers`, `dropAtRelease` | Adds `Thumb.id`, `ResizeHandle.onCancel`; behavior per questions 1 and 2 | large |
 | 3, landed 2026-12-16 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row; behavior per questions 2 and 3 | large |
 | 4, landed 2026-12-16 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`, `createSweepDrag`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing`, and an optional sink method to `gestures` | medium |
-| 5 | Every value drag onto the driver | Their `openPointerSession` calls | None | large |
+| 5, landed 2026-12-16 | Every value drag onto the driver | Their `openPointerSession` calls, `useEditDrag` | None | large |
 | 6 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver | Their `startThresholdDrag` calls | None | medium |
 | 7 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
 
@@ -457,6 +457,22 @@ it is let go.
 
 `describeEditProtocol` runs against a control on `useControlDrags` and `editRun`, opening each way. Three existing
 dispatcher tests pinned the refusal of an ongoing `pointerDown` action and were replaced; every other one passes unchanged.
+
+Stage 5 as measured: the slider, the band editor's range ends, `ResizeHandle`, the gradient and mesh handles, the curve
+editor's layers and the timeline's keys run on `useControlDrags`, and `useEditDrag` is gone. The non-test sources under
+`ui` and `routing` gained 692 lines and lost 585. On msb-uai, 5 rounds in processes of their own, the batch the stage
+started from against the branch (`scripts/bench-control-drags.mjs`, raw runs beside it):
+
+| Measure | Before | Same again | After | Limit |
+|---|---|---|---|---|
+| Script per move, one `Slider` drag | 0.0773 ms | 0.0768 ms | 0.0844 ms, +0.0071 ms | 0.01 ms more: passes |
+| Script per move, a 200-key `Timeline` key drag | 13.54 ms | 13.46 ms | 13.52 ms | 0.01 ms more: within noise, which is 0.08 ms |
+| Script per move, a core canvas drag | 0.1465 ms | 0.1465 ms | 0.1465 ms | noise: passes |
+| Mount and unmount, 200 `Slider`s | 15.98 ms | 16.26 ms | 16.23 ms, +1.6% | 15%: passes |
+| Heap per `Slider` at rest | 79.86 KB | 79.87 KB | 77.37 KB, −2.5 KB | 8 KB more: passes |
+| Heap per `Slider` once dragged | 84.26 KB | 84.27 KB | 81.57 KB, −2.7 KB | 8 KB more: passes |
+
+A timeline's move is its 200 keys rendering again, so the driver's few microseconds there sit under the run's own noise.
 
 ### Order with the other specs
 

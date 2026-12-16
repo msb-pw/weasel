@@ -5895,3 +5895,15 @@ Calls the lanes made without a ruling:
   as the spec says, so a node can be written whose copies lie on either side of the region and none in it.
 - 2026-12-16 (the builder's call): the reach of a symmetry group's knob leaves out the operands of a node that consumes
   them, which it used to count.
+
+## One edit session, stage 5 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `'press'` control drag begun on something inside its root never captures the
+  pointer, so that element keeps its own click and cursor; one begun on the root itself captures at once.
+- 2026-12-16 (the builder's call): a timeline key's drag captures the pointer once past the threshold, where it captured
+  nothing before. A band's and a key's drag show their cursor on the captured root through CSS.
+- 2026-12-16 (the builder's call): a curve layer's gesture still gets its pointer's own `PointerEvent` on each move and
+  at the release, heard on the window ahead of the drag, rather than `ControlDragRun` gaining an event, which would
+  have added to `routing`'s API in a stage the spec gives none.
+- 2026-12-16 (the builder's call): a slider's readouts below their thumbs restagger the frame after one of them resizes,
+  not inside the observer, whose write to the row's height is a ResizeObserver loop. A render still staggers at once.
