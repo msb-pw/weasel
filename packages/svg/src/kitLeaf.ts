@@ -18,7 +18,8 @@ import type {
 } from './types';
 import { documentPaintThrough, inDocumentSpace, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { carryUserScale } from './userScale';
-import { poseFrameInverseOf } from '@weasel-js/geom';
+import { needsFrame, withFrame } from './framedPath';
+import { invert, poseFrameInverseOf } from '@weasel-js/geom';
 
 /** The leaf data the kit's path, text and image painters read — what
  *  `svgNodesToKitDrafts` writes. */
@@ -102,9 +103,9 @@ function runInPoseFrame(run: StyledRun, toFrame: (p: Paint) => Paint): StyledRun
  * An `'inherit'` fill or stroke is none here, with no container to read;
  * {@link svgNodesFromKit} resolves it first.
  *
- * A fill or stroke that paints nothing is written `none`. Under a pose
- * `transform` a stroke's width takes the uniform part of the stretch, as
- * `parseSvg` reads a stroke under a skewed element.
+ * A fill or stroke that paints nothing is written `none`. A stroked path
+ * under a pose `transform` that skews or scales unevenly keeps the pose's
+ * frame as its `frame`, so its stroke stretches with it as the canvas draws it.
  */
 export function svgLeafFromKit(
   data: SvgKitLeafData,
@@ -156,6 +157,14 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   // A rotation written on the element would turn a document-space paint with it, so that pose is baked too.
   const held = heldStill(node.fill) || (stroke !== undefined && heldStill(stroke.paint));
   const frame = (poseLinearOf(pose) || (pose.rotation && held)) && poseFrameOf(pose);
+  if (frame && needsFrame(stroke, frame)) {
+    // SVG strokes the path before the frame, so the stroke stretches with it as the canvas draws it.
+    const back = invert(frame)!;
+    const inFrame = (p: SvgPaint): SvgPaint => (heldStill(p) ? paintThroughMatrix(p, back) : p);
+    return withFrame({
+      ...node, path: stroke!.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill), stroke: { ...stroke!, paint: inFrame(stroke!.paint) },
+    }, frame);
+  }
   if (frame) {
     const local = node.path;
     // A rect goes through as a polygon, so a mirror cannot restart where a trim measures from.
