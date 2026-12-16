@@ -613,14 +613,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   sibling DOM that reorder, row navigation, and the cut drag rely on. Scour defect ui.components.ItemList D27. Closes
   when every mode with cuts passes an axe check with a focused bar still moving by key.
 
-- **(P3) [agent] A pill Badge inside an underlined link shows the link's underline** (ruled 2026-12-06). Pills are
-  `display: inline` so they wrap with `box-decoration-break: slice`, and CSS gives a descendant no way to cancel an
-  ancestor's propagated underline, so the comment in `packages/ui/src/components/Badge/Badge.module.css` promising that
-  a badge inside a link suppresses the underline holds for the inline-flex shapes but not for `pill` or `plain`. The
-  only fix is an atomic box for a pill in that context (inline-block), which drops its wrapping there: a trade to
-  decide. Scour defect ui.components.Badge_1 D5. Closes when that trade is decided and the comment says what holds, with
-  a browser test of a pill inside an underlined link.
-
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
   ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
   lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
