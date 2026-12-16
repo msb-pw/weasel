@@ -4,6 +4,38 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Architecture from the skulkr defects: four specs, none built (2026-12-15); next: Mike's rulings, then stage 1 of each
+
+Branch `arch-specs`, worktree `.worktrees/arch-specs`. Specs only; no code has changed.
+
+Mike's words (2026-12-15, ~22:23 EST): "look through our skulkr records. categorize all found defects like we did for
+windease. then analyze them for patterns and see if they suggest architectural changes we should make". Then, offered
+the design of the first one: "yes. let's design all of them now, in whatever order you want".
+
+**The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
+`ownership-tokens`. Each has its stages, proof, and an "Order with the other specs" section.
+
+**Waiting on Mike:** the "Open questions for Mike" at the end of each spec, nine in all, each with a recommendation of
+yes. None is ruled. When he rules, write the ruling into the spec and drop the question.
+
+**Order I recommend** (not ruled): first stages 1 and 2 of `drawn-walk`, 1 and 2 of `ownership-tokens`, 1 of
+`edit-session` and 1 of `format-coverage`, in parallel worktrees, since they barely touch each other's files. None of
+those depends on an open question.
+
+What the code and specs do not say:
+
+- Categories: `skulkr categorize --tenant weasel`, kept in `~/.local/state/weasel-skulkr/categories.json`, shown on
+  skulkr's Dredge page. Complete for the registry as of 2026-12-15.
+- The analysis told Mike a shared *walk* for drawing. The spec rejects that for shared *rules*, and its count is 59
+  defects, where the analysis said up to 257 with about half fitting. The other counts also fell when read by hand:
+  135 (edits), 108 (formats), 120 (ownership). Use the specs' numbers.
+- Live bugs in the specs come from reading, not running. I traced two in the source myself: the preview ghost never
+  reads `consumesChildren`, and labkit's `inertOutside` makes the page live when the lower of two lightboxes closes
+  first. Write a failing test before fixing any of them.
+- `edit-session` reverses a 2026-11-26 fixer's call in `docs/unruled.md` about a Timeline unmounted mid-drag (its
+  question 3). Update that line when it is ruled.
+- windease is getting real transactions from the same exercise, in its own repo. Nothing here depends on it.
+
 ## In flight: the TODO list's `[agent]` entries (2026-12-14 evening)
 
 Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number it moves:
