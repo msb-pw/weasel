@@ -990,13 +990,6 @@ renders in an iframe ("frame") instead; that path is frozen, kept for as long
 as any story needs it, and `check:forge-isolate` holds the count. It is the
 only story runner in the repo.
 
-- **(P3) [agent] forge story capture: carry web components' open shadow content into the exported picture**
-  (2026-12-05). Scour forge.shell.part2_2 D37, ruled filed: Real: `cloneNode` and `XMLSerializer` carry no shadow
-  root, and the SVG base is parsed as XML, where declarative shadow DOM does not exist, so no serialization of the
-  shadow tree survives; carrying it means flattening each open shadow root into light DOM (resolving slots and
-  restating its scoped styles), a capture redesign beyond a fix run. Closes when the scour defects' scenarios pass,
-  with tests.
-
 - **(P2) [human] Should a hash change to a forge story with no `t` take a paused playhead to its start?**
   (2026-11-30; scour area forge.timeline, D7.) Today `RoutePlayhead` leaves the clock where it stands, and
   `timeline.test.tsx` "leaves the clock alone when the hash holds none" holds that. The scour reads it as a bug:
