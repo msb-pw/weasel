@@ -49,12 +49,13 @@ export function isAnimated(el: Element, attribute: string): boolean {
 export const isTransformAnimated = (el: Element): boolean => isAnimated(el, 'transform');
 
 /** Records shape `el` if it is watched: its geometry, the matrix that geometry went through, and its fill rule; and
- *  for any shape, how much that matrix scaled its lengths, for a stroke length an ancestor animates.
+ *  for any shape, how much that matrix scaled its lengths, for a stroke length an ancestor animates: not at all
+ *  where it is `framed`, its stroke drawn under the matrix rather than through it.
  *  A copy a `<use>` draws is not the element, so it records nothing. */
-export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix, evenodd: boolean): void {
+export function noteShape(el: Element, tag: string, geometry: () => ShapeGeometry, matrix: Matrix, evenodd: boolean, framed = false): void {
   const watch = watches.get(el.ownerDocument);
   if (!watch || insideUse()) return;
-  watch.lengths.set(el, Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])));
+  watch.lengths.set(el, framed ? 1 : Math.sqrt(Math.abs(matrix[0] * matrix[3] - matrix[1] * matrix[2])));
   if (!watch.elements.has(el) || !el.id) return;
   setOwn(watch.shapes, el.id, { tag, geometry: geometry(), matrix, ...(evenodd ? { evenodd: true } : {}) });
 }

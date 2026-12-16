@@ -381,15 +381,6 @@ Owner tags, after the priority (2026-10-26):
   a marker-bearing end back by the cap's reach too means SVG's `markerDefs`/`seatedHeads`/`readMarkers` and PDF's
   `strokeOps` writing and reading that cut, since SVG places the head by the same inset it cuts the line by. Closes
   when no cap shows inside or past a head, proven by stroke, SVG and PDF round-trip tests for each cap.
-- **(P3) [agent] `parseSvg` and the SVG export give a stroke under a skew or uneven scale its mean width** (2026-12-15).
-  `svgNodesToKitDrafts` now keeps a group transform over a stroked path as the leaf's pose frame (`framedPath.ts`),
-  so its width, ends, dashes and trim stretch as SVG draws them. `parseSvg` still bakes an element's transform into
-  the path and warns (`parse.ts`, "takes the uniform part only"), and `svgLeafFromKit` bakes a kit path's pose
-  `transform` the same way, so SVG draws its export with a stroke of even width. The fix is the same frame carried in
-  `SvgPathNode` itself. That is a public field every reader of a parsed path would have to honor: leaf lowering, clips,
-  markers, outlines, booleans and the SMIL shapes all read `path` as document geometry. So it is its own pass. Closes
-  when `SvgPathNode` carries the frame, `parseSvg` reads a skewed stroked element into it, `serializeSvg` writes it as
-  the element's `transform`, and a kit path under a skew draws the same in a browser after a round trip through SVG.
 - **(P3) [design] Outline Stroke drops a stroke's per-anchor colors** (scour path-tools.part2_1 D10).
   `applyOutlineStroke` (`outlines/outlineStroke.ts`) keeps the paint and drops `vertexColors`, which ramp by arc
   length along the ribbon; the outline's anchors don't line up with the stroke's, and a fill's vertex colors blend

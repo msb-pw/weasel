@@ -5,8 +5,7 @@
 import { sampleTrack, type Clip, type SampledTrack } from '@weasel-js/animator';
 import { boundsOfPath, identity, multiply, rotatePathAbout, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { tryParseColor } from '@weasel-js/paint';
-import type { SvgNode, SvgPaint, SvgPathNode, SvgStroke } from '@weasel-js/svg';
-import { svgBoundsOf } from '@weasel-js/svg';
+import { framedContentOf, svgBoundsOf, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
   createWarnOnce, nodeKindsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, type Frame, type PlannedTrack, type Warn,
 } from '@weasel-js/svg/internal';
@@ -81,14 +80,25 @@ function leavesOf(nodes: readonly SvgNode[], warn: Warn, ctm: Affine = identity(
       warn(`a ${node.kind} node has no Lottie form here; it is skipped`);
       return [];
     }
-    let path = node.path;
-    if (node.rotation) {
-      const b = boundsOfPath(path);
-      path = rotatePathAbout(path, b.x + b.width / 2, b.y + b.height / 2, node.rotation);
+    // A framed path is drawn in its frame, as a group transform's content is.
+    const content = framedContentOf(node);
+    if (content) {
+      const { frame, ...rest } = node;
+      return leafOf({ ...rest, ...content }, multiply(ctm, frame!), opacity);
     }
-    const placed = keepsShape(ctm) ? null : placedBy(ctm);
-    return [placed ? { node, path, ctm, opacity, placed } : { node, path: transformPath(path, ctm), ctm, opacity }];
+    return leafOf(node, ctm, opacity);
   });
+}
+
+/** Path `node` under `ctm` as a leaf: in root coordinates where `ctm` keeps its shape, else placed by it. */
+function leafOf(node: SvgPathNode, ctm: Affine, opacity: number): Leaf[] {
+  let path = node.path;
+  if (node.rotation) {
+    const b = boundsOfPath(path);
+    path = rotatePathAbout(path, b.x + b.width / 2, b.y + b.height / 2, node.rotation);
+  }
+  const placed = keepsShape(ctm) ? null : placedBy(ctm);
+  return [placed ? { node, path, ctm, opacity, placed } : { node, path: transformPath(path, ctm), ctm, opacity }];
 }
 
 /** A solid paint as a Lottie color and opacity in percent; null for any other, warning where its color is unreadable. */

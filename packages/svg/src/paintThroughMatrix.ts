@@ -147,8 +147,12 @@ export function paintThroughMatrix(paint: SvgPaint, m: Matrix, onWarn?: (message
   return paint.kind === 'gradient' ? { ...paint, paint: fillThroughMatrix(paint.paint, m, onWarn, box) } : paint;
 }
 
-export function strokeThroughMatrix(stroke: SvgStroke, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf): SvgStroke {
-  const scaled = scaleStroke(stroke, uniformScaleOf(m));
+/** `stroke` through `m`: its lengths at `m`'s uniform scale, or at `scale` where the caller knows it more exactly
+ *  (the inverse of one it was carried through), and its paint, nib and per-vertex widths through `m`. */
+export function strokeThroughMatrix(
+  stroke: SvgStroke, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
+): SvgStroke {
+  const scaled = scaleStroke(stroke, scale);
   return carryUserScale(scaled, {
     ...scaled,
     paint: paintThroughMatrix(stroke.paint, m, onWarn, box),

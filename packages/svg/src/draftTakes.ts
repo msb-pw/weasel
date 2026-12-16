@@ -10,10 +10,12 @@ export type Takes = { fill?: number; stroke?: number };
 export const NO_TAKES: Takes = {};
 
 /** Which paints `n` takes from its container as `'inherit'`: those it sets
- *  none of, when it is faded no further than the source was. */
+ *  none of, when it is faded no further than the source was, and not a framed path's stroke. */
 export function takesOf(n: SvgNode, from: Takes, k: number): { fill: boolean; stroke: boolean } {
   const inherits = n.kind === 'path' || n.kind === 'text' || n.kind === 'group' ? n.inherits : undefined;
-  return { fill: inherits?.fill === true && from.fill === k, stroke: inherits?.stroke === true && from.stroke === k };
+  // A framed path's stroke is drawn in its frame, where its container's is not.
+  const framed = n.kind === 'path' && n.frame !== undefined;
+  return { fill: inherits?.fill === true && from.fill === k, stroke: !framed && inherits?.stroke === true && from.stroke === k };
 }
 
 const solidOrNone = (p: SvgPaint | undefined): boolean => p === undefined || p.kind === 'solid' || p.kind === 'none';

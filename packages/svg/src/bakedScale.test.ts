@@ -61,13 +61,14 @@ describe('lengths under a baked transform', () => {
     expect(leaf.stroke?.width).toBe(2);
   });
 
-  it('takes the uniform part of a non-uniform scale and warns', () => {
+  it('keeps a non-uniform scale as the stroke\'s frame, its width there the uniform part', () => {
     // scale(8 2): sqrt(16) = 4.
     const { leaf, warnings } = firstLeaf<SvgPathNode>(
       '<g transform="scale(8 2)"><path d="M0 0h10" stroke="#000" stroke-width="1"/></g>',
     );
     expect(leaf.stroke?.width).toBe(4);
-    expect(warnings).toEqual([expect.stringMatching(/non-uniform scale/)]);
+    expect(leaf.frame).toEqual([8, 0, 0, 2, 0, 0]);
+    expect(warnings).toEqual([]);
   });
 
   it('scales a text box, its font size, and its stroke with the group', () => {

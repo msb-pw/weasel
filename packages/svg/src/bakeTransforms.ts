@@ -2,20 +2,16 @@
  * A group's `transform` carried down onto what it holds, the way `parseSvg`
  * collapses one at parse time: a path's geometry and paints go through it, a
  * text or image box is placed by it, and a clip moves with its group. A
- * stroked path under a skew or an uneven scale keeps it as a frame instead
+ * stroked path under a skew or an uneven scale keeps it as its `frame`
  * (`framedPath`), since its stroke is drawn before the transform stretches it.
  */
-import { boundsOfPath, poseFrameOf, transformPath, type PoseLinear } from '@weasel-js/core';
+import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/core';
 import { placeNode } from './placeBox';
 import { placeTextNode } from './readText';
-import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
-import { pathFrameOf, storedFrameOf } from './framedPath';
+import { paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
+import { framedContentOf, withFrame } from './framedPath';
 import { isIdentity, multiply } from './transform';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPathNode } from './types';
-
-/** A path the bake left in a frame of its own: drawn under `transform`, inside its `rotation`,
- *  about the center of its box, as a pose with those fields draws it. */
-export type FramedPathNode = SvgPathNode & { transform?: PoseLinear };
 
 const quiet = (): void => {};
 
@@ -33,20 +29,7 @@ function bake(n: SvgNode, m: Matrix): SvgNode {
     };
   }
   if (isIdentity(m)) return n;
-  if (n.kind === 'path') {
-    const { rotation, ...rest } = n;
-    const box = boundsOfPath(n.path);
-    const turn = rotation ? poseFrameOf({ x: box.x, y: box.y, width: box.width, height: box.height, rotation }) : null;
-    const whole = turn ? multiply(m, turn) : m;
-    const framed = n.stroke && !n.unbaked && isNonUniform(whole) ? inFrame(rest, whole) : null;
-    if (framed) return framed;
-    return {
-      ...rest,
-      path: transformPath(n.path, whole),
-      fill: paintThroughMatrix(n.fill, whole, undefined, () => box),
-      ...(n.stroke ? { stroke: strokeThroughMatrix(n.stroke, whole, undefined, () => box) } : {}),
-    };
-  }
+  if (n.kind === 'path') return bakePath(n, m);
   const frame = poseFrameOf(n);
   const whole = frame ? multiply(m, frame) : m;
   if (n.kind === 'text') {
@@ -59,25 +42,27 @@ function bake(n: SvgNode, m: Matrix): SvgNode {
   return placed;
 }
 
-/** `n` kept in the frame `whole` draws it in: its geometry and paints only moved, its stroke
- *  as it is, and a stroke it took from its group held as its own, since the group's is baked.
- *  Null where `whole` has no inverse. */
-function inFrame(n: Omit<SvgPathNode, 'rotation'>, whole: Matrix): FramedPathNode | null {
-  const frame = pathFrameOf(whole);
-  const back = frame && storedFrameOf(transformPath(n.path, whole), whole);
-  if (!frame || !back) return null;
-  const to = multiply(back, whole);
+/** Path `n` under `m`: its frame's content under `m` and that frame, or its own under `m` and its
+ *  rotation, framed where its stroke needs it (`withFrame`). A stroke it took from its group is held
+ *  as its own once it has a frame, since the group's is baked. */
+function bakePath(n: SvgPathNode, m: Matrix): SvgPathNode {
+  const local = framedContentOf(n);
+  const { rotation, frame, ...rest } = n;
   const box = boundsOfPath(n.path);
-  const { inherits, ...own } = n;
-  return {
-    ...own,
-    ...(inherits?.fill ? { inherits: { fill: true } } : {}),
-    path: transformPath(n.path, to),
-    fill: paintThroughMatrix(n.fill, to, undefined, () => box),
-    stroke: strokeThroughMatrix(n.stroke!, to, undefined, () => box),
-    ...(Math.abs(frame.rotation) > 1e-12 ? { rotation: frame.rotation } : {}),
-    transform: frame.transform,
-  };
+  const turn = rotation ? poseFrameOf({ x: box.x, y: box.y, width: box.width, height: box.height, rotation }) : null;
+  const whole = local ? multiply(m, frame!) : turn ? multiply(m, turn) : m;
+  if (n.unbaked) {
+    return {
+      ...rest,
+      path: transformPath(n.path, whole),
+      fill: paintThroughMatrix(n.fill, whole, undefined, () => box),
+      ...(n.stroke ? { stroke: strokeThroughMatrix(n.stroke, whole, undefined, () => box) } : {}),
+    };
+  }
+  const out = withFrame(local ? { ...rest, ...local } : rest, whole);
+  if (!out.frame || !out.inherits?.stroke) return out;
+  const { inherits, ...own } = out;
+  return { ...own, ...(inherits.fill ? { inherits: { fill: true } } : {}) };
 }
 
 /** `nodes` with every group `transform` baked into what lies under it. */

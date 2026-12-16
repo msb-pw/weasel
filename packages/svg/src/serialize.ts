@@ -25,6 +25,7 @@ import { exportedHref } from './bitmapHref';
 import { svgBoundsOf, pathBounds } from './serializeBounds';
 import { paintAttrs, strokeAttrsFor, strokePaintAsFillAttrs, type Warn } from './strokeAttrs';
 import { withTrimsDrawn } from './trimmedStroke';
+import { frameGroupXml, isFrameGroup, withFramesWrapped } from './framedWrite';
 import { alignedPathCopyXml, drawsAlignedCopy } from './alignedPathStroke';
 import { withDashesResolved, withoutInherited } from './resolvedDashes';
 import { headsEatShaft } from './seatCut';
@@ -125,10 +126,10 @@ function stringsIn(value: unknown): string {
   return out.join('\n');
 }
 
-/** `nodes` with their strokes as the writer draws them: each dash resolved, dropping a stroke one leaves drawing
- *  nothing, and each trim drawn. */
+/** `nodes` with their strokes as the writer draws them: each in its frame, each dash resolved, dropping a stroke
+ *  one leaves drawing nothing, and each trim drawn. */
 export function strokesAsWritten(nodes: readonly SvgNode[]): SvgNode[] {
-  return withTrimsDrawn(withDashesResolved(nodes));
+  return withTrimsDrawn(withDashesResolved(withFramesWrapped(nodes)));
 }
 
 export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintServerRegistry): void {
@@ -294,6 +295,7 @@ function groupXml(
   node: SvgGroupNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn, text: TextWriting,
   painted: ReadonlySet<string> = NOTHING_PAINTED, marks: Marks = UNMARKED,
 ): string {
+  if (isFrameGroup(node)) return frameGroupXml(node, node.children.map((c) => nodeXml(c, registry, namespaces, warn, text, painted, marks)).join(''));
   const attrs: string[] = [];
   const paint = groupPaintAttrs(node, registry, warn, painted);
   for (const a of paint) attrs.push(a);

@@ -8,9 +8,10 @@ import {
   type Stroke,
 } from '@weasel-js/core';
 import {
-  transformPoint, lengthAtCurve, pathLengthTable, pointAtLength, polygonFromPoints, polylineFromPoints, poseFrameOf,
-  resolveCorners, transformPath,
+  transformPoint, lengthAtCurve, multiply, pathLengthTable, pathToD, pointAtLength, polygonFromPoints, polylineFromPoints, poseFrameOf,
+  resolveCorners, transformPath, type Affine,
 } from '@weasel-js/geom';
+import { parseTransform } from './transform';
 import { trimSpan } from '@weasel-js/stroke';
 import { svgLeafFromKit } from './fromKit';
 import { serializeSvg } from './serialize';
@@ -22,10 +23,22 @@ const poseOf = (path: Path) => {
   const b = boundsOfPath(path);
   return { x: b.x, y: b.y, width: b.width, height: b.height };
 };
-/** Every `<path>` the leaf writes, outside `<defs>`. */
+/** `el`'s transform and its ancestors', from the root. */
+function ctmOf(el: Element): Affine {
+  let m: Affine = [1, 0, 0, 1, 0, 0];
+  for (let at: Element | null = el; at; at = at.parentElement) m = multiply(parseTransform(at.getAttribute('transform')), m);
+  return m;
+}
+/** Every `<path>` the leaf writes, outside `<defs>`, its `d` where SVG draws it: through the transforms over it. */
 function paths(path: Path, stroke: Stroke, fill: Stroke['paint'] | null = null, pose = poseOf(path)): string[] {
   const node = svgLeafFromKit({ path, stroke, fill: fill ? { paint: fill } : null }, pose)!;
-  return serializeSvg([node]).replace(/<defs>[\s\S]*<\/defs>/, '').match(/<path [^>]*>/g) ?? [];
+  const doc = new DOMParser().parseFromString(serializeSvg([node]), 'image/svg+xml');
+  return [...doc.querySelectorAll('path')].filter((el) => !el.closest('defs')).map((el) => {
+    const attrs = [...el.attributes].map((a) => (a.name === 'd'
+      ? `d="${pathToD(transformPath(pathFromD(a.value), ctmOf(el)))}"`
+      : `${a.name}="${a.value}"`));
+    return `<path ${attrs.join(' ')}>`;
+  });
 }
 const dOf = (p: string) => /\bd="([^"]*)"/.exec(p)![1];
 const stroked = (ps: string[]) => ps.filter((p) => !p.includes('stroke="none"'));
