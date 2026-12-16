@@ -229,4 +229,23 @@ describe('useDepartureGhostLayer', () => {
     result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 });
     expect(seen).toEqual([{ fill: { paint: { color: '#f00' } }, stroke: null }]);
   });
+
+  it('keeps the paint a ghost inherits from a parent that leaves during its glide', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const p = scene.add({ kind: 'group', layer: 'main', pose: at(0), data: { fill: { paint: { color: '#f00' } } } });
+    const k = { id: asNodeId('k'), kind: 'mark', layer: 'main', pose: at(4), data: { fill: 'inherit' }, parent: p } as unknown as N;
+    const seen: unknown[] = [];
+    const spy = (_n: N, _pose: RectPose, _v: View, ctx?: { inherited?: { fill?: unknown } }): DrawCommand[] => {
+      seen.push(ctx?.inherited?.fill);
+      return [];
+    };
+    const { result } = renderHook(() => useDepartureGhostLayer({
+      scene: scene as never, sceneSlot: { drawOne: spy as never }, departures: departing([{ removal: removal(k, at(4)), pose: at(4), alpha: 1 }]),
+    }));
+    const draw = () => result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 });
+    draw();
+    scene.remove(p);
+    draw();
+    expect(seen).toEqual([{ paint: { color: '#f00' } }, { paint: { color: '#f00' } }]);
+  });
 });

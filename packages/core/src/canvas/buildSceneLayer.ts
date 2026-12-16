@@ -292,7 +292,7 @@ function recordDebug(sink: DebugSink, id: string, pose: unknown, b: Bounds | nul
 }
 
 /** The paint ctx for a view at a density: its pixel scale, the slot's painters, and the node's rung. */
-function paintCtxFor(shapes: NodeShapes | undefined): (v: View, dpr: number, rung: string | undefined) => NodePaintCtx {
+export function paintCtxFor(shapes: NodeShapes | undefined): (v: View, dpr: number, rung: string | undefined) => NodePaintCtx {
   let base: NodePaintCtx | undefined;
   let withShapes: NodePaintCtx = {};
   return (v, dpr, rung) => {

@@ -107,6 +107,19 @@ describe('Scene.onPoseWrite', () => {
     expect(scene.scroll.get(g)).toBeUndefined();
   });
 
+  it('reports the data and the opacity an override showed a removed node with, beside its stored node', () => {
+    const scene = createScene<string, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
+    const g = scene.add({ kind: 'group', layer: 'l', pose: at(0), data: 'g' });
+    const k = scene.add({ kind: 'mark', layer: 'l', pose: at(4), data: 'k', parent: g });
+    scene.overrides.set(k, { data: (stored) => `${stored} shown`, alpha: 0.25 });
+    const removed: PoseRemoval<RectPose>[] = [];
+    scene.onPoseWrite((_w, r) => removed.push(...r));
+    scene.remove(g);
+    expect(removed[0]).not.toHaveProperty('data');
+    expect(removed[0]).not.toHaveProperty('alpha');
+    expect(removed[0]!.children[0]).toMatchObject({ node: { id: k, data: 'k' }, data: 'k shown', alpha: 0.25 });
+  });
+
   it('reports an undone add as a removal by the undo, its children beneath it', () => {
     const scene = createScene<null, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
     let g!: NodeId;
