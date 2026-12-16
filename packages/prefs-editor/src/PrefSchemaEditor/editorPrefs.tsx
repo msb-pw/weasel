@@ -31,6 +31,8 @@ export const PREF_SCHEMA_EDITOR_PREFS = {
         shelfHeight: { kind: 'number', name: 'shelfHeight', description: '', default: 180, hidden: true },
         shelfSettingsWidth: { kind: 'number', name: 'shelfSettingsWidth', description: '', default: 240, hidden: true },
         shelfActionsWidth: { kind: 'number', name: 'shelfActionsWidth', description: '', default: 240, hidden: true },
+        kindListWidth: { kind: 'number', name: 'kindListWidth', description: '', default: 200, hidden: true },
+        kindAttributesWidth: { kind: 'number', name: 'kindAttributesWidth', description: '', default: 320, hidden: true },
       },
     },
   },

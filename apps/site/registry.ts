@@ -1686,6 +1686,15 @@ const DEMO_META: DemoMeta[] = [
     path: 'apps/site/demos/PrefsEditorDemo.tsx',
   },
   {
+    id: 'kind-editor',
+    title: 'Kind editor',
+    package: 'prefs-editor',
+    description: "`<KindEditor>` from `@weasel-js/prefs-editor` drawing one sample leaf of a kind on every surface a schema draws a leaf on at once: a preferences form, a node's properties in `SelectionPanel`, a bar, tool options, a popover opened from a bar, a menu, and the ghost a schema editor drags. Every surface holds one value, so an edit on any of them shows on the rest. The list on the left picks the kind, the attributes beside it edit the sample, and the states across the top hold every surface disabled, read-only, mixed, in error, or changed at once.",
+    hint: "Pick a value in the Bar card and watch the form and the panel follow, then turn on Mixed. Pick color in the list, or change the enum's options in Attributes.",
+    load: () => import('./demos/KindEditorDemo').then((m) => m.KindEditorDemo),
+    path: 'apps/site/demos/KindEditorDemo.tsx',
+  },
+  {
     id: 'devtools',
     title: 'Devtools panel',
     package: 'devtools',
