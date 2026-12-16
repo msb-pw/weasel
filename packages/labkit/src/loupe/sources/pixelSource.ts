@@ -2,8 +2,8 @@ import type { Rect } from '@weasel-js/geom';
 import {
   type CanvasSource,
   canvasPixelSource,
-  imageSizeOf,
   createSampler,
+  imageSizeOf,
   type LoupePoint,
   sourceRegion,
 } from '@weasel-js/loupe';

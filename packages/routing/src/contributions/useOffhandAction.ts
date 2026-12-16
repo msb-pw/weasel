@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { compositeKey } from '@weasel-js/registry';
+import { compositeKey, createPart } from '@weasel-js/registry';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import type { ActionsRegistry } from '../interactions/actions/registry';
 import {
@@ -17,7 +17,7 @@ interface OffhandCallers {
   release: () => void;
 }
 
-const callersOf = new WeakMap<ActionsRegistry, OffhandCallers>();
+const callersOf = createPart((_registry: ActionsRegistry): OffhandCallers => ({ specs: [], release: () => {} }));
 
 /** Every caller's holds, the newest caller's first, so its hold wins a key two callers bind. A hold two callers
  *  declare alike is listed once. */
@@ -34,8 +34,7 @@ function mergedSpecs(callers: OffhandCallers): ToolOffhandBindingSpec[] {
 
 /** Adds one caller's holds to `registry`'s `tool.offhand`; returns the removal. */
 function addHolds(registry: ActionsRegistry, specs: readonly ToolOffhandBindingSpec[]): () => void {
-  const callers = callersOf.get(registry) ?? { specs: [], release: () => {} };
-  callersOf.set(registry, callers);
+  const callers = callersOf(registry);
   const sync = (): void => {
     const before = callers.release;
     // The new action goes in ahead of the old one leaving, so the id is never absent between them.
