@@ -58,7 +58,8 @@ export function sampleLeafOf(choice: string, types: PrefTypes = NO_TYPES, custom
   const leaf = leafOf(choice, types, custom);
   // A separator draws no words, and a type keeps the name it was declared with.
   if (leaf.kind === 'separator' || leaf.type !== undefined) return leaf;
-  return { ...leaf, name: `Sample ${leaf.kind}`, description: `A ${leaf.kind} leaf, drawn on every surface at once.` } as PrefLeaf;
+  const article = /^[aeiou]/.test(leaf.kind) ? 'An' : 'A';
+  return { ...leaf, name: `Sample ${leaf.kind}`, description: `${article} ${leaf.kind} leaf, drawn on every surface at once.` } as PrefLeaf;
 }
 
 /**
