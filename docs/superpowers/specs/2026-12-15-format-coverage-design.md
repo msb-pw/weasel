@@ -4,7 +4,7 @@ For whoever changes a file format's reader or writer, or adds a field to a model
 Answers: how a codec declares what it can carry, what makes that declaration complete and true, and
 which parts are shared between `diagram-formats`, `svg`, `lottie`, `p-touch` and `pdf`.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 3 are landed. Claims about the tree come from reading it
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 4 are landed. Claims about the tree come from reading it
 before that, and figures marked *estimate* are not measured.
 
 ## The problem
@@ -370,6 +370,15 @@ stage fixes the losses its tables turn up instead of declaring them away.
    padding and row fonts, it found row ids, a field row's `room`, port rows, empty slots, the spacing of shapes holding
    them, and containers' theme roles missing. Scenes now hold the last four, and all are read back.
 4. **Charts and sequences** (medium). `PlotData` by kind and `SequenceData`, both directions.
+   **Landed 2026-12-16** (see "Stage 4's measurement"). `PlotCoverage` and `SequenceCoverage` hold a table for every record of each model, filled in by Mermaid and by
+   Diagram JSON, the only formats that take these pages, and swept through `DIAGRAM_MERMAID.write` and `DIAGRAM_JSON.write`. Vocabularies
+   rule gantt settings, radar options, quadrant point styles, gitGraph attributes and participant metadata. All but the first and last
+   refuse a key they do not declare, as Mermaid does. Front matter and directives keep their own check, as in stage 2. Most Mermaid
+   fields are `'kept'`, so it was the sweep's values and reading back that found the losses. Written as Mermaid: a region's line and text colors, `async` on a message
+   with another head, an actor with no name, an excluded day holding a space, and a note over three, which Mermaid cannot read. Read
+   from Mermaid: participant metadata, a `rect` color nothing draws, and numbering that changes partway. In Diagram JSON: unknown fields
+   of both, participants' outline paths, and any chart with a missing value, whose file could not be opened again. Warnings about styles that
+   change nothing on a sequence went.
 5. **SVG** (large). `OWN`, the remaining presentation attributes, and the two stroke copies. Deletes the
    loose `ownValue` calls for properties that do not inherit.
 6. **Lottie** (small). Both directions. Deletes `FEATURES` and `RawShape`'s index signature.
@@ -426,6 +435,39 @@ flowchart write 11.4%; at `51a0db82c9` draw.io read from its cells rose 10.8%, c
 Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage-stage2-2026-12-16/` (`fourth` and the two
 `fourth-rerun` rounds are the deciding ones).
 
+### Stage 4's measurement
+
+Measured on teitou against `322c0b69b2`, 5,000 items, sides alternating with the node to themselves, fifteen runs a side, medians of the
+runs' medians in ms.
+
+| Case | Before | After | Change |
+|---|---:|---:|---:|
+| Diagram JSON sequence read | 1.61 | 1.65 | +2.9% |
+| Mermaid quadrant chart write | 0.72 | 0.73 | +1.2% |
+| Mermaid gantt write | 1.54 | 1.56 | +1.1% |
+| Diagram JSON git graph read | 0.81 | 0.81 | +0.7% |
+| Diagram JSON quadrant chart write | 0.68 | 0.68 | 0.0% |
+| Diagram JSON git graph write | 0.37 | 0.37 | -0.1% |
+| Mermaid sequence read | 6.37 | 6.35 | -0.3% |
+| Mermaid git graph write | 1.82 | 1.80 | -0.7% |
+| Diagram JSON graph read | 1.87 | 1.86 | -1.1% |
+| Mermaid quadrant chart read | 2.47 | 2.44 | -1.1% |
+| Mermaid gantt read | 5.42 | 5.25 | -3.1% |
+| Diagram JSON quadrant chart read | 1.48 | 1.16 | -21.3% |
+| Diagram JSON gantt read | 3.48 | 2.65 | -23.9% |
+| Mermaid git graph read | 3.65 | 2.69 | -26.4% |
+| Mermaid sequence write | 0.94 | 0.60 | -36.7% |
+
+That round also read Diagram JSON writing a sequence at +8.9% (1.56 to 1.69) and a gantt at -8.4%, with runs of either side spread over 1.3 to
+1.7 and 1.6 to 2.9. The writer then stopped copying a page that has no outline path, and the Diagram JSON cases ran again on msb-uai, fifteen
+a side: sequence write +0.1% (1.81 to 1.81), gantt write +0.4%, sequence read +2.7%. **Every case is within the limit.** How much of the 8.9%
+was the copy and how much noise was not measured.
+
+The first version read a sequence from Diagram JSON 17.1% slower and a git graph 8.0%, and wrote a Mermaid sequence 5.2% slower (five runs
+a side). A sequence's fields are now checked in the walk that finds whether it can be drawn, not in a second one.
+
+Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage-stage4-2026-12-16/`.
+
 ### Order with the other specs
 
 Stage 5 here follows stage 4 of `2026-12-15-drawn-walk-design.md`: that one decides which nodes SVG writes, and this
@@ -467,6 +509,9 @@ all add to `packages/registry`, in separate files.
   warnings were of no visible loss and are fixed: text settings on cells with no text; `outlineConnect`, which only editing
   uses; a box behind text in the color of the shape under it; connectors dropped from an empty mind map; spacing in shapes
   with no text; and a least size smaller than any text. `double`, reported as unknown, has a sentence of its own.
+  **Read for stage 4 on 2026-12-16.** The sequence and the ten chart templates, as they are and drawn in a scene and read out of it, went to
+  all four formats. Mermaid and Diagram JSON took each with no warning, and reading it back gave none; draw.io leaves the page out, saying
+  so, and DOT refuses it.
 - **Cost:** `readDot`, `writeDot`, `parseSvg`, `readLottie` and `writeLbx` on a 5,000-item document,
   before and after, on one fleet node. Over 5% slower past noise stops the stage. The sweep is about
   3,000 writes of a one-node page *(estimate)*, and its test files should stay under a few seconds.
