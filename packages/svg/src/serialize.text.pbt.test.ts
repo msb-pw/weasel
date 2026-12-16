@@ -1,6 +1,7 @@
 /** The exporter on text runs: every character and the style it takes through `serializeSvg` and `parseSvg`. */
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
+import { breaksIn } from './hardBreaks';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
 import type { SvgTextNode } from './types';
@@ -8,9 +9,9 @@ import { color, runs, timeoutFor } from './pbt.fixture';
 
 const N = 120;
 
-/** Characters XML 1.0 cannot hold, which the writer replaces; a vertical tab or form feed becomes a line break. */
+/** Characters XML 1.0 cannot hold, which the writer replaces, less the vertical tab and form feed, which it names as the breaks they are. */
 const NOT_XML = /[\u0000-\u0008\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-const written = (s: string): string => s.replace(/[\u000B\u000C]/g, '\n').replace(new RegExp(NOT_XML, 'g'), '\uFFFD');
+const written = (s: string): string => s.replace(new RegExp(NOT_XML, 'g'), '\uFFFD');
 
 const chars = fc.constantFrom('a', 'b', ' ', '\n', '\t', '\r', '&', '<', '>', '"', "'", '\u00e9', '\u4e2d', '\u{1F600}',
   '\u00a0', '\u2028', '\u000B', '\u0001', '\u0000', '\uD800', '\uDC00', '\uFFFE');
@@ -31,7 +32,7 @@ const textNode = fc.record({ runs: fc.array(run, { minLength: 1, maxLength: 4 })
 
 /** Each character as drawn, line breaks aside (a break's own style draws nothing): it and the style it takes. */
 function styledChars(t: SvgTextNode, text: (s: string) => string = (s) => s): unknown[] {
-  return (t.runs ?? [{ text: t.text }]).flatMap((r) => Array.from(text(r.text)).filter((ch) => ch !== '\n').map((ch) => [
+  return (t.runs ?? [{ text: t.text }]).flatMap((r) => Array.from(text(r.text)).filter((ch) => !breaksIn(ch).length).map((ch) => [
     ch, r.bold ?? false, r.italic ?? false, r.underline ?? false, r.fontSize ?? t.style?.fontSize, r.fill ?? t.fill,
   ]));
 }
