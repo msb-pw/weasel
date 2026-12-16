@@ -17,6 +17,8 @@ const word = (letter: fc.Arbitrary<string>, min = 0) => fc.array(letter, { minLe
 const anyWord = word(fc.oneof({ weight: 4, arbitrary: caseLetter }, { weight: 1, arbitrary: oddLetter }));
 const flip = (s: string, how: number) => (how === 0 ? s : how === 1 ? s.toUpperCase() : s.toLowerCase());
 
+const startsWithMark = (s: string) => /^\p{M}/u.test(s);
+
 describe('matchQuery', () => {
   it('matches a text field holding the query, in its case or another', () => {
     const t = tally();
@@ -34,8 +36,9 @@ describe('matchQuery', () => {
 
   it('matches a field holding the query exactly, whatever its letters', () => {
     fc.assert(fc.property(anyWord, anyWord, anyWord, (pre, q, post) => {
-      // A leading combining mark can compose with the letter before it, and the text then no longer holds it.
-      if (!`${pre}${q}${post}`.normalize('NFC').includes(q.normalize('NFC'))) return;
+      // A leading combining mark can compose with the letter before it, and the text then no longer holds it: with the
+      // last letter `ß` folds to as well, where `ß` itself composes with nothing.
+      if (startsWithMark(q) || startsWithMark(post)) return;
       expect(matchQuery(q, { text: [`${pre}${q}${post}`] })).toEqual({ by: 'text' });
       expect(matchQuery(`  ${q}\t`, { text: [], tags: ['', `${pre}${q}${post}`] })).toEqual(q.trim() === '' ? { by: 'text' } : { by: 'tag', tag: `${pre}${q}${post}` });
     }), runs(RUNS));
