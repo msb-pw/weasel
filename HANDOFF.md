@@ -23,15 +23,21 @@ The last batch was `batch/2026-12-16i` (`322c0b69b2`), green on 2026-12-16.
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
 their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**Being built** (2026-12-16), one agent each, worktree `.worktrees/<branch>`, all from `322c0b69b2`. They go in one batch when
-all are ready. Each branch name is in `inflight ls`.
+**The batch being gathered** is `batch/2026-12-16j`, in `.worktrees/batch-16f`. It holds `main` as of `113c148ef4` plus `drawn-walk-3`,
+`format-coverage-67`, all of `format-coverage-4`, and `format-coverage-5` up to `35162a4000`. No suite has run on it, and it has been
+typechecked only with `drawn-walk-3` in it. It takes a full run: p-touch gains `@weasel-js/registry`.
 
-| Branch | Work |
+No agent is running (2026-12-16, ~10:15 EST). Where each branch stopped, its worktree being `.worktrees/<branch>`:
+
+| Branch | State |
 |---|---|
-| `drawn-clip-fits` | `drawn-walk` ruling 1: fits and crops honor clips |
-| `format-coverage-4` | Charts and sequences |
-| `format-coverage-5` | SVG |
-| `format-coverage-67` | Lottie, then p-touch and pdf. Adds a registry dependency to p-touch, so check `package-lock.json`; the batch gets a full run |
+| `drawn-clip-fits` | Finished, not merged. `drawn-walk` ruling 1; all 31 cases under 5% at fifteen a side, the clip cases included (the worst is +0.4%). Tests, property tests and typechecks pass on its last round. The controller read it up to `4e0a0338b7`, not the four commits after |
+| `format-coverage-5` | Looks finished: its last commit records the benchmark, and its last test, browser and typecheck jobs passed, but its agent was cut off before reporting. The commits after `35162a4000` are neither read nor merged: a saved document's node fields, and a browser test of a nested `<svg>`'s clip. One is titled "wip node fields" |
+| `format-coverage-4` | Merged. Its last commit, `a1381e99d1`, is unread |
+| `edit-session-5` | Not finished. The drags are moved and its last tests passed; `docs/unruled.md` is uncommitted. Its benchmark (`.worktrees/edit-session-5-bench1.log`, five rounds) is within the limits: a slider move 0.0773 to 0.0844 ms (+0.007, limit 0.01), a 200-key Timeline level, mounting +1.6%. Still to do: write that into the spec as "Stage 5 as measured", keep the raw runs, mark the stage landed, check for changesets and browser tests, lint. Brief it from the stage's section of the spec |
+
+Expect `drawn-clip-fits` to conflict in the drawn-walk spec (keep every side's sections and table rows), and `format-coverage-5` with it in
+`packages/svg/src/regionSvgNodes.ts` or its tests.
 
 **Ruling 1's three open questions, answered by the controller, not Mike:** a container's own paint is boxed apart from what its
 children cover, and only the children's part is clipped; a clipping container that paints nothing counts as its clipped
@@ -40,15 +46,23 @@ children, not its pose box; clips are applied from the bottom up, each before it
 
 **Ruled (Mike, 2026-12-16): "yes to both, land drawn-walk-3 and restate the limit".**
 - **`drawn-walk-3`, ghosts,** lands though a drag of one node is 10.3% slower. That one case only: 5% holds for the rest. It is
-  merged onto `main` in `batch/2026-12-16j` (`.worktrees/batch-16f`), spec conflicts resolved, and the four branches above join it.
+  in the batch above.
   Once it lands, `drawnDefects.test.ts` has no expected failure left.
 - **`edit-session` 5 to 7** may go ahead: the limit for a slider or Timeline drag is now 0.01 ms a move, and the spec says so. A core
-  canvas drag still allows nothing past noise. Not started: it takes the first agent slot that frees.
+  canvas drag still allows nothing past noise. Stage 5 is being built.
 
 **`format-coverage`'s "Quiet" check** was done on two real draw.io files and the templates. No file saved by Graphviz was on this
 machine, so that half is open. Documents saved before stage 2 have no `laidOut` mark, so they warn until laid out again.
 
-**Next:** read each branch's diff as it reports and batch the four with `drawn-walk-3`; start `edit-session` 5 when a slot frees.
+**Next:** read the unread commits; merge them into the batch; typecheck; run `.worktrees/arch-batch.sh`; fast-forward `main`. `edit-session-5`
+joins if it is finished by then, else the next batch. Then `edit-session` 6 and 7, the last stages of the four specs. When a spec's stages
+are all on `main`, check its entry's closing condition in `docs/TODO.md` ("Architecture from the skulkr defects") and retire it.
+
+**Open, and needing a file nobody here has:** a real Inkscape, Illustrator or After Effects file, to check for false warnings on import. Those
+checks used files typed by hand.
+
+**The spec's 5% limit has no exceptions but the one-node drag.** A brief must not exempt new benchmark cases from it: the controller's did, and
+the work had to go back.
 
 **Briefing agents:** `.worktrees/arch-brief-common.md`, then `.worktrees/arch-brief-addendum-2.md`, which names the shell forms that
 hang them and who owns which files.
