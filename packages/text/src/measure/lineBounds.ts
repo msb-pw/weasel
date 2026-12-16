@@ -29,9 +29,10 @@ const SHAPED = 1.1, SHAPED_EM = 0.5;
 /** What a line holding faces of different ascents may stand taller than its line height, in ems. */
 const MIXED_EM = 1.5;
 /** The average advance, in ems, no text is taken to exceed by {@link roughLineBounds}, and the ems added for a short one. */
-const ROUGH_EM = 4, ROUGH_EXTRA_EM = 12;
+const ROUGH_EM = 2, ROUGH_EXTRA_EM = 12;
 
-/** The advances of one face's characters, in ems, filled in as they are met: NaN for one not measured yet. */
+/** The advances of one face's characters, in ems, filled in as they are met. In `latin`, NaN is one not measured yet,
+ *  {@link BREAK} a hard break, and {@link REFUSED} what has no cheap bound. */
 interface Advances {
   family: string;
   weight: number;
@@ -42,6 +43,7 @@ interface Advances {
   mixed: boolean;
 }
 
+const BREAK = -1, REFUSED = -2;
 const LATIN = 0x250;
 /** From here up a script may be shaped into something its characters' own advances do not bound. */
 const SHAPED_SCRIPTS = 0x590;
@@ -62,7 +64,7 @@ function advancesOf(family: string, weight: number, style: FontStyle): Advances 
   const key = `${family}\n${weight}\n${style}`;
   let face = faces.get(key);
   if (face === undefined) {
-    face = { family, weight, style, latin: new Float64Array(LATIN).fill(Number.NaN), rest: new Map(), mixed: false };
+    face = { family, weight, style, latin: LATIN_START.slice(), rest: new Map(), mixed: false };
     faces.set(key, face);
   }
   return last = face;
@@ -91,71 +93,82 @@ function measure(face: Advances, cp: number): number {
   return em;
 }
 
-const isBreak = (c: number): boolean => (c >= 10 && c <= 13) || c === 0x85 || c === 0x2028 || c === 0x2029;
+/** A face's `latin` before anything is measured. */
+const LATIN_START = new Float64Array(LATIN).fill(Number.NaN);
+LATIN_START.fill(REFUSED, 0, 32);
+LATIN_START.fill(BREAK, 10, 14);
+LATIN_START[0x85] = BREAK;
 
-/** The lines being filled, in world units: one object every call rewrites. */
-const tally = { lines: 1, line: 0, word: 0, widest: 0, wrapAt: Infinity, space: 0, before: 0 };
+/** 1 for a letter or digit: before one a line can always end at white space. */
+const LETTER = new Uint8Array(LATIN);
+for (let c = 0; c < LATIN; c++) if (/[A-Za-z0-9]/.test(String.fromCharCode(c)) || c >= 0xc0) LETTER[c] = 1;
 
-/** Whether a line can always end at white space between `before` and `after`: before a letter or digit, and not after
- *  what opens a bracket or a quotation, which UAX #14 keeps to what follows across spaces. */
-const breaksBetween = (before: number, after: number): boolean =>
-  letterLike(after) && (letterLike(before) || (before > 32 && before < 0x80 && before !== 0x28 && before !== 0x5b && before !== 0x7b));
+const letterLike = (c: number): boolean => (c < LATIN ? LETTER[c] === 1 : c >= 0x386 && c <= 0x481);
 
-const letterLike = (c: number): boolean =>
-  (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || (c >= 0x30 && c <= 0x39) || (c >= 0xc0 && c < LATIN) || (c >= 0x386 && c <= 0x481);
+/** Whether a line can always end at white space after `c`: not after what opens a bracket or a quotation, which UAX #14
+ *  keeps to what follows across spaces. */
+const endsWord = (c: number): boolean => letterLike(c) || (c > 32 && c < 0x80 && c !== 0x28 && c !== 0x5b && c !== 0x7b);
 
-/** Set the word being read on the line, or on the next where it does not fit. */
-function setWord(): void {
-  const { word, wrapAt } = tally;
-  if (word === 0) return;
-  tally.word = 0;
-  if (word > wrapAt) tally.lines += Math.ceil((2 * word) / wrapAt);
-  if (tally.line > 0 && tally.line + word > wrapAt) {
-    tally.lines++;
-    tally.line = 0;
-  }
-  tally.line += word;
-  if (tally.line > tally.widest) tally.widest = tally.line;
+/** `c`'s advance in `face`, or {@link BREAK} or {@link REFUSED}, for one `latin` does not answer. */
+function classify(face: Advances, c: number, shaped: boolean): number {
+  if (c < LATIN) return measure(face, c);
+  if (c === 0x2028 || c === 0x2029) return BREAK;
+  // A surrogate, or what draws as a color emoji, at that glyph's own advance; a script a shaper joins or reorders.
+  if (c >= 0xd800 || (c >= 0x2300 && c < 0x2c00)) return REFUSED;
+  if (shaped && c >= SHAPED_SCRIPTS && !(c >= CJK && c < CJK_END)) return REFUSED;
+  return face.rest.get(c) ?? measure(face, c);
 }
 
-/** Add `text` to the tally; false where it holds something with no cheap bound. */
+/** The lines being filled, in world units: one object every call rewrites. `line` is what the last holds so far, `word`
+ *  what has come since it could last end, `space` the white space after that, and `before` the character before it. */
+const tally = { lines: 1, line: 0, word: 0, widest: 0, wrapAt: Infinity, space: 0, before: 0 };
+
+/** Add `text` to the tally; false where it holds something with no cheap bound. Read into locals: this runs for every
+ *  character of every text a pick boxes. */
 function addText(text: string, face: Advances, size: number, spacing: number, shaped: boolean): boolean {
-  const { latin, rest } = face;
-  const wraps = tally.wrapAt !== Infinity;
-  const k = size * SHAPED;
-  for (let i = 0; i < text.length; i++) {
+  const { latin } = face;
+  const { wrapAt } = tally;
+  const k = size * SHAPED, n = text.length;
+  const wraps = wrapAt !== Infinity;
+  let { lines, line, word, widest, space, before } = tally;
+  for (let i = 0; i < n; i++) {
     const c = text.charCodeAt(i);
-    if (isBreak(c)) {
-      setWord();
-      tally.lines++;
-      tally.line = 0;
-      tally.space = 0;
-      tally.before = 0;
-      continue;
-    }
-    // A control character, a tab among them; a surrogate; what draws as a color emoji, at that glyph's own advance;
-    // a script a shaper joins or reorders.
-    if (c < 32 || c >= 0xd800 || (c >= 0x2300 && c < 0x2c00)) return false;
-    if (shaped && c >= SHAPED_SCRIPTS && !(c >= CJK && c < CJK_END)) return false;
-    let em = c < LATIN ? latin[c] : rest.get(c) ?? Number.NaN;
-    if (em !== em) em = measure(face, c);
-    const advance = em * k + spacing;
-    if (c === 32 && wraps) {
-      tally.space += advance;
-      continue;
-    }
-    if (tally.space > 0) {
-      if (breaksBetween(tally.before, c)) {
-        setWord();
-        tally.line += tally.space;
-      } else {
-        tally.word += tally.space;
+    let em = c < LATIN ? latin[c] : Number.NaN;
+    if (!(em >= 0)) {
+      if (em !== em) em = classify(face, c, shaped);
+      if (em === REFUSED) return false;
+      if (em === BREAK) {
+        if (word > wrapAt) lines += Math.ceil((2 * word) / wrapAt);
+        if (line > 0 && line + word > wrapAt) { lines++; line = 0; }
+        if (wraps ? word > widest : line + word > widest) widest = wraps ? word : line + word;
+        lines++;
+        line = word = space = before = 0;
+        continue;
       }
-      tally.space = 0;
     }
-    tally.before = c;
-    tally.word += advance;
+    const advance = em * k + spacing;
+    if (!wraps) {
+      word += advance;
+    } else if (c === 32) {
+      space += advance;
+    } else {
+      if (space > 0) {
+        if (letterLike(c) && endsWord(before)) {
+          if (word > wrapAt) lines += Math.ceil((2 * word) / wrapAt);
+          if (line > 0 && line + word > wrapAt) { lines++; line = 0; }
+          if (word > widest) widest = word;
+          line += word + space;
+          word = 0;
+        } else {
+          word += space;
+        }
+        space = 0;
+      }
+      before = c;
+      word += advance;
+    }
   }
+  tally.lines = lines; tally.line = line; tally.word = word; tally.widest = widest; tally.space = space; tally.before = before;
   return true;
 }
 
@@ -210,14 +223,18 @@ export function textLineBounds(pose: TextBoundsPose, scale = 1): Rect | null {
     if (!addText(pose.text, face, size, Math.max(0, spacing), shaped)) return null;
     mixed = face.mixed;
   }
-  setWord();
-  // Set narrower than the margins here allow, or shrunk to fit, the text wraps to fewer, longer lines, though none past the box.
-  if (tally.wrapAt !== Infinity) tally.widest = Math.max(tally.widest, tally.wrapAt);
+  // The last line closes as at a hard break, which adds the line after it.
+  addText('\n', LAST, 0, 0, false);
+  const { wrapAt } = tally;
+  // A wrapped line is no wider than the box but for a word that is.
+  const width = tally.widest + SHAPED_EM * tallest > wrapAt || wrapAt === Infinity ? tally.widest + SHAPED_EM * tallest : wrapAt;
   const lineHeight = tallest * ((s?.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight) + (mixed ? MIXED_EM : 0));
-  return placed(pose, tally.widest + SHAPED_EM * tallest, Math.min(tally.lines, units + 1) * lineHeight, -pulled);
+  return placed(pose, width, Math.min(tally.lines - 1, units + 1) * lineHeight, -pulled);
 }
 
 const NO_RUN: StyledRun = { text: '' };
+/** No face: what reads a hard break alone. */
+const LAST: Advances = { family: '', weight: 400, style: 'normal', latin: LATIN_START, rest: new Map(), mixed: false };
 
 /**
  * {@link textLineBounds} from the text's length alone, for ruling out most texts for the cost of a few multiplications
@@ -243,8 +260,9 @@ export function roughLineBounds(pose: TextBoundsPose, scale = 1): Rect {
   }
   // One character maps to at most three under a change of case.
   if (cased) n *= 3;
-  const em = s?.tabSize === undefined ? ROUGH_EM + 2 : Math.max(ROUGH_EM + 2, s.tabSize);
-  const width = (n * em + ROUGH_EXTRA_EM) * size + n * spacing * Math.max(1, s?.tabSize ?? 8);
+  // A tab runs to a stop up to `tabSize` spaces on.
+  const tab = pose.text.includes('\t') ? s?.tabSize ?? DEFAULT_TEXT_STYLE.tabSize : 1;
+  const width = (n * ROUGH_EM * Math.max(1, tab) + ROUGH_EXTRA_EM) * size + n * spacing * Math.max(1, tab);
   return placed(pose, pose.fit === 'shrink' ? Math.max(width, pose.width) : width, (n + 1) * size * ((s?.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight) + MIXED_EM), n * spacing);
 }
 
