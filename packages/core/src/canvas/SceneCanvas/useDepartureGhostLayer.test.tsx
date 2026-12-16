@@ -252,13 +252,14 @@ describe('useDepartureGhostLayer', () => {
   it('fades nodes leaving one after another each by its own glide, and by what an override faded it', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const mark = (id: string, parent: string | null = null) => ({ id: asNodeId(id), kind: 'mark', layer: 'main', pose: at(0), data: null, parent }) as unknown as N;
+    // The child is stored in its parent's frame.
     const g = removal(mark('g'), at(1), [{ node: mark('k', 'g'), pose: at(2), alpha: 0.5, children: [] }]);
     const { result } = renderHook(() => useDepartureGhostLayer({
-      scene, sceneSlot: { drawOne }, departures: departing([{ removal: g, pose: at(1), alpha: 0.5 }, { removal: removal(mark('h'), at(3)), pose: at(3), alpha: 1 }]),
+      scene, sceneSlot: { drawOne }, departures: departing([{ removal: g, pose: at(1), alpha: 0.5 }, { removal: removal(mark('h'), at(5)), pose: at(5), alpha: 1 }]),
     }));
     const fades = (cmds: readonly DrawCommand[], a = 1): Array<[number, number]> => cmds.flatMap((c): Array<[number, number]> =>
       c.kind === 'group' ? fades((c as GroupDrawCommand).children, a * ((c as GroupDrawCommand).alpha ?? 1))
         : c.kind === 'path' && c.path.kind === 'rect' ? [[c.path.x, a]] : []);
-    expect(fades(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([[1, 0.5], [2, 0.25], [3, 1]]);
+    expect(fades(result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 }) as DrawCommand[])).toEqual([[1, 0.5], [3, 0.25], [5, 1]]);
   });
 });
