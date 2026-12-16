@@ -5807,3 +5807,15 @@ Calls the lanes made without a ruling:
   owner has written something else since.
 - 2026-12-15 (the builder's call): `ColorField` still composes its color and its opacity itself, on its own drafts, over a
   chip and a range that are both edits. One edit over both would refuse the opacity slider while a picker window is open.
+
+## One edit session, stage 3 (2026-12-16)
+
+- 2026-12-16 (the builder's call): a `Timeline` refuses its keys from the press on a key or an easing handle, and no
+  longer from a press on an empty part of a lane or a segment, which starts no edit. The 2026-11-20 call said any press
+  on the lanes.
+- 2026-12-16 (the builder's call): a `Timeline` drag ends as canceled when a track before its own is removed, since its
+  row is drawn under another key and unmounts. Its key is put back on the tracks as they then are.
+- 2026-12-16 (the builder's call): `CurveEditor` still draws the pointer rather than `value` while an anchor is held, and
+  commits what the caller last wrote back, as it did. The edit under it is of the one point that moved.
+- 2026-12-16 (the builder's call): pressing an anchor or a key previews it as active through a built-in curve layer's
+  `onInput`, so a canceled press there still calls `onCancel`. `CurveEditor` and `Timeline` report none, having sent none.
