@@ -16,57 +16,50 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 `ownership-tokens`. Each one's migration table marks what has landed, with its measurement. The numbers to move are the
 four entries under "Architecture from the skulkr defects" in `docs/TODO.md`; each closes when its spec's stages are done.
 
-**On `main`:** `ownership-tokens` whole, `edit-session` 1 to 4, `drawn-walk` 1 and 2, `format-coverage` 1. Built and waiting: the table below.
+**On `main`** (unpushed): `ownership-tokens` whole, `edit-session` 1 to 4, `drawn-walk` 1, 2, 5 and 4 but for ruling 1, `format-coverage` 1 to 3.
+The last batch was `batch/2026-12-16i` (`322c0b69b2`), green on 2026-12-16.
 
 **One combined batch (Mike, 2026-12-16, ~00:45 EST):** "we want to combine as many of these branches as possible because
 there's a lot of demand for fleet capacity tonight". So nothing gets a suite-sized run but that batch, agents run only
 their touched test files as one fleet job and typecheck once at the end, and no branch is batched alone.
 
-**Landed 2026-12-16:** `batch/2026-12-16h`, six branches. Not pushed.
+**Being built** (2026-12-16), one agent each, worktree `.worktrees/<branch>`, all from `322c0b69b2`. They go in one batch when
+all are ready. Each branch name is in `inflight ls`.
 
-**Four branches wait for one batch** (2026-12-16, ~07:50 EST). All are built, committed, clean and reviewed by the controller; each
-worktree is `.worktrees/<branch>`, its benchmark is in its spec, and no agent or job is running.
-
-| Branch | State |
+| Branch | Work |
 |---|---|
-| `format-coverage-2` | Ready. Every codec case is within 5%. |
-| `drawn-walk-4`, bounds and SVG | Ready, but for ruling 1. No case over 5%. Its last code commit, `02515e005b`, is the controller's: eslint and `regionSvgNodes.test.ts` pass, not typechecked. |
-| `drawn-walk-5`, picking | Ready. No case over 5%. |
-| `drawn-walk-3`, ghosts | **Held for Mike's ruling**, below. Include it if he has ruled. |
+| `drawn-clip-fits` | `drawn-walk` ruling 1: fits and crops honor clips |
+| `format-coverage-4` | Charts and sequences |
+| `format-coverage-5` | SVG |
+| `format-coverage-67` | Lottie, then p-touch and pdf. Adds a registry dependency to p-touch, so check `package-lock.json`; the batch gets a full run |
 
-- **For Mike (asked ~07:00 EST, no answer yet):** dragging one node's ghost takes 0.90 µs a frame against 0.81 (+10.3%, fifteen a side).
-  It is the price of three checks the old ghosts left out (alpha, paint over children, level of detail); without them the case
-  reads +0.9%. Every other ghost case is level or faster, up to -95%. The 5% limit is in the approved spec, so only he can let it
-  past. The controller recommended accepting it.
-- **Merging** (tried with `git merge-tree`, before the last spec commits on 4 and 5): 3 and 4 conflicted only in the drawn-walk spec;
-  3 with 5, 4 with 5, and `format-coverage-2` with 4 did not. Expect the spec's migration table and measurement sections to
-  conflict: keep every side's. `buildSceneTree.ts` is changed by 3 and 5, in different places. 3 and 4 each have a `copyLevels`
-  (`copiesAbove.ts`, exported; `contentBounds.ts`, private), with different shapes.
-- Once 3, 4 and 5 are together, `drawnDefects.test.ts` and the property tests should have no expected failure left for a numbered
-  disagreement. Each branch still carries the others'.
-- `check:unnameable` and browser tests have run on none of them; the batch does both.
-- When `format-coverage-2` merges, its spec already marks stages 2 and 3 landed.
+**Ruling 1's three open questions, answered by the controller, not Mike:** a container's own paint is boxed apart from what its
+children cover, and only the children's part is clipped; a clipping container that paints nothing counts as its clipped
+children, not its pose box; clips are applied from the bottom up, each before its container's own copies. Put these in
+`docs/unruled.md` if the agent did not.
 
-**Ruling 1 (fits and crops honor clips) is not started.** The spec lists what it lacks. `contentBoxes` in `drawn-walk-4` now gives what a
-container's children cover. Still open: a node's own box alone, whether a clipping group's pose box counts where it
-paints nothing (as it does today, a fit would never tighten), and carrying a clip through nested copies.
+**For Mike, both over an approved limit, neither answered:**
+- **`drawn-walk-3`, ghosts** (built, reviewed, in its worktree, held). Dragging one node's ghost takes 0.90 µs a frame against 0.81
+  (+10.3%, fifteen a side), where the spec allows 5%. It is the price of three checks the old ghosts left out (alpha, paint
+  over children, level of detail); without them the case reads +0.9%. Every other ghost case is level or faster, up to -95%.
+  Recommended: accept. It will conflict with `main` in the drawn-walk spec (keep both sides). Once it lands,
+  `drawnDefects.test.ts` should have no expected failure left; the nine there now are all its own.
+- **`edit-session` stage 5.** The control-drag driver adds about 0.005 ms a pointer move (0.0229 to 0.0274 ms on a minimal control,
+  +20%; about 9% on a real slider, an estimate), where the spec allows nothing past noise. Recommended: restate the limit as
+  0.01 ms a move. Stages 6 and 7 use the same driver and wait with it.
 
 **`format-coverage`'s "Quiet" check** was done on two real draw.io files and the templates. No file saved by Graphviz was on this
 machine, so that half is open. Documents saved before stage 2 have no `laidOut` mark, so they warn until laid out again.
 
-**For Mike: `edit-session` stage 5.** The new control-drag driver adds about 0.005 ms a pointer move (0.0229 to 0.0274 ms on a
-minimal control, +20%), where the spec allows nothing past noise. On a real slider that is about 9%, an estimate. Either
-the overhead is cut or Mike restates the limit. Nothing on the driver today (cut drag, segment sweep) is a value drag; neither was timed.
+**Next:** read each branch's diff as it reports, batch the four, then whatever Mike has ruled on.
 
-**Next:** batch what is cleared, then ruling 1, then `format-coverage` 4, 6 and 7, and 5 once `drawn-walk` 4 has landed.
-
-**Briefing agents:** name the shell forms that hang them: heredocs, nested quotes, `node -e`, `rm` with a glob. `drawn-walk-5`'s agent lost
-over an hour to two such calls. The addendum to the common brief is `.worktrees/arch-brief-addendum.md`.
+**Briefing agents:** `.worktrees/arch-brief-common.md`, then `.worktrees/arch-brief-addendum-2.md`, which names the shell forms that
+hang them and who owns which files.
 
 Keep `segmentSweep.tsx`'s block in `eslint.config.js`: it still has raw `pointerup` listeners.
 
 **How it runs:**
-- Four agents at once at most. Brief: `.worktrees/arch-brief-common.md`, plus the stage, its traps and its stop rule.
+- Four agents at once at most. Brief: the two files above, plus the stage, its traps and its stop rule.
   Read each diff before batching it.
 - Reuse `.worktrees/batch-16f` for a later batch: `git switch -c batch/<date> main`, merge. Run one with
   `.worktrees/arch-batch.sh ../<log>` from inside it. That runs the drawn-scene property tests, then `test:batch`, and
