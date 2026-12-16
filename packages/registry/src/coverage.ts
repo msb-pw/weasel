@@ -4,6 +4,7 @@
  * names, so {@link bagOf} lets it read only the keys its {@link Vocabulary} declares, and reports every other one.
  */
 import { getOwn, hasOwnKey } from './getOwn';
+import { createPart } from './part';
 import type { Warnings } from './warnings';
 
 /** What a codec does with one field of `T`, which holds a `V`. */
@@ -41,18 +42,10 @@ interface LostRule {
   readonly unless: ((value: unknown, item: object) => boolean) | undefined;
 }
 
-/** Each table's `lost` rules, so an item costs one property read for each. */
-const lostRules = new WeakMap<object, readonly LostRule[]>();
-
-function lostRulesOf(table: object): readonly LostRule[] {
-  let rules = lostRules.get(table);
-  if (rules === undefined) {
-    rules = Object.entries(table as Record<string, string | Partial<LostRule>>)
-      .flatMap(([field, rule]) => (typeof rule === 'object' && rule.lost !== undefined ? [{ field, lost: rule.lost, unless: rule.unless }] : []));
-    lostRules.set(table, rules);
-  }
-  return rules;
-}
+/** A table's `lost` rules, so an item costs one property read for each. */
+const lostRulesOf = createPart((table: object): readonly LostRule[] =>
+  Object.entries(table as Record<string, string | Partial<LostRule>>)
+    .flatMap(([field, rule]) => (typeof rule === 'object' && rule.lost !== undefined ? [{ field, lost: rule.lost, unless: rule.unless }] : [])));
 
 const NONE: readonly Loss[] = Object.freeze([]);
 
@@ -62,7 +55,7 @@ export function lossesOf<T extends object>(table: Coverage<T>, item: T): readonl
   let losses: Loss[] | undefined;
   for (let i = 0; i < rules.length; i++) {
     const { field, lost, unless } = rules[i]!;
-    const value = (item as Record<string, unknown>)[field];
+    const value: unknown = item[field as keyof T];
     if (value === undefined || (unless !== undefined && unless(value, item))) continue;
     (losses ??= []).push({ field, lost: typeof lost === 'string' ? lost : lost(value) });
   }
