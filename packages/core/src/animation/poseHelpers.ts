@@ -2,7 +2,7 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Op } from 'core/ops/types';
 import type {
-  AnimationHandle, Animator, KeyEasing, SpringPresetName, StaggerDelay, StaggerOptions,
+  AnimationHandle, Animator, KeyEasing, SpringPresetName,
 } from '@weasel-js/animator';
 import { checkTargetSpring, checkTargetTween, type Target } from '@weasel-js/animator';
 import { lerp as lerpNumber } from '@weasel-js/geom';
@@ -48,6 +48,8 @@ export interface TweenPoseOptions<TPose> {
 export interface SpringPoseOptions<TPose> {
   id: string;
   to: TPose;
+  /** Where the move appears to start. Default: the pose on screen. Nothing is written there. */
+  from?: TPose;
   preset?: SpringPresetName;
   stiffness?: number;
   damping?: number;
@@ -167,7 +169,7 @@ export function springPose<TPose>(
   if (target) {
     // Read ahead of the op: the spring starts from the pose on screen, wherever that commit
     // and the interrupted moves leave the committed one.
-    const shown = target.read();
+    const begin = opts.from ?? target.read();
     const committed = target.committed();
     checkTargetSpring(target, {
       to: opts.to, preset: opts.preset, stiffness: opts.stiffness, damping: opts.damping, mass: opts.mass,
@@ -175,12 +177,12 @@ export function springPose<TPose>(
     if (recordOp) recordTransformOp(adapter, opts.id, committed, opts.to, label);
     return opts.rewind
       ? rewindingSpring(animator, target, {
-        start: committed, from: shown, to: opts.to, cancelKey, onDone: opts.onDone,
+        start: committed, from: begin, to: opts.to, cancelKey, onDone: opts.onDone,
         tuning: { preset: opts.preset, stiffness: opts.stiffness, damping: opts.damping, mass: opts.mass },
       })
       : animator.spring<TPose>({
         target,
-        from: shown,
+        from: begin,
         to: opts.to,
         preset: opts.preset,
         stiffness: opts.stiffness,
@@ -196,6 +198,7 @@ export function springPose<TPose>(
   }
   const lerp = geometry.lerp;
   const from = adapter.getPose(opts.id);
+  const start = opts.from ?? from;
   // The spring integrates progress from 0 to 1, and lerp makes the pose from it.
   const handle = animator.spring<number>({
     from: 0,
@@ -206,67 +209,9 @@ export function springPose<TPose>(
     mass: opts.mass,
     cancelKey,
     interpolate: lerpNumber,
-    onTick: (progress) => adapter.setPose(opts.id, lerp(from, opts.to, progress)),
+    onTick: (progress) => adapter.setPose(opts.id, lerp(start, opts.to, progress)),
     onDone: opts.onDone,
   });
   if (recordOp) recordTransformOp(adapter, opts.id, from, opts.to, label);
   return handle;
-}
-
-/** Options for `staggerSpringPose`: the items and their delays, each item's destination, and
- *  the spring tuning. `cancelKey` and `label` belong to the stagger as a whole; each item's
- *  spring keeps its own `pose:<id>` key. */
-export interface StaggerSpringPoseOptions<TItem, TPose> extends StaggerOptions {
-  /** Each is a node id, or carries one in a string `id` field. */
-  items: readonly TItem[];
-  delay: StaggerDelay;
-  to: (item: TItem, index: number) => TPose;
-  preset?: SpringPresetName;
-  stiffness?: number;
-  damping?: number;
-  mass?: number;
-  /** Supplies the pose's axes. On an adapter with `poseTarget` the spring moves each axis on its
-   *  own, so a `lerp` here does not bend the move; `tweenPose` follows one. Only an adapter
-   *  without `poseTarget` springs along `lerp`. */
-  geometry?: PoseDescriptor<TPose>;
-  recordOp?: boolean;
-  opLabel?: string;
-  /** As `SpringPoseOptions.rewind`, for each item's spring. */
-  rewind?: boolean;
-}
-
-function itemId(item: unknown): string {
-  if (item != null && typeof item === 'object' && 'id' in item) {
-    const id = (item as { id: unknown }).id;
-    if (typeof id === 'string') return id;
-  }
-  if (typeof item === 'string' || typeof item === 'number') return String(item);
-  throw new Error(
-    'staggerSpringPose: each item must either be a primitive (string/number) ' +
-      'or have a string `id` field. Otherwise pose ids would collide.',
-  );
-}
-
-/** `springPose` for each of `items`, started `delay` apart as `animator.stagger` counts it. */
-export function staggerSpringPose<TItem, TPose>(
-  animator: Animator,
-  adapter: PoseAnimationAdapter<TPose>,
-  opts: StaggerSpringPoseOptions<TItem, TPose>,
-): AnimationHandle {
-  return animator.stagger(opts.items, opts.delay).each(
-    (item, i) =>
-      springPose(animator, adapter, {
-        id: itemId(item),
-        to: opts.to(item, i),
-        preset: opts.preset,
-        stiffness: opts.stiffness,
-        damping: opts.damping,
-        mass: opts.mass,
-        geometry: opts.geometry,
-        recordOp: opts.recordOp,
-        opLabel: opts.opLabel,
-        rewind: opts.rewind,
-      }),
-    { cancelKey: opts.cancelKey, label: opts.label },
-  );
 }

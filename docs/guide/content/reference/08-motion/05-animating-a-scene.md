@@ -99,11 +99,14 @@ shares the cancel key `pose:<id>`, which `cancelKey`, `pauseKey`, and `isActive`
 | `rewind` | `false` | Undone mid-flight, travel back to where it began, and turn forward again if redone. Needs `poseTarget`. |
 | `onDone` | none | Called when the move arrives at `to`; with `rewind`, never when it arrives back. |
 
-`SpringPoseOptions<TPose>` has `id`, `to`, `preset`, `stiffness`, `damping`, `mass`, `geometry`, `recordOp`,
-`opLabel`, `rewind`, and `onDone`, with the tween's defaults. `StaggerSpringPoseOptions<TItem, TPose>` extends the
-animator's `StaggerOptions` (`cancelKey`, `label` for the stagger as a whole) with `items`, `delay` (a
-`StaggerDelay`), `to(item, index)`, and the spring's tuning, `geometry`, `recordOp`, `opLabel`, and `rewind`; each
-item is a node id or carries a string `id`, or it throws an `Error`.
+`SpringPoseOptions<TPose>` has `id`, `to`, `from`, `preset`, `stiffness`, `damping`, `mass`, `geometry`, `recordOp`,
+`opLabel`, `rewind`, and `onDone`, with the tween's defaults; its `from` defaults to the pose on screen.
+`StaggerSpringPoseOptions<TItem, TPose>` extends the animator's `StaggerOptions` (`cancelKey`, `label` for the stagger
+as a whole) with `items`, `delay` (a `StaggerDelay`), `to(item, index)`, `from(item, index)`, and the spring's tuning,
+`geometry`, `recordOp`, `opLabel`, and `rewind`; each item is a node id or carries a string `id`, or it throws an
+`Error`. With `from`, an item on an adapter with `poseTarget` is shown there from the call and through its delay, by a
+hold its spring takes over; a stagger canceled while it waits commits it where it stands, as a canceled spring does.
+On an adapter without one, the item starts at `from` once its delay is over.
 
 **On an adapter with `poseTarget`:**
 
@@ -393,7 +396,7 @@ option.
 
 ## Read from
 
-In `packages/core/src/animation/`: `index.ts`, `poseTarget.ts`, `writtenPoseTarget.ts`, `poseHelpers.ts`,
+In `packages/core/src/animation/`: `index.ts`, `poseTarget.ts`, `writtenPoseTarget.ts`, `poseHelpers.ts`, `staggerSpringPose.ts`,
 `rewind.ts`, `motionMs.ts`, `wrappers/` (`index.ts`, `animateOnSetPose.ts`, `instantPose.ts`,
 `animateLifecycle.ts`, `overlayAdapter.ts`), `poseTransition.ts`, `departures.ts`, `reflow.ts`, `reflowGlide.ts`,
 `behaviors/` (`momentum.ts`, `coast.ts`, the heads of `coastByWrite.ts` and `coastOnTargets.ts`), `dataTarget.ts`,

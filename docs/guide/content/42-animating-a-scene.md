@@ -54,7 +54,7 @@ destination throughout and one undo returns the node to where it began. Every mo
 move under the key and starts at their velocity. `from` is where the move appears to start, and nothing is written
 there. Undone mid-flight, a node comes to rest on the undone pose at once; with `rewind: true` it travels back along
 the way it came, and turns forward again if the undo is redone. `staggerSpringPose` springs a list of nodes a delay
-apart.
+apart, each shown at its `from`, where it names one, until its turn comes.
 
 The example's entrance is a tween per node of each page's content:
 

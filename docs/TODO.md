@@ -452,10 +452,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   (`smilTransforms.ts`); a geometry value updates the record's resting box and redraws through the transform's
   current change, and a commit writes the path with the moved pose instead of reusing the frame recorded at bind.
 
-- **(P3) [agent] `staggerSpringPose` takes no `from`.** A staggered item waiting for its delay is drawn at its
-  destination (`packages/core/src/animation/poseHelpers.ts`), so a staggered entrance shows every item in place
-  before each drops in (2026-12-13). Closes when a stagger can show `from` through each item's delay, with a test.
-
 ## Audio
 
 - **(P3) [maintainer] Decide whether audio's scheduling runs on blits** (2026-12-13, from the guide's Chapter 44).
