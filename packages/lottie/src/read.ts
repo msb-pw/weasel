@@ -6,9 +6,11 @@
 import type { Clip, ClipTrack } from '@weasel-js/animator';
 import type { ParseResult, SvgNode } from '@weasel-js/svg';
 import { createWarnOnce } from '@weasel-js/svg/internal';
-import { createReadCtx, msOf } from './read/context';
+import { setOwn } from '@weasel-js/registry';
+import { createReadCtx, msOf, type ReadCtx } from './read/context';
 import type { RawAnimation, RawAsset } from './read/json';
 import { compOf } from './read/layers';
+import { ANIMATION_KEYS, checkKeys } from './read/vocabulary';
 
 /** What `readLottie` takes beside the animation. */
 export interface ReadLottieOptions {
@@ -78,13 +80,24 @@ function drawnOnly<T>(records: Record<string, T>, drawn: ReadonlySet<string>): R
   return kept.length ? Object.fromEntries(kept) : null;
 }
 
+/** The animation's markers as a clip's named ranges, in ms from its in point; null where it has none. */
+function rangesOf({ markers }: RawAnimation, ip: number, ctx: ReadCtx): Clip['ranges'] | null {
+  if (!Array.isArray(markers) || markers.length === 0) return null;
+  const ranges: NonNullable<Clip['ranges']> = {};
+  for (const { cm = '', tm = 0, dr = 0 } of markers) {
+    if (Object.hasOwn(ranges, cm)) ctx.warn(`two markers are named "${cm}", and the import keeps the last`);
+    setOwn(ranges, cm, [msOf(tm - ip, ctx.fr), msOf(tm - ip + dr, ctx.fr)]);
+  }
+  return ranges;
+}
+
 /**
  * `json` (a Lottie animation, or its text) as SVG nodes and a looping clip. Shape, solid and
  * precomposition layers are drawn, null layers lend their transforms to the layers parented to
  * them, and each layer's in and out points, start time, stretch and time remap time its tracks.
  * Keys become clip keys at `frame / fr * 1000` ms, their tangents a bezier easing and a hold an end
- * step. What it cannot carry — an expression, a mask or matte, an image or text layer, a modifier
- * such as a repeater — is said through `opts.onWarn`, once each.
+ * step. Its markers become the clip's ranges. What it cannot carry — an expression, a mask or matte, an
+ * image or text layer, a modifier such as a repeater, a field it does not know — is said through `opts.onWarn`, once each.
  */
 export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieImport {
   const warnings: string[] = [];
@@ -97,11 +110,14 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
   if (fr !== raw.fr) warn(`the animation gives no frame rate; it is read at ${fr} frames a second`);
   const [ip, op] = [raw.ip ?? 0, raw.op ?? 0];
   const ctx = createReadCtx(fr, warn);
+  checkKeys(ANIMATION_KEYS, raw, 'the animation', ctx);
   const assets = new Map((raw.assets ?? []).filter((a): a is RawAsset => typeof a?.id === 'string').map((a) => [a.id, a]));
   const comp = compOf({ layers: raw.layers ?? [], assets, prefix: '', bounds: [ip, op], depth: 0 }, [...IDENTITY], ctx);
   // Keys are on the composition's frames; the clip starts at its in point.
   const tracks: ClipTrack[] = ip === 0 ? comp.tracks : [{ kind: 'timeline', at: -msOf(ip, fr), timeline: { tracks: comp.tracks } }];
   leafCount(comp.nodes, warn);
+  const ranges = rangesOf(raw, ip, ctx);
+  for (const message of ctx.unread.all()) warn(message);
   const drawn = new Set<string>();
   drawnIds(comp.nodes, drawn);
   const shapes = drawnOnly(ctx.shapes, drawn);
@@ -111,7 +127,7 @@ export function readLottie(json: unknown, opts: ReadLottieOptions = {}): LottieI
   return {
     nodes: comp.nodes,
     warnings,
-    clip: { version: 1, loop: true, duration: msOf(op - ip, fr), tracks: pruned(tracks, drawn) },
+    clip: { version: 1, loop: true, duration: msOf(op - ip, fr), tracks: pruned(tracks, drawn), ...(ranges ? { ranges } : {}) },
     fps: fr,
     ...(shapes ? { animatedShapes: shapes } : {}),
     ...(transforms ? { animatedTransforms: transforms } : {}),

@@ -11,6 +11,7 @@ import { setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { axisOf, easesApart, mapProp, readScalar, readVector, trackOf, type Prop } from './keys';
 import type { RawProp, RawTransform } from './json';
+import { checkKeys, TRANSFORM_KEYS } from './vocabulary';
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 const RAD = Math.PI / 180;
@@ -104,6 +105,7 @@ export interface Chain {
  * cannot be inverted collapses the chain, whose content the caller leaves out.
  */
 export function chainOf(t: RawTransform | undefined, owner: string, above: Affine, ctx: ReadCtx, tracks: ClipTrack[], what: string): Chain {
+  if (t) checkKeys(TRANSFORM_KEYS, t, what, ctx);
   const groups: { id?: string; transform: Affine }[] = [];
   let ctm = above;
   let still: Affine | null = null;

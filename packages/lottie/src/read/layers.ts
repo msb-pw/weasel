@@ -14,6 +14,7 @@ import { mapProp, readScalar, trackOf } from './keys';
 import type { RawAsset, RawLayer } from './json';
 import { shapeLayerNodes } from './shapes';
 import { chainOf } from './transform';
+import { ASSET_KEYS, checkKeys, LAYER_KEYS } from './vocabulary';
 
 /** A composition being read: its layers, and the frames it plays. */
 export interface Comp {
@@ -78,22 +79,6 @@ function remapped(layer: RawLayer, inner: ClipTrack[], ctx: ReadCtx): ClipTrack 
   return { kind: 'timeline', at: first.t, timeline: { tracks: inner }, remap };
 }
 
-const FEATURES: [keyof RawLayer, string][] = [
-  ['hasMask', 'masks'], ['tt', 'a track matte'], ['ef', 'effects'],
-];
-
-/** One warning for each thing `raw` does that the import does not carry. */
-function warnLayer(raw: RawLayer, ctx: ReadCtx): void {
-  const what = `layer "${raw.nm ?? raw.ind}"`;
-  for (const [field, name] of FEATURES) {
-    const v = raw[field];
-    if (v && (!Array.isArray(v) || v.length > 0)) ctx.warn(`${what} has ${name}, which the import does not carry; it is drawn without`);
-  }
-  if (raw.ddd === 1) ctx.warn(`${what} is a 3D layer, which the import draws flat`);
-  if (raw.bm) ctx.warn(`${what} blends in a mode other than normal, which the import does not carry; it is drawn normally`);
-  if (raw.ao === 1) ctx.warn(`${what} turns to face along its path, which the import does not carry yet`);
-}
-
 /** `raw`'s own content, drawn under `ctm`, its tracks pushed to `tracks`. */
 function contentOf(layer: Placed, comp: Comp, ctm: Affine, ctx: ReadCtx, tracks: ClipTrack[]): SvgNode[] {
   const { raw, id } = layer;
@@ -109,6 +94,7 @@ function contentOf(layer: Placed, comp: Comp, ctm: Affine, ctx: ReadCtx, tracks:
     ctx.warn(`layer "${raw.nm}" names a precomposition "${raw.refId}" the file does not hold; it is skipped`);
     return [];
   }
+  checkKeys(ASSET_KEYS, asset, `precomposition "${asset.id}"`, ctx);
   if (comp.depth >= MAX_DEPTH) {
     ctx.warn(`precompositions nest deeper than ${MAX_DEPTH}; "${raw.refId}" is skipped`);
     return [];
@@ -156,7 +142,7 @@ export function compOf(comp: Comp, ctm: Affine, ctx: ReadCtx): CompRead {
       ctx.warn(`layer "${raw.nm}" is a matte for another, which the import does not carry; it is not drawn`);
       continue;
     }
-    warnLayer(raw, ctx);
+    checkKeys(LAYER_KEYS, raw, `layer "${raw.nm ?? raw.ind}"`, ctx);
     let at = ctm;
     let collapsed = false;
     const wraps: ((n: SvgNode[]) => SvgNode[])[] = [];

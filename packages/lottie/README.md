@@ -42,12 +42,14 @@ them, each node's id taken from the layer, group or item's name:
 | layer and group opacity | `<id>.opacity` |
 | solid and null layers, parenting | a filled rectangle; a parent's transform lent to each child |
 | in and out points | a nested timeline track's `window`, hiding the layer through `<id>.display` |
+| markers | the clip's `ranges`, by name |
 | precompositions, start time, stretch, time remap | a group of their layers on a nested clock: its `at`, `rate`, or `remap` |
 
 What it cannot carry is said through `onWarn`, once each, and skipped: expressions (their own value
-is read), masks, mattes, effects, image, text and other layer types, modifiers such as repeaters and
+is read), masks, mattes, effects, blend modes, image, text and other layer types, modifiers such as repeaters and
 merges, a position's curved path between keys (it moves in a straight line), and a group's opacity
-over overlapping paths, which fades each path on its own.
+over overlapping paths, which fades each path on its own. Fields it does not know are named in one
+warning.
 
 ## Writing a clip
 
@@ -70,17 +72,19 @@ Tracks are named `<id>.<property>`, as the SVG writers in `@weasel-js/svg/animat
 | `<id>.opacity` | the layer's opacity, in percent |
 | `<id>.trim.start`, `<id>.trim.end` | a trim of the stroke, fractions of the path's length written in percent, its subpaths laid end to end and trimmed as one; an edge with no track rests at the stroke's own trim |
 
-Each drawn path is one shape layer holding its subpaths, its solid stroke and its solid fill; the
+Each drawn path is one shape layer holding its subpaths, its solid stroke with its dashes, and its
+solid fill; the
 last path drawn is the first layer, since Lottie draws its first layer on top. Group transforms and
 rotations are baked into the geometry, a stroke's width scaled with them, except a transform that
 scales unevenly or skews, which the path's group carries so its stroke and trim follow it as SVG's
 do; the canvas is the
 drawing's bounds unless `viewBox` gives another. Keys become frames
 at `t / 1000 * fps`. A bezier easing becomes the keyframe's tangents, a single end step a hold,
-and any other easing the keyframes that trace it.
+and any other easing the keyframes that trace it. The clip's `ranges` become markers.
 
 Lottie has no field for how often an animation plays, and players loop, so a clip that does not loop
-warns. So does anything else the animation cannot carry: a gradient, a dash, a marker, a text node,
+warns. So does anything else the animation cannot carry: a gradient, an arrowhead or other stroke marker, a
+text node, a group's clip path,
 a group's opacity over overlapping paths, a stroke kept the same width on screen, a track on
 another property or on an id no path has. Each warning is said once, through `onWarn`.
 

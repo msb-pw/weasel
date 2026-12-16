@@ -1,11 +1,14 @@
 /** What every part of a read shares: the frame rate, the warning sink, ids, and the records a binder reads. */
 import type { AnimatedShape, AnimatedTransform } from '@weasel-js/svg';
 import type { Warn } from '@weasel-js/svg/internal';
+import { Warnings } from '@weasel-js/registry';
 
 export interface ReadCtx {
   /** Frames a second. */
   readonly fr: number;
   readonly warn: Warn;
+  /** The fields no vocabulary names, gathered for one warning at the end of the read. */
+  readonly unread: Warnings;
   /** Each leaf whose geometry or stroke width a track moves, by id. */
   readonly shapes: Record<string, AnimatedShape>;
   /** Each group whose transform a track moves, by id. */
@@ -15,7 +18,7 @@ export interface ReadCtx {
 }
 
 export function createReadCtx(fr: number, warn: Warn): ReadCtx {
-  return { fr, warn, shapes: {}, transforms: {}, taken: new Set() };
+  return { fr, warn, unread: new Warnings(), shapes: {}, transforms: {}, taken: new Set() };
 }
 
 /** `frames` at `fr` frames a second, in ms. */

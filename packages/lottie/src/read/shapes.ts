@@ -13,9 +13,10 @@ import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { mintId, type ReadCtx } from './context';
 import { outlineOf, type Outline } from './geometry';
 import { keyRowsOf, mapProp, readScalar, trackOf, valueAt, type Prop } from './keys';
-import type { RawProp, RawShape, RawTransform } from './json';
+import type { RawGroup, RawGroupTransform, RawShape, RawTrim } from './json';
 import { readStyle, type Style } from './styles';
 import { chainOf } from './transform';
+import { checkKeys, SHAPE_KEYS } from './vocabulary';
 
 /** A trim item: its edges and offset, in percent and degrees, and whether it lays several shapes end to end (`m: 2`) or cuts each. */
 interface Trim { s: Prop<number>; e: Prop<number>; o: Prop<number>; together: boolean }
@@ -24,7 +25,6 @@ interface Trim { s: Prop<number>; e: Prop<number>; o: Prop<number>; together: bo
 interface Reached { outline: Outline; trims: readonly Trim[] }
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
-const SHAPES = new Set(['sh', 'rc', 'el', 'sr']);
 const MODIFIERS: Record<string, string> = {
   mm: 'merges paths', rd: 'rounds corners', rp: 'repeats', pb: 'puckers and bloats', tw: 'twists', zz: 'zig-zags', op: 'offsets paths', ms: 'merges', of: 'offsets',
 };
@@ -39,11 +39,11 @@ interface Walk {
   readonly placed: Set<Style>;
 }
 
-function readTrim(item: RawShape, ctx: ReadCtx, what: string): Trim {
+function readTrim(item: RawTrim, ctx: ReadCtx, what: string): Trim {
   return {
-    s: readScalar(item.s as RawProp, 0, ctx, `${what}'s start`),
-    e: readScalar(item.e as RawProp, 100, ctx, `${what}'s end`),
-    o: readScalar(item.o as RawProp, 0, ctx, `${what}'s offset`),
+    s: readScalar(item.s, 0, ctx, `${what}'s start`),
+    e: readScalar(item.e, 100, ctx, `${what}'s end`),
+    o: readScalar(item.o, 0, ctx, `${what}'s offset`),
     together: item.m === 2,
   };
 }
@@ -152,15 +152,15 @@ function leafOf(style: Style, reached: readonly Reached[], gid: string, ctm: Aff
 }
 
 /** Group item `item` as a group node with its transform's groups inside, or null where it draws nothing. */
-function groupOf(item: RawShape, gid: string, ctm: Affine, styles: readonly Style[], trims: readonly Trim[], walk: Walk): SvgNode | null {
+function groupOf(item: RawGroup, gid: string, ctm: Affine, styles: readonly Style[], trims: readonly Trim[], walk: Walk): SvgNode | null {
   const { ctx, tracks } = walk;
-  const tr = (item.it ?? []).find((i) => i.ty === 'tr');
+  const tr = (item.it ?? []).find((i): i is RawGroupTransform => i.ty === 'tr');
   const what = `group "${item.nm ?? gid}"`;
-  const chain = chainOf(tr as RawTransform | undefined, gid, ctm, ctx, tracks, what);
+  const chain = chainOf(tr, gid, ctm, ctx, tracks, what);
   if (chain.collapsed) return null;
   const children = itemsOf(item.it ?? [], gid, chain.inner, styles, trims, walk);
   if (children.length === 0) return null;
-  const o = mapProp(readScalar(tr?.o as RawProp, 100, ctx, `${what}'s opacity`), (v) => v / 100);
+  const o = mapProp(readScalar(tr?.o, 100, ctx, `${what}'s opacity`), (v) => v / 100);
   const fade = trackOf(`${gid}.opacity`, o, ctx, `${what}'s opacity`);
   if (fade) tracks.push(fade);
   return { kind: 'group', id: gid, ...(o.rest !== 1 || fade ? { opacity: o.rest } : {}), children: chain.wrap(children) };
@@ -174,7 +174,7 @@ export function itemsOf(
   items: readonly RawShape[], gid: string, ctm: Affine, inherited: readonly Style[], outerTrims: readonly Trim[], walk: Walk,
 ): SvgNode[] {
   const { ctx } = walk;
-  const body = items.filter((i) => i.ty !== 'tr' && i.hd !== true);
+  const body = items.filter((i): i is Exclude<RawShape, RawGroupTransform> => i.ty !== 'tr' && i.hd !== true);
   const styles = [...inherited];
   const reached = new Map<Style, Reached[]>(styles.map((s) => [s, []]));
   const trims = [...outerTrims];
@@ -183,23 +183,31 @@ export function itemsOf(
     const item = body[n];
     const label = `${gid}/${item.nm ?? `${item.ty}${n}`}`;
     const what = `"${item.nm ?? item.ty}" in ${gid}`;
-    if (SHAPES.has(item.ty)) {
-      const outline = outlineOf(item, ctx, what);
-      if (outline) for (const s of styles) reached.get(s)!.push({ outline, trims: [...trims] });
-    } else if (item.ty === 'tm') {
-      trims.push(readTrim(item, ctx, what));
-    } else if (item.ty === 'gr') {
-      const node = groupOf(item, mintId(ctx, label), ctm, styles, trims, walk);
-      if (node) order.push(node);
-    } else {
-      const style = readStyle(item, mintId(ctx, label), ctx, walk.tracks, what);
-      if (style) {
+    const keys = getOwn(SHAPE_KEYS, item.ty);
+    if (keys) checkKeys(keys, item, what, ctx);
+    switch (item.ty) {
+      case 'sh': case 'rc': case 'el': case 'sr': {
+        const outline = outlineOf(item, ctx, what);
+        if (outline) for (const s of styles) reached.get(s)!.push({ outline, trims: [...trims] });
+        break;
+      }
+      case 'tm':
+        trims.push(readTrim(item, ctx, what));
+        break;
+      case 'gr': {
+        const node = groupOf(item, mintId(ctx, label), ctm, styles, trims, walk);
+        if (node) order.push(node);
+        break;
+      }
+      case 'fl': case 'st': case 'gf': case 'gs': {
+        const style = readStyle(item, mintId(ctx, label), ctx, walk.tracks, what);
         styles.push(style);
         reached.set(style, []);
         order.push(style);
-      } else {
-        ctx.warn(`${what} ${getOwn(MODIFIERS, item.ty) ?? `is a "${item.ty}" item`}, which the import does not carry; it is skipped`);
+        break;
       }
+      default:
+        ctx.warn(`${what} ${getOwn(MODIFIERS, item.ty) ?? `is a "${(item as RawShape).ty}" item`}, which the import does not carry; it is skipped`);
     }
   }
   const out: SvgNode[] = [];
