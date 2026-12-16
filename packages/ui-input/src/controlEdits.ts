@@ -134,11 +134,13 @@ function openEdit<V, P>(
   };
   const putBack = (to: P): void => {
     const { onInput, onCancel } = host.callbacks();
+    // A nested control's putback has already sent it, and the owner has written nothing since.
+    const back = sent !== null && deepEqual(sent.at, to) && deepEqual(now(), to);
     close();
     if (!touched) return;
     last = to;
     try {
-      if (sent && !mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
+      if (sent && !back && !mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
     } finally {
       onCancel?.();
     }

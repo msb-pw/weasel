@@ -51,6 +51,22 @@ describe('createControlEdits', () => {
     expect(log).toEqual([['input', 2], ['change', 2], ['input', 3], ['input', 4], ['change', 4]]);
   });
 
+  it('puts the start back once where a nested control already has, and again where the owner has moved off it', () => {
+    const { edits, log, state } = control(1);
+    const edit = edits.begin()!;
+    edit.input(2);
+    edit.input(1);
+    edit.cancel();
+    expect(log).toEqual([['input', 2], ['input', 1], ['cancel']]);
+    const next = edits.begin()!;
+    next.input(2);
+    next.input(1);
+    state.value = 7;
+    next.cancel();
+    expect(log.slice(-2)).toEqual([['input', 1], ['cancel']]);
+    expect(state.value).toBe(1);
+  });
+
   it('begins from the value as its first input finds it', () => {
     const { edits, state, log } = control({ a: 1, b: 1 });
     const edit = edits.begin(A)!;
