@@ -10,11 +10,12 @@
  *
  * What shaping may add is allowed for with a margin, and what it may do to a
  * script that is joined or reordered is not guessed at: such text, like text
- * with emoji, small capitals or a change of case past ASCII, has no cheap
- * bound, and the caller lays it out.
+ * with small capitals, a character turned emoji by a selector, or a change of
+ * case past ASCII, has no cheap bound, and the caller lays it out. An emoji of
+ * several characters draws as one, no wider than its parts.
  */
 import {
-  cachedFontVariant, faceGeneration, glyphMetricsOf, resolveGlyph, type FontStyle,
+  cachedFontVariant, faceGeneration, glyphMetricsOf, resolveColorCluster, resolveGlyph, type FontStyle,
 } from '@weasel-js/font';
 import type { Rect } from '@weasel-js/geom';
 import { resolveScreenLength } from '@weasel-js/paint';
@@ -44,7 +45,8 @@ const BREAK = -1, REFUSED = -2;
 const LATIN = 0x250;
 /** From here up a script may be shaped into something its characters' own advances do not bound. */
 const SHAPED_SCRIPTS = 0x590;
-const CJK = 0x2e80, CJK_END = 0xd7a4;
+/** The first character that draws as a color emoji on its own. */
+const EMOJI = 0x231a;
 
 let faces = new Map<string, Advances>();
 let facesGeneration = -1;
@@ -85,6 +87,13 @@ function measure(face: Advances, cp: number): number {
       if (hit.metrics !== metrics) face.mixed = true;
     }
   }
+  if (metrics && cp >= EMOJI) {
+    const color = resolveColorCluster(resolved, family, weight, style, String.fromCodePoint(cp));
+    if (color) {
+      em = Math.max(em, color.advance / color.metrics.size);
+      face.mixed = true;
+    }
+  }
   if (cp < LATIN) face.latin[cp] = em;
   else face.rest.set(cp, em);
   return em;
@@ -106,13 +115,18 @@ const letterLike = (c: number): boolean => (c < LATIN ? LETTER[c] === 1 : c >= 0
  *  keeps to what follows across spaces. */
 const endsWord = (c: number): boolean => letterLike(c) || (c > 32 && c < 0x80 && c !== 0x28 && c !== 0x5b && c !== 0x7b);
 
+/** Whether `c`, past the shaped scripts' start, is set by its own advance for all a shaper does: punctuation and symbols,
+ *  CJK, Hangul syllables, and emoji. */
+const setAlone = (c: number): boolean =>
+  (c >= 0x2000 && c < 0x2c00) || (c >= 0x2e80 && c < 0xa4d0) || (c >= 0xac00 && c < 0xd7a4) || (c >= 0x1f000 && c < 0x20000);
+
 /** `c`'s advance in `face`, or {@link BREAK} or {@link REFUSED}, for one `latin` does not answer. */
 function classify(face: Advances, c: number, shaped: boolean): number {
   if (c < LATIN) return measure(face, c);
   if (c === 0x2028 || c === 0x2029) return BREAK;
-  // A surrogate, or what draws as a color emoji, at that glyph's own advance; a script a shaper joins or reorders.
-  if (c >= 0xd800 || (c >= 0x2300 && c < 0x2c00)) return REFUSED;
-  if (shaped && c >= SHAPED_SCRIPTS && !(c >= CJK && c < CJK_END)) return REFUSED;
+  // Half a surrogate pair, a presentation selector, a private character; a script a shaper joins or reorders.
+  if (c >= 0xd800 && c <= 0xffff) return REFUSED;
+  if (shaped && c >= SHAPED_SCRIPTS && !setAlone(c)) return REFUSED;
   return face.rest.get(c) ?? measure(face, c);
 }
 
@@ -151,7 +165,12 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
       continue;
     }
     if (!(em >= 0)) {
-      if (em !== em) em = classify(face, c, shaped);
+      if (em !== em) {
+        // A pair is one character.
+        const cp = c >= 0xd800 && c < 0xdc00 ? text.codePointAt(i)! : c;
+        if (cp > 0xffff) i++;
+        em = classify(face, cp, shaped);
+      }
       if (em === REFUSED) {
         if (c !== 9) return false;
         // A tab runs to the next stop, or past one it is too near to; a line may not be able to end beside it.

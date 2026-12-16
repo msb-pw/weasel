@@ -10,6 +10,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { registerFont, registerFontOutlines, outlineStatus } from '@weasel-js/font';
 import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/renderer';
 import { createScene, renderSceneToPixels, type RasterImage, nodeShapesOf, type RectPose } from '@weasel-js/core';
+import { textLineBounds, textLineBoxes } from '@weasel-js/text';
 import { TEXT_PAINTER } from './textPainter';
 import metricsUrl from '../../../../assets/fonts/inter/inter.json?url';
 import atlasUrl from '../../../../assets/fonts/inter/inter.png?url';
@@ -73,4 +74,18 @@ describe('a text node that clips', () => {
       expect(inkIn(clipped, scale, POSE.y, POSE.y + POSE.height)).toBeGreaterThan(200);
     });
   }
+});
+
+describe('the bounds a pick reads', () => {
+  it('hold every line box of text with color emoji, in a face the canvas draws', () => {
+    for (const text of ['🎉 Launch', '👩‍👩‍👧 family', '🇯🇵 🇺🇸', '⌚⏰✅', '👍🏽👍', 'plain']) {
+      const pose = { x: 10, y: 20, width: 30, height: 20, text, style: { fontFamily: 'sans-serif', fontSize: 32 } };
+      const bound = textLineBounds(pose);
+      expect(bound, text).not.toBeNull();
+      for (const box of textLineBoxes(pose)) {
+        expect(bound!.x + bound!.width, text).toBeGreaterThanOrEqual(box.x + box.width);
+        expect(bound!.y + bound!.height, text).toBeGreaterThanOrEqual(box.y + box.height - 1e-9);
+      }
+    }
+  });
 });
