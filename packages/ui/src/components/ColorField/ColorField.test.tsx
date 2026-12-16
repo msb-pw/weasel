@@ -122,6 +122,7 @@ describe('ColorField', () => {
     const onChange = vi.fn();
     render(<ColorField value="#11223380" alpha onChange={onChange} aria-label="Fill" />);
     const slider = screen.getByLabelText('Fill opacity');
+    fireEvent.pointerDown(slider);
     fireEvent.input(slider, { target: { value: '100' } });
     fireEvent.pointerUp(slider);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -169,6 +170,7 @@ describe('ColorField', () => {
     const onChange = vi.fn();
     render(<ColorField value="#11223380" alpha onChange={onChange} aria-label="Fill" />);
     const slider = screen.getByLabelText('Fill opacity');
+    fireEvent.pointerDown(slider);
     fireEvent.input(slider, { target: { value: '100' } });
     fireEvent.pointerUp(slider);
     fireEvent.blur(slider);

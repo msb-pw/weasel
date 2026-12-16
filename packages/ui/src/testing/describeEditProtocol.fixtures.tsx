@@ -24,7 +24,12 @@ export interface EditSubject<V> {
   drawn(): unknown;
   /** A pointer drag: what is pressed, and where. `to` and `past` each leave a value apart from the start's and from
    *  the other's, and `from` again leaves the start's exactly. */
-  drag?: { target(): Element; from: DragPoint; to: DragPoint; past: DragPoint; second?(): Element };
+  drag?: {
+    target(): Element; from: DragPoint; to: DragPoint; past: DragPoint; second?(): Element;
+    /** For a native input, whose drag the browser runs: what it sends with the pointer at a point while the button is
+     *  down, and once it is let go. */
+    native?: { input(at: DragPoint): void; change(): void };
+  };
   /** A key that steps the value, as it is pressed on the control. */
   key?: { target(): Element; key: string };
   /** `value` with what the drag edits gone from it. */
@@ -83,17 +88,26 @@ function mount<V>(subject: EditSubject<V>, caller: Caller) {
 }
 
 function pointerOf<V>({ drag }: EditSubject<V>) {
-  const { target, from, to, past, second } = drag!;
+  const { target, from, to, past, second, native } = drag!;
   const pointerId = 1;
   let pressed: Element | null = null;
+  let down = false;
+  const drive = (at: DragPoint, still: boolean): void => {
+    if (down) native?.input(at);
+    down &&= still;
+  };
   // A control can stop drawing what was pressed; the pointer's later events are the document's either way.
   const on = (): Element => (pressed?.isConnected ? pressed : document.body);
   return {
     from, to, past,
-    press: (at = from) => { pressed = target(); fireEvent.pointerDown(pressed, { ...at, pointerId, button: 0, buttons: 1 }); },
-    move: (at: DragPoint, buttons = 1) => fireEvent.pointerMove(on(), { ...at, pointerId, buttons }),
-    release: (at: DragPoint) => fireEvent.pointerUp(on(), { ...at, pointerId, button: 0, buttons: 0 }),
-    lose: () => fireEvent.pointerCancel(on(), { ...to, pointerId }),
+    press: (at = from) => { pressed = target(); down = true; fireEvent.pointerDown(pressed, { ...at, pointerId, button: 0, buttons: 1 }); },
+    move: (at: DragPoint, buttons = 1) => { drive(at, buttons !== 0); fireEvent.pointerMove(on(), { ...at, pointerId, buttons }); },
+    release: (at: DragPoint) => {
+      drive(at, false);
+      fireEvent.pointerUp(on(), { ...at, pointerId, button: 0, buttons: 0 });
+      native?.change();
+    },
+    lose: () => { down = false; fireEvent.pointerCancel(on(), { ...to, pointerId }); },
     escape: () => fireEvent.keyDown(on(), { key: 'Escape' }),
     blur: () => fireEvent.blur(window),
     secondFinger: () => {

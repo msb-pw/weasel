@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Disabled } from '../Disabled';
+import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { InlineRange } from './InlineRange';
 
 // The edit protocol, docs/conventions.md "Edit callbacks", as InlineRange keeps it under its value-named callbacks.
@@ -23,6 +24,20 @@ function Previewing(props: { onChange: (n: number) => void; onCancel?: () => voi
     />
   );
 }
+
+describeEditProtocol<number>('InlineRange', {
+  value: 5,
+  render: (value, { onInput, onChange, onCancel }, hold) => (
+    <InlineRange aria-label="Width" min={0} max={20} value={value} onValueInput={onInput} onValueChange={onChange} onValueCancel={onCancel} {...hold} />
+  ),
+  drawn: () => range().value,
+  drag: {
+    target: range,
+    from: { clientX: 5, clientY: 0 }, to: { clientX: 9, clientY: 0 }, past: { clientX: 12, clientY: 0 },
+    // A browser sends an input only where the value moves.
+    native: { input: (at) => { if (range().value !== String(at.clientX)) slide(at.clientX); }, change: settle },
+  },
+});
 
 describe('InlineRange edit protocol', () => {
   it('previews every move of a drag and commits once at its end', () => {
@@ -98,21 +113,6 @@ describe('InlineRange edit protocol', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('cancels a drag that previewed and came back to where it began', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const onCancel = vi.fn();
-    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
-    press();
-    slide(8);
-    slide(5);
-    release();
-    settle();
-    expect(onChange).not.toHaveBeenCalled();
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onInput.mock.calls.at(-1)).toEqual([5]);
-  });
-
   it('commits nothing for a drag back to the step the thumb began on, when the value is off the grid', () => {
     const onChange = vi.fn();
     render(<InlineRange aria-label="Width" min={0} max={20} step={1} value={4.2} onValueChange={onChange} />);
@@ -133,23 +133,6 @@ describe('InlineRange edit protocol', () => {
     settle();
     expect(onChange.mock.calls).toEqual([[10]]);
     expect(range().style.getPropertyValue('--slider-fill')).toBe('25%');
-  });
-
-  it('Escape cancels a drag: the start value goes back to onValueInput, onValueCancel fires, nothing commits', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const onCancel = vi.fn();
-    render(<Previewing onInput={onInput} onChange={onChange} onCancel={onCancel} />);
-    press();
-    slide(9);
-    fireEvent.keyDown(range(), { key: 'Escape' });
-    expect(onInput.mock.calls.at(-1)).toEqual([5]);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    slide(12);
-    settle();
-    release();
-    expect(onChange).not.toHaveBeenCalled();
-    expect(onInput.mock.calls.at(-1)).toEqual([5]);
   });
 
   it('keeps the Escape that cancels a drag from the dialog or popover around it', () => {
@@ -185,6 +168,22 @@ describe('InlineRange edit protocol', () => {
     fireEvent.change(range(), { target: { value: '12' } });
     expect(onChange).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('a drag canceled before it moved sends nothing as the browser drags on, and the next one works', () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    render(<Previewing onInput={onInput} onChange={onChange} />);
+    press();
+    fireEvent.keyDown(range(), { key: 'Escape' });
+    slide(9);
+    release();
+    settle();
+    expect(onInput).not.toHaveBeenCalled();
+    press();
+    slide(12);
+    release();
+    expect(onChange.mock.calls).toEqual([[12]]);
   });
 
   it('a pointer other than the one that pressed does not end the drag', () => {
@@ -265,17 +264,6 @@ describe('InlineRange edit protocol', () => {
     release();
     settle();
     expect(onChange.mock.calls).toEqual([[10]]);
-  });
-
-  it('unmounting mid-drag cancels the edit', () => {
-    const onCancel = vi.fn();
-    const onChange = vi.fn();
-    const { unmount } = render(<Previewing onChange={onChange} onCancel={onCancel} />);
-    press();
-    slide(9);
-    unmount();
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('keeps a drag open when a new forwarded ref replaces the old on the same input', () => {

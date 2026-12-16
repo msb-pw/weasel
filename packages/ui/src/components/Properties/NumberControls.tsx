@@ -10,7 +10,7 @@ import { decimal, decimalPlaces, endlessTrack, qty, spinKey, type Display, type 
 import { dlog } from '../../dlog';
 import { nodeText } from '../../nodeText';
 import { useFieldLocale } from '../../useFieldLocale';
-import { useEditDraft } from '../../useEditDraft';
+import { useControlEdits } from '../../useControlEdits';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { UnitField } from '../NumberField';
 import { FULL_PRECISION, reader } from '../NumberField/UnitField';
@@ -27,14 +27,27 @@ import { attachesUnit, UnitSuffix } from './unitSuffix';
 import { maxOf } from '@weasel-js/geom';
 import { drawn } from '../MotifFrame/root';
 
-/** A slider's props with a commit-only caller's drag drawn locally, so the controlled track follows the pointer. */
-function useSliderDraft(p: PropertyNumberFieldProps): PropertyNumberFieldProps {
-  const edit = useEditDraft<number | null | undefined>(p.value, {
-    onInput: p.onInput && ((next) => p.onInput!(next as number)),
-    onChange: (next) => p.onChange(next as number),
-    onCancel: p.onCancel,
+type SliderProps = PropertyNumberFieldProps & {
+  /** A key step or a typed number, which is refused while a drag is under way. */
+  onStep: (next: number) => void;
+};
+
+/** A slider's props with its drag and its steps as edits of one value, and a commit-only caller's drag drawn locally, so
+ *  the controlled track follows the pointer. */
+function useSliderEdits(p: PropertyNumberFieldProps): SliderProps {
+  const { onInput, onChange, onCancel } = p;
+  const { shown, edits } = useControlEdits<number | null | undefined>(p.value, {
+    onInput: onInput && ((next) => onInput(next as number)),
+    onChange: (next) => onChange(next as number),
+    onCancel,
   });
-  return { ...p, value: edit.shown, onInput: edit.onInput, onChange: edit.onChange, onCancel: edit.onCancel };
+  // An unset field draws a fallback, which landing on is still a change.
+  const opts = { mixed: !isKnown(p) };
+  const drag = edits.nested<number | null | undefined>(edits, () => edits.begin(undefined, opts));
+  return {
+    ...p, value: shown, onInput: drag.onInput, onChange: drag.onChange, onCancel: drag.onCancel,
+    onStep: (next) => edits.begin(undefined, opts)?.commit(next),
+  };
 }
 
 export function SliderRow({ row, readout, control }: {
@@ -42,22 +55,22 @@ export function SliderRow({ row, readout, control }: {
   readout: ReactNode;
   control: PropertyNumberFieldProps;
 }) {
-  const p = useSliderDraft(control);
+  const p = useSliderEdits(control);
   const replaced = drawn(readout) ? boxedReadout(readout) : undefined;
   return (
-    <PropertyRow {...row} pairReadout readout={replaced ?? <SliderReadout {...p} />}>
+    <PropertyRow {...row} pairReadout readout={replaced ?? <SliderReadout {...p} onCancel={control.onCancel} />}>
       <SliderTrack {...p} keyed={replaced != null} />
     </PropertyRow>
   );
 }
 
 export function SliderCell(props: PropertyNumberFieldProps) {
-  const p = useSliderDraft(props);
+  const p = useSliderEdits(props);
   return (
     <>
       <SliderTrack {...p} />
       <span className={s.cellReadout}>
-        <SliderReadout {...p} />
+        <SliderReadout {...p} onCancel={props.onCancel} />
       </span>
     </>
   );
@@ -153,7 +166,7 @@ function sliderBounds(p: PropertyNumberFieldProps): {
 }
 
 /** `keyed`: the track is the keyboard's way in, where the row's readout is not an editable one. */
-function SliderTrack({ keyed: tabbable = false, ...p }: PropertyNumberFieldProps & { keyed?: boolean }) {
+function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: boolean }) {
   const { min, max, step, settle, toTrack } = sliderBounds(p);
   const live = (next: number) => p.onInput?.(next);
   const held = useControlAccess({ disabled: p.mixed || p.disabled, disabledReason: p.disabledReason }).state !== 'enabled';
@@ -165,10 +178,6 @@ function SliderTrack({ keyed: tabbable = false, ...p }: PropertyNumberFieldProps
   // The thumb clamps to the track; the readout beside it does not, so a value
   // past `max` is still reported as what it is.
   const value = known ? toTrack(p.value as number) : min;
-  const keyed = (next: number) => {
-    live(settle(next));
-    commit?.(settle(next));
-  };
   // The value a drag last drew, so its commit lands where the stops pulled it rather than where the pointer let go.
   const range = useRef<HTMLInputElement>(null);
   const drawn = useRef<number | null>(null);
@@ -202,7 +211,7 @@ function SliderTrack({ keyed: tabbable = false, ...p }: PropertyNumberFieldProps
         const next = place.keyStep(e.key, value, inlineDirection(e.currentTarget));
         if (next === null) return;
         e.preventDefault();
-        keyed(next);
+        if (!held) p.onStep(settle(next));
       }}
       onValueInput={onValueInput}
       onValueChange={(raw) => {
@@ -218,7 +227,7 @@ function SliderTrack({ keyed: tabbable = false, ...p }: PropertyNumberFieldProps
   );
 }
 
-function SliderReadout(p: PropertyNumberFieldProps) {
+function SliderReadout(p: SliderProps) {
   const { min, max, step, settle, held, reach } = sliderBounds(p);
   // The track takes the row's id; the readout only its name.
   const { id: _track, ...named } = useFieldControl({ 'aria-label': p.name });
@@ -240,10 +249,7 @@ function SliderReadout(p: PropertyNumberFieldProps) {
       accepts={p.accepts}
       disabled={p.disabled}
       disabledReason={p.disabledReason}
-      onChange={(next) => {
-        p.onInput?.(next);
-        p.onChange(next);
-      }}
+      onChange={p.onStep}
       onCancel={p.onCancel}
       onClear={p.onClear}
     />
