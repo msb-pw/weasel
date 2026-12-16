@@ -649,12 +649,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   contribution re-attaches (a theme change re-memos `useHudContribution`) stays lit and keeps repeating, since the
   HUD outlives the attachment. Closes when unwatch's doc says which, with a test.
 
-- **(P3) [agent] `useFitScope`'s `settleSpent` checks the scope's own step, not the shown one** (2026-12-05). Scour
-  ui.components.part3 D2 (fixed in guided fix 219) made `--fit-natural` measure only when the shown step, outer scope
-  included, is 0; `settleSpent` (`packages/ui/src/components/FitLabel/useFitScope.ts`) still decides the labels are at
-  their last forms from the scope's own step, so a nested scope whose outer scope has stepped may settle early. Not
-  reproduced. Closes when `settleSpent` reads the shown step, with a nested-scope test, or a test showing it can't.
-
 - **(P3) [agent] A plot gesture's preview can't show a mark its proposed layout adds** (2026-12-04). `OngoingHandle`'s
   `previewIds` and a `TransformFollower`'s `TransformPreviewNode`s name only nodes already in the scene, so a mark a
   gesture would add appears only at commit; one it drops is shown painting nothing. Since 2026-12-14 a value drag

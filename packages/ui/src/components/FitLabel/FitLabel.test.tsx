@@ -117,6 +117,29 @@ describe('useFitScope', () => {
     expect(room.style.getPropertyValue('--fit-natural')).not.toBe('');
   });
 
+  it('marks a nested scope spent only while its labels show their last forms, whatever step the outer scope is at', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => 120);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 100);
+    const shownWhenSpent: string[] = [];
+    const setAttribute = Element.prototype.setAttribute;
+    vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (this: Element, name: string, value: string) {
+      if (name === 'data-fit-spent') shownWhenSpent.push(this.textContent ?? '');
+      setAttribute.call(this, name, value);
+    });
+    function Nested() {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref);
+      return <div ref={ref}><FitScope value={scope}><FitLabel forms={['Tracking', 'Track', 'VA']} /></FitScope></div>;
+    }
+    for (const step of [1, 2]) {
+      shownWhenSpent.length = 0;
+      const { container, unmount } = render(<FitScope value={{ step, register: () => () => {} }}><Nested /></FitScope>);
+      expect(container.firstElementChild).toHaveAttribute('data-fit-spent');
+      expect(shownWhenSpent).toEqual(['VA']);
+      unmount();
+    }
+  });
+
   it('watches the new element when its ref moves to one, and leaves the old one unmarked', () => {
     const observed: Element[] = [];
     vi.stubGlobal('ResizeObserver', class {
