@@ -25,13 +25,15 @@ their touched test files as one fleet job and typecheck once at the end, and no 
 **Landed 2026-12-16:** `batch/2026-12-16h`, six branches, green at `ce9ac9fbbd` (fleet suite and postbuild). Not pushed.
 
 **Not landed: `format-coverage-2`** (stages 2 and 3), over the spec's 5% limit. Its agent is in "Baton handoff workflow"
-(ccw), which has also hit its usage limit. Code tip `2d65962719`; typecheck, eslint and its three named test files pass, by its agent's report.
+(ccw). Code tip `2d65962719`; typecheck, eslint and its three named test files pass, by its agent's report.
 
 - Clean solo A/B (`d628bdbb`, 8 a side), two cases over with no overlap: draw.io read from cells with every cell styled
   differently, +26.2% (23.5 to 29.4 ms per 5,000 cells, XML parsing left out; about 5% of a whole read is an estimate);
   Diagram JSON read, +5.3% (1.82 to 1.92 ms). Other cases are within it, and four writers or readers got 16 to 32% faster.
-- `fc2-codec-ab-15` reruns those two at 15 a side. The agent then records the rounds in the spec, commits the raw runs and
-  stops. If that job has been finished 30 minutes with no word and no change in the worktree, take the branch over and do it.
+- Its 15-a-side rerun (`a7a008e1`) holds: that draw.io case +25.6% (20.76 to 26.07 ms, ranges apart), Diagram JSON read +5.0%
+  (1.82 to 1.91 ms, ranges apart). The raw runs (`third/`, `third-rerun/`) and an edited `summary.mjs` are uncommitted in the
+  worktree, and the rounds are not in the spec's table yet. Ask "Baton handoff workflow" whether its agent is still doing
+  that; if not, the branch is the controller's.
 - Undecided. The limit is in the approved spec, so letting a case past it is Mike's call. Before asking, time a whole
   draw.io read of such a file, and look at what a style seen only once pays in the new style cache.
 - Unreviewed: `51a0db82c9`, `c2326a6e67`, `2d65962719`. The first adds a stray onto cache file that the second removes, so squash.
