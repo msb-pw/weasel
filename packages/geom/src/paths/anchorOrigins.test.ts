@@ -29,6 +29,12 @@ describe('editAnchorSetTracked', () => {
     expect(editAnchorSetTracked(square(), () => false)).toBeNull();
   });
 
+  it('carries every point when a closed subpath\'s last anchor is dragged onto its first', () => {
+    const loop = new PathBuilder().moveTo(0, 0).curveTo(0, 10, 10, 10, 10, 0).close().build();
+    // Anchor, out handle, in handle, anchor; the straight closing edge, written out as a curve, reads both anchors.
+    expect(carried(loop, (set) => { translateAnchorBy(set, 1, -10, 0); })).toEqual([0, 1, 2, 3, 3, 0, 0]);
+  });
+
   it('keeps every point its own through a move', () => {
     expect(carried(square(), (set) => translateAnchorBy(set, 2, 5, 5))).toEqual([0, 1, 2, 3]);
   });

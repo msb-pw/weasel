@@ -112,9 +112,8 @@ export const sandAction = inPlane(defineAction({
       const commit = (anchors: ReadonlySet<number>, tolerance: number): void => {
         const done = anchors.size > 0 ? editAnchorSetTracked(origin, (set) => simplifyAnchorsAt(set, anchors, tolerance)) : null;
         if (!done) return;
-        dep.applyEdit(id, done.path, LABEL, done.origins);
         // Thinning renumbers every anchor after the first one removed.
-        dep.setSelectedAnchors([]);
+        dep.applyEdit(id, done.path, LABEL, done.origins, undefined, []);
       };
 
       const preview = createPathEditPreview(dep, id, () => current);

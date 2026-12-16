@@ -111,9 +111,8 @@ export const tugPathAction = inPlane(defineAction({
         return editAnchorSetTracked(originPath, (set) => tugPathEnd(set, end, distance, mode));
       };
       const commit = (done: NonNullable<typeof current>) => {
-        dep.applyEdit(id, done.path, distance < 0 ? 'Shorten path' : LABEL, done.origins);
         const index = pathEndAnchorIndex(pathToAnchors(done.path) as AnchorSet, end);
-        if (index !== -1) dep.setSelectedAnchors([index]);
+        dep.applyEdit(id, done.path, distance < 0 ? 'Shorten path' : LABEL, done.origins, undefined, index !== -1 ? [index] : undefined);
       };
 
       return {

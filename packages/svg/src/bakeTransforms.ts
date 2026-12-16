@@ -8,24 +8,28 @@
 import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/core';
 import { placeNode } from './placeBox';
 import { placeTextNode } from './readText';
-import { paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
+import { needsBox, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { framedContentOf, withFrame } from './framedPath';
 import { isIdentity, multiply } from './transform';
-import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPathNode } from './types';
+import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode } from './types';
 
 const quiet = (): void => {};
 
 function bake(n: SvgNode, m: Matrix): SvgNode {
   if (n.kind === 'group') {
-    const { transform, ...rest } = n;
+    const { transform, ...kept } = n;
     const own = transform ? multiply(m, transform) : m;
-    if (isIdentity(own)) return { ...rest, children: n.children.map((c) => bake(c, own)) };
+    if (isIdentity(own)) return { ...kept, children: n.children.map((c) => bake(c, own)) };
+    const { fill, stroke, ...rest } = kept;
+    // A box-relative paint `own` turns or skews lands differently in each child's box, so each keeps the one it mapped.
+    const ownFill = boxBound(fill, own);
+    const ownStroke = boxBound(stroke?.paint, own);
     return {
       ...rest,
-      children: n.children.map((c) => bake(c, own)),
+      children: n.children.map((c) => heldOwn(bake(c, own), ownFill, ownStroke)),
       ...(n.clip ? { clip: transformPath(n.clip, own) } : {}),
-      ...(n.fill ? { fill: paintThroughMatrix(n.fill, own) } : {}),
-      ...(n.stroke ? { stroke: strokeThroughMatrix(n.stroke, own) } : {}),
+      ...(fill && !ownFill ? { fill: paintThroughMatrix(fill, own) } : {}),
+      ...(stroke && !ownStroke ? { stroke: strokeThroughMatrix(stroke, own) } : {}),
     };
   }
   if (isIdentity(m)) return n;
@@ -40,6 +44,16 @@ function bake(n: SvgNode, m: Matrix): SvgNode {
   const { rotation: _r, transform: _t, ...placed } = n;
   placeNode(placed, 'image', whole, true, quiet);
   return placed;
+}
+
+const boxBound = (paint: SvgPaint | undefined, m: Matrix): boolean => paint?.kind === 'gradient' && needsBox(paint.paint, m);
+
+/** `n` holding as its own the fill and the stroke it took from its group, where `fill` and `stroke` say. */
+function heldOwn(n: SvgNode, fill: boolean, stroke: boolean): SvgNode {
+  if (!('inherits' in n) || !n.inherits || (!fill && !stroke)) return n;
+  const { inherits, ...rest } = n;
+  const kept = { ...(inherits.fill && !fill ? { fill: true as const } : {}), ...(inherits.stroke && !stroke ? { stroke: true as const } : {}) };
+  return (Object.keys(kept).length > 0 ? { ...rest, inherits: kept } : rest) as SvgNode;
 }
 
 /** Path `n` under `m`: its frame's content under `m` and that frame, or its own under `m` and its

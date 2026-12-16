@@ -83,9 +83,12 @@ export const addExtremeAnchorsAction = defineAction({
       const dep = openPathEditOf(deps);
       if (!dep) return;
       const axes = axesOf(params);
-      let next: number[] | null = null;
-      const committed = commitAnchorEdit(dep, LABEL, (set) => (next = addExtremesTo(set, dep.selectedAnchors, axes)) !== null);
-      if (committed && next) dep.setSelectedAnchors(next);
+      let next: number[] = [];
+      commitAnchorEdit(dep, LABEL, (set) => {
+        const after = addExtremesTo(set, dep.selectedAnchors, axes);
+        if (after) next = after;
+        return after !== null;
+      }, () => next);
     },
   },
   enabled: (deps, _at, _carried, params) => {

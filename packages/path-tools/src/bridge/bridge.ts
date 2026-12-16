@@ -82,7 +82,7 @@ export const bridgeAnchorsAction = defineAction({
       const dep = openPathEditOf(deps);
       const tension = bridgeTensionOf(params);
       if (!dep || dep.selectedAnchors.size !== 2 || dropsBridgeHandles(dep, tension)) return;
-      if (commitAnchorJoin(dep, 'Bridge anchors', [...dep.selectedAnchors], { tension })) dep.setSelectedAnchors([]);
+      commitAnchorJoin(dep, 'Bridge anchors', [...dep.selectedAnchors], { tension });
     },
   },
   enabled: (deps, _at, _carried, params) => {

@@ -1,4 +1,4 @@
-import type { Mesh } from '@weasel-js/geom/tessellate';
+import { anchorSlot, type Mesh } from '@weasel-js/geom/tessellate';
 import type { Paint } from '@weasel-js/paint';
 import type { GLMeshHandle } from '../cache/GLMeshCache';
 import { POSITION_ATTRIBUTE_LOCATION, type ShaderProgram } from '../shaders/ShaderProgram';
@@ -30,8 +30,8 @@ export function expandAnchorColors(perAnchor: ArrayLike<number>, mesh: Anchors, 
   const n = aA.length;
   const colors = out ?? new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
-    const a4 = aA[i] * 4;
-    const b4 = aB[i] * 4;
+    const a4 = anchorSlot(aA[i]) * 4;
+    const b4 = anchorSlot(aB[i]) * 4;
     const t = aT[i];
     for (let c = 0; c < 4; c++) {
       colors[i * 4 + c] = lerp(perAnchor[a4 + c], perAnchor[b4 + c], t);

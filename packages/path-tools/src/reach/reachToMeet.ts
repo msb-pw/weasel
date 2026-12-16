@@ -154,8 +154,7 @@ export const reachToMeetAction = defineAction({
       const edited = dep?.editingId ? plan.get(dep.editingId) : undefined;
       if (dep && edited && plan.size === 1) {
         // The edited path goes through path edit, so what its extensions keep per anchor follows the anchors.
-        dep.applyEdit(dep.editingId, edited.path, REACH_LABEL, edited.origins);
-        dep.setSelectedAnchors(edited.selected);
+        dep.applyEdit(dep.editingId, edited.path, REACH_LABEL, edited.origins, undefined, edited.selected);
         return;
       }
       const ops: Op[] = [];

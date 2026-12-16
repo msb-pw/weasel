@@ -121,21 +121,6 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
-- **(P3) [agent] Path opening with a curve: give its implicit start point an anchor id of its own** (2026-12-06).
-  Scour geom.tessellate D3, ruled filed: when a path opens with a curve and no `M`, `extractPolygon`
-  (`packages/geom/src/tessellate/polyline.ts`) gives the implicit pen start `startAnchor = 0` before `anchorCounter`
-  moves. The curve's interior samples then carry A = B = 0, and `anchorIndices` (`atCurve.ts`) reads them as
-  anchor-aligned points, so a trim or outline position on the first curve lands on a short subdivision. The fix needs
-  an id for a point no command authored, one that `extractPolylines`, `tessellate.ts`'s own flattening,
-  `along/pathTable.ts`'s `anchorRun`, and per-anchor color lookups all read the same way. Closes when the scour
-  defect's scenario passes, with tests.
-
-- **(P3) [agent] Baking a turn or skew leaves a group's own box-relative paint unmapped** (ruled 2026-12-06).
-  `withTransformsBaked` (`packages/svg`) maps each path's own `objectBoundingBox` gradient or pattern through a baked
-  rotation or skew, but a group's own such paint passes through unmapped, so a child inheriting it exports it pointing
-  the old way. Left open by scour fix 229 (svg.part2_2 D27, which fixed the per-path case). Closes when a skewed group's
-  inherited box-relative gradient round-trips pointing the way it drew, with a test.
-
 - **(P3) [agent] A trimmed ribbon's clip loses float32 precision on very long ribbons** (ruled 2026-12-06).
   `clipRibbon` (`packages/stroke`) tags each vertex with its absolute cumulative length in a float32, so past tens of
   millions of units a short subpath's stations round together and a trim inside it draws the whole run. Needs lengths
@@ -159,20 +144,6 @@ Owner tags, after the priority (2026-10-26):
   (`docValues.ts`), saved and undone with the scene, and have the renderer's marker lookups (`markerCommandCache.ts`,
   `movesWithView.ts`, `retainStamp.ts`) and the SVG export (`paintServers.ts`, `markerDefs.ts`) read the scene before
   the global registry. Reference counting per scene would need a scene lifetime, which `Scene` does not have.
-
-- **(P3) [agent] Carry path edit's anchor selection in undo history** (2026-12-05). Scour path-tools.part1_2 D16, ruled
-  filed: path edit's anchor selection lives outside undo history, so every anchor command that adds or removes anchors
-  (Add Extremes here) leaves the selected indices pointing at different anchors after Undo or Redo. Carry the anchor
-  selection in the edit's history entry, as `CommitSelection` does for node selection, across core's `applyEdit` and
-  path-tools' callers. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] geom paths: a closed subpath cannot hold its last anchor on its first without renumbering the anchors
-  after it** (2026-12-05). Scour geom.constraints D25, ruled filed: Real: `pathToAnchors` folds a closing curve that
-  ends exactly on its subpath's first point into that anchor (documented in anchors.ts), so the anchor model cannot
-  store a last anchor that coincides with the first, and a write or solve that puts it there renumbers every later
-  anchor under the constraints. Fixing it means changing how the shared path encoding writes or reads that seam, or
-  renumbering constraints through the fold in every caller, beyond a fix run. Closes when the scour defects' scenarios
-  pass, with tests.
 
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,

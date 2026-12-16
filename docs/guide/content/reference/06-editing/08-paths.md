@@ -138,10 +138,10 @@ numbered across subpaths in order, the numbering the `anchor:N` affordances carr
 | `editingId`, `setEditingId(id)` | The open node; `null` or `''` closes it. |
 | `getEditablePath(id)` | The committed editable polygon in world, or the form's edit path for a represented node. Ignores previews. |
 | `getStorageKind(id)` | `'pose'`, `'data'`, or null. |
-| `applyEdit(id, worldPath, label, origins?, select?)` | Commits one history entry, finished first by `finishEdit`; one an extension cannot finish commits nothing. `origins` (from `editAnchorSetTracked`) renumbers per-anchor data. |
+| `applyEdit(id, worldPath, label, origins?, select?, anchors?)` | Commits one history entry, finished first by `finishEdit`; one an extension cannot finish commits nothing. `origins` (from `editAnchorSetTracked`) renumbers per-anchor data. The entry carries the anchor selection: `anchors` is the one to leave, and undo puts back the one held before. |
 | `editOps?(id, worldPath, label, origins?)` | The same ops unapplied, for a larger batch; `[]` when there is nothing to commit. |
 | `finishEdit?(id, worldPath, origins?)` | The edit finished by every extension, with other nodes that move with it, or null. |
-| `selectedAnchors`, `setSelectedAnchors(next)` | Cleared whenever `editingId` changes. An edit that renumbers anchors must leave it coherent; the kit's clear it. |
+| `selectedAnchors`, `setSelectedAnchors(next)` | Cleared whenever `editingId` changes. An edit that renumbers anchors must leave it coherent by passing `applyEdit` its `anchors`, so undo restores it too; the kit's do. |
 | `anchorUnder(world)` | The flat index within the `targets.anchorClickPx` kit setting's reach, or -1. |
 | `marquee`, `setMarquee(rect)` | The in-flight anchor marquee, for the overlay. |
 | `handleLocks?`, `setHandleLocks?(next)` | Locks held for every handle drag; they outlast a change of open path. |

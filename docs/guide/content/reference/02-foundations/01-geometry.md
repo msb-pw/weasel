@@ -232,7 +232,7 @@ corner? }`: handles are points in the same space as the anchor, absent when the 
 | Function | Answers |
 |---|---|
 | `pathToAnchors(path)` | `{ anchors: PenAnchor[][]; closed: boolean[] }`, one list per subpath. A quadratic decodes to the cubic that traces the same curve. |
-| `anchorsToPath(anchors, closed, like?)` | The path back. A segment with neither handle is an `L`; with either, a `C`, a missing handle placed on its anchor. Given `like`, the result keeps its fill rules and origin. |
+| `anchorsToPath(anchors, closed, like?)` | The path back. A segment with neither handle is an `L`; with either, a `C`, a missing handle placed on its anchor. A closed subpath's last anchor sitting on its first is kept as its own: the straight closing edge after it is written as a `C` with its controls on its ends, which `pathToAnchors` reads as straight. Given `like`, the result keeps its fill rules and origin. |
 | `countPathAnchors(path)`, `isAnchorSmooth(a)` | How many anchors a path has (a rect has four), and whether an anchor's handles are collinear through it on opposite sides. |
 | `splitSubpaths(path)` | One path per subpath. `fillRule` carries over unchanged, so an even-odd hole becomes its own filled region. |
 | `splitByClosure(path)`, `hasOpenSubpath(path)` | `{ closed, open }`: the subpaths a `Z` closes and those left open, each `null` when empty; and whether any is open. |
@@ -407,7 +407,7 @@ the inputs the piece came from.
 | `Mesh` field | What it is |
 |---|---|
 | `vertices`, `indices` | Interleaved `x, y` in a `Float32Array`, in path-local coordinates, and triangle indices in a `Uint32Array`. |
-| `anchorA`, `anchorB`, `anchorT` | Per vertex, the two anchors it lies between and the arc-length fraction from A to B. A vertex on an anchor has `A === B` and `t = 0`. |
+| `anchorA`, `anchorB`, `anchorT` | Per vertex, the two anchors it lies between and the arc-length fraction from A to B. A vertex on an anchor has `A === B` and `t = 0`. A path that opens with a drawing command rather than an `M` starts at an anchor no command wrote, `IMPLICIT_ANCHOR`; read a per-anchor array (colors, widths) at `anchorSlot(id)`, which answers anchor 0 for it. |
 | `requiresStencil` | Set for an `'evenodd'` path whose crossings would cost more than `MAX_EVENODD_RESOLVE_WORK` to resolve. Its triangles are a per-contour fan, and a renderer must draw it with a stencil two-pass. |
 | `origin` | The point `vertices` are measured from, carried from the path's `origin`. |
 

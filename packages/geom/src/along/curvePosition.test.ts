@@ -5,6 +5,7 @@ import { segmentLength, segmentTAtLength } from '../paths/segmentLength';
 import { extractPolylines } from '../tessellate/polyline';
 import { polylineAtCurve } from '../tessellate/atCurve';
 import type { PolygonPath } from '../path';
+import { PATH_C, PATH_L } from '../commands';
 import { curveSpan, lengthAtCurve } from './curvePosition';
 import { lengthAtAnchor } from './lengthTable';
 import { pathLengthTable } from './pathTable';
@@ -69,5 +70,26 @@ describe('curve positions', () => {
       expect(place.length).toBeGreaterThan(130);
       expect(place.length).toBeLessThan(137 + 1e-9);
     }
+  });
+});
+
+describe('a path that opens with a curve and no M', () => {
+  // The same drawing as CUBIC, its implicit start at (0, 0) standing in for the M.
+  const opened: PolygonPath = {
+    kind: 'polygon',
+    commands: Uint8Array.of(PATH_C, PATH_L),
+    coords: Float32Array.of(20, 90, 120, -60, 200, 40, 260, 40),
+    fillRule: 'nonzero',
+  };
+
+  it('measures and places along its first curve as the path with the M does', () => {
+    const t = pathLengthTable(opened);
+    expect(t.total).toBeCloseTo(segmentLength(C, 2) + 60, 9);
+    expect(lengthAtAnchor(t, 0)).toBeCloseTo(segmentLength(C, 2), 9);
+    const { from } = curveSpan(t, { from: 137, to: 200 })!;
+    const [x, y] = exactAt(137);
+    const [pl] = extractPolylines(opened, { flattenTolerance: 0.5 });
+    const place = polylineAtCurve(pl, from.segment, from.t, t.runs[0]);
+    expect(Math.hypot(place.x - x, place.y - y)).toBeLessThan(1e-9);
   });
 });
