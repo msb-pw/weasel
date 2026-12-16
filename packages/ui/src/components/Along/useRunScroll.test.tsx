@@ -228,7 +228,7 @@ describe('useRunScroll', () => {
   });
 
   test('a drag that is canceled lets go of the pointer it took', () => {
-    const { root, items, hook } = mount(160);
+    const { root, items } = mount(160);
     const held = new Set<number>();
     root.setPointerCapture = (id: number) => void held.add(id);
     root.releasePointerCapture = (id: number) => void held.delete(id);

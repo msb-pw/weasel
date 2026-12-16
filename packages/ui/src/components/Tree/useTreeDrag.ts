@@ -11,7 +11,7 @@ import type { TreeNode } from './Tree';
 import { holdPointer } from '../../holdPointer';
 import { modsOf } from '../../useReorderDragList';
 import { useOutsideDrop, type TreeDropHandle } from './useOutsideDrop';
-import { isContextPress, isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
+import { isContextPress, isInControlWithin, modHeld } from '@weasel-js/gestures';
 import { dropAt, type TreeDragRow } from './treeDropAt';
 import type {} from '../../kitSettings';
 
