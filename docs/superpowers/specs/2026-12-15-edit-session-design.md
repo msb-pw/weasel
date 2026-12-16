@@ -205,10 +205,9 @@ edit on the new owner. `from` is read at the first input, not at `begin`, by rul
   holds the pointer drag itself and asks the lane's `live` in a layout effect; `useControlDrags` has to ask it there too.
 - **`editRun` (stage 4).** It must place the release point only if that differs from where the pointer last was, the
   press included. Placing it always would make a plain click on a thumb at 4.2 commit the step at 4.
-- **A pointer drag, until the driver (stages 3 to 5).** `useEditDrag` (`packages/ui/src/useEditDrag.ts`) follows a press
-  with an edit and already keeps `editRun`'s release rule. It takes `released`, for a release that means something a move
-  there does not (a thumb dropped off its track), and `restore`, for a curve layer whose gesture answers what a cancel
-  puts back. The driver needs both.
+- **What a drag's release and cancel carry (stage 5).** The driver keeps `editRun`'s release rule, and takes `released`,
+  for a release that means something a move there does not (a thumb dropped off its track), and `restore`, for a curve
+  layer whose gesture answers what a cancel puts back.
 - **A control that sends whole lists (stage 3).** A nested slider hands its owner every thumb, so the outer part has to be
   the entries its first input moved. `GradientStops`, `useBandEdits` and `useScaleEdits` each work that out by
   comparing that input with what is drawn; a part over the whole list would put back entries the owner changed.

@@ -427,8 +427,8 @@ the rest during a drag is in everything sent after it, the putback included.
 `createControlEdits` (`@weasel-js/ui-input`) keeps this table for whatever drives the edit, and `useControlEdits`
 (`packages/ui/src/useControlEdits.ts`) is it for a controlled control. A new control is written on it and runs
 `describeEditProtocol` (`packages/ui/src/testing/describeEditProtocol.fixtures.tsx`), which tests every row it has a
-gesture for. `useEditDrag` (`packages/ui/src/useEditDrag.ts`) drives an edit from a pointer, and places the release point
-only where the pointer has moved since it was last placed. The controls not yet on these are `SpanStrip` and `TimeRuler`, `labkit`'s `LensZoom`, and `hud`'s drags, until
+gesture for. A pointer drives an edit through `editRun`, a run of `useControlDrags` (`@weasel-js/routing`), which places the
+release point only where the pointer has moved since it was last placed. The controls not yet on these are `SpanStrip` and `TimeRuler`, `labkit`'s `LensZoom`, and `hud`'s drags, until
 `docs/superpowers/specs/2026-12-15-edit-session-design.md` moves them.
 
 `openPointerSession`'s `escape` option (and `useHandleDrag`'s) is the Escape rule for a drag.
