@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Stroke } from '@weasel-js/paint';
 import { PATH_L, PATH_M, PATH_Z, type Scale2 } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import { asNodeId, type RectPose } from 'core/scene/types';
 import { polylineFromPoints, type Path } from '@weasel-js/geom';
-import { drawnBoundsOf, inkExtentsOf } from './drawnBounds';
+import { drawnBoundsOf, contentBoxes, inkExtentsOf } from './drawnBounds';
 import { drawnBoundsScene } from './derivedPath';
 
 const RED = { kind: 'solid', color: '#f00' } as const;
@@ -227,17 +226,43 @@ describe('drawnBoundsOf over members nothing paints', () => {
   });
 });
 
-describe('drawnBoundsOf with `memberBoxes`', () => {
-  it('fills in the box of every member it measures, and measures none it finds there', () => {
+describe('contentBoxes', () => {
+  const at = (x: number, y: number, rotation = 0): RectPose => ({ x, y, width: 10, height: 10, ...(rotation ? { rotation } : {}) });
+
+  it('answers a container whole, and what its children cover apart from it', () => {
     const scene = sceneWith([
       { id: 'g', kind: 'group', data: {}, pose: BOX },
-      { id: 'a', data: { shape: 'rect', stroke: stroke() }, pose: BOX, parent: 'g' },
+      { id: 'a', data: { shape: 'rect', stroke: stroke() }, pose: at(10, 10), parent: 'g' },
+      { id: 'b', data: { shape: 'rect' }, pose: at(50, 120), parent: 'g' },
+      { id: 'empty', kind: 'group', data: {}, pose: BOX },
     ]);
-    const memberBoxes = new Map<NodeId, Bounds>();
-    const reached = { x: -5, y: -5, width: 110, height: 110 };
-    expect(drawnBoundsOf(scene, asNodeId('g'), BOX, { memberBoxes })).toEqual(reached);
-    expect([...memberBoxes]).toEqual([['a', reached]]);
-    memberBoxes.set(asNodeId('a'), { x: 0, y: 0, width: 300, height: 10 });
-    expect(drawnBoundsOf(scene, asNodeId('g'), BOX, { memberBoxes }).width).toBe(300);
+    const { boxOf, childrenBoxOf } = contentBoxes(scene, (id) => scene.get(id)?.pose);
+    expect(childrenBoxOf(asNodeId('g'))).toEqual({ x: 5, y: 5, width: 55, height: 125 });
+    expect(boxOf(asNodeId('g'))).toEqual({ x: 0, y: 0, width: 100, height: 130 });
+    expect(childrenBoxOf(asNodeId('empty'))).toBeNull();
+    expect(boxOf(asNodeId('gone'))).toBeNull();
+  });
+
+  it('measures each member once for both', () => {
+    const scene = sceneWith([{ id: 'g', kind: 'group', data: {}, pose: BOX }, { id: 'a', data: { shape: 'rect' }, pose: at(10, 10), parent: 'g' }]);
+    const asked: string[] = [];
+    const { boxOf, childrenBoxOf } = contentBoxes(scene, (id) => { asked.push(id); return scene.get(id)?.pose; });
+    boxOf(asNodeId('g'));
+    childrenBoxOf(asNodeId('g'));
+    expect(asked).toEqual(['g', 'a']);
+  });
+
+  it('answers the children of a turned container upright in world, not in its frame', () => {
+    const scene = sceneWith([
+      { id: 'g', kind: 'group', data: {}, pose: { ...BOX, rotation: Math.PI / 4 } },
+      { id: 'a', data: { shape: 'rect' }, pose: at(10, 10), parent: 'g' },
+      { id: 'b', data: { shape: 'rect' }, pose: at(30, 10, Math.PI / 4), parent: 'g' },
+    ]);
+    const half = 10 / Math.SQRT2;
+    const got = contentBoxes(scene, (id) => scene.get(id)?.pose).childrenBoxOf(asNodeId('g'))!;
+    expect(got.x).toBeCloseTo(10, 6);
+    expect(got.x + got.width).toBeCloseTo(35 + half, 6);
+    expect(got.y).toBeCloseTo(15 - half, 6);
+    expect(got.y + got.height).toBeCloseTo(15 + half, 6);
   });
 });

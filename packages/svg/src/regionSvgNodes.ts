@@ -5,11 +5,10 @@
 import {
   contentRoots,
   documentOf,
-  drawnAabbOf,
   drawnBoundsScene,
+  contentBoxes,
   sceneContentBounds,
-  type Bounds,
-  type DrawnBoundsScene,
+  type ContentBoxes,
   type NodeShapeEntry,
   type NodeId,
   type RectPose,
@@ -54,27 +53,24 @@ export function regionSvgNodes(live: ExportScene, region: ExportRegion, opts: Re
   const tops = contentRoots(scene);
   // Measured as drawn — turned, stroked, a group reaching as far as its members — as the raster formats clip,
   // by the painters the walk draws with.
-  let drawn: DrawnBoundsScene | undefined;
+  let boxes: ContentBoxes | undefined;
   const copying = drawsCopies(scene);
   return sceneSvgNodes(live, {
     ...opts,
     roots: scene.layers.flatMap((l) => tops.filter((id) => scene.get(id)?.layer === l.id)),
     include(node, { worldPoseOf, shapes, layerDraws }) {
-      const reads = drawn ??= {
-        ...drawnBoundsScene(scene as never), shapes, layers: scene.layers.map((l) => ({ ...l, visible: layerDraws(l.id) })),
-      };
-      const worldPose = (id: NodeId) => { const n = scene.get(id as never); return n && worldPoseOf(n); };
-      const boxOf = (id: NodeId) => drawnAabbOf(reads, id, worldPose(id), { worldPoseOf: worldPose });
+      const { boxOf, childrenBoxOf } = boxes ??= contentBoxes(
+        { ...drawnBoundsScene(scene as never), shapes, layers: scene.layers.map((l) => ({ ...l, visible: layerDraws(l.id) })) },
+        (id) => { const n = scene.get(id as never); return n && worldPoseOf(n); },
+      );
       const box = boxOf(node.id as NodeId);
-      if (meets(box, region)) return true;
+      if (box === null || meets(box, region)) return box !== null;
       if (!copying) return false;
       // A copy that a container above, or one under the node, draws can land in the region though the node does not.
-      // Boxing all it holds as the node itself is boxed reaches no less, and measures nothing more.
-      const lands = (of: (id: NodeId) => Bounds) => {
-        const all = sceneContentBounds(scene as never, of, (n) => worldPoseOf(n as SceneNode) as never, { of: [node.id as NodeId], layerDraws });
-        return all !== null && meets(all, region);
-      };
-      return lands(() => box) && lands((id) => (id === node.id ? box : boxOf(id)));
+      const all = sceneContentBounds(scene as never, (id) => (id === node.id ? box : boxOf(id)), (n) => worldPoseOf(n as SceneNode) as never, {
+        of: [node.id as NodeId], layerDraws, childrenBoxOf,
+      });
+      return all !== null && meets(all, region);
     },
   });
 }

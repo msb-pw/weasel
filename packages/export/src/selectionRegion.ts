@@ -1,6 +1,6 @@
 import {
-  annotationLayerIds, documentOf, drawnAabbOf, drawnBoundsScene, hiddenLayerIds, sceneContentBounds, scenePoseAdapter,
-  withoutPageStructure, worldPoseLookup, type DrawnBoundsOptions, type DrawnBoundsScene, type NodeId,
+  annotationLayerIds, documentOf, drawnBoundsScene, contentBoxes, hiddenLayerIds, sceneContentBounds, scenePoseAdapter,
+  withoutPageStructure, worldPoseLookup, type DrawnBoundsScene, type NodeId,
 } from '@weasel-js/core';
 import type { ExportRegion, ExportScene } from './exportTypes';
 
@@ -30,18 +30,9 @@ export function selectionRegion(
   const world = worldPoseLookup(scenePoseAdapter(doc), doc.composition.compose as (p: unknown, c: unknown) => unknown);
   const drawn = exportedLayers(drawnBoundsScene(doc), doc);
   const hidden = hiddenLayerIds(drawn);
-  const read = { worldPoseOf: (m: NodeId) => world(m), ...(scale !== undefined ? { scale } : {}) };
-  // A container drawing copies is boxed, then what it holds: the second asks for the boxes the first worked out.
-  const memberBoxes: NonNullable<DrawnBoundsOptions['memberBoxes']> = new Map();
-  const boxOf = (id: NodeId) => {
-    const known = memberBoxes.get(id);
-    if (known !== undefined) return known;
-    const pose = world(id);
-    if (pose === null) return null;
-    return drawnAabbOf(drawn, id, pose, doc.get(id)?.copiesFromPose ? { ...read, memberBoxes } : read);
-  };
+  const { boxOf, childrenBoxOf } = contentBoxes(drawn, world, scale !== undefined ? { scale } : {});
   const box = sceneContentBounds(doc, boxOf, (n) => (world(n.id) ?? n.pose) as typeof n.pose, {
-    of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true,
+    of: withoutPageStructure(doc, ids) as readonly NodeId[], layerDraws: (layer) => hidden?.has(layer) !== true, childrenBoxOf,
   });
   if (box === null || !(box.width > 0 && box.height > 0)) return null;
   return { x: box.x, y: box.y, width: box.width, height: box.height, ...(name !== undefined ? { name } : {}) };

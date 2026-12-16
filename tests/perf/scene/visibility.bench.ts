@@ -38,6 +38,7 @@ const fmt = (v: number) => v.toFixed(3).padStart(9);
 const median = (xs: readonly number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN;
 /** In the `bounds` group, only the cases whose name this matches. */
 const ONLY = new RegExp(process.env.VIS_ONLY ?? '');
+const SAMPLES = Number(process.env.VIS_SAMPLES ?? 60);
 let step = 0;
 /** Cases in this run, for the `n/total` progress; `VIS_GROUPS` picks which groups run. */
 let total = 0;
@@ -157,7 +158,7 @@ function timed(name: string, read: () => unknown, reps = 1): void {
   let answer: unknown;
   for (let i = 0; i < 10; i++) answer = read();
   const times: number[] = [];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < SAMPLES; i++) {
     const t0 = performance.now();
     for (let k = 0; k < reps; k++) answer = read();
     times.push(performance.now() - t0);

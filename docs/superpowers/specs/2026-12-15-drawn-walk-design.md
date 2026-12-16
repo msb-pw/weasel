@@ -258,6 +258,8 @@ export interface ContentBoundsOptions {
   of?: readonly NodeId[];
   /** Which layers count. Default: those the scene shows. */
   layerDraws?: (layer: string) => boolean;
+  /** What a container's children cover, with nothing of its own. Default: the union of `boxOf` over them. */
+  childrenBoxOf?: (id: NodeId) => Bounds | null;
 }
 export function sceneContentBounds<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
@@ -383,7 +385,7 @@ Each stage merges alone and leaves the tree consistent.
 | 1. Differential test. **Landed**: 17 disagreements confirmed; 1,500 to 3,000 scenes an arm | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
 | 2. Rules. **Landed**: no case rose past 5%; fixes 10 and 13. See "Stage 2's measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
-| 4. Bounds and SVG. **Built, but for ruling 1**: four cases rose past 5%, each where the old answer skipped what it should measure. See "Stage 4's measurement" | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9, 17 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'`; adds `paintsGroupBox` and `DrawnBoundsOptions.memberBoxes` | Medium |
+| 4. Bounds and SVG. **Built, not cleared**: one case rose 7.5%, past the limit, and ruling 1 is not built. See "Stage 4's measurement" | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9, 17 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'`; adds `paintsGroupBox` and `contentBoxes` | Medium |
 | 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
 
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
@@ -441,47 +443,50 @@ numbers, since a consuming node on a hidden layer is no longer given one before 
 ### Stage 4's measurement
 
 Measured on teitou on 2026-12-16, before and after alternating, each job alone on the node. Figures are medians of the runs'
-medians in ms, over scenes of 10,000 marks. Rows of fifteen runs are a second set. The raw runs and the scripts are in
-`tests/perf/recorded/drawn-walk-bounds-2026-12-16/`.
+medians in ms, over scenes of 10,000 marks. Both sides gave the same answer in every case. The raw runs, the profiles and the
+scripts are in `tests/perf/recorded/drawn-walk-bounds-2026-12-16/`; there `after3` is what was committed.
 
 | Case | Runs a side | Before | After | Change |
 |---|---:|---:|---:|---:|
-| content flat | 5 | 6.380 | 6.534 | +2.4% |
-| selection flat: every mark | 5 | 9.016 | 6.464 | -28.3% |
-| selection flat: one mark, 1000 times | 5 | 1.208 | 0.903 | -25.2% |
-| region svg flat: 1% | 5 | 8.851 | 8.697 | -1.7% |
-| content 100 groups | 5 | 9.396 | 9.505 | +1.2% |
-| selection 100 groups: groups | 15 | 7.073 | 6.852 | -3.1% |
-| selection 100 groups: every mark | 5 | 11.066 | 8.652 | -21.8% |
-| selection 100 groups: one mark, 1000 times | 5 | 1.581 | 1.192 | -24.6% |
-| region svg 100 groups: 1% | 5 | 10.349 | 9.981 | -3.6% |
-| content 100 groups of 8 copies | 15 | 18.531 | 18.116 | -2.2% |
-| selection 100 groups of 8 copies: groups | 15 | 7.862 | 9.175 | +16.7% |
-| selection 100 groups of 8 copies: every mark | 5 | 37.637 | 24.699 | -34.4% |
-| selection 100 groups of 8 copies: one mark, 1000 times | 5 | 4.023 | 3.455 | -14.1% |
-| region svg 100 groups of 8 copies: 1% | 15 | 11.018 | 12.137 | +10.2% |
-| content 10 of 4 copies, 10 of 8 in each | 15 | 29.912 | 29.190 | -2.4% |
-| selection 10 of 4 copies, 10 of 8 in each: groups | 15 | 8.807 | 10.056 | +14.2% |
-| selection 10 of 4 copies, 10 of 8 in each: every mark | 5 | 124.578 | 86.112 | -30.9% |
-| selection 10 of 4 copies, 10 of 8 in each: one mark, 1000 times | 5 | 12.758 | 10.667 | -16.4% |
-| region svg 10 of 4 copies, 10 of 8 in each: 1% | 15 | 18.899 | 21.185 | +12.1% |
+| content flat | 5 | 6.566 | 6.455 | -1.7% |
+| selection flat: every mark | 5 | 8.505 | 6.102 | -28.2% |
+| selection flat: one mark, 1000 times | 5 | 1.245 | 0.898 | -27.8% |
+| region svg flat: 1% | 5 | 9.124 | 8.966 | -1.7% |
+| content 100 groups | 5 | 9.326 | 9.383 | +0.6% |
+| selection 100 groups: groups | 5 | 7.928 | 7.596 | -4.2% |
+| selection 100 groups: every mark | 5 | 11.546 | 7.976 | -30.9% |
+| selection 100 groups: one mark, 1000 times | 5 | 1.616 | 1.178 | -27.1% |
+| region svg 100 groups: 1% | 5 | 10.080 | 10.017 | -0.6% |
+| content 100 groups of 8 copies | 15 | 17.702 | 17.218 | -2.7% |
+| selection 100 groups of 8 copies: groups | 15 | 7.966 | 7.997 | +0.4% |
+| selection 100 groups of 8 copies: every mark | 5 | 34.691 | 24.506 | -29.4% |
+| selection 100 groups of 8 copies: one mark, 1000 times | 5 | 3.784 | 3.502 | -7.4% |
+| region svg 100 groups of 8 copies: 1% | 15 | 11.673 | 11.777 | +0.9% |
+| content 10 of 4 copies, 10 of 8 in each | 15 | 29.863 | 29.335 | -1.8% |
+| selection 10 of 4 copies, 10 of 8 in each: groups | 15 | 8.921 | 8.714 | -2.3% |
+| selection 10 of 4 copies, 10 of 8 in each: every mark | 5 | 108.350 | 87.084 | -19.6% |
+| selection 10 of 4 copies, 10 of 8 in each: one mark, 1000 times | 5 | 11.116 | 10.934 | -1.6% |
+| region svg 10 of 4 copies, 10 of 8 in each: 1% | 15 | 19.585 | 21.060 | +7.5% |
 
-**Four cases are over the limit, by 10 to 17%:** a selection of groups that draw copies, and a region SVG of a scene that has
-them. Both answered wrongly before and did less work for it. The crop carried a group's own box through its copies and never
-boxed the children (defect 4). The region SVG never looked at the copies drawn under a node (defect 6). `sceneContentBounds`
-always boxed the children, and its cases over the same scenes did not rise. Both sides gave the same answer in every case here,
-since each group's box is just what its marks cover.
+**One case is over the 5% limit: a region SVG of nested copies, +7.5%.** The limit has no exception for it, so the stage is
+not cleared. The region SVG of one level of copies read +0.9% over fifteen runs a side and +8.7% over the five in the same
+job, so it is near the limit rather than clear of it.
 
-**What the first version cost.** Those four rose by 62 to 85% (`first.runs.jsonl`), because a copying group's members were
-measured twice, once for its box and once for its copies. `DrawnBoundsOptions.memberBoxes` now keeps the first measurement,
-and a region SVG first tests the box it already has. What is left is keeping and reading back one box a member (an inference:
-it was not profiled).
+**Where the region SVG's rest goes.** In a profile of the one-level scene, what `include` does besides measuring a node's box
+went from 0.09 to 0.50 ms a call, of about 10. `addCopiesFrom` and the node and child lookups it makes are most of that. It
+visits every node under each one whose own box misses the region, to find containers there that draw copies: what defect 6
+left out. The nested scene was not profiled. There `include` is asked again for each copy of a group written, so the same
+visit should repeat (an inference from the code). Marking once, for the whole export, which nodes have a copying container
+under them would spare the visit; it was not tried.
 
-Every other case stayed within 2.4% or fell. A selection of every mark takes 22 to 34% less, as the crop no longer climbs
-each id's ancestors for its gates and again for its copies.
+**Two earlier versions cost more.** The first measured a copying group's members twice, once for its box and once for its
+copies, and the four cases over copying groups rose 62 to 85% (`first.runs.jsonl`). The second kept each member's box in a
+map, and they rose 10 to 17% (`member-map-rerun.runs.jsonl`). Its profile put 0.6 ms a crop in `membersExtents`, where the map was
+written, and 0.65 ms in boxing the members a second time. `contentBoxes` now keeps one box a container, what its children
+cover, which measuring the container works out anyway. Both crop cases are level with the base.
 
-The measured code differs from what was committed by a comment in `drawnBounds.ts` and three lines of `sceneSvgWalk.ts` moved
-into a function of their own.
+A selection of every mark takes 20 to 31% less, as the crop no longer climbs each id's ancestors for its gates and again for
+its copies.
 
 ### Order with the other specs
 
@@ -581,7 +586,8 @@ Mike answered yes to every question here on 2026-12-15, so each recommendation b
    framed around it. Fits would get tighter in documents with clip groups. Selection boxes would not change.*
    *Not built (2026-12-16): it needs three answers this document does not give.*
    - *Where a node's own box comes from. `boxOf` answers a node and everything under it as one box, and only the children's
-     part is clipped. On a canvas `boxOf` can be a consumer's `geometry.boundsOf`, so the fold cannot look inside it.*
+     part is clipped. `contentBoxes` now answers the children's part apart from the rest, but not the node's own. On a
+     canvas `boxOf` can be a consumer's `geometry.boundsOf`, which answers neither.*
    - *Whether a group's pose box still counts where it paints nothing. The intended differences say it does. An envelope
      group's pose is the union of its children, the clipped parts included, so with that rule its fit would not tighten.*
    - *How a clip goes through nested copies. Each container's clip sits inside its own copies and outside those below it,

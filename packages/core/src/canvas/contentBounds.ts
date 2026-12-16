@@ -12,6 +12,9 @@ export interface ContentBoundsOptions {
   of?: readonly NodeId[];
   /** Which layers count. Default: those the scene shows. `boxOf` leaves the same ones out of a container's box. */
   layerDraws?: (layer: string) => boolean;
+  /** What a container's children cover, with nothing of its own, on the layers that count: `contentBoxes` answers it
+   *  beside `boxOf`. Default: the union of `boxOf` over them. */
+  childrenBoxOf?: (id: NodeId) => Bounds | null;
 }
 
 /** The most composed copies a box is carried through one by one: a symmetry group's own, at its largest. */
@@ -50,6 +53,7 @@ export function sceneContentBounds<TData, TLayer extends string, TPose>(
     else if ((own & DRAWS_CHILDREN) !== 0) boxesUnder(id, out);
   };
   const boxesUnder = (id: NodeId, out: (Bounds | null)[]): void => {
+    if (opts.childrenBoxOf) { out.push(opts.childrenBoxOf(id)); return; }
     for (const c of scene.childrenOf(id)) {
       const child = scene.get(c);
       if (child) boxes(c, drawnParts(child, draws(child.layer)), out);
