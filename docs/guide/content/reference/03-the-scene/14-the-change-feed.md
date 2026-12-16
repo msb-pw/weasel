@@ -126,6 +126,8 @@ A removal is reported at its root, with its descendants beneath it:
 | `node` | The node as it stood before the change removed it. |
 | `pose` | Where it was shown, override included, in its stored frame. |
 | `scroll` | How far its content was scrolled as it went, when it was. The scene forgets the offset once the node is gone. |
+| `data` | The data an override showed it with, where one did. `node` holds the stored data. |
+| `alpha` | The opacity an override showed it at, where one did. |
 | `children` | The descendants it took along, each a `RemovedNode` of the same shape without `id`, `parent`, `origin`, and `label`. |
 | `origin`, `label` | As on a write. |
 
