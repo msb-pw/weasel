@@ -5,10 +5,11 @@ import type { EditCallbacks } from '@weasel-js/ui-input';
 import { renderWithIcons } from './withIcons';
 import type { HoldProps } from '../components/Disabled';
 
-/** Where a drag's pointer is, in client pixels. */
+/** Where a drag's pointer is, in client pixels, and what is held with it. */
 export interface DragPoint {
   clientX: number;
   clientY: number;
+  shiftKey?: boolean;
 }
 
 /** A control under test, as {@link describeEditProtocol} drives it. */
@@ -17,6 +18,8 @@ export interface EditSubject<V> {
   value: V;
   /** The control over `value`, with `cb` under whatever names it gives the three, and `hold` spread on. */
   render(value: V, cb: EditCallbacks<V>, hold: HoldProps): ReactElement;
+  /** False for a control that takes no `disabled` or `readOnly`. */
+  holds?: false;
   /** What the control draws of its value, to tell a draft from the value: equal where it draws alike. */
   drawn(): unknown;
   /** A pointer drag: what is pressed, and where. `to` and `past` each leave a value apart from the start's and from
@@ -189,6 +192,11 @@ function releaseCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
   });
 }
 
+const HOLDS: [string, (m: { hold(next: HoldProps): void }) => void][] = [
+  ['becoming disabled', (m) => m.hold({ disabled: true })],
+  ['becoming read-only', (m) => m.hold({ readOnly: true })],
+];
+
 /** What can happen to a drag before its release. */
 function interruptionCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
   const { key } = subject;
@@ -198,7 +206,8 @@ function interruptionCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
 
   it('sends nothing for a press that ends before it moves, however it ends', () => {
     const { log, hold, unmount, pointer } = setup();
-    for (const end of [() => pointer.release(pointer.from), pointer.escape, pointer.lose, pointer.blur, () => hold({ disabled: true }), () => hold({})]) {
+    const holding = subject.holds === false ? [] : [() => hold({ disabled: true }), () => hold({})];
+    for (const end of [() => pointer.release(pointer.from), pointer.escape, pointer.lose, pointer.blur, ...holding]) {
       pointer.press();
       end();
     }
@@ -212,8 +221,7 @@ function interruptionCases<V>(subject: EditSubject<V>, setup: Setup<V>): void {
     ['a canceled pointer', (m) => m.pointer.lose()],
     ['a window blur', (m) => m.pointer.blur()],
     ['a new press on the same pointer', (m) => m.pointer.press()],
-    ['becoming disabled', (m) => m.hold({ disabled: true })],
-    ['becoming read-only', (m) => m.hold({ readOnly: true })],
+    ...(subject.holds === false ? [] : HOLDS),
   ])('cancels on %s, and the rest of the gesture does nothing', (_, end) => {
     const m = setup();
     m.pointer.press();

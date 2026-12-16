@@ -2,40 +2,44 @@ import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
 import { render, fireEvent } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
+import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { ResizeHandle } from './ResizeHandle';
+
+const splitter = () => document.querySelector<HTMLElement>('[role="separator"]')!;
 
 function setup(props: Partial<React.ComponentProps<typeof ResizeHandle>> = {}) {
   const onInput = vi.fn();
   const onChange = vi.fn();
-  const { container, unmount } = render(
+  const onCancel = vi.fn();
+  const { container } = render(
     <ResizeHandle
       value={260}
       min={200}
       max={600}
       onInput={onInput}
       onChange={onChange}
+      onCancel={onCancel}
       aria-label="Resize sidebar"
       {...props}
     />,
   );
   const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
-  return { handle, onInput, onChange, unmount };
+  return { handle, onInput, onChange, onCancel };
 }
 
-/** A handle whose pane follows `onInput`, as a consumer drives it. */
-function ControlledHandle({ onInput, onChange }: { onInput(next: number): void; onChange(next: number): void }) {
-  const [value, setValue] = useState(260);
-  return (
-    <ResizeHandle
-      value={value}
-      min={200}
-      max={600}
-      onInput={(next) => { onInput(next); setValue(next); }}
-      onChange={onChange}
-      aria-label="Resize sidebar"
-    />
-  );
-}
+describeEditProtocol<number>('ResizeHandle', {
+  value: 260,
+  render: (value, { onInput, onChange, onCancel }) => (
+    <ResizeHandle value={value} min={200} max={600} onInput={onInput!} onChange={onChange} onCancel={onCancel} aria-label="Resize sidebar" />
+  ),
+  drawn: () => splitter().getAttribute('aria-valuenow'),
+  holds: false,
+  drag: {
+    target: splitter,
+    from: { clientX: 500, clientY: 0 }, to: { clientX: 540, clientY: 0 }, past: { clientX: 580, clientY: 0 },
+  },
+  key: { target: splitter, key: 'ArrowRight' },
+});
 
 describe('ResizeHandle', () => {
   it('exposes the splitter value range to assistive tech', () => {
@@ -90,30 +94,6 @@ describe('ResizeHandle', () => {
     fireEvent.pointerMove(handle, { clientX: 520 });
     fireEvent.pointerMove(handle, { clientX: 540 });
     expect(onInput).toHaveBeenLastCalledWith(300);
-  });
-
-  it('commits the size an arrow key set during a drag, and drags on from it', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const { container } = render(<ControlledHandle onInput={onInput} onChange={onChange} />);
-    const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
-    fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
-    fireEvent.pointerMove(handle, { clientX: 540 });
-    fireEvent.keyDown(handle, { key: 'ArrowRight' });
-    expect(onInput).toHaveBeenLastCalledWith(301);
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.pointerUp(handle, { clientX: 540 });
-    expect(onInput).toHaveBeenLastCalledWith(301);
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange).toHaveBeenCalledWith(301);
-  });
-
-  it('measures a drag after an arrow key from the size the key set', () => {
-    const { handle, onInput } = setup({ value: 300 });
-    fireEvent.pointerDown(handle, { button: 0, clientX: 540 });
-    fireEvent.keyDown(handle, { key: 'ArrowRight' });
-    fireEvent.pointerMove(handle, { clientX: 550 });
-    expect(onInput).toHaveBeenLastCalledWith(311);
   });
 
   it('grows toward the start of the axis when inverted', () => {
@@ -285,47 +265,29 @@ describe('ResizeHandle', () => {
   });
 
   it('leaves an off-grid pane where it is when a press is released without moving', () => {
-    const { handle, onInput, onChange } = setup({ value: 253, step: 10 });
+    const { handle, onInput, onChange, onCancel } = setup({ value: 253, step: 10 });
     fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
     fireEvent.pointerUp(handle, { clientX: 500 });
     expect(onInput).not.toHaveBeenCalled();
-    expect(onChange).toHaveBeenCalledWith(253);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
-  it('puts the pane back at its starting size when the pointer returns to the press point', () => {
-    const { handle, onInput, onChange } = setup({ value: 253, step: 10 });
+  it('cancels where the pointer returns to the press point, putting an off-grid pane back exactly', () => {
+    const { handle, onInput, onChange, onCancel } = setup({ value: 253, step: 10 });
     fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
     fireEvent.pointerMove(handle, { clientX: 540 });
     expect(onInput).toHaveBeenLastCalledWith(290);
     fireEvent.pointerUp(handle, { clientX: 500 });
     expect(onInput).toHaveBeenLastCalledWith(253);
-    expect(onChange).toHaveBeenCalledWith(253);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('commits the size the pane was left at when a drag is canceled before it moves', () => {
-    const { handle, onInput, onChange } = setup({ value: 260.4 });
-    fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });
-    fireEvent.pointerCancel(handle, { pointerId: 3 });
-    expect(onInput).not.toHaveBeenCalled();
-    expect(onChange).toHaveBeenCalledWith(260.4);
-  });
-
-  it('puts the pane back at its starting size on Escape', () => {
-    const { handle, onInput, onChange } = setup();
-    fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });
-    fireEvent.pointerMove(document, { pointerId: 3, clientX: 540 });
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(onInput).toHaveBeenLastCalledWith(260);
-    expect(onChange).toHaveBeenCalledWith(260);
-    onInput.mockClear();
-    fireEvent.pointerMove(document, { pointerId: 3, clientX: 560 });
-    expect(onInput).not.toHaveBeenCalled();
-  });
-
-  it('puts the pane back within bounds that changed during the drag on Escape', () => {
+  it('puts the pane back within bounds that changed during the drag', () => {
     const onInput = vi.fn();
-    const onChange = vi.fn();
-    const props = { value: 260, max: 600, onInput, onChange, 'aria-label': 'Resize sidebar' };
+    const onCancel = vi.fn();
+    const props = { value: 260, max: 600, onInput, onCancel, 'aria-label': 'Resize sidebar' };
     const { container, rerender } = render(<ResizeHandle min={200} {...props} />);
     const handle = container.querySelector<HTMLElement>('[role="separator"]')!;
     fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });
@@ -333,18 +295,7 @@ describe('ResizeHandle', () => {
     rerender(<ResizeHandle min={300} {...props} />);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onInput).toHaveBeenLastCalledWith(300);
-    expect(onChange).toHaveBeenCalledWith(300);
-  });
-
-  it('settles rather than stranding when the handle unmounts mid-drag', () => {
-    const { handle, onInput, onChange, unmount } = setup();
-    fireEvent.pointerDown(handle, { button: 0, pointerId: 3, clientX: 500 });
-    fireEvent.pointerMove(document, { pointerId: 3, clientX: 540 });
-    unmount();
-    expect(onChange).toHaveBeenCalledWith(300);
-    onInput.mockClear();
-    fireEvent.pointerMove(document, { pointerId: 3, clientX: 560 });
-    expect(onInput).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('drags along the cross axis when horizontal', () => {
