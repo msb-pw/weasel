@@ -65,7 +65,7 @@ describe('buildSceneTree: a container drawing copies', () => {
     });
     scene.add({ kind: 'mark', layer: 'fg', pose: POSE, data: { label: 'a' }, parent: group });
     const snapped = (_node: unknown, pose: Pose): Pose => ({ ...pose, x: Math.round(pose.x / 5) * 5 });
-    const out = painted(buildSceneTree(sceneToAdapter(scene) as never, draw as never, VIEW, undefined, undefined, undefined, snapped as never));
+    const out = painted(buildSceneTree(sceneToAdapter(scene) as never, draw as never, VIEW, { drawnPose: snapped as never }));
     expect(close(out.at(-1)!.m, translate(50, 0))).toBe(true);
   });
 

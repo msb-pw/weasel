@@ -1,6 +1,6 @@
 /**
  * Whether a node is shown, and whether it is in reach — the one place either
- * question is answered. Painting, picking, area selection, select-all,
+ * question is answered for a node with its ancestors counted. Painting, picking, area selection, select-all,
  * snapping, export, and the scene's own lock guard all ask here.
  *
  * - **Hidden**: its own layer is not visible, or it or any ancestor carries
@@ -16,6 +16,7 @@
  *   as `childVerdict` admits them; page edits go through the page API. Its
  *   own answer only, not its subtree's.
  */
+import { DRAWS_NOTHING, drawnParts, type DrawnParts } from './drawnParts';
 import type { NodeId, Scene } from './types';
 
 /** The node fields the gates read. A partial scene stand-in may leave `parent` out. */
@@ -24,6 +25,7 @@ export interface GatedNode {
   readonly parent?: string | null;
   readonly hidden?: boolean;
   readonly locked?: boolean;
+  readonly consumesChildren?: boolean;
   readonly page?: unknown;
   readonly pageRun?: unknown;
 }
@@ -81,15 +83,24 @@ export interface NodeGates {
   locked(id: string | GatedNode): boolean;
   /** Whether `id` is page structure ({@link isPageStructure}). */
   structure(id: string | GatedNode): boolean;
+  /** What of `id` is drawn: nothing under an ancestor that is hidden or consumes its children, otherwise its
+   *  {@link drawnParts}. Where `hidden` says only that its own paint is not, this says whether its children's is.
+   *  An id not in the scene draws nothing. */
+  parts(id: string | GatedNode): DrawnParts;
 }
 
 /**
  * The gates over `scene` as it stands now. Ancestor answers are remembered,
  * so a walk over every node climbs each chain once: build one per walk, and
  * a fresh one after an edit.
+ *
+ * `layerDraws` says which layers `parts` takes to draw, for a view that leaves
+ * some out or an export that leaves out annotations; absent, those the scene
+ * shows. The other answers read the scene's own layers whatever it says.
  */
-export function nodeGates(scene: GateSource): NodeGates {
+export function nodeGates(scene: GateSource, layerDraws?: (layer: string) => boolean): NodeGates {
   const hiddenLayers = flaggedLayers(scene, 'hidden');
+  const draws = layerDraws ?? ((layer: string) => hiddenLayers === null || !hiddenLayers.has(layer));
   const lockedLayers = flaggedLayers(scene, 'locked');
   const ownLock = lockedLayers === null
     ? (node: GatedNode) => node.locked === true
@@ -127,6 +138,7 @@ export function nodeGates(scene: GateSource): NodeGates {
 
   const hiddenAbove = above(hidesSubtree);
   const lockedAbove = above(ownLock);
+  const swallowedAbove = above((node) => hidesSubtree(node) || node.consumesChildren === true);
   return {
     hidden(id) {
       const node = typeof id === 'string' ? scene.get(id as NodeId) : id;
@@ -144,6 +156,13 @@ export function nodeGates(scene: GateSource): NodeGates {
     },
     structure(id) {
       return isPageStructure(typeof id === 'string' ? scene.get(id as NodeId) : id);
+    },
+    parts(id) {
+      const node = typeof id === 'string' ? scene.get(id as NodeId) : id;
+      if (node === undefined) return DRAWS_NOTHING;
+      const parent = node.parent;
+      if (parent !== undefined && parent !== null && swallowedAbove(parent)) return DRAWS_NOTHING;
+      return drawnParts(node, draws(node.layer));
     },
   };
 }

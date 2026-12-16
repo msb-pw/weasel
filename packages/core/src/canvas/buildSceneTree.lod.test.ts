@@ -66,15 +66,14 @@ describe('the pose a node draws at', () => {
       { id: 'frame', layer: 'a', kind: 'group', parent: null, pose: { ...box, x: 1.5 }, clipFromPose: (p) => ({ kind: 'rect', ...p }) },
       { id: 'leaf', layer: 'a', kind: 'mark', parent: 'frame', pose: box },
     ];
-    const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, undefined, undefined, undefined, snap);
+    const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, { drawnPose: snap });
     expect(painted(out).find((p) => p.label === 'leaf')?.clip).toEqual({ kind: 'rect', ...box, x: 0 });
   });
 
   it('picks its rung at the pose it is drawn at', () => {
     const nodes: TNode[] = [{ id: 'n', layer: 'a', kind: 'mark', parent: null, pose: { ...box, x: 1.5 } }];
     const lod = lodFor('n', 'full');
-    buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, undefined, undefined, undefined, snap,
-      VIEW, undefined, undefined, lod);
+    buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, { drawnPose: snap, camera: VIEW, lod });
     expect(lod.asked).toEqual([{ ...box, x: 0 }]);
   });
 });
@@ -87,7 +86,7 @@ describe('a rung that skips children', () => {
     ];
     for (const rung of ['box', 'none']) {
       const out = buildSceneTree(adapterOf(nodes, [{ id: 'off', visible: false }, { id: 'a', visible: true }]), drawOne, VIEW,
-        undefined, undefined, undefined, undefined, VIEW, undefined, undefined, lodFor('g', rung));
+        { camera: VIEW, lod: lodFor('g', rung) });
       expect(painted(out).map((p) => p.label)).toEqual(['leaf']);
     }
   });
@@ -98,7 +97,7 @@ describe('a rung that skips children', () => {
       { id: 'leaf', layer: 'a', kind: 'mark', parent: 'g', pose: box },
     ];
     const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW,
-      undefined, undefined, undefined, undefined, VIEW, undefined, undefined, lodFor('g', 'box'));
+      { camera: VIEW, lod: lodFor('g', 'box') });
     expect(painted(out)).toEqual([{ label: 'g:box', dx: 0 }, { label: 'g:box', dx: 100 }, { label: 'g:box', dx: 200 }]);
   });
 
@@ -106,9 +105,9 @@ describe('a rung that skips children', () => {
     const nodes: TNode[] = [{ id: 'g', layer: 'a', kind: 'group', parent: null, pose: box }];
     const culled = () => true;
     const out = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW,
-      undefined, undefined, culled, undefined, VIEW, undefined, undefined, lodFor('g', 'box'));
+      { culled, camera: VIEW, lod: lodFor('g', 'box') });
     expect(painted(out).map((p) => p.label)).toEqual(['g:box']);
-    const full = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, undefined, undefined, culled);
+    const full = buildSceneTree(adapterOf(nodes, [{ id: 'a', visible: true }]), drawOne, VIEW, { culled });
     expect(painted(full)).toEqual([]);
   });
 });

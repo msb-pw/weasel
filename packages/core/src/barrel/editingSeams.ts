@@ -49,7 +49,7 @@ export { isEnterable } from '../canvas/deps/enteredGroup';
 export { runLifecycleParams } from '../interactions/actions/runLifecycle';
 export { centersBetween } from '../canvas/centersBetween';
 export { rangeAmong } from '../canvas/selectRange';
-export { copiesWithin } from '../canvas/copiesAbove';
+export { copiesWithin, ownCopiesOf } from '../canvas/copiesAbove';
 export { hitTestLassoPolygon, regionPickOptions } from '../canvas/deps/hitTestArea';
 export { insertParent } from '../canvas/deps/insertParent';
 export { resolveDerivedPath, sceneDepLookup } from '../canvas/derivedPath';

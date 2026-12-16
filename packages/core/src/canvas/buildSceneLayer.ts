@@ -11,7 +11,7 @@ import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/rende
 import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath';
 import { withoutInheritedFrame } from './derivedPath';
 import { composedReads } from './adapterWorldPose';
-import { hidesSubtree } from 'core/scene/nodeGates';
+import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, partsAtRung, type PartsNode } from 'core/scene/drawnParts';
 import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { Rect } from '@weasel-js/geom';
 import { debugSinkFrom } from './drawEnvelope';
@@ -234,14 +234,10 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           walked as unknown as Parameters<typeof buildSceneTree>[0],
           filteredDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
           view,
-          slot?.forLayer,
-          derivedPathOf as Parameters<typeof buildSceneTree>[4],
-          culledIn(view, dims) as Parameters<typeof buildSceneTree>[5],
-          cfg.drawnPose as Parameters<typeof buildSceneTree>[6],
-          view,
-          cfg.shapes,
-          prunedIn(dims),
-          lodFor(dims) as unknown as Parameters<typeof buildSceneTree>[10],
+          {
+            forLayer: slot?.forLayer, derivedPathOf, culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
+            shapes: cfg.shapes, prune: prunedIn(dims), lod: lodFor(dims),
+          } as unknown as Parameters<typeof buildSceneTree>[3],
         );
         return finish(postProcess ? postProcess(tree, view, dims) : tree, view, dims);
       }
@@ -250,11 +246,12 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const culled = culledIn(view, dims);
       const lod = lodFor(dims);
       for (const obj of cfg.objects ?? []) {
-        if ((hidden && hidden.has(obj.id)) || hidesSubtree(obj as { hidden?: boolean })) continue;
+        const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts(obj as PartsNode, true);
+        if ((parts & DRAWS_SELF) === 0) continue;
         // One pose for its rung, its cull and its paint, as the tree walk has.
         const at = drawnAt(obj, toPose(obj));
         const pick = lod.pick(obj as TNode & LadderNode, at, view) ?? null;
-        if (pick?.rung === 'none') continue;
+        if (partsAtRung(parts, pick) === DRAWS_NOTHING) continue;
         // The cull bounds the full paint, not a coarser rung's.
         if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
         for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink)) children.push(cmd);
