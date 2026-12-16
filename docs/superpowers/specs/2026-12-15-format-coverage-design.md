@@ -486,6 +486,9 @@ was the copy and how much noise was not measured.
 The first version read a sequence from Diagram JSON 17.1% slower and a git graph 8.0%, and wrote a Mermaid sequence 5.2% slower (five runs
 a side). A sequence's fields are now checked in the walk that finds whether it can be drawn, not in a second one.
 
+A chart's fields were later read with `getOwn`, which `check:proto-index` asks for. Fifteen more runs a side (`fourth`) put the Diagram
+JSON reads at +3.2% for a sequence, -0.1% for a git graph, -0.4% for a graph, -17.0% for a quadrant chart and -21.1% for a gantt.
+
 Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage-stage4-2026-12-16/`.
 
 ### Stage 5's measurement
