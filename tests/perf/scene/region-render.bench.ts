@@ -16,7 +16,8 @@ import {
   buildSceneViewCommands, createScene, planPixelRender, registerFont, type DrawCommand, type NodeId, type Scene,
 } from '@weasel-js/core';
 import { exportRegionsPdf } from '@weasel-js/pdf/export';
-import { WeaselRenderer } from '@weasel-js/renderer';
+import { viewToMat3 } from '@weasel-js/geom';
+import { cullDrawCommands, WeaselRenderer } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { benchFontJson, plainRun } from '../bench/fixtures';
 
@@ -102,6 +103,32 @@ async function documents(): Promise<void> {
   }
 }
 
+/** Culled canvas frames of `n` rects with `share` of them labels, all in view: built, then built and drawn against a
+ *  context that only records. */
+async function canvas(n: number, share: number): Promise<void> {
+  const s = flatDoc(n);
+  const side = Math.ceil(Math.sqrt(n)) * 10;
+  const held = new Map<string, DrawCommand[]>();
+  const drawOne = (node: { id: string }, pose: Pose): DrawCommand[] => {
+    let cmds = held.get(node.id);
+    if (!cmds) {
+      const text = Number(node.id.slice(1)) % 100 < share * 100;
+      held.set(node.id, cmds = [(text
+        ? { kind: 'text', x: pose.x, y: pose.y, runs: [plainRun('Label text', 2)], style: {}, align: 'left' }
+        : { kind: 'path', path: { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height }, fill: FILL }) as unknown as DrawCommand]);
+    }
+    return cmds;
+  };
+  const build = () => buildSceneViewCommands(s, { x: 0, y: 0, scale: { x: 1, y: 1 } }, drawOne as never, undefined, undefined, undefined, undefined, { width: side, height: side, dpr: 1 }, 1);
+  const kind = share === 0 ? 'no text' : share === 1 ? 'all text' : `${share * 100}% text`;
+  await timed(`canvas frame, ${n} nodes in view, ${kind}: built`, 300, () => build, 50);
+  const renderer = new WeaselRenderer({ gl: createGLRecorder().gl, width: side, height: side, dpr: 1 });
+  await timed(`canvas frame, ${n} nodes in view, ${kind}: built and drawn`, 80, () => () => { const cmds = build(); renderer.render(cmds); return cmds; }, 15);
+  const flat = [...held.values()].flat();
+  const view = viewToMat3({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+  await timed(`cullDrawCommands alone, ${n} commands in view, ${kind}`, 300, () => () => cullDrawCommands(flat, view, { x: 0, y: 0, width: side, height: side }, 1), 50);
+}
+
 /** Canvas frames of `n` labels, each painted once and kept as `kit:text` keeps its commands, `on` of them in view. */
 async function labels(n: number, on: number): Promise<void> {
   const s = flatDoc(n);
@@ -134,6 +161,7 @@ it('region renders', async () => {
   vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 512, height: 512, close: () => {} }));
   await registerFont('inter', {}, '/fonts/inter.json', '/fonts/inter.png');
   await documents();
+  for (const share of [0, 0.2, 1]) await canvas(1000, share);
   await labels(1000, 1000);
   await labels(10_000, 100);
   mkdirSync(dirname(OUT), { recursive: true });

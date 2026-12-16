@@ -35,15 +35,15 @@ import { straightTopDown } from './rasterReadback';
 import { annotationLayerIds } from 'core/scene/annotation';
 import { sceneLayerKey } from './sceneLayerPaint';
 import { layerNameClaims } from 'core/layers/layerGroup';
-import { CANVAS_CONTEXT_ATTRIBUTES } from './contextAttributes';
+import { isLost, rasterTarget } from './rasterTarget';
 import { checkPixelRenderRect, pixelRenderSize } from './pixelRenderRect';
 
 export { warmRender, type WarmRenderOptions } from './warmRender';
 export type {
-  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RenderSceneToPixelsArgs,
+  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RasterSessionOptions, RenderSceneToPixelsArgs,
 } from './renderSceneToPixelsTypes';
 import type {
-  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RenderSceneToPixelsArgs,
+  PixelRenderPlan, RasterImage, RasterSessionOptions, RenderSceneToPixelsArgs,
 } from './renderSceneToPixelsTypes';
 
 /** Pure planning half of `renderSceneToPixels`: output dimensions, the
@@ -134,54 +134,6 @@ function drawnLayers(
   };
 }
 
-function pageCanvas(width: number, height: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  return c;
-}
-
-function defaultCreateCanvas(width: number, height: number): HeadlessCanvasLike {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    return new OffscreenCanvas(width, height);
-  }
-  if (typeof document !== 'undefined') return pageCanvas(width, height);
-  throw new Error('renderSceneToPixels: no canvas source in this environment — supply `gl` or `createCanvas`');
-}
-
-const webgl2Of = (canvas: HeadlessCanvasLike): WebGL2RenderingContext | undefined =>
-  (canvas.getContext('webgl2', CANVAS_CONTEXT_ATTRIBUTES) as WebGL2RenderingContext | null) ?? undefined;
-
-/** A `width × height` canvas from `create`, or the default source, and its WebGL 2 context if it opens one. */
-function openCanvas(
-  create: ((width: number, height: number) => HeadlessCanvasLike) | undefined, width: number, height: number,
-): { canvas: HeadlessCanvasLike; gl: WebGL2RenderingContext | undefined } {
-  const canvas = (create ?? defaultCreateCanvas)(width, height);
-  canvas.width = width;
-  canvas.height = height;
-  const gl = webgl2Of(canvas);
-  // An OffscreenCanvas may offer only a 2D context where the page's own canvas offers WebGL 2.
-  if (!gl && !create && typeof document !== 'undefined' && typeof OffscreenCanvas !== 'undefined'
-    && canvas instanceof OffscreenCanvas) {
-    const page = pageCanvas(width, height);
-    return { canvas: page, gl: webgl2Of(page) };
-  }
-  return { canvas, gl };
-}
-
-/** Where a {@link RasterSession} draws. Pass `gl` or `createCanvas`, or
- *  neither for the default canvas source. */
-export interface RasterSessionOptions {
-  /** Caller-owned WebGL2 context. The session never disposes it. Its drawing
-   *  buffer must be at least as large as every render the session does. */
-  gl?: WebGL2RenderingContext;
-  /** Canvas factory, called once, at the size of the first render. The
-   *  session grows the canvas when a later render needs more room and never
-   *  shrinks it. Default: `OffscreenCanvas` when available, else a detached
-   *  DOM canvas. */
-  createCanvas?: (widthPx: number, heightPx: number) => HeadlessCanvasLike;
-}
-
 /** One render through a {@link RasterSession}: everything
  *  `renderSceneToPixels` takes except where to draw. */
 export type RasterRenderArgs<TData, TLayer extends string, TPose> =
@@ -236,44 +188,16 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
   if (options.gl && options.createCanvas) {
     throw new Error('raster session: `gl` and `createCanvas` are mutually exclusive');
   }
-  let canvas: HeadlessCanvasLike | null = null;
-  let gl: WebGL2RenderingContext | undefined = options.gl;
+  const target = rasterTarget(options);
   let renderer: WeaselRenderer | null = null;
   let disposed = false;
-
-  function prepareContext(width: number, height: number): WebGL2RenderingContext {
-    if (!options.gl) {
-      if (!canvas) {
-        ({ canvas, gl } = openCanvas(options.createCanvas, width, height));
-      } else {
-        if (canvas.width < width) canvas.width = width;
-        if (canvas.height < height) canvas.height = height;
-      }
-    }
-    if (!gl || typeof (gl as Partial<WebGL2RenderingContext>).enable !== 'function') {
-      throw new Error('raster session: WebGL2 is unavailable — supply `gl` or a WebGL2-capable `createCanvas`');
-    }
-    if (isLost(gl)) {
-      throw new Error('raster session: the WebGL2 context is lost — dispose this session and open another');
-    }
-    // A context clamps a drawing buffer it cannot allocate, and reading past
-    // the real one returns transparent pixels rather than failing.
-    const { drawingBufferWidth: bufferW, drawingBufferHeight: bufferH } = gl;
-    if (bufferW < width || bufferH < height) {
-      throw new Error(
-        `raster session: a ${width} × ${height} render does not fit the context's `
-        + `${bufferW} × ${bufferH} drawing buffer — lower \`scale\` or render the source rect in tiles`,
-      );
-    }
-    return gl;
-  }
 
   /** The context and renderer, sized for a `width × height` render. */
   function sized(
     call: string, width: number, height: number, flattenTolerancePx: number | undefined,
   ): { ctx: WebGL2RenderingContext; renderer: WeaselRenderer } {
     if (disposed) throw new Error(`raster session: ${call}() on a disposed session`);
-    const ctx = prepareContext(width, height);
+    const ctx = target.sized(width, height);
     const flattenTolerance = { px: flattenTolerancePx ?? 0.25 };
     if (!renderer) {
       renderer = new WeaselRenderer({
@@ -345,17 +269,9 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
       disposed = true;
       renderer?.dispose();
       renderer = null;
-      // A browser caps live contexts per page and evicts the oldest, which is
-      // a canvas on screen; a dropped reference frees nothing until collected.
-      if (canvas && !options.createCanvas) gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      canvas = null;
-      gl = undefined;
+      target.drop();
     },
   };
-}
-
-function isLost(gl: WebGL2RenderingContext): boolean {
-  return typeof gl.isContextLost === 'function' && gl.isContextLost() === true;
 }
 
 /**

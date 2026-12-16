@@ -105,3 +105,16 @@ export interface PixelRenderPlan {
   /** Screen space → output pixels the commands were made for, at a `pixelRatio` other than 1. */
   screen?: GlMat3;
 }
+
+/** Where a `RasterSession` draws. Pass `gl` or `createCanvas`, or
+ *  neither for the default canvas source. */
+export interface RasterSessionOptions {
+  /** Caller-owned WebGL2 context. The session never disposes it. Its drawing
+   *  buffer must be at least as large as every render the session does. */
+  gl?: WebGL2RenderingContext;
+  /** Canvas factory, called once, at the size of the first render. The
+   *  session grows the canvas when a later render needs more room and never
+   *  shrinks it. Default: `OffscreenCanvas` when available, else a detached
+   *  DOM canvas. */
+  createCanvas?: (widthPx: number, heightPx: number) => HeadlessCanvasLike;
+}

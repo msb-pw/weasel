@@ -58,6 +58,19 @@ import { ENTERED_FRAME_COLOR, ENTERED_FRAME_TOKEN } from 'domains/selection/ente
 export { defaultDrawOne } from './defaultDrawOne';
 export { rotateAboutAabbCenter } from './poseRotation';
 
+/** The camera of the surface `apiRef` draws on, sized by its props until it has mounted. */
+function useSurfaceCamera(
+  props: Pick<SceneCanvasProps<never, never, never>, 'view' | 'defaultView' | 'onViewChange' | 'viewBounds' | 'width' | 'height'>,
+  apiRef: React.RefObject<CanvasExtensionApi | null>,
+) {
+  const declaredSize = useLatest({ width: props.width ?? 0, height: props.height ?? 0 });
+  return useCanvasCamera({
+    view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, viewBounds: props.viewBounds,
+    dims: () => apiRef.current?.getSurfaceRect() ?? declaredSize.current,
+    requestRedraw: () => { apiRef.current?.requestRedraw(); },
+  });
+}
+
 function SceneCanvasInner<TData, TLayer extends string, TPose>(
   props: SceneCanvasProps<TData, TLayer, TPose>,
   ref: React.ForwardedRef<SceneCanvasApi>,
@@ -73,12 +86,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   // Our own refs, so input listeners attach even when the consumer forwards its own ref.
   const internalCanvasRef = useRef<HTMLElement | null>(null);
   const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
-  const declaredSize = useLatest({ width: props.width ?? 0, height: props.height ?? 0 });
-  const { viewState, viewAnimation, camera, publishContent } = useCanvasCamera({
-    view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, viewBounds: props.viewBounds,
-    dims: () => canvasApiRef.current?.getSurfaceRect() ?? declaredSize.current,
-    requestRedraw: () => { canvasApiRef.current?.requestRedraw(); },
-  });
+  const { viewState, viewAnimation, camera, publishContent } = useSurfaceCamera(props, canvasApiRef);
   const { viewRef } = viewState;
   const enabled = useEnabledFeatures(props.features, selectToolOpts?.rotate !== false);
   const traits = usePresetTraits(enabled, scene, props);

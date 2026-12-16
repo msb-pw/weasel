@@ -26,8 +26,8 @@ import { withPaintOverrides, type PaintOverrides } from './paintOverrides';
 import type { SceneViewDrawOne } from './NodeShape';
 import { paintedSceneLayers } from './sceneLayerPaint';
 import { cullDrawCommands } from '@weasel-js/renderer';
-import { sceneSubtreeCull } from './reach/sceneVisibility';
-import { paintMissesView, type PaintBoundsFn } from './paintCull';
+import { noteOnceWalk, sceneSubtreeCull } from './reach/sceneVisibility';
+import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull';
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
 import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
@@ -171,9 +171,9 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   const derivedPathAt = sceneDerivedPathOf(scene);
   const drawnAt = drawnPoseOf(scene);
   const derivedPathOf = (node: Node<TData, TLayer, TPose>, pose: TPose) => derivedPathAt(nodeAsShown(scene.overrides, node), pose);
-  // Nodes painted, and those of them whose paint lies wholly in the cull rect.
+  // Nodes painted, and those of them standing wholly in the cull rect.
   let painted = 0;
-  const inside = { count: 0 };
+  const tally: CullTally = { inside: 0 };
   const wrappedDrawOne = (
     node: Node<TData, TLayer, TPose>,
     pose: TPose,
@@ -194,7 +194,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
 
   const cullRect = cull ? { x: 0, y: 0, width: cull.width, height: cull.height } : undefined;
   const culled = cullRect && cull?.paintBounds
-    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect, inside)
+    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect, tally)
     : undefined;
   const tree: DrawCommand[] = buildSceneTree(
     hierarchy as Parameters<typeof buildSceneTree>[0],
@@ -212,8 +212,9 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
       }),
     } as unknown as Parameters<typeof buildSceneTree>[3],
   );
-  // With every node painted wholly in the rect, no command is off it.
-  const children = cull && cullRect && painted > inside.count ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
+  if (cull?.once && cull.paintBounds) noteOnceWalk(scene, cull.paintBounds, painted);
+  // With every node painted standing in the rect, there is nothing off it to drop.
+  const children = cull && cullRect && painted > tally.inside ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
   if (extraCommands && extraCommands.length > 0) {
     for (const cmd of extraCommands) children.push(cmd);
   }

@@ -97,14 +97,18 @@ class SceneVisibility {
   /** The tag bit of `layer`, for every tree this index keeps. */
   readonly tagOf: (layer: string) => number;
 
-  private asked = false;
+  private wasted = 0;
 
-  /** Whether a draw made once should prune by this index: it holds a tree, or was asked before, so that one page alone
-   *  is walked rather than paying for a build, and the pages after it are not. */
+  /** Whether a draw made once should prune by this index: it holds a tree, or such draws have by now walked past half the
+   *  scene's worth of nodes they did not paint, which is about what a build costs. So one page alone is walked, the
+   *  pages after it are not, and a scene that fits its page never pays for an index. */
   servesOnce(): boolean {
-    const before = this.asked || this.trees.size > 0;
-    this.asked = true;
-    return before;
+    return this.trees.size > 0 || this.wasted * 2 >= this.scene.nodes.size;
+  }
+
+  /** Count a draw made once that painted `painted` nodes of the whole scene. */
+  noteWalk(painted: number): void {
+    if (this.trees.size === 0) this.wasted += Math.max(0, this.scene.nodes.size - painted);
   }
 
   /** The tree for views at these octaves, built when first asked for. With `coarser`, a kept tree at
@@ -231,6 +235,14 @@ export function __visibilityIndexCountForTest(scene: object): number {
   return INDEXES(scene).length;
 }
 
+/** Record what a region render painted of `scene`, for {@link sceneSubtreeCull}'s `once` to weigh an index by. */
+export function noteOnceWalk<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, paintBounds: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>, painted: number,
+): void {
+  if (!enabled || scene.nodes.size < PRUNE_FROM_NODES) return;
+  visibilityOf(scene as AnyScene, paintBounds as PaintBoundsFn<AnyNode, unknown>).noteWalk(painted);
+}
+
 let enabled = true;
 
 /** Test seam: run `fn` with nothing pruned, for a reference to hold a pruned walk against. Not re-exported. */
@@ -249,9 +261,8 @@ export function __withoutSubtreeCullForTest<T>(fn: () => T): T {
  * view of one of the layers the walk draws. `paintBounds` is the slot's own,
  * before the scene's wrapping; `toPose` the slot's. With `coarser`, as for a tile
  * bake, which is drawn once, a tree kept at a coarser zoom serves rather than
- * a new one being built. With `once`, as for a region render, the same, and the
- * scene's first such draw is not pruned at all, since building costs more than
- * one walk saves.
+ * a new one being built. With `once`, as for a region render, the same, and it
+ * is not pruned at all until such draws have walked past enough to pay for an index ({@link noteOnceWalk}).
  */
 export function sceneSubtreeCull<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,

@@ -77,7 +77,8 @@ function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: number): DrawComman
     case 'sprites':
       return boxMisses(paintedBox(cmd, m), box) ? null : cmd;
     case 'text':
-      return boxMisses(settledTextBox(cmd, m), box) ? null : cmd;
+      // Placed in view, it is kept without being measured.
+      return holdsPoint(box, m, cmd.x, cmd.y) || !boxMisses(settledTextBox(cmd, m), box) ? cmd : null;
     case 'text-layer':
       return boxMisses(textLayerBox(cmd, m), box) ? null : cmd;
     default:
@@ -102,20 +103,6 @@ export function boundsMissRect(
   return boxMisses(screenBox(x0, y0, x1, y1, transform), slackBox(rect));
 }
 
-/**
- * Where `bounds`, taken through `transform` to screen space, lies against `rect`: `'outside'` where
- * {@link boundsMissRect} holds, `'inside'` where `rect` holds all of it, so no command in it can be culled, and
- * `'across'` otherwise, a bound with a NaN side included.
- */
-export function boundsAgainstRect(bounds: Rect, transform: GlMat3, rect: Rect): 'inside' | 'across' | 'outside' {
-  const b = screenBox(
-    Math.min(bounds.x, bounds.x + bounds.width), Math.min(bounds.y, bounds.y + bounds.height),
-    Math.max(bounds.x, bounds.x + bounds.width), Math.max(bounds.y, bounds.y + bounds.height), transform,
-  );
-  if (b.minX >= rect.x && b.minY >= rect.y && b.maxX <= rect.x + rect.width && b.maxY <= rect.y + rect.height) return 'inside';
-  return boxMisses(b, slackBox(rect)) ? 'outside' : 'across';
-}
-
 function slackBox(rect: Rect): Box {
   return {
     minX: rect.x - CULL_SLACK_PX,
@@ -123,6 +110,11 @@ function slackBox(rect: Rect): Box {
     maxX: rect.x + rect.width + CULL_SLACK_PX,
     maxY: rect.y + rect.height + CULL_SLACK_PX,
   };
+}
+
+function holdsPoint(box: Box, m: GlMat3, x: number, y: number): boolean {
+  const sx = m[0] * x + m[3] * y + m[6], sy = m[1] * x + m[4] * y + m[7];
+  return sx >= box.minX && sx <= box.maxX && sy >= box.minY && sy <= box.maxY;
 }
 
 /** True when `b` lies wholly outside `box`. A NaN on any side, or a `null` bound, keeps the command: one
