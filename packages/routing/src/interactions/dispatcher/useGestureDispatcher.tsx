@@ -191,7 +191,8 @@ function usePublishedDeps(
 
 /** A count that moves when the element `ref` holds after a commit is not the one last taken with `take`: what an
  *  effect reading `ref.current` through `take` depends on, so a host that keeps one ref and swaps the element under
- *  it re-runs the effect. Checked after the commit, once every ref in it is attached. */
+ *  it re-runs the effect. Checked after the commit, once every ref in it is attached. Not `useCommittedElement`:
+ *  that renders its host twice on mount, and this host is the canvas. */
 function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, () => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
   const takenRef = useRef<HTMLElement | null | undefined>(undefined);

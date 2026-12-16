@@ -621,12 +621,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   decide. Scour defect ui.components.Badge_1 D5. Closes when that trade is decided and the comment says what holds, with
   a browser test of a pill inside an underlined link.
 
-- **(P3) [agent] Hosts given as a `RefObject` attach once: an element swapped or mounted later behind the same ref gets
-  no input** (2026-12-05). Scour labkit.loupe.lite D9, D15, ruled filed: routing's `useGestureDispatcher` attaches once
-  per ref object (its effect keys on the ref), and labkit's `HostActions` and `LiteLoupe` read `hostRef.current` the
-  same way, so a host mounted or swapped later behind the ref never takes input or hover. The fix spans routing and
-  every ref-taking host. Closes when the scour defects' scenarios pass, with tests.
-
 - **(P3) [agent] Headless measures lay parts out left to right whatever the DOM's direction** (2026-12-05). Scour
   ui.components.Button D19 and ui-logic D6, ruled filed: Real, but not Button's alone: every headless measure in `@weasel-js/ui-logic`
   lays parts out left to right, and `MeasureEnv` carries no direction (only `family?()` reads the DOM). The fix is an
