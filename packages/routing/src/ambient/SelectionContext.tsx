@@ -8,17 +8,9 @@
  * last-writer-wins, and when that publisher unmounts the slot falls back to the
  * live publisher that published before it. `<SceneCanvas>` publishes automatically.
  */
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
-import { useLatest } from '@weasel-js/react';
-import { createPart } from '@weasel-js/registry';
+import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useClaim, useStableByContent } from '@weasel-js/react';
+import { createClaims, type Claim, type Claims } from '@weasel-js/registry';
 import type { NodeId } from '../vocabulary';
 
 /** The ambient selection store a canvas publishes into and non-canvas UI reads. */
@@ -30,52 +22,82 @@ export interface SelectionContextValue {
    *  `'path'`, `'group'`). Sparse entries (`undefined`) are allowed; treat it
    *  as best-effort. */
   readonly kinds?: readonly (string | undefined)[];
-  /** Publish the calling canvas's selection. Calling with the same content
-   *  does not re-render the consumer tree. */
+  /** Set the selection by hand, until a canvas next publishes its own. Calling
+   *  with the same content does not re-render the consumer tree. */
   publishSelection(ids: readonly NodeId[], kinds?: readonly (string | undefined)[]): void;
 }
 
 const SelectionContext = createContext<SelectionContextValue | null>(null);
 
-/** What a publisher last published into a slot, and when, by the slot's count of publishes. */
-interface Held { ids: readonly NodeId[]; kinds: readonly (string | undefined)[] | undefined; serialized: string; seq: number }
+/** One publisher's selection, with its content as a string: what tells two publishes apart. */
+interface Published {
+  readonly ids: readonly NodeId[];
+  readonly kinds: readonly (string | undefined)[] | undefined;
+  readonly content: string;
+}
 
-/** A slot's last published content, the publisher that wrote it (none for an imperative call), and what each
- *  live publisher into it holds, keyed by its `publishSelection`. */
-const slotOf = createPart((_publish: SelectionContextValue['publishSelection']) =>
-  ({ last: '', seq: 0, writer: undefined as object | undefined, held: new Map<object, Held>() }));
+const publishedOf = (ids: readonly NodeId[], kinds: readonly (string | undefined)[] | undefined): Published =>
+  ({ ids, kinds, content: JSON.stringify([ids, kinds]) });
+
+const sameContent = (a: Published, b: Published): boolean => a.content === b.content;
+
+const NOTHING = publishedOf([], undefined);
+
+/** A provider's slot: the claims its publishers hold, and the selection a `publishSelection` call set by hand. */
+interface SelectionSlot {
+  readonly claims: Claims<Published>;
+  publishByHand: SelectionContextValue['publishSelection'];
+  /** Gives up the selection set by hand, which a publisher's own write since has replaced. So it is never what a
+   *  publisher leaving uncovers. */
+  dropByHand(): void;
+  /** What the slot shows: the same object until its content changes. */
+  shown(): Published;
+}
+
+function createSelectionSlot(): SelectionSlot {
+  const claims = createClaims<Published>();
+  let byHand: Claim<Published> | null = null;
+  let shown = NOTHING;
+  return {
+    claims,
+    publishByHand(ids, kinds) {
+      const next = publishedOf(ids, kinds);
+      const was = byHand;
+      byHand = claims.claim(next);
+      was?.release();
+    },
+    dropByHand() {
+      byHand?.release();
+      byHand = null;
+    },
+    shown() {
+      const now = claims.current() ?? NOTHING;
+      if (!sameContent(now, shown)) shown = now;
+      return shown;
+    },
+  };
+}
+
+/** The slot of the provider in scope. Apart from {@link SelectionContext}, whose value changes with every publish, so
+ *  publishing does not re-render the other publishers. */
+const SelectionSlotContext = createContext<SelectionSlot | null>(null);
 
 /**
  * Wrap the part of the React tree that should share a selection context.
  * Usually placed at the demo / app root, alongside `<ActionsProvider>`.
  */
 export function SelectionContextProvider({ children }: { children: ReactNode }): ReactNode {
-  const [state, setState] = useState<{
-    selection: readonly NodeId[];
-    kinds: readonly (string | undefined)[] | undefined;
-  }>({ selection: [], kinds: undefined });
-  const publishSelection = useCallback(function publishSelection(
-    ids: readonly NodeId[],
-    kinds?: readonly (string | undefined)[],
-  ): void {
-    const slot = slotOf(publishSelection);
-    slot.writer = undefined;
-    const next = JSON.stringify([ids, kinds]);
-    if (next === slot.last) return;
-    slot.last = next;
-    setState({ selection: ids, kinds });
-  }, []);
-
+  const [slot] = useState(createSelectionSlot);
+  const { ids, kinds } = useSyncExternalStore(slot.claims.subscribe, slot.shown, slot.shown);
   const value = useMemo<SelectionContextValue>(
-    () => ({
-      selection: state.selection,
-      ...(state.kinds !== undefined ? { kinds: state.kinds } : {}),
-      publishSelection,
-    }),
-    [state, publishSelection],
+    () => ({ selection: ids, ...(kinds !== undefined ? { kinds } : {}), publishSelection: slot.publishByHand }),
+    [ids, kinds, slot],
   );
-
-  return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>;
+  return (
+    <SelectionSlotContext.Provider value={slot}>
+      <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>
+    </SelectionSlotContext.Provider>
+  );
 }
 
 /**
@@ -110,36 +132,9 @@ export function usePublishSelection(
   ids: readonly NodeId[],
   kinds?: readonly (string | undefined)[],
 ): void {
-  const ctx = useContext(SelectionContext);
-  // Track latest values via refs so the effect's deps array can use a stable
-  // serialization — avoids re-firing on identity-only changes.
-  const idsRef = useLatest(ids);
-  const kindsRef = useLatest(kinds);
-  const serialized = JSON.stringify([ids, kinds]);
-  // Depend on `publishSelection` rather than `ctx`: the provider mints a new
-  // context value on every publish, so keying on `ctx` refires this effect for
-  // every publisher whenever any one of them publishes.
-  const publish = ctx?.publishSelection;
-  const [token] = useState(() => ({}));
-  useEffect(() => {
-    if (!publish) return;
-    const slot = slotOf(publish);
-    slot.held.set(token, { ids: idsRef.current, kinds: kindsRef.current, serialized, seq: ++slot.seq });
-    publish(idsRef.current, kindsRef.current);
-    slot.writer = token;
-  }, [publish, serialized, idsRef, kindsRef, token]);
-  useEffect(() => {
-    if (!publish) return;
-    return () => {
-      const slot = slotOf(publish);
-      const mine = slot.held.get(token);
-      slot.held.delete(token);
-      if (!mine || slot.writer !== token) return;
-      let heir: [object, Held] | undefined;
-      for (const entry of slot.held) if (!heir || entry[1].seq > heir[1].seq) heir = entry;
-      if (!heir) { publish([]); return; }
-      publish(heir[1].ids, heir[1].kinds);
-      slot.writer = heir[0];
-    };
-  }, [publish, token]);
+  const slot = useContext(SelectionSlotContext);
+  const mine = useStableByContent(publishedOf(ids, kinds), sameContent);
+  useClaim(slot?.claims ?? null, mine, { raise: true });
+  // After the claim, so what was set by hand is already covered when it goes.
+  useLayoutEffect(() => { slot?.dropByHand(); }, [slot, mine]);
 }

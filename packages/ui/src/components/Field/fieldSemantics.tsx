@@ -1,7 +1,8 @@
 import {
-  createContext, Fragment, isValidElement, useCallback, useContext, useId, useLayoutEffect, useState, type ReactElement,
-  type ReactNode,
+  createContext, Fragment, isValidElement, useCallback, useContext, useId, useLayoutEffect, useState, useSyncExternalStore,
+  type ReactElement, type ReactNode,
 } from 'react';
+import { createClaims } from '@weasel-js/registry';
 import { describedBy } from '../Disabled/HoldReason';
 
 /**
@@ -109,13 +110,10 @@ export function useFieldControl(own: OwnFieldSemantics = {}): FieldControlAttrs 
  * `fallback` while there is none.
  */
 export function useLabelTarget(fallback: string): [string | null, (id: string | null) => () => void] {
-  const [claims, setClaims] = useState<ReadonlyArray<{ id: string | null }>>([]);
-  const claim = useCallback((id: string | null) => {
-    const entry = { id };
-    setClaims((c) => [...c, entry]);
-    return () => setClaims((c) => c.filter((e) => e !== entry));
-  }, []);
-  return [claims.length > 0 ? claims[claims.length - 1]!.id : fallback, claim];
+  const [slot] = useState(() => createClaims<string | null>());
+  const claim = useCallback((id: string | null) => slot.claim(id).release, [slot]);
+  const claims = useSyncExternalStore(slot.subscribe, slot.all, slot.all);
+  return [claims.length > 0 ? claims.at(-1)! : fallback, claim];
 }
 
 /** The ids a field draws its parts with: the control's, and its label's, description's and error's where it has them. */

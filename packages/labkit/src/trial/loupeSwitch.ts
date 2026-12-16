@@ -1,4 +1,4 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createClaims, createEmitter } from '@weasel-js/registry';
 import {
   createContext,
   useCallback,
@@ -31,36 +31,28 @@ export interface LabLoupeSwitch {
 /** A lab's loupe switch, off, with no loupe mounted. */
 export function createLabLoupeSwitch(): LabLoupeSwitch {
   const changes = createEmitter();
-  // One entry per mount, so a release removes its own registration even when two share a sampler.
-  const mounts: { sample: LoupeSampler | undefined }[] = [];
+  const mounts = createClaims<LoupeSampler | undefined>();
   let on = false;
+  mounts.subscribe(() => {
+    if (mounts.all().length === 0) on = false;
+    changes.emit();
+  });
   const set = (next: boolean) => {
     if (next === on) return;
     on = next;
     changes.emit();
   };
   return {
-    mount(sample) {
-      const entry = { sample };
-      mounts.push(entry);
-      changes.emit();
-      return () => {
-        const at = mounts.indexOf(entry);
-        if (at < 0) return;
-        mounts.splice(at, 1);
-        if (mounts.length === 0) on = false;
-        changes.emit();
-      };
-    },
-    mounted: () => mounts.length > 0,
+    mount: (sample) => mounts.claim(sample).release,
+    mounted: () => mounts.all().length > 0,
     on: () => on,
     setOn: set,
     sample: (client) => {
-      for (let i = mounts.length - 1; i >= 0; i--) {
-        const sample = mounts[i]?.sample;
-        if (sample) return sample(client);
-      }
-      return null;
+      const sample = mounts
+        .all()
+        .filter((s) => s !== undefined)
+        .at(-1);
+      return sample ? sample(client) : null;
     },
     subscribe: (fn) => changes.subscribe(fn),
   };

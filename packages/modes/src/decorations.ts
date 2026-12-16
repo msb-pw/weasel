@@ -1,4 +1,4 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, createReflectable } from '@weasel-js/registry';
 import type { ModeRegistry } from './registry';
 
 /** Loose draw-command type — the kit's `DrawCommand` union shape is in
@@ -37,41 +37,23 @@ export interface ModeDecorations {
  *  switches which painter runs. */
 export function createModeDecorations(opts: CreateModeDecorationsOptions): ModeDecorations {
   const { registry } = opts;
-  // Each registration is its own entry, so a release can tell its painter from another
-  // registration of the same function. Newest last.
-  const painters = new Map<string, { painter: ModeDecorationPainter }[]>();
+  const painters = createReflectable<ModeDecorationPainter>({ name: 'mode decorations', layered: true });
   const listeners = createEmitter();
   // One relay of the registry's changes for every listener, so a listener this shares with the registry, or with
   // another of its readers, keeps its subscription there when it leaves here.
   const relay = (): void => { listeners.emit(); };
+  painters.subscribe(relay);
   let offMode: (() => void) | null = null;
-  let registrations = 0;
-  const changed = (): void => {
-    registrations++;
-    listeners.emit();
-  };
 
   return {
     register(modeId: string, painter: ModeDecorationPainter): () => void {
       registry.byId(modeId);
-      const entry = { painter };
-      const stack = painters.get(modeId) ?? [];
-      stack.push(entry);
-      painters.set(modeId, stack);
-      changed();
-      return () => {
-        const i = stack.indexOf(entry);
-        if (i === -1) return;
-        stack.splice(i, 1);
-        if (stack.length === 0 && painters.get(modeId) === stack) painters.delete(modeId);
-        changed();
-      };
+      return painters.push(modeId, painter);
     },
     paint(): ModeDrawCommand[] {
-      const entry = painters.get(registry.current().id)?.at(-1);
-      return entry ? entry.painter() : [];
+      return painters.get(registry.current().id)?.() ?? [];
     },
-    getVersion: () => registry.getVersion() + registrations,
+    getVersion: () => registry.getVersion() + painters.getVersion(),
     subscribe(listener: () => void): () => void {
       const off = listeners.subscribe(listener);
       offMode ??= registry.subscribe(relay);

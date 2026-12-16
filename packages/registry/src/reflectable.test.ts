@@ -271,6 +271,38 @@ describe('createReflectable', () => {
   });
 });
 
+describe('createReflectable replace', () => {
+  it('changes a buried registrant where it stands, keeping its source, rank and fallback mark', () => {
+    const r = createReflectable<string>({ layered: true });
+    const releaseOld = r.push('k', 'a', { source: 'kit', rank: -1, fallback: true });
+    const [old] = r.stack('k');
+    r.push('k', 'b');
+    const next = r.replace('k', old!, 'a2');
+    expect(r.stack('k')).toEqual([{ value: 'a2', source: 'kit', rank: -1, fallback: true }, { value: 'b', source: undefined }]);
+    expect(r.stack('k')[0]).toBe(next);
+    expect(r.get('k')).toBe('b');
+    releaseOld();
+    expect(r.stack('k')).toHaveLength(2);
+    expect(r.release('k', next!)).toBe(true);
+    expect(r.stack('k').map((x) => x.value)).toEqual(['b']);
+  });
+
+  it('answers undefined, telling no one, for a registrant that is gone or under another key', () => {
+    const r = createReflectable<string>();
+    const release = r.push('k', 'a');
+    r.push('other', 'z');
+    const [mine] = r.stack('k');
+    const heard = vi.fn();
+    r.subscribe(heard);
+    expect(r.replace('other', mine!, 'b')).toBeUndefined();
+    release();
+    heard.mockClear();
+    expect(r.replace('k', mine!, 'b')).toBeUndefined();
+    expect(r.has('k')).toBe(false);
+    expect(heard).not.toHaveBeenCalled();
+  });
+});
+
 describe('createReflectable stack', () => {
   muteClashWarnings();
   it('hands back a key\'s registrants live last, the same frozen array until that key changes', () => {

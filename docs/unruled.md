@@ -5816,3 +5816,9 @@ Calls the lanes made without a ruling:
   owner has written something else since.
 - 2026-12-15 (the builder's call): `ColorField` still composes its color and its opacity itself, on its own drafts, over a
   chip and a range that are both edits. One edit over both would refuse the opacity slider while a picker window is open.
+## Ownership tokens, stages 3 and 5 (2026-12-16)
+
+- 2026-12-16 (my call): `useClaim` takes `null` for its `claims`, not its `value`, where the spec's comment reads "`null`
+  claims nothing": a slot may hold `null` as a value, as the field label's target does.
+- 2026-12-16 (my call): when a claim is made or changed over a value an app wrote while the attribute was claimed, the last
+  release gives back the app's value, not the one from before the first claim. Ruling 1 covers only a release.

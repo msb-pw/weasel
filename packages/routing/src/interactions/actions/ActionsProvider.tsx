@@ -13,7 +13,7 @@ import {
 } from 'react';
 import type { Action } from './action';
 import { isDev, useLatest } from '@weasel-js/react';
-import { createHolds, createReflectable } from '@weasel-js/registry';
+import { createClaims, createHolds, createReflectable } from '@weasel-js/registry';
 import {
   useOptionalDepRegistry,
   type DepRegistry,
@@ -24,7 +24,7 @@ import type { Dispatcher } from '../dispatcher/dispatcher';
 import { validateActionBindings, validateActionId, validateActionDefaultBinding, type ActionsRegistry, type UiOngoingControl } from './registry';
 import { createMenuHost, menuHostView, sameMenuHost, type MenuHost } from '../../menus/menuHost';
 import { MenuHostContext } from '../../menus/MenuHostContext';
-import { pushOwner, ScopeNode } from './scopeNode';
+import { ScopeNode } from './scopeNode';
 import { dropKeysOf, holdsKeysNow, takeKeys } from './keyOrder';
 import { keepsParams, tuneAction, tunedParams, underFirst, type ActionTuning } from './tuning';
 import { overrideActionBindings, resolveBindingOverrides, withoutOwnerChannel, type BindingOverrides, type ResolvedBindingOverrides } from './bindingOverrides';
@@ -51,10 +51,10 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     this.changed();
     return () => this.changed();
   });
-  private readonly tunings = new Map<string, ActionTuning[]>();
-  private readonly overrides: BindingOverrides[] = [];
+  private readonly tunings = createReflectable<ActionTuning>({ layered: true });
+  private readonly overrides = createClaims<BindingOverrides>();
   private overrideCache: { version: number; resolved: ResolvedBindingOverrides } | null = null;
-  private readonly dispatchers: Dispatcher[] = [];
+  private readonly dispatchers = createClaims<Dispatcher>();
   private cache: { version: number; leaf: ActionsNode; list: readonly Action[] } | null = null;
   private host: MenuHost | null = null;
   /** Called on `activate`, so a scope's dep and tool nodes move with it. */
@@ -72,7 +72,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   ) {
     super(parent, descends);
     this.lastOperation = parent ? parent.lastOperation : new LastOperationKeeper(() => this.changed());
-    this.actions.subscribe(() => this.changed());
+    for (const store of [this.actions, this.tunings, this.overrides]) store.subscribe(() => this.changed());
     NODES.set(this.registry, this);
   }
 
@@ -103,10 +103,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   /** Every tuning for `id` from the root down to here, root first. */
   private tuningsOf(id: string): ActionTuning[] {
     const tunings: ActionTuning[] = [];
-    for (const n of this.chain()) {
-      const stack = n.tunings.get(id);
-      if (stack) tunings.unshift(...stack);
-    }
+    for (const n of this.chain()) tunings.unshift(...n.tunings.stack(id).map((t) => t.value));
     const session = keepsParams(tunings) ? null : this.lastOperation.sessionTuning(id);
     if (session) tunings.unshift(session);
     return underFirst(tunings);
@@ -133,7 +130,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     const cached = this.overrideCache;
     if (cached && cached.version === this.tree.version) return cached.resolved;
     const maps: BindingOverrides[] = [];
-    for (const n of this.chain()) maps.unshift(...n.overrides);
+    for (const n of this.chain()) maps.unshift(...n.overrides.all());
     const resolved = resolveBindingOverrides(maps);
     this.overrideCache = { version: this.tree.version, resolved };
     return resolved;
@@ -209,7 +206,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
 
   private dispatcher(): Dispatcher | null {
     for (const n of this.chain()) {
-      const d = n.dispatchers.at(-1);
+      const d = n.dispatchers.current();
       if (d) return d;
     }
     return null;
@@ -243,32 +240,11 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     mute: (id: string) => this.muted.hold(id),
     tune: (id: string, tuning: ActionTuning) => {
       if (tuning.bindings) validateActionBindings(id, tuning.bindings, 'tuning binding');
-      let stack = this.tunings.get(id);
-      if (!stack) this.tunings.set(id, (stack = []));
-      const release = pushOwner(stack, tuning);
-      this.changed();
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        release();
-        if (stack.length === 0 && this.tunings.get(id) === stack) this.tunings.delete(id);
-        this.changed();
-      };
+      return this.tunings.push(id, tuning);
     },
     paramsOf: <Id extends string>(id: Id, given?: Partial<ActionParamsOf<Id>>) =>
       tunedParams(this.start().tuningsOf(id), given) as Partial<ActionParamsOf<Id>>,
-    overrideBindings: (overrides: BindingOverrides) => {
-      const release = pushOwner(this.overrides, overrides);
-      this.changed();
-      let released = false;
-      return () => {
-        if (released) return;
-        released = true;
-        release();
-        this.changed();
-      };
-    },
+    overrideBindings: (overrides: BindingOverrides) => this.overrides.claim(overrides).release,
     bindingOverrides: () => this.start().overridesHere(),
     list: () => this.snapshot(),
     trigger: <Id extends string>(id: Id, given?: InvokeParams<Id>) => {
@@ -293,7 +269,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       return showPreview(a && leaf.eligibleNow(a) ? a : undefined, (it) => leaf.depsOf(it), params, pointOf(params), viewOf(params));
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
-    setDispatcher: (d: Dispatcher | null) => pushOwner(this.dispatchers, d),
+    setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),
     begin: <Id extends string>(id: Id, params?: InvokeParams<Id>) => {
       const leaf = this.start();
       const a = leaf.resolve(id);

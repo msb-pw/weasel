@@ -1,6 +1,7 @@
 /**
  * Reports a function that keeps one of its own parameters in a collection and returns a release that takes it out by
- * value. Two owners registering one value then share one entry, and the first to leave removes it for both.
+ * value: deleting it from a set or a map, or filtering it out of a list, held in a variable or in React state. Two
+ * owners registering one value then share one entry, and the first to leave removes it for both.
  *
  * A release that checks what it removes passes: one comparing something other than the parameter or a literal, as
  * `if (held.get(id) !== mine) return` does. A count compared with a literal (`n > 0`) does not, since `createHolds`
@@ -45,6 +46,46 @@ function callOn(node, method, text) {
   return arg?.type === 'Identifier' ? { collection: text(unwrap(callee.object)), name: arg.name } : null;
 }
 
+const isNamed = (node, name) => node?.type === 'Identifier' && node.name === name;
+
+/** What a write gives a list: `list = next`, or a state setter's `setList((prev) => next)`. Null for any other node. */
+function listWrite(node, text) {
+  if (node.type === 'AssignmentExpression' && node.operator === '=') return { collection: text(unwrap(node.left)), next: unwrap(node.right) };
+  if (node.type !== 'CallExpression' || node.arguments.length !== 1 || node.callee.type !== 'Identifier') return null;
+  const update = unwrap(node.arguments[0]);
+  if (!isFunction(update) || update.body.type === 'BlockStatement') return null;
+  return { collection: node.callee.name, next: unwrap(update.body) };
+}
+
+/** `node` putting a name in a collection: added, set, pushed, or written into a list rebuilt around it. */
+function putsOf(node, text) {
+  const call = callOn(node, /^(add|set|push|unshift)$/, text);
+  if (call) return [call];
+  const write = listWrite(node, text);
+  if (write?.next.type !== 'ArrayExpression' || !write.next.elements.some((e) => e?.type === 'SpreadElement')) return [];
+  return write.next.elements.flatMap((e) => {
+    const at = e && unwrap(e);
+    return at?.type === 'Identifier' ? [{ collection: write.collection, name: at.name }] : [];
+  });
+}
+
+/** `node` taking a name out of a collection by value: deleted, or a list written without whatever equals it. */
+function takeOf(node, text) {
+  const call = callOn(node, /^delete$/, text);
+  if (call) return call;
+  const write = listWrite(node, text);
+  const callee = write?.next.type === 'CallExpression' ? unwrap(write.next.callee) : null;
+  if (callee?.type !== 'MemberExpression' || callee.computed || callee.property.name !== 'filter') return null;
+  const keep = unwrap(write.next.arguments[0]);
+  if (!keep || !isFunction(keep) || keep.params[0]?.type !== 'Identifier') return null;
+  const test = unwrap(keep.body);
+  if (test.type !== 'BinaryExpression' || !/^!==?$/.test(test.operator)) return null;
+  const sides = [unwrap(test.left), unwrap(test.right)];
+  const at = sides.findIndex((side) => isNamed(side, keep.params[0].name));
+  const other = sides[1 - at];
+  return at >= 0 && other.type === 'Identifier' ? { collection: write.collection, name: other.name } : null;
+}
+
 const isLiteral = (node) => node.type === 'Literal' || node.type === 'UnaryExpression' || (node.type === 'Identifier' && node.name === 'undefined');
 
 /** Whether the release compares something that could be a token of its own. */
@@ -53,7 +94,7 @@ function compares(release, name) {
   walk(release, true, (node) => {
     if (node.type !== 'BinaryExpression' || !/^[!=]==?$/.test(node.operator)) return;
     const sides = [unwrap(node.left), unwrap(node.right)];
-    if (!sides.some((side) => isLiteral(side) || (side.type === 'Identifier' && side.name === name))) found = true;
+    if (!sides.some((side) => isLiteral(side) || isNamed(side, name))) found = true;
   });
   return found;
 }
@@ -83,7 +124,7 @@ export default {
     messages: {
       byValue:
         "This release takes '{{name}}' out of {{collection}} by value, so two owners registering it share one entry and the first to leave removes it for both. " +
-        'Hold it through createHolds (@weasel-js/registry), stack the owners with a layered createReflectable, or compare a token made by this call.',
+        'Hold it through createHolds (@weasel-js/registry), keep the owners in createClaims, or compare a token made by this call.',
     },
   },
   create(context) {
@@ -95,14 +136,13 @@ export default {
       if (isFunction(fn.body)) return;
       const puts = new Set();
       walk(fn.body, false, (node) => {
-        const put = callOn(node, /^(add|set)$/, text);
-        if (put && params.has(put.name)) puts.add(`${put.collection}\n${put.name}`);
+        for (const put of putsOf(node, text)) if (params.has(put.name)) puts.add(`${put.collection}\n${put.name}`);
       });
       if (puts.size === 0) return;
       for (const release of new Set(releasesOf(fn))) {
         const seen = new Set();
         walk(release, true, (node) => {
-          const take = callOn(node, /^delete$/, text);
+          const take = takeOf(node, text);
           if (!take) return;
           const key = `${take.collection}\n${take.name}`;
           if (!puts.has(key) || seen.has(key) || compares(release, take.name)) return;

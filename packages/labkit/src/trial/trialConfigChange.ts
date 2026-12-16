@@ -1,5 +1,6 @@
 import { useLatest } from '@weasel-js/core';
-import { createContext, useCallback, useContext, useLayoutEffect, useRef } from 'react';
+import { createClaims } from '@weasel-js/registry';
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react';
 
 /** What {@link useTrialConfigChange} runs: the trial's config after a write, and before it, auto values resolved. */
 export type TrialConfigChangeHandler<TC = unknown> = (config: TC, prev: TC) => void;
@@ -34,13 +35,10 @@ export function useTrialConfigChanges(): {
   mount: MountTrialConfigChange;
   handlers: () => readonly TrialConfigChangeHandler[];
 } {
-  const live = useRef<readonly TrialConfigChangeHandler[]>([]);
-  const mount = useCallback<MountTrialConfigChange>((handler) => {
-    live.current = [...live.current, handler];
-    return () => {
-      live.current = live.current.filter((h) => h !== handler);
-    };
-  }, []);
-  const handlers = useCallback(() => live.current, []);
-  return { mount, handlers };
+  const [slot] = useState(() => createClaims<TrialConfigChangeHandler>());
+  const mount = useCallback<MountTrialConfigChange>(
+    (handler) => slot.claim(handler).release,
+    [slot],
+  );
+  return { mount, handlers: slot.all };
 }

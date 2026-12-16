@@ -50,6 +50,9 @@ cursors.get('pen'); // 'crosshair'
   and `size`. Every subscription has its own unsubscribe, even two of one
   listener. A listener that throws is reported to `console.error` and does not
   stop the rest.
+- `createClaims()`, `Claims` and `Claim` — a slot several owners claim, showing
+  the newest one's value and, when it leaves, the one beneath. An owner can
+  change its value without losing its place, or raise itself to the newest.
 - `createHolds(begin)` and `Holds` — keys kept until the last of their holders
   releases, with `begin` run on the first hold and what it returns on the last
   release.
