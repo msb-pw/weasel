@@ -54,6 +54,9 @@ export interface SceneViewCull<TData, TLayer extends string, TPose> {
   height: number;
   dpr: number;
   paintBounds?: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>;
+  /** These commands are drawn once, as an export's are: prune by an index already kept for a coarser zoom
+   *  rather than build one for this zoom. */
+  once?: boolean;
 }
 
 /** What to draw into an existing canvas: the scene, the view, and the same
@@ -199,7 +202,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
       drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
       camera,
       shapes: nodeShapesOf(scene),
-      prune: cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect) : undefined,
+      prune: cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect, undefined, cull.once) : undefined,
       lod: createLodWalk({
         shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}),
       }),

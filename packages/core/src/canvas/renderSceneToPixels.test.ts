@@ -21,6 +21,7 @@ function fakeScene(nodes: Node<unknown, 'default', RectPose>[]): Scene<unknown, 
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return {
     layers: [{ id: 'default', visible: true, locked: false }],
+    nodes: byId,
     roots: nodes.map((n) => n.id),
     childrenOf: () => [],
     renderOrder: () => nodes.map((n) => n.id),

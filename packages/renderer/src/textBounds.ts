@@ -2,8 +2,9 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand, TextDrawCommand, TextLayerDrawCommand } from './DrawCommand';
 import { screenBox, strokeReachAt, type ScreenBox } from './paintedBounds';
 import { laidOutText } from './textLayout';
-import { glyphTurn, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
+import { glyphTurn, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration } from '@weasel-js/text';
 import { createPart } from '@weasel-js/registry';
+import { faceGeneration, isFontPending } from '@weasel-js/font';
 import { outlineGeneration } from './cache/outlineGeneration';
 
 /**
@@ -135,6 +136,33 @@ export function textLayerBox(cmd: TextLayerDrawCommand, m: GlMat3): ScreenBox | 
   const local = layerBoxOf(texts);
   return local && screenBox(local.minX, local.minY, local.maxX, local.maxY, m);
 }
+
+/** Each stroke-free text's box in its own space, and what it was laid out under, as {@link layerBoxPart} keeps a
+ *  layer's. */
+const ownBoxPart = createPart(
+  (_cmd: TextDrawCommand): { generation: number; refill: number; box: ScreenBox | null } => ({ generation: -1, refill: -1, box: null }),
+);
+
+/**
+ * {@link textBox} for a cull: `null` also while a face `cmd` is set in is loading, since the box it lays out to until
+ * then is another face's. The box of text with no stroke is kept, so a moving transform maps four corners.
+ */
+export function settledTextBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
+  if (cmd.runs.some((r) => r.stroke !== undefined)) return facesPending(cmd) ? null : textBox(cmd, m);
+  const generation = faceGeneration() + textEngineGeneration();
+  const refill = refilledAt.get(cmd) ?? 0;
+  const part = ownBoxPart(cmd);
+  // A face still loading may settle with no move of the generation, by failing.
+  if (part.box === null || part.generation !== generation || part.refill !== refill) {
+    part.box = facesPending(cmd) ? null : textBox(cmd, IDENTITY);
+    part.generation = generation;
+    part.refill = refill;
+  }
+  const b = part.box;
+  return b && screenBox(b.minX, b.minY, b.maxX, b.maxY, m);
+}
+
+const facesPending = (cmd: TextDrawCommand): boolean => cmd.runs.some((r) => isFontPending(r.fontFamily, r.fontWeight, r.fontStyle));
 
 function unionOf(texts: readonly TextDrawCommand[], m: GlMat3): ScreenBox | null {
   let out: ScreenBox | null = null;

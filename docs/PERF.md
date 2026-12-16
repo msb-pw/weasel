@@ -10,13 +10,6 @@ When work merges, retire its entry here in the same change.
 
 ## Renderer and the batch
 
-- **(P3) [agent] Rendering a region off screen walks the whole scene.** `renderSceneToPixels`
-  (`packages/core/src/canvas/renderSceneToPixels.ts`) passes no `cull` to `buildSceneViewCommands`, and the PDF
-  writer plans each page the same way (`packages/pdf/src/regionsPdf.ts`), so a PNG of one page, and every page of a
-  PDF, carries a command for every node in the document. Not measured; found writing the guide's Chapter 40, whose
-  large document has 50,500 nodes over ten pages (2026-12-13). Closes when a region render culls to its region,
-  with the command count for one page of a ten-page document recorded before and after.
-
 - **(P3) [waiting] Whether the batched path costs a co-tenant on the same page.** Reported, not measured
   here. A consumer benchmarking its wall against a canvas2d control found that at one rung the
   *canvas2d* side went from ~8.8 ms to 102-160 ms, and only when the page also held a build with

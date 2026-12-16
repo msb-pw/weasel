@@ -2,7 +2,7 @@ import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
 import type { DrawCommand } from './DrawCommand';
 import { isOwnComposite } from './effects/compositeOp';
 import { commandBox, paintedBox, screenBox, type ScreenBox } from './paintedBounds';
-import { textLayerBox } from './textBounds';
+import { settledTextBox, textLayerBox } from './textBounds';
 
 /** Screen pixels added to every bound: antialiasing, and the 1/8 px a `{ px }`
  *  stroke's width may drift through quantization. */
@@ -19,8 +19,9 @@ export const CULL_SLACK_PX = 1;
  * control hull plus the farthest a stroke can reach (miter spikes and square
  * caps included), images and sprites by their quads, and every bound is taken
  * through the accumulated transform as the AABB of its corners, so rotation
- * only enlarges it. Text commands (not text layers, which are culled by
- * their glyph box) and shader commands are always kept, and so is a
+ * only enlarges it. Text and text layers are bounded by their laid-out
+ * glyphs, so text that overflows its box is kept wherever it lands, and text
+ * whose face is still loading is always kept. Shader commands are always kept, and so is a
  * group with its own `composite`, which changes the destination even where
  * the group drew nothing. A group with `effects` is kept or dropped whole, by
  * its children's bound grown by how far the effects reach (`effectsReach`, in
@@ -75,6 +76,8 @@ function cullOne(cmd: DrawCommand, m: GlMat3, box: Box, dpr: number): DrawComman
     case 'tile':
     case 'sprites':
       return boxMisses(paintedBox(cmd, m), box) ? null : cmd;
+    case 'text':
+      return boxMisses(settledTextBox(cmd, m), box) ? null : cmd;
     case 'text-layer':
       return boxMisses(textLayerBox(cmd, m), box) ? null : cmd;
     default:

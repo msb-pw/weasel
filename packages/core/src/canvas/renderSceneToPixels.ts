@@ -29,8 +29,8 @@ import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
 import type { GlMat3 } from '@weasel-js/geom';
 import type { View } from '../core/viewport/view';
 import type { Node } from 'core/scene/types';
-import { buildSceneViewCommands, type SceneViewDrawOne } from './sceneViewRender';
-import { defaultDrawOne } from './defaultDrawOne';
+import { buildSceneViewCommands, type SceneViewCull, type SceneViewDrawOne } from './sceneViewRender';
+import { defaultDrawOne, paintBoundsFor } from './defaultDrawOne';
 import { straightTopDown } from './rasterReadback';
 import { annotationLayerIds } from 'core/scene/annotation';
 import { sceneLayerKey } from './sceneLayerPaint';
@@ -48,7 +48,7 @@ import type {
 
 /** Pure planning half of `renderSceneToPixels`: output dimensions, the
  *  anisotropic `View`, and the full command list (background + view-wrapped
- *  scene). Exported for tests and for callers targeting their own renderer. */
+ *  scene), without the scene commands that cannot reach `sourceRect`. Exported for tests and for callers targeting their own renderer. */
 export function planPixelRender<TData, TLayer extends string, TPose>(
   args: Omit<RenderSceneToPixelsArgs<TData, TLayer, TPose>, 'gl' | 'createCanvas' | 'flattenTolerancePx'>,
 ): PixelRenderPlan {
@@ -79,15 +79,28 @@ export function planPixelRender<TData, TLayer extends string, TPose>(
   const ratio = pixelRatioOf(args);
   const css: View = ratio === 1 ? view : { ...view, scale: { x: view.scale.x / ratio, y: view.scale.y / ratio } };
   const scene = buildSceneViewCommands(
-    args.scene, css, drawOne, undefined, args.alphaFor, drawnLayers(args), args, undefined, ratio, args.camera ?? null,
+    args.scene, css, drawOne, undefined, args.alphaFor, drawnLayers(args), args, regionCull(args, width, height, ratio), ratio, args.camera ?? null,
   );
   commands.push(...(ratio === 1 ? scene : [{ kind: 'group' as const, transform: mat3.scaled(mat3.identity(), ratio, ratio), children: scene }]));
   if (args.overlay) commands.push(...args.overlay);
   return { width, height, view, commands, ...(ratio === 1 ? {} : { screen: mat3.scaled(mat3.identity(), ratio, ratio) }) };
 }
 
-/** The scene layers a headless render leaves out: annotation layers unless
- *  `annotations` asks for them, and those `layers` does not name. */
+/** The cull to the source rect, in CSS pixels. The output is whole pixels and the rect need not be, and a PDF page
+ *  draws the plan at the rect's own size, so it is to the larger of the two. */
+function regionCull<TData, TLayer extends string, TPose>(
+  args: Pick<RenderSceneToPixelsArgs<TData, TLayer, TPose>, 'sourceRect' | 'scale' | 'drawOne' | 'paintBounds'>,
+  width: number, height: number, ratio: number,
+): SceneViewCull<TData, TLayer, TPose> {
+  return {
+    width: Math.max(width, args.sourceRect.width * Math.abs(args.scale.x)) / ratio,
+    height: Math.max(height, args.sourceRect.height * Math.abs(args.scale.y)) / ratio,
+    dpr: ratio,
+    paintBounds: args.paintBounds ?? paintBoundsFor<TData, TLayer, TPose>(args.drawOne ?? defaultDrawOne),
+    once: true,
+  };
+}
+
 function pixelRatioOf(args: { pixelRatio?: number }): number {
   const ratio = args.pixelRatio ?? 1;
   if (!(ratio > 0 && Number.isFinite(ratio))) {
@@ -96,6 +109,8 @@ function pixelRatioOf(args: { pixelRatio?: number }): number {
   return ratio;
 }
 
+/** The scene layers a headless render leaves out: annotation layers unless
+ *  `annotations` asks for them, and those `layers` does not name. */
 function drawnLayers(
   args: Pick<RenderSceneToPixelsArgs<unknown, string, unknown>, 'scene' | 'annotations' | 'layers'>,
 ): { layerVisibility: Record<string, boolean> } | undefined {

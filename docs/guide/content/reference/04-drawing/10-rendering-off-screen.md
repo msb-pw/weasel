@@ -51,6 +51,7 @@ higher scale is a real increase in resolution: curves are flattened and glyphs r
 | `annotations` | `false` | Draw the scene's annotation layers. A raster is an export, which leaves them out; pass `true` to reproduce the canvas as it looked. |
 | `overlay` | none | Commands drawn over the scene in output-pixel space, with the origin at the output's top-left. |
 | `drawOne` | `defaultDrawOne` | The per-node draw callback. A custom one that wants `resolveImage` passes it on itself, with the rest of the context the walk supplies. |
+| `paintBounds` | `defaultPaintBounds` with the default `drawOne`, else none | Where `drawOne`'s output for a node can reach. A node it places outside `sourceRect` is not painted. With none, every node is painted, then what cannot reach `sourceRect` is dropped. |
 | `resolveImage` | none | A bitmap for an image node, so a caller reuses its own decode cache. `undefined` paints the placeholder outline. |
 | `alphaFor` | `() => 1` | Per-id alpha multiplier, as on `<SceneCanvas>`. |
 | `colorOverrides`, `trimOverrides` | none | Animated paint to lay over the nodes, typically an animator's, so an export shows the frame on screen. |
@@ -62,6 +63,8 @@ higher scale is a real increase in resolution: curves are flattened and glyphs r
 - **Size.** Output width is `max(1, round(sourceRect.width × |scale.x|))`, and height the same. Where rounding
   lands below the exact product, the last sub-pixel band of content is cropped; where it rounds up, that band
   is `background` or transparent. `pixelRenderSize(sourceRect, scale)` answers the size without rendering.
+- **Only what reaches the rect is drawn.** The scene is culled to `sourceRect` as a canvas's is to its view, by
+  everything a node can paint: a stroke, shadow, effect, or overflowing text that reaches in from outside is drawn.
 - **What throws.** `checkPixelRenderRect(sourceRect, scale)` is the check the render makes: a positive finite
   width and height, a finite corner, a nonzero finite scale on each axis, and an output no larger than a
   canvas can be. A `pixelRatio` that is not positive and finite throws a `RangeError`. A missing or lost
@@ -124,7 +127,7 @@ function planPixelRender<TData, TLayer extends string, TPose>(args): PixelRender
 ```
 
 The planning half of a render, with no GL in it: the output's size, the view that maps the source rect onto
-it, and the full command list, background and overlay included. It takes the render's arguments without `gl`,
+it, and the command list, background and overlay included, without what cannot reach the source rect. It takes the render's arguments without `gl`,
 `createCanvas`, and `flattenTolerancePx`.
 
 ### Encoding

@@ -5,6 +5,7 @@ import type { PaintOverrides } from './paintOverrides';
 import type { View } from '../core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
 import type { SceneViewDrawOne } from './sceneViewRender';
+import type { PaintBoundsFn } from './paintCull';
 
 /** Plain RGBA raster — structurally `ImageData`-compatible ({ width, height,
  *  data }), deliberately free of printer/dpi/physical-unit concepts. */
@@ -46,6 +47,11 @@ export interface RenderSceneToPixelsArgs<TData, TLayer extends string, TPose> ex
    *  `defaultDrawOne(node, pose, view, { ...ctx, resolveImage })` themselves —
    *  dropping the walk's `ctx` drops derived geometry with it. */
   drawOne?: SceneViewDrawOne<TData, TLayer, TPose>;
+  /** Where `drawOne`'s output for a node can reach, as on the scene slot: a node it places outside
+   *  `sourceRect` is not painted. Defaults to `defaultPaintBounds` with no `drawOne`, or
+   *  `defaultDrawOne`. Omit it with any other `drawOne` and every node is painted, then what cannot
+   *  reach `sourceRect` is dropped. */
+  paintBounds?: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>;
   /** Bitmap resolver for image nodes — lets consumers reuse their own decode
    *  caches. `undefined` results paint the deterministic grey placeholder
    *  outline (see `NodePaintCtx.resolveImage`). */

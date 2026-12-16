@@ -299,7 +299,7 @@ The helpers the kit's painters and text-tools' are built from:
 | `paint` | The box's `background`, `edge`, and `shadow`, then the glyphs, cut to the box under `overflow: 'clip'`. Memoized with the layout scale, inherited paint, and the faces and layout engines as keys. |
 | `silhouette` | The whole box when `background` resolves; otherwise the line boxes, cut to the box under `overflow: 'clip'`; `null` with no non-blank line. |
 | `ink` | Always `filled`, since the silhouette is line boxes and not glyph ink; reach is the widest stroke's. |
-| `bounds` | None: a text node is never culled. |
+| `bounds` | None: a text node is always painted, then its commands are culled by their glyphs. |
 | `drawnBounds` | With a stroke, the line boxes grown by it; joined with the shadow's box when there is one. Otherwise `null`. |
 | `outline`, `effectItems` | Glyph outlines, and grapheme clusters for a path effect. |
 | `geometryGeneration`, `silhouetteKey` | The faces and layout engines' generation; the layout scale for `{ px }` text. |
