@@ -17,7 +17,10 @@ const UNDRAWN = new Set(['app-region', '-webkit-app-region']);
  * Layout's used values, which a rendered box reports and the unrendered baseline doesn't; each changes the picture only
  * under the property named, so it is written only when that one is.
  */
-const ORIGIN_OF: Record<string, string> = { 'transform-origin': 'transform', 'perspective-origin': 'perspective' };
+const ORIGIN_OF = new Map([
+  ['transform-origin', 'transform'],
+  ['perspective-origin', 'perspective'],
+]);
 
 /** An element's name, as a baseline is made by it. */
 type Tag = Pick<Element, 'localName' | 'namespaceURI'>;
@@ -75,7 +78,7 @@ export function differing(computed: CSSStyleDeclaration, base: CSSStyleDeclarati
   for (const name of Array.from(computed)) {
     // A custom property changes nothing drawn: every value written here is already resolved.
     if (name.startsWith('--') || MOTION.test(name) || UNDRAWN.has(name)) continue;
-    const under = ORIGIN_OF[name];
+    const under = ORIGIN_OF.get(name);
     if (under && computed.getPropertyValue(under) === 'none') continue;
     const value = computed.getPropertyValue(name);
     if (value !== base.getPropertyValue(name)) out.push([name, value]);
