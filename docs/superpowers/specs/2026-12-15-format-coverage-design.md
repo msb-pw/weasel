@@ -377,8 +377,10 @@ stage fixes the losses its tables turn up instead of declaring them away.
    property have a vocabulary too. A `Vocabulary` gained `skip`, for other programs' names. The writer has tables for each kind of `SvgNode`,
    text styles, runs, strokes, paints, and a scene node's data by what draws it. Losses fixed rather than declared: geometry and
    `transform` set in CSS, the `font` and `marker` shorthands, `font-variant-caps`, `text-decoration-line`, `white-space`, `tab-size`,
-   `pathLength`, clips on a `<symbol>` and a nested `<svg>`, a text stroke's trim and per-vertex widths, and `minSize` on anything but text. Still
-   with no table: what a scene node itself holds beside its data (`pickable`, `units`, `layout`, `lod`), which a saved document drops.
+   `pathLength`, clips on a `<symbol>` and a nested `<svg>`, a text stroke's trim and per-vertex widths, and `minSize` on anything but text. A scene
+   node's own fields have a table for marks, for groups, and for pages, swept through `exportDocumentSvg` and `addSvgDrafts`. Now written and
+   read back: `pickable`, `units`, `lod`, a registered `layout`, a pose taken from children, a group's box where its content does not give it,
+   and how pages are laid out, whose origin it used to lose and so moved their content. The rest is reported (`NODE_LOSSES`).
 6. **Lottie** (small). Both directions. Deletes `FEATURES` and `RawShape`'s index signature.
 7. **p-touch and pdf** (small). Deletes `PLAIN_STROKE_KEYS` and `isNative`'s list. p-touch gains a
    registry dependency.

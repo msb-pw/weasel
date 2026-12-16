@@ -12,7 +12,8 @@ import { fillDataFromSvg } from './draftPaint';
 import type { SvgDraftPose } from './draftPose';
 import type { FadeWalk } from './draftFades';
 import { boxOfPath, boxPaint, clippingGroup, containerPaint, emptyResultOf, leafDraft, type leafPusher, NO_INHERIT } from './draftLeaf';
-import { hasSceneRole } from './sceneMeta';
+import { hasSceneRole, sceneMetaOf } from './sceneMeta';
+import { fieldsOf, groupPoseOf } from './sceneMetaFields';
 import { isBackgroundNode } from './sceneMetaPages';
 import { holdsEffect, sceneGroupFields, scenePageOf } from './draftSceneMeta';
 import type { SvgLeafNode, SvgNodesToKitDraftsOptions, SvgSceneDraft } from './unpack';
@@ -88,12 +89,13 @@ function visitGroup<TData>(
     ...(n.animatedFrom ? { animatedFrom: n.animatedFrom } : {}),
     ...(locked ? { locked } : {}),
     ...(effect ? { effect } : {}),
+    ...fieldsOf(sceneMetaOf(n)),
   };
   w.drafts.push(draft);
   const at = w.drafts.length - 1;
   const acc = unionAabb(n.children.map((c) => visitNode(w, c, draft.id, k, groupTakes(n, takes, k))));
   const boxPose = box && boxOfPath(box.path);
-  const pose = boxPose ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
+  const pose = groupPoseOf(sceneMetaOf(n), acc) ?? boxPose ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
   if (!pose) {
     // Nothing beneath has a box, so any draft beneath is a kept empty group.
     const kept = w.drafts.length > at + 1 || (w.options.keepEmpty?.(n) ?? false) || holdsEffect(n);

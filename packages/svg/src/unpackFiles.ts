@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { SvgDraftPose } from './draftPose';
-import { lockedSpecIds, svgDraftSpecs } from './draftSpecs';
+import { lockedSpecIds, svgDraftSpecs, type SvgDraftSpecsOptions } from './draftSpecs';
 import * as coreOps from '@weasel-js/core/ops';
 import { readFileText } from './fileText';
 import type { SceneFrameFields } from './sceneMetaNode';
@@ -115,10 +115,18 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
         height: p.height * scale,
       });
 
-      const placed = drafts.map((d) => ({
-        ...d, pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
-      }) as typeof d);
-      const specs = svgDraftSpecs(placed, { layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose> });
+      const onWarn = (w: string): void => dwarn('ingest', `svg "${file.name}":`, w);
+      const placed = drafts.map((d) => {
+        // A layout's own gaps and tracks are its registered object's, so it would space what it holds at full size.
+        const { layout, ...rest } = d;
+        if (layout !== undefined && scale !== 1) onWarn(`the layout "${layout}" is left off a container shrunk to fit`);
+        return {
+          ...rest, ...(layout !== undefined && scale === 1 ? { layout } : {}), pose: place(d.pose), data: scaleDraftData(d.data as Record<string, unknown>, scale),
+        } as typeof d;
+      });
+      const specs = svgDraftSpecs(placed, {
+        layer, composition: ctx.scene.composition as PoseComposition<SvgDraftPose>, registry: ctx.scene.registry as SvgDraftSpecsOptions<string>['registry'], onWarn,
+      });
       // A draft can still draw nothing: a path effect with no derivation and no paths it was written as.
       if (specs.length === 0) {
         console.warn(`weasel ingest: svg "${file.name}" parsed to no drawable nodes`);

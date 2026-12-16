@@ -9,14 +9,14 @@ import { effectAttrs } from './sceneMetaEffect';
 type Inserted = { kind: string; data: Record<string, unknown>; pose: { width: number } };
 
 /** A context whose 800-wide viewport clamps a 4000-wide file by 0.18. */
-async function drop(svg: string): Promise<Inserted[]> {
+async function drop(svg: string, registry: object = {}): Promise<Inserted[]> {
   let minted = 0;
   const inserted: Inserted[] = [];
   const c = {
     point: null,
     viewportWorldRect: () => ({ x: 0, y: 0, width: 800, height: 600 }),
     applyOps: (ops: Op[]) => { for (const op of ops) inserted.push((op.args as { node: Inserted }).node); },
-    scene: { layers: [{ id: 'main' }], mintId: () => `n${minted++}`, composition: RIGID_POSE_COMPOSITION },
+    scene: { layers: [{ id: 'main' }], mintId: () => `n${minted++}`, composition: RIGID_POSE_COMPOSITION, registry },
   } as unknown as IngestCtx;
   await unpackSvgFiles([new File([svg], 'a.svg', { type: 'image/svg+xml' })], c);
   return inserted;
@@ -58,6 +58,21 @@ describe('unpackSvgFiles fit-clamp', () => {
   it('scales the smallest size of a shape and of a group with their boxes', async () => {
     const nodes = await drop('<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene"><g wzs:min-size="400 200"><path d="M0 0H4000V100Z" wzs:min-size="400 200"/></g></svg>');
     expect(nodes.map((n) => (n.data.minSize as { width: number }).width)).toEqual([expect.closeTo(72), expect.closeTo(72)]);
+  });
+
+  const ROW = { childPoses: () => new Map() };
+  const LAID_OUT = (width: number): string => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">'
+    + `<g wzs:layout="row" wzs:pickable="false" wzs:box="0 0 ${width} 200" wzs:box-content="0 0 ${width} 100"><path d="M0 0H${width}V100Z"/></g></svg>`;
+
+  it('gives a container the layout its file names, with the rest of its own fields', async () => {
+    const [group] = await drop(LAID_OUT(400), { layout: { row: ROW } });
+    expect(group).toMatchObject({ layout: ROW, pickable: false, pose: { width: 400, height: 200 } });
+  });
+
+  it('leaves the layout off a container it shrinks to fit, whose gaps it cannot shrink, and scales its box', async () => {
+    const [group] = await drop(LAID_OUT(4000), { layout: { row: ROW } });
+    expect(group).not.toHaveProperty('layout');
+    expect(group!.pose).toMatchObject({ width: expect.closeTo(720), height: expect.closeTo(36) });
   });
 
   it('fits a mark with what lies under it outside its own pose', async () => {

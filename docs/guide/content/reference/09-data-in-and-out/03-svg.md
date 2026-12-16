@@ -295,7 +295,8 @@ revision of the document through `captureExport` ([§9.2](02-export.md#one-revis
 
 `documentSvgNodes(scene, { roots?, painters?, onWarn? })` is the walk alone. `svgDocumentPages(parsed)` reads the
 pages back, or `undefined` when there are none or one is malformed (no id, a repeated id, or a side that is not
-finite and positive). `svgDocumentBackground(parsed)` reads the background color back, folding in its opacity.
+finite and positive), and `svgDocumentPageLayout(parsed)` how they are laid out, as `createPageRun` takes it beside them.
+`svgDocumentBackground(parsed)` reads the background color back, folding in its opacity.
 
 ### The scene vocabulary
 
@@ -305,14 +306,21 @@ What a scene holds that SVG has no word for rides on its element as attributes u
 
 | On | `wzs:` attributes |
 |---|---|
-| Any node | `label`, `locked="true"`. The node's id is the element's own `id`. |
+| Any node | `label`, `locked="true"`, `pickable="false"`, `min-size`, and as JSON its `units` and `lod`. The node's id is the element's own `id`. |
+| A container | `layout` and, for a pose taken from its children, `derive-pose`: the keys the scene's registry holds each under |
+| A group whose box its content does not give | `box`, `box-content`, `box-turn`, `box-linear` |
 | A polygon or star | `generator`, its parameters as JSON |
 | A path with editable corners | `corners`, `corner-anchors` |
-| A text frame | `edge`, `shadow`, `min-size` |
+| A text frame | `edge`, `shadow` |
 | A live path effect's group | `effect`, `depends-on` (its sources' ids); other readers see the paths it shows |
-| A page's group | `role="page"`, `page-id`. The root holds one `<wzs:page id name width height meta>` per page. |
+| A page's group | `role="page"`, `page-id`. The root holds one `<wzs:page id name width height meta>` per page, and `page-run`, as JSON, where they are not laid out by default. |
 | A mark with children | `role="mark"` |
 | A page's background | `role="background"` |
+
+A field at its default writes nothing. What no attribute can hold is said to `onDiagnostic`: a layout the registry does
+not have, a function deriving a node from others, copies, a shape's own clip function, which layer each node is on, and
+a page's own lock, hiding, units, `lod`, or layout. A path effect, a boolean group, and a clip on a group reopen as
+what they were and say nothing. A region export writes a picture, and neither carries nor mentions any of this.
 
 `sceneMetaOf(node)` reads a node's `wzs:` attributes (`SceneMetaAttrs`), `withSceneMeta(node, attrs)` returns a copy
 with them added, and `generatorAttrs(generator)` is the `generator` attribute for a shape generator.

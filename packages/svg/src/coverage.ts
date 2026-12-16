@@ -3,9 +3,10 @@
  * strokes, and its paints. `coverage.test.ts` holds it to this.
  */
 import type { Coverage, CoverageByKind } from '@weasel-js/registry';
-import type { GradientPaint, ImagePatternPaint, Stroke } from '@weasel-js/core';
+import type { GradientPaint, GroupNode, ImagePatternPaint, RectPose, SceneNode, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import type { SvgKitLeafData } from './kitLeaf';
+import { NODE_LOSSES } from './sceneMetaFields';
 import type { SvgNode, SvgPaint, SvgStroke } from './types';
 
 const ANIMATED = { inert: 'names what an imported animation moves, which its clip holds' } as const;
@@ -34,6 +35,28 @@ const NO_TEXT = {
   text: UNPAINTED, style: UNPAINTED, runs: UNPAINTED, verticalAlign: UNPAINTED, fit: UNPAINTED, padding: UNPAINTED, overflow: UNPAINTED, edge: UNPAINTED, shadow: UNPAINTED,
 } as const;
 const NO_SHAPE = { path: UNPAINTED, shape: UNPAINTED, sides: UNPAINTED, points: UNPAINTED, generator: UNPAINTED } as const;
+
+const OWN_FIELDS = {
+  id: 'kept', pose: 'kept', data: 'kept', parent: 'kept', children: 'kept', pickable: 'kept', hidden: 'kept', locked: 'kept', clip: 'kept', consumesChildren: 'kept',
+  units: 'kept', lod: 'kept',
+  // Kept by the key the scene registers it under, and reported where it has none.
+  layout: 'kept',
+  // Each is reported as `NODE_LOSSES` says, but by a page, a path effect, a boolean group or a group hugging its children, which reopen as that.
+  layer: 'warned', dependsOn: 'warned', derivePath: 'warned', derivePose: 'warned', copiesFromPose: 'warned',
+  page: { inert: 'makes a node a page, which `PAGE_COVERAGE` holds' }, pageRun: { inert: 'makes a node the page run, which `PAGE_COVERAGE` holds' },
+} as const;
+
+/** A scene node's own fields, as `exportDocumentSvg` writes them and `addSvgDrafts` reads them. Its `data` is `LEAF_COVERAGE`'s. */
+export const SCENE_NODE_COVERAGE: CoverageByKind<SceneNode<unknown, string, RectPose>> = {
+  mark: { ...OWN_FIELDS, clipFromPose: 'warned' },
+  group: { ...OWN_FIELDS, clipFromPose: 'kept', derivePath: { inert: 'a group draws no path of its own' } },
+};
+
+const OF_PAGE = { lost: NODE_LOSSES.page } as const;
+/** What a page node and the page run hold that makes them pages, and what else either can. */
+export const PAGE_COVERAGE: Coverage<Pick<GroupNode<unknown, string, RectPose>, 'locked' | 'hidden' | 'units' | 'lod' | 'layout' | 'page' | 'pageRun'>> = {
+  page: 'kept', pageRun: 'kept', units: OF_PAGE, lod: OF_PAGE, layout: OF_PAGE, locked: { ...OF_PAGE, unless: (v) => !v }, hidden: { ...OF_PAGE, unless: (v) => !v },
+};
 
 /** A scene node's data by what draws it, as `documentSvgNodes` writes it. */
 export const LEAF_COVERAGE: Readonly<Record<'shape' | 'text' | 'image' | 'group', Coverage<SvgKitLeafData>>> = {

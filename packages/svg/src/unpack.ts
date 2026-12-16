@@ -21,6 +21,7 @@ import { leafPusher } from './draftLeaf';
 import { visitNode, type DraftWalk } from './draftWalk';
 import { linkEffectSources } from './draftSceneMeta';
 import { isBackgroundNode } from './sceneMetaPages';
+import type { SvgDraftFields } from './sceneMetaFields';
 
 export { fillDataFromSvg, strokeDataFromSvg } from './draftPaint';
 
@@ -46,10 +47,10 @@ export interface SvgDraftEffect {
  * `source` is the id of the element a draft was lowered from, where it has one. A leaf that an
  * opacity animation in the parsed `clip` reaches carries `fade`: what `svgClipBinder` needs to
  * fade it again, and one whose paint an animated element moves carries `animatedFrom`.
- * `locked`, `page`, and `effect` come from the scene vocabulary (`wzs`): a node written locked, a
+ * `locked`, `page`, `effect`, and the fields of {@link SvgDraftFields} come from the scene vocabulary (`wzs`): a node written locked, a
  * root written in a page's group, which names that page's id, and a group written for a live path effect.
  */
-export type SvgSceneDraft<TData = Record<string, unknown>> =
+export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & (
   | {
     kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true;
     source?: string; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
@@ -65,7 +66,7 @@ export type SvgSceneDraft<TData = Record<string, unknown>> =
      *  `booleanGroupFields()` and this as `data.boolean`. Its data's `path` is the result as the
      *  file drew it, which the derivation replaces. */
     boolean?: BooleanShapeOp;
-  };
+  });
 
 /** A leaf `SvgNode`: everything but a group. */
 export type SvgLeafNode = Exclude<SvgNode, SvgGroupNode>;

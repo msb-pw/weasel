@@ -1,7 +1,7 @@
 /**
  * A whole document as an SVG file weasel reopens as the scene it was, or a selection of it.
  */
-import { documentOf, pagesBounds, placedPagesOf, type RenderDiagnostic, type RenderDiagnosticSink } from '@weasel-js/core';
+import { documentOf, pageRunOf, pagesBounds, pagesOf, placedPagesOf, type PageLayoutOptions, type RenderDiagnostic, type RenderDiagnosticSink } from '@weasel-js/core';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { layoutTextPose } from '@weasel-js/text';
 import {
@@ -26,6 +26,13 @@ export interface ExportDocumentSvgOptions
   /** The color painted under each page, or under the whole drawing in a document without pages, or a
    *  function reading it from the document drawn. Default none. Never written with `roots`. */
   background?: ExportBackground;
+}
+
+/** How `doc` lays its pages out, where the first starts and whether content may sit outside them included; nothing it does not state. */
+function pageRunSettings(doc: ExportScene): PageLayoutOptions & { pasteboard?: boolean } {
+  const run = pageRunOf(doc);
+  const pasteboard = run === null ? undefined : doc.get(run)!.pageRun!.pasteboard;
+  return { ...pagesOf(doc)?.layout, ...(pasteboard ? { pasteboard } : {}) };
 }
 
 /** `a` and `b` together, each prefix's attributes and elements merged, `b`'s winning. */
@@ -69,7 +76,7 @@ export async function exportDocumentSvg(scene: ExportScene, opts: ExportDocument
     const box = pagesBounds(pages) ?? svgBoundsOf(withTrimsDrawn(withFramesWrapped(content)), layoutTextPose);
     const color = roots ? null : exportBackgroundOf(background, doc);
     const under = color === null ? [] : (pages.length > 0 ? pages : [box]).map((r) => backgroundSvgNode(color, r));
-    const meta = roots ? documentMeta : mergeMeta(pagesDocumentMeta(pages), documentMeta);
+    const meta = roots ? documentMeta : mergeMeta(pagesDocumentMeta(pages, pageRunSettings(doc)), documentMeta);
     return {
       nodes: [...under, ...content],
       serialize: {
