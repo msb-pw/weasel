@@ -8,7 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('restacks when a readout alone changes size, as a font load or a custom readout makes it', () => {
+it('restacks the frame after a readout alone changes size, as a font load or a custom readout makes it', () => {
   const observed = new Set<Element>();
   let notify = (): void => {};
   vi.stubGlobal('ResizeObserver', class {
@@ -16,6 +16,8 @@ it('restacks when a readout alone changes size, as a font load or a custom reado
     observe(el: Element) { observed.add(el); }
     disconnect() { observed.clear(); }
   });
+  const frames: FrameRequestCallback[] = [];
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb));
   let width = 10;
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => width);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => 12);
@@ -29,6 +31,9 @@ it('restacks when a readout alone changes size, as a font load or a custom reado
   width = 30;
   expect(items.every((el) => observed.has(el))).toBe(true);
   act(() => notify());
+  // Written inside the observer, the row's new height would be a ResizeObserver loop.
+  expect(items.map((el) => el.style.top)).toEqual(['0px', '0px']);
+  act(() => { for (const frame of frames.splice(0)) frame(0); });
   expect(items.map((el) => el.style.top)).toEqual(['0px', '12px']);
 });
 

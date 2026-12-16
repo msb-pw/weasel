@@ -20,6 +20,7 @@ function pointerEvents(press: ControlPress): { now(): PointerEvent; stop(): void
   let last = press.event;
   const hear = (e: PointerEvent): void => { if (e.pointerId === press.event.pointerId) last = e; };
   win?.addEventListener('pointermove', hear, true);
+  // eslint-disable-next-line no-restricted-syntax -- ends nothing: keeps its own pointer's release, ahead of the drag that ends on it
   win?.addEventListener('pointerup', hear, true);
   return {
     now: () => last,
