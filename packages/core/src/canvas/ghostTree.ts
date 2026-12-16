@@ -76,7 +76,7 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
     layers: gate === null ? scene.layers : scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) })),
     shapes, view,
     paintCtx: (v, rung) => paintCtx(v, dpr, rung),
-    lod: createLodWalk({ shapes, dpr, options: slot.lod, ...(slot.lodState ? { state: lastRungs(slot.lodState, scene.layers) } : {}) }),
+    lod: createLodWalk({ shapes, dpr, options: slot.lod, state: slot.lodState && lastRungs(slot.lodState, scene.layers) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
     containersOf,
   };
@@ -135,11 +135,11 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
   ctx: GhostCtx<TNode, TPose>,
 ): DrawCommand[] {
   const byId = new Map<string, GhostNode<TNode, TPose>>();
-  let faded: Map<string, number> | undefined;
+  let anyFaded = false;
   // The walk asks for a node only after the list it is in, so the lists fill the map.
   const listed = (ghosts: readonly GhostNode<TNode, TPose>[]): string[] => ghosts.map((g) => {
     byId.set(g.node.id, g);
-    if (g.alpha !== undefined) (faded ??= new Map()).set(g.node.id, g.alpha);
+    if (g.alpha !== undefined) anyFaded = true;
     return g.node.id;
   });
   const adapter: HierarchicalAdapter<TNode, TPose> = {
@@ -167,7 +167,7 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
   const drawOne = (node: TNode, pose: TPose, view: View, rung?: string): DrawCommand[] => {
     const own = ctx.paintCtx(view, rung);
     const cmds = slot.drawOne(node, pose, view, inheritsPaint(node) ? { ...own, inherited: inheritedPaintOf(node, above(node)) } : own);
-    return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (faded?.get(node.id) ?? 1));
+    return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (anyFaded ? byId.get(node.id)!.alpha ?? 1 : 1));
   };
 
   const drawn = buildSceneTree(adapter, drawOne, ctx.view, {

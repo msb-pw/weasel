@@ -74,7 +74,7 @@ function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLa
     return {
       node: 'data' in r ? shownAsRemoved(r as RemovedNode<unknown, object>) as N : r.node,
       pose,
-      ...(alpha !== 1 ? { alpha } : {}),
+      alpha: alpha === 1 ? undefined : alpha,
       children: r.children.length === 0 ? NONE : r.children.map((c) => ghostOf(c, frame !== null ? compose(frame, c.pose) : c.pose, frame, fade)),
     };
   };

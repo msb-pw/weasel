@@ -94,21 +94,29 @@ function pushUnderCopies(
 
 const NO_CHAIN: readonly ChainEntry[] = [];
 
-/** Put what `draw` pushes into `buckets` under each of `chains` instead, drawn once and shared: what a container's copies
- *  hold is the same wherever each puts it. */
-function pushUnderChains(
+/** Put what `draw` pushes into `buckets` under each of `copies` instead, drawn once and shared: what a container's copies
+ *  hold is the same wherever each puts it. `original` puts it where it was authored first. A copy is a copy of the clipped
+ *  content, so its transform encloses the container's own clip and sits inside every clip above it. */
+function pushCopied(
   buckets: ReadonlyMap<string, DrawCommand[]>,
-  chains: readonly (readonly ChainEntry[])[],
+  { copies, layer, ownClip, original }: { copies: readonly Affine[]; layer: string; ownClip: ChainEntry | null; original: boolean },
+  ancestorClips: readonly ChainEntry[],
   carry: Carriers,
   draw: () => void,
 ): void {
   const from = [...buckets.values()].map((bucket) => bucket.length);
   draw();
   let i = 0;
-  for (const [layer, bucket] of buckets) {
-    const children = bucket.splice(from[i++]!);
-    if (children.length === 0) continue;
-    for (const chain of chains) bucket.push(wrapInChain({ kind: 'group', children }, chain, layer, carry));
+  for (const [on, bucket] of buckets) {
+    const drawn = bucket.splice(from[i++]!);
+    if (drawn.length === 0) continue;
+    const content: GroupDrawCommand = { kind: 'group', children: drawn };
+    const clipped = ownClip ? wrapInChain(content, [ownClip], on, carry) as GroupDrawCommand : content;
+    if (original) bucket.push(wrapInChain(clipped, ancestorClips, on, carry));
+    const children = [clipped];
+    for (const copy of copies) {
+      bucket.push(wrapInChain({ kind: 'group', children, transform: mat3.fromAffine(carry.copy(copy, layer, on)) }, ancestorClips, on, carry));
+    }
   }
 }
 
@@ -251,10 +259,7 @@ export function buildSceneTree<
     // Uncut, or under a copy already, the children as authored draw what a copy draws.
     const alike = copied || (keep === null && culled === undefined);
     if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false);
-    // A copy is a copy of the clipped content, so its transform encloses the
-    // container's own clip and sits inside every clip above it.
-    const chains = copies.map((copy): ChainEntry[] => [...ancestorClips, { copy, layer: node.layer }, ...(ownClip ? [ownClip] : [])]);
-    pushUnderChains(buckets, alike ? [ownClips, ...chains] : chains, carry, () => {
+    pushCopied(buckets, { copies, layer: node.layer, ownClip, original: alike }, ancestorClips, carry, () => {
       for (const cid of children) visit(cid, NO_CHAIN, childFrame, true);
     });
   }
