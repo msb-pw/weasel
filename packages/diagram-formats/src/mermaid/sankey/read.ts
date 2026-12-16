@@ -1,7 +1,7 @@
 /** A Mermaid sankey as a one-page document holding a plot page: each CSV row `source,target,value` a link. */
 import type { SankeyData, SankeyLink } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { readPageName, statementsOf } from '../common/lines';
 import { mermaidNumber } from '../common/number';

@@ -35,3 +35,8 @@ export type { Findable, QueryMatch } from './match';
 export { escapeAttr, escapeText, holdsNonXmlChar } from './xmlEscape';
 export { GRADES, type Grade } from './grade';
 export { cssString, cssUnescape } from './cssString';
+export {
+  bagOf, lossesOf, readsKey, vocabulary,
+  type Bag, type Coverage, type CoverageByKind, type FieldRule, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
+} from './coverage';
+export { Warnings } from './warnings';

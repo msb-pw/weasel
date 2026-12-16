@@ -1,9 +1,11 @@
 /** One page of a document as a Graphviz DOT digraph: regions as clusters, and places as `pos` when every node has one. */
-import { FLOWCHART_NOTATION, type DataEdge, type DataNode, type LayoutDirection } from '@weasel-js/diagram';
+import type { DataEdge, DataNode, EdgeStyle, LayoutDirection } from '@weasel-js/diagram';
 import { tryParseColor } from '@weasel-js/paint';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../document';
 import { changed, edgeStyleIn, graphOut, hexColor, nodeLines, nodeStyleIn, type Cluster, type GraphOut } from '../graphWrite';
 import { getOwn, sameList } from '@weasel-js/registry';
+import { rowText } from '../rowLines';
+import { DOT_COVERAGE } from './coverage';
 import { arrowName, dashOf, dashStyle, dotNumber, OUTLINE_ATTR, quoteLabel, shapeOf } from './values';
 
 const RANKDIR: Readonly<Record<LayoutDirection, string | null>> = { down: null, up: 'BT', right: 'LR', left: 'RL' };
@@ -53,15 +55,16 @@ function color(out: GraphOut, key: string, value: string | undefined): string | 
 function nodeAttrs(out: GraphOut, node: DataNode, placed: boolean): string {
   const { shape, rounded, peripheries, missing, marked } = shapeOf(node.outline);
   if (missing) out.warnings.add('DOT has no shape for some outlines; they were written as boxes.');
-  const own = changed(nodeStyleIn(out, node), nodeStyleIn(out));
-  const dash = nodeStyleIn(out, node).dash;
+  const style = nodeStyleIn(out, node);
+  const own = changed(style, nodeStyleIn(out));
+  const { dash } = style;
   const dashed = dash !== undefined && dash.length > 0;
   const styles = [rounded ? 'rounded' : null, 'filled', dashed ? dashWord(out, dash) : null].filter((s) => s !== null);
   // Written when it says more than `filled`, or when the default it would otherwise take is dashed and this one is not.
   const ownStyle = styles.length > 1 || (!dashed && dashedDefault(nodeStyleIn(out).dash));
   const page = out.page.height;
   return attrList([
-    `label=${quoteLabel(nodeLines(node, out.warnings, 'DOT'))}`,
+    `label=${quoteLabel(nodeLines(node, out.warnings, 'DOT', true))}`,
     shape !== 'box' ? `shape=${shape}` : null,
     peripheries !== undefined ? `peripheries=${peripheries}` : null,
     ownStyle ? `style="${styles.join(',')}"` : null,
@@ -91,7 +94,8 @@ function writeCluster(
   const text = color(out, 'fontcolor', c.style?.text);
   const dash = c.style?.dash;
   const styles = [filled ? 'filled' : null, dash !== undefined && dash.length > 0 ? dashWord(out, dash) : null].filter((w) => w !== null);
-  if (c.label !== undefined || inherited.label) lines.push(`${inner}label=${quoteLabel(c.label !== undefined ? [c.label] : [])};`);
+  const heading = [c.label, ...(c.rows ?? []).map(rowText)].filter((l) => l !== undefined);
+  if (heading.length > 0 || inherited.label) lines.push(`${inner}label=${quoteLabel(heading)};`);
   if (styles.length > 0) lines.push(`${inner}style=${styles.length > 1 ? `"${styles.join(',')}"` : styles[0]};`);
   else if (inherited.styled) lines.push(`${inner}style="";`);
   if (stroke === null && inherited.stroke) lines.push(`${inner}color="";`);
@@ -102,7 +106,7 @@ function writeCluster(
   if (width !== null) lines.push(`${inner}${width};`);
   for (const id of c.nodes) lines.push(`${inner}${dotId(id)}${nodeAttrs(out, out.byId.get(id)!, placed)};`);
   for (const child of c.clusters) writeCluster(out, child, placed, inner, lines, {
-    label: inherited.label || c.label !== undefined, styled: inherited.styled || styles.length > 0,
+    label: inherited.label || heading.length > 0, styled: inherited.styled || styles.length > 0,
     stroke: inherited.stroke || stroke !== null, text: inherited.text || text !== null,
     strokeWidth: inherited.strokeWidth || width !== null,
   });
@@ -116,11 +120,11 @@ function writeEnd(out: GraphOut, id: string, port: string | undefined): string {
   return dotId(id);
 }
 
-function markerAttrs(out: GraphOut, edge: DataEdge): (string | null)[] {
-  const { markerStart, markerEnd } = edgeStyleIn(out, edge);
+function markerAttrs(out: GraphOut, { markerStart, markerEnd }: EdgeStyle): (string | null)[] {
   const name = (m: typeof markerEnd) => {
     if (m === null || m === undefined) return null;
     const n = arrowName(m);
+    if (typeof m !== 'string' && m.size !== undefined) out.warnings.add('DOT draws arrowheads to its own scale; markers\' own sizes were dropped.');
     if (n === undefined) out.warnings.add('DOT has no arrowhead for some markers; they were written as arrows.');
     return n ?? 'normal';
   };
@@ -141,15 +145,16 @@ function edgeLine(out: GraphOut, edge: DataEdge): string | null {
     }
     return null;
   }
-  const own = changed(edgeStyleIn(out, edge), edgeStyleIn(out));
+  const style = edgeStyleIn(out, edge);
+  const own = changed(style, edgeStyleIn(out));
   return `${writeEnd(out, edge.from, edge.fromPort)} -> ${writeEnd(out, edge.to, edge.toPort)}${attrList([
     edge.label !== undefined ? `label=${quoteLabel([edge.label])}` : null,
     edge.endLabels?.from ? `taillabel=${quoteLabel([edge.endLabels.from])}` : null,
     edge.endLabels?.to ? `headlabel=${quoteLabel([edge.endLabels.to])}` : null,
     color(out, 'color', own.stroke), color(out, 'fontcolor', own.label),
     penwidth(own.width),
-    edgeDash(out, edgeStyleIn(out, edge).dash, edgeStyleIn(out).dash),
-    ...markerAttrs(out, edge),
+    edgeDash(out, style.dash, edgeStyleIn(out).dash),
+    ...markerAttrs(out, style),
   ])};`;
 }
 
@@ -164,15 +169,15 @@ function titleLines(out: GraphOut, name: string | undefined): string[] {
 
 /** Writes the page `opts.page` names, else the first, as a DOT digraph. */
 export function writeDot(doc: DiagramDocument, opts?: WriteOptions): ExportResult {
-  const out = graphOut(doc, opts, 'DOT');
+  const out = graphOut(doc, opts, 'DOT', { coverage: DOT_COVERAGE });
   if (out === null) return { text: 'digraph {\n}\n', warnings: [] };
   const { page } = out;
-  if (page.notation !== undefined && page.notation !== FLOWCHART_NOTATION) {
-    out.warnings.add(`DOT has no ${page.notation} diagram; the page was written as a plain graph.`);
-  }
   const finite = (...ns: (number | undefined)[]) => ns.every((n) => n !== undefined && Number.isFinite(n));
   const placed = page.data.nodes.length > 0 && finite(page.width, page.height)
     && page.data.nodes.every((n) => finite(n.at?.x, n.at?.y, n.width, n.height));
+  if (!placed && page.data.nodes.some((n) => n.at !== undefined)) {
+    out.warnings.add('DOT places every shape by its place and size or none; the page is laid out again when read.');
+  }
   const node = nodeStyleIn(out);
   const nodeFill = color(out, 'fillcolor', node.fill);
   const nodeStyles = [nodeFill !== null || node.fill === undefined ? 'filled' : null, node.dash !== undefined && node.dash.length > 0 ? dashWord(out, node.dash) : null]

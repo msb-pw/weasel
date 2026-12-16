@@ -1,8 +1,7 @@
 /** A Mermaid gitGraph as a one-page document holding a plot page. */
 import { replayGitGraph, type GitGraphData } from '@weasel-js/plot';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, Warnings } from '@weasel-js/registry';
 import type { ImportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { frontTitle } from '../common/header';
 import { readPageName, statementsOf, type MermaidSource } from '../common/lines';

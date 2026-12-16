@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { bagOf, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type SharedLosses } from './coverage';
+import { Warnings } from './warnings';
+
+interface Box { id: string; pad?: number; tags?: readonly string[] }
+
+describe('lossesOf', () => {
+  const TABLE: Coverage<Box> = {
+    id: 'kept',
+    pad: { lost: 'Padding was dropped.', unless: (v, box) => v === 8 || box.id === 'bare' },
+    tags: { lost: (v) => `${v.length} tags were dropped.` },
+  };
+
+  it('gives each lost field an item sets, less those excused', () => {
+    expect(lossesOf(TABLE, { id: 'a', pad: 4, tags: ['x', 'y'] })).toEqual([
+      { field: 'pad', lost: 'Padding was dropped.' }, { field: 'tags', lost: '2 tags were dropped.' },
+    ]);
+    expect(lossesOf(TABLE, { id: 'a', pad: 8 })).toEqual([]);
+    expect(lossesOf(TABLE, { id: 'bare', pad: 4 })).toEqual([]);
+  });
+});
+
+describe('a Coverage', () => {
+  it('typechecks only with a rule for every field and for no other', () => {
+    // @ts-expect-error — `tags` has no rule.
+    const missing: Coverage<Box> = { id: 'kept', pad: 'kept' };
+    // @ts-expect-error — `Box` has no `gone`.
+    const extra: Coverage<Box> = { id: 'kept', pad: 'kept', tags: 'kept', gone: 'kept' };
+    const shared = { pad: { lost: 'x' } } satisfies SharedLosses<Box>;
+    // @ts-expect-error — the shared losses leave `tags` out, so the table must not.
+    const spread: Coverage<Box> = { ...shared, id: 'kept' };
+    // @ts-expect-error — what formats share cannot claim a field is kept.
+    const kept: SharedLosses<Box> = { pad: 'kept' };
+    type Row = { kind: 'text'; text: string } | { kind: 'rule' };
+    // @ts-expect-error — kind `rule` has no table.
+    const kinds: CoverageByKind<Row> = { text: { text: 'kept' } };
+    expect([missing, extra, spread, kept, kinds]).toHaveLength(5);
+  });
+});
+
+describe('bagOf', () => {
+  const KEYS = vocabulary({
+    color: 'read', html: { inert: 'editor state' }, shadow: { lost: 'Shadows were dropped.', unless: (v) => v === '0' },
+  }, { unset: (v) => v === '' });
+  const read = (pairs: Record<string, string>) => {
+    const warnings = new Warnings();
+    return { bag: bagOf(KEYS, Object.entries(pairs), (v) => v, warnings, 'Not held'), warnings: () => warnings.all() };
+  };
+
+  it('reads its declared keys and reports the lost ones and the ones it does not know', () => {
+    const { bag, warnings } = read({ color: 'red', html: '1', shadow: '1', glow: 'x', constructor: 'y' });
+    expect(bag.get('color')).toBe('red');
+    expect(warnings()).toEqual(['Shadows were dropped.', 'Not held: glow, constructor.']);
+  });
+
+  it('says nothing of a value that sets nothing', () => {
+    expect(read({ shadow: '0' }).warnings()).toEqual([]);
+    expect(read({ shadow: '', glow: '' }).warnings()).toEqual([]);
+  });
+
+  it('typechecks only for a key declared read', () => {
+    const { bag } = read({});
+    // @ts-expect-error — no such key is declared.
+    bag.get('glow');
+    // @ts-expect-error — declared, and not as read.
+    expect(bag.has('shadow')).toBe(false);
+    expect([readsKey(KEYS, 'color'), readsKey(KEYS, 'shadow'), readsKey(KEYS, 'toString')]).toEqual([true, false, false]);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { readPageName, statementsOf } from './lines';
 
 describe('statementsOf', () => {

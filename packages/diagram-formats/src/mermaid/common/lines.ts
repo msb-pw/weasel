@@ -4,7 +4,7 @@
  * directives, and `accTitle`/`accDescr` read off first. Every kind but the
  * flowchart, whose statements run several to a line, reads its text this way.
  */
-import type { Warnings } from '../../graphRead';
+import type { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { frontMatter } from './header';
 

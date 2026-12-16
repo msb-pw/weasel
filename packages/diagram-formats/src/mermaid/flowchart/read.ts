@@ -6,13 +6,13 @@
 import type { MarkerRef } from '@weasel-js/core';
 import type { DataContainer, DataEdge, DataNode, EdgeStyle, LayoutDirection, Outline } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
-import { Membership, Warnings, graphPage } from '../../graphRead';
+import { Membership, graphPage } from '../../graphRead';
 import { readPageName } from '../common/lines';
 import { MERMAID_DASH, StyleSheet, checkProps, dashOf, mermaidColor, strokeWidthOf } from '../common/styles';
 import { textLines } from '../common/text';
 import type { LinkHead, MermaidShape } from './lex';
 import { parseFlowchart, type MermaidLink, type MermaidNodeRef, type MermaidStmt, type StyleProps } from './parse';
-import { freshId, getOwn } from '@weasel-js/registry';
+import { freshId, getOwn, Warnings } from '@weasel-js/registry';
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = {
   TB: 'down', TD: 'down', BT: 'up', LR: 'right', RL: 'left', V: 'down', '^': 'up', '>': 'right', '<': 'left',

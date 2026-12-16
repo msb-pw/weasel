@@ -1535,6 +1535,15 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 
 ## Diagram, audio, and labkit
 
+- 2026-12-15 (my call, format coverage stage 1): writing DOT reports a container's own box and a lane's size, so a
+  scene with any container not fitted to its members warns on every export: a cluster is fit to what it holds, and the
+  size is gone. Excusing it is one `unless` in `textGraphCoverage.ts`, which stage 2 gives Mermaid too.
+- 2026-12-15 (my call, format coverage stage 1): writing DOT reports every label placement but the default one, a
+  `near` point included. `layered` writes `near` on labels itself, so a laid-out scene can warn though nobody moved a
+  label; a label someone dragged is stored the same way, and the two cannot be told apart.
+- 2026-12-15 (my call, format coverage stage 1): a DOT attribute set as a default (`node [xlabel=x]`) that no shape or
+  connector takes is no longer reported, nor is any attribute set to `""`, Graphviz's default.
+
 - 2026-12-10 (my call, guided scour fix 697): a `TrialOverview`'s box takes focus and moves the stage's camera from the
   keyboard: each arrow moves the visible rect a tenth of its extent that way, and Home centers it on what the overview
   frames. A modifier held passes the key on, and the keys it takes never reach the stage's own keyboard.

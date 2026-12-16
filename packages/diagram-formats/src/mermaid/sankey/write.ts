@@ -1,6 +1,6 @@
 /** A plot page holding a sankey as Mermaid `sankey-beta` text: front matter for its title, then a CSV row per link. */
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { titleLines, warnDroppedPageName } from '../common/lines';
 import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';

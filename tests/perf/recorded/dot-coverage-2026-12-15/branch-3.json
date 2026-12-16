@@ -1,0 +1,90 @@
+{
+  "schema": "weasel-perf-result/1",
+  "benchmark": "vitest-bench",
+  "git": {
+    "sha": "26d34cd068abc40f50f2d70cc4a139b8e2b49078",
+    "dirty": true
+  },
+  "timestamp": "2026-12-16T04:28:54.794Z",
+  "machine": {
+    "glRenderer": null,
+    "softwareGl": null,
+    "browser": null,
+    "cpu": "Apple M5 Max",
+    "cores": 18,
+    "os": "Darwin 27.2.0 arm64",
+    "node": "v26.15.0",
+    "loadavg": [
+      14.85,
+      15.67,
+      17.45
+    ]
+  },
+  "params": {
+    "filters": [
+      "tests/perf/bench/dot-format.bench.ts"
+    ]
+  },
+  "items": [
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > write",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "write"
+      },
+      "metrics": {
+        "median": {
+          "value": 3.9456669999999576,
+          "unit": "ms",
+          "stat": "median of 721 samples"
+        },
+        "min": {
+          "value": 3.4215840000015305,
+          "unit": "ms",
+          "stat": "min of 721 samples"
+        },
+        "mean": {
+          "value": 4.165198482662966,
+          "unit": "ms",
+          "stat": "mean of 721 samples"
+        },
+        "rme": {
+          "value": 1.2474535837108198,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    },
+    {
+      "id": "tests/perf/bench/dot-format.bench.ts > DOT, 5,000 items > read",
+      "params": {
+        "file": "tests/perf/bench/dot-format.bench.ts",
+        "group": "DOT, 5,000 items",
+        "name": "read"
+      },
+      "metrics": {
+        "median": {
+          "value": 20.64520850000008,
+          "unit": "ms",
+          "stat": "median of 138 samples"
+        },
+        "min": {
+          "value": 16.53741699999955,
+          "unit": "ms",
+          "stat": "min of 138 samples"
+        },
+        "mean": {
+          "value": 21.90750034057967,
+          "unit": "ms",
+          "stat": "mean of 138 samples"
+        },
+        "rme": {
+          "value": 3.471331450463285,
+          "unit": "%",
+          "stat": "relative margin of error on the mean"
+        }
+      }
+    }
+  ]
+}

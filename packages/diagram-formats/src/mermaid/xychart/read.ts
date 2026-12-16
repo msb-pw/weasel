@@ -1,7 +1,7 @@
 /** A Mermaid xychart as a one-page document holding a plot page. */
 import type { XyChartData, XySeries } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { readPageName } from '../common/lines';
 import { parseXyChart } from './parse';
 

@@ -1,7 +1,7 @@
 /** A Mermaid packet diagram as a one-page document holding a plot page. */
 import type { PacketData, PacketField } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { readPageName, statementsOf, type Statement } from '../common/lines';
 import { requireNumber } from '../common/number';

@@ -1,7 +1,7 @@
 /** A Mermaid timeline as a one-page document holding a plot page. */
 import type { TimelineData, TimelinePeriod, TimelineSection } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { readPageName, statementsOf } from '../common/lines';
 import { numberedText } from '../common/text';

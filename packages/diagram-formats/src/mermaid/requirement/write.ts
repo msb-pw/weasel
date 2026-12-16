@@ -3,7 +3,7 @@
 import type { DataNode, LayoutDirection, Row } from '@weasel-js/diagram';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';
 import { graphOut } from '../../graphWrite';
-import type { Warnings } from '../../graphRead';
+import type { Warnings } from '@weasel-js/registry';
 import { titleLines } from '../common/lines';
 import { styleProps } from '../common/styles';
 import { fieldName, oneLine } from '../common/text';

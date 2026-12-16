@@ -1,6 +1,6 @@
 /** A plot page holding a pie as Mermaid `pie` text. */
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { mermaidQuoted, oneLine } from '../common/text';
 import { warnDroppedPageName } from '../common/lines';
 

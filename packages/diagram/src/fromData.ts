@@ -12,7 +12,7 @@ import { placeContainers, containerSpecs } from './dataContainerPlace';
 import { containerLayoutNodes, resolveContainers, type ContainerLayout } from './dataContainers';
 import { clusterSpecs, resolveClusters, type ResolvedCluster } from './dataClusters';
 import { bodyLayoutOf } from './bodyRelayout';
-import { DEFAULT_GAP, bodyTrait, type BodySpec, type MeasureRowText, type Row, type RowTextStyle } from './body';
+import { DEFAULT_BODY_GAP, bodyTrait, type BodySpec, type MeasureRowText, type Row, type RowTextStyle } from './body';
 import { buildBody } from './buildBody';
 import { dataBodyOf, folded, grownDataNode, sceneMeasureOf } from './dataNodeSize';
 import { edgeIdOf } from './edgeId';
@@ -179,7 +179,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
   const titleStyle = { ...font, fontSize: font.fontSize - 1 };
   const clusters = resolveClusters(data.clusters ?? [], ids, new Set([...nodeIds].filter((id) => !boxes.hidden.has(id))), {
     padding: pad,
-    gap: opts.gap ?? DEFAULT_GAP,
+    gap: opts.gap ?? DEFAULT_BODY_GAP,
     measure: (text, style) => measure(text, { ...titleStyle, ...style }),
   });
   warnUnknownRefs(data, ids);

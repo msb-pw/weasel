@@ -147,11 +147,13 @@ describe('writing DOT', () => {
     expect(text).toMatch(/subgraph cluster_p \{[\s\S]*subgraph cluster_l1 \{[\s\S]*"?d"? \[/);
     expect(back(doc, 'p2').data.containers?.map((c) => [c.id, c.members])).toEqual([['p', ['l1', 'l2']], ['l1', ['d']], ['l2', undefined]]);
     expect(warnings).toEqual([
-      'DOT has no pools or lanes; they were written as nested clusters.',
       'DOT holds one page; connectors to other pages were dropped.',
+      'DOT fits a box to what it holds; containers\' own places, sizes and padding were dropped.',
+      'DOT has no pools or lanes; they were written as nested clusters.',
     ]);
     expect(writeDot(doc).warnings).toEqual([
       'DOT holds one page; connectors to other pages were dropped.',
+      'DOT fits a box to what it holds; containers\' own places, sizes and padding were dropped.',
       'DOT holds no routes; connectors\' bends were dropped.',
       'DOT holds no connector routers; connectors read back curved.',
       'DOT draws only dashed and dotted lines; other dash patterns were written as dashed.',

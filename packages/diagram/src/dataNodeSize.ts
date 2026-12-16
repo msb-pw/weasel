@@ -1,6 +1,6 @@
 /** How big {@link diagramScene} draws a data node's box, before layout places it. */
 import { growToFit } from './bodyFit';
-import { measureBody, growToBody, type BodySpec, type MeasureRowText, type Row } from './body';
+import { DEFAULT_BODY_ALIGN, DEFAULT_BODY_GAP, DEFAULT_BODY_PADDING, measureBody, growToBody, type BodySpec, type MeasureRowText, type Row } from './body';
 import type { DataNode, DiagramSceneOptions } from './dataTypes';
 import { DEFAULT_FONT } from './edgeLabel';
 import { measureInFace } from './faceMeasure';
@@ -22,9 +22,9 @@ export function dataBodyOf(n: DataNode, opts: DiagramSceneOptions): BodySpec {
   return {
     outline: n.outline ?? opts.outline ?? 'rect',
     rows: rowsOf(n),
-    padding: n.padding ?? opts.padding ?? 8,
-    gap: n.gap ?? opts.gap ?? 4,
-    verticalAlign: n.verticalAlign ?? opts.verticalAlign ?? 'center',
+    padding: n.padding ?? opts.padding ?? DEFAULT_BODY_PADDING,
+    gap: n.gap ?? opts.gap ?? DEFAULT_BODY_GAP,
+    verticalAlign: n.verticalAlign ?? opts.verticalAlign ?? DEFAULT_BODY_ALIGN,
     ...(n.ports ? { ports: n.ports } : {}),
     ...(n.portLabels ? { portLabels: n.portLabels } : {}),
   };
