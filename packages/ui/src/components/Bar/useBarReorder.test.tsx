@@ -145,7 +145,8 @@ describe('useBarReorder on a straight bar', () => {
   // The bar hears the press in the capture phase, ahead of what is inside it.
   it('a Cmd-drag moves a unit from a press on a control in it that runs a drag of its own', () => {
     const onReorder = vi.fn();
-    const inner: ControlDrag = { id: 'inner', label: 'inner', opens: 'press', begin: () => ({ move: () => {}, end: () => {} }) };
+    const slid = vi.fn();
+    const inner: ControlDrag = { id: 'inner', label: 'inner', opens: 'press', begin: () => ({ move: slid, end: () => {} }) };
     function Knob() {
       const ref = useRef<HTMLDivElement>(null);
       useControlDrags(ref, [inner]);
@@ -153,9 +154,9 @@ describe('useBarReorder on a straight bar', () => {
     }
     function Row() {
       const root = useRef<HTMLDivElement>(null);
-      const reorder = useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX });
+      useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX });
       return (
-        <div ref={root} {...reorder}>
+        <div ref={root}>
           {['a', 'b', 'c'].map((key) => <span key={key} {...{ [BAR_UNIT]: key, [BAR_IN]: '' }}>{key === 'a' && <Knob />}</span>)}
         </div>
       );
@@ -163,6 +164,7 @@ describe('useBarReorder on a straight bar', () => {
     render(<Row />);
     drag(screen.getByTestId('knob'), 20, [40, 110]);
     expect(onReorder).toHaveBeenCalledWith({ '': ['b', 'c', 'a'] });
+    expect(slid).not.toHaveBeenCalled();
   });
 
   it('does not capture the pointer at the press', () => {
@@ -209,9 +211,9 @@ describe('useBarReorder keeps the places of children it does not draw', () => {
     // Drawn: a, b and d on the line; c sits in the overflow menu, unmarked.
     function Line() {
       const root = useRef<HTMLDivElement>(null);
-      const { onPointerDownCapture } = useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX, keysOf: (c) => (c === '' ? ['a', 'b', 'c', 'd'] : undefined) });
+      useBarReorder({ root, order: undefined, onReorder, measure: (_, p) => p.clientX, keysOf: (c) => (c === '' ? ['a', 'b', 'c', 'd'] : undefined) });
       return (
-        <div ref={root} onPointerDownCapture={onPointerDownCapture}>
+        <div ref={root}>
           {['a', 'b', 'd'].map((key) => (
             <button key={key} type="button" {...{ [BAR_IN]: '', [BAR_UNIT]: key }}>
               {key}
@@ -236,9 +238,9 @@ describe('useBarReorder keeps the places of children it does not draw', () => {
     };
     function Loop() {
       const root = useRef<HTMLDivElement>(null);
-      const { onPointerDownCapture } = useBarReorder({ root, order: undefined, onReorder, measure });
+      useBarReorder({ root, order: undefined, onReorder, measure });
       return (
-        <div ref={root} onPointerDownCapture={onPointerDownCapture}>
+        <div ref={root}>
           {['a', 'b', 'c'].map((key) => (
             <button key={key} type="button" {...{ [BAR_IN]: '', [BAR_UNIT]: key }}>
               {key}

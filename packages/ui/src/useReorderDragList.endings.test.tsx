@@ -1,13 +1,21 @@
 /** Every way a press on a reorderable list's row ends, wherever its handler sits, and what each tells the list's owner. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { RefCallback } from 'react';
+import { useRef, type RefCallback } from 'react';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { useReorderDragList, type ReorderItem } from './useReorderDragList';
 
 afterEach(cleanup);
 
 const ITEMS: ReorderItem[] = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id }));
 const ROW = 30;
+
+/** A control with a drag of its own. */
+function Knob() {
+  const ref = useRef<HTMLDivElement>(null);
+  useControlDrags(ref, [{ id: 'knob', label: 'Knob', opens: 'press', begin: () => ({ move: () => {}, end: () => {} }) }]);
+  return <div ref={ref} data-testid="knob" />;
+}
 
 function setup(props: { items?: ReorderItem[] } = {}) {
   const heard: unknown[][] = [];
@@ -21,7 +29,7 @@ function setup(props: { items?: ReorderItem[] } = {}) {
       <>
         <div data-testid="list" data-dragging={drag.state.draggedIds?.join()} ref={drag.containerProps.ref as RefCallback<HTMLDivElement>}>
           {items.map((it, i) => (
-            <div key={it.id} data-testid={it.id} {...drag.rowProps(it.id, i)} onClick={() => { heard.push(['click', it.id]); }}>{it.id}</div>
+            <div key={it.id} data-testid={it.id} {...drag.rowProps(it.id, i)} onClick={() => { heard.push(['click', it.id]); }}>{it.id}{it.id === 'd' && <Knob />}</div>
           ))}
         </div>
         <span data-testid="grip" {...drag.rowProps('a', 0)} />
@@ -154,6 +162,14 @@ describe('a press on a row', () => {
     move(40);
     release(80);
     expect(heard).toEqual(REORDERED);
+  });
+
+  it('neither drags nor reports a press on a control in the row that drags', () => {
+    const { heard } = setup();
+    fireEvent.pointerDown(screen.getByTestId('knob'), at(105));
+    move(10);
+    release(10);
+    expect(heard).toEqual([]);
   });
 
   // PROXY: jsdom's capture has no consequence. In a browser it keeps the hover and the cursor of what the drag passes over

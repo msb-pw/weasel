@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useControlDrags } from '@weasel-js/routing/react';
 import type { FloatingPlacement } from 'windease';
 import { useFloatingPlacement } from './useFloatingPlacement';
 
@@ -25,6 +26,13 @@ afterEach(() => {
   globalThis.ResizeObserver = realRO;
 });
 
+/** A control with a drag of its own. */
+function Knob() {
+  const ref = useRef<HTMLDivElement>(null);
+  useControlDrags(ref, [{ id: 'knob', label: 'Knob', opens: 'press', begin: () => ({ move: () => {}, end: () => {} }) }]);
+  return <div ref={ref} data-testid="knob" />;
+}
+
 function setup() {
   const onChange = vi.fn<(next: FloatingPlacement) => void>();
   const clicked = vi.fn();
@@ -35,7 +43,7 @@ function setup() {
       panelRef: ref, placement, onPlacementChange: (next) => { onChange(next); setPlacement(next); },
     });
     const bar = <div data-testid={dragging ? 'dragging' : 'bar'} onPointerDown={startDrag} onClick={clicked} key={String(dragging)}>bar</div>;
-    return <div><div data-panel="" data-testid="panel" ref={ref} style={style}>{bar}</div></div>;
+    return <div><div data-panel="" data-testid="panel" ref={ref} style={style}>{bar}<div onPointerDown={startDrag}><Knob /></div></div></div>;
   }
   const { unmount } = render(<Page />);
   const left = () => screen.getByTestId('panel').style.left;
@@ -61,6 +69,15 @@ describe('a drag of a floating box by a bar inside it', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(left()).toBe('112px');
     expect(screen.queryByTestId('dragging')).toBeNull();
+  });
+
+  it('does not start from a control inside it that drags', () => {
+    const { onChange, left } = setup();
+    fireEvent.pointerDown(screen.getByTestId('knob'), at(100));
+    move(200);
+    expect(left()).toBe('12px');
+    release(200);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('let go in place moves nothing and leaves the click', () => {

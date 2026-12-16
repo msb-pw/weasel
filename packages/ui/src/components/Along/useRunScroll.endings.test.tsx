@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { lineShape, runPlaces, trackRun } from '@weasel-js/geom';
 import { useRunScroll } from './useRunScroll';
 
@@ -10,6 +11,13 @@ afterEach(cleanup);
 // Five items 20 long with 15 between run to 160 along a run 100 long, so it scrolls 60; jsdom puts every box at (0, 0).
 const run = trackRun(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }));
 const lengths = [20, 20, 20, 20, 20];
+
+/** A control with a drag of its own. */
+function Knob() {
+  const ref = useRef<HTMLDivElement>(null);
+  useControlDrags(ref, [{ id: 'knob', label: 'Knob', opens: 'press', begin: () => ({ move: () => {}, end: () => {} }) }]);
+  return <div ref={ref} data-testid="knob" />;
+}
 
 function setup() {
   const clicked = vi.fn();
@@ -21,6 +29,7 @@ function setup() {
     return (
       <div ref={root} data-testid="run" data-offset={offset} {...handlers}>
         {keys.map((key) => <button key={key} type="button" data-run-item={key} onClick={clicked}>{key}</button>)}
+        <Knob />
       </div>
     );
   }
@@ -47,6 +56,21 @@ describe('a drag along a run', () => {
     expect([offset(), clicked.mock.calls.length]).toEqual([20, 0]);
     move(10);
     expect(offset()).toBe(20);
+  });
+
+  it('leaves the run where it was let go, though no move reached there first', () => {
+    const { offset } = setup();
+    fireEvent.pointerDown(item(), at(50));
+    release(20);
+    expect(offset()).toBe(30);
+  });
+
+  it('does not scroll the run from a control that drags', () => {
+    const { offset } = setup();
+    fireEvent.pointerDown(screen.getByTestId('knob'), at(50));
+    move(20);
+    release(20);
+    expect(offset()).toBe(0);
   });
 
   it('let go in place scrolls nothing and leaves the click', () => {
