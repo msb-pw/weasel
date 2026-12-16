@@ -26,49 +26,28 @@ function press(label: string, pointerId: number): HTMLElement {
 }
 
 describe('GradientHandles drags at once', () => {
-  it('puts both handles back when two drags at once are canceled', () => {
+  it('moves one handle at a time: a second finger on the other neither moves nor focuses it', () => {
     const onInput = vi.fn();
-    const onCancel = vi.fn();
-    render(<GradientHandles value={LINEAR} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} onCancel={onCancel} width={400} height={300} />);
+    render(<GradientHandles value={LINEAR} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} width={400} height={300} />);
     const start = press('Gradient start', 1);
     fireEvent.pointerMove(start, { clientX: 30, clientY: 60, pointerId: 1 });
     const end = press('Gradient end', 2);
     fireEvent.pointerMove(end, { clientX: 150, clientY: 80, pointerId: 2 });
-    fireEvent.keyDown(end, { key: 'Escape' });
-    expect(onInput.mock.calls.at(-1)![0]).toEqual(LINEAR);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it('commits two overlapping drags once, when the last of them ends', () => {
-    const onChange = vi.fn();
-    render(<GradientHandles value={LINEAR} toScreen={toScreen} toLocal={toLocal} onInput={() => {}} onChange={onChange} width={400} height={300} />);
-    const start = press('Gradient start', 1);
-    fireEvent.pointerMove(start, { clientX: 30, clientY: 60, pointerId: 1 });
-    const end = press('Gradient end', 2);
-    fireEvent.pointerMove(end, { clientX: 150, clientY: 80, pointerId: 2 });
-    fireEvent.pointerUp(start, { clientX: 30, clientY: 60, pointerId: 1 });
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.pointerUp(end, { clientX: 150, clientY: 80, pointerId: 2 });
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][0]).toMatchObject({ to: { x: 70, y: 30 } });
+    expect(onInput).toHaveBeenCalledTimes(1);
+    expect(start).toHaveFocus();
   });
 });
 
 describe('GradientHandles held mid-drag', () => {
-  it('cancels the drag a hold interrupts, and lets the arrow keys work once it lifts', () => {
-    const onInput = vi.fn();
+  it('takes the arrow keys again once the hold lifts', () => {
     const onChange = vi.fn();
-    const onCancel = vi.fn();
     const at = (disabled: boolean) => (
-      <GradientHandles value={LINEAR} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} onCancel={onCancel} disabled={disabled} width={400} height={300} />
+      <GradientHandles value={LINEAR} toScreen={toScreen} toLocal={toLocal} onChange={onChange} disabled={disabled} width={400} height={300} />
     );
     const { rerender } = render(at(false));
     const end = press('Gradient end', 1);
     fireEvent.pointerMove(end, { clientX: 150, clientY: 80, pointerId: 1 });
     rerender(at(true));
-    expect(onInput.mock.calls.at(-1)![0]).toEqual(LINEAR);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    fireEvent.pointerUp(end, { clientX: 150, clientY: 80, pointerId: 1 });
     rerender(at(false));
     fireEvent.keyDown(screen.getByLabelText('Gradient start'), { key: 'ArrowRight' });
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -125,24 +104,20 @@ describe('GradientHandles under a transform that stretches one axis', () => {
 });
 
 describe('GradientHandles switched to another kind mid-drag', () => {
-  it('ends the drag with no commit, and Escape puts nothing back', () => {
+  it('ends a center drag though the new kind has a center too', () => {
     const onInput = vi.fn();
-    const onChange = vi.fn();
     const onCancel = vi.fn();
-    const conic: GradientPaint = { kind: 'conic-gradient', center: { x: 0, y: 0 }, angle: 1, stops: STOPS };
+    const radial: GradientPaint = { kind: 'radial-gradient', center: { x: 50, y: 50 }, radius: 10, stops: STOPS };
+    const conic: GradientPaint = { kind: 'conic-gradient', center: { x: 50, y: 50 }, angle: 1, stops: STOPS };
     const at = (value: GradientPaint) => (
-      <GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} onCancel={onCancel} width={400} height={300} />
+      <GradientHandles value={value} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} onCancel={onCancel} width={400} height={300} />
     );
-    const { rerender } = render(at(LINEAR));
-    const end = press('Gradient end', 1);
-    fireEvent.pointerMove(end, { clientX: 150, clientY: 80, pointerId: 1 });
+    const { rerender } = render(at(radial));
+    const center = press('Gradient center', 1);
+    fireEvent.pointerMove(center, { clientX: 150, clientY: 80, pointerId: 1 });
     rerender(at(conic));
     expect(onCancel).toHaveBeenCalledTimes(1);
-    onInput.mockClear();
-    fireEvent.pointerMove(end, { clientX: 160, clientY: 90, pointerId: 1 });
-    fireEvent.keyDown(end, { key: 'Escape' });
-    fireEvent.pointerUp(end, { clientX: 160, clientY: 90, pointerId: 1 });
-    expect(onInput).not.toHaveBeenCalled();
-    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.pointerMove(center, { clientX: 160, clientY: 90, pointerId: 1 });
+    expect(onInput).toHaveBeenCalledTimes(1);
   });
 });

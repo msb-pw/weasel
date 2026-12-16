@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { type GradientPaint } from '@weasel-js/paint';
-import { DragPoint, Guide, HandleOverlay, useOverlayEdit, type EditPhase, type OverlayPoint as Point } from './handleOverlay';
+import type { ControlEdits, EditPart } from '@weasel-js/ui-input';
+import { useControlEdits } from '../../useControlEdits';
+import { DragPoint, Guide, HandleOverlay, type OverlayPoint as Point } from './handleOverlay';
 import s from './handleOverlay.module.css';
 import { useTints } from '@weasel-js/theme/react';
 import { handleHalf } from '../../handles';
-import { ownHold } from '../Disabled/controlHold';
+import { ownHold, useControlHold } from '../Disabled/controlHold';
 import type { HoldProps } from '../Disabled';
 
 /**
@@ -55,28 +57,41 @@ export interface GradientHandlesProps extends HoldProps {
  */
 export function GradientHandles(props: GradientHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
-  const { shown: value, emit, session } = useOverlayEdit(props.value, props);
-  // A new kind gives each handle another meaning: a drag begun on the old one ends, keeping the new value.
-  const kind = useRef(value.kind);
-  useLayoutEffect(() => {
-    if (kind.current === value.kind) return;
-    kind.current = value.kind;
-    session.abandon();
-  });
+  const hold = useControlHold(ownHold(props), { readonlyRole: false });
+  const { shown: value, edits } = useControlEdits<GradientPaint>(props.value, props, { refuses: hold.refuses });
   const handleRadius = handleHalf('--wzl-handle-size-lg', useTints().resolved);
 
   return (
-    <HandleOverlay width={width} height={height} className={className} session={session} hold={ownHold(props)}>
-      {renderForKind(value, toScreen, toLocal, emit, handleRadius)}
+    <HandleOverlay width={width} height={height} className={className} hold={hold}>
+      {renderForKind(value, toScreen, toLocal, edits, handleRadius)}
     </HandleOverlay>
   );
 }
+
+type OfKind<K extends GradientPaint['kind']> = Extract<GradientPaint, { kind: K }>;
+
+/** `field` of a gradient of one kind. It goes with the kind: another kind gives its handles other meanings. */
+function fieldOf<K extends GradientPaint['kind'], F extends keyof OfKind<K>>(
+  kind: K, field: F,
+): EditPart<GradientPaint, OfKind<K>[F]> {
+  return {
+    read: (whole) => (whole.kind === kind ? (whole as OfKind<K>)[field] : undefined),
+    write: (whole, part) => ({ ...whole, [field]: part }),
+  };
+}
+
+const LINEAR_FROM = fieldOf('linear-gradient', 'from');
+const LINEAR_TO = fieldOf('linear-gradient', 'to');
+const RADIAL_CENTER = fieldOf('radial-gradient', 'center');
+const RADIAL_RADIUS = fieldOf('radial-gradient', 'radius');
+const CONIC_CENTER = fieldOf('conic-gradient', 'center');
+const CONIC_ANGLE = fieldOf('conic-gradient', 'angle');
 
 function renderForKind(
   value: GradientPaint,
   toScreen: (p: Point) => Point,
   toLocal: (p: Point) => Point,
-  emit: (next: GradientPaint, phase: EditPhase) => void,
+  edits: ControlEdits<GradientPaint>,
   handleRadius: number,
 ): ReactNode {
   if (value.kind === 'linear-gradient') {
@@ -95,13 +110,17 @@ function renderForKind(
           radius={handleRadius}
           at={from}
           label="Gradient start"
-          onDrag={(p, phase) => emit({ ...value, from: away(p, value.to, to, value.from) }, phase)}
+          edits={edits}
+          part={LINEAR_FROM}
+          place={(p) => away(p, value.to, to, value.from)}
         />
         <DragPoint
           radius={handleRadius}
           at={to}
           label="Gradient end"
-          onDrag={(p, phase) => emit({ ...value, to: away(p, value.from, from, value.to) }, phase)}
+          edits={edits}
+          part={LINEAR_TO}
+          place={(p) => away(p, value.from, from, value.to)}
         />
       </>
     );
@@ -119,19 +138,22 @@ function renderForKind(
           radius={handleRadius}
           at={center}
           label="Gradient center"
-          onDrag={(p, phase) => emit({ ...value, center: toLocal(p) }, phase)}
+          edits={edits}
+          part={RADIAL_CENTER}
+          place={toLocal}
         />
         <DragPoint
           radius={handleRadius}
           at={edge}
           label="Gradient radius"
           axis={unit(center, edge)}
-          onDrag={(p, phase) => {
+          edits={edits}
+          part={RADIAL_RADIUS}
+          place={(p) => {
             // The handle sits on the circle's +x side: a point past the center on the other side is a radius under
             // the floor, not the distance to it.
             const local = toLocal(p);
-            const radius = local.x > value.center.x ? distance(local, value.center) : 0;
-            emit({ ...value, radius: Math.max(floor, radius) }, phase);
+            return Math.max(floor, local.x > value.center.x ? distance(local, value.center) : 0);
           }}
         />
       </>
@@ -149,18 +171,21 @@ function renderForKind(
         radius={handleRadius}
         at={center}
         label="Gradient center"
-        onDrag={(p, phase) => emit({ ...value, center: toLocal(p) }, phase)}
+        edits={edits}
+        part={CONIC_CENTER}
+        place={toLocal}
       />
       <DragPoint
         radius={handleRadius}
         at={tip}
         label="Gradient angle"
         axis={unit(center, turn)}
-        onDrag={(p, phase) => {
+        edits={edits}
+        part={CONIC_ANGLE}
+        place={(p) => {
           const local = toLocal(p);
           // On the center the arm points nowhere, so the angle stays as it was.
-          const angle = distance(local, value.center) > 0 ? Math.atan2(local.y - value.center.y, local.x - value.center.x) : value.angle;
-          emit({ ...value, angle }, phase);
+          return distance(local, value.center) > 0 ? Math.atan2(local.y - value.center.y, local.x - value.center.x) : value.angle;
         }}
       />
     </>
