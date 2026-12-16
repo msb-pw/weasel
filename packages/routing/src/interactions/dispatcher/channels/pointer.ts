@@ -8,8 +8,8 @@ import {
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
-import { heldWithin, openPointerSession, type PointerSession } from '../../pointerSession';
-import { landedNestedIn, pressedNestedIn, type PointerDispatchCore } from '../dispatchCore';
+import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
+import { landedNestedIn, pressedNestedIn, pressTakenEarly, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
 import { pressOpens } from '../pressOpens';
@@ -41,8 +41,12 @@ export interface PointerInputOptions {
   /** Let go at once of a press that opened no gesture as it went down, leaving it to whatever is around the surface,
    *  and capture a pointer only once it travels, or when asked to ({@link PointerInput.capture}). */
   onlyOpened?: boolean;
-  /** Called ahead of a release the document never saw, read off a later move: where it was let go is unknown. */
-  releaseMissed?(pointerId: number): void;
+  /** Whether a press of this pointer is this surface's ahead of whatever is inside it: taken though it landed in a
+   *  surface nested in this one, and kept though an element in this one opens a session for it later. */
+  firm?(pointerId: number): boolean;
+  /** Called ahead of an ending that is no plain release, with what it was: `'missed'`, a release the document never saw,
+   *  read off a later move, so where it was let go is unknown, or why the pointer's session was canceled. */
+  endsBy?(pointerId: number, by: 'missed' | PointerSessionCancelReason): void;
 }
 
 export interface PointerInput {
@@ -215,7 +219,7 @@ function createRecognizer(core: PointerDispatchCore, opts: PointerInputOptions, 
  * (an item's drag), and captures a press on a control it takes only once the
  * press travels far enough to be a drag, so the control's click survives.
  */
-function pressClaims(canvas: Element | null, dragPx: () => number | undefined) {
+function pressClaims(canvas: Element | null, dragPx: () => number | undefined, firm: PointerInputOptions['firm']) {
   const uncaptured = new Map<number, PointerSample>();
   /** Pointers whose press an item's session took on a move: their release reaches no session here. */
   const takenOnMove = new Set<number>();
@@ -228,7 +232,7 @@ function pressClaims(canvas: Element | null, dragPx: () => number | undefined) {
     /** Whether a release on `pointerId` lets go of a press an item took on a move. */
     releasesTaken: (pointerId: number): boolean => takenOnMove.delete(pointerId),
     yielded: (e: PointerEvent, session: PointerSession | undefined): boolean =>
-      session !== undefined && canvas !== null && heldWithin(e.pointerId, canvas, session),
+      session !== undefined && canvas !== null && firm?.(e.pointerId) !== true && heldWithin(e.pointerId, canvas, session),
     moved(e: PointerEvent, session: PointerSession | undefined): void {
       const press = uncaptured.get(e.pointerId);
       if (!session || !press || !pastDragThreshold(press, e, dragPx())) return;
@@ -251,10 +255,10 @@ function takesPress(
   const onControl = isInControlWithin(pressedElementOf(e), canvas);
   if (onControl && opts.controls() === 'leave') return null;
   // A surface nested inside this one runs its own gestures for a press in it.
-  if (pressedNestedIn(canvas, pressedElementOf(e))) return null;
+  if (opts.firm?.(e.pointerId) !== true && pressedNestedIn(canvas, pressedElementOf(e))) return null;
   // An item whose own listener ran first already took this press for a drag of its own, or another dispatcher on this
-  // element opened a session for it first.
-  if (heldWithin(e.pointerId, canvas)) return null;
+  // element opened a session for it first. A surface around may also have taken it on its way down to this one.
+  if (heldWithin(e.pointerId, canvas) || pressTakenEarly(e)) return null;
   return { button, onControl };
 }
 
@@ -271,7 +275,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const { canvas, routeAt, routeDown, routeRelease } = core;
   const sessions = new Map<number, PointerSession>();
   const lastSample = new Map<number, PointerSample>();
-  const claims = pressClaims(canvas, () => opts.kitSettings().get('gestures.dragPx'));
+  const claims = pressClaims(canvas, () => opts.kitSettings().get('gestures.dragPx'), opts.firm);
   const drop = (id: number): void => { sessions.delete(id); lastSample.delete(id); claims.drop(id); };
   const doubles = nativeDoubleClicks(() => opts.onDoubleClick() !== undefined);
   const hold = holdClock(core);
@@ -294,7 +298,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
     // Released before it moved, and the item's own session took the press: it clicks, not this surface.
     if (claims.yielded(e, session)) { onCancel(e.pointerId); opts.hover.released(e); return; }
-    if (e.type !== 'pointerup') opts.releaseMissed?.(e.pointerId);
+    if (e.type !== 'pointerup') opts.endsBy?.(e.pointerId, 'missed');
     routeAt(e.pointerId, e.clientX, e.clientY);
     drop(e.pointerId);
     menus.ended(e.pointerId, e);
@@ -343,7 +347,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       // capture phase, ahead of this one on the canvas.
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: () => { onCancel(e.pointerId); },
+        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => { opts.endsBy?.(e.pointerId, why); onCancel(e.pointerId); },
       }, { capture: !late });
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));

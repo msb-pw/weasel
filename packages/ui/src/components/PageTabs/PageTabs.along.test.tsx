@@ -128,6 +128,7 @@ describe('PageTabs along a curve', () => {
     const press = (el: HTMLElement) => {
       fireEvent.pointerDown(el, { pointerId: 1, button: 0, ...client(along(el)) });
       fireEvent.pointerUp(document, { pointerId: 1, button: 0, ...client(along(el)) });
+      fireEvent.click(el);
     };
     press(tab('Page 2'));
     press(tab('Page 2'));
@@ -158,5 +159,22 @@ describe('PageTabs along a curve', () => {
     expect(tab('Page 2').className).toMatch(/dragging/);
     expect(document.querySelector('[data-tab-drop]')).toBeNull();
     fireEvent.pointerUp(document, { pointerId: 1, ...client(from - 8) });
+  });
+
+  test('a drag from a tab that cannot move scrolls a strip too long for its run, and a press on the lit one reports it', () => {
+    const { onSelect } = setup({ onMove: undefined, pages: Array.from({ length: 20 }, (_, i) => ({ id: `p${i}`, name: `P${i}` })), current: 'p1' });
+    const placed = () => Number(tab('P1').getAttribute('data-run-at'));
+    const from = placed();
+    const press = { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1 };
+    fireEvent.pointerDown(tab('P1'), { ...press, ...client(from) });
+    act(() => { fireEvent.pointerMove(document, { ...press, ...client(from - 30) }); });
+    expect(placed()).toBeCloseTo(from - 30, 0);
+    fireEvent.pointerUp(document, { ...press, buttons: 0, ...client(from - 30) });
+    fireEvent.click(tab('P1'));
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.pointerDown(tab('P1'), { ...press, ...client(placed()) });
+    fireEvent.pointerUp(document, { ...press, buttons: 0, ...client(placed()) });
+    fireEvent.click(tab('P1'));
+    expect(onSelect.mock.calls).toEqual([['p1']]);
   });
 });

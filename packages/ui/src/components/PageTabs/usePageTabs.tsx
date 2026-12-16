@@ -87,8 +87,6 @@ export function usePageTabs<P extends PageTabItem>(
     axis: 'x',
     line,
     rowSelector: '[role="tab"]',
-    // A strip without onMove still runs the drag session, for its presses, but nothing crosses this threshold.
-    ...(onMove ? {} : { threshold: Number.POSITIVE_INFINITY }),
     onReorder: (ids, target) => {
       if (heldDrag) return;
       const id = ids[0]!;
@@ -135,8 +133,10 @@ export function usePageTabs<P extends PageTabItem>(
         onPointerDown={(e) => {
           if (editing === page.id) return;
           pressPoint.current = { x: e.clientX, y: e.clientY };
-          drag.rowProps(page.id, i).onPointerDown(e);
+          if (onMove) drag.rowProps(page.id, i).onPointerDown(e);
         }}
+        // A tab that cannot move leaves its press to whatever is around it, such as a run that scrolls from it.
+        onClick={onMove || editing === page.id ? undefined : () => onPress(page.id)}
         onContextMenu={(e) => onTabContextMenu?.(page.id, e)}
       >
         {editing === page.id && onRename

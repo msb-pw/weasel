@@ -12,7 +12,9 @@
 // its middle key dragged, ms per move. `SpanStrip` is a panel of 200 strips that seek, and `ToolbarDock` one dock of 200
 // bars with its middle bar dragged by its handle: mount and unmount of the dock, and ms per move. `NumberRow` is one slider
 // `PropertyField` and `MeshEditor` one mesh of eight patches, each with a native range dragged. `Hud` is a canvas with a
-// HUD window moved by its titlebar and a lens whose zoom is dragged along its ring, ms per move of each. An arm is the
+// HUD window moved by its titlebar and a lens whose zoom is dragged along its ring, ms per move of each. `ReorderList`,
+// `BarReorder` and `RunScroll` are panels of 200 lists of four rows, bars of four cells and runs of five items, each
+// timed as `Slider` is: a row dragged by `useReorderDragList`, a cell by a Cmd-drag, a run scrolled along itself. An arm is the
 // working tree's, or with `@<ref>` that git ref's.
 //
 // Every variant and arm gets a process of its own each round and the order rotates, so a shared node's load falls on
@@ -33,7 +35,7 @@ const { values } = cli(import.meta.url, {
   summary: 'Time a core canvas drag at any git refs, and a panel of 200 controls dragged by useEditDrag and by useControlDrags, round by round in processes of their own.',
   options: {
     variants: { type: 'string', placeholder: '<label=ref,…>', default: 'tree=tree', description: 'core canvases to time: a label and a git ref, or `tree` for the working tree; empty for none' },
-    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver`, `SpanStrip`, `Timeline`, `ToolbarDock`, `NumberRow`, `MeshEditor` or `Hud`, from the working tree or `@<ref>`; empty for none' },
+    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver`, `SpanStrip`, `Timeline`, `ToolbarDock`, `NumberRow`, `MeshEditor`, `Hud`, `ReorderList`, `BarReorder` or `RunScroll`, from the working tree or `@<ref>`; empty for none' },
     rounds: { type: 'string', placeholder: '<n>', default: '15', description: 'processes per variant and arm' },
     out: { type: 'string', placeholder: '<file>', default: '.bench/control-drags.runs.jsonl', description: 'where each process appends its row' },
     child: { type: 'string', placeholder: '<module>', description: 'time this bundle and print its row (internal)' },
@@ -65,6 +67,9 @@ const PANEL = (src) => `${REACT}
   export { SpanStrip } from ${JSON.stringify(join(src, 'ui/src/components/SpanStrip/index.ts'))};
   export { ToolbarDock } from ${JSON.stringify(join(src, 'ui/src/components/ToolbarDock/index.ts'))};
   export { Bar } from ${JSON.stringify(join(src, 'ui/src/components/Bar/index.ts'))};
+  export { useReorderDragList } from ${JSON.stringify(join(src, 'ui/src/useReorderDragList.ts'))};
+  export { useRunScroll } from ${JSON.stringify(join(src, 'ui/src/components/Along/useRunScroll.ts'))};
+  export { lineShape, runPlaces, trackRun } from '@weasel-js/geom';
   export { PropertyField } from ${JSON.stringify(join(src, 'ui/src/components/Properties/index.ts'))};
   export { MeshEditor } from ${JSON.stringify(join(src, 'ui/src/components/MeshEditor/index.ts'))};
   export { seedMeshPatch } from '@weasel-js/renderer/mesh';
@@ -194,6 +199,57 @@ function panelOf(m, arm) {
   return ({ n }) => h('div', null, Array.from({ length: n }, (_, i) => h(Row, { key: i })));
 }
 
+/**
+ * The panels whose drag begins on something inside the control and moves no value: how each is pressed, and where
+ * jsdom's missing layout puts its parts. `moved` says whether the drag that was timed did anything.
+ */
+const ITEMS = {
+  ReorderList: {
+    on: '[data-at="0"]',
+    of: ({ createElement: h, useState, useReorderDragList }) => function List() {
+      const [order, setOrder] = useState(['a', 'b', 'c', 'd']);
+      const drag = useReorderDragList({
+        items: order.map((id) => ({ id, label: id })), selectedIds: [], axis: 'x',
+        onReorder: ([id], to) => { setOrder([...order.slice(0, to).filter((x) => x !== id), id, ...order.slice(to).filter((x) => x !== id)]); },
+      });
+      return h('div', { ref: drag.containerProps.ref, className: 'track', 'data-done': order.join('') },
+        order.map((id, i) => h('div', { key: id, 'data-at': i, ...drag.rowProps(id, i), className: drag.state.targetIndex === i ? 'drop' : undefined }, id)));
+    },
+    moved: (done) => done === 'bcda',
+  },
+  BarReorder: {
+    on: '[data-bar-unit]', mods: { metaKey: true },
+    of: ({ createElement: h, useState, Bar }) => function Row() {
+      const [order, setOrder] = useState({});
+      return h('div', { className: 'track', 'data-done': (order[''] ?? []).join('') },
+        h(Bar, { label: 'x', order, onReorder: setOrder }, ['a', 'b', 'c', 'd'].map((key) => h('button', { key, type: 'button' }, key))));
+    },
+    moved: (done) => done === 'bcda',
+  },
+  RunScroll: {
+    on: 'button',
+    of: ({ createElement: h, useRef, useRunScroll, lineShape, runPlaces, trackRun }) => {
+      const run = trackRun(lineShape({ x: 0, y: 0 }, { x: 100, y: 0 }));
+      const lengths = [60, 60, 60, 60, 60];
+      const keyOf = (el) => el.getAttribute('data-key');
+      return function Run() {
+        const root = useRef(null);
+        const { offset, ...handlers } = useRunScroll({ root, keyOf, run, total: 360, lengths, spots: () => runPlaces(lengths, 15, 100, 'start', 0) });
+        return h('div', { ref: root, className: 'track', 'data-done': offset, ...handlers },
+          lengths.map((_, i) => h('button', { key: i, type: 'button', 'data-key': i, style: { left: i * 75 - offset } }, i)));
+      };
+    },
+    moved: (done) => Number(done) > 0,
+  },
+};
+
+/** The box of the `i`th part of a row laid out 40 px apart. */
+function partBox() {
+  const at = this.getAttribute('data-at') ?? (this.hasAttribute('data-bar-unit') ? [...this.parentElement.children].filter((el) => el.hasAttribute('data-bar-unit')).indexOf(this) : null);
+  const [left, width] = at === null ? [0, 0] : [Number(at) * 40, 40];
+  return { left, right: left + width, top: 0, bottom: 20, width, height: 20, x: left, y: 0 };
+}
+
 /** 100 ms of strip in two spans. */
 const STRIP = [{ id: 'a', label: 'a', ms: 60 }, { id: 'b', label: 'b', ms: 40 }];
 
@@ -201,7 +257,10 @@ async function panel(bundle, arm) {
   await page();
   const m = await import(pathToFileURL(bundle).href);
   const { createElement: h, createRoot, flushSync } = m;
-  const Panel = panelOf(m, arm);
+  const items = ITEMS[arm];
+  const Item = items?.of(m);
+  const Panel = items ? ({ n }) => h('div', null, Array.from({ length: n }, (_, i) => h(Item, { key: i }))) : panelOf(m, arm);
+  if (items) window.Element.prototype.getBoundingClientRect = partBox;
   const at = createRoot(window.document.getElementById('root'));
   /** Runs a commit and the passive effects it leaves, which is where a listener is attached and taken off. */
   const commit = (el) => {
@@ -229,7 +288,13 @@ async function panel(bundle, arm) {
   const atRest = await heap();
   const tracks = () => [...window.document.querySelectorAll(arm.startsWith('Slider') ? '[role=slider]' : '.track')];
   const held = tracks();
-  for (const el of held) { fire(el, 'pointerdown', 10, 10); fire(el, 'pointermove', 12, 10); fire(el, 'pointerup', 12, 10, { buttons: 0 }); }
+  for (const el of held) {
+    const on = items ? el.querySelector(items.on) : el;
+    const to = items ? 70 : 12;
+    fire(on, 'pointerdown', 10, 10, items?.mods);
+    fire(on, 'pointermove', to, 10, items?.mods);
+    fire(on, 'pointerup', to, 10, { buttons: 0, ...items?.mods });
+  }
   flushSync(() => {});
   held.length = 0;
   const used = await heap();
@@ -244,6 +309,20 @@ async function panel(bundle, arm) {
   // jsdom lays nothing out, and a slider or a strip reads its place from its box: 200 px for 100 units.
   if (arm.startsWith('S')) window.Element.prototype.getBoundingClientRect = () => ({ left: 0, right: 200, top: 0, bottom: 20, width: 200, height: 20, x: 0, y: 0 });
   const track = tracks()[CONTROLS / 2];
+  if (items) {
+    const on = track.querySelector(items.on);
+    fire(on, 'pointerdown', 150, 10, items.mods);
+    fire(window.document, 'pointermove', 120, 10, items.mods);
+    const moves = timeMoves(4_000, (i) => { flushSync(() => { fire(window.document, 'pointermove', 30 + ((i + 500) % 110), 10, items.mods); }); });
+    const end = arm === 'RunScroll' ? 30 : 155;
+    fire(window.document, 'pointermove', end, 10, items.mods);
+    fire(window.document, 'pointerup', end, 10, { buttons: 0, ...items.mods });
+    flushSync(() => {});
+    const done = track.closest('[data-done]').getAttribute('data-done');
+    if (!items.moved(done)) throw new Error(`the drag ended at ${done}`);
+    row['panel/move'] = median(moves);
+    return row;
+  }
   fire(track, 'pointerdown', 10, 10);
   const moves = timeMoves(4_000, (i) => { flushSync(() => { fire(track, 'pointermove', 12 + ((i + 500) % 30), 10); }); });
   fire(track, 'pointerup', 30, 10, { buttons: 0 });

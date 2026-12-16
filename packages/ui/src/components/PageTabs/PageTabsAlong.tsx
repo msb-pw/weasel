@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, type ReactElement } from 'react';
 import type { RunAlign, TrackShape } from '@weasel-js/geom';
 import { useRowRun } from '../Along/useRowRun';
 import type { ReorderLine } from '../../useReorderDragList';
@@ -33,7 +33,6 @@ export function PageTabsAlong<P extends PageTabItem>(props: PageTabsAlongProps<P
   const run = useRowRun(root, shape);
   const slots = useMemo(() => createRunSlots(true), []);
   const gap = useRunGap(root);
-  const host = useRunSlotHost({ slots, root, run, gap, align });
   const line = useMemo<ReorderLine>(() => ({
     row: (el) => {
       const length = el.offsetWidth;
@@ -47,25 +46,19 @@ export function PageTabsAlong<P extends PageTabItem>(props: PageTabsAlongProps<P
     return run.length > 0 && Number.isFinite(at) && run.at(at / run.length).tangent.x < 0;
   }, [run]);
   const parts = usePageTabs(props, line, backward);
+  // A tab that moves takes a drag along the run as its own, and a rename field a drag across its text; the run
+  // scrolls from a press between the tabs.
+  const host = useRunSlotHost({ slots, root, run, gap, align, ownsPress: (target) => target.closest('input') !== null
+    || (props.onMove !== undefined && !parts.hold.refuses && target.closest('[role="tab"]') !== null) });
   const { targetIndex } = parts.drag.state;
   const drop = dropAt(targetIndex, pages, host, run.length, gap);
-
-  const onPointerDownCapture = (e: ReactPointerEvent): void => {
-    parts.onPointerDownCapture();
-    const target = e.target as Element;
-    // A tab that moves takes a drag along the run as its own, and a rename field a drag across its text; the run
-    // scrolls from a press between the tabs.
-    if (target.closest('input')) return;
-    if (props.onMove && !parts.hold.refuses && target.closest('[role="tab"]')) return;
-    host.rootProps.onPointerDownCapture(e);
-  };
 
   return (
     <div
       ref={root}
       {...{ [RUN_HOST]: '' }}
       {...host.rootProps}
-      onPointerDownCapture={onPointerDownCapture}
+      onPointerDownCapture={parts.onPointerDownCapture}
       onKeyDownCapture={parts.onKeyDownCapture}
       className={[t.along, s.along, props.className].filter(Boolean).join(' ')}
       data-shape={shape.kind}

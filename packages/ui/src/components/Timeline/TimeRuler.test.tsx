@@ -68,7 +68,7 @@ describe('TimeRuler', () => {
     const { rerender } = render(<TimeRuler {...props} onSeek={onSeek} />);
     fireEvent.pointerDown(ruler(), { clientX: 250, button: 0 });
     rerender(<TimeRuler {...props} window={{ from: 1000, to: 2000 }} bounds={{ from: 0, to: 2000 }} onSeek={onSeek} />);
-    fireEvent.pointerMove(document, { clientX: 250 });
+    fireEvent.pointerMove(document, { clientX: 250, clientY: 1 });
     expect(onSeek.mock.calls).toEqual([[500], [1500]]);
   });
 
@@ -198,12 +198,13 @@ describe('TimeRuler', () => {
   // consequence, so a test asserting the drag still works would pass either way.
   // What actually breaks in a browser is capture killing the click on non-native
   // children, which jsdom cannot show. Asserting the call never happens is the
-  // check that can fail on this side of the boundary.
-  it('never captures the pointer', () => {
+  // check that can fail on this side of the boundary. A press on the bare ruler has no
+  // child to click, and captures.
+  it('never captures a pointer pressed on what the ruler draws', () => {
     const capture = vi.fn();
     Element.prototype.setPointerCapture = capture;
     render(<TimeRuler {...props} />);
-    fireEvent.pointerDown(ruler(), { clientX: 100, clientY: 5, button: 0 });
+    fireEvent.pointerDown(ruler().firstElementChild!, { clientX: 100, clientY: 5, button: 0 });
     fireEvent.pointerMove(document, { clientX: 300, clientY: 5 });
     fireEvent.pointerUp(document, { clientX: 300, clientY: 5 });
     expect(capture).not.toHaveBeenCalled();

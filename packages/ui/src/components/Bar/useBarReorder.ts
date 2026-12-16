@@ -1,9 +1,10 @@
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { startThresholdDrag, swallowNextClick, type ThresholdDragHandle } from '@weasel-js/routing';
-import { isPrimaryPress, modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
+import { useState, type RefObject } from 'react';
+import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
+import { useControlDrags } from '@weasel-js/routing/react';
+import { modHeld, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { gapByMidpoint, isNoopDrop } from '@weasel-js/ui-input';
 import type { PrefOrder } from '@weasel-js/prefs';
-import { useKitSetting, useLatest } from '@weasel-js/react';
+import { useLatest } from '@weasel-js/react';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { BAR_IN, BAR_ROOT, BAR_UNIT, barUnitKey, movedOrder } from './barOrder';
 
@@ -48,16 +49,71 @@ export interface BarReorderArgs {
   keysOf?: (container: string) => readonly string[] | undefined;
 }
 
-/** The handler a bar's root takes so a Cmd-drag (Ctrl-drag off Apple platforms) reorders it. */
-export interface BarReorder {
-  onPointerDownCapture: (e: ReactPointerEvent) => void;
-}
-
 /** One thing a reorder can move inside a container: its key there, its outermost marked elements, and its middle. */
 export interface Unit {
   key: string;
   els: HTMLElement[];
   at: number;
+}
+
+const NO_DRAGS: readonly ControlDrag[] = [];
+
+/**
+ * The Cmd-drag of a bar's unit, one at a time. It hears the press ahead of what is in the bar, so a unit moves from a
+ * press on a control that has a drag of its own; a press in a bar nested in this one, or without Cmd, it leaves.
+ */
+function unitDrag(root: RefObject<HTMLElement | null>, now: () => BarReorderArgs): ControlDrag {
+  let dragging = false;
+  return {
+    id: 'bar.unit.move',
+    label: 'Move in bar',
+    opens: 'travel',
+    phase: 'capture',
+    begin({ element, at, event }) {
+      const el = root.current;
+      const grabbed = el !== null && !dragging && modHeld(event) && now().onReorder !== undefined ? ownUnitAt(el, element) : null;
+      if (el === null || grabbed === null) return null;
+      dragging = true;
+      const { container, key } = grabbedUnit(grabbed, event.shiftKey);
+      const along = (p: BarPoint): number => now().measure(el, p);
+      // Read from the press on, so each reading of a closed run unwraps about the one before.
+      let pointer = along({ clientX: at.x, clientY: at.y });
+      // Measured once, as the press becomes a drag.
+      let units: Unit[] | null = null;
+      let from = -1;
+      let to = -1;
+      const follow = (p: { x: number; y: number }): void => {
+        if (units === null) {
+          units = containerUnits(el, container, along);
+          from = units.findIndex((unit) => unit.key === key);
+          for (const mark of units[from]?.els ?? []) mark.setAttribute(BAR_DRAGGING, '');
+        }
+        if (from < 0) return;
+        pointer = now().measure(el, { clientX: p.x, clientY: p.y }, pointer);
+        to = gapByMidpoint(units.map((unit) => unit.at), pointer);
+        markDrop(el, units, from, to);
+      };
+      return {
+        move: follow,
+        end(_, release, why) {
+          dragging = false;
+          // A release the page never saw says nothing of where it was let go, so the unit lands where it was marked.
+          if (release?.moved && why === 'release') follow(release.at);
+          for (const mark of ownMatches(el, `[${BAR_DRAGGING}], [${BAR_DROP}]`, ROOT)) {
+            mark.removeAttribute(BAR_DRAGGING);
+            mark.removeAttribute(BAR_DROP);
+          }
+          if (!release || units === null) return;
+          swallowNextClick(el);
+          const { order: was = {}, onReorder: done, keysOf: listOf } = now();
+          const target = dropTarget(units, from, to);
+          if (target === undefined || !done) return;
+          const next = movedInto(was, container, listOf?.(container), units, from, target);
+          if (next !== was) done(next);
+        },
+      };
+    },
+  };
 }
 
 /**
@@ -67,63 +123,11 @@ export interface Unit {
  * `onReorder` once with the container's whole list in its new order, and the click it raises is swallowed. Escape
  * cancels. A plain press, and a Cmd-press released short of the threshold, is left to the item as a click.
  */
-export function useBarReorder({ root, order, onReorder, measure, keysOf }: BarReorderArgs): BarReorder {
-  const dragPx = useKitSetting('gestures.dragPx');
-  const latest = useLatest({ order, onReorder, measure, keysOf, dragPx });
-  const drag = useRef<ThresholdDragHandle | null>(null);
-
-  useEffect(() => () => drag.current?.cancel(), []);
-
-  const onPointerDownCapture = (e: ReactPointerEvent): void => {
-    const el = root.current;
-    if (latest.current.onReorder === undefined || el === null || drag.current !== null || !isPrimaryPress(e) || !modHeld(e)) return;
-    const grabbed = ownUnitAt(el, e.target as Element);
-    if (grabbed === null) return;
-    const { container, key } = grabbedUnit(grabbed, e.shiftKey);
-    const along = (p: BarPoint): number => latest.current.measure(el, p);
-    // Read from the press on, so each reading of a closed run unwraps about the one before.
-    let pointer = along(e);
-    const pointerAt = (ev: BarPoint): number => (pointer = latest.current.measure(el, ev, pointer));
-    let units: Unit[] = [];
-    let from = -1;
-    let to = -1;
-    const end = (): void => {
-      drag.current = null;
-      for (const mark of ownMatches(el, `[${BAR_DRAGGING}], [${BAR_DROP}]`, ROOT)) {
-        mark.removeAttribute(BAR_DRAGGING);
-        mark.removeAttribute(BAR_DROP);
-      }
-    };
-    drag.current = startThresholdDrag(e, {
-      origin: el,
-      captureAt: 'threshold',
-      threshold: latest.current.dragPx,
-      onStart: () => {
-        units = containerUnits(el, container, along);
-        from = units.findIndex((unit) => unit.key === key);
-        to = from;
-        for (const mark of units[from]?.els ?? []) mark.setAttribute(BAR_DRAGGING, '');
-      },
-      onMove: (ev) => {
-        if (from < 0) return;
-        to = gapByMidpoint(units.map((unit) => unit.at), pointerAt(ev));
-        markDrop(el, units, from, to);
-      },
-      onEnd: () => {
-        end();
-        swallowNextClick(el);
-        const { order: was = {}, onReorder: done, keysOf: listOf } = latest.current;
-        const target = dropTarget(units, from, to);
-        if (target === undefined || !done) return;
-        const next = movedInto(was, container, listOf?.(container), units, from, target);
-        if (next !== was) done(next);
-      },
-      onClick: end,
-      onCancel: end,
-    });
-  };
-
-  return { onPointerDownCapture };
+export function useBarReorder(args: BarReorderArgs): void {
+  const { root, onReorder } = args;
+  const latest = useLatest(args);
+  const [drags] = useState((): readonly ControlDrag[] => [unitDrag(root, () => latest.current)]);
+  useControlDrags(root, onReorder ? drags : NO_DRAGS);
 }
 
 /** The container a press on `grabbed` reorders and the key it moves there: its own, or with `group` its group's. */

@@ -110,7 +110,7 @@ export const Tree = forwardRef(function Tree(
     enabled: !!onMove,
     onDragOutside, onDropOutside, externalDrag, dropRef, held: hold.refuses,
     nodes, visible, expanded, selected,
-    container: () => treeEl.current,
+    container: treeEl,
     rowEl: rowBox,
     canDrop, onMove, onCopy, onLink,
     onPress: (id, mods) => { const node = nodeAt(id); if (node) activate(node, mods); },

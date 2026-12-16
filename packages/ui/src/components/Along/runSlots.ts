@@ -102,6 +102,8 @@ export interface RunSlotHostArgs {
   gap: number;
   align: RunAlign;
   overflow?: RunOverflow;
+  /** Whether a press on `target` is its own to drag, so the run does not scroll from it. Default: none is. */
+  ownsPress?: (target: Element) => boolean;
 }
 
 /** A run row of slots, as {@link useRunSlotHost} lays them. */
@@ -121,7 +123,7 @@ export interface RunSlotHost extends RunRow {
  * the parts reading them with {@link useRunSlot}. Read again after every commit, so a part added, removed or reordered
  * takes its place.
  */
-export function useRunSlotHost({ slots, root, run, gap, align, overflow }: RunSlotHostArgs): RunSlotHost {
+export function useRunSlotHost({ slots, root, run, gap, align, overflow, ownsPress }: RunSlotHostArgs): RunSlotHost {
   const [seen, setSeen] = useState<Seen>({ items: [], keys: [], thickness: 0 });
   // A slot can grow taller with no commit here, as when a font lands; the item lengths only follow its width.
   const sizes = useRef<Watch | null>(null);
@@ -150,7 +152,7 @@ export function useRunSlotHost({ slots, root, run, gap, align, overflow }: RunSl
     };
   }, [root]);
   const lengths = useItemLengths(root, seen.keys, keyOf, slotItems);
-  const row = useRunRow({ root, keyOf, itemsOf: slotItems, run, lengths: seen.keys.map((key) => lengths.get(key) ?? 0), gap, align, overflow });
+  const row = useRunRow({ root, keyOf, itemsOf: slotItems, run, lengths: seen.keys.map((key) => lengths.get(key) ?? 0), gap, align, overflow, ownsPress });
   const index = new Map(seen.keys.map((key, i) => [key, i]));
   const placeOf = (key: string): RunItemPlace | undefined => {
     const i = index.get(key);

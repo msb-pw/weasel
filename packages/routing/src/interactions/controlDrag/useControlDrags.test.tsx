@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { StrictMode, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, StrictMode, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { ActionsProvider, useActionsRegistry } from '../actions/ActionsProvider';
 import { ActiveToolContextProvider } from '../actions/activeToolContext';
 import { DepRegistryProvider } from '../actions/depRegistry';
 import { useGestureDispatcher } from '../dispatcher/useGestureDispatcher';
+import { openPointerSession } from '../pointerSession';
 import { createSweepDrag } from '../sweep';
 import type { ControlDrag, ControlDragRun } from './controlDrag';
 import { useControlDrags } from './useControlDrags';
@@ -92,6 +93,49 @@ describe('useControlDrags', () => {
     fire(getByTestId('root'), 'pointermove', 20);
     fire(getByTestId('root'), 'pointermove', 60, { buttons: 0 });
     expect(log).toEqual(['a begin DIV 10', 'a move 20', 'a commit 60 true']);
+  });
+
+  it.each<[string, ControlDrag['opens'], number[], () => void, string]>([
+    ['a release', 'press', [], () => { fire(document.body, 'pointerup', 10); }, 'commit release'],
+    ['a release after a drag', 'travel', [60], () => { fire(document.body, 'pointerup', 60); }, 'commit release'],
+    ['a release short of the threshold', 'travel', [12], () => { fire(document.body, 'pointerup', 12); }, 'cancel click'],
+    ['a release the page never saw', 'press', [], () => { fire(document.body, 'pointermove', 90, { buttons: 0 }); }, 'commit missed'],
+    ['one short of the threshold', 'travel', [], () => { fire(document.body, 'pointermove', 90, { buttons: 0 }); }, 'cancel missed'],
+    ['Escape', 'travel', [60], () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }, 'cancel escape'],
+    ['Escape before it moved', 'travel', [], () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }, 'cancel escape'],
+    ['a window blur', 'travel', [60], () => { window.dispatchEvent(new Event('blur')); }, 'cancel lost'],
+    ['a lost pointer', 'press', [60], () => { fire(document.body, 'pointercancel', 60); }, 'cancel lost'],
+    ['a new press of the same pointer', 'press', [60], () => { fire(document.body, 'pointerdown', 60); }, 'cancel lost'],
+    ['an unmount', 'press', [60], cleanup, 'cancel lost'],
+  ])('says why it ended: %s', (_, opens, moves, finish, heard) => {
+    const log: string[] = [];
+    const drags: ControlDrag[] = [{ id: 'a', label: 'a', opens, begin: () => ({ move: () => {}, end: (how, _release, why) => { log.push(`${how} ${why}`); } }) }];
+    const { getByTestId } = render(<Root drags={drags} />);
+    const root = getByTestId('root');
+    // Twice, so one drag's reason is not read as the next's.
+    for (const _round of finish === cleanup ? [1] : [1, 2]) {
+      fire(root, 'pointerdown', 10);
+      for (const x of moves) fire(root, 'pointermove', x);
+      act(finish);
+    }
+    expect(log).toEqual(finish === cleanup ? [heard] : [heard, heard]);
+  });
+
+  it('says a drag no longer live was lost, and a release after an Escape of another was released', () => {
+    const log: string[] = [];
+    let live = true;
+    const drags: ControlDrag[] = [{
+      id: 'a', label: 'a', opens: 'press', begin: () => ({ move: () => {}, live: () => live, end: (how, _release, why) => { log.push(`${how} ${why}`); } }),
+    }];
+    const { getByTestId, rerender } = render(<Root drags={drags} />);
+    fire(getByTestId('root'), 'pointerdown', 0);
+    act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    fire(getByTestId('root'), 'pointerdown', 0);
+    fire(getByTestId('root'), 'pointerup', 0);
+    fire(getByTestId('root'), 'pointerdown', 0);
+    live = false;
+    rerender(<Root drags={drags} />);
+    expect(log).toEqual(['cancel escape', 'commit release', 'cancel lost']);
   });
 
   it('reads the drag threshold from the kit settings', () => {
@@ -323,6 +367,193 @@ describe('useControlDrags', () => {
     fire(getByTestId('root'), 'pointerdown', 0, { button: 2, buttons: 2 });
     fire(getByTestId('root'), 'pointerdown', 0, { button: 1, buttons: 4, pointerId: 2 });
     expect(log).toEqual([]);
+  });
+});
+
+describe('a drag started from a handler', () => {
+  /** A root with no drags of its own, whose handle, beside it on the page, starts `drags`. */
+  function Handled({ drags, own = [], took, children }: { drags: readonly ControlDrag[]; own?: readonly ControlDrag[]; took?: (began: boolean) => void; children?: ReactNode }) {
+    const ref = useRef<HTMLDivElement | null>(null);
+    const start = useControlDrags(ref, own);
+    return (
+      <>
+        <div ref={ref} data-testid="root">{children}</div>
+        <button type="button" onPointerDown={(e) => { const began = start(e, drags); took?.(began); }}>handle</button>
+      </>
+    );
+  }
+
+  it('is the root\'s from the press on, wherever its handler sits, and says whether one began', () => {
+    const log: string[] = [];
+    const took = vi.fn();
+    const drags = [logged(log, 'no', 'press', { begin: () => null }), logged(log, 'a', 'travel')];
+    const { getByRole, getByTestId } = render(<Handled drags={drags} took={took} />);
+    const capture = getByTestId('root').setPointerCapture = vi.fn();
+    const handle = getByRole('button');
+    fire(handle, 'pointerdown', 10);
+    fire(handle, 'pointermove', 30);
+    expect(capture).toHaveBeenCalledTimes(1);
+    fire(handle, 'pointerup', 30);
+    expect(log).toEqual(['a begin BUTTON 10', 'a move 30', 'a commit 30 false']);
+    fire(handle, 'pointerdown', 10, { button: 2, buttons: 2 });
+    expect(took.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('cancels when the root unmounts, and when its run is no longer live', () => {
+    const log: string[] = [];
+    let live = true;
+    const drags = [logged(log, 'a', 'press', { live: () => live })];
+    const { getByRole, rerender, unmount } = render(<Handled drags={drags} />);
+    fire(getByRole('button'), 'pointerdown', 0);
+    live = false;
+    rerender(<Handled drags={drags} />);
+    expect(log).toEqual(['a begin BUTTON 0', 'a cancel']);
+    live = true;
+    fire(getByRole('button'), 'pointerdown', 0);
+    unmount();
+    expect(log.slice(2)).toEqual(['a begin BUTTON 0', 'a cancel']);
+  });
+
+  it('takes no press a drag inside the root has, and none twice', () => {
+    const log: string[] = [];
+    const took = vi.fn();
+    function Outer() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const start = useControlDrags(ref, []);
+      return (
+        <div ref={ref} onPointerDown={(e) => { took(start(e, [logged(log, 'outer', 'travel')])); took(start(e, [logged(log, 'again', 'travel')])); }}>
+          <Root id="inner" drags={[logged(log, 'inner', 'press', { begin: (p) => (p.at.x > 50 ? null : { move: () => {}, end: () => { log.push('inner end'); } }) })]} />
+        </div>
+      );
+    }
+    const { getByTestId } = render(<Outer />);
+    fire(getByTestId('inner'), 'pointerdown', 0);
+    fire(getByTestId('inner'), 'pointerup', 0);
+    expect(log).toEqual(['inner end']);
+    fire(getByTestId('inner'), 'pointerdown', 60);
+    fire(getByTestId('inner'), 'pointerup', 90);
+    expect(log.slice(1)).toEqual(['outer begin DIV 60', 'outer commit 90 true']);
+    expect(took.mock.calls).toEqual([[false], [false], [true], [false]]);
+  });
+
+  it('follows the root to the element it is now, with no render of its own', () => {
+    const log: string[] = [];
+    let swap = (): void => {};
+    let start: ReturnType<typeof useControlDrags> | null = null;
+    function Page({ root, children }: { root: { current: HTMLDivElement | null }; children?: ReactNode }) {
+      const [key, setKey] = useState(0);
+      swap = () => { setKey(1); };
+      return <div key={key} ref={root} data-testid="root">{children}</div>;
+    }
+    const MemoPage = memo(Page);
+    function Host() {
+      const root = useRef<HTMLDivElement | null>(null);
+      start = useControlDrags(root, []);
+      return <MemoPage root={root} />;
+    }
+    const { getByTestId } = render(<Host />);
+    const old = getByTestId('root');
+    act(() => { swap(); });
+    const now = getByTestId('root');
+    expect(now).not.toBe(old);
+    const capture = now.setPointerCapture = vi.fn();
+    now.addEventListener('pointerdown', (e) => { start!(e, [logged(log, 'a', 'press')]); });
+    fire(now, 'pointerdown', 0);
+    expect(capture).toHaveBeenCalledTimes(1);
+    fire(now, 'pointerup', 0);
+    expect(log).toEqual(['a begin DIV 0', 'a commit 0 false']);
+  });
+
+  it('listens to nothing on a root with no drags of its own', () => {
+    const add = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+    onTestFinished(() => { add.mockRestore(); });
+    const heard = (): number => add.mock.contexts.filter((on, i) => (on as HTMLElement).dataset?.testid === 'root' && add.mock.calls[i]![0] === 'pointerdown').length;
+    const { rerender } = render(<Handled drags={[]} />);
+    expect(heard()).toBe(0);
+    rerender(<Handled drags={[]} own={[logged([], 'a', 'press')]} />);
+    rerender(<Handled drags={[]} own={[logged([], 'a', 'press')]} />);
+    expect(heard()).toBe(1);
+  });
+});
+
+describe("a drag heard in the capture phase", () => {
+  const modDrag = (log: string[], over: Partial<ControlDrag> = {}): ControlDrag => {
+    const of = logged(log, 'outer', 'travel');
+    return { ...of, phase: 'capture', begin: (press, ctx) => (press.event.metaKey ? of.begin(press, ctx) : null), ...over };
+  };
+
+  it('has the press ahead of a drag inside the root, which is never asked, and leaves it one it declines', () => {
+    const log: string[] = [];
+    const { getByTestId } = render(<Root id="outer" drags={[modDrag(log)]}><Root id="inner" drags={[logged(log, 'inner', 'press')]} /></Root>);
+    const el = getByTestId('inner');
+    fire(el, 'pointerdown', 0, { metaKey: true });
+    fire(el, 'pointermove', 20);
+    fire(el, 'pointermove', 30);
+    fire(el, 'pointerup', 30);
+    expect(log).toEqual(['outer begin DIV 0', 'outer move 20', 'outer move 30', 'outer commit 30 false']);
+    log.length = 0;
+    fire(el, 'pointerdown', 0);
+    fire(el, 'pointerup', 5);
+    expect(log).toEqual(['inner begin DIV 0', 'inner commit 5 true']);
+  });
+
+  it('has it ahead of a canvas inside, a handler that starts a drag there, and the root\'s own other drags', () => {
+    const log: string[] = [];
+    function Canvas() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const actions = useActionsRegistry()!;
+      actions.register({
+        id: 'pan', label: 'pan', defaultBinding: { kind: 'drag', mods: { meta: true } },
+        invoker: { timing: 'ongoing', start: () => { log.push('pan'); return { onEnd: () => {} }; } },
+      });
+      useGestureDispatcher({ canvasRef: ref, actions, entriesById: new Map() });
+      return <div ref={ref} data-testid="canvas" />;
+    }
+    function Started() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      const start = useControlDrags(ref, []);
+      return <div ref={ref} data-testid="started" onPointerDown={(e) => { log.push(`handler ${start(e, [logged(log, 'started', 'press')])}`); }} />;
+    }
+    const { getByTestId } = render(
+      <DepRegistryProvider><ActiveToolContextProvider><ActionsProvider>
+        <Root id="outer" drags={[logged(log, 'bubble', 'press'), modDrag(log)]}><Canvas /><Started /></Root>
+      </ActionsProvider></ActiveToolContextProvider></DepRegistryProvider>,
+    );
+    const ran = ['outer begin DIV 0', 'outer move 20', 'outer commit 20 false'];
+    for (const [id, heard] of [['canvas', ran], ['started', ['outer begin DIV 0', 'handler false', ...ran.slice(1)]], ['outer', ran]] as const) {
+      log.length = 0;
+      const el = getByTestId(id);
+      fire(el, 'pointerdown', 0, { metaKey: true });
+      fire(el, 'pointermove', 20, { metaKey: true });
+      fire(el, 'pointerup', 20, { metaKey: true });
+      expect(log).toEqual(heard);
+    }
+  });
+
+  it('lets the element pressed hear its press, and keeps the drag when a handler there opens a session of its own', () => {
+    const log: string[] = [];
+    const { getByRole } = render(
+      <Root drags={[modDrag(log)]}>
+        <button type="button" onPointerDown={(e) => { log.push('heard'); openPointerSession(e.currentTarget, e, {}); }} />
+      </Root>,
+    );
+    const b = getByRole('button');
+    fire(b, 'pointerdown', 0, { metaKey: true });
+    fire(b, 'pointermove', 20);
+    fire(b, 'pointerup', 20);
+    expect(log).toEqual(['outer begin BUTTON 0', 'heard', 'outer move 20', 'outer commit 20 false']);
+  });
+
+  it('holds one listener on the root for each phase its drags use', () => {
+    const add = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+    onTestFinished(() => { add.mockRestore(); });
+    const heard = (): unknown[] => add.mock.calls.filter(([type], i) => type === 'pointerdown' && (add.mock.contexts[i] as HTMLElement).dataset?.testid === 'root').map((call) => call[2] === true);
+    const { unmount } = render(<Root drags={[modDrag([])]} />);
+    expect(heard()).toEqual([true]);
+    unmount();
+    add.mockClear();
+    render(<Root drags={[logged([], 'a', 'press'), logged([], 'b', 'press'), modDrag([])]} />);
+    expect(heard()).toEqual([true, false]);
   });
 });
 

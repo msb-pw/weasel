@@ -66,9 +66,9 @@ export function useLayerGesture(host: LayerGestureHost) {
     const run = editRun(edit, (at, { modifiers }) => place(at, modifiers) ?? null, { restore, over });
     return {
       ...run,
-      end(how, release) {
+      end(how, release, why) {
         if (how === 'cancel' || !release || !edit.open) {
-          run.end(how, release);
+          run.end(how, release, why);
           return;
         }
         const { modifiers } = release.ctx;

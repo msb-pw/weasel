@@ -15,6 +15,7 @@ describe('the NavigateOnly story', () => {
     expect(tab('Page 2').getAttribute('aria-selected')).toBe('true');
     fireEvent.pointerDown(tab('Page 1'), { pointerId: 1, button: 0, clientX: 5, clientY: 5 });
     fireEvent.pointerUp(document, { pointerId: 1, button: 0, clientX: 5, clientY: 5 });
+    fireEvent.click(tab('Page 1'));
     expect(tab('Page 1').getAttribute('aria-selected')).toBe('true');
   });
 });

@@ -662,7 +662,10 @@ A **control drag** (`ControlDrag`, run by `useControlDrags`) is that kind of act
 DOM control: a dispatcher of the control's own, at client-pixel points, that hears only
 presses. Its `begin` is asked at the press even where its moves wait for the threshold
 (`opens: 'travel'`), so who owns a press is settled once, in order, and an edit it opens
-refuses the control's keys from the press. A press it leaves is the surface's around it.
+refuses the control's keys from the press. A press it leaves is the surface's around it. One with
+`phase: 'capture'` is asked ahead of everything inside its root and keeps the press it takes from
+the drags and surfaces there; a handler the control's caller places starts one through the function
+`useControlDrags` answers (2026-12-16).
 
 A **sweep** (`createSweepAction`) is that rule set put to use: an action on a
 `drag` taking any modifiers (`SWEEP_SPEC`) at the ambient tier, the lowest

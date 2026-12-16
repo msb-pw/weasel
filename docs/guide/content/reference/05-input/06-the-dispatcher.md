@@ -350,16 +350,35 @@ the keys nor the active scope, and is no surface to a dispatcher around it.
 |---|---|
 | `id`, `label` | The action it runs as. Two drags of one root sharing an `id` throw at the press. |
 | `opens` | `'press'`: its run hears the first move of any size. `'travel'`: the first past `gestures.dragPx`, leaving a click a click. |
+| `phase` | `'capture'` hears the press on its way down to the element pressed, ahead of every drag inside the root. One that begins there keeps the press from them and from a dispatcher's surface inside; the element still hears its `pointerdown`. Absent, the press is heard on its way back up, after they have. |
 | `begin(press, ctx)` | Asked at the press, whichever way it `opens`. A `ControlDragRun` owns the pointer to the release; `null` leaves the press to the next drag, and past the last to whatever is around the root. |
 
 A `ControlPress` is the `element` pressed, `at` in client pixels, and the `event`. A `ControlDragRun` has
-`move(at, ctx)`, `end(how, release?)`, and an optional `live()`, asked in the layout phase of each render, where
+`move(at, ctx)`, `end(how, release, why)`, and an optional `live()`, asked in the layout phase of each render, where
 `false` cancels. A commit's `release` is `{ at, moved, ctx }`; `moved` says the pointer has moved since the run last
-heard where it was. A `'travel'` drag released short of the threshold ends with `'cancel'`,
-and so does one short of it whose release the page never saw, wherever the pointer comes back.
+heard where it was.
+
+| `why` | `how` | The drag ended by |
+|---|---|---|
+| `'release'` | `'commit'` | a release the page saw |
+| `'missed'` | `'commit'`, or `'cancel'` for a `'travel'` drag short of the threshold | a release the page never saw, read off a later move: `release.at` is where the pointer came back |
+| `'click'` | `'cancel'` | a release short of a `'travel'` drag's threshold |
+| `'escape'` | `'cancel'` | Escape |
+| `'lost'` | `'cancel'` | anything else: the browser's cancel, a window blur, an unmount, a new press of the same pointer, `live()` |
 
 A `'press'` drag begun on the root itself captures the pointer at once. One begun on something inside the root never
 does, so what is drawn there keeps its own click and cursor. A `'travel'` drag captures it past the threshold.
+
+`useControlDrags` answers a function, `start(press, drags?)`, for a drag begun from a handler the caller places, such as
+the `onPointerDown` a list gives each row's grip. It offers the press, React's event or the DOM's, to `drags`, or to the
+root's own when absent, wherever on the page it landed, and answers whether one began. The drag is the root's from
+there on: it outlives the element pressed, is asked `live()`, and ends with the root. A press a drag inside the root has
+taken is left to it. A root given no `drags` listens to nothing.
+
+```tsx
+const start = useControlDrags(list, []);
+const grip = (id: string) => ({ onPointerDown: (e: React.PointerEvent) => { start(e, [rowDrag(id)]); } });
+```
 
 `editRun(edit, place, opts?)` is a run that drives a control's `Edit` (`@weasel-js/ui-input`): it previews what
 `place` answers for each move, and places the release point before it commits, only where the pointer moved.
@@ -389,7 +408,7 @@ topmost hit, its selection state, and its routing kind), `clientToWorld` through
 `enableKeybindings` (`keyboard`, default `true`), and `claimKeys` reach the hook.
 
 **The dispatcher is not canvas-only.** It mounts on any element, with any registry. `@weasel-js/ui`
-runs a segmented bar's sweep and an item list's cut drag through `useControlDrags`, so each is settled by the
+runs its controls' drags through `useControlDrags`, from a slider's thumb to a tree's rows, so each is settled by the
 gesture system like any other. labkit mounts dispatchers for its camera, its loupe's
 lens, its overview, and its lab-level actions; `@weasel-js/ui`'s menu bar keys do too.
 

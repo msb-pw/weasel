@@ -6037,3 +6037,31 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the controller's call): a press on a stop's handle or opacity holds a `GradientEditor` from the moment it lands: the other
   stops' keys, adding and removing, and the kind and blend-space switches do nothing until it is let go. Of two presses the
   first holds it. A typed position still commits, since the press that takes its focus is what commits it.
+
+## One edit session, the rest of stage 6 (2026-12-16)
+
+- 2026-12-16 (the controller's call): `ControlDragRun.end` takes a third argument, why the drag ended: `'release'`, `'missed'`, `'click'`,
+  `'escape'` or `'lost'`. `'click'` is only a `'travel'` drag released short of its threshold; a `'press'` drag let go in place is a
+  `'release'`, as it was a commit.
+- 2026-12-16 (the controller's call): `useControlDrags` answers `start(press, drags?)`. The drags to offer the press to are the caller's
+  argument (the builder's call), since a list's handler knows which row it was given for and a drag's `begin` hears only the
+  element pressed. A root given no drags of its own adds no listener.
+- 2026-12-16 (the builder's call): a press started from a handler is left to a drag inside the root that already has it, where two
+  pointer sessions used to follow the one press.
+- 2026-12-16 (the controller's call): `phase: 'capture'` on a `ControlDrag`. One that begins there keeps the press from every control
+  drag and dispatcher surface inside the root (the builder's call), or two drags would run on it. The element pressed still hears
+  its `pointerdown`, so a press that becomes no drag clicks it. A pointer session a handler inside opens for itself runs beside it.
+- 2026-12-16 (the builder's call): Escape over a pressed tree row, list row, floating box, bar unit or preview node that has not moved
+  yet ends the press and goes no further, as for every control drag. It used to pass on, and the press could still drag or click.
+- 2026-12-16 (the builder's call): `TimeRuler` seeks, so it runs no `describeEditProtocol`. Pressed on its bare ground it captures the pointer, as
+  a control drag on its own root does; pressed on a tick or the playhead it still does not. A pointer that has not moved no longer
+  seeks again when the window under it has changed; it seeks at its next move.
+- 2026-12-16 (the builder's call): a run scrolls only from a press no control on it has taken for a drag of its own. It hears the press on
+  the way back up, so the two compete, where both used to run.
+- 2026-12-16 (the builder's call): a page strip that cannot reorder takes its press from the tab's click, not a list drag that never
+  starts. A press let go off the tab is then no press, and a scroll begun on the lit tab no longer selects it.
+- 2026-12-16 (the builder's call): a Cmd-press on a control in a `Bar` that has a drag of its own never reaches that drag, even let go short of
+  the threshold, so a Cmd-click on a slider's track there no longer sets it. The press goes to one owner, settled as it lands.
+- 2026-12-16 (the builder's call): a second finger still takes a floating box or a scrolling run over from the first, as before, rather
+  than being ignored as it is for an edit. Neither previews a value.
+- 2026-12-16 (the builder's call): `Bar`'s reorder and a run's scroll place the point of a release the page saw. Both dropped it.

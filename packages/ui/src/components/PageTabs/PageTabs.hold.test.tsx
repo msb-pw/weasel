@@ -21,6 +21,7 @@ const tab = (name: string) => screen.getByRole('tab', { name });
 const press = (el: HTMLElement) => {
   fireEvent.pointerDown(el, { pointerId: 1, button: 0, clientX: 5, clientY: 5 });
   fireEvent.pointerUp(document, { pointerId: 1, button: 0, clientX: 5, clientY: 5 });
+  fireEvent.click(el);
 };
 const add = () => screen.getByRole('button', { name: 'Add page' });
 
