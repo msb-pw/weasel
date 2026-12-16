@@ -68,7 +68,7 @@ describe('assembleEntries', () => {
       expect(ordered).toEqual([...held, ...entries.filter((e) => !held.includes(e))]);
       if (held.length > 1) t.hit('stacked');
       expect([...state.engagedIds ?? []].sort()).toEqual([...new Set(inp.hotkeyStack)].sort());
-      expect(state.openKeymap).toBe(inp.openKeymap ? inp.openKeymap : undefined);
+      expect(state.openKeymap).toBe(inp.openKeymap);
       expect(state.inputOwner).toBe(inp.inputOwner);
       expect(state.allows !== undefined).toBe(inp.allowedCapabilities !== undefined);
     }), runs(300));
