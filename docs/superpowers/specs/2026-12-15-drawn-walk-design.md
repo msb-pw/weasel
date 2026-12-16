@@ -381,13 +381,34 @@ Each stage merges alone and leaves the tree consistent.
 | Stage | What lands | What is deleted | Public API | Size |
 |---|---|---|---|---|
 | 1. Differential test. **Landed**: 17 disagreements confirmed; 1,500 to 3,000 scenes an arm | The generator, the oracle and an arm per reader. Each confirmed disagreement is an expected failure naming its number above | Nothing | None (test seams only) | Medium |
-| 2. Rules | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
+| 2. Rules. **Built, measured and stopped**: see "Stage 2's first measurement" | `drawnParts.ts`, `NodeGates.parts`, `ownCopiesOf`; the painter, `drawnBounds` and `adapterPickSource` read them; the painter takes an options object | The inline checks; `copiesOf` in `buildSceneTree` | Adds `drawnParts`, `partsAtRung`, the four constants, `parts`, `ownCopiesOf` | Medium |
 | 3. Ghosts | `ghostTree.ts`; both layers call it. Fixes 1, 2, 3 | `drawEntry` and `draw`, with their plane, clip and copy code | None | Medium |
 | 4. Bounds and SVG | The fold's options; the crop, region SVG, minimap and symmetry move onto it. Fixes 4, 5, 6, 9 | `shownIds`, `nestedCopyContainers`, `boxesOf` | `sceneContentBounds` takes a fourth argument; SVG's `include` may answer `'children'` | Medium |
 | 5. Picking | Paint position under copies; page-side rungs in worker mode. Fixes 7, 8 | Nothing | None; a click on a copy can now select a different node | Small |
 
 Stages 3, 4 and 5 depend on 2 and not on each other. Every API change adds; none breaks. Stage 4 updates the guide's
 `08-what-a-container-does-for-its-children.md`, and stage 5 its `16-picking.md`.
+
+### Stage 2's first measurement
+
+Stage 2 was built and benchmarked on 2026-12-15 and did not land: six of the 17 timed cases rose by more than the 5%
+that stops it. Measured on teitou, five runs a side, alternating, medians of the runs' medians in ms; the raw runs are in
+`tests/perf/recorded/drawn-parts-2026-12-15/`.
+
+| Case | Before | After | Change |
+|---|---:|---:|---:|
+| `lod`: 1000 rects alone | 0.855 | 0.946 | +10.7% |
+| `lod`: 10000 all on screen | 9.298 | 10.281 | +10.6% |
+| `visibility`: 1000, cull off | 0.462 | 0.500 | +8.1% |
+| `lod`: 100k in 1000 groups, collapsed | 0.597 | 0.637 | +6.6% |
+| `visibility`: 100, cull off | 0.046 | 0.049 | +6.3% |
+| `visibility`: 100k flat, one dragged | 1.306 | 1.384 | +6.0% |
+
+The other eleven ran from -10.6% to +4.3%, and index memory did not move. Some of the six overlap run to run, but in the
+first every run after was slower than every run before, so it is not noise. What costs the time was not profiled.
+
+The output held: command trees for 200 seeded scenes matched but for pick-id numbers, since a consuming node on a hidden
+layer is no longer given one before it paints.
 
 ### Order with the other specs
 
