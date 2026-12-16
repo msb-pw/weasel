@@ -91,9 +91,10 @@ export function createPortLayer<TPose>(
   participants: ParticipantSource<TPose>,
   opts: PortAffordanceOptions<TPose> = {},
 ): RenderLayer<unknown> & { hitTest: NonNullable<RenderLayer<unknown>['hitTest']> } {
-  return composeAffordanceLayer(
+  const layer = composeAffordanceLayer(
     opts.id ?? PORT_LAYER_ID,
     'Diagram ports',
     [createPortAffordance(participants, opts)],
   ) as unknown as RenderLayer<unknown> & { hitTest: NonNullable<RenderLayer<unknown>['hitTest']> };
+  return opts.fillChanged ? { ...layer, subscribe: opts.fillChanged } : layer;
 }

@@ -58,6 +58,18 @@ describe('createPortLayer', () => {
       50, 20, state, { x: 0, y: 0, scale: { x: 1, y: 1 } }, { width: 200, height: 200 },
     )).toBeNull();
   });
+
+  it('repaints when its fill says it may answer differently', () => {
+    let notify = (): void => {};
+    const layer = createPortLayer(sceneParticipants(sceneWith()), {
+      fill: () => ({ paint: { color: '#000' } }),
+      fillChanged: (fn) => { notify = fn; return () => {}; },
+    });
+    let repaints = 0;
+    layer.subscribe!(() => { repaints += 1; });
+    notify();
+    expect(repaints).toBe(1);
+  });
 });
 
 describe('createPortLayer and the scene\'s gates', () => {

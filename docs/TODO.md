@@ -51,13 +51,6 @@ Owner tags, after the priority (2026-10-26):
   46315a57f3; `packages/core`'s `session2d.ts` `collectAll` does the same. Closes when a test shows 2D probes follow the
   constrained delta, or that the raw one is right there.
 
-- **(P3) [agent] Diagram ports keep the colors they had when the scene last changed** (2026-12-13). The port layer
-  (`packages/diagram/src/portAffordance.ts`, the `held` cache over `allPorts`) holds each port's region, look
-  included, for as long as the participants' `generation` holds, so a `fill` that reads the theme keeps the old
-  mode's color after a light/dark switch until the next edit. Read, not run; the guide's step 47 kept the default
-  colors for this reason. Closes when a theme-reading `fill` repaints on a mode switch with no edit, with a test
-  beside the port layer's.
-
 - **(P3) [agent] Diagram layer handles don't claim double-click from the path edit trigger** (2026-12-06). The
   waypoint and edge-label layers (`weasel-diagram-waypoints`, `weasel-diagram-label-drag`) bind double-click on
   their `affordance:layer:…` targets at the same rank as `mode.edit.trigger` on `kind:path`, and claim only
