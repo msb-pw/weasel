@@ -132,6 +132,33 @@ describe('useStoryRegistry under a lab', () => {
     frame.close();
   });
 
+  it('settles an edited story’s schema when its frame reports before the workshop hears the edit', async () => {
+    const reloads: ((file: string) => void)[] = [];
+    function ReloadingLab() {
+      const registry = useStoryRegistry([a], options);
+      reloads.push(registry.reload);
+      return <Lab instruments={registry.instruments} opening={[a.id]} />;
+    }
+    const view = renderWithIcons(<ReloadingLab />);
+    const first = view.container.querySelector('iframe.fg-frame-view') as HTMLIFrameElement;
+    const { frame: before } = connectFrame(first);
+    before.send(readyWith('old'));
+    await flush();
+    // The frame reloaded itself for the edit and reports the new schema first; the report is dropped with the frame.
+    before.send(conditional);
+    await flush();
+    act(() => reloads.at(-1)!(a.file));
+    await flush();
+    const second = view.container.querySelector('iframe.fg-frame-view') as HTMLIFrameElement;
+    expect(second).not.toBe(first);
+    const { frame: after } = connectFrame(second);
+    after.send(conditional);
+    await flush();
+    expect(screen.getByLabelText('Size')).toBeTruthy();
+    before.close();
+    after.close();
+  });
+
   it('keeps the instrument when an answer arrives for a config no trial holds', async () => {
     const instruments: unknown[] = [];
     function Spy() {

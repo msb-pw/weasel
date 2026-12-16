@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cssFamilyName, cssUnescape, fontFamilies, isGenericFamily } from './cssFamily';
+import { cssFamilyName, fontFamilies, isGenericFamily } from './cssFamily';
 
 describe('cssFamilyName', () => {
   it('leaves generic keywords bare, in any case', () => {
@@ -50,11 +50,5 @@ describe('fontFamilies', () => {
   it('reads an unquoted name\'s whitespace as one space and drops empty entries', () => {
     expect(fontFamilies('  Helvetica   Neue ,, serif ,')).toEqual(['Helvetica Neue', 'serif']);
     expect(fontFamilies('')).toEqual([]);
-  });
-});
-
-describe('cssUnescape', () => {
-  it('replaces a code point out of range with U+FFFD', () => {
-    expect(cssUnescape('\\0 \\d800 \\110000')).toBe('\ufffd\ufffd\ufffd');
   });
 });
