@@ -4,76 +4,33 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Architecture from the skulkr defects: four approved specs, being built in stages (2026-12-16)
+## Landed, calls not yet acknowledged: the architecture specs from the skulkr defects (2026-12-16)
 
-Mike's words (2026-12-15, ~22:23 EST): "look through our skulkr records. categorize all found defects like we did for
-windease. then analyze them for patterns and see if they suggest architectural changes we should make". Then, offered
-the design of the first one: "yes. let's design all of them now, in whatever order you want". He answered "yes to all"
-(~22:50 EST) to the specs' nine questions, so every recommendation under "Rulings" stands. On 2026-12-16, ~00:40 EST:
-"pass the baton when needed and continue". So keep building stages, and pass the baton yourself when context runs high.
+All four specs (`docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`, `ownership-tokens`) are
+built and on `main`, unpushed. The last batch was `batch/2026-12-16l` (`7a90ed6513`), green. Nothing is in flight.
 
-**The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
-`ownership-tokens`. Each one's migration table marks what has landed, with its measurement.
+**For Mike to answer:** q-1296, whether a saved SVG should keep a page's own lock, hiding, units, level of detail and layout. Today it reports them as lost.
 
-**On `main`** (unpushed): `drawn-walk`, `format-coverage` and `ownership-tokens` whole, and `edit-session` but for seven drags of
-stage 6. The last batch was `batch/2026-12-16k` (`10f9a2188b`), green on 2026-12-16. Only the `edit-session` entry is left in
-`docs/TODO.md` ("Architecture from the skulkr defects").
+**Calls made unasked, for Mike to confirm or reverse**, all in `docs/unruled.md` under "One edit session", "Format coverage", "What is drawn",
+"Ownership tokens" and their neighbors. The ones a user would notice:
+- A `TokenPanel` scale given only `onChange` commits once per drag, not on every move.
+- A `useActionEdit` edit still running at unmount is canceled, not committed.
+- A `Timeline` drag carries on when a track before it is removed, and a press on an empty part of a lane no longer refuses key edits.
+- A press on a gradient stop's handle or opacity refuses every other edit of that gradient from the moment it lands.
+- Escape over a pressed row, panel, bar item or preview node that has not moved ends the press and goes no further.
+- A Cmd-click on a slider in a reorderable `Bar` no longer sets it. On a page strip that can't reorder, letting go off the tab is no press.
+- DOT export warns about any container whose box isn't fitted to its members. A kit claim written over an app's own attribute gives
+  the app's value back at the end.
 
-**In flight** (2026-12-16, ~11:30 EST): one agent on `edit-session-6b`, in `.worktrees/edit-session-6b`, cut from that batch. It adds
-`why` to `ControlDragRun.end`, a start function from `useControlDrags`, and `phase?: 'capture'`, then moves `Tree`, `TimeRuler`,
-`useRunScroll`, `usePreviewDrag`, `useReorderDragList`, `useFloatingPlacement` and `Bar`'s reorder. It also updates the conventions, retires
-the TODO entries "one edit session" and "the kit's own drags run outside a dispatcher", and retires the section. **Before acting on it, look at the
-branch's last commit and `onto jobs`:** two sessions, one per account, once controlled this work at the same time.
-
-**Next:**
-1. Read `edit-session-6b`'s diff and its measurements against the limits below. Finish whatever its report leaves.
-2. Batch it from `main` in `.worktrees/batch-16f`: typecheck and the touched tests first (`.worktrees/batch-16k-pre.sh` is the pattern), then
-   `.worktrees/arch-batch.sh`; fast-forward `main`.
-3. Delete this section, keeping only the calls Mike has not confirmed and the two questions open with him.
-
-**Limits on speed.** Mike allowed any control's drag 0.01 ms more a move, and a one-node ghost drag 10.3% (both 2026-12-16). Every other case
-keeps its spec's limit, and a brief must not exempt new ones.
+**Limits on speed** Mike gave: any control's drag 0.01 ms more a move, a one-node ghost drag 10.3% (both 2026-12-16). They are no
+precedent for other cases.
 
 **Open, and needing a file nobody here has:** a real Inkscape, Illustrator, After Effects or Graphviz file, to check for false warnings on import.
 Those checks used files typed by hand. Diagrams saved before `format-coverage` 2 have no `laidOut` mark, so they warn until laid out again.
 
-**For Mike to answer:** q-1296, whether a saved SVG should keep a page's own lock, hiding, units, level of detail and layout. Today it reports them as lost.
-
-**Briefing agents:** `.worktrees/arch-brief-common.md`, then `.worktrees/arch-brief-addendum-2.md`, which names the shell forms that
-hang them. Add `check:proto-index` and `check:part-caches` to what they run; neither brief names them.
-
-Keep `segmentSweep.tsx`'s block in `eslint.config.js`: it still has raw `pointerup` listeners.
-
-**How it runs:**
-- Four agents at once at most. Brief: the two files above, plus the stage, its traps and its stop rule.
-  Read each diff before batching it.
-- Reuse `.worktrees/batch-16f` for a later batch: `git switch -c batch/<date> main`, merge. Run one with
-  `.worktrees/arch-batch.sh ../<log>` from inside it. That runs the drawn-scene property tests, then `test:batch`, and
-  exits with the real code. An `echo` after `npm run test:batch` hid a red run on 2026-12-16.
-- `*.pbt.test.ts` files are skipped by routine and fleet runs. Run the ones a change touches with `WEASEL_PBT=1`.
-- `onto do -- npm run typecheck` once exited 0 on a tree with a type error, cause unknown. The batch's gate caught it.
-- The register keys on the session's name, which Claude Code can change: "owner has ended" for a live session means
-  re-add the entries.
-
-**Calls made unasked, for Mike to confirm or reverse** (each in `docs/unruled.md`): a `TokenPanel` scale given only
-`onChange` now commits once per drag instead of on every move; a `useActionEdit` edit still running at unmount is
-canceled, not committed; DOT export warns about any container whose box isn't fitted to its members; a kit claim written
-over an app's own attribute value gives the app's value back at the end; and, from the batch that landed (with more from stages 4 and 6), a `Bar` counts as a
-nested instance only while it reorders, a `Timeline` drag carries on when a track before it is removed, and a press on an
-empty part of a lane no longer refuses key edits.
-
 **Seen and not chased:** opt-in property tests `trialUndo` and loupe `model` fail with the old emitter too; ui-input
-`slider` and registry `match` each failed once during `ownership-tokens` 1, unchecked against the old code.
-
-What the code and specs do not say:
-
-- Categories: `skulkr categorize --tenant weasel`, kept in `~/.local/state/weasel-skulkr/categories.json`, shown on
-  skulkr's Dredge page. Complete for the registry as of 2026-12-15.
-- The analysis told Mike a shared *walk* for drawing. The spec rejects that for shared *rules*, and its count is 59
-  defects, where the analysis said up to 257 with about half fitting. The other counts also fell when read by hand:
-  135 (edits), 108 (formats), 120 (ownership). Use the specs' numbers.
-- Live bugs in the specs come from reading, not running. Write a failing test before fixing any of them.
-- windease is getting real transactions from the same exercise, in its own repo. Nothing here depends on it.
+`slider` and registry `match` each failed once during `ownership-tokens` 1, unchecked against the old code. `onto do -- npm run typecheck`
+once exited 0 on a tree with a type error, cause unknown.
 
 ## In flight: the TODO list's `[agent]` entries (2026-12-14 evening)
 
