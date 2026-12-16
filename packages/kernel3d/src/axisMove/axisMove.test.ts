@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IDENTITY_POSE_COMPOSITION, createScene, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
+  IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
+import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
 import type { SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
@@ -194,6 +195,16 @@ describe('the axis move', () => {
     const r = { ...base, world, vp: detail, move: createAxisMove(world, { selection: base.selection, viewId: 'detail' }) };
     dragAlong(r, 'x', 1.3, { snap: createSnap3dDep(world) });
     expect(positionOf(r).x).toBeCloseTo(1.55, 6);
+  });
+
+  it('repeats as the same world move, for Transform Again', () => {
+    const r = rig([pose3({ x: 0.25, y: 0.5, z: 0.25 })]);
+    dragAlong(r, 'y', 1.3);
+    const again = lastTransform(r.world.scene) as SelectionTransform;
+    transformSelection({
+      operands: r.selection, scene: r.world.scene, poseDescriptor: createPoseDescriptor(r.world),
+    }, again, 'Transform Again');
+    expect(positionOf(r)).toEqual({ x: expect.closeTo(0.25, 6), y: expect.closeTo(3.1, 6), z: expect.closeTo(0.25, 6) });
   });
 
   it('declines a drag that did not start on a handle', () => {

@@ -64,11 +64,13 @@ export function translateNodeOps(
  * the frame it is stored in. `delta` is in the coordinates a gesture's points
  * are — world on a 2D canvas — and the `poseDescriptor` dep turns it into each
  * pose's translation, so a 3D host's descriptor lands it on the node's plane.
+ * `delta.lead`, a world pose change to move the first node by in its place,
+ * repeats a move that landed a lead exactly (`RepeatableTransform`).
  */
 export function moveNodesOps(
   scene: AnyScene,
   ids: readonly string[],
-  delta: { dx: number; dy: number },
+  delta: { dx: number; dy: number; lead?: TranslateLead<unknown> | undefined },
   deps?: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection'>,
   label = 'Move',
 ): Op[] {
@@ -83,7 +85,7 @@ export function moveNodesOps(
  */
 export function moveEachOps(
   scene: AnyScene,
-  moves: readonly { ids: readonly string[]; dx: number; dy: number }[],
+  moves: readonly { ids: readonly string[]; dx: number; dy: number; lead?: TranslateLead<unknown> | undefined }[],
   deps?: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection'>,
   label = 'Move',
 ): Op[] {
@@ -91,7 +93,7 @@ export function moveEachOps(
   const frame = scenePoseFrame(scene);
   const claimed = new Set<NodeId>();
   const ops: Op[] = [];
-  for (const { ids, dx, dy } of moves) {
+  for (const { ids, dx, dy, lead: given } of moves) {
     const sources = moveSources(scene, ids);
     const targets = translateTargets(scene, frame, sources).filter((id) => !claimed.has(id));
     for (const id of targets) claimed.add(id);
@@ -99,9 +101,9 @@ export function moveEachOps(
     // The first one leads the rest, as in a drag: each is moved by its world change.
     const first = targets.find((id) => id === sources[0]) ?? targets[0];
     const from = first === undefined ? undefined : frame.world(first);
-    const lead: TranslateLead<unknown> | undefined = first === undefined
+    const lead: TranslateLead<unknown> | undefined = given ?? (first === undefined
       ? undefined
-      : { from, to: translatePoseViaDescriptor(from, dx, dy, descriptorOf(first)) };
+      : { from, to: translatePoseViaDescriptor(from, dx, dy, descriptorOf(first)) });
     ops.push(...translateNodeOps(
       scene,
       targets,

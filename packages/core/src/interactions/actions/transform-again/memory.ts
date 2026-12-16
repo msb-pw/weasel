@@ -1,11 +1,15 @@
 import type { ResizeAnchor } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { TranslateLead } from 'core/geometry/poseDescriptor';
 
 /**
  * A transform the selection underwent, kept relative so it can be applied to
  * whatever is selected next.
  *
- * - `translate`: a world offset.
+ * - `translate`: a world offset, and the world pose change the move made its
+ *   lead node, which a repeat moves its own lead by: a host whose descriptor
+ *   resolves `(dx, dy)` from where a pose sits, as a 3D one does, cannot
+ *   repeat the move from the offset alone.
  * - `rotate`: radians about the selection's center, or about each node's own
  *   center (`pivot: 'each'`).
  * - `scale`: the box the selection was resized to, in units of the box it
@@ -19,7 +23,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
  * or nudge it repeats did on screen.
  */
 export type RepeatableTransform =
-  | { readonly kind: 'translate'; readonly dx: number; readonly dy: number }
+  | { readonly kind: 'translate'; readonly dx: number; readonly dy: number; readonly lead?: TranslateLead<unknown> }
   | { readonly kind: 'rotate'; readonly angle: number; readonly pivot: 'union' | 'each' }
   | { readonly kind: 'scale'; readonly to: Bounds; readonly anchor: ResizeAnchor; readonly aspect?: boolean }
   | { readonly kind: 'duplicate'; readonly dx: number; readonly dy: number };

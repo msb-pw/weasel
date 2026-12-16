@@ -81,12 +81,12 @@ Owner tags, after the priority (2026-10-26):
   outside it, and no finite sphere covers that cone. The fix changes core's `SnapCollect.reachWorld` contract, which
   the 2D snap sources share. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] Transform Again replays a 3D move as a screen offset: record and replay its world displacement**
-  (2026-12-05). Scour kernel3d_1 D7, ruled filed: Transform Again's memory
-  (`core/src/interactions/actions/transform-again/memory.ts`) holds only a 2D `translate {dx, dy}` and replays through
-  the pose descriptor without a landing, so any 3D move that lands a world point, an axis move included, replays wrong.
-  The fix records a world displacement in core's memory and replays it in editing's `transformSelection`, spanning
-  core, editing and kernel3d. Closes when the scour defects' scenarios pass, with tests.
+- **(P3) [agent] Transform Again replays a 3D duplicate as a screen offset** (2026-12-15). A move records its lead's
+  world pose change and repeats it (`RepeatableTransform`'s `translate.lead`), but a `duplicate` still holds only
+  `(dx, dy)`: an Alt-drag clone in a 3D host records a screen offset, and a drag of fresh copies folds into the
+  duplicate's offset without its lead, since adding two leads needs the pose descriptor `memory.ts` does not have.
+  Closes when an Alt-drag clone and a duplicate-then-drag in a 3D host repeat by the same world displacement, with
+  tests beside `axisMove.test.ts`'s Transform Again case.
 
 - **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
   session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only
