@@ -24,7 +24,7 @@ export function translateLead(
 }
 
 /** The first of `targets` a move of `sources` is led by. */
-const firstOf = (sources: readonly NodeId[], targets: readonly NodeId[]): NodeId | undefined =>
+const firstOf = (sources: readonly string[], targets: readonly NodeId[]): NodeId | undefined =>
   targets.find((id) => id === sources[0]) ?? targets[0];
 
 /** The world pose change {@link moveNodesOps} makes the first node when it moves `ids` by `(dx, dy)`, for
