@@ -96,3 +96,18 @@ A new way of dragging is almost never a new pointer handler. It is an action bou
 dispatcher, which already settles which surface hears a press and which binding wins. A control's own drag is a
 `ControlDrag` passed to `useControlDrags` (`@weasel-js/routing/react`), with `editRun` driving its edit;
 `SegmentedBar`'s sweep and `ItemList`'s cuts work this way. Read [docs/taxonomy.md](../../../docs/taxonomy.md) ("Interaction") before writing a `pointerdown`.
+
+Some of the kit's own drags still open a pointer session themselves. Don't copy them for a new control.
+
+| Drag | Why it has a session of its own |
+|---|---|
+| A native range or color input (`InlineRange`, `ColorChip`) | The browser runs the drag and the picker. They use the edit only |
+| `Properties/sliderStops.ts` | It watches a native range's drag and starts none |
+| `ToolPalette/useToolCarry.tsx` | A carry crosses surfaces, and `startCarry` owns it |
+| `useReorderDragList`, `useFloatingPlacement` | They hand back an `onPointerDown` for an element their caller picks, which React calls after a control drag has already taken or left the press |
+| `Bar`'s reorder | It takes a Cmd-press ahead of the controls in the bar, and a control drag hears a press after what is inside it |
+| `Tree`'s rows | A press let go in place activates the row, and a control drag's run hears only that it was canceled |
+| `TimeRuler`, a scrolling run | Escape puts them back and a lost pointer leaves them where they are, and a run is not told which canceled it |
+
+The first three stay. The rest wait on additions to `ControlDrag`
+([the edit-session spec](../../../docs/superpowers/specs/2026-12-15-edit-session-design.md), "What stage 6 needs").

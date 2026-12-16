@@ -355,7 +355,8 @@ the keys nor the active scope, and is no surface to a dispatcher around it.
 A `ControlPress` is the `element` pressed, `at` in client pixels, and the `event`. A `ControlDragRun` has
 `move(at, ctx)`, `end(how, release?)`, and an optional `live()`, asked in the layout phase of each render, where
 `false` cancels. A commit's `release` is `{ at, moved, ctx }`; `moved` says the pointer has moved since the run last
-heard where it was. A `'travel'` drag released short of the threshold ends with `'cancel'`.
+heard where it was. A `'travel'` drag released short of the threshold ends with `'cancel'`,
+and so does one short of it whose release the page never saw, wherever the pointer comes back.
 
 A `'press'` drag begun on the root itself captures the pointer at once. One begun on something inside the root never
 does, so what is drawn there keeps its own click and cursor. A `'travel'` drag captures it past the threshold.

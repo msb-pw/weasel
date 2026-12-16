@@ -3,7 +3,7 @@
 For whoever builds it, and for anyone writing a control that edits a value by dragging, typing or stepping.
 Answers: what one edit is, how each way of ending it reports, and how a pointer drag drives it.
 
-Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 5 are built (see Migration). Claims about today's code come from reading it; no test or
+Status: approved, its questions ruled (Mike, 2026-12-15). Stages 1 to 5 are built, and stage 6 in part (see Migration). Claims about today's code come from reading it; no test or
 benchmark was run.
 
 ## Verdict
@@ -410,7 +410,7 @@ Each stage merges alone, with one changeset per visible change.
 | 3, landed 2026-12-16 | Timeline and CurveEditor | `useKeyEditsHeldByPress`, the unmount flags, `layerHost`'s draft | Timeline reports a removed row; behavior per questions 2 and 3 | large |
 | 4, landed 2026-12-16 | Ongoing actions on `pointerDown`; `useControlDrags`, `editRun`, `createSweepDrag`. Move the cut drag and the sweep | Two provider wrappers, two Escape listeners | Adds to `routing`, and an optional sink method to `gestures` | medium |
 | 5, landed 2026-12-16 | Every value drag onto the driver | Their `openPointerSession` calls, `useEditDrag` | None | large |
-| 6 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver | Their `startThresholdDrag` calls | None | medium |
+| 6, in part 2026-12-16 | Reorder, tree, dock, panel, bar, run scroll and seeks onto the driver. Landed: the dock and `SpanStrip`. The rest need API ("What stage 6 needs") | Their `startThresholdDrag` calls | None | medium |
 | 7 | `LensZoom`, the HUD's drags | `LensZoom`'s listeners | None | small |
 
 Stages 2 and 3 can go in either order. Stage 6 closes the TODO entry "the kit's own drags run outside a dispatcher".
@@ -472,6 +472,41 @@ started from against the branch (`scripts/bench-control-drags.mjs`, raw runs bes
 | Heap per `Slider` once dragged | 84.26 KB | 84.27 KB | 81.57 KB, −2.7 KB | 8 KB more: passes |
 
 A timeline's move is its 200 keys rendering again, so the driver's few microseconds there sit under the run's own noise.
+
+Stage 6 as measured: `ToolbarDock`'s bars, `SpanStrip`'s seek, and prefs-editor's palette and ghost sample run on
+`useControlDrags`. The non-test sources under `ui`, `routing` and `prefs-editor` gained 254 lines and lost 193. It found one live bug in
+the driver: a `'travel'` drag whose release the page never saw, short of the threshold, committed wherever the pointer came back. On
+msb-uai, 15 rounds for the strip and the dock and 5 for the rest, in processes of their own, the batch the stage started
+from against the branch (`scripts/bench-control-drags.mjs`, raw runs beside it):
+
+| Measure | Before | Same again | After | Limit |
+|---|---|---|---|---|
+| Script per move, one `SpanStrip` seek | 0.0897 ms | 0.0900 ms | 0.0971 ms, +0.0074 ms | 0.01 ms more: passes, over noise |
+| Mount and unmount, 200 `SpanStrip`s | 22.95 ms | 22.88 ms | 23.19 ms, +1.0% | 15%: passes |
+| Heap per `SpanStrip` at rest | 44.29 KB | 44.29 KB | 46.60 KB, +2.3 KB | 8 KB more: passes |
+| Heap per `SpanStrip` once dragged | 64.09 KB | 64.09 KB | 67.60 KB, +3.5 KB | 8 KB more: passes |
+| Script per move, a bar of a 200-bar `ToolbarDock` | 0.0370 ms | 0.0372 ms | 0.0423 ms, +0.0054 ms | 0.01 ms more: passes, over noise |
+| Mount and unmount, that dock | 23.97 ms | 24.12 ms | 23.93 ms | 15%: within noise |
+| Script per move, one `Slider` drag | 0.0894 ms | 0.0893 ms | 0.0889 ms | 0.01 ms more: within noise |
+| Mount and unmount, 200 `Slider`s | 16.43 ms | 16.93 ms | 16.49 ms | 15%: within noise |
+| Script per move, a 200-key `Timeline` key drag | 13.58 ms | 13.52 ms | 13.52 ms | 0.01 ms more: within noise |
+| Script per move, a core canvas drag | 0.1486 ms | 0.1466 ms | 0.1461 ms | noise: passes |
+
+Both moved drags cost more a move than the run's own noise, and less than the 0.01 ms, which Mike gave for slider and timeline
+drags. A reorder list, a bar and a run scroll were not measured, since none of them changed.
+
+### What stage 6 needs
+
+Read off the code, and pinned where a test could show it. `Public API: none` does not hold for these:
+
+| Missing from `ControlDrag` | Who needs it |
+|---|---|
+| How a run ended: released in place, a release the page never saw, Escape, or another cancel | `Tree` and `usePreviewDrag` (a click picks the row). `TimeRuler` and `useRunScroll` (only Escape puts them back; `TimeRuler` ignores an unseen release's point). `useReorderDragList` and `useFloatingPlacement` too |
+| A start from a handler: `useControlDrags` answering a function that takes a press | `useReorderDragList`'s `rowProps` and `useFloatingPlacement`'s `startDrag`, public handlers a caller puts where it likes. The driver's listener on the root runs before React calls them |
+| A press heard in the capture phase | `Bar`: a Cmd-drag reorders from a control that has a drag of its own, which would otherwise take the press (pinned in `useBarReorder.test.tsx`) |
+
+Recommended: `ControlDragRun.end(how, release, why)` with `why` one of `'release'`, `'missed'`, `'click'`, `'escape'` and `'lost'`; a
+return value from `useControlDrags`; and `phase?: 'capture'` on a `ControlDrag`. All three only add. The first alone moves four of the seven.
 
 ### Order with the other specs
 

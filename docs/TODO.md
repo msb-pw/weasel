@@ -475,10 +475,10 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   through `storage`), so a player can run jobs without the panel; the queue panel lives apart in ui. Closes
   when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
 
-- **(P3) [agent] ui: the kit's own drags run outside a dispatcher** (2026-12-13). `packages/ui/docs/concepts.md` says a drag is
-  an action bound on a dispatcher, but `useReorderDragList` and `ResizeHandle` open their own pointer sessions
-  (`startThresholdDrag`, `openPointerSession`). Closes when both run as actions on `useGestureDispatcher`, or the
-  rule names them as exceptions with a reason (found writing the reference's §11.1).
+- **(P3) [agent] ui: some of the kit's own drags run outside a dispatcher** (2026-12-13). `useReorderDragList`,
+  `useFloatingPlacement`, `Bar`'s reorder, `Tree`'s rows, `TimeRuler`, `useRunScroll` and prefs-editor's `usePreviewDrag`
+  open pointer sessions of their own, because `ControlDrag` cannot express them: "What stage 6 needs" in
+  `docs/superpowers/specs/2026-12-15-edit-session-design.md`. Closes when they run on `useControlDrags`, or Mike rules them exceptions.
 
 - **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
   `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
