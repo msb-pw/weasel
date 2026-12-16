@@ -10,6 +10,7 @@
  * by its path alone, as both queries read it.
  */
 import { transformPoint, boundsOfPath, poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import { findNodeShape, findShapeOverflow, outsetInWorld, type NodeShapes } from 'canvas/NodeShape';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
@@ -57,6 +58,9 @@ const LARGEST = 2 ** 20;
 
 const UNINHERITED = Object.freeze({ scale: 1 });
 
+/** The ctx of a node that inherits nothing and derives no path, one for every node `shapes` paints. */
+const plainCtx = createPart((shapes: NodeShapes) => Object.freeze({ scale: 1, shapes }));
+
 /** Writes the box into `out` and returns the ink's reach measured on screen,
  *  which no world box can hold: a `{ px }` stroke's, or how far a silhouette sized
  *  on screen overflows the box. */
@@ -69,7 +73,8 @@ export function nodeBroadBox(
   out: Box2,
   shapes?: NodeShapes,
 ): number {
-  const ctx = inherited === undefined && shapes === undefined && derived == null ? UNINHERITED : { scale: 1, inherited, shapes, derivedPath: derived };
+  const ctx = inherited !== undefined || derived != null ? { scale: 1, inherited, shapes, derivedPath: derived }
+    : shapes === undefined ? UNINHERITED : plainCtx(shapes);
   const painter = findNodeShape(node as never, shapes);
   const ink = painter?.ink?.(node as never, pose, ctx) ?? null;
   const outset = Math.max(0, ink?.outset ?? 0);

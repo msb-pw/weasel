@@ -112,5 +112,10 @@ function containsInFrame<TPose>(
   // tests.
   const grown = { kind: 'rect' as const, ...growRect(b, reach) };
   if (pathContainsPoint(grown, x, y)) return true;
+  // Most nodes a walk asks about are nowhere near the point: past the band on either axis, no edge is within it.
+  if (frame === null && screen !== undefined) {
+    const bx = screen.px / Math.abs(screen.scale.x), by = screen.px / Math.abs(screen.scale.y);
+    if (x < grown.x - bx || x > grown.x + grown.width + bx || y < grown.y - by || y > grown.y + grown.height + by) return false;
+  }
   return hasSlop(screen) && strokeHitTest(grown, x, y, 0, opts);
 }
