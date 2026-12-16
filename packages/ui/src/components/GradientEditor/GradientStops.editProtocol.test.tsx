@@ -48,6 +48,7 @@ describeEditProtocol("GradientStops, a stop's opacity,", {
       change: () => { fireEvent.change(opacity()); },
     },
   },
+  key: { target: () => handle(1), key: 'ArrowRight' },
 });
 
 describeEditProtocol("GradientStops, a stop's color,", {
@@ -73,6 +74,41 @@ describe('GradientStops edits', () => {
     calls.length = 0;
     fireEvent.keyDown(handle(2), { key: 'Delete' });
     expect(calls).toEqual([['input', 2], ['change', 2]]);
+  });
+
+  it.each([
+    ['opacity', opacity, at(100)],
+    ['handle', () => handle(1), at(50)],
+  ])("refuses every other edit under a press on a stop's %s that has not moved", (_, target, where) => {
+    const heard = vi.fn();
+    renderWithIcons(<GradientEditor value={RAMP} onInput={heard} onChange={heard} onCancel={heard} />);
+    const pressed = target();
+    fireEvent.pointerDown(pressed, { ...where, pointerId: 1, button: 0 });
+    fireEvent.keyDown(handle(2), { key: 'ArrowRight' });
+    fireEvent.keyDown(handle(2), { key: 'Delete' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove stop 1' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'OKLab' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Radial' }));
+    if (pressed !== opacity()) {
+      fireEvent.input(opacity(), { target: { value: '60' } });
+      fireEvent.change(opacity());
+    }
+    expect(heard).not.toHaveBeenCalled();
+    fireEvent.pointerUp(pressed, { ...where, pointerId: 1 });
+    fireEvent.click(screen.getByRole('radio', { name: 'OKLab' }));
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a position typed before a press on the opacity, which takes its focus', () => {
+    const changed = vi.fn();
+    renderWithIcons(<GradientEditor value={RAMP} onChange={changed} />);
+    const position = screen.getByLabelText<HTMLInputElement>('Stop 1 position');
+    position.focus();
+    fireEvent.change(position, { target: { value: '30%' } });
+    fireEvent.pointerDown(opacity(), { ...at(100), pointerId: 1, button: 0 });
+    fireEvent.blur(position);
+    expect(changed).toHaveBeenCalledOnce();
+    expect((changed.mock.calls[0]![0] as GradientPaint).stops[0]!.offset).toBeCloseTo(0.3);
   });
 
   it('puts a stop back on its own when the selection moves mid-pick', () => {

@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react';
 import { useControlEdits } from '../../useControlEdits';
-import { rangePressedIn } from '../InlineRange/pressedRanges';
+import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import type { PropertyNumberFieldProps } from './fieldTypes';
 
 /** A value the field can show: a number, ±Infinity included, neither mixed nor a fallback for an unset field. */
@@ -31,7 +31,7 @@ export function useSliderEdits(p: PropertyNumberFieldProps): SliderProps {
   const opts = { mixed: !isKnown(p) };
   const drag = edits.nested<number | null | undefined>(edits, () => edits.begin(undefined, opts));
   return {
-    ...p, value: shown, track, pressed: () => rangePressedIn(track.current),
+    ...p, value: shown, track, pressed: () => pressedRangeIn(track.current) !== null,
     // A commit-only caller's drag draws its own value over the fallback.
     unset: p.unset && !(edits.active && !onInput),
     onInput: drag.onInput, onChange: drag.onChange, onCancel: drag.onCancel,

@@ -6,7 +6,7 @@ import { asPaint } from '@weasel-js/paint-kinds';
 import { ColorField } from '../ColorField';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { heldState } from '../Disabled/controlHold';
-import { rangePressedIn } from '../InlineRange/pressedRanges';
+import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { paintPreviewCss, type ColorSpace, type Paint } from '@weasel-js/paint';
 import s from './MeshEditor.module.css';
@@ -152,7 +152,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
               value={space}
               size="sm"
               aria-label="Blend space"
-              onChange={(next) => next && !rangePressedIn(root.current) && edits.step(next, SPACE)}
+              onChange={(next) => next && !pressedRangeIn(root.current) && edits.step(next, SPACE)}
             />
           )}
         </>,
