@@ -6,7 +6,7 @@
  * the nearest clip above: a container's clip goes inside its own copies and outside those below it, so past a clip there
  * is cut content to carry, never a transform.
  */
-import { multiply, transformPoint, boundsOfCoords, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -115,7 +115,8 @@ export function carryThrough(b: Bounds, level: ContentLevel | null, out: (Bounds
   if (level === null || level.places === 1) return;
   if (level.places - 1 <= MAX_PLACES) {
     const composed = composedOf(level);
-    for (let i = 1; i < composed.length; i++) out.push(carriedBounds(b, composed[i]!));
+    const upright = axisAlignedBounds(b);
+    for (let i = 1; i < composed.length; i++) out.push(carriedUpright(upright, composed[i]!));
     return;
   }
   let box: Bounds | null = b;
@@ -153,11 +154,22 @@ export function cutEach(boxes: readonly (Bounds | null)[], clip: Bounds): Bounds
 
 /** The axis-aligned box `b` covers once carried through `m`: where a copy drawn under `m` lands. */
 export function carriedBounds(b: Bounds, m: Affine): Bounds | null {
-  const { x, y, width, height } = axisAlignedBounds(b);
-  const coords: number[] = [];
-  for (const [px, py] of [[x, y], [x + width, y], [x, y + height], [x + width, y + height]] as const) {
-    coords.push(...transformPoint(m, px, py));
+  return carriedUpright(axisAlignedBounds(b), m);
+}
+
+/** {@link carriedBounds} for a box already upright. A selection asks this for every copy of every node in it, so the
+ *  corners are never put in an array; one that is not a number is passed over, as `boundsOfCoords` does. */
+function carriedUpright({ x, y, width, height }: Bounds, m: Affine): Bounds | null {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let corner = 0; corner < 4; corner++) {
+    const cx = (corner & 1) === 0 ? x : x + width;
+    const cy = (corner & 2) === 0 ? y : y + height;
+    const px = m[0] * cx + m[2] * cy + m[4];
+    const py = m[1] * cx + m[3] * cy + m[5];
+    if (px < minX) minX = px;
+    if (px > maxX) maxX = px;
+    if (py < minY) minY = py;
+    if (py > maxY) maxY = py;
   }
-  const box = boundsOfCoords(coords);
-  return box && { x: box[0], y: box[1], width: box[2] - box[0], height: box[3] - box[1] };
+  return minX <= maxX && minY <= maxY ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
 }
