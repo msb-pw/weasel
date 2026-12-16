@@ -58,6 +58,8 @@ class PickIndex implements ScenePickIndex {
   /** Whether a node boxed here has had a silhouette that can reach past its pose box, so that it moves with what
    *  its painter reads outside the scene. */
   private overflowing = false;
+  /** The nodes boxed here that draw copies, one since removed perhaps among them. */
+  private readonly copiers = new Set<string>();
   private tree: ReachTree | null = null;
   private readonly settle: SettledCache<true> = createSettledCache();
   private bits: { layers: readonly unknown[]; of: Map<string, number> } | null = null;
@@ -72,6 +74,11 @@ class PickIndex implements ScenePickIndex {
     const { layers } = this.scene;
     if (this.bits?.layers !== layers) this.bits = { layers, of: new Map(layers.map((l, i) => [l.id, Math.min(i, TAG_BITS)])) };
     return this.bits.of.get(layer) ?? TAG_BITS;
+  }
+
+  /** Whether any node draws copies, or `undefined` where no tree has boxed them. Ask it after {@link current}. */
+  get copies(): boolean | undefined {
+    return this.tree === null ? undefined : this.copiers.size > 0;
   }
 
   /** The tree, current; null while the scene has not held still since a change the feed could not name. */
@@ -122,6 +129,8 @@ class PickIndex implements ScenePickIndex {
       ownBox: (id, out, at) => {
         const raw = scene.get(asNodeId(id));
         if (raw === undefined) return BOX_NONE;
+        if (raw.copiesFromPose !== undefined) this.copiers.add(id);
+        else if (this.copiers.size > 0) this.copiers.delete(id);
         // Boxed as shown, so a data override that grows a node's ink is met where it is painted.
         const node = nodeAsShown(scene.overrides, raw) as unknown as PickCandidate<unknown>;
         const parents = parentsOf(node);
@@ -203,6 +212,11 @@ function indexOf(scene: AnyScene, descriptor: PoseDescriptor<unknown>): PickInde
 export function scenePickIndex(scene: AnyScene, descriptor: PoseDescriptor<unknown>): ScenePickIndex | null {
   const index = indexOf(scene, descriptor);
   return index.current() === null ? null : index;
+}
+
+/** What `PickSource.copies` answers for a scene source whose index {@link indexedCandidates} has just read. */
+export function indexedCopies(scene: AnyScene, descriptor: PoseDescriptor<unknown>): boolean | undefined {
+  return indexOf(scene, descriptor).copies;
 }
 
 /** What `PickSource.candidates` answers for a scene source with an index. */

@@ -48,7 +48,8 @@ const side = (k: Kind) => Math.ceil(Math.sqrt(k.n));
 function docOf(k: Kind, drawn: boolean): Doc {
   const cols = side(k);
   const specs = Array.from({ length: k.n }, (_, i) => ({
-    id: `n${i}` as NodeId, kind: 'mark', layer: 'main', data: k.data(i),
+    // As a document read from a file holds it: its strings whole, not joined up from the parts this made them of.
+    id: `n${i}` as NodeId, kind: 'mark', layer: 'main', data: JSON.parse(JSON.stringify(k.data(i))) as object,
     pose: { x: (i % cols) * k.pitch[0], y: Math.floor(i / cols) * k.pitch[1], width: k.w, height: k.h },
   }));
   const scene = createScene({ systemLayers: [{ id: 'main' }], initial: specs as never }) as unknown as Doc;

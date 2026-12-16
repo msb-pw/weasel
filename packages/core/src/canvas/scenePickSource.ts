@@ -14,7 +14,7 @@ import type { View } from 'core/viewport/view';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { derivedFramePose, resolveDerivedPath, scenePaintedPoseOf } from './derivedPath';
 import { effectivePose } from 'core/scene/effectivePose';
-import { indexedCandidates } from './pickIndex/scenePickIndex';
+import { indexedCandidates, indexedCopies } from './pickIndex/scenePickIndex';
 import type { PickBroad, PickCandidate, PickSource, ViewPickGates } from './pickWalk';
 import { sceneParentsOf, sceneShownPathOf } from './scenePickReads';
 import { nodeAsShown, nodesAsShown } from 'core/scene/nodeAsShown';
@@ -134,6 +134,7 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
   // The index boxes nodes at the scene's painted poses; a custom `getPose` must be shown to agree first.
   // A partial stand-in has no versions for it to key on.
   const index = getPose || typeof scene.getVersion !== 'function' ? undefined : opts.index;
+  let copies: boolean | undefined;
   return {
     ...(planeOf ? { planeOf } : {}),
     ...(opts.lod ? { lod: opts.lod } : {}),
@@ -141,8 +142,10 @@ export function scenePickSource<TData, TLayer extends string, TPose>(
     ...(index ? {
       candidates: (broadFor: (layer: string | undefined) => PickBroad | null | undefined) => {
         const found = indexedCandidates(scene as never, index.descriptor, broadFor) as readonly PickCandidate<TPose>[] | null;
+        copies = indexedCopies(scene as never, index.descriptor);
         return found === null ? null : allAsShown(found);
       },
+      copies: () => copies,
     } : {}),
     order: () => allAsShown(scene.renderOrderNodes() as unknown as readonly PickCandidate<TPose>[]),
     derivedPathOf,

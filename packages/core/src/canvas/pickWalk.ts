@@ -95,6 +95,9 @@ export interface PickSource<TPose> {
   candidates?(
     broadFor: (layer: string | undefined) => PickBroad | null | undefined,
   ): readonly PickCandidate<TPose>[] | null;
+  /** After {@link PickSource.candidates} answered: whether any node of the source draws copies, where the index
+   *  knows; `undefined` where it does not, and the walk looks. */
+  copies?(): boolean | undefined;
   /** What the asking view drew each node as last frame. A node drawn at `'none'` or inside a
    *  subtree drawn as one rung cannot be hit; the group drawn as that rung is one item even to a
    *  query that excludes groups. Omit for a view with no level of detail. */
@@ -250,11 +253,11 @@ export function pickWalk<TPose>(
   const lookups = { clipOf, copiesOf, carry, carryCopy: copyCarrier(src.planeOf ?? null), common };
   const parentsOf = (node: PickCandidate<TPose>) => src.parentsOf(node);
   const order = src.order();
-  const copying = order.some((n) => typeof n.copiesFromPose === 'function');
   const visit = (q.broad !== undefined ? src.candidates?.((layer) => {
     const query = queryFor(layer);
     return query === null ? null : query.broad;
   }) : null) ?? order;
+  const copying = src.copies?.() ?? anyCopies(order);
   const { lod, overOf } = src;
   // Only what tree order does not place: null while it places every hit.
   let places: Map<string, PaintPlace> | null = null;
@@ -284,6 +287,12 @@ export function pickWalk<TPose>(
   }
 
   return places === null ? out : inPaintOrder(out, visit, places, parentsOf);
+}
+
+/** Whether any of `nodes` draws copies. A plain loop: it runs over the whole scene. */
+function anyCopies<TPose>(nodes: readonly PickCandidate<TPose>[]): boolean {
+  for (let i = 0; i < nodes.length; i++) if (nodes[i]!.copiesFromPose !== undefined) return true;
+  return false;
 }
 
 /** Whether `node` was drawn in place of its children, and so in each copy it draws. */
