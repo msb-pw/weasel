@@ -100,17 +100,22 @@ export function clipWindow(ribbon: ClipRibbon, path: Path, trim: StrokeTrim | un
   return { ranges: rangesOf(subs, r0, r1, from, to), ends: meshOf(out, path, ribbon) };
 }
 
-/** Subpaths `r0` to `r1` with `from` bounding the first and `to` the last, uncut neighbors sharing a range. */
+/** Subpaths `r0` to `r1`, whose triangles follow one another, with `from` bounding the first and `to` the last. */
 function rangesOf(subs: readonly ClipSubpath[], r0: number, r1: number, from: number, to: number): ClipRange[] {
+  const head = subs[r0], tail = subs[r1];
+  const endOf = (s: ClipSubpath) => s.firstIndex + s.indexCount;
   const out: ClipRange[] = [];
-  for (let r = r0; r <= r1; r++) {
-    const { firstIndex, indexCount } = subs[r];
-    if (indexCount === 0) continue;
-    const lo = r === r0 ? from : -UNCUT, hi = r === r1 ? to : UNCUT;
-    const prev = out.at(-1);
-    if (prev && lo === -UNCUT && hi === UNCUT && prev.from === -UNCUT && prev.to === UNCUT) prev.indexCount += indexCount;
-    else out.push({ firstIndex, indexCount, from: lo, to: hi });
+  const push = (firstIndex: number, end: number, lo: number, hi: number) => {
+    if (end > firstIndex) out.push({ firstIndex, indexCount: end - firstIndex, from: lo, to: hi });
+  };
+  if (r0 === r1) {
+    push(head.firstIndex, endOf(head), from, to);
+    return out;
   }
+  const cutsHead = from !== -UNCUT, cutsTail = to !== UNCUT;
+  if (cutsHead) push(head.firstIndex, endOf(head), from, UNCUT);
+  push(cutsHead ? endOf(head) : head.firstIndex, cutsTail ? tail.firstIndex : endOf(tail), -UNCUT, UNCUT);
+  if (cutsTail) push(tail.firstIndex, endOf(tail), -UNCUT, to);
   return out;
 }
 
