@@ -43,7 +43,7 @@ import { ToolsScope } from '@weasel-js/routing/react';
 import { hiddenChromeOf, useSceneCanvasChrome } from './SceneCanvas/useSceneChrome';
 import { useDebugOverride } from '../debug/override';
 import { useSceneRedrawSources } from './SceneCanvas/useSceneRedrawSources';
-import { useSceneWorkerSurface } from './SceneCanvas/useSceneWorkerSurface';
+import { useSceneWorkerSurface, type WorkerLod } from './SceneCanvas/useSceneWorkerSurface';
 import { useScenePicking } from './SceneCanvas/useScenePicking';
 import { useNodeKinds } from './SceneCanvas/useNodeKinds';
 import { usePresetTraits } from './SceneCanvas/usePresetTraits';
@@ -90,7 +90,8 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     host: props.pathEdit, opening: props.defaultPathEdit, getActiveMode, scene, selection,
     extensions: enabled.pathEdit, selectTool: selectToolOpts,
   });
-  const picking = useScenePicking({ scene, selection, descriptor, props, viewRef, selectTool: selectToolWithDefaults, kinds, canvasApiRef });
+  const workerLodRef = useRef<WorkerLod | null>(null);
+  const picking = useScenePicking({ scene, selection, descriptor, props, viewRef, selectTool: selectToolWithDefaults, kinds, canvasApiRef, workerLodRef });
   const { adapter, boundsOf, planeOfNode } = picking;
   const getNodeAtPointRef = useLatest(picking.getNodeAtPoint);
   const tools = useSceneCanvasTools({
@@ -114,7 +115,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
     slops: debug !== undefined && debug !== false && debug.slops === true,
     boundsIncludeStroke: props.geometry?.boundsIncludeStroke ?? true, selectTool: selectToolOpts, selectionChrome: enabled.selectionChrome, lodState: picking.lodState, tiles: props.tiles as Readonly<Record<string, TileOptions>> | undefined,
   });
-  const workerSurface = useSceneWorkerSurface(props, scene as Scene<unknown, string, unknown>, previewIdsExtra, layered.sceneSlot);
+  const workerSurface = useSceneWorkerSurface(props, scene as Scene<unknown, string, unknown>, previewIdsExtra, layered.sceneSlot, workerLodRef);
   const redrawOn = useSceneRedrawSources({ props, scene, heldModifiers, departures: layered.departures });
 
   const chrome = useSceneCanvasChrome({

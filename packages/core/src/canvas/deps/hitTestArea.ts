@@ -50,16 +50,19 @@ export interface RegionQueryOptions {
 
 
 /** The pick options a region dep hands the shared walk: the asking view's
- *  layer gate and camera, and the surface's alpha. */
+ *  layer gate and camera, the surface's alpha, and what the view draws each node
+ *  as: with `lod`, a group drawn as one box is taken as one item. */
 export function regionPickOptions(
   view: PickingView | undefined,
   alphaOf: ((id: string) => number) | undefined,
+  lod?: ScenePickSourceOptions<unknown>['lod'],
 ): ScenePickSourceOptions<unknown> {
   const camera = view?.get?.();
   return {
     ...(alphaOf ? { alphaOf } : {}),
     ...(view?.layerIsPainted ? { layerIsPainted: (layer: string) => view.layerIsPainted!(layer) } : {}),
     ...(camera ? { camera } : {}),
+    ...(lod ? { lod } : {}),
   };
 }
 

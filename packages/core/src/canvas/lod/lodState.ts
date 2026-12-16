@@ -1,4 +1,5 @@
 /** What one view drew each node as last frame, which hysteresis and picking both read. */
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { RungId } from './ladder';
 
 /** The rung a walk chose for a node, and whether it drew in place of the node's children. */
@@ -16,7 +17,10 @@ export interface LodState {
   skips(id: string): boolean;
   /** The outermost of `ancestors` (innermost first) drawn at a rung that skips its children, or null. */
   collapsedAbove(ancestors: readonly { id: string }[]): string | null;
-  /** How many entries are held: at most what the walks of the last frame visited. */
+  /** What `id` painted over its children in its last frame (`overChildren`), or undefined for nothing: what
+   *  a press on a container's label lands on. Absent, no node is known to. */
+  paintedOver?(id: string): readonly DrawCommand[] | undefined;
+  /** How many rungs are held: at most what the walks of the last frame visited. */
   size(): number;
   /** Start a walk under `key` (one per scene layer the view paints): the previous walk's picks
    *  stay readable as `prev` until `end`. */
@@ -31,6 +35,8 @@ export interface LodWalkRecord {
   /** What the previous walk under the same key chose for `id`. */
   prev(id: string): LodPick | undefined;
   record(id: string, pick: LodPick): void;
+  /** `id` painted `commands` over its children. */
+  recordOver?(id: string, commands: readonly DrawCommand[]): void;
   /** Replace the key's map with this walk's, dropping every node it did not visit. */
   end(): void;
 }
@@ -38,6 +44,7 @@ export interface LodWalkRecord {
 /** A view's record of the rung each node showed in its last walk, per walk key, for hysteresis. */
 export function createLodState(): LodState {
   const walks = new Map<string, Map<string, LodPick>>();
+  const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
   const find = (id: string): LodPick | undefined => {
     for (const m of walks.values()) {
       const p = m.get(id);
@@ -57,6 +64,13 @@ export function createLodState(): LodState {
       }
       return null;
     },
+    paintedOver(id) {
+      for (const m of overs.values()) {
+        const commands = m.get(id);
+        if (commands !== undefined) return commands;
+      }
+      return undefined;
+    },
     size() {
       let n = 0;
       for (const m of walks.values()) n += m.size;
@@ -64,15 +78,19 @@ export function createLodState(): LodState {
     },
     keep(keys) {
       const kept = new Set(keys);
-      for (const key of [...walks.keys()]) if (!kept.has(key)) walks.delete(key);
+      for (const held of [walks, overs]) for (const key of [...held.keys()]) if (!kept.has(key)) held.delete(key);
     },
     begin(key) {
       const before = walks.get(key);
       const next = new Map<string, LodPick>();
+      let over: Map<string, readonly DrawCommand[]> | null = null;
       return {
         prev: (id) => before?.get(id),
         record: (id, pick) => { next.set(id, pick); },
+        recordOver: (id, commands) => { (over ??= new Map()).set(id, commands); },
         end: () => {
+          if (over === null) overs.delete(key);
+          else overs.set(key, over);
           if (next.size === 0) walks.delete(key);
           else walks.set(key, next);
         },

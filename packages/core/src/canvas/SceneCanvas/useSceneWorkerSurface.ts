@@ -3,7 +3,7 @@
  * its frames read of the scene canvas — the scene, `alphaFor`, the scene slot's `cull` and `lod`,
  * the clock.
  */
-import { useMemo } from 'react';
+import { useImperativeHandle, useMemo, type Ref } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Scene } from 'core/scene/types';
 import { isCustomEntry } from '../layerSlots';
@@ -35,21 +35,26 @@ export function workerInputs(args: {
   };
 }
 
+/** What a render worker chooses rungs by, which the page's picks choose by too. */
+export interface WorkerLod { options: LodOptions | undefined; dpr: number | undefined }
+
 /** The props of `<SceneCanvas>` this reads. */
 interface WorkerSurfaceProps {
   worker?: (() => Worker) | undefined;
   workerTimeout?: number | undefined;
   clock?: FollowedClock | undefined;
   alphaFor?: ((id: string) => number) | undefined;
+  dpr?: number | undefined;
 }
 
 /**
  * @param previewIds Ids an in-flight gesture is ghosting.
  * @param sceneSlot The `scene` slot the page resolved, presets' layers and defaults included.
+ * @param lodRef Filled with what the worker chooses rungs by, or null while the page paints the scene.
  */
 export function useSceneWorkerSurface(
   props: WorkerSurfaceProps, scene: Scene<unknown, string, unknown>, previewIds: () => Iterable<string> | null,
-  sceneSlot: unknown,
+  sceneSlot: unknown, lodRef?: Ref<WorkerLod>,
 ): CanvasWorkerSurface | undefined {
   const args = { worker: props.worker, clock: props.clock, alphaFor: props.alphaFor, sceneSlot, scene, previewIds };
   const latest = useLatest(args);
@@ -57,10 +62,13 @@ export function useSceneWorkerSurface(
   // A pre-built scene layer is the page's, and an empty slot has nothing to paint.
   const pageBuilt = args.sceneSlot === null || isCustomEntry(args.sceneSlot);
   const timeout = props.workerTimeout;
-  return useMemo<CanvasWorkerSurface | undefined>(() => (on && !pageBuilt ? {
+  const painting = on && !pageBuilt, { dpr } = props;
+  const options = (args.sceneSlot as { lod?: LodOptions } | null | undefined)?.lod;
+  useImperativeHandle(lodRef, () => (painting ? { options, dpr } : null) as WorkerLod, [painting, options, dpr]);
+  return useMemo<CanvasWorkerSurface | undefined>(() => (painting ? {
     start: () => latest.current.worker!(),
     paints: isSceneLayer,
     inputs: () => workerInputs(latest.current),
     ...(timeout !== undefined ? { timeout } : {}),
-  } : undefined), [on, pageBuilt, latest, timeout]);
+  } : undefined), [painting, latest, timeout]);
 }

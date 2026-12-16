@@ -85,7 +85,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
         ...(viewLayers ? { layerIsPainted: viewLayers } : {}),
         ...(camera ? { camera } : {}),
         // The rungs drawn are this canvas's own; another view's pick reads its own drawing.
-        ...(lod && own && askedOwnView(view, own, viewRegistry) ? { lod } : {}),
+        ...(lod && own && askedOwnView(view, own, viewRegistry) ? { lod: lod() } : {}),
       });
       const pointQuery = scenePointQuery<TPose>(d as PoseDescriptor<unknown>, shapePicking, pickTolerancePx);
       return pickWalk<TPose>(src, pointQuery(world.x, world.y, asked?.scale ?? { x: 1, y: 1 }));

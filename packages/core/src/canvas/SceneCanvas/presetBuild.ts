@@ -4,6 +4,8 @@ import { useLatest } from '@weasel-js/react';
 import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
 import { asNodeId, type Scene } from 'core/scene/types';
 import { pressTarget } from 'canvas/pressTarget';
+import type { ScenePickSourceOptions } from 'canvas/scenePickSource';
+import type { PickingView } from 'core/adapters/types';
 import type { EnteredGroupApi } from '../deps/enteredGroup';
 import type { InsertNodeFactories } from '../deps/insertFactories';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -33,6 +35,9 @@ export interface CanvasPickers {
   /** The composed paint alpha, where the canvas fades anything, so a region select passes over what is painted
    *  at zero; absent, everything paints whole. */
   alphaOf(): ((id: string) => number) | undefined;
+  /** What `view` (the surface's, absent) draws each node as, so a region select takes a group drawn as one box as
+   *  one item, as a press does; undefined for a view whose drawing this canvas does not hold. */
+  lodFor(view?: PickingView): ScenePickSourceOptions<unknown>['lod'];
 }
 
 /** What a canvas hands a preset's `build`: `toolOptions`, and everything else read live, so a tool built once
@@ -67,6 +72,7 @@ export interface PresetBuildSource {
     boundsOf: (id: string) => Bounds | null;
     reachable: (id: string) => boolean;
     alphaOf: ((id: string) => number) | undefined;
+    lodFor: CanvasPickers['lodFor'];
     enteredGroup: EnteredGroupApi;
   };
   selection: SelectionApi;
@@ -107,6 +113,7 @@ export function usePresetBuilds(
       boundsOf: (id) => live.current.picking.boundsOf(id),
       reachable: (id) => live.current.picking.reachable(id),
       alphaOf: () => live.current.picking.alphaOf,
+      lodFor: (view) => live.current.picking.lodFor(view),
       targetOf: (id) => {
         const { scene, picking } = live.current;
         const sc = scene as Scene<unknown, string, unknown>;
