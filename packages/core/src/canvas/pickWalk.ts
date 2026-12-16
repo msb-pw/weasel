@@ -101,7 +101,7 @@ export interface PickSource<TPose> {
   lod?: Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver'>;
   /** What `node` paints over its children, or null for nothing: a query landing there ranks it above them.
    *  Asked only of a node already hit. Omit for a source that cannot say. */
-  overOf?(node: PickCandidate<TPose>): Path | null;
+  overOf?: (node: PickCandidate<TPose>) => Path | null;
 }
 
 /** The box a query cannot hit outside of, for a source's index to look up. */
@@ -254,7 +254,7 @@ export function pickWalk<TPose>(
     const query = queryFor(layer);
     return query === null ? null : query.broad;
   }) : null) ?? order;
-  const lod = src.lod;
+  const { lod, overOf } = src;
   // Only what tree order does not place: null while it places every hit.
   let places: Map<string, PaintPlace> | null = null;
   for (const node of visit) {
@@ -273,7 +273,8 @@ export function pickWalk<TPose>(
     if (lod !== undefined && (lod.rungOf(node.id) === 'none' || lod.collapsedAbove(src.parentsOf(node)) !== null)) continue;
     out.push(node.id);
     if (passes !== AS_AUTHORED) (places ??= new Map()).set(node.id, { passes, over: false });
-    const over = src.overOf?.(node) ?? null;
+    if (overOf === undefined) continue;
+    const over = overOf(node);
     if (over === null) continue;
     // Tested as a group is: all of the region it covers.
     const painted: PickCandidate<TPose> = { id: node.id, kind: 'group', layer: node.layer, pose, data: null };
