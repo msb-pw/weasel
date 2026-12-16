@@ -46,10 +46,6 @@ Owner tags, after the priority (2026-10-26):
   text-tools D7, read from the code, not run). `scenePointQuery` admits a point only inside the pose box (plus slop and
   stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
   overflowing glyphs picks the node, or a test pins that it shouldn't.
-- **(P3) [agent] core: 2D snap probes may shift by the raw drag delta** (2026-12-10, from guided fix 728's D4,
-  reasoned from the code, not run). kernel3d's `session3d` shifted probes by the raw `delta0` and was fixed in
-  46315a57f3; `packages/core`'s `session2d.ts` `collectAll` does the same. Closes when a test shows 2D probes follow the
-  constrained delta, or that the raw one is right there.
 
 - **(P3) [agent] Diagram ports keep the colors they had when the scene last changed** (2026-12-13). The port layer
   (`packages/diagram/src/portAffordance.ts`, the `held` cache over `allPorts`) holds each port's region, look
@@ -85,27 +81,12 @@ Owner tags, after the priority (2026-10-26):
   outside it, and no finite sphere covers that cone. The fix changes core's `SnapCollect.reachWorld` contract, which
   the 2D snap sources share. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] Transform Again replays a 3D move as a screen offset: record and replay its world displacement**
-  (2026-12-05). Scour kernel3d_1 D7, ruled filed: Transform Again's memory
-  (`core/src/interactions/actions/transform-again/memory.ts`) holds only a 2D `translate {dx, dy}` and replays through
-  the pose descriptor without a landing, so any 3D move that lands a world point, an axis move included, replays wrong.
-  The fix records a world displacement in core's memory and replays it in editing's `transformSelection`, spanning
-  core, editing and kernel3d. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] Snap sessions cast through their dep's view, not the gesture's: carry the asking view on `SnapBegin`**
-  (2026-12-05). Scour kernel3d_1 D16, ruled filed: the inherited `snap` dep casts through the view it was built for,
-  since `SnapBegin` (`snapDep.ts`) does not say which view the gesture runs in, so `createAxisMove({ viewId })`
-  hit-tests in one view and lands through another; an ordinary 3D move in a second view has the same gap. Carry the
-  asking view on `SnapBegin` and have `createSnap3dDep` cast through it when no `viewId` is pinned, as
-  `createAreaSelect3dDep` does. Spans core and kernel3d. Closes when the scour defects' scenarios pass, with tests.
-
-- **(P3) [agent] A snap taking hold is announced nowhere** (2026-12-13, from the guide's Chapter 44). A 2D snap
-  session knows each frame whether a snap held (`outcome(…, held, marks)` in `domains/snap/session2d.ts`), but only
-  the action that asked hears it; anything else infers a snap from the readout store's marks going from none to
-  some. A candidate with no mark, such as a grid's, is never heard, and every other writer of that store (the
-  alignment preset's Alt-hover distances) reads as a snap. Chapter 44's `SnapClick` turns the alignment readout off
-  for this reason. Closes when a subscriber can hear a snap take and let go, a grid's included, and `SnapClick`
-  uses it.
+- **(P3) [agent] Transform Again replays a 3D duplicate as a screen offset** (2026-12-15). A move records its lead's
+  world pose change and repeats it (`RepeatableTransform`'s `translate.lead`), but a `duplicate` still holds only
+  `(dx, dy)`: an Alt-drag clone in a 3D host records a screen offset, and a drag of fresh copies folds into the
+  duplicate's offset without its lead, since adding two leads needs the pose descriptor `memory.ts` does not have.
+  Closes when an Alt-drag clone and a duplicate-then-drag in a 3D host repeat by the same world displacement, with
+  tests beside `axisMove.test.ts`'s Transform Again case.
 
 - **(P3) [human] Should a `tools` patch tool at a preset's own id skip the insert-builds check?**
   `resolveToolRegistry` (`packages/core/src/canvas/SceneCanvas/toolRegistry.ts`) leaves out a caller's

@@ -5,6 +5,7 @@ import { createTransformPreview, finiteFrame, closeRun, runBehaviorCancel, inPla
 import { beginMove, type MoveFrame, type MoveSession } from './session';
 import type { ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
+import { worldLeadOf } from './delta';
 import { selectPressedBody } from './selectPressedBody';
 import { commitMove } from './commit';
 import { SNAP_ROLES } from '@weasel-js/core/engine';
@@ -98,7 +99,10 @@ export const moveAction: Action = inPlane(defineAction({
               const commit = commitMove({ session, delta: frame.delta, at: at ?? ctx.world, told: () => { told = true; } });
               committed = commit.committed;
               // A swap, a delete, or a slot or page placement moved nothing by the delta, so it cannot repeat as one.
-              if (commit.translated) recordTransform(session.scene, { kind: 'translate', ...frame.delta }, subject);
+              if (commit.translated) {
+                const lead = worldLeadOf(session, frame.delta.dx, frame.delta.dy);
+                recordTransform(session.scene, { kind: 'translate', ...frame.delta, ...(lead ? { lead } : {}) }, subject);
+              }
               else if (committed) forgetTransform(session.scene);
             } else {
               told = true;

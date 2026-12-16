@@ -27,6 +27,7 @@ export function snapAngle(
   const candidates = collectAngles(inputs, sources, theta, mods, reachOf);
   if (candidates.length === 0) {
     store.set([]);
+    store.setHeld(false);
     return { theta, marks: [] };
   }
   const res = resolveSnap({
@@ -44,6 +45,8 @@ export function snapAngle(
   }));
   const plane = req.plane?.() ?? null;
   store.set(plane ? marks.map((m) => markFromPlane(m, plane)) : marks);
+  // A held angle stays put; it is no snap.
+  store.setHeld(res.members.length > 0 && !mods.hold);
   return { theta: out, marks };
 }
 

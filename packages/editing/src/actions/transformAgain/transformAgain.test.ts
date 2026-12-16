@@ -52,7 +52,7 @@ describe('transformAgain', () => {
     const rig = setup();
     drag(rig, moveAction, { x: 5, y: 5 }, { x: 25, y: 15 });
     expect(rig.pose(rig.ids[0])).toMatchObject({ x: 20, y: 10 });
-    expect(lastTransform(rig.scene)).toEqual({ kind: 'translate', dx: 20, dy: 10 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'translate', dx: 20, dy: 10 });
     rig.again();
     expect(rig.pose(rig.ids[0])).toMatchObject({ x: 40, y: 20 });
   });

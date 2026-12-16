@@ -65,6 +65,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
   let last: { point: Point; landing: Landing3d } | null = null;
   const unsnapped = (p: Point): SnapOutcome => {
     store.set([]);
+    store.setHeld(false);
     const kept = frame?.rest && (last ?? { point: req.press, landing: frame.rest });
     return kept ? { ...kept, held: false, marks: [] } : { point: p, held: false, marks: [] };
   };
@@ -90,6 +91,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       if (mods.suspend) {
         delta = vec3Of(nearestOnFlat(input, tuple(delta0)));
         store.set([]);
+        store.setHeld(false);
       } else {
         const at = probes.map((q) => ({ id: q.id, at: tuple(q.at), role: q.role }));
         const res = resolveHolding(candidatesOf(inputs, sources, probes, delta0, vp, origin, input), (kept) => resolveSnap({
@@ -106,6 +108,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
         held = res.members.length > 0;
         met = res.members;
         store.set(resolvedSnapMarks(res.satisfied, delta));
+        store.setHeld(held);
       }
       const landed = projectPoint(add(anchor, delta), vp);
       if (!landed) return unsnapped(p);
@@ -118,6 +121,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
     angle: (theta) => ({ theta, marks: [] }),
     end() {
       store.set([]);
+      store.setHeld(false);
     },
   };
 }
