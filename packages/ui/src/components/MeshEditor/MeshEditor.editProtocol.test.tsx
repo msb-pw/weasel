@@ -39,7 +39,7 @@ describeEditProtocol("MeshEditor, a corner's opacity,", {
   key: { target: space, key: 'ArrowRight' },
   without: (mesh) => ({ ...mesh, patches: mesh.patches.slice(0, 1) }),
   elsewhere: (mesh) => ({
-    ...mesh, interpolate: 'oklch',
+    ...mesh, interpolate: 'oklch' as const,
     patches: mesh.patches.map((p) => ({ ...p, colors: ['#ff0000ff', '#ff0000ff', p.colors[2], '#ff0000ff'] as const })),
   }),
 });
