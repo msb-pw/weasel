@@ -3,6 +3,7 @@ import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import { pathToAnchors } from '../paths/anchors';
+import { pathFromD } from '../paths/pathFromD';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
 import {
@@ -10,6 +11,7 @@ import {
 } from './pathConstraints';
 import { constrainPathEdit } from './pathsEdit';
 import type { PathConstraint } from './types';
+import type { ConstraintPoint } from './points';
 
 const PARALLELOGRAM: PathConstraint[] = [
   { kind: 'parallel', segments: [[0, 1], [3, 2]] },
@@ -268,7 +270,22 @@ describe('withAnchorPoints', () => {
     ]);
     expect(pathAnchorPoints(bent)).toEqual(pathAnchorPoints(curved));
   });
+
+  it('keeps a closed subpath\'s last anchor its own when it is put on the first', () => {
+    const path = pathFromD('M0 0 C0 10 10 10 10 0 Z M20 0 L30 0');
+    const from = pathAnchorPoints(path);
+    const to = from.map((p, i) => (i < 2 ? shifted(p, 5 - p.x, -p.y) : p));
+    const out = pathAnchorPoints(withAnchorPoints(path, from, to));
+    expect(out).toEqual(to);
+    expect(pathToAnchors(withAnchorPoints(path, from, to)).closed).toEqual([true, false]);
+  });
 });
+
+/** `p`, its handles with it, moved by `(dx, dy)`. */
+function shifted(p: ConstraintPoint, dx: number, dy: number): ConstraintPoint {
+  const by = (q: { x: number; y: number }) => ({ x: q.x + dx, y: q.y + dy });
+  return { ...by(p), ...(p.inHandle ? { inHandle: by(p.inHandle) } : {}), ...(p.outHandle ? { outHandle: by(p.outHandle) } : {}) };
+}
 
 describe('remapConstraints through an edit that copies an anchor', () => {
   it('keeps a constraint on the copy that still forms its segment', () => {

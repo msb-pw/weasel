@@ -3,6 +3,7 @@ import { anchorsToPath, countPathAnchors, pathToAnchors, type PenAnchor } from '
 import { PathBuilder, polygonFromPoints, rectPath } from './builder';
 import { PATH_L, PATH_M, PATH_Z } from '../commands';
 import type { PolygonPath } from '../path';
+import { extractPolylines } from '../tessellate/polyline';
 
 describe('pathToAnchors', () => {
   it('elevates a quadratic to the cubic that traces the same curve', () => {
@@ -93,14 +94,14 @@ describe('anchorsToPath', () => {
     expect(pathToAnchors(out).anchors[0].map((a) => a.x)).toEqual([1e7 + 0.25, 1e7 + 10.25, 1e7 + 10.25]);
   });
 
-  it('keeps each corner on its anchor past a closed subpath whose last anchor folds onto its first', () => {
+  it('keeps each corner on its anchor past a closed subpath whose last anchor sits on its first', () => {
     const bevel = (radius: number) => ({ shape: 'bevel' as const, radius });
     const anchors: PenAnchor[][] = [
       [{ x: 0, y: 0, corner: bevel(1) }, { x: 10, y: 0, outHandle: { x: 15, y: 5 } }, { x: 0, y: 0, inHandle: { x: 5, y: 10 }, corner: bevel(2) }],
       [{ x: 50, y: 50, corner: bevel(3) }, { x: 60, y: 50, corner: bevel(4) }],
     ];
     const back = pathToAnchors(anchorsToPath(anchors, [true, false]));
-    expect(back.anchors.map((sub) => sub.map((a) => a.corner?.radius))).toEqual([[1, undefined], [3, 4]]);
+    expect(back.anchors.map((sub) => sub.map((a) => a.corner?.radius))).toEqual([[1, undefined, 2], [3, 4]]);
   });
 
   it('serializes a single open subpath of corner anchors to M+L', () => {
@@ -188,6 +189,19 @@ describe('a closed subpath whose last curve returns to its start', () => {
   it('leaves an open path that ends where it began as it is', () => {
     const open = new PathBuilder().moveTo(0, 0).curveTo(5, 5, 5, -5, 0, 0).build();
     expect(pathToAnchors(open).anchors[0]).toHaveLength(2);
+  });
+
+  it('keeps a last anchor a curve brings onto the first, the closing edge straight, as its own', () => {
+    const onFirst: PenAnchor[] = [
+      { x: 5, y: 0, outHandle: { x: 5, y: 10 } },
+      { x: 5, y: 0, inHandle: { x: 15, y: 10 } },
+    ];
+    const path = anchorsToPath([onFirst, [{ x: 20, y: 0 }, { x: 30, y: 0 }]], [true, false]);
+    expect(pathToAnchors(path).anchors[0]).toEqual(onFirst);
+    // Drawn, the seam has no zero-length closing edge for a stroke to lose its join on.
+    const [pl] = extractPolylines(path);
+    expect(pl.points.slice(-2)).not.toEqual(pl.points.slice(0, 2));
+    expect(pl.closeAnchor).toBe(1);
   });
 
   it('leaves a closing curve that stops short of the start as its own anchor', () => {

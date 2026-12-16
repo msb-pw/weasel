@@ -170,14 +170,6 @@ Owner tags, after the priority (2026-10-26):
   selection in the edit's history entry, as `CommitSelection` does for node selection, across core's `applyEdit` and
   path-tools' callers. Closes when the scour defects' scenarios pass, with tests.
 
-- **(P3) [agent] geom paths: a closed subpath cannot hold its last anchor on its first without renumbering the anchors
-  after it** (2026-12-05). Scour geom.constraints D25, ruled filed: Real: `pathToAnchors` folds a closing curve that
-  ends exactly on its subpath's first point into that anchor (documented in anchors.ts), so the anchor model cannot
-  store a last anchor that coincides with the first, and a write or solve that puts it there renumbers every later
-  anchor under the constraints. Fixing it means changing how the shared path encoding writes or reads that seam, or
-  renumbering constraints through the fold in every caller, beyond a fix run. Closes when the scour defects' scenarios
-  pass, with tests.
-
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
   re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact

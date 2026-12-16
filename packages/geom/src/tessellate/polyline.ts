@@ -223,19 +223,21 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
  * A closed contour's last point repeating its first leaves a zero-length
  * closing segment, which the stroker discards along with the wrap-around
  * join it should have carried, notching the ribbon at the contour's start.
- * Every font outline serialized by opentype.js is written this way. Exact
- * equality is the right test: the duplicate is a re-emission of the same
- * number, and a near-miss is a genuine (if tiny) segment the author asked for.
- * Answers the dropped point's anchor, when it was one.
+ * Every font outline serialized by opentype.js is written this way, and a
+ * straight closing edge written out as a curve (`anchorsToPath`, where the
+ * last anchor sits on the first) repeats it twice. Exact equality is the right
+ * test: the duplicate is a re-emission of the same number, and a near-miss is
+ * a genuine (if tiny) segment the author asked for. Answers the anchor of the
+ * first point dropped, in drawing order, when it was one.
  */
 function dropDuplicateClosingPoint(pts: number[], aA: number[], aB: number[], aT: number[]): number | undefined {
-  const n = pts.length / 2;
-  if (n < 2) return undefined;
-  if (pts[0] !== pts[(n - 1) * 2] || pts[1] !== pts[(n - 1) * 2 + 1]) return undefined;
-  const anchor = aA[n - 1] === aB[n - 1] ? aA[n - 1] : undefined;
-  pts.length -= 2;
-  aA.length -= 1;
-  aB.length -= 1;
-  aT.length -= 1;
+  let anchor: number | undefined;
+  for (let n = pts.length / 2; n >= 2 && pts[0] === pts[(n - 1) * 2] && pts[1] === pts[(n - 1) * 2 + 1]; n--) {
+    anchor = aA[n - 1] === aB[n - 1] ? aA[n - 1] : undefined;
+    pts.length -= 2;
+    aA.length -= 1;
+    aB.length -= 1;
+    aT.length -= 1;
+  }
   return anchor;
 }
