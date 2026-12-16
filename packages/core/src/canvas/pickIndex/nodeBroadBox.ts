@@ -52,11 +52,14 @@ function pad(b: Box2): void {
   b[0] -= e; b[1] -= e; b[2] += e; b[3] += e;
 }
 
+/** A view scale past any in use, at which what is sized on screen has no size in world. */
+const LARGEST = 2 ** 20;
+
 const UNINHERITED = Object.freeze({ scale: 1 });
 
 /** Writes the box into `out` and returns the ink's reach measured on screen,
- *  which no world box can hold: `Infinity` for a silhouette that overflows
- *  its pose box by an amount the view's scale sets. */
+ *  which no world box can hold: a `{ px }` stroke's, or how far a silhouette sized
+ *  on screen overflows the box. */
 export function nodeBroadBox(
   node: object,
   pose: unknown,
@@ -85,11 +88,16 @@ export function nodeBroadBox(
     }
   }
   let past = 0;
-  const over = painter?.overflowsPose ? findShapeOverflow(node as never, pose, ctx) : null;
-  if (over) {
-    grow(out, over, outsetInWorld(pose, outset));
-    if (painter?.silhouetteKey?.(node as never, ctx) !== painter?.silhouetteKey?.(node as never, { ...ctx, scale: 2 })) past = Infinity;
+  if (painter?.overflowBounds) {
+    // Sized on screen, it reaches as far in pixels as it does where the view is smallest, and in world as far as
+    // where it is largest, whatever the view's scale.
+    const screen = painter.silhouetteKey !== undefined
+      && painter.silhouetteKey(node as never, ctx) !== painter.silhouetteKey(node as never, { ...ctx, scale: 2 });
+    const over = findShapeOverflow(node as never, pose, screen ? { ...ctx, scale: LARGEST } : ctx);
+    if (over) grow(out, over, outsetInWorld(pose, outset));
+    const small = screen ? findShapeOverflow(node as never, pose, { ...ctx, scale: 1 / LARGEST }) : null;
+    if (small) past = Math.max(out[0] - small.x, out[1] - small.y, small.x + small.width - out[2], small.y + small.height - out[3]) / LARGEST;
   }
   pad(out);
-  return Math.max(past, ink?.outsetPx ?? 0);
+  return past + Math.max(0, ink?.outsetPx ?? 0);
 }

@@ -14,7 +14,6 @@
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
 import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
-import { createPart } from '@weasel-js/registry';
 import { strokeTrimKey, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
@@ -182,22 +181,33 @@ export function findShapeInk<TData, TPose>(
   return findNodeShape(node, ctx?.shapes)?.ink?.(node, pose, ctx) ?? null;
 }
 
-/** The box of `node`'s silhouette, in world, where its painter says it can reach past the pose box
- *  ({@link NodeShapeEntry.overflowsPose}), and `null` where the pose box holds it. For a pick's
- *  pre-filter, which the pose box alone would get wrong. */
+/** Where `node`'s silhouette can reach past its pose box, in world: a box no smaller than it, or `null` where
+ *  the pose box holds it ({@link NodeShapeEntry.overflowBounds}). For a pick's pre-filter, which the pose
+ *  box alone would get wrong; it lays nothing out. With `rough`, looser and cheaper still. */
 export function findShapeOverflow<TData, TPose>(
   node: Node<TData, string, TPose>,
   pose: TPose,
   ctx?: NodeSilhouetteCtx,
+  rough = false,
 ): Bounds | null {
   if (node.kind === 'group' || ctx?.derivedPath != null) return null;
-  if (findNodeShape(node, ctx?.shapes)?.overflowsPose?.(node) !== true) return null;
-  const sil = findShapeSilhouette(node, pose, ctx);
-  return sil && (silhouetteBox(sil).box ??= boundsOfPath(sil));
+  const local = findNodeShape(node, ctx?.shapes)?.overflowBounds?.(node, pose, ctx, rough) ?? null;
+  if (local === null || poseFrameOf(pose) === null) return local;
+  return boundsOfPath(pathThroughPoseFrame({ kind: 'rect', x: local.x, y: local.y, width: local.width, height: local.height }, pose));
 }
 
-/** A silhouette's box, kept with it: a walk asks it of every overflowing node. */
-const silhouetteBox = createPart((_sil: Path): { box?: Bounds } => ({}));
+/** {@link findShapeOverflow}'s box where it meets `box`, else `null`: the rough one is asked first, which rules out most. */
+export function overflowMeeting<TData, TPose>(
+  node: Node<TData, string, TPose>, pose: TPose, ctx: NodeSilhouetteCtx | undefined, box: Bounds,
+): Bounds | null {
+  const rough = findShapeOverflow(node, pose, ctx, true);
+  if (rough === null || !boxesTouch(rough, box)) return null;
+  const over = findShapeOverflow(node, pose, ctx);
+  return over !== null && boxesTouch(over, box) ? over : null;
+}
+
+const boxesTouch = (a: Bounds, b: Bounds): boolean =>
+  a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
 
 /** How far in world ink reaching `outset` past a silhouette in `pose`'s own frame can reach past its box there: no less,
  *  since a frame that stretches carries the ink with it. */

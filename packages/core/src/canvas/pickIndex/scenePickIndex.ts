@@ -128,7 +128,7 @@ class PickIndex implements ScenePickIndex {
         // Also hit wherever a copy of it is painted, which its own box does not cover: an ancestor's, or
         // its own where it is drawn in place of its children.
         if (typeof node.copiesFromPose === 'function' || hasCopyingAncestor(parents)) return BOX_ALL;
-        if (!this.overflowing && findNodeShape(node as never, shapes)?.overflowsPose !== undefined) this.overflowing = true;
+        if (!this.overflowing && findNodeShape(node as never, shapes)?.overflowBounds !== undefined) this.overflowing = true;
         let outsetPx: number;
         try {
           const inherited = inheritsPaint(node) ? inheritedPaintOf(node, parents) : undefined;

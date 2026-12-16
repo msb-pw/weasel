@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { StyledRun, TextFit, TextPose, TextStyle, TextVerticalAlign } from '@weasel-js/text';
-import { textEngineGeneration, textLineBoxes, type TextOutlineSource } from '@weasel-js/text';
+import { roughLineBounds, textEngineGeneration, textLineBounds, textLineBoxes, type TextBoundsPose, type TextOutlineSource } from '@weasel-js/text';
 import { faceGeneration } from '@weasel-js/font';
 import type { PathInWorldPose } from '@weasel-js/geom';
 import { textEffectItems } from './textItems';
@@ -89,7 +89,14 @@ export function textPoseOf(d: TextNodeData, p: RectPose, inherited?: InheritedPa
 export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:text',
   snapsToBox: true,
-  overflowsPose: (node) => (node.data as TextNodeData).overflow !== 'clip',
+  overflowBounds: (node, pose, ctx, rough) => {
+    const d = node.data as TextNodeData;
+    if (d.overflow === 'clip') return null;
+    const scale = textLayoutScale(d, ctx?.scale);
+    if (rough) return roughLineBounds(boundsPoseOf(d, pose), scale);
+    const bounds = lineBoundsOf(d, pose, scale);
+    return bounds === null || holds(pose, bounds) ? null : bounds;
+  },
   ladder: TEXT_LADDER,
   matches: (node) => {
     if (!paintsPose(node.pose)) return false;
@@ -129,7 +136,10 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     const backed = Boolean(resolveFill(d.background));
     const box: Rect = { x: pose.x, y: pose.y, width: pose.width, height: pose.height };
     if (backed && d.overflow === 'clip') return { kind: 'rect', ...box };
-    const lines = textLineBoxes(textPoseOf(d, pose), { scale: textLayoutScale(d, ctx?.scale) });
+    const scale = textLayoutScale(d, ctx?.scale);
+    const near = backed ? textLineBounds(boundsPoseOf(d, pose), scale) : null;
+    if (near && holds(box, near)) return { kind: 'rect', ...box };
+    const lines = textLineBoxes(textPoseOf(d, pose), { scale });
     if (backed) {
       const past = lines.filter((l) => !holds(box, l));
       return past.length === 0 ? { kind: 'rect', ...box } : rectsToPath([upright(box), ...past]);
@@ -142,6 +152,8 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   // boxes, not glyph ink, so reporting outline-only text as unfilled would leave it
   // grabbable within a stroke width of a box edge and nowhere near the letters.
   ink: (node, _pose, ctx) => {
+    const { stroke: own, runs } = node.data as TextNodeData;
+    if (own == null && runs === undefined) return UNSTROKED;
     const reach = { outset: 0, inset: 0, outsetPx: 0, insetPx: 0 };
     for (const stroke of strokesOf(node.data as TextNodeData, ctx?.inherited)) {
       const r = inkReach(stroke, ctx?.scale);
@@ -208,6 +220,23 @@ function paintText(d: TextNodeData, pose: RectPose, inherited: InheritedPaint | 
   const out = textBackdropOf(d, pose);
   out.push(text);
   return out;
+}
+
+/** The ink of text with no stroke: its line boxes and nothing past them. */
+const UNSTROKED = Object.freeze({ filled: true, outset: 0, inset: 0 });
+
+/** What of `d` its lines' bounds are read from, in the box {@link textBoxOf} insets. */
+function boundsPoseOf(d: TextNodeData, pose: RectPose): TextBoundsPose {
+  const { x, y, width, height } = d.padding ? textBoxOf(d, pose) : pose;
+  return {
+    x, y, width, height, text: d.text, style: d.style, verticalAlign: d.verticalAlign, fit: d.fit,
+    runs: d.runs as StyledRun[] | undefined,
+  };
+}
+
+/** A box holding `d`'s line boxes, found without a layout where it can be; `null` for text with none. */
+function lineBoundsOf(d: TextNodeData, pose: RectPose, scale: number): Rect | null {
+  return textLineBounds(boundsPoseOf(d, pose), scale) ?? unionRects(textLineBoxes(textPoseOf(d, pose), { scale }));
 }
 
 /** `r` with its sides positive, so its contour winds as every other's does. */

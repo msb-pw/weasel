@@ -26,7 +26,7 @@ import {
 import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 
 import type { PickingView } from 'interactions/actions/depSchema';
-import { findShapeInk, findShapeOverflow, findShapeSilhouette, type NodeShapes } from 'canvas/NodeShape';
+import { findShapeInk, findShapeSilhouette, overflowMeeting, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
 import {
   polygonRegion,
@@ -148,11 +148,11 @@ export function regionPickQuery(
   query: RegionQueryOptions,
 ): PickQuery<unknown> {
   const overflowOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, shapes: NodeShapes | undefined) =>
-    findShapeOverflow(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) });
+    overflowMeeting(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }, r.bounds);
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
-    broad: { box: r.bounds },
+    broad: { box: r.bounds, pxPerWorld: query.scale ?? 1 },
     ...(query.scale !== undefined ? { scale: query.scale } : {}),
     clipAdmits: (clip, node, pose, derived, shapes) => {
       const g = poseDescriptorForNode(descriptor, node);
@@ -176,7 +176,8 @@ export function regionPickQuery(
       return regionTakes(r, mode, asInked(filled, pose), b, () =>
         asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...(query.scale !== undefined ? { scale: query.scale } : {}) }) ?? derived ?? poseOutline(framedBounds(pose, g), b)), filled);
     },
-    inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor, query),
+    inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor,
+      query.scale === undefined ? query : { ...query, scale: query.scale / meanScale(m.scale) }),
     // A copy is tested by every walk, so the query carried into one asks no index.
     inCopy: (m) => ({ ...regionPickQuery(regionInCopy(r, m), mode, descriptor, query), broad: undefined }),
   };

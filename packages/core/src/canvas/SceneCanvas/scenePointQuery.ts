@@ -1,6 +1,6 @@
 import { invert, transformPoint, meanScale, pathContainsPoint } from '@weasel-js/geom';
 import type { PickBroad, PickQuery } from 'canvas/pickWalk';
-import { findNodeShape, findShapeOverflow, outsetInWorld, shapeCoversPoint } from 'canvas/NodeShape';
+import { findNodeShape, findShapeSilhouette, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { poseContains, poseContainsRotated } from './poseGeometry';
@@ -41,10 +41,11 @@ export function scenePointQuery<TPose>(
           : poseContainsRotated(pose, px, py, slop, d as PoseDescriptor<unknown>);
         // Ink past the box, as overflowing text's, is for the silhouette alone to judge.
         if (!admitted) {
-          const over = painter?.overflowsPose && findShapeOverflow(n as never, pose, { scale, shapes, derivedPath: derived });
-          if (!over) return false;
+          if (painter?.overflowBounds === undefined) return false;
           const world = outsetInWorld(pose, slop.reach), x = world + slop.px / Math.abs(s.x), y = world + slop.px / Math.abs(s.y);
-          if (px < over.x - x || px > over.x + over.width + x || py < over.y - y || py > over.y + over.height + y) return false;
+          const ctx = { scale, shapes, derivedPath: derived };
+          if (overflowMeeting(n as never, pose, ctx, { x: px - x, y: py - y, width: 2 * x, height: 2 * y }) === null
+            || findShapeSilhouette(n as never, pose, ctx) === null) return false;
         }
         // `shapeCoversPoint` narrows the rect to the ink the painter actually
         // lays down (and answers `true` for painters that have no silhouette,
