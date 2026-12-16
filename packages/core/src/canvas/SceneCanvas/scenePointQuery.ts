@@ -1,6 +1,6 @@
 import { invert, transformPoint, meanScale, pathContainsPoint } from '@weasel-js/geom';
 import type { PickBroad, PickQuery } from 'canvas/pickWalk';
-import { findShapeInk, shapeCoversPoint } from 'canvas/NodeShape';
+import { findNodeShape, findShapeSilhouette, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { poseContains, poseContainsRotated } from './poseGeometry';
@@ -29,7 +29,8 @@ export function scenePointQuery<TPose>(
         // that follows it, or it rejects points the refinement would have
         // claimed. A stroke reaches past the pose box by `outset` — a whole
         // stroke width for an outer align — on top of the pointer slop.
-        const ink = shapePicking ? findShapeInk(n as never, pose, { scale, inherited, shapes, derivedPath: derived }) : null;
+        const painter = shapePicking ? findNodeShape(n as never, shapes) : undefined;
+        const ink = painter?.ink?.(n as never, pose, { scale, inherited, shapes, derivedPath: derived }) ?? null;
         // A derived node's pose is a placeholder — typically zero-sized at
         // the origin — so its own box rejects every point the path covers.
         // The path is the region to test instead, and `poseContains` already
@@ -38,7 +39,14 @@ export function scenePointQuery<TPose>(
         const admitted = derived
           ? poseContains(derived as never, px, py, slop, d as PoseDescriptor<unknown>)
           : poseContainsRotated(pose, px, py, slop, d as PoseDescriptor<unknown>);
-        if (!admitted) return false;
+        // Ink past the box, as overflowing text's, is for the silhouette alone to judge.
+        if (!admitted) {
+          if (painter?.overflowBounds === undefined) return false;
+          const world = outsetInWorld(pose, slop.reach), x = world + slop.px / Math.abs(s.x), y = world + slop.px / Math.abs(s.y);
+          const ctx = { scale, shapes, derivedPath: derived };
+          if (overflowMeeting(n as never, pose, ctx, { x: px - x, y: py - y, width: 2 * x, height: 2 * y }) === null
+            || findShapeSilhouette(n as never, pose, ctx) === null) return false;
+        }
         // `shapeCoversPoint` narrows the rect to the ink the painter actually
         // lays down (and answers `true` for painters that have no silhouette,
         // so nothing becomes unpickable).

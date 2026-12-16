@@ -6124,3 +6124,19 @@ Calls the lanes made without a ruling:
   when the target turns out to stand elsewhere, as under a setter that rounds. One that throws only then leaves the key canceled.
 - 2026-12-16 (the builder's call): duplicating a group in a scene that stores world poses (`IDENTITY_POSE_COMPOSITION`) leaves the
   copied children where the originals are, as dragging the group does.
+
+## Core paths, the P3 pass (2026-12-16)
+
+- 2026-12-16 (the builder's call): `clipRibbon` and `clipWindow` change shape rather than gaining a second form: lengths per
+  subpath, `ranges` for one window, `trim` at three floats. The 2026-12-06 ruling asked for the layout change; that it breaks a
+  shader written against the old one was not raised.
+- 2026-12-16 (the builder's call): `cullDrawCommands` culls text commands, by their laid-out glyphs, on every canvas that culls and
+  not only in a region render. It always kept them before.
+- 2026-12-16 (the builder's call): a marquee or lasso over a text node's overflowing glyphs takes it, as a click there does, and the
+  `centers` lasso still reads the pose box's center. A text node with a background counts the lines past it as its
+  silhouette too, so `clip: 'outline'` on one no longer cuts them.
+- 2026-12-16 (the builder's call): `textLineBounds` allows a line a tenth more than its characters' advances and half an em
+  for what a shaper adds. Text it will not bound (a joined or reordered script with a shaper registered, small capitals, a
+  script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
+- 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
+  `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.

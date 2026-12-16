@@ -76,7 +76,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     ...(slot.paintBounds
       ? {
           paintBounds: sceneCullPaintBounds(scene, slot.paintBounds, shown, slot.toPose),
-          subtreeCull: (rect, opts) => sceneSubtreeCull(scene, slot.paintBounds!, rect, slot.toPose, opts?.coarser),
+          subtreeCull: (rect, opts) => sceneSubtreeCull(scene, slot.paintBounds!, rect, slot.toPose, opts),
         }
       : {}),
     drawOne: withShownNode(scene.overrides, painted),

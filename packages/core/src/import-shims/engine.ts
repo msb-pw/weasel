@@ -29,6 +29,7 @@ export { angleOf, localToWorld, normalToWorld, targetCorners, targetTransformOf,
 export type { TargetTransform } from '../core/geometry/targetFrame';
 export { axisAlignedBounds, positiveBox, unionAabb, unionBounds } from '../core/geometry/unionBounds';
 export type { Dims, LayerDims } from '../core/layers/dims';
+export type { HeldModifiers } from '../core/modifierState';
 export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export { createHistory } from '../core/ops/createHistory';
 export type { CreateHistoryOptions } from '../core/ops/createHistory';

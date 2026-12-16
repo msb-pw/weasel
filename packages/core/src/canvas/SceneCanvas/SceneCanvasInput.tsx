@@ -2,6 +2,7 @@ import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import { useLatest } from '@weasel-js/react';
 import type { Dispatcher } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
+import type { HeldModifiers } from 'core/modifierState';
 import type { Scene } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { RuleCtx } from 'domains/chrome-caps';
@@ -77,6 +78,7 @@ export interface SceneCanvasInputProps {
   nodeAtPointRef: MutableRefObject<BestHitPicker | undefined>;
   tools: ReturnType<typeof useSceneCanvasTools>;
   viewOn: boolean;
+  heldModifiers: HeldModifiers;
   camera: { viewState: CanvasViewState; viewAnimation: SceneStandardActionsInputs['viewAnimation'] };
   content: ContentSource;
   dispatcher: Dispatcher;
@@ -139,6 +141,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   }, []);
   usePointerPublisher(canvas.elementRef, canvas.apiRef);
   useDepSource('chromeRules', () => chrome.chromeRules);
+  useDepSource('heldModifiers', () => p.heldModifiers);
   useDepSource('selectRange', () => picking.selectRange);
   useModeDefaultToolDepSource(props.modes, p.tools.tools);
   useCanvasToolOptionValues(props.toolOptionValues);

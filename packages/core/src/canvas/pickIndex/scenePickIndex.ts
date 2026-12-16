@@ -11,7 +11,7 @@ import { createPart } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import { createSettledCache, type SettledCache } from '@weasel-js/geom/nd';
 import { markerGeneration } from '@weasel-js/stroke';
-import { nodeShapeEntries } from 'canvas/NodeShape';
+import { findNodeShape, nodeShapeEntries } from 'canvas/NodeShape';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/inheritedPaint';
 import { nodeAsShown, nodesAsShown } from 'core/scene/nodeAsShown';
 import { nodeMemoGeneration } from 'core/scene/nodeMemo';
@@ -55,6 +55,11 @@ function hasCopyingAncestor(parents: Order): boolean {
 class PickIndex implements ScenePickIndex {
   /** The largest screen-pixel reach any node's ink has had; it only grows, which only adds candidates. */
   maxOutsetPx = 0;
+  /** Whether a node boxed here has had a silhouette that can reach past its pose box, so that it moves with what
+   *  its painter reads outside the scene. */
+  private overflowing = false;
+  /** The nodes boxed here that draw copies, one since removed perhaps among them. */
+  private readonly copiers = new Set<string>();
   private tree: ReachTree | null = null;
   private readonly settle: SettledCache<true> = createSettledCache();
   private bits: { layers: readonly unknown[]; of: Map<string, number> } | null = null;
@@ -69,6 +74,11 @@ class PickIndex implements ScenePickIndex {
     const { layers } = this.scene;
     if (this.bits?.layers !== layers) this.bits = { layers, of: new Map(layers.map((l, i) => [l.id, Math.min(i, TAG_BITS)])) };
     return this.bits.of.get(layer) ?? TAG_BITS;
+  }
+
+  /** Whether any node draws copies, or `undefined` where no tree has boxed them. Ask it after {@link current}. */
+  get copies(): boolean | undefined {
+    return this.tree === null ? undefined : this.copiers.size > 0;
   }
 
   /** The tree, current; null while the scene has not held still since a change the feed could not name. */
@@ -99,33 +109,55 @@ class PickIndex implements ScenePickIndex {
     const shapes = nodeShapesOf(scene);
     const box: Box2 = [0, 0, 0, 0];
     let markers = markerGeneration();
+    let outside = outsideGeneration();
+    // A build asks for a node's box, its tags and its children in turn, and an update for its box and tags: one lookup.
+    let heldId: string | null = null;
+    let held: ReturnType<AnyScene['get']>;
+    const nodeOf = (id: string): ReturnType<AnyScene['get']> => {
+      if (id !== heldId) {
+        held = scene.get(asNodeId(id));
+        heldId = id;
+      }
+      return held;
+    };
+    /** Whether nothing is overridden, so a root is shown as it is stored. */
+    let bare = false;
     return {
       dim: 2,
       changesSince: (token) => {
+        heldId = null;
+        bare = scene.overrides.ids().length === 0;
         const changed = scene.changesSince(token);
-        if (markerGeneration() === markers) return changed;
+        // A marker's shape and the faces overflowing text is set in both land outside the scene.
+        const landed = this.overflowing && outsideGeneration() !== outside;
+        if (markerGeneration() === markers && !landed) return changed;
         markers = markerGeneration();
+        outside = outsideGeneration();
         return { ...changed, ids: 'unknown', parents: new Set(), structural: true };
       },
-      childrenOf: (id) => (id === null ? scene.roots : scene.get(asNodeId(id))?.children ?? []),
+      childrenOf: (id) => (id === null ? scene.roots : nodeOf(id)?.children ?? []),
       parentOf: (id) => {
         const node = scene.get(asNodeId(id));
         return node === undefined ? undefined : node.parent;
       },
       ownBox: (id, out, at) => {
-        const raw = scene.get(asNodeId(id));
+        const raw = nodeOf(id);
         if (raw === undefined) return BOX_NONE;
+        const stored = bare && raw.parent === null && raw.derivePose === undefined && raw.dependsOn === undefined;
+        if (raw.copiesFromPose !== undefined) this.copiers.add(id);
+        else if (this.copiers.size > 0) this.copiers.delete(id);
         // Boxed as shown, so a data override that grows a node's ink is met where it is painted.
-        const node = nodeAsShown(scene.overrides, raw) as unknown as PickCandidate<unknown>;
+        const node = (stored ? raw : nodeAsShown(scene.overrides, raw)) as unknown as PickCandidate<unknown>;
         const parents = parentsOf(node);
         // Also hit wherever a copy of it is painted, which its own box does not cover: an ancestor's, or
         // its own where it is drawn in place of its children.
         if (typeof node.copiesFromPose === 'function' || hasCopyingAncestor(parents)) return BOX_ALL;
+        if (!this.overflowing && findNodeShape(node as never, shapes)?.overflowBounds !== undefined) this.overflowing = true;
         let outsetPx: number;
         try {
           const inherited = inheritsPaint(node) ? inheritedPaintOf(node, parents) : undefined;
-          const at = poseOf(node as never);
-          outsetPx = nodeBroadBox(node, at, pathOf(node, at), inherited, descriptor, box, shapes);
+          const at = stored ? raw.pose : poseOf(node as never);
+          outsetPx = nodeBroadBox(node, at, stored ? null : pathOf(node, at), inherited, descriptor, box, shapes);
         } catch {
           return BOX_ALL;
         }
@@ -135,7 +167,7 @@ class PickIndex implements ScenePickIndex {
         return BOX_SOME;
       },
       tagsOf: (id) => {
-        const node = scene.get(asNodeId(id));
+        const node = nodeOf(id);
         return node === undefined ? 0 : 1 << this.tagOf(node.layer);
       },
     };
@@ -195,6 +227,11 @@ function indexOf(scene: AnyScene, descriptor: PoseDescriptor<unknown>): PickInde
 export function scenePickIndex(scene: AnyScene, descriptor: PoseDescriptor<unknown>): ScenePickIndex | null {
   const index = indexOf(scene, descriptor);
   return index.current() === null ? null : index;
+}
+
+/** What `PickSource.copies` answers for a scene source whose index {@link indexedCandidates} has just read. */
+export function indexedCopies(scene: AnyScene, descriptor: PoseDescriptor<unknown>): boolean | undefined {
+  return indexOf(scene, descriptor).copies;
 }
 
 /** What `PickSource.candidates` answers for a scene source with an index. */

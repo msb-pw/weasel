@@ -10,9 +10,10 @@ export interface PointSnap {
   /** Where a point placed at `p` lands, in a `point` session of its own
    *  whose `origin` is the point placed before. */
   place(dep: SnapDep | undefined, p: Point, mods: SnapMods, origin?: Point): SnapOutcome;
-  /** Where the cursor at `p` lands. One session runs while `dep` and
+  /** Where the cursor at `p` lands with `mods` held, none by default: where a point placed there now
+   *  would. One session runs while `dep` and
    *  `origin` stay the same, and its marks stay drawn until {@link stop}. */
-  trail(dep: SnapDep | undefined, p: Point, origin?: Point): Point;
+  trail(dep: SnapDep | undefined, p: Point, origin?: Point, mods?: SnapMods): Point;
   /** End the cursor's session, clearing its marks. */
   stop(): void;
 }
@@ -36,12 +37,12 @@ export function pointSnap(): PointSnap {
         session.end();
       }
     },
-    trail(dep, p, origin) {
+    trail(dep, p, origin, mods = FREE) {
       if (!live || live.dep !== dep || live.origin?.x !== origin?.x || live.origin?.y !== origin?.y) {
         stop();
         live = { session: begin(dep, request(p, origin)), dep, origin: origin && { ...origin } };
       }
-      return live.session.at(p, FREE).point;
+      return live.session.at(p, mods).point;
     },
     stop,
   };

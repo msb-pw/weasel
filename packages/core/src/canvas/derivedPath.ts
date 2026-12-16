@@ -114,7 +114,8 @@ export function scenePaintedPoseOf<TData, TLayer extends string, TPose>(
       return n === undefined || definesFrame(n);
     },
   } as PoseAdapter<TPose>);
-  return (node) => composeWorldPose(chain, node.id, scene.composition.compose);
+  // A root's own pose is its world pose.
+  return (node) => (node.parent === null ? local(node) : composeWorldPose(chain, node.id, scene.composition.compose));
 }
 
 /**

@@ -710,6 +710,85 @@ batch about 0.7 ms either side. `animation-stress.spec.ts`, the one perf spec th
 read a 448.5 ms mean cycle before and 448.4 after on the same node; it does not cull. The runs are in
 `tests/perf/recorded/visibility-2026-11-19/`.
 
+## A region render
+
+`scene/region-render.bench.ts` times planning a region (`planPixelRender`) and writing its PDF, for one page and for all
+ten of a 50,500-node document and for documents wholly on the page, and canvas frames of text. `ab.mjs` runs a bench
+like it, one that writes its records to `$WEASEL_PERF_OUT`, against two versions of some packages' sources by turns in
+one job:
+
+    onto do --kind bench --solo --out region-ab -- node tests/perf/ab.mjs --base <sha> --packages core,renderer --out region-ab -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/region-render.bench.ts
+
+Before and after a region render culled to its region, medians of fifteen runs a side on msb-uai (Apple M3 Max),
+2026-12-16, the runs in `tests/perf/recorded/region-render-2026-12-16/`:
+
+| case | before (ms) | after (ms) | commands before | after |
+|---|---:|---:|---:|---:|
+| 50,500 nodes: one page, the document's first render | 74.9 | 67.9 | 50,000 | 5,000 |
+| 50,500 nodes: one page, again | 45.1 | 4.0 | 50,000 | 5,000 |
+| 50,500 nodes: ten pages, the first render | 482 | 223 | 500,000 | 50,000 |
+| 50,500 nodes: the ten-page PDF | 3549 | 539 | 26.1 MB | 2.6 MB |
+| 1,000 nodes, all on the page: the PDF | 7.01 | 6.65 | 47.9 KB | 47.9 KB |
+| 100 / 1,000 / 10,000 nodes, all on the page | 0.073 / 0.671 / 7.01 | 0.076 / 0.684 / 6.94 | | same |
+| a culled canvas frame, 1,000 nodes in view, built and drawn: no text / a fifth text / all text | 1.08 / 1.59 / 3.36 | 1.07 / 1.59 / 3.36 | | same |
+| a canvas frame built and drawn, 100 of 10,000 labels in view | 35.4 | 8.0 | 10,000 | 121 |
+
+A node whose pose box stands in the view is kept on that alone, and a text placed in view is kept unmeasured, so where
+everything is on the page culling costs under 5%. `cullDrawCommands` itself spends 5 ns a text command in view.
+"Drawn" is against a context that records, so it has no GPU time in it.
+
+## A click over text
+
+`scene/text-pick.bench.ts` times clicks, marquees and lassos over 10,000 nodes and over 4,000 paragraphs packed edge to
+edge, in a scene never drawn and in one the renderer has drawn once, through `ab.mjs` with
+`--packages core,text,text-tools,editing,renderer`. Before and after a pick found the glyphs that overflow a text box,
+medians of fifteen runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/text-pick-2026-12-16/`.
+Figures are never drawn, then drawn once, in ms:
+
+| case | before | after |
+|---|---:|---:|
+| the first pick: rects | 13.7, 12.4 | 7.4, 6.5 |
+| the first pick: labels that fit | 14.7, 16.6 | 12.4, 14.3 |
+| the first pick: labels that overflow | 15.1, 16.7 | 12.9, 15.3 |
+| the first pick: dense paragraphs | 6.97, 7.67 | 6.90, 7.36 |
+| the pick that builds the index: rects | 19.1, 12.0 | 16.1, 9.9 |
+| the pick that builds the index: labels that fit | 11.8, 15.9 | 12.1, 16.6 |
+| the pick that builds the index: labels that overflow | 12.1, 16.3 | 12.6, 17.6 |
+| the pick that builds the index: dense paragraphs | 5.41, 6.46 | 5.07, 6.42 |
+| a pick somewhere new: labels that fit | 0.050, 0.046 | 0.017, 0.014 |
+| a pick somewhere new: dense paragraphs | 0.059, 0.058 | 0.044, 0.044 |
+| a marquee over nine: labels that fit | 0.134, 0.132 | 0.100, 0.097 |
+| a marquee over nine: dense paragraphs | 0.581, 0.551 | 0.547, 0.527 |
+
+No pick lays out a text it does not reach: where a text can overflow to is the sum of its characters' advances
+(`textLineBounds`), read once and kept with its data. Only the build over labels that do overflow, in a drawn scene,
+costs more than 5% more, 1.3 ms once for 10,000; each click there finds three labels where it found one. Order matters to
+these cases: run alone, the cold ones read differently, so compare whole runs.
+
+## Cubic crossings
+
+`scene/crossings.bench.ts` times `crossingsAmong`, which every boolean on curves finds its crossings with, through
+`ab.mjs` as above with `--packages geom`. Before and after a piece of a cubic was split once for every curve it
+crosses, medians of five runs a side on one fleet node, 2026-12-16, the runs in `tests/perf/recorded/crossings-2026-12-16/`.
+Each case found the same crossings on both sides:
+
+| case | crossings | before (ms) | after (ms) |
+|---|---:|---:|---:|
+| 200 cubics over one another | 15,505 | 212.9 | 92.4 |
+| 20 cubics over one another | 116 | 1.65 | 0.93 |
+| 2 cubics | 2 | 0.024 | 0.019 |
+| 4,000 short cubics, few crossing | 2,058 | 44.9 | 44.9 |
+| 60 arches at shallow angles | 3,540 | 1100 | 143 |
+| 400 loops | 400 | 6.5 | 4.9 |
+
+## A clipped ribbon
+
+`scene/trimmed-ribbon.bench.ts` times drawing a stroke too large to batch, trimmed and not, against a context that
+records, through `ab.mjs` with `--packages stroke,renderer`. Before and after its lengths were counted along each subpath
+(2026-12-16, the runs in `tests/perf/recorded/trimmed-ribbon-2026-12-16/`), every frame of a kept ribbon read within 3%, which
+is the spread of its runs, and a first draw, which builds the ribbon, 6 to 11% less. A trim across many subpaths takes up to two draws
+more: 4 for 2 on 200 subpaths. No GPU time is measured.
+
 ## Ghosts
 
 `scene/ghost.bench.ts` times a frame of the two ghost layers on the CPU: drags of 1, 1k and 10k roots, of a group of 10k,

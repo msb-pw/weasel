@@ -11,7 +11,7 @@ import { commitJoin, joinable } from './penJoin';
 import { penOptionValues } from './penOptions';
 import { penReachOf } from './penPreviewLayer';
 import { anchorCount, resetScratch, startSubpath } from './penScratch';
-import { placeAt, withinCloseRadius, type PenPlacement } from './penTargets';
+import { NO_KEYS, placeAt, withinCloseRadius, type PenPlacement } from './penTargets';
 import type { PenTrail } from './penTrail';
 import type { PenDraftAnchor, PenScratch, PenSubpath } from './usePenTool';
 
@@ -31,7 +31,6 @@ export interface PenActionEnv {
   repaint: () => void;
 }
 
-const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 
 /** The pen's actions, registered by `useToolActions` from inside the
  *  ActionsProvider — see `ToolDef.actions`. */
@@ -70,7 +69,7 @@ function createPlaceAnchorAction(env: PenActionEnv): Action {
     id: 'pen.placeAnchor',
     label: 'Pen — place anchor',
     eligible: { capability: 'path.create' },
-    requires: ['view', 'rootView', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
+    requires: ['view', 'rootView', 'pointer', 'heldModifiers', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
     invoker: {
       timing: 'immediate',
       run: (deps, p) => {
@@ -162,7 +161,7 @@ function createDragHandleAction(env: PenActionEnv): Action {
     label: 'Pen — drag out a bezier handle',
     eligible: { capability: 'path.create' },
     modifierRoles: PEN_HANDLE_ROLES,
-    requires: ['view', 'rootView', 'pointer', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
+    requires: ['view', 'rootView', 'pointer', 'heldModifiers', 'areaSelect', 'editAnchors', 'scene', 'applyOps', 'insert', 'operands', 'snap', 'toolOptionValues'],
     invoker: {
       timing: 'ongoing' as const,
       start: (ctx: InvocationCtx) => {

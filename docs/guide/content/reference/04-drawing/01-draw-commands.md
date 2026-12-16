@@ -341,9 +341,9 @@ It returns `cmds` itself when nothing was dropped.
 - **It is conservative.** A command goes only when a bound enclosing everything it can paint misses `rect`,
   grown by 1 screen pixel for antialiasing. A path is bounded by its control hull plus the farthest its stroke
   reaches, miter spikes, square caps, and marker heads included; an image, tile, or sprite run by its quads; a
-  text layer by its laid-out glyphs. Each bound goes through the accumulated transform as the box of its
+  text command or text layer by its laid-out glyphs, wherever they overflow to. Each bound goes through the accumulated transform as the box of its
   corners, so rotation only enlarges it. A bound with a NaN side keeps the command.
-- **Always kept:** text commands, shader quads, and a group with its own `composite`, which changes the
+- **Always kept:** text with a face still loading, shader quads, and a group with its own `composite`, which changes the
   destination even where it drew nothing.
 - **Kept or dropped whole:** a group with `effects`, by its children's bound grown by `effectsReach` and cut
   by its clip (one whose effects do not say how far they reach is always kept), and a `retain` group, by its

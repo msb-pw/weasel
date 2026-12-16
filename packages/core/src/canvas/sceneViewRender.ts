@@ -26,8 +26,8 @@ import { withPaintOverrides, type PaintOverrides } from './paintOverrides';
 import type { SceneViewDrawOne } from './NodeShape';
 import { paintedSceneLayers } from './sceneLayerPaint';
 import { cullDrawCommands } from '@weasel-js/renderer';
-import { sceneSubtreeCull } from './reach/sceneVisibility';
-import { paintMissesView, type PaintBoundsFn } from './paintCull';
+import { noteOnceWalk, sceneSubtreeCull } from './reach/sceneVisibility';
+import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull';
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
 import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
@@ -54,6 +54,9 @@ export interface SceneViewCull<TData, TLayer extends string, TPose> {
   height: number;
   dpr: number;
   paintBounds?: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>;
+  /** These commands are drawn once, as an export's are, so no visibility index is built for the scene's
+   *  first such draw, nor for this zoom where a coarser one's serves. */
+  once?: boolean;
 }
 
 /** What to draw into an existing canvas: the scene, the view, and the same
@@ -168,12 +171,16 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   const derivedPathAt = sceneDerivedPathOf(scene);
   const drawnAt = drawnPoseOf(scene);
   const derivedPathOf = (node: Node<TData, TLayer, TPose>, pose: TPose) => derivedPathAt(nodeAsShown(scene.overrides, node), pose);
+  // Nodes painted, and those of them standing wholly in the cull rect.
+  let painted = 0;
+  const tally: CullTally = { inside: 0 };
   const wrappedDrawOne = (
     node: Node<TData, TLayer, TPose>,
     pose: TPose,
     v: View,
     rung?: string,
   ): DrawCommand[] => {
+    painted++;
     const overrideAlpha = scene.overrides.read(node.id as NodeId)?.alpha ?? 1;
     const ctx = pixelScaleCtx(v, dpr);
     return wrapNodeOutput(
@@ -187,7 +194,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
 
   const cullRect = cull ? { x: 0, y: 0, width: cull.width, height: cull.height } : undefined;
   const culled = cullRect && cull?.paintBounds
-    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect)
+    ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect, tally)
     : undefined;
   const tree: DrawCommand[] = buildSceneTree(
     hierarchy as Parameters<typeof buildSceneTree>[0],
@@ -199,13 +206,15 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
       drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
       camera,
       shapes: nodeShapesOf(scene),
-      prune: cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect) : undefined,
+      prune: cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect, undefined, { once: cull.once }) : undefined,
       lod: createLodWalk({
         shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}),
       }),
     } as unknown as Parameters<typeof buildSceneTree>[3],
   );
-  const children = cull && cullRect ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
+  if (cull?.once && cull.paintBounds) noteOnceWalk(scene, cull.paintBounds, painted);
+  // With every node painted standing in the rect, there is nothing off it to drop.
+  const children = cull && cullRect && painted > tally.inside ? cullDrawCommands(tree, viewToMat3(view), cullRect, cull.dpr) : tree;
   if (extraCommands && extraCommands.length > 0) {
     for (const cmd of extraCommands) children.push(cmd);
   }

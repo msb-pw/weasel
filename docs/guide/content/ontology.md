@@ -754,7 +754,7 @@ Written up: [Painters](reference/04-drawing/06-painters.md).
     - An entry (`NodeShapeEntry`): `paint`, `ink` (filled, outset, inset), the silhouette, `bounds` and
       `drawnBounds`, `outline`, `effectItems`, a `ladder` of rungs (its `sizeOf` is the size for level of
       detail), and the cache keys (`contentKeys`, `geometryGeneration`, `silhouetteKey`).
-    - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeBounds`,
+    - Lookups: `findNodeShape`, `findShapeSilhouette`, `findShapeInk`, `findShapeOverflow`, `findShapeBounds`,
       `findShapeDrawnBounds`, `shapeCoversPoint`.
     - Helpers for writing one: `nodeMemo` and `PAINT_SLOT`, `paintsPose`, `inkReach`, `strokedBounds`.
     - Painters a package registers: text (`TEXT_PAINTER`), measurements (`MEASURE_PAINTER`), diagram bodies
@@ -939,7 +939,7 @@ Written up: [Recognizing and matching](reference/05-input/02-recognizing-and-mat
 - **Long-press feedback.** `createLongPressStore`, `pressRingAt`, `pressRingWaitAt`.
 - **Pointer sessions.** `openPointerSession`: capture, which events belong to the pointer, yielding to a session
   inside a surface, lost releases, and teardown under a drag; `swallowNextClick`.
-- **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`.
+- **Key state.** `useKeyState` and `createKeyState` for polling held keys; `useKeyModifiers`; `useHeldModifiers`.
 - **Leaving controls alone.** `isEditableTarget`, `focusedControlOwnsKey`, `isInControlWithin`,
   `activatesFocusedControl`, `textOwnsChord`.
 - **Reading drops and pastes.** `itemsFromDataTransfer`, `itemsFromClipboardData`, `itemsFromFiles`.

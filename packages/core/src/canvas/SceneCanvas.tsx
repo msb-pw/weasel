@@ -58,6 +58,19 @@ import { ENTERED_FRAME_COLOR, ENTERED_FRAME_TOKEN } from 'domains/selection/ente
 export { defaultDrawOne } from './defaultDrawOne';
 export { rotateAboutAabbCenter } from './poseRotation';
 
+/** The camera of the surface `apiRef` draws on, sized by its props until it has mounted. */
+function useSurfaceCamera(
+  props: Pick<SceneCanvasProps<never, never, never>, 'view' | 'defaultView' | 'onViewChange' | 'viewBounds' | 'width' | 'height'>,
+  apiRef: React.RefObject<CanvasExtensionApi | null>,
+) {
+  const declaredSize = useLatest({ width: props.width ?? 0, height: props.height ?? 0 });
+  return useCanvasCamera({
+    view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, viewBounds: props.viewBounds,
+    dims: () => apiRef.current?.getSurfaceRect() ?? declaredSize.current,
+    requestRedraw: () => { apiRef.current?.requestRedraw(); },
+  });
+}
+
 function SceneCanvasInner<TData, TLayer extends string, TPose>(
   props: SceneCanvasProps<TData, TLayer, TPose>,
   ref: React.ForwardedRef<SceneCanvasApi>,
@@ -73,12 +86,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
   // Our own refs, so input listeners attach even when the consumer forwards its own ref.
   const internalCanvasRef = useRef<HTMLElement | null>(null);
   const canvasApiRef = useRef<CanvasExtensionApi | null>(null);
-  const declaredSize = useLatest({ width: props.width ?? 0, height: props.height ?? 0 });
-  const { viewState, viewAnimation, camera, publishContent } = useCanvasCamera({
-    view: props.view, defaultView: props.defaultView, onViewChange: props.onViewChange, viewBounds: props.viewBounds,
-    dims: () => canvasApiRef.current?.getSurfaceRect() ?? declaredSize.current,
-    requestRedraw: () => { canvasApiRef.current?.requestRedraw(); },
-  });
+  const { viewState, viewAnimation, camera, publishContent } = useSurfaceCamera(props, canvasApiRef);
   const { viewRef } = viewState;
   const enabled = useEnabledFeatures(props.features, selectToolOpts?.rotate !== false);
   const traits = usePresetTraits(enabled, scene, props);
@@ -170,7 +178,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         props={{ ...props, ...traits.props } as SceneCanvasInputOptions} scene={scene as Scene<unknown, string, unknown>}
         selection={selection} descriptor={descriptor as PoseDescriptor<unknown>}
         picking={{ ...picking, adapter: adapter as unknown as BridgeAdapter }} nodeAtPointRef={getNodeAtPointRef}
-        tools={tools} viewOn={enabled.has('view')} camera={{ viewState, viewAnimation }}
+        tools={tools} heldModifiers={heldModifiers} viewOn={enabled.has('view')} camera={{ viewState, viewAnimation }}
         dispatcher={dispatcher} pathEdit={{ state: pathEditState }} content={{ publish: publishContent, gestureSource, previewPoseExtra, picking, sceneSlot: layered.sceneSlot, inWorker: props.worker !== undefined } as ContentSource}
         chrome={chrome} overlay={layered} ingestionClipboard={ingestionClipboard} ingestionHandlers={ingestionHandlers} debug={debugOverride}
         canvas={{ elementRef: internalCanvasRef, apiRef: canvasApiRef, ready: canvasReady }} snapSources={enabled.snapSources} snapStore={layered.snapStore}

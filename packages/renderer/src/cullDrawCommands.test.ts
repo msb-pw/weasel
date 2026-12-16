@@ -229,7 +229,7 @@ describe('cullDrawCommands', () => {
     });
   });
 
-  it('keeps text and shader commands, which it cannot bound', () => {
+  it('keeps shader commands, and text that lays out no glyph', () => {
     const text = { kind: 'text', x: -5000, y: -5000, runs: [], style: {} } as unknown as DrawCommand;
     const shader = {
       kind: 'shader', program: {}, uniforms: {}, bounds: { x: -5000, y: 0, width: 1, height: 1 },

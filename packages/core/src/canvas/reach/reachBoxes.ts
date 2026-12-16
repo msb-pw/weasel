@@ -9,6 +9,9 @@ import { ReachRec, ReachSlab } from './reachRec';
 import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxKind, type ReachSource } from './reachTypes';
 import { WideChildren } from './wideChildren';
 
+/** What a node with no children's children reach. */
+const NO_REACH = { kind: BOX_NONE, tags: 0 } as const;
+
 export class ReachBoxes {
   slab: ReachSlab;
   recs = new Map<string, ReachRec>();
@@ -56,12 +59,13 @@ export class ReachBoxes {
   build(): void {
     const visit = (rec: ReachRec): void => {
       this.readOwn(rec);
-      for (const k of this.source.childrenOf(rec.id)) {
+      const kids = this.source.childrenOf(rec.id);
+      for (const k of kids) {
         const c = this.create(k);
         c.parent = rec;
         visit(c);
       }
-      this.recompute(rec);
+      this.recompute(rec, kids);
     };
     visit(this.root);
   }
@@ -138,18 +142,17 @@ export class ReachBoxes {
   }
 
   /** Recompute `rec`'s reach from its own box and its children's reaches. True when it moved. */
-  private recompute(rec: ReachRec): boolean {
+  private recompute(rec: ReachRec, kids: readonly string[] = this.source.childrenOf(rec.id)): boolean {
     if (rec.ownStale) this.readOwn(rec);
-    const kids = this.source.childrenOf(rec.id);
     if (rec.childrenStale) this.fitWide(rec, kids);
     const { slab, scratch, image } = this;
     const dim = slab.dim;
     const at = slab.reachAt(rec);
     const was = rec.reach;
     const wasTags = rec.reachTags;
-    scratch.set(slab.data.subarray(at, at + 2 * dim));
-    const { kind, tags } = this.childrenReach(rec, kids);
+    for (let i = 0; i < 2 * dim; i++) scratch[i] = slab.data[at + i]!;
     let reach = unionInto(slab.data, at, BOX_NONE, slab.data, slab.ownAt(rec), rec.own, dim);
+    const { kind, tags } = kids.length === 0 && rec.wide === null ? NO_REACH : this.childrenReach(rec, kids);
     reach = unionInto(slab.data, at, reach, image, 0, kind, dim);
     const images = rec.id !== null && kind !== BOX_NONE ? this.source.imagesOf?.(rec.id) : null;
     rec.copies = (images?.length ?? 0) > 0;

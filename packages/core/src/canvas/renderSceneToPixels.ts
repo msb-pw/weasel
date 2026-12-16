@@ -29,26 +29,26 @@ import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
 import type { GlMat3 } from '@weasel-js/geom';
 import type { View } from '../core/viewport/view';
 import type { Node } from 'core/scene/types';
-import { buildSceneViewCommands, type SceneViewDrawOne } from './sceneViewRender';
-import { defaultDrawOne } from './defaultDrawOne';
+import { buildSceneViewCommands, type SceneViewCull, type SceneViewDrawOne } from './sceneViewRender';
+import { defaultDrawOne, paintBoundsFor } from './defaultDrawOne';
 import { straightTopDown } from './rasterReadback';
 import { annotationLayerIds } from 'core/scene/annotation';
 import { sceneLayerKey } from './sceneLayerPaint';
 import { layerNameClaims } from 'core/layers/layerGroup';
-import { CANVAS_CONTEXT_ATTRIBUTES } from './contextAttributes';
+import { isLost, rasterTarget } from './rasterTarget';
 import { checkPixelRenderRect, pixelRenderSize } from './pixelRenderRect';
 
 export { warmRender, type WarmRenderOptions } from './warmRender';
 export type {
-  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RenderSceneToPixelsArgs,
+  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RasterSessionOptions, RenderSceneToPixelsArgs,
 } from './renderSceneToPixelsTypes';
 import type {
-  HeadlessCanvasLike, PixelRenderPlan, RasterImage, RenderSceneToPixelsArgs,
+  PixelRenderPlan, RasterImage, RasterSessionOptions, RenderSceneToPixelsArgs,
 } from './renderSceneToPixelsTypes';
 
 /** Pure planning half of `renderSceneToPixels`: output dimensions, the
  *  anisotropic `View`, and the full command list (background + view-wrapped
- *  scene). Exported for tests and for callers targeting their own renderer. */
+ *  scene), without the scene commands that cannot reach `sourceRect`. Exported for tests and for callers targeting their own renderer. */
 export function planPixelRender<TData, TLayer extends string, TPose>(
   args: Omit<RenderSceneToPixelsArgs<TData, TLayer, TPose>, 'gl' | 'createCanvas' | 'flattenTolerancePx'>,
 ): PixelRenderPlan {
@@ -79,15 +79,28 @@ export function planPixelRender<TData, TLayer extends string, TPose>(
   const ratio = pixelRatioOf(args);
   const css: View = ratio === 1 ? view : { ...view, scale: { x: view.scale.x / ratio, y: view.scale.y / ratio } };
   const scene = buildSceneViewCommands(
-    args.scene, css, drawOne, undefined, args.alphaFor, drawnLayers(args), args, undefined, ratio, args.camera ?? null,
+    args.scene, css, drawOne, undefined, args.alphaFor, drawnLayers(args), args, regionCull(args, width, height, ratio), ratio, args.camera ?? null,
   );
   commands.push(...(ratio === 1 ? scene : [{ kind: 'group' as const, transform: mat3.scaled(mat3.identity(), ratio, ratio), children: scene }]));
   if (args.overlay) commands.push(...args.overlay);
   return { width, height, view, commands, ...(ratio === 1 ? {} : { screen: mat3.scaled(mat3.identity(), ratio, ratio) }) };
 }
 
-/** The scene layers a headless render leaves out: annotation layers unless
- *  `annotations` asks for them, and those `layers` does not name. */
+/** The cull to the source rect, in CSS pixels. The output is whole pixels and the rect need not be, and a PDF page
+ *  draws the plan at the rect's own size, so it is to the larger of the two. */
+function regionCull<TData, TLayer extends string, TPose>(
+  args: Pick<RenderSceneToPixelsArgs<TData, TLayer, TPose>, 'sourceRect' | 'scale' | 'drawOne' | 'paintBounds'>,
+  width: number, height: number, ratio: number,
+): SceneViewCull<TData, TLayer, TPose> {
+  return {
+    width: Math.max(width, args.sourceRect.width * Math.abs(args.scale.x)) / ratio,
+    height: Math.max(height, args.sourceRect.height * Math.abs(args.scale.y)) / ratio,
+    dpr: ratio,
+    paintBounds: args.paintBounds ?? paintBoundsFor<TData, TLayer, TPose>(args.drawOne ?? defaultDrawOne),
+    once: true,
+  };
+}
+
 function pixelRatioOf(args: { pixelRatio?: number }): number {
   const ratio = args.pixelRatio ?? 1;
   if (!(ratio > 0 && Number.isFinite(ratio))) {
@@ -96,6 +109,8 @@ function pixelRatioOf(args: { pixelRatio?: number }): number {
   return ratio;
 }
 
+/** The scene layers a headless render leaves out: annotation layers unless
+ *  `annotations` asks for them, and those `layers` does not name. */
 function drawnLayers(
   args: Pick<RenderSceneToPixelsArgs<unknown, string, unknown>, 'scene' | 'annotations' | 'layers'>,
 ): { layerVisibility: Record<string, boolean> } | undefined {
@@ -117,54 +132,6 @@ function drawnLayers(
       return [key, !hidden.has(l.id) && (!names || names.some((name) => layerNameClaims(name, key)))];
     })),
   };
-}
-
-function pageCanvas(width: number, height: number): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  return c;
-}
-
-function defaultCreateCanvas(width: number, height: number): HeadlessCanvasLike {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    return new OffscreenCanvas(width, height);
-  }
-  if (typeof document !== 'undefined') return pageCanvas(width, height);
-  throw new Error('renderSceneToPixels: no canvas source in this environment — supply `gl` or `createCanvas`');
-}
-
-const webgl2Of = (canvas: HeadlessCanvasLike): WebGL2RenderingContext | undefined =>
-  (canvas.getContext('webgl2', CANVAS_CONTEXT_ATTRIBUTES) as WebGL2RenderingContext | null) ?? undefined;
-
-/** A `width × height` canvas from `create`, or the default source, and its WebGL 2 context if it opens one. */
-function openCanvas(
-  create: ((width: number, height: number) => HeadlessCanvasLike) | undefined, width: number, height: number,
-): { canvas: HeadlessCanvasLike; gl: WebGL2RenderingContext | undefined } {
-  const canvas = (create ?? defaultCreateCanvas)(width, height);
-  canvas.width = width;
-  canvas.height = height;
-  const gl = webgl2Of(canvas);
-  // An OffscreenCanvas may offer only a 2D context where the page's own canvas offers WebGL 2.
-  if (!gl && !create && typeof document !== 'undefined' && typeof OffscreenCanvas !== 'undefined'
-    && canvas instanceof OffscreenCanvas) {
-    const page = pageCanvas(width, height);
-    return { canvas: page, gl: webgl2Of(page) };
-  }
-  return { canvas, gl };
-}
-
-/** Where a {@link RasterSession} draws. Pass `gl` or `createCanvas`, or
- *  neither for the default canvas source. */
-export interface RasterSessionOptions {
-  /** Caller-owned WebGL2 context. The session never disposes it. Its drawing
-   *  buffer must be at least as large as every render the session does. */
-  gl?: WebGL2RenderingContext;
-  /** Canvas factory, called once, at the size of the first render. The
-   *  session grows the canvas when a later render needs more room and never
-   *  shrinks it. Default: `OffscreenCanvas` when available, else a detached
-   *  DOM canvas. */
-  createCanvas?: (widthPx: number, heightPx: number) => HeadlessCanvasLike;
 }
 
 /** One render through a {@link RasterSession}: everything
@@ -221,44 +188,16 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
   if (options.gl && options.createCanvas) {
     throw new Error('raster session: `gl` and `createCanvas` are mutually exclusive');
   }
-  let canvas: HeadlessCanvasLike | null = null;
-  let gl: WebGL2RenderingContext | undefined = options.gl;
+  const target = rasterTarget(options);
   let renderer: WeaselRenderer | null = null;
   let disposed = false;
-
-  function prepareContext(width: number, height: number): WebGL2RenderingContext {
-    if (!options.gl) {
-      if (!canvas) {
-        ({ canvas, gl } = openCanvas(options.createCanvas, width, height));
-      } else {
-        if (canvas.width < width) canvas.width = width;
-        if (canvas.height < height) canvas.height = height;
-      }
-    }
-    if (!gl || typeof (gl as Partial<WebGL2RenderingContext>).enable !== 'function') {
-      throw new Error('raster session: WebGL2 is unavailable — supply `gl` or a WebGL2-capable `createCanvas`');
-    }
-    if (isLost(gl)) {
-      throw new Error('raster session: the WebGL2 context is lost — dispose this session and open another');
-    }
-    // A context clamps a drawing buffer it cannot allocate, and reading past
-    // the real one returns transparent pixels rather than failing.
-    const { drawingBufferWidth: bufferW, drawingBufferHeight: bufferH } = gl;
-    if (bufferW < width || bufferH < height) {
-      throw new Error(
-        `raster session: a ${width} × ${height} render does not fit the context's `
-        + `${bufferW} × ${bufferH} drawing buffer — lower \`scale\` or render the source rect in tiles`,
-      );
-    }
-    return gl;
-  }
 
   /** The context and renderer, sized for a `width × height` render. */
   function sized(
     call: string, width: number, height: number, flattenTolerancePx: number | undefined,
   ): { ctx: WebGL2RenderingContext; renderer: WeaselRenderer } {
     if (disposed) throw new Error(`raster session: ${call}() on a disposed session`);
-    const ctx = prepareContext(width, height);
+    const ctx = target.sized(width, height);
     const flattenTolerance = { px: flattenTolerancePx ?? 0.25 };
     if (!renderer) {
       renderer = new WeaselRenderer({
@@ -330,17 +269,9 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
       disposed = true;
       renderer?.dispose();
       renderer = null;
-      // A browser caps live contexts per page and evicts the oldest, which is
-      // a canvas on screen; a dropped reference frees nothing until collected.
-      if (canvas && !options.createCanvas) gl?.getExtension('WEBGL_lose_context')?.loseContext();
-      canvas = null;
-      gl = undefined;
+      target.drop();
     },
   };
-}
-
-function isLost(gl: WebGL2RenderingContext): boolean {
-  return typeof gl.isContextLost === 'function' && gl.isContextLost() === true;
 }
 
 /**

@@ -9,9 +9,10 @@ import {
 } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { StyledRun, TextFit, TextPose, TextStyle, TextVerticalAlign } from '@weasel-js/text';
-import { textEngineGeneration, textLineBoxes, type TextOutlineSource } from '@weasel-js/text';
+import { textEngineGeneration, textLineBounds, textLineBoxes, type TextBoundsPose, type TextOutlineSource } from '@weasel-js/text';
 import { faceGeneration } from '@weasel-js/font';
 import type { PathInWorldPose } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import { textEffectItems } from './textItems';
 import { TEXT_LADDER } from './textLadder';
 import { clippedOutline, textOutlineOf } from './textOutline';
@@ -89,6 +90,12 @@ export function textPoseOf(d: TextNodeData, p: RectPose, inherited?: InheritedPa
 export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:text',
   snapsToBox: true,
+  overflowBounds: (node, pose, ctx) => {
+    const d = node.data as TextNodeData;
+    if (d.overflow === 'clip') return null;
+    const past = overflowOf(d, pose, textLayoutScale(d, ctx?.scale));
+    return past && { x: pose.x + past.x, y: pose.y + past.y, width: past.width, height: past.height };
+  },
   ladder: TEXT_LADDER,
   matches: (node) => {
     if (!paintsPose(node.pose)) return false;
@@ -121,14 +128,21 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   // reading "no silhouette" falls back to the pose rect, which keeps an empty text
   // node pickable.
   //
-  // A background is ink across the whole box, so a node with one is its box.
-  // A clipped node's lines are cut to the box, as they are drawn.
+  // A background is ink across the whole box, so a node with one is its box and
+  // the lines that run out of it. A clipped node's lines are cut to the box, as they are drawn.
   silhouette: (node, pose, ctx) => {
     const d = node.data as TextNodeData;
-    if (resolveFill(d.background)) {
-      return { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height };
+    const backed = Boolean(resolveFill(d.background));
+    const box: Rect = { x: pose.x, y: pose.y, width: pose.width, height: pose.height };
+    if (backed && d.overflow === 'clip') return { kind: 'rect', ...box };
+    const scale = textLayoutScale(d, ctx?.scale);
+    const near = backed ? textLineBounds(boundsPoseOf(d, pose), scale) : null;
+    if (near && holds(box, near)) return { kind: 'rect', ...box };
+    const lines = textLineBoxes(textPoseOf(d, pose), { scale });
+    if (backed) {
+      const past = lines.filter((l) => !holds(box, l));
+      return past.length === 0 ? { kind: 'rect', ...box } : rectsToPath([upright(box), ...past]);
     }
-    const lines = textLineBoxes(textPoseOf(d, pose), { scale: textLayoutScale(d, ctx?.scale) });
     const boxes = d.overflow === 'clip' ? cutRects(lines, pose) : lines;
     if (boxes.length === 0) return null;
     return rectsToPath(boxes);
@@ -137,6 +151,8 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   // boxes, not glyph ink, so reporting outline-only text as unfilled would leave it
   // grabbable within a stroke width of a box edge and nowhere near the letters.
   ink: (node, _pose, ctx) => {
+    const { stroke: own, runs } = node.data as TextNodeData;
+    if (own == null && runs === undefined) return UNSTROKED;
     const reach = { outset: 0, inset: 0, outsetPx: 0, insetPx: 0 };
     for (const stroke of strokesOf(node.data as TextNodeData, ctx?.inherited)) {
       const r = inkReach(stroke, ctx?.scale);
@@ -184,10 +200,11 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
  *  something in `{ px }`, else 1, so world-sized text keeps its memo through a zoom. */
 export function textLayoutScale(d: Pick<TextNodeData, 'style' | 'runs'>, scale: number | undefined): number {
   if (scale === undefined || scale === 1) return 1;
-  const sized = (s: Pick<TextStyle, 'fontSize' | 'letterSpacing'> | undefined): boolean =>
-    typeof s?.fontSize === 'object' || typeof s?.letterSpacing === 'object';
-  return sized(d.style) || (d.runs?.some(sized) ?? false) ? scale : 1;
+  return sizedOnScreen(d.style) || (d.runs?.some(sizedOnScreen) ?? false) ? scale : 1;
 }
+
+const sizedOnScreen = (s: Pick<TextStyle, 'fontSize' | 'letterSpacing'> | undefined): boolean =>
+  typeof s?.fontSize === 'object' || typeof s?.letterSpacing === 'object';
 
 /** A `{ px }` text node's commands and the scale and inherited paint they were laid out under. */
 interface HeldPaint { scale: number; inherited: InheritedPaint | undefined; layout: number; cmds: DrawCommand[] }
@@ -203,6 +220,53 @@ function paintText(d: TextNodeData, pose: RectPose, inherited: InheritedPaint | 
   const out = textBackdropOf(d, pose);
   out.push(text);
   return out;
+}
+
+/** The ink of text with no stroke: its line boxes and nothing past them. */
+const UNSTROKED = Object.freeze({ filled: true, outset: 0, inset: 0 });
+
+/** What of `d` its lines' bounds are read from, in the box {@link textBoxOf} insets. */
+function boundsPoseOf(d: TextNodeData, pose: RectPose): TextBoundsPose {
+  const { x, y, width, height } = d.padding ? textBoxOf(d, pose) : pose;
+  return {
+    x, y, width, height, text: d.text, style: d.style, verticalAlign: d.verticalAlign, fit: d.fit,
+    runs: d.runs as StyledRun[] | undefined,
+  };
+}
+
+/** Where each text's lines can reach past its box, from the box's corner, and what that was found under. A pick
+ *  asks it of every text it misses, and the text is read once for all of them, wherever the node is moved. */
+const overflowPart = createPart((_d: TextNodeData): { layout: number; scale: number; width: number; height: number; past: Rect | null } => (
+  { layout: -1, scale: 0, width: 0, height: 0, past: null }
+));
+
+function overflowOf(d: TextNodeData, pose: RectPose, scale: number): Rect | null {
+  const part = overflowPart(d);
+  const layout = layoutGeneration();
+  const { width, height } = pose;
+  if (part.layout !== layout || part.scale !== scale || part.width !== width || part.height !== height) {
+    part.layout = layout; part.scale = scale; part.width = width; part.height = height;
+    const at = { x: 0, y: 0, width, height };
+    const bounds = lineBoundsOf(d, at, scale);
+    part.past = bounds === null || holds(at, bounds) ? null : bounds;
+  }
+  return part.past;
+}
+
+/** A box holding `d`'s line boxes, found without a layout where it can be; `null` for text with none. */
+function lineBoundsOf(d: TextNodeData, pose: RectPose, scale: number): Rect | null {
+  return textLineBounds(boundsPoseOf(d, pose), scale) ?? unionRects(textLineBoxes(textPoseOf(d, pose), { scale }));
+}
+
+/** `r` with its sides positive, so its contour winds as every other's does. */
+const upright = (r: Rect): Rect =>
+  ({ x: Math.min(r.x, r.x + r.width), y: Math.min(r.y, r.y + r.height), width: Math.abs(r.width), height: Math.abs(r.height) });
+
+/** Whether `r` lies within `box`, less the rounding of a layout that fills it exactly. */
+function holds(box: Rect, r: Rect): boolean {
+  const b = upright(box);
+  const e = 1e-6 * (1 + b.width + b.height);
+  return r.x >= b.x - e && r.y >= b.y - e && r.x + r.width <= b.x + b.width + e && r.y + r.height <= b.y + b.height + e;
 }
 
 /** Each of `rects` cut to `box`, leaving out any it does not overlap. */

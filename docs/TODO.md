@@ -42,11 +42,6 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
-- **(P3) [agent] text-tools: glyphs that overflow a text node's box can't be picked** (2026-12-10, from guided fix 759's
-  text-tools D7, read from the code, not run). `scenePointQuery` admits a point only inside the pose box (plus slop and
-  stroke outset) before the silhouette narrows it, so ink drawn past the box is unclickable. Closes when a click on
-  overflowing glyphs picks the node, or a test pins that it shouldn't.
-
 - **(P3) [agent] 3D snap: cull candidates by screen distance about each probe's ray, not a world sphere at the probe's
   depth** (2026-12-05). Scour kernel3d_5 D2, ruled filed: `worldPerPx` sizes one world sphere at the farthest probe's
   depth and promises it drops nothing in reach, but a target farther along the view projects within `reachPx` from
@@ -109,19 +104,6 @@ Owner tags, after the priority (2026-10-26):
 ---
 
 ## Paths & booleans
-
-- **(P3) [agent] A trimmed ribbon's clip loses float32 precision on very long ribbons** (ruled 2026-12-06).
-  `clipRibbon` (`packages/stroke`) tags each vertex with its absolute cumulative length in a float32, so past tens of
-  millions of units a short subpath's stations round together and a trim inside it draws the whole run. Needs lengths
-  relative to each subpath and a per-subpath window: the tag layout in stroke, and the trimmed-ribbon shader and draw
-  in renderer. Scour defect stroke_4 D6. Closes when a trim on a subpath 1e8 units along draws only its window, with a
-  test.
-
-- **(P3) [agent] A clipped trim's whole rebuilt end drops a sub-noise last chord's corner** (filed 2026-12-05).
-  On `M0 0 L10 0 L10 0.0000000001`, round caps, width 8, `{ start: 0.7 }`, `clipWindow` with a seam of 9 (one that
-  rebuilds the whole kept run) draws no miter corner at (10, 0), where `tessellateStroke` draws one as the untrimmed
-  stroke does; seams of 0, 1.5, and 2 agree. Found by scour fix 233 (stroke_4) once the trimmed stroke kept that chord.
-  Closes when `clipRibbon.test.ts`'s sub-EPS test compares every seam, with `disagreements`.
 
 - **(P3) [agent] Imported SVG markers have no lifetime owner** (ruled 2026-12-06). `svgNodesToKitDrafts` registers
   each custom marker in stroke's process-global `registerMarker` registry (`packages/stroke/src/strokeMarkers.ts`)
@@ -302,11 +284,6 @@ Owner tags, after the priority (2026-10-26):
   `packages/core/src/domains/paths/pathSnap/`).
   Closes when the maintainer has driven snapping hands-on and the defaults and keys he picks are
   committed.
-- **(P3) [agent] Snap the pen's and spiro's cursor with the modifiers held.** `PointSnap.trail` always snaps with
-  none held, so under Ctrl or Shift the rubber band's end sits where a click would not land
-  (`packages/core/src/domains/snap/pointSnap.ts`). The pointer dep the trail follows carries no modifiers and is
-  not re-read when one changes; the canvas's `useHeldModifiers` is the source, and needs a way into a tool's deps.
-  Closes when the pen and spiro trails snap with the held modifiers and redraw when one changes.
 - **(P3) [design] A round or square line cap shows inside hollow marker heads and past open ones** (scour stroke_2
   D12 D14). `triangle-hollow` and `diamond-hollow` cut the line at their back edge, so the cap reaches into the
   hollow; `arrow-open` and the crow's feet cut at or near the tip, so it pokes past (`strokeMarkerShapes.ts`). Cutting

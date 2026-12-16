@@ -24,7 +24,7 @@ export type { TrimmedPath, TrimmedRun, TrimmedRunsOptions } from './trim/trimmed
 export { CLIP_CUT, CLIP_OPEN, CLIP_WHOLE, clipRibbon } from './trim/clipRibbon';
 export type { ClipRibbon, ClipRibbonOptions, ClipSubpath } from './trim/clipRibbon';
 export { clipWindow } from './trim/clipWindow';
-export type { ClipWindow } from './trim/clipWindow';
+export type { ClipRange, ClipWindow } from './trim/clipWindow';
 export type { InsetLength, MeasuredLength } from './tessellate/insets';
 export {
   screenSpaceKey, strokeMetricOf, metricKey, polylineIntoMetric, polylineOutOfMetric, sameMetric,
