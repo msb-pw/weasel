@@ -14,7 +14,9 @@ import { readProperty } from './properties';
 import { underlyingValueOf } from './underlyingValue';
 import type { AnimatedShape, AnimatedTransform, Matrix, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './types';
 import { insideUse, instanceParentOf } from './useInstances';
-import { multiply, parseTransform } from './transform';
+import { multiply } from './transform';
+import { transformOf } from './cssGeometry';
+import { tagOf } from './svgTag';
 
 interface Watch {
   /** Each animated element, with the attributes animated on it (`transform` for an `<animateTransform>`). */
@@ -92,7 +94,7 @@ export function unbakedOf(el: Element, lower: (m: Matrix) => Path | null, evenod
   const scope = watches.get(el.ownerDocument)?.singular.at(-1);
   if (!scope || insideUse()) return undefined;
   const between: Matrix[] = [];
-  for (let at: Element | null = el; at && at !== scope.el; at = at.parentElement) between.unshift(parseTransform(at.getAttribute('transform'), () => {}));
+  for (let at: Element | null = el; at && at !== scope.el; at = at.parentElement) between.unshift(transformOf(at));
   const path = lower(between.reduce<Matrix>((m, t) => multiply(m, t), scope.above));
   if (!path) return undefined;
   return evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path;
@@ -129,7 +131,7 @@ function latentStrokeOf(el: Element, scale: number): SvgLatentStroke | undefined
   const paint = readProperty('stroke', style['stroke'] ?? 'none');
   if (paint !== undefined && paint.kind !== 'none') return undefined;
   const colored: StyleContext = { ...style, stroke: 'black' };
-  const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el));
+  const stroke = readStroke(colored, new Map(), () => {}, isNonScalingStroke(el, tagOf(el) === 'text' ? 'text' : 'shape'));
   if (!stroke) return undefined;
   const { width, cap, join, dash, dashOffset, miterLimit } = scaleStroke(stroke, scale);
   return { width, ...(cap ? { cap } : {}), ...(join ? { join } : {}), ...(dash ? { dash } : {}), ...(dashOffset ? { dashOffset } : {}), ...(miterLimit !== undefined ? { miterLimit } : {}) };

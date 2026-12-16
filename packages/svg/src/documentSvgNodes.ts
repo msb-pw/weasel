@@ -7,7 +7,7 @@ import { documentOf, type NodeId, type NodeShapeEntry, type RectPose } from '@we
 import type { ExportScene } from '@weasel-js/export';
 import { sceneSvgNodes, type SceneNode, type SceneSvgWalk } from './sceneSvgWalk';
 import { SCENE_ROLES, withSceneMeta } from './sceneMeta';
-import { frameAttrs, generatorAttrs, nodeMarksAttrs } from './sceneMetaNode';
+import { frameAttrs, minSizeAttrs, generatorAttrs, nodeMarksAttrs } from './sceneMetaNode';
 import { cornerAttrs } from './sceneMetaCorners';
 import { effectAttrs } from './sceneMetaEffect';
 import type { SvgKitLeafData } from './fromKit';
@@ -39,8 +39,9 @@ function nodeAttrs(node: SceneNode | undefined): Record<string, string> {
   const data = (node.data ?? {}) as SvgKitLeafData;
   return {
     ...nodeMarksAttrs({ ...(data.label !== undefined ? { label: data.label } : {}), ...(node.locked ? { locked: true } : {}) }),
-    ...generatorAttrs(data.generator),
+    ...(data.path || data.shape !== undefined ? generatorAttrs(data.generator) : {}),
     ...cornerAttrs(data.path),
+    ...minSizeAttrs(data.minSize),
     ...(data.text != null ? frameAttrs(data) : {}),
   };
 }

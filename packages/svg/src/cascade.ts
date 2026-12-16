@@ -10,20 +10,23 @@
 
 import { appendAll, createPart } from '@weasel-js/registry';
 import { parseDeclarations, type Declaration } from './cssScan';
-import { containerLonghands, containerQueryHolds, queryContainerOf } from './container';
+import { containerQueryHolds, queryContainerOf } from './container';
 import { compareSpecificity, specificity, type Specificity } from './specificity';
 import {
   DEFAULT_MEDIA_ENVIRONMENT, evaluateMediaQuery, mediaEnvironmentFor, type SvgMediaEnvironment,
 } from './media';
 import {
-  CSS_WIDE_KEYWORDS, INHERITED_PROPERTIES, isDeclarationInvalid, numericFontWeight, PROPERTIES, readProperty, type InheritedPropertyName, type PropertyName, type PropertyValue, type Warn,
+  ATTRIBUTE_PROPERTIES, CARRIED_PROPERTIES, CSS_WIDE_KEYWORDS, isDeclarationInvalid, numericFontWeight, readProperty,
+  type InheritedPropertyName, type PropertyValue, type ReadPropertyName, type Warn,
 } from './properties';
 import {
   CascadeLayers, parseStylesheet, type StyleRule, type StylesheetContext,
 } from './stylesheet';
 import { computeFontRelative, fontSizeOf } from './fontSize';
 import { parseUrlRef } from './color';
-import { animationLonghands, isAnimationLonghandInvalid } from './cssTiming';
+import { isAnimationLonghandInvalid } from './cssTiming';
+import { isQuietAttribute } from './attributes';
+import { SHORTHANDS } from './shorthands';
 import { tagOf } from './svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
@@ -145,8 +148,6 @@ function matches(el: Element, selector: string): boolean {
   }
 }
 
-const PROPERTY_NAMES = Object.keys(PROPERTIES) as PropertyName[];
-
 /** Elements whose `fill` attribute is SMIL's `freeze` / `remove`, not the paint. */
 const ANIMATION_TAGS = new Set(['animate', 'set', 'animatetransform', 'animatecolor', 'animatemotion']);
 
@@ -158,7 +159,12 @@ const ANIMATION_TAGS = new Set(['animate', 'set', 'animatetransform', 'animateco
  * as CSS drops it, so the one below it stands. `revert` rolls back every author
  * declaration and `revert-layer` those of its own layer, leaving the property unset where nothing is left.
  */
-const cascaded = createPart((el: Element): ReadonlyMap<string, string> => {
+const cascaded = (el: Element): ReadonlyMap<string, string> => cascadeOf(el).values;
+
+/** What `el` sets: each property's cascaded value, and the attributes that are none and not plainly nothing to report. */
+interface Cascade { readonly values: ReadonlyMap<string, string>; readonly others: readonly string[] | undefined }
+
+const cascadeOf = createPart((el: Element): Cascade => {
   const sheet = el.ownerDocument && documentSheet(el.ownerDocument);
   const matched = (sheet ? sheet.rules : []).filter((r) => matches(el, r.selector)
     && (!r.containers || containersHold(el, r.containers, sheet!.media)));
@@ -170,15 +176,12 @@ const cascaded = createPart((el: Element): ReadonlyMap<string, string> => {
     below = new Map(out);
   };
   const take = (prop: string, value: string, written: string): void => {
-    if (prop === 'container') {
-      for (const [longhand, part] of containerLonghands(value)) take(longhand, part, written);
+    const longhands = SHORTHANDS.get(prop)?.(value);
+    if (longhands) {
+      for (const [longhand, part] of longhands) take(longhand, part, written);
       return;
     }
-    if (prop === 'animation') {
-      for (const [longhand, part] of animationLonghands(value)) take(longhand, part, written);
-      return;
-    }
-    if (isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
+    if (longhands === null || isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value)) {
       sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
       return;
     }
@@ -190,10 +193,13 @@ const cascaded = createPart((el: Element): ReadonlyMap<string, string> => {
   };
   enterLayer();
   const timed = ANIMATION_TAGS.has(tagOf(el));
-  for (const prop of PROPERTY_NAMES) {
-    if (timed && prop === 'fill') continue;
-    const attr = el.getAttribute(prop);
-    if (attr != null) take(prop, attr, `${prop}="${attr}"`);
+  let others: string[] | undefined;
+  for (const name of el.getAttributeNames()) {
+    if (ATTRIBUTE_PROPERTIES.has(name)) {
+      if (timed && name === 'fill') continue;
+      const attr = el.getAttribute(name)!;
+      take(name, attr, `${name}="${attr}"`);
+    } else if (!isQuietAttribute(name)) (others ??= []).push(name);
   }
   const importantOrder = [...matched].sort((x, y) => y.rank - x.rank || compareCascade(x, y));
   for (const [important, ordered] of [[false, matched], [true, importantOrder]] as const) {
@@ -217,18 +223,23 @@ const cascaded = createPart((el: Element): ReadonlyMap<string, string> => {
     out.set(prop, 'unset');
     sheet?.onWarn?.(`${prop}: ${value} is not a color this reader can read; it is read as unset`);
   }
-  return out;
+  return { values: out, others };
 });
+
+/** Everything `el` sets in CSS or as a presentation attribute, each at its cascaded value. */
+export const declarationsOf = cascaded;
+/** `el`'s attributes that set no property and that `attributes.ts` does not pass over; undefined for none. */
+export const unreadAttributesOf = (el: Element): readonly string[] | undefined => cascadeOf(el).others;
 
 /** Inherited paints kept by the cascade as a function it might not know, read as `unset` when unreadable. */
 const UNREAD_PAINT_UNSETS = ['fill', 'stroke', 'color'] as const;
 
 /**
- * Resolve an element's own (cascaded, pre-inheritance) value for a property:
+ * Resolve an element's own (cascaded, pre-inheritance) value for a property that inherits; `ownOf` reads one that does not:
  * stylesheet rules and `style=""` by CSS precedence, then the presentation
  * attribute, which ranks below any author rule (SVG2).
  */
-export function ownProp(el: Element, prop: PropertyName): string | null {
+export function ownProp(el: Element, prop: InheritedPropertyName): string | null {
   return cascaded(el).get(prop) ?? null;
 }
 
@@ -263,10 +274,11 @@ export function setsOwn(el: Element, prop: InheritedPropertyName): boolean {
  */
 export function deriveStyle(parent: StyleContext, el: Element): StyleContext {
   let next: Partial<Record<InheritedPropertyName, string>> | null = null;
-  for (const prop of INHERITED_PROPERTIES) {
-    const own = ownProp(el, prop);
+  for (const [name, own] of cascaded(el)) {
+    if (!CARRIED_PROPERTIES.has(name)) continue;
+    const prop = name as InheritedPropertyName;
     // `color: currentColor` is `inherit` by another name (CSS Color 4).
-    if (own == null || keepsParent(own) || (prop === 'color' && own.trim().toLowerCase() === 'currentcolor')) continue;
+    if (keepsParent(own) || (prop === 'color' && own.trim().toLowerCase() === 'currentcolor')) continue;
     if (!next) next = { ...parent };
     if (own.trim().toLowerCase() === 'initial') delete next[prop];
     else next[prop] = own;
@@ -306,26 +318,11 @@ export function resolveCurrentColor(raw: string | null, style: StyleContext): st
   return url ? `${s.slice(0, s.length - keyword.length)}${resolved}` : resolved;
 }
 
-/**
- * `el`'s specified value of `prop`. A property that does not inherit takes its parent's for `inherit` and its
- * initial value, null here, for the other CSS-wide keywords; an inherited one's cascaded value is returned as is,
- * since the threaded `StyleContext` resolves those.
- */
-export function specifiedOf(el: Element, prop: PropertyName): string | null {
-  if (PROPERTIES[prop].inherits) return ownProp(el, prop);
-  for (let at: Element | null = el; at; at = at.parentElement) {
-    const own = ownProp(at, prop);
-    const word = own?.trim().toLowerCase();
-    if (word !== 'inherit') return own == null || CSS_WIDE_KEYWORDS.has(word!) ? null : own;
-  }
-  return null;
-}
-
-/** An element's own value of `prop`, read by the property's one reader: see {@link specifiedOf}. */
-export function ownValue<K extends PropertyName>(
+/** An element's own value of `prop`, which inherits, read by the property's one reader; undefined where it takes its parent's. */
+export function ownValue<K extends InheritedPropertyName & ReadPropertyName>(
   el: Element, prop: K, warn?: Warn, fontSize?: number,
 ): PropertyValue<K> | undefined {
-  return readProperty(prop, specifiedOf(el, prop), warn, fontSize);
+  return readProperty(prop, ownProp(el, prop), warn, fontSize);
 }
 
 /** Whether `style`'s `visibility` leaves what it applies to undrawn. */
@@ -335,7 +332,7 @@ export function visibilityHides(style: StyleContext): boolean {
 }
 
 /** The inherited value of `prop` in effect at `style`, read by the property's one reader. */
-export function styleValue<K extends InheritedPropertyName>(
+export function styleValue<K extends InheritedPropertyName & ReadPropertyName>(
   style: StyleContext, prop: K, warn?: Warn,
 ): PropertyValue<K> | undefined {
   return readProperty(prop, style[prop], warn);

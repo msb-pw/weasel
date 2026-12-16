@@ -23,6 +23,7 @@ import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { documentPaintThrough, inDocumentSpace } from './paintThroughMatrix';
 import { fadeFill, fadeStroke } from './fadePaint';
 import { imageLeavesOf, textLeafOf } from './commandLeaves';
+import { VERTEX_COLORS } from './coverage';
 import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode } from './types';
 
 /** Says `message` once for `key`. */
@@ -92,7 +93,7 @@ export function sayVertexColors(
   warn: PainterWarn, drawn: { vertexColors?: unknown; stroke?: unknown } | null | undefined, from = '',
 ): void {
   if (!drawn?.vertexColors && !(drawn?.stroke as { vertexColors?: unknown } | null | undefined)?.vertexColors) return;
-  warn('vertexColors', `per-anchor vertex colors${from} are not written; the path takes its fill and stroke paint`);
+  warn('vertexColors', from === '' ? VERTEX_COLORS : `per-anchor vertex colors${from} are not written; the path takes its fill and stroke paint`);
 }
 
 function lowerPath(cmd: PathDrawCommand, { toDoc, alpha }: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgPathNode {

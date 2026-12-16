@@ -3,9 +3,11 @@
 import { type Path, transformPath } from '@weasel-js/core';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode } from './types';
-import { multiply, parseTransform } from './transform';
+import { multiply } from './transform';
+import { transformOf } from './cssGeometry';
+import { ownOf, ownRaw, type ElementKind, type OwnRead } from './own';
 import { collectElementsByTag } from './elements';
-import { ownValue, specifiedOf, styleValue, visibilityHides } from './cascade';
+import { styleValue, visibilityHides } from './cascade';
 import { styleAt } from './styleAt';
 import { readProperty } from './properties';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf } from './lowerLeaf';
@@ -61,15 +63,15 @@ function lowerClipPath(
   if (shape === null) return NO_CLIP_AREA;
   if (!shape) return undefined;
   const local = multiply(
-    parseTransform(el.getAttribute('transform'), onWarn),
-    parseTransform(shape.getAttribute('transform'), onWarn),
+    transformOf(el, onWarn),
+    transformOf(shape, onWarn),
   );
   const path = lowerLeaf(shape, tagOf(shape), local, onWarn);
   if (!path) return NO_CLIP_AREA;
   const evenodd = styleValue(styleAt(shape), 'clip-rule') === 'evenodd' && path.kind === 'polygon';
   const outline: Path = evenodd ? { ...path, fillRule: 'evenodd' } : path;
   // The shape's clip is in its own user space; the def's, in that of the element it clips.
-  const cuts = [namedClip(shape, local, lookup, onWarn), namedClip(el, IDENTITY_MATRIX, lookup, onWarn)]
+  const cuts = [namedClip(shape, 'clipShape', local, lookup, onWarn), namedClip(el, 'clipPath', IDENTITY_MATRIX, lookup, onWarn)]
     .filter((c): c is Path => c !== undefined);
   return cuts.length > 0 ? pathIntersect(outline, ...cuts) : outline;
 }
@@ -83,7 +85,7 @@ const NO_CLIP_AREA: Path = { kind: 'rect', x: 0, y: 0, width: 0, height: 0 };
 /** Whether a `<clipPath>`'s child adds to its silhouette: not `display: none`, nor hidden by a `visibility` it
  *  takes from the `<clipPath>` and its ancestors. */
 function rendersInClip(c: Element): boolean {
-  return ownValue(c, 'display') !== 'none' && !visibilityHides(styleAt(c));
+  return ownOf(c, 'clipShape', 'display') !== 'none' && !visibilityHides(styleAt(c));
 }
 
 /** The one shape a `<clipPath>` holds that the kit lowers; null for none, and undefined, with a warning, for any
@@ -101,23 +103,27 @@ function soleShape(id: string, el: Element, onWarn: (m: string) => void): Elemen
   return undefined;
 }
 
+/** The kinds of element a clip cuts, as `OWN` says. */
+export type ClippedKind = { [E in ElementKind]: 'clip-path' extends OwnRead<E> ? E : never }[ElementKind];
+
 /** The outline a `clip-path` attribute names, in the element's own user space
  *  — the space `ctm` maps into, which is also where its children's geometry
  *  lands. */
 export function clipFor(
   el: Element,
+  kind: ClippedKind,
   ctm: Matrix,
   clips: ClipTable,
   onWarn: (m: string) => void,
 ): Path | undefined {
-  return namedClip(el, ctm, (id) => clips.get(id), onWarn);
+  return namedClip(el, kind, ctm, (id) => clips.get(id), onWarn);
 }
 
 /** The outline `el`'s `clip-path` names, looked up by `lookup`, mapped through `space`. */
 function namedClip(
-  el: Element, space: Matrix, lookup: (id: string) => Path | undefined, onWarn: (m: string) => void,
+  el: Element, kind: ClippedKind, space: Matrix, lookup: (id: string) => Path | undefined, onWarn: (m: string) => void,
 ): Path | undefined {
-  const raw = specifiedOf(el, 'clip-path');
+  const raw = ownRaw(el, kind, 'clip-path');
   if (raw == null) return undefined;
   const ref = readProperty('clip-path', raw);
   if (ref === 'none') return undefined;

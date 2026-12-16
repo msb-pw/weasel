@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { describe, it, expect } from 'vitest';
 import { evaluateSupports } from './supports';
-import { isDeclarationHonored, PROPERTIES, type PropertyName } from './properties';
+import { isDeclarationHonored, READ_PROPERTIES, type ReadPropertyName } from './properties';
 import { parseSvg } from './parse';
 
 describe('isDeclarationHonored', () => {
@@ -25,6 +25,7 @@ describe('isDeclarationHonored', () => {
     ['opacity', '50%'], ['fill-opacity', '25%'], ['font-size', '150%'], ['fill', 'context-stroke'],
     ['display', 'none'], ['visibility', 'hidden'],
     ['fill', 'initial'], ['fill', 'unset'], ['opacity', 'initial'], ['opacity', 'unset'],
+    ['transform', 'rotate(10deg)'], ['transform', 'none'], ['white-space', 'pre'], ['tab-size', '4'],
     ['vector-effect', 'inherit'], ['clip-path', 'inherit'], ['stop-color', 'currentColor'], ['dominant-baseline', 'central'],
   ])('honors %s: %s', (prop, value) => {
     expect(isDeclarationHonored(prop, value)).toBe(true);
@@ -37,7 +38,7 @@ describe('isDeclarationHonored', () => {
     ['opacity', '0.5x'], ['font-style', 'oblique'], ['stroke-linejoin', 'miter-clip'], ['letter-spacing', '0.1vw'], ['font-size', '1vw'], ['font-weight', 'heavy'], ['stroke-width', '-2'], ['font-size', '-1em'],
     ['text-anchor', 'left'], ['direction', 'sideways'], ['text-transform', 'full-width'],
     ['marker-end', 'url(other.svg#m)'], ['vector-effect', 'non-scaling-size'],
-    ['display', 'grid'], ['visibility', 'invisible'], ['transform', 'rotate(10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
+    ['display', 'grid'], ['visibility', 'invisible'], ['transform', 'rotate3d(1, 1, 1, 10deg)'], ['clip-path', 'circle(5px)'], ['--custom', 'x'],
     ['opacity', 'inherit'], ['fill', 'revert'],
     ['dominant-baseline', 'mathematical'], ['dominant-baseline', 'ideographic'],
   ])('does not honor %s: %s', (prop, value) => {
@@ -57,7 +58,7 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('(fill: red) and (stroke: blue)')).toBe(true);
     expect(evaluateSupports('(fill: red) and (display: grid)')).toBe(false);
     expect(evaluateSupports('(display: grid) or (fill: red)')).toBe(true);
-    expect(evaluateSupports('not ((display: grid) or (transform: none))')).toBe(true);
+    expect(evaluateSupports('not ((display: grid) or (float: left))')).toBe(true);
     expect(evaluateSupports('((fill: red) and (stroke: red)) or (display: grid)')).toBe(true);
   });
   it('rejects mixing and with or at one level, and anything malformed', () => {
@@ -88,7 +89,7 @@ describe('evaluateSupports', () => {
   });
 });
 
-describe('PROPERTIES is the parser\'s one pathway', () => {
+describe('READ_PROPERTIES is the parser\'s one pathway', () => {
   const SHAPE = '<path class="t" d="M0 0 L10 0 L10 10 Z"/>';
   const STOP = '<linearGradient id="g"><stop class="t" offset="0"/><stop offset="1" stop-color="white"/></linearGradient>'
     + '<rect width="1" height="1" fill="url(#g)"/>';
@@ -98,7 +99,7 @@ describe('PROPERTIES is the parser\'s one pathway', () => {
   const stroked = (honored: string, rejected: string): Sample => shape(honored, rejected, 'stroke: black;');
   const text = (honored: string, rejected?: string): Sample => ({ honored, rejected, on: TEXT });
   // Typed against the table, so a property added there cannot go unsampled here.
-  const SAMPLES: Record<PropertyName, Sample> = {
+  const SAMPLES: Record<ReadPropertyName, Sample> = {
     'fill': shape('red', 'bogus'),
     'fill-opacity': shape('0.5', 'half'),
     'fill-rule': shape('evenodd', 'odd'),
@@ -140,6 +141,8 @@ describe('PROPERTIES is the parser\'s one pathway', () => {
     'text-transform': text('uppercase', 'full-width'),
     'font-variant': text('small-caps', 'all-small-caps'),
     'baseline-shift': text('super', '3vw'),
+    'white-space': { honored: 'pre', rejected: 'pre-line', on: '<text class="t">hi  there</text>' },
+    'tab-size': text('4', '4px'),
     'stop-color': { honored: 'blue', rejected: 'bogus', on: STOP },
     'stop-opacity': { honored: '0.5', rejected: 'half', on: STOP },
   };
@@ -149,7 +152,7 @@ describe('PROPERTIES is the parser\'s one pathway', () => {
   );
 
   it('samples every property in the table', () => {
-    expect(Object.keys(SAMPLES).sort()).toEqual(Object.keys(PROPERTIES).sort());
+    expect(Object.keys(SAMPLES).sort()).toEqual(Object.keys(READ_PROPERTIES).sort());
   });
   it.each(Object.entries(SAMPLES))('a value it honors changes the parse, and cleanly: %s', (prop, s) => {
     expect(isDeclarationHonored(prop, s.honored)).toBe(true);
@@ -169,7 +172,7 @@ describe('PROPERTIES is the parser\'s one pathway', () => {
   );
   it('is the only way the parser reads a presentation property', () => {
     const files = import.meta.glob('./*.ts', { query: '?raw', import: 'default', eager: true });
-    const names = Object.keys(PROPERTIES).join('|');
+    const names = Object.keys(READ_PROPERTIES).join('|');
     const bypass = new RegExp(`getAttribute\\(\\s*['"](${names})['"]`, 'g');
     // An animation element's `fill` is SMIL's freeze/remove timing attribute, not the paint.
     const notPresentation: Record<string, readonly string[]> = { './smil.ts': ['fill'] };

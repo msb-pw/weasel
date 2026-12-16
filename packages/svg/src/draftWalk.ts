@@ -75,13 +75,13 @@ function visitGroup<TData>(
   w: DraftWalk<TData>, n: SvgGroupNode, box: SvgPathNode | null,
   parentId: string | null, k: number, takes: TakesNow,
 ): SvgDraftPose | null {
-  const { label, locked, effect } = sceneGroupFields(n);
+  const { label, locked, minSize, effect } = sceneGroupFields(n);
   const draft: GroupDraft<TData> = {
     kind: 'group',
     id: w.nextId(n),
     parentId,
     pose: { x: 0, y: 0, width: 0, height: 0 },
-    data: { ...(n.clip ? { path: n.clip, fill: null } : {}), ...(label !== undefined ? { label } : {}) },
+    data: { ...(n.clip ? { path: n.clip, fill: null } : {}), ...(label !== undefined ? { label } : {}), ...(minSize ? { minSize } : {}) },
     ...(n.clip ? { clip: 'outline' as const } : {}),
     ...(n.hidden ? { hidden: true } : {}),
     ...(n.id !== undefined ? { source: n.id } : {}),

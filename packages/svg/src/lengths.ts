@@ -10,6 +10,7 @@
 import { isLengthUnit } from './lengthUnits';
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
 import { mediaOf } from './cascade';
+import { geometryAttribute } from './cssGeometry';
 import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
 import { isViewportUnit, viewportUnitPx } from './viewportUnits';
@@ -104,7 +105,7 @@ function outerSide(root: Element, name: 'width' | 'height', fontSize?: number): 
 /** An `<svg>`'s `width` or `height`: absent or `auto` is `100%`, and a percentage
  *  is of the viewport it sits in; `NaN` where there is none. */
 function viewportSide(svg: Element, name: 'width' | 'height', around: () => Viewport | undefined): number {
-  const own = svg.getAttribute(name);
+  const own = geometryAttribute(svg, name);
   const raw = own == null || own.trim().toLowerCase() === 'auto' ? '100%' : own;
   const m = LENGTH.exec(raw);
   if (m?.[2] !== '%') return resolveLength(raw, svg, name, name === 'width' ? 'x' : 'y', NaN, () => {});
@@ -123,7 +124,7 @@ export function readLength(
   onWarn: (m: string) => void,
   fontSize?: number,
 ): number {
-  return resolveLength(el.getAttribute(name), el, name, axis, fallback, onWarn, fontSize);
+  return resolveLength(geometryAttribute(el, name), el, name, axis, fallback, onWarn, fontSize);
 }
 
 /** {@link readLength} for a glyph positioning attribute (`x`, `y`, `dx`, `dy` on text), read to

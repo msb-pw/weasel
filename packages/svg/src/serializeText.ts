@@ -1,6 +1,7 @@
 /** Writing `<text>` and its `<tspan>` runs. */
 
-import { escapeAttr } from '@weasel-js/registry';
+import { escapeAttr, lossesOf } from '@weasel-js/registry';
+import { TEXT_STYLE_COVERAGE } from './coverage';
 import type { FontRequest, Stroke } from '@weasel-js/core';
 import type { StyledRun, TextPoseLayout } from '@weasel-js/text';
 import { isSolidPaint, resolveScreenLength } from '@weasel-js/core';
@@ -54,6 +55,7 @@ export function textXml(
   ];
 
   const style = node.style;
+  if (style) for (const { lost } of lossesOf(TEXT_STYLE_COVERAGE, style)) warn(lost);
   // SVG user space has no camera, so a `{ px }` size writes as that many
   // user units — the reading it already has at scale 1.
   if (style?.fontSize != null) attrs.push(`font-size="${trimNumber(resolveScreenLength(style.fontSize, 1))}"`);

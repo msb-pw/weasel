@@ -243,6 +243,13 @@ the referencing stroke. `wzl:inset` restores the inset; without it the inset is
 
 ## Stylesheets
 
+Every property an element sets is read, or is named once in `warnings` where
+dropping it shows: `filter`, `mask`, `mix-blend-mode`, `paint-order`, and any
+property or attribute this package does not know. One at its default, and one of
+another program's (`inkscape:label`, `-inkscape-stroke`, `data-*`), is passed
+over. A shape's geometry (`width`, `r`, `d`, …) and `transform` are read from CSS
+as well as from their attributes.
+
 `<style>` rules cascade with the presentation attributes and `style=""`. A parse
 is one static render, so `@media` and `<style media>` are answered once, against
 a fixed environment: a `screen` whose viewport is the root's `width`/`height`

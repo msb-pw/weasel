@@ -59,6 +59,7 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
       text: n.text,
       ...(n.style ? { style: n.style } : {}),
       ...(n.verticalAlign ? { verticalAlign: n.verticalAlign } : {}),
+      ...(n.fit ? { fit: n.fit } : {}),
       ...(n.runs ? { runs: n.runs.map((r) => fadeRun(runInBoxFrame(r, box), k)) } : {}),
       // `null` is the document saying `fill="none"`.
       ...(takes.fill ? { fill: INHERIT } : { fill: fill && mapFillPaint(fill, (p) => fadeFill(fillInBoxFrame(p, box), k)) }),

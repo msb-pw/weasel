@@ -4,7 +4,7 @@
  */
 
 import { cutStamp } from './cutStamp';
-import { escapeAttr, escapeText, holdsNonXmlChar } from '@weasel-js/registry';
+import { escapeAttr, escapeText, holdsNonXmlChar, Warnings } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/core';
 import { isSolidPaint } from '@weasel-js/core';
 import { metaAttrList, metaAttrsXml, metaElementsXml } from './metaXml';
@@ -53,12 +53,8 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   const scope = idPrefixOf(opts.idPrefix);
   const registry = new PaintServerRegistry(nodeIdsIn(given).map((id) => scope + id), scope);
   // Once per message: a hundred inner-aligned strokes are one fact.
-  const said = new Set<string>();
-  const warn: Warn = (m) => {
-    if (!opts.onWarn || said.has(m)) return;
-    said.add(m);
-    opts.onWarn(m);
-  };
+  const warnings = new Warnings();
+  const warn: Warn = (m) => warnings.add(m);
   const moded = withTextMode(given, opts.text ?? 'live', warn);
   const nodes = strokesAsWritten(moded.nodes);
   const text: TextWriting = { layoutOf: opts.textLayout, families: moded.families };
@@ -103,6 +99,7 @@ export function serializeSvg(given: SvgNode[], opts: SerializeOptions = {}): str
   const styleXml = opts.decorate?.style ? `<style>${escapeText(opts.decorate.style)}</style>` : '';
 
   const xml = `<svg ${rootAttrs.join(' ')}>${titleXml}${styleXml}${fontFacesXml(moded.faces)}${defsXml}${docMetaXml}${bodyXml}</svg>`;
+  if (opts.onWarn) warnings.all().forEach((m) => opts.onWarn!(m));
   return opts.pretty ? prettyXml(xml) : xml;
 }
 

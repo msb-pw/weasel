@@ -181,7 +181,7 @@ export function svgNodesFromKit<TId extends string>(
     const custom = isGroup ? null : leaf?.(id, node, up);
     const painted = isGroup || custom !== undefined ? undefined : painterLeafFromKit(node, up, warn, shapes);
     const data = isGroup || painted !== undefined || custom !== undefined ? null : resolvedData(own ?? {}, up);
-    sayVertexColors(warn, data as { vertexColors?: unknown; stroke?: unknown } | null);
+    for (const d of isGroup ? [{ stroke: own?.stroke }, { stroke: own?.border }] : [data]) sayVertexColors(warn, d as { vertexColors?: unknown; stroke?: unknown } | null);
     const drawn = isGroup ? null : painted !== undefined ? painted : markInherits(
       custom !== undefined ? custom : svgLeafFromKit(data!, node.pose), own ?? {}, carried ? up : NO_UP_PAINT,
     );

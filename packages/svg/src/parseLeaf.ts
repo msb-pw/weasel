@@ -4,12 +4,16 @@
  * uneven scale its stroke is drawn under, kept as its `frame`.
  */
 import { boundsOfPath, transformPath } from '@weasel-js/core';
-import type { Matrix, SvgNode, SvgPathNode } from './types';
-import { multiply, parseTransform, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from './transform';
+import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPathNode } from './types';
+import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from './transform';
 import { fontSizeOf } from './fontSize';
+import { transformOf } from './cssGeometry';
+import { noteDropped } from './dropped';
+import { ownOf } from './own';
+import { withStatedLength } from './statedLength';
 import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import type { GradientTable } from './readGradients';
-import { deriveStyle, ownValue, styleValue, type StyleContext } from './cascade';
+import { deriveStyle, styleValue, type StyleContext } from './cascade';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
 import { readPaint, readStroke, isNonScalingStroke } from './readPaint';
 import { hasPrivateMarkers, withOutlinedStroke } from './strokeOutlineSvg';
@@ -27,17 +31,20 @@ export function parseLeaf(
   onWarn: (m: string) => void, uriToPrefix: Map<string, string>,
 ): SvgNode | SvgNode[] | null {
   if (tag === 'text') {
+    noteDropped(el, 'text', deriveStyle(style, el));
     const textNode = parseTextElement(el, ctm, style, gradients, onWarn);
     if (textNode && !Array.isArray(textNode) && textNode.kind === 'text') {
       const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) textNode.meta = meta;
       // A text's own transform scales its stroke; its paints stay in its own box.
-      Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el), { own: parseTransform(el.getAttribute('transform')) }));
+      Object.assign(textNode, inheritsFrom(el, from, deriveStyle(style, el), { own: transformOf(el), nonScaling: isNonScalingStroke(el, 'text') }));
     }
     return textNode;
   }
   if (tag === 'image') {
-    const imageNode = parseImageElement(el, ctm, onWarn, fontSizeOf(deriveStyle(style, el)));
+    const imageStyle = deriveStyle(style, el);
+    noteDropped(el, 'image', imageStyle);
+    const imageNode = parseImageElement(el, ctm, onWarn, fontSizeOf(imageStyle));
     if (imageNode) {
       const meta = collectElementMeta(el, uriToPrefix, onWarn);
       if (meta) imageNode.meta = meta;
@@ -55,7 +62,7 @@ function parseShape(
   el: Element, tag: string, ctm: Matrix, style: StyleContext, from: GroupPaintFrom, gradients: GradientTable,
   onWarn: (m: string) => void, uriToPrefix: Map<string, string>,
 ): SvgPathNode | null {
-  const localTransform = parseTransform(el.getAttribute('transform'), onWarn);
+  const localTransform = transformOf(el, onWarn);
   // First, lower the leaf into its UNROTATED form (using just the inherited
   // CTM). Then try to extract the LEAF's local transform as a pure rotation
   // about the leaf's AABB center. When that succeeds, store the angle on
@@ -65,13 +72,16 @@ function parseShape(
   const leafStyle = deriveStyle(style, el);
   let path = lowerLeaf(el, tag, ctm, onWarn, fontSizeOf(leafStyle));
   if (!path) return null;
+  noteDropped(el, 'shape', leafStyle);
   let rotation: number | undefined;
   let baked = ctm;
   // `fill-rule` defaults to `nonzero`; only stamp when explicitly `evenodd`
   // and the lowered geometry is a PolygonPath (RectPath has no fillRule slot).
   const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
   noteTransform(el, ctm, localTransform, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
-  const ownStroke = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, isNonScalingStroke(el), hasPrivateMarkers(el)));
+  const nonScaling = isNonScalingStroke(el, 'shape');
+  const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)));
+  const ownStroke = readOne && withStatedLength(el, readOne, () => lowerLeaf(el, tag, IDENTITY_MATRIX, quiet, fontSizeOf(leafStyle)), onWarn);
   if (!isIdentity(localTransform)) {
     // `path` is already through `ctm`, so the element's own transform has to
     // be too before it is compared against these bounds.
@@ -106,13 +116,13 @@ function parseShape(
   if (!frame && stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);
   }
-  const opacity = ownValue(el, 'opacity');
+  const opacity = ownOf(el, 'shape', 'opacity');
   if (evenodd && path.kind === 'polygon') path = { ...path, fillRule: 'evenodd' };
   noteShape(el, tag, () => shapeGeometry(el, tag, quiet, fontSizeOf(leafStyle)), baked, evenodd, frame !== undefined);
   const node: SvgPathNode = { kind: 'path', path, fill, ...(stroke ? { stroke } : {}), ...(unbaked ? { unbaked } : {}), ...(frame ? { frame } : {}) };
   if (opacity != null) node.opacity = opacity;
   if (rotation != null) node.rotation = rotation;
-  Object.assign(node, inheritsFrom(el, from, leafStyle, baked === ctm ? undefined : leafBakeOf(localTransform, fill, stroke)));
+  Object.assign(node, inheritsFrom(el, from, leafStyle, { ...leafBakeOf(baked === ctm ? IDENTITY_MATRIX : localTransform, fill, stroke), nonScaling }));
   // Lines are stroke-only by SVG convention; force fill=none if neither the
   // line nor an ancestor group specifies a fill.
   if (tag === 'line' && (leafStyle['fill'] ?? null) == null) {

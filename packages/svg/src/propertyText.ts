@@ -96,6 +96,24 @@ export function readDecoration(v: string, warn: Warn): Decoration | undefined {
   return out;
 }
 
+/** Whether a text keeps its white space: `pre-line` keeps its line breaks alone, which is read as keeping none. */
+export function readWhiteSpace(v: string, warn: Warn): 'collapse' | 'preserve' | undefined {
+  const word = keyword('normal', 'nowrap', 'wrap', 'collapse', 'pre', 'pre-wrap', 'preserve', 'break-spaces', 'pre-line', 'preserve-breaks')(v);
+  if (word === undefined) return undefined;
+  if (word === 'pre-line' || word === 'preserve-breaks') warn(`white-space "${v}" is read as normal: its line breaks fold to spaces`);
+  return word === 'pre' || word === 'pre-wrap' || word === 'preserve' || word === 'break-spaces' ? 'preserve' : 'collapse';
+}
+
+/** A `tab-size` in spaces; a length has no font here to be a count of them in. */
+export function readTabSize(v: string, warn: Warn): number | undefined {
+  const d = dimension(v);
+  if (!d || d.n < 0) return undefined;
+  if (d.unit === '' || d.n === 0) return d.n;
+  if (!isLengthUnit(d.unit)) return undefined;
+  warn(`tab-size "${v}" is a length, which is not read; tabs stop every 8 spaces`);
+  return 8;
+}
+
 const CAPS_VARIANTS = new Set(['small-caps', 'all-small-caps', 'petite-caps', 'all-petite-caps', 'unicase', 'titling-caps']);
 
 /** Whether CSS rejects `v` as a `font-variant` shorthand: `normal` or `none` beside another word, a word twice, or

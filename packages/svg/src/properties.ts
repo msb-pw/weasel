@@ -10,7 +10,7 @@
  * it substitutes. A value is honored when it is read and nothing is warned.
  */
 
-import { hasOwnKey } from '@weasel-js/registry';
+import { getOwn, hasOwnKey } from '@weasel-js/registry';
 import { DEFAULT_FONT_SIZE } from './fontSize';
 import {
   readBaselineShift, readDashArray, readFontSize, readLetterSpacing, readMiterLimit, readRatio, readStrokeWidth,
@@ -21,8 +21,10 @@ import {
 } from './propertyPaint';
 import {
   badDecoration, badDisplay, badFontVariant, keyword, readDecoration, readDominantBaseline, readFontStyle, readFontVariant,
-  readFontWeight, readTextTransform,
+  readFontWeight, readTabSize, readTextTransform, readWhiteSpace,
 } from './propertyText';
+import { transformListOf } from './cssTransformList';
+import { UNREAD_CSS, UNREAD_INHERITED, UNREAD_OWN, type UnreadInherited, type UnreadOwn } from './unreadProperties';
 
 export type { Warn } from './propertyLengths';
 export type { PaintValue } from './propertyPaint';
@@ -74,7 +76,8 @@ const own = <T>(read: PropertyDef<T>['read'], invalid?: Invalid): PropertyDef<T>
 const unreadColor = (read: (v: string) => unknown) => (v: string): boolean =>
   !v.includes('(') && read(v) === undefined;
 
-export const PROPERTIES = {
+/** The properties this parser reads. */
+export const READ_PROPERTIES = {
   'fill': inherited(readPaint, badPaint),
   'fill-opacity': inherited(readRatio, 'plain'),
   'fill-rule': inherited(keyword('nonzero', 'evenodd'), 'unread'),
@@ -110,29 +113,50 @@ export const PROPERTIES = {
   'clip-rule': inherited(keyword('nonzero', 'evenodd'), 'unread'),
   'display': own(keyword('none', 'inline'), badDisplay),
   'visibility': inherited(keyword('visible', 'hidden', 'collapse'), 'unread'),
+  'white-space': inherited(readWhiteSpace, 'unread'),
+  'tab-size': inherited(readTabSize, 'plain'),
 } as const satisfies Record<string, PropertyDef<unknown>>;
 
+const named = <K extends string, I extends boolean>(names: readonly K[], inherits: I) =>
+  Object.fromEntries(names.map((name) => [name, { inherits }])) as Readonly<Record<K, { readonly inherits: I }>>;
+
+/** Every property this parser knows. One with no `read` is reported where it is lost: `UNREAD_INHERITED` says where
+ *  for one that inherits, and `OWN` for one that does not. */
+export const PROPERTIES = {
+  ...READ_PROPERTIES,
+  ...named(Object.keys(UNREAD_INHERITED) as UnreadInherited[], true),
+  ...named<UnreadOwn, false>([...UNREAD_OWN, ...UNREAD_CSS], false),
+};
+
 export type PropertyName = keyof typeof PROPERTIES;
+/** A property this parser reads. */
+export type ReadPropertyName = keyof typeof READ_PROPERTIES;
 export type InheritedPropertyName = {
   [K in PropertyName]: (typeof PROPERTIES)[K]['inherits'] extends true ? K : never
 }[PropertyName];
-export type PropertyValue<K extends PropertyName> =
-  (typeof PROPERTIES)[K] extends PropertyDef<infer T> ? T : never;
+export type PropertyValue<K extends ReadPropertyName> =
+  (typeof READ_PROPERTIES)[K] extends PropertyDef<infer T> ? T : never;
 
-export const INHERITED_PROPERTIES = (Object.keys(PROPERTIES) as PropertyName[])
-  .filter((p): p is InheritedPropertyName => PROPERTIES[p].inherits);
+/** The inherited properties something is done with where they land, read or reported. */
+export const CARRIED_PROPERTIES: ReadonlySet<string> = new Set(Object.keys(PROPERTIES)
+  .filter((p) => PROPERTIES[p as PropertyName].inherits && !('inert' in (getOwn(UNREAD_INHERITED as Readonly<Record<string, object>>, p) ?? {}))));
+
+/** The properties an attribute of the same name sets, `transform-origin` and `transform-box` among them (SVG 2). */
+export const ATTRIBUTE_PROPERTIES: ReadonlySet<string> = new Set(
+  [...Object.keys(PROPERTIES).filter((p) => !(UNREAD_CSS as readonly string[]).includes(p)), 'transform-origin', 'transform-box'],
+);
 
 const silent: Warn = () => {};
 
 /** Read a raw cascaded value of `prop`; `undefined` when absent or unreadable.
  *  `fontSize` is the size an `em` or `ex` in it is of. */
-export function readProperty<K extends PropertyName>(
+export function readProperty<K extends ReadPropertyName>(
   prop: K, raw: string | null | undefined, warn: Warn = silent, fontSize = DEFAULT_FONT_SIZE,
 ): PropertyValue<K> | undefined {
   if (raw == null) return undefined;
   const v = raw.trim();
   if (CSS_WIDE_KEYWORDS.has(v.toLowerCase())) return undefined;
-  return PROPERTIES[prop].read(v, warn, prop, fontSize) as PropertyValue<K> | undefined;
+  return READ_PROPERTIES[prop].read(v, warn, prop, fontSize) as PropertyValue<K> | undefined;
 }
 
 /** The keywords every property takes. */
@@ -144,21 +168,20 @@ export const CSS_WIDE_KEYWORDS: ReadonlySet<string> = new Set(['inherit', 'initi
  * fails to understand, and for any property it does not read.
  */
 export function isDeclarationInvalid(prop: string, value: string): boolean {
-  if (!hasOwnKey(PROPERTIES, prop)) return false;
+  if (!hasOwnKey(READ_PROPERTIES, prop)) return false;
   const v = value.trim();
   if (CSS_WIDE_KEYWORDS.has(v.toLowerCase())) return false;
-  const invalid = (PROPERTIES[prop] as PropertyDef<unknown>).invalid;
+  const invalid = (READ_PROPERTIES[prop] as PropertyDef<unknown>).invalid;
   return invalid ? invalid(v) : false;
 }
 
 /** An element's own presentation attribute for `prop`, as written; null when absent or CSS would drop it. */
-export function presentationAttribute(el: Element, prop: PropertyName): string | null {
+export function presentationAttribute(el: Element, prop: ReadPropertyName): string | null {
   const raw = el.getAttribute(prop);
   return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
 }
 
-/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`isNonScalingStroke`,
- *  `clipFor`). */
+/** The properties that do not inherit whose reader follows an explicit `inherit` to the parent (`ownOf`). */
 const FOLLOWS_INHERIT: ReadonlySet<string> = new Set(['vector-effect', 'clip-path']);
 
 /** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */
@@ -172,10 +195,11 @@ const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
  */
 export function isDeclarationHonored(prop: string, value: string): boolean {
   const name = prop.toLowerCase();
-  if (!hasOwnKey(PROPERTIES, name)) return false;
   const v = value.trim();
+  if (name === 'transform') return CSS_WIDE_KEYWORDS.has(v.toLowerCase()) || transformListOf(v, { width: 1, height: 1 }) !== null;
+  if (!hasOwnKey(READ_PROPERTIES, name)) return false;
   const word = v.toLowerCase();
-  if (word === 'inherit') return PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
+  if (word === 'inherit') return READ_PROPERTIES[name].inherits || FOLLOWS_INHERIT.has(name);
   if (word === 'initial' || word === 'unset') return true;
   if (isCurrentColor(word) && RESOLVES_CURRENT_COLOR.has(name)) return true;
   let warned = false;

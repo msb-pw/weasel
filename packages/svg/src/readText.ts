@@ -5,7 +5,9 @@ import { resolveScreenLength } from '@weasel-js/core';
 import {
   DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle,
 } from '@weasel-js/text';
-import { multiply, parseTransform, isIdentity } from './transform';
+import { multiply, isIdentity } from './transform';
+import { transformOf } from './cssGeometry';
+import { ownOf } from './own';
 import { anchorOffset } from './textAnchor';
 import { placeNode } from './placeBox';
 import { readFirstLength } from './lengths';
@@ -135,7 +137,7 @@ export function parseTextElement(
     const n = parseFloat(raw);
     return Number.isFinite(n) ? n : fallback;
   };
-  const localTransform = parseTransform(el.getAttribute('transform'), onWarn);
+  const localTransform = transformOf(el, onWarn);
   // The box is built in the element's own coordinates and then taken through
   // the whole transform at once, by `placeNode`.
   const leafStyle = deriveStyle(style, el);
@@ -149,7 +151,7 @@ export function parseTextElement(
   if (writtenByWeasel(el) && textStyle.fontFamily === DEFAULT_TEXT_STYLE.fontFamily) delete textStyle.fontFamily;
   const lang = inheritedLang(el);
   if (lang) textStyle.lang = lang;
-  const textPaint = readTextPaint(el, leafStyle, gradients, onWarn, isNonScalingStroke(el));
+  const textPaint = readTextPaint(el, leafStyle, gradients, onWarn, isNonScalingStroke(el, 'text'));
   const fontSize = resolveScreenLength(textStyle.fontSize ?? 16, 1);
 
   const dominantBaseline = styleValue(leafStyle, 'dominant-baseline', onWarn);
@@ -162,7 +164,7 @@ export function parseTextElement(
   // every other run key it has no node-level home to be read into — so a bare
   // text child would drop it. Seed those children with it instead; a <tspan>
   // naming its own still wins, as the SVG cascade says.
-  const textShift = ownValue(el, 'baseline-shift', onWarn, fontSize);
+  const textShift = ownOf(el, 'text', 'baseline-shift', onWarn, fontSize);
   const inheritedShift = textShift ? shiftInEms(textShift, fontSize) : {};
 
   const tracker = new LineTracker(el, onWarn, fontSizeOf(leafStyle));
@@ -196,7 +198,7 @@ export function parseTextElement(
   const lines = (plain.match(/\n/g)?.length ?? 0) + 1;
   const height = Number.isFinite(dataH) ? dataH : fontSize * lineHeight * lines;
 
-  const opacity = ownValue(el, 'opacity');
+  const opacity = ownOf(el, 'text', 'opacity');
   const node: SvgTextNode = {
     kind: 'text',
     // Laid-out lines place each line by its own `x`, and the text's `x` stays the box's.
@@ -269,6 +271,10 @@ function readTextStyle(
   if (transform && transform !== 'none') out.textTransform = transform;
   const variant = styleValue(style, 'font-variant', onWarn);
   if (variant === 'small-caps') out.fontVariantCaps = variant;
+  const tabs = styleValue(style, 'tab-size', onWarn);
+  if (tabs !== undefined) out.tabSize = tabs;
+  // Read where the spaces are folded (`preservesSpace`); here it is only said what of it is not.
+  styleValue(style, 'white-space', onWarn);
   // `lineHeight` is read from the lines' pitch and `data-weasel-line-height`
   // by the caller.
   // Edit-overlay-only chrome (`caretColor`, `selectionBackground`,

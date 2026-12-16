@@ -1,5 +1,6 @@
 /** A kit paint and stroke as the `SvgPaint` and `SvgStroke` an element is written with. */
 import { paintToLocalUnits, resolveStroke, type Paint, type PoseLinear, type Stroke } from '@weasel-js/core';
+import type { Coverage } from '@weasel-js/registry';
 import type { SvgPaint, SvgStroke } from './types';
 
 /** A leaf's box: where it is drawn, and the frame its box-relative paints
@@ -31,6 +32,14 @@ export function hasWidth(stroke: Stroke): boolean {
   const width = stroke.width ?? 1;
   return (typeof width === 'object' ? width.px : width) > 0;
 }
+
+/** What {@link svgStrokeFromKit} does with each field. `coverage.test.ts` holds it to this. */
+export const KIT_STROKE_COVERAGE: Coverage<Stroke> = {
+  paint: 'kept', width: 'kept', cap: 'kept', join: 'kept', dash: 'kept', dashOffset: 'kept', miterLimit: 'kept', align: 'kept', markerStart: 'kept', markerMid: 'kept',
+  markerEnd: 'kept', vertexWidths: 'kept', nib: 'kept', varyingWidthJoinThreshold: 'kept', trim: 'kept',
+  // An `SvgStroke` has none, and this has no one to tell: `sayVertexColors` does, of the data it is called with.
+  vertexColors: { inert: 'reported by the walk that reads the node' },
+};
 
 /** A kit `Stroke` as an `SvgStroke` — the inverse of `strokeDataFromSvg`.
  *  One with no width draws nothing and is written as no stroke; one with no

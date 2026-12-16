@@ -1,10 +1,14 @@
-import { deriveStyle, ownValue, visibilityHides, type StyleContext } from './cascade';
+import { deriveStyle, visibilityHides, type StyleContext } from './cascade';
 import { IGNORED_TAGS } from './lowerLeaf';
+import { ownOf } from './own';
 import { tagOf } from './svgTag';
+
+/** Whichever of these an element is: each reads `display` alike. */
+const DRAWN = 'group' as 'svg' | 'group' | 'use' | 'shape' | 'image' | 'text' | 'tspan' | 'markerPart';
 
 /** Whether `el` sets `display: none`, which leaves it, and all it holds, out of the drawing and out of the
  *  layout of a text around it. */
-export const undisplayed = (el: Element): boolean => ownValue(el, 'display') === 'none';
+export const undisplayed = (el: Element): boolean => ownOf(el, DRAWN, 'display') === 'none';
 
 export const SUPPORTED_GROUP_TAGS: ReadonlySet<string> = new Set(['g', 'svg']);
 
