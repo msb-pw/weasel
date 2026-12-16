@@ -10,11 +10,10 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
 #weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
 
-**Now (2026-12-16):** batches `2026-12-15c`, `-15d` and `2026-12-16a` (svg stroke frame, diagram ×4) are on `main` at f1b4e297da, unpushed. Two agents running in `.worktrees/<branch>` (inside the checkout, where `link-workspaces.mjs` works; `../weasel-wt/` does not): `p3-anim` (the six "Animation export follow-ups"; told to stop and report on anything needing blits) and `p3-lines3d` (kernel3d line pass: arrowhead cap, stencil pass with bench numbers). Batch them as `batch/2026-12-16b`, preflight `--since f1b4e297da`. Delete batch logs by name: a `*.log` glob in `.worktrees/` takes running agents' logs with it. Left as arcs by agents: 3D snap culling by screen distance and the variable-font instance entry, now four passes. Count: `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
+**Now (2026-12-16, later):** batches through `2026-12-16b` (animation ×5, kernel3d line pass ×2) are on `main` at 5eed6dbf88, unpushed. Ready, waiting for its batch partner: `p3-forge` (forge ×3 plus trimmed shadow-capture styles; its `captureShadow.browser.test.ts` has never run). Running in `.worktrees/<branch>`: `p3-ui` (six small ui entries) and `p3-paths` (anchor ids, closed-subpath anchors, anchor selection in undo, SVG marker lifetime, baking a group's box paint). Batch `p3-forge` with whichever finishes first, preflight `--since 5eed6dbf88`. Delete batch logs by name: a `*.log` glob in `.worktrees/` takes running agents' logs with it; `p3-lines3d-*.log` there are the line pass's raw bench runs, kept. Left as arcs by agents: 3D snap culling by screen distance, the variable-font instance entry (four passes), and a no-`from` target tween's cancel (needs a dry-run retire across every animation kind). Count: `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
 
 **Next:** after that batch, the next pair of P3 agents, each in a worktree from `main`, brief from the template below. Clusters not
-yet touched: Scale, Audio, forge, the rest of "Paths & booleans", and the ui entries under "Selection, actions &
-UI panels". Batch each pair: preflight with
+yet touched: Scale, Audio, and the rest of the ui entries under "Selection, actions & UI panels". Batch each pair: preflight with
 `npm run test:fleet -- HEAD --since <main's last green tip>`, then `test:batch`.
 
 **Decisions and loose ends:**
