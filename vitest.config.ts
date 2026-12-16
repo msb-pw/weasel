@@ -91,6 +91,7 @@ const VITE_SERVER_TESTS = [
   'scripts/vite-wake.vite.test.ts',
   'scripts/vite-watch.vite.test.ts',
   'scripts/vitest-css-cache-key.vite.test.ts',
+  'scripts/vitest-resolve-cache-key.vite.test.ts',
   'scripts/vitest-browser-deps.vite.test.ts',
   'scripts/vitest-browser-overlay.vite.test.ts',
 ];
