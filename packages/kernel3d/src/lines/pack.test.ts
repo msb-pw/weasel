@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { compose, quatIdentity, type Vec3 } from '@weasel-js/geom/3d';
 import { HEAD } from './head';
 import {
-  LINE_FLOATS, LINE_STARTS, ROLE_BACK, ROLE_HEAD_BASE, ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP, STARTS_RUN, STARTS_SEGMENT,
-  packLines, visibleRuns, type Line3,
+  LINE_FLOATS, LINE_STARTS, ROLE_BACK, ROLE_HEAD_BASE, ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP, STARTS_LINE, STARTS_RUN, STARTS_SEGMENT,
+  flagsAt, packLines, runEndAt, visibleRuns, type Line3,
 } from './pack';
 
 const v = (x: number, y = 0, z = 0): Vec3 => ({ x, y, z });
@@ -126,12 +126,15 @@ describe('packLines', () => {
     expect(vs.at(-1)!.slice(0, 9)).toEqual([0, 1, 0, 0, 0, 0, 1, 0, 0]);
   });
 
-  it('marks the first vertex of each segment and of each run, where two runs may be alike', () => {
+  it('marks the first vertex of each segment, run and line, where two may be alike', () => {
     const twice = line([v(0), v(1), v(3)], { head: null });
-    const vs = vertices(packLines([twice, twice]));
-    const marked = vs.flatMap((x, i) => (x[LINE_STARTS] ? [[i, x[LINE_STARTS]]] : []));
-    const both = STARTS_RUN | STARTS_SEGMENT;
-    expect(marked).toEqual([[0, both], [9, STARTS_SEGMENT], [15, both], [24, STARTS_SEGMENT]]);
+    const packed = packLines([twice, { ...twice, runs: [...twice.runs, ...twice.runs] }]);
+    const marked = vertices(packed).flatMap((x, i) => (x[LINE_STARTS] ? [[i, flagsAt(packed, i)]] : []));
+    const run = STARTS_RUN | STARTS_SEGMENT;
+    const first = run | STARTS_LINE;
+    // A segment meeting the next has a bevel too: 6 + 3 vertices, then 6.
+    expect(marked).toEqual([[0, first], [9, STARTS_SEGMENT], [15, first], [24, STARTS_SEGMENT], [30, run], [39, STARTS_SEGMENT]]);
+    expect([0, 15, 30].map((first) => runEndAt(packed, first))).toEqual([15, 30, 45]);
   });
 
   it('gives every vertex of a run its tip', () => {

@@ -1,8 +1,9 @@
 import type { Mat4 } from '@weasel-js/geom/3d';
 import { logDepthUniform, type LogDepth } from '../logDepth';
-import { LINE_FLOATS } from './pack';
+import { appendRunSpan, drawLineSpans, type LineSpan } from './cover';
+import { LINE_FLOATS, runEndAt } from './pack';
 import { LINE_FS, LINE_FS_LOG_DEPTH, LINE_VS } from './pass.glsl';
-import { SCREEN_FLOATS, writeScreenLengths } from './screen';
+import { SCREEN_FLOATS, writeRunScreenLengths } from './screen';
 
 /** Options for {@link LinePass.draw}. */
 export interface LineDrawOptions {
@@ -25,8 +26,12 @@ export interface LinePass {
    * space: `cameraFrame`'s, with `packLines(lines, frame.origin)`. `size` is
    * that viewport in CSS pixels, the unit a
    * line's width is given in. Depth is tested, not written, and blending is
-   * straight alpha. The capabilities, depth mask, blend function, program,
-   * blend equation, vertex array and array buffer it changes are put back as it found them.
+   * straight alpha. Where the framebuffer has a stencil buffer, a translucent
+   * line covers each pixel once, however it overlaps itself: its stencil's
+   * lowest bit must be clear, and is left clear, and such a line ignores the
+   * host's stencil test. The capabilities, depth mask, blend function, program,
+   * blend equation, stencil state, color mask, vertex array and array buffer it
+   * changes are put back as it found them.
    */
   draw(
     vertices: Float32Array,
@@ -167,8 +172,16 @@ export function createLinePass(gl: WebGL2RenderingContext): LinePass {
         gl.bufferData(gl.ARRAY_BUFFER, screen.byteLength, gl.DYNAMIC_DRAW);
       }
       const lengths = screen.subarray(0, count * SCREEN_FLOATS);
-      if (writeScreenLengths(vertices, vp, half, lengths) > 0) gl.bufferSubData(gl.ARRAY_BUFFER, 0, lengths);
-      gl.drawArrays(gl.TRIANGLES, 0, count);
+      // One walk in memory order serves both: the vertex array is far larger than the cache.
+      const spans: LineSpan[] = [];
+      let measured = false;
+      for (let first = 0, end = 0; first < count; first = end) {
+        end = runEndAt(vertices, first);
+        if (writeRunScreenLengths(vertices, first, end, vp, half, lengths)) measured = true;
+        appendRunSpan(spans, vertices, first, end);
+      }
+      if (measured) gl.bufferSubData(gl.ARRAY_BUFFER, 0, lengths);
+      drawLineSpans(gl, spans);
 
       gl.useProgram(was.program);
       gl.bindVertexArray(was.vao);

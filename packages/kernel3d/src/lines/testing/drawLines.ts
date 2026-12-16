@@ -3,8 +3,8 @@
  * Test-only: nothing in the package imports it.
  */
 import { lengthTable } from '@weasel-js/geom';
-import { pointAtLength, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraViewProjection, createCamera, type Camera3d } from '../../camera';
+import { add, cross, normalize, pointAtLength, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
+import { cameraEye, cameraViewProjection, createCamera, type Camera3d } from '../../camera';
 import { projectPoint } from '../../project';
 import { packLines, type Line3 } from '../pack';
 import { createLinePass, type LinePass } from '../pass';
@@ -12,6 +12,17 @@ import { createLinePass, type LinePass } from '../pass';
 export const W = 160;
 export const H = 120;
 export const camera = createCamera({ target: { x: 0, y: 0, z: 0 }, distance: 6, yaw: 0.5, pitch: 0.45 });
+
+/** A level camera: at depth 6 a unit is about 24 px. */
+export const level = createCamera({ target: { x: 0, y: 0, z: 0 }, distance: 6 });
+
+/** The point `depth` in front of {@link level}, `right` to the right and `up` above. */
+export function ahead(depth: number, right: number, up = 0): Vec3 {
+  const eye = cameraEye(level);
+  const forward = normalize(sub(level.target, eye));
+  const side = normalize(cross(forward, { x: 0, y: 1, z: 0 }));
+  return add(add(add(eye, scale(forward, depth)), scale(side, right)), { x: 0, y: up, z: 0 });
+}
 
 const passes: LinePass[] = [];
 
@@ -21,8 +32,11 @@ export function disposePasses(): void {
   passes.length = 0;
 }
 
-/** `lines` drawn under `cam`, as straight RGBA bytes bottom row first; `depth` clears the depth buffer to it first. */
-export function drawLines(lines: Line3[], opts: { cam?: Camera3d; depth?: number } = {}): Uint8Array {
+/**
+ * `lines` drawn under `cam`, as RGBA bytes bottom row first; `depth` clears the depth buffer to it first. Given
+ * `draws`, each is drawn by a pass draw of its own, after `lines`.
+ */
+export function drawLines(lines: Line3[], opts: { cam?: Camera3d; depth?: number; draws?: Line3[][] } = {}): Uint8Array {
   const cam = opts.cam ?? camera;
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -34,7 +48,9 @@ export function drawLines(lines: Line3[], opts: { cam?: Camera3d; depth?: number
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const pass = createLinePass(gl);
   passes.push(pass);
-  pass.draw(packLines(lines), cameraViewProjection(cam, W / H), { width: W, height: H });
+  for (const batch of [lines, ...(opts.draws ?? [])]) {
+    pass.draw(packLines(batch), cameraViewProjection(cam, W / H), { width: W, height: H });
+  }
   const px = new Uint8Array(W * H * 4);
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
   return px;
@@ -58,6 +74,12 @@ export const inked = (px: Uint8Array, p: P): boolean => {
   const x = Math.floor(p.x);
   const y = H - 1 - Math.floor(p.y);
   return x >= 0 && x < W && y >= 0 && y < H && px[(y * W + x) * 4 + 3]! > 0;
+};
+
+/** The RGBA bytes of the pixel under CSS point `p` (top-left origin). */
+export const pixelAt = (px: Uint8Array, p: P): number[] => {
+  const i = ((H - 1 - Math.floor(p.y)) * W + Math.floor(p.x)) * 4;
+  return Array.from(px.subarray(i, i + 4));
 };
 
 export const painted = (px: Uint8Array): P[] => {

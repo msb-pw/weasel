@@ -10,7 +10,7 @@ import { nearestPointOnSegment, compose, type Vec3 } from '@weasel-js/geom/3d';
 import { quat, runs, tally, timeoutFor } from '../pbt.fixture';
 import { HEAD, HEAD_OVERDRAW, headFor, layoutLine, type HeadShape } from './head';
 import {
-  LINE_FLOATS, LINE_STARTS, STARTS_RUN, STARTS_SEGMENT, packLines, visibleRuns, type Line3, type LineRun3,
+  LINE_FLOATS, LINE_STARTS, STARTS_LINE, STARTS_RUN, STARTS_SEGMENT, packLines, visibleRuns, type Line3, type LineRun3,
 } from './pack';
 
 const RUNS = 300;
@@ -107,7 +107,7 @@ describe('packLines, property', () => {
     const seen = tally();
     fc.assert(fc.property(fc.array(line, { maxLength: 3 }), (lines) => {
       const packed = packLines(lines);
-      const visible = lines.flatMap((l) => visibleRuns(l).map((r) => ({ r, head: l.head === undefined ? HEAD : l.head })));
+      const visible = lines.flatMap((l) => visibleRuns(l).map((r, i) => ({ r, head: l.head === undefined ? HEAD : l.head, first: i === 0 })));
       const want = visible.reduce((s, { r }) => {
         const segments = r.closed ? r.points.length : r.points.length - 1;
         return s + (6 + (r.headed ? 3 : 0)) * segments + 3 * (r.closed ? segments : segments - 1);
@@ -116,12 +116,12 @@ describe('packLines, property', () => {
       expect(packed.every(Number.isFinite)).toBe(true);
       if (visible.some(({ r }) => r.headed)) seen.count('headed');
       let at = 0;
-      for (const { r } of visible) {
+      for (const { r, first } of visible) {
         const segments = r.closed ? r.points.length : r.points.length - 1;
         for (let i = 0; i < segments; i++) {
           const count = 6 + (r.headed ? 3 : 0) + (r.closed || i < segments - 1 ? 3 : 0);
           for (let k = 0; k < count; k++) {
-            const want = k > 0 ? 0 : i === 0 ? STARTS_RUN | STARTS_SEGMENT : STARTS_SEGMENT;
+            const want = k > 0 ? 0 : i > 0 ? STARTS_SEGMENT : STARTS_RUN | STARTS_SEGMENT | (first ? STARTS_LINE : 0);
             expect(packed[at * LINE_FLOATS + LINE_STARTS]).toBe(want);
             at++;
           }

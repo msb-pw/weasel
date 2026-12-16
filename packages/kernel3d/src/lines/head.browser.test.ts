@@ -2,22 +2,15 @@
  * The arrowhead and where the shaft stops under it, drawn under a perspective camera and read back pixel by pixel.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { add, cross, normalize, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
+import type { Vec3 } from '@weasel-js/geom/3d';
 import { cameraEye, createCamera } from '../camera';
-import { camera, depthOf, disposePasses, drawLines, inked, lerp3, offset, screen, unit, type P } from './testing/drawLines';
+import {
+  ahead, camera, depthOf, disposePasses, drawLines, inked, lerp3, level, offset, screen, unit, type P,
+} from './testing/drawLines';
 
 afterEach(disposePasses);
 
 const INK = [1, 1, 1, 1] as const;
-
-/** A level camera, and the point `depth` in front of it, `right` to the right and `up` above. */
-const level = createCamera({ target: { x: 0, y: 0, z: 0 }, distance: 6 });
-function ahead(depth: number, right: number, up = 0): Vec3 {
-  const eye = cameraEye(level);
-  const forward = normalize(sub(level.target, eye));
-  const side = normalize(cross(forward, { x: 0, y: 1, z: 0 }));
-  return add(add(add(eye, scale(forward, depth)), scale(side, right)), { x: 0, y: up, z: 0 });
-}
 
 describe('the line pass’s head', () => {
   it('gives a long run its whole head where its last segment is seen end-on, or nearly', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Mat4, Vec3 } from '@weasel-js/geom/3d';
 import { HEAD, layoutLine } from './head';
-import { LINE_FLOATS, LINE_STARTS, STARTS_SEGMENT, packLines, type Line3 } from './pack';
+import { LINE_FLOATS, STARTS_SEGMENT, flagsAt, packLines, type Line3 } from './pack';
 import { SCREEN_FLOATS, writeScreenLengths } from './screen';
 
 const HALF = { x: 50, y: 50 };
@@ -20,7 +20,7 @@ function measured(lines: Line3[], vp: Mat4): number[][] {
   writeScreenLengths(packed, vp, HALF, out);
   const rows: number[][] = [];
   for (let i = 0; i < packed.length / LINE_FLOATS; i++) {
-    if (packed[i * LINE_FLOATS + LINE_STARTS]! & STARTS_SEGMENT) rows.push(Array.from(out.slice(i * SCREEN_FLOATS, (i + 1) * SCREEN_FLOATS)));
+    if (flagsAt(packed, i) & STARTS_SEGMENT) rows.push(Array.from(out.slice(i * SCREEN_FLOATS, (i + 1) * SCREEN_FLOATS)));
   }
   return rows;
 }

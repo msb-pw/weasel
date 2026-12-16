@@ -4,7 +4,7 @@
  */
 import { lerp } from '@weasel-js/geom';
 import type { Mat4 } from '@weasel-js/geom/3d';
-import { LINE_FLOATS, LINE_SHAPE, LINE_STARTS, STARTS_RUN, STARTS_SEGMENT } from './pack';
+import { LINE_FLOATS, LINE_SHAPE, STARTS_SEGMENT, flagsAt, runEndAt } from './pack';
 
 /** Floats per vertex that {@link writeScreenLengths} writes. */
 export const SCREEN_FLOATS = 3;
@@ -22,41 +22,43 @@ export function writeScreenLengths(
 ): number {
   const count = vertices.length / LINE_FLOATS;
   let measured = 0;
-  let run = 0;
-  while (run < count) {
-    let end = run + 1;
-    while (end < count && !(vertices[end * LINE_FLOATS + LINE_STARTS]! & STARTS_RUN)) end++;
-    const shape = run * LINE_FLOATS + LINE_SHAPE;
-    if (!(vertices[shape + 1]! > 0 && vertices[shape + 2]! > 0)) {
-      run = end;
-      continue;
-    }
-    measured++;
-    // Each segment's length, parked on its first vertex until the run's whole length is known.
-    let total = 0;
-    for (let v = run; v < end; v++) {
-      if (!(vertices[v * LINE_FLOATS + LINE_STARTS]! & STARTS_SEGMENT)) continue;
-      const px = segmentPx(vertices, v * LINE_FLOATS, vp, half);
-      out[v * SCREEN_FLOATS] = px;
-      total += px;
-    }
-    let along = 0;
-    let fromEnd = total;
-    let fromStart = total;
-    for (let v = run; v < end; v++) {
-      const o = v * SCREEN_FLOATS;
-      if (vertices[v * LINE_FLOATS + LINE_STARTS]! & STARTS_SEGMENT) {
-        fromStart = total - along;
-        along += out[o]!;
-        fromEnd = total - along;
-      }
-      out[o] = total;
-      out[o + 1] = fromEnd;
-      out[o + 2] = fromStart;
-    }
-    run = end;
+  for (let first = 0, end = 0; first < count; first = end) {
+    end = runEndAt(vertices, first);
+    if (writeRunScreenLengths(vertices, first, end, vp, half, out)) measured++;
   }
   return measured;
+}
+
+/** {@link writeScreenLengths} for the run from vertex `first` to before `end`; false, writing nothing, if it has no
+ *  head. */
+export function writeRunScreenLengths(
+  vertices: Float32Array, first: number, end: number, vp: Mat4, half: { x: number; y: number }, out: Float32Array,
+): boolean {
+  const shape = first * LINE_FLOATS + LINE_SHAPE;
+  if (!(vertices[shape + 1]! > 0 && vertices[shape + 2]! > 0)) return false;
+  // Each segment's length, parked on its first vertex until the run's whole length is known.
+  let total = 0;
+  for (let v = first; v < end; v++) {
+    if (!(flagsAt(vertices, v) & STARTS_SEGMENT)) continue;
+    const px = segmentPx(vertices, v * LINE_FLOATS, vp, half);
+    out[v * SCREEN_FLOATS] = px;
+    total += px;
+  }
+  let along = 0;
+  let fromEnd = total;
+  let fromStart = total;
+  for (let v = first; v < end; v++) {
+    const o = v * SCREEN_FLOATS;
+    if (flagsAt(vertices, v) & STARTS_SEGMENT) {
+      fromStart = total - along;
+      along += out[o]!;
+      fromEnd = total - along;
+    }
+    out[o] = total;
+    out[o + 1] = fromEnd;
+    out[o + 2] = fromStart;
+  }
+  return true;
 }
 
 /** The length on screen of the segment the vertex at float `k` carries, cut at the near plane. */

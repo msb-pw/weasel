@@ -62,12 +62,6 @@ Owner tags, after the priority (2026-10-26):
   handle would hit both. Closes when the layers claim `doubleClick` too, or a test shows a handle's double-click on
   a path-classed edge reaches only the layer.
 
-- **(P3) [agent] kernel3d line pass: cover each translucent line once (stencil), so its head seam, sharp-turn overlaps
-  and self-crossings blend once** (2026-12-05). Scour kernel3d_3 D8, ruled filed: the shaft runs `HEAD_OVERDRAW` under
-  the head and `LinePass` blends without depth or stencil, so a translucent arrow's seam, sharp turns and
-  self-crossings are covered twice. Covering each line once needs stencil (as the 2D marks use) in a context the host
-  owns, a redesign of `LinePass`, not a fix run. Closes when the scour defects' scenarios pass, with tests.
-
 - **(P3) [agent] 3D snap: cull candidates by screen distance about each probe's ray, not a world sphere at the probe's
   depth** (2026-12-05). Scour kernel3d_5 D2, ruled filed: `worldPerPx` sizes one world sphere at the farthest probe's
   depth and promises it drops nothing in reach, but a target farther along the view projects within `reachPx` from
