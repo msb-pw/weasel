@@ -42,6 +42,8 @@ function fakeMarks() {
       changed.emit();
       return true;
     },
+    canUndo: () => done.length > 0,
+    canRedo: () => undone.length > 0,
     undoStamp: () => done.at(-1)?.at,
     redoStamp: () => undone[0]?.at,
     dropRedo() {

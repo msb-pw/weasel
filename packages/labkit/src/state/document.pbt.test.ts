@@ -5,7 +5,7 @@
  */
 import { isPlainObject } from '@weasel-js/registry';
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { CURRENT_DOCUMENT_VERSION, MIGRATIONS, normalizeDocument, runMigrations } from './document';
 
@@ -22,12 +22,21 @@ const version = fc.oneof(
   { weight: 1, arbitrary: anyValue },
 );
 
+/** A list as it is stored, some of its entries records with an id and some not. */
+const entries = fc.oneof(
+  anyValue,
+  fc.array(fc.oneof(fc.record({ id: fc.string(), n: fc.nat() }), anyValue), { maxLength: 4 }),
+);
+/** The entries of `list` a lab can name, which are the ones it keeps. */
+const named = (list: readonly unknown[]): unknown[] =>
+  list.filter((e) => isPlainObject(e) && typeof e.id === 'string');
+
 const doc = fc.record(
   {
     version,
-    workspaces: anyValue,
-    trials: anyValue,
-    saves: anyValue,
+    workspaces: entries,
+    trials: entries,
+    saves: entries,
     layout: anyValue,
     undockedPanels: anyValue,
     mode,
@@ -47,6 +56,10 @@ function current(d: Record<string, unknown>): void {
 }
 
 describe('a stored document', () => {
+  // Each entry left out is warned of.
+  beforeAll(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}));
+  afterAll(() => void vi.restoreAllMocks());
+
   it(
     'migrates from any version to the current shape, or is refused, and normalizes to a fixed point',
     () => {
@@ -84,14 +97,22 @@ describe('a stored document', () => {
             const records = from < 2 ? raw.workspaces : raw.trials;
             if (Array.isArray(records)) {
               t.count('records kept');
-              expect(doc.trials).toEqual(records);
+              expect(doc.trials).toEqual(named(records));
+              if (doc.trials.length > 0) t.count('a record kept');
             }
-            if (Array.isArray(raw.saves)) expect(doc.saves).toEqual(raw.saves);
+            if (Array.isArray(raw.saves)) expect(doc.saves).toEqual(named(raw.saves));
           },
         ),
         runs(RUNS),
       );
-      for (const what of ['future', 'unreadable version', 'migrated', 'current', 'records kept'])
+      for (const what of [
+        'future',
+        'unreadable version',
+        'migrated',
+        'current',
+        'records kept',
+        'a record kept',
+      ])
         t.atLeast(what, 10);
     },
     timeoutFor(RUNS, 2),

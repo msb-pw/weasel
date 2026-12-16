@@ -42,7 +42,14 @@ function advance(run: Run, timestamp: number, before: number): boolean {
   if (run.slept) run.t.rebase();
   const end = counts ? endPassed(run, timestamp) : Number.NaN;
   if (Number.isNaN(end)) {
+    const { rate, ramping } = run.t;
     run.t.sync(timestamp);
+    // A transport with history stops, its ramp with it, where it can go no further back, even on a sync that only
+    // records the time.
+    if (!counts && (!Object.is(run.t.rate, rate) || (ramping && !run.t.ramping))) {
+      run.t.ramp(rate, 0);
+      if (ramping) run.t.ramp(ramping.to, ramping.left);
+    }
     return counts && (stopAtEnd(run, before) || (wasRamping && run.t.ramping === null));
   }
   // Stopped where it crosses the end rather than seeking back from past it, which a history kept `keep` ms back
