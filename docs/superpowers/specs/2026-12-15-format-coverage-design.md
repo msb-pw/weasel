@@ -437,19 +437,24 @@ Raw runs, and the script that prints these: `tests/perf/recorded/format-coverage
 
 ### Stage 5's measurement
 
-Measured on teitou against `322c0b69b2`, 5,000 items under jsdom, five runs a side, alternating, with no other `onto` job on the node. Medians
-of the runs' medians in ms. **Every case is within the limit.**
+Measured on teitou against `322c0b69b2`, 5,000 items under jsdom, sides alternating, with no other `onto` job on the node. Medians
+of the runs' medians in ms. **Every case is within the limit.** The scene cases write 5,000 shapes in 100 groups with `documentSvgNodes`,
+and read that file's drafts back with `svgNodesToKitDrafts`.
 
-| Case | Before | After | Change |
-|---|---:|---:|---:|
-| Write | 15.35 | 15.96 | +4.0% |
-| Read, styled by attributes | 164.04 | 153.78 | -6.3% |
-| Read, with an editor's attributes and defaults | 173.24 | 161.71 | -6.7% |
-| Read, styled by `style` attributes | 150.53 | 139.61 | -7.3% |
-| Read, styled by a stylesheet | 158.25 | 144.24 | -8.9% |
-| The XML parser alone, which did not change | 43.57 | 44.66 | +2.5% |
+| Case | Before | After | Change | Runs a side |
+|---|---:|---:|---:|---:|
+| A scene document's nodes | 4.38 | 4.57 | +4.5% | 15 |
+| Write | 15.62 | 15.61 | -0.1% | 5 |
+| Drafts of a scene document | 1.35 | 1.34 | -0.8% | 5 |
+| Read, with an editor's attributes and defaults | 172.31 | 163.11 | -5.3% | 5 |
+| Read, styled by attributes | 164.13 | 153.61 | -6.4% | 5 |
+| Read, styled by `style` attributes | 151.34 | 138.64 | -8.4% | 5 |
+| Read, styled by a stylesheet | 159.61 | 145.10 | -9.1% | 5 |
+| The XML parser alone, which did not change | 44.26 | 44.29 | +0.1% | 5 |
 
-The last row is how far two equal sides came apart. Raw runs, and the script that prints these: `tests/perf/recorded/svg-coverage-2026-12-16/`.
+The last row is how far two equal sides came apart. The five-run rows are `a091e8e634`; the first case read +8.7% there (4.33 to
+4.71) and is `9ad45246f1`, which builds each node's `wzs:` attributes in one object. Raw runs, and the script that prints these:
+`tests/perf/recorded/svg-coverage-2026-12-16/` (`first` before the node fields, `second` and `third` after).
 
 **Quiet:** no file saved by Inkscape or Illustrator was in the repository, so `quiet.test.ts` holds one of each typed after its form, and reading
 a real one is still open. The 128 SVG files on hand (the docs, draw's examples, fixtures, and those in `node_modules`) warn only of what does not
