@@ -44,42 +44,63 @@ const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typ
 const listOf = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 
 /** Names to `warnings` each field of `page` and its items that a diagram does not have. Nothing in `page` is trusted to be
- *  of its type. */
-export function checkFields(page: GraphPage, warnings: Warnings): void {
-  const { page: pageTable, node, nodeColors, rows, edge, edgeStyle, container, lane, cluster, regionColors } = JSON_COVERAGE;
-  const check = (table: object, item: unknown, also?: string) => {
-    if (!isRecord(item)) return;
-    for (const key of Object.keys(item)) if (!Object.hasOwn(table, key) && key !== also) warnings.list(UNKNOWN, key);
+ *  of its type. Answers whether any node is outlined by a path, which the reader has still to make one. */
+export function checkFields(page: GraphPage, warnings: Warnings): boolean {
+  // A file writes most items of a kind with the same keys in the same order, so each is held to the one before it first.
+  const checker = (table: object, also?: string) => {
+    const last: string[] = [];
+    return (item: object): void => {
+      let i = 0;
+      for (const key in item) {
+        if (last[i] !== key) {
+          if (!Object.hasOwn(table, key) && key !== also) warnings.list(UNKNOWN, key);
+          last[i] = key;
+        }
+        i++;
+      }
+    };
   };
+  const { rows } = JSON_COVERAGE;
+  const rowChecks = Object.fromEntries(Object.entries(rows).map(([kind, table]) => [kind, checker(table, 'kind')]));
   const checkRows = (list: unknown) => {
     for (const row of listOf(list)) {
       if (!isRecord(row)) continue;
       const kind = String(row.kind);
-      if (Object.hasOwn(rows, kind)) check(rows[kind as keyof typeof rows], row, 'kind');
+      if (Object.hasOwn(rowChecks, kind)) rowChecks[kind]!(row);
       else warnings.list('Rows of kinds a diagram does not have were ignored', kind);
     }
   };
-  check(pageTable, page, 'kind');
+  checker(JSON_COVERAGE.page, 'kind')(page);
   const data = page.data as unknown as Record<string, unknown>;
-  for (const n of listOf(data.nodes) as Record<string, unknown>[]) {
-    check(node, n);
-    check(nodeColors, n.colors);
-    checkRows(n.rows);
-  }
-  for (const e of listOf(data.edges) as Record<string, unknown>[]) {
-    check(edge, e);
-    check(edgeStyle, e.colors);
-  }
-  for (const c of listOf(data.containers) as Record<string, unknown>[]) {
-    check(container, c);
-    check(regionColors, c.colors);
-    for (const l of listOf(c.lanes) as Record<string, unknown>[]) {
-      check(lane, l);
-      check(regionColors, l.colors);
-    }
-  }
-  for (const g of listOf(data.clusters) as Record<string, unknown>[]) {
-    check(cluster, g);
+  const each = (list: unknown, checks: (item: Record<string, unknown>) => void) => {
+    for (const item of listOf(list)) checks(item as Record<string, unknown>);
+  };
+  const [node, colors, edge, edgeStyle] = [checker(JSON_COVERAGE.node), checker(NODE_STYLE), checker(JSON_COVERAGE.edge), checker(JSON_COVERAGE.edgeStyle)];
+  const [container, lane, cluster] = [checker(JSON_COVERAGE.container), checker(JSON_COVERAGE.lane), checker(JSON_COVERAGE.cluster)];
+  let paths = false;
+  each(data.nodes, (n) => {
+    node(n);
+    if (typeof n.outline === 'object') paths = true;
+    if (isRecord(n.colors)) colors(n.colors);
+    if (n.rows !== undefined) checkRows(n.rows);
+  });
+  each(data.edges, (e) => {
+    edge(e);
+    if (isRecord(e.colors)) edgeStyle(e.colors);
+  });
+  each(data.containers, (c) => {
+    container(c);
+    if (isRecord(c.colors)) colors(c.colors);
+    each(c.lanes, (l) => {
+      lane(l);
+      if (isRecord(l.colors)) colors(l.colors);
+    });
+  });
+  each(data.clusters, (g) => {
+    // A version 1 page's go by another name, so nothing has held these to being a list of items.
+    if (!isRecord(g)) return;
+    cluster(g);
     checkRows(g.rows);
-  }
+  });
+  return paths;
 }

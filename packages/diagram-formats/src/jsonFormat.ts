@@ -1,12 +1,12 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
 import { layoutPages } from '@weasel-js/core';
 import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
-import { reviveTypedArrays, typedArrayReplacer } from '@weasel-js/geom';
+import { reviveTypedArrays, tagTypedArrays } from '@weasel-js/geom';
 import { Warnings } from '@weasel-js/registry';
 import { checkFields } from './jsonFields';
 import { embedProblem, plotDataProblem, sequenceDataProblem } from './jsonPageData';
 import { itemIdsOf, shiftEdge } from './shiftData';
-import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, ImportResult, PageKind } from './document';
+import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, GraphPage, ImportResult, PageKind } from './document';
 
 const FORMAT = 'weasel-diagram';
 /** 2 renamed a graph page's `groups` to `clusters` and its grid's `groupColumns` to `clusterColumns`. 3 measures a
@@ -22,9 +22,7 @@ interface DiagramJson extends DiagramDocument {
 
 function parsed(text: string): unknown {
   try {
-    const value: unknown = JSON.parse(text);
-    // Only an outline path puts a typed array in a file, so one with none is not walked for them.
-    return text.includes('"__ta"') ? reviveTypedArrays(value) : value;
+    return JSON.parse(text);
   } catch {
     return null;
   }
@@ -119,10 +117,13 @@ function read(text: string): ImportResult {
     if (errors.length > 0) throw new Error(`A weasel diagram document whose theme does not check: ${errors.join('; ')}`);
   }
   const { version } = json as DiagramJson;
+  const warnings = new Warnings();
   // Files written before pages had kinds hold only graphs.
   const pages = (json as DiagramJson).pages.map((p) => {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
-    return mendPaths(version < 2 && page.kind === 'graph' ? upgradeV1Page(page) : page);
+    if (page.kind !== 'graph') return page;
+    const graph = version < 2 ? upgradeV1Page(page) as GraphPage : page;
+    return checkFields(graph, warnings) ? withPaths(graph, readPath) : graph;
   });
   const crossPageEdges = cross === undefined ? undefined : version < 3 ? upgradeV2CrossPageEdges(pages, cross as DataEdge[]) : cross as DataEdge[];
   const document: DiagramDocument = {
@@ -130,51 +131,54 @@ function read(text: string): ImportResult {
     ...(crossPageEdges !== undefined ? { crossPageEdges } : {}),
     ...(theme !== undefined ? { theme: theme as DiagramDocument['theme'] } : {}),
   };
-  const warnings = new Warnings();
-  for (const page of pages) if (page.kind === 'graph') checkFields(page, warnings);
   return { document, warnings: warnings.all() };
 }
 
-/** `page` with each outline path a file saved before 2026-12-16 holds as bare JSON made a path again: its typed arrays were
- *  written as objects of their indexes. */
-function mendPaths(page: DocumentPage): DocumentPage {
-  if (page.kind !== 'graph') return page;
-  const broken = (o: unknown): boolean => isRecord(o) && o.kind === 'polygon' && isRecord(o.coords) && !ArrayBuffer.isView(o.coords);
-  if (!page.data.nodes.some((n) => broken(n.outline))) return page;
-  const numbers = (v: unknown) => Object.values(v as object).map(Number);
-  const nodes = page.data.nodes.map((n) => {
-    if (!broken(n.outline)) return n;
-    const path = n.outline as unknown as Record<string, unknown>;
-    const outline = { ...path, commands: Uint8Array.from(numbers(path.commands ?? {})), coords: Float32Array.from(numbers(path.coords)) };
-    return { ...n, outline: outline as unknown as NonNullable<typeof n.outline> };
-  });
+/** `page` with every outline path, all that puts a typed array in a document, as `each` answers it. */
+function withPaths(page: DocumentPage, each: (outline: unknown) => unknown): DocumentPage {
+  if (page.kind !== 'graph' || !page.data.nodes.some((n) => typeof n.outline === 'object')) return page;
+  const nodes = page.data.nodes.map((n) => (isRecord(n.outline) ? { ...n, outline: each(n.outline) as NonNullable<typeof n.outline> } : n));
   return { ...page, data: { ...page.data, nodes } };
+}
+
+/** An outline path as JSON holds it, a path again. A file saved before 2026-12-16 wrote its typed arrays as objects of their
+ *  indexes. */
+function readPath(outline: unknown): unknown {
+  const path = reviveTypedArrays(outline) as Record<string, unknown>;
+  if (path.kind !== 'polygon' || !isRecord(path.coords) || ArrayBuffer.isView(path.coords)) return path;
+  const numbers = (v: unknown) => Object.values(v as object).map(Number);
+  return { ...path, commands: Uint8Array.from(numbers(path.commands ?? {})), coords: Float32Array.from(numbers(path.coords)) };
 }
 
 /** The first id two pages share, or two nodes, edges, containers, lanes, or clusters anywhere in the document; `null` for none.
  *  A page may share an item's id, since a scene renames a page node whose id is taken. */
 function repeatedId(pages: readonly Record<string, unknown>[], version: number, crossPageEdges: unknown): string | null {
-  const ids = (list: unknown): unknown[] => (Array.isArray(list) ? list.map((item) => (isRecord(item) ? item.id : undefined)) : []);
-  const items = pages.flatMap((page) => {
-    if ((page.kind ?? 'graph') !== 'graph') return [];
+  let seen = new Set<string>();
+  let repeated: string | null = null;
+  const take = (list: unknown): void => {
+    if (!Array.isArray(list) || repeated !== null) return;
+    for (const item of list) {
+      const id = (item as { id?: unknown } | null | undefined)?.id;
+      if (typeof id !== 'string') continue;
+      const before = seen.size;
+      // One lookup an id, where asking first would take two.
+      if (seen.add(id).size === before) {
+        repeated = id;
+        return;
+      }
+    }
+  };
+  take(pages);
+  seen = new Set();
+  for (const page of pages) {
+    if ((page.kind ?? 'graph') !== 'graph') continue;
     const d = page.data as Record<string, unknown>;
-    const containers = Array.isArray(d.containers) ? d.containers : [];
-    return [
-      ...ids(d.nodes), ...ids(d.edges), ...ids(containers), ...ids(d[version < 2 ? 'groups' : 'clusters']),
-      ...containers.flatMap((c) => (isRecord(c) ? ids(c.lanes) : [])), ...ids(page.embeds),
-    ];
-  });
-  return firstRepeat(pages.map((p) => p.id)) ?? firstRepeat([...items, ...ids(crossPageEdges)]);
-}
-
-function firstRepeat(ids: readonly unknown[]): string | null {
-  const seen = new Set<string>();
-  for (const id of ids) {
-    if (typeof id !== 'string') continue;
-    if (seen.has(id)) return id;
-    seen.add(id);
+    for (const list of [d.nodes, d.edges, d.containers, d[version < 2 ? 'groups' : 'clusters']]) take(list);
+    for (const c of Array.isArray(d.containers) ? d.containers : []) if (isRecord(c)) take(c.lanes);
+    take(page.embeds);
   }
-  return null;
+  take(crossPageEdges);
+  return repeated;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -214,13 +218,9 @@ function upgradeV2CrossPageEdges(pages: readonly DocumentPage[], edges: readonly
   });
 }
 
-/** Whether a node of `doc` is outlined by a path, which is all that puts a typed array in a document. */
-const holdsPaths = (doc: DiagramDocument): boolean =>
-  doc.pages.some((p) => p.kind === 'graph' && p.data.nodes.some((n) => typeof n.outline === 'object'));
-
 function write(doc: DiagramDocument): ExportResult {
-  const json: DiagramJson = { format: FORMAT, version: VERSION, ...doc };
-  return { text: `${JSON.stringify(json, holdsPaths(doc) ? typedArrayReplacer : null, 2)}\n`, warnings: [] };
+  const json: DiagramJson = { format: FORMAT, version: VERSION, ...doc, pages: doc.pages.map((p) => withPaths(p, tagTypedArrays)) };
+  return { text: `${JSON.stringify(json, null, 2)}\n`, warnings: [] };
 }
 
 /** A diagram document as JSON, every page in one file, recognized by its `format` field. */

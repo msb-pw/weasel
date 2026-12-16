@@ -131,11 +131,14 @@ export class StyleSheet {
   private readonly defs = new Map<string, StyleProps>();
   private readonly classes = new Map<string, string[]>();
   private readonly styles = new Map<string, StyleProps>();
+  /** What each list of classes gives, until another is defined. */
+  private readonly read = new Map<string, { colors: Partial<NodeStyle> | undefined }>();
 
   constructor(private readonly warnings: Warnings) {}
 
   classDef(names: readonly string[], props: StyleProps): void {
     styleBag([props], this.warnings);
+    this.read.clear();
     for (const name of names) this.defs.set(name, [...(this.defs.get(name) ?? []), ...props]);
   }
 
@@ -150,8 +153,16 @@ export class StyleSheet {
 
   /** `id`'s colors: the `default` class's, unless `id` is a container, then its classes' in order, then its own style's. */
   colorsOf(id: string, isNode = true): Partial<NodeStyle> | undefined {
-    const lists = [isNode ? this.defs.get('default') : undefined, ...(this.classes.get(id) ?? []).map((c) => this.defs.get(c)), this.styles.get(id)];
-    return nodeColors(styleBag(lists, this.warnings), this.warnings);
+    const classes = this.classes.get(id) ?? [];
+    const own = this.styles.get(id);
+    // Most shapes share a few class lists, each read once. A name may hold a space, but not the end of its line.
+    const key = own === undefined ? `${isNode}\n${classes.join('\n')}` : undefined;
+    const known = key === undefined ? undefined : this.read.get(key);
+    if (known !== undefined) return known.colors;
+    const lists = [isNode ? this.defs.get('default') : undefined, ...classes.map((c) => this.defs.get(c)), own];
+    const colors = nodeColors(styleBag(lists, this.warnings), this.warnings);
+    if (key !== undefined) this.read.set(key, { colors });
+    return colors;
   }
 
   /** Reads `classDef`, `style id …`, and, unless `withClass` is false, `class a,b name` statements; whether `text` was one. */

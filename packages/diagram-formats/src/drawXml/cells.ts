@@ -1,7 +1,7 @@
 /** The cells of a draw-style graph model, read off its XML as they are, before they mean anything to a diagram. */
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId } from '@weasel-js/registry';
-import { parseStyle, styleFlag, type CellStyle } from './style';
+import { parseStyle, styleFlag, type CellStyle, type ParsedStyle } from './style';
 import type { StructureKey } from './vocabulary';
 
 /** One cell element, with a wrapper's id and label read in. */
@@ -11,8 +11,8 @@ export interface RawCell {
   value: string;
   /** Its style, readable by what tells its kind alone: `styleAs` gives the rest. */
   style: CellStyle<StructureKey>;
-  /** Every pair its style sets. */
-  pairs: ReadonlyMap<string, string>;
+  /** The same style with every pair it sets, which every cell styled the same shares. */
+  parsed: ParsedStyle;
   /** The names of the properties its wrapper gives it that are neither its id nor its label, nor shown in it. */
   extras: readonly string[];
   vertex: boolean;
@@ -65,15 +65,15 @@ function extrasOf(outer: Element): string[] {
     .filter((name) => name !== 'id' && name !== 'label' && name !== 'placeholders' && !name.startsWith('xmlns') && !shown.includes(`%${name}%`));
 }
 
-function rawCell(outer: Element, cell: Element, id: string): RawCell {
+function rawCell(outer: Element, cell: Element, id: string, styleOf: (text: string) => ParsedStyle): RawCell {
   const wrapped = outer !== cell;
-  const style = parseStyle(cell.getAttribute('style'));
+  const style = styleOf(cell.getAttribute('style') ?? '');
   const value = wrapped ? filled(outer, outer.getAttribute('label') ?? '', styleFlag(style, 'html')) : cell.getAttribute('value') ?? '';
   return {
     id,
     parent: cell.getAttribute('parent'),
     value,
-    style, pairs: style.values, extras: wrapped ? extrasOf(outer) : [],
+    style, parsed: style, extras: wrapped ? extrasOf(outer) : [],
     vertex: cell.getAttribute('vertex') === '1',
     edge: cell.getAttribute('edge') === '1',
     source: cell.getAttribute('source'),
@@ -131,8 +131,15 @@ export function cellsOf(model: Element): RawCell[] {
   }
   const ids = uniqueIds(found);
   const resolve = referrer(found, ids);
+  // A file repeats a few styles over most of its cells, so each is parsed once.
+  const styles = new Map<string, ParsedStyle>();
+  const styleOf = (text: string): ParsedStyle => {
+    let style = styles.get(text);
+    if (style === undefined) styles.set(text, style = parseStyle(text));
+    return style;
+  };
   return found.map(([outer, cell], i) => {
-    const raw = rawCell(outer, cell, ids[i]!);
+    const raw = rawCell(outer, cell, ids[i]!, styleOf);
     return { ...raw, parent: resolve(raw.parent, i), source: resolve(raw.source, i), target: resolve(raw.target, i) };
   });
 }

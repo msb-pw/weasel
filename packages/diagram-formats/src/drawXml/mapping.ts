@@ -99,9 +99,12 @@ export function flippedAway(entry: (typeof SHAPES)[number] | undefined, value: (
   });
 }
 
+/** {@link SHAPES} by name, each name's entries in order. */
+const byName = new Map(SHAPES.map((s) => [s.name, SHAPES.filter((o) => o.name === s.name)]));
+
 /** The entry a cell's style reads as: its shape name, and the pair that narrows it where one does. */
 export function shapeEntry(name: string | undefined, value: (key: 'outline' | 'gwType' | 'isLoopSub') => string | undefined): (typeof SHAPES)[number] | undefined {
-  return SHAPES.find((s) => s.name === name && (s.when === undefined || value(s.when[0]) === s.when[1]));
+  return (name === undefined ? undefined : byName.get(name))?.find((s) => (s.when === undefined || value(s.when[0]) === s.when[1]));
 }
 
 /** Style names that draw a plain box. */

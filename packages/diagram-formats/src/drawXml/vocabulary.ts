@@ -113,9 +113,14 @@ export type EdgeCellStyle = CellStyle<ReadKey<Rules<typeof EDGE_KEYS>>>;
 /** The style both a shape and a region take their colors from. */
 export type ColoredStyle = CellStyle<'shape' | keyof typeof COLORS>;
 
-/** `cell`'s style as `keys` lets it be read, each key it drops reported. */
-export const styleAs = <R extends Readonly<Record<string, KeyRule>>>(
-  keys: Vocabulary<R>, cell: Pick<RawCell, 'style' | 'pairs'>, warnings: Warnings,
-): CellStyle<ReadKey<R>> => ({
-  names: cell.style.names, values: bagOf(keys, cell.pairs, (v) => v, warnings, 'Draw-style XML style keys a diagram does not hold were dropped'),
-});
+/** `cell`'s style as `keys` lets it be read, each key it drops reported, once for the cells in a row of one kind that share the style. */
+export function styleAs<R extends Readonly<Record<string, KeyRule>>>(
+  keys: Vocabulary<R>, cell: Pick<RawCell, 'parsed'>, warnings: Warnings,
+): CellStyle<ReadKey<R>> {
+  const { parsed } = cell;
+  if (parsed.checkedBy !== keys) {
+    bagOf(keys, parsed.values, (v) => v, warnings, 'Draw-style XML style keys a diagram does not hold were dropped');
+    parsed.checkedBy = keys;
+  }
+  return parsed;
+}

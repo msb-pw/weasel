@@ -187,6 +187,7 @@ class MermaidReader {
 
 
 function edgeColors(base: Partial<EdgeStyle> | undefined, props: StyleProps, warnings: Warnings): Partial<EdgeStyle> | undefined {
+  if (props.length === 0) return base !== undefined && Object.keys(base).length > 0 ? { ...base } : undefined;
   const own = styleBag([props], warnings);
   const stroke = mermaidColor(own.get('stroke'), warnings);
   const label = mermaidColor(own.get('color'), warnings);

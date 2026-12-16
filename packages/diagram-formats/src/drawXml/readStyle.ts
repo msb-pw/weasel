@@ -34,6 +34,7 @@ const entryOf = (style: VertexStyle) => shapeEntry(shapeOf(style), (key) => styl
 /** Warns where a figure is drawn in other proportions than its style gives, or its text is set above or below it, less
  *  what the shape is written with. */
 function placeLosses(style: VertexStyle, entry: ReturnType<typeof entryOf>, warn: Warn): void {
+  if (!style.values.has('size') && !style.values.has('verticalLabelPosition')) return;
   const own = (key: string, plain: readonly string[]): boolean => {
     const value = style.values.get(key as 'size') ?? '';
     return value === '' || plain.includes(value) || (entry?.write ?? []).some((part) => Array.isArray(part) && part[0] === key && String(part[1]) === value);

@@ -44,6 +44,11 @@ describe('Diagram JSON', () => {
     expect((DIAGRAM_JSON.read!(saved) as ImportResult).document).toEqual(withNode({ outline }));
   });
 
+  it('reads a version 1 page whose `clusters`, a name that version did not have, holds no groups', () => {
+    const page = { id: 'p', width: 1, height: 1, data: { nodes: [], edges: [], clusters: [null] } };
+    expect(() => DIAGRAM_JSON.read!(JSON.stringify({ format: 'weasel-diagram', version: 1, pages: [page] }))).not.toThrow();
+  });
+
   it('names a field no diagram has', () => {
     const doc = withNode({ ...{ colour: 'red' }, rows: [{ kind: 'label', text: 'A', ...{ hue: 1 } }], outline: rectPath(0, 0, 1, 1) as Outline });
     expect(back(doc).warnings).toEqual(['Diagram JSON fields a diagram does not have were ignored: colour, hue.']);

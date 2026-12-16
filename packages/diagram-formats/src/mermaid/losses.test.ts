@@ -31,6 +31,12 @@ describe('what a Mermaid writer lost without a word', () => {
     expect(colors).toMatchObject({ fill: '#fdecec', stroke: '#d14343' });
   });
 
+  it('gives a shape of two classes their colors beside one whose class is named with both', () => {
+    const text = 'flowchart TB\nclassDef x fill:#ff0000\nclassDef y stroke:#0000ff\nb\na\nclass b x y\nclass a x\nclass a y';
+    const { nodes } = asGraph((DIAGRAM_MERMAID.read!(text) as { document: DiagramDocument }).document.pages[0]!).data;
+    expect(nodes.find((n) => n.id === 'a')!.colors).toEqual({ fill: '#ff0000', stroke: '#0000ff' });
+  });
+
   it('writes a group\'s heading rows under its title in a flowchart', () => {
     const data: DiagramData = { nodes: AB, edges: [], clusters: [{ id: 'g', label: 'Group', rows: [{ kind: 'field', label: 'n', value: '3' }], members: ['a'] }] };
     expect(back(data).containers![0]!.label).toBe('Group\nn: 3');

@@ -13,20 +13,31 @@ export interface CellStyle<K extends string = string> {
 /** A parsed style string: every pair, a later one winning. */
 export interface ParsedStyle extends CellStyle {
   values: ReadonlyMap<string, string>;
+  /** The vocabulary its pairs were last held to, whose losses need not be reported again for another cell styled the same. */
+  checkedBy: object | undefined;
 }
 
 /** Reads a style string. A missing one is empty. */
 export function parseStyle(text: string | null | undefined): ParsedStyle {
   const names: string[] = [];
   const values = new Map<string, string>();
-  for (const token of (text ?? '').split(';')) {
-    const part = token.trim();
-    if (part === '') continue;
-    const eq = part.indexOf('=');
-    if (eq < 0) names.push(part);
-    else values.set(part.slice(0, eq), part.slice(eq + 1));
+  const from = text ?? '';
+  // Cut where its parts end, rather than split into parts that are then cut again.
+  let eq = -1;
+  for (let start = 0, end = 0; start < from.length; start = end + 1) {
+    end = from.indexOf(';', start);
+    if (end < 0) end = from.length;
+    if (eq < start) {
+      eq = from.indexOf('=', start);
+      if (eq < 0) eq = from.length;
+    }
+    if (eq < end) values.set(from.slice(start, eq).trimStart(), from.slice(eq + 1, end).trimEnd());
+    else {
+      const name = from.slice(start, end).trim();
+      if (name !== '') names.push(name);
+    }
   }
-  return { names, values };
+  return { names, values, checkedBy: undefined };
 }
 
 /** A pair's value as a number, or `undefined` when it is missing or not one. */

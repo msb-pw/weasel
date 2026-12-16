@@ -12,6 +12,16 @@ const read = async (text: string) => {
 };
 
 describe('what draw-style XML lost without a word', () => {
+  it('names what each kind of cell loses of a style they share, in every page', async () => {
+    const style = 'startSize=20;rounded=1;';
+    const cells = `<mxCell id="0"/><mxCell id="1" parent="0"/>${['a', 'b'].map((id, i) => `<mxCell id="${id}" style="${style}" vertex="1" parent="1"><mxGeometry x="${i * 90}" width="40" height="20" as="geometry"/></mxCell>
+      <mxCell id="e${id}" style="${style}" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>`).join('')}`;
+    const page = `<mxGraphModel><root>${cells}</root></mxGraphModel>`;
+    const lost = ['Arrowheads were drawn at the diagram\'s own size.', 'Rounded bends in connectors were drawn square.'];
+    expect((await read(page)).warnings).toEqual(lost);
+    expect((await read(`<mxfile><diagram id="p"><mxGraphModel><root/></mxGraphModel></diagram><diagram id="q">${page}</diagram></mxfile>`)).warnings).toEqual(lost);
+  });
+
   it('writes a connector that names no router as the curve the diagram draws', async () => {
     expect((await read(write({ nodes: PLACED, edges: [{ from: 'a', to: 'b' }] }).text)).data.edges[0]!.router).toBe('bezier');
   });

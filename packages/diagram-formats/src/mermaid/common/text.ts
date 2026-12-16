@@ -76,9 +76,10 @@ export function mermaidIds(
   const words = new Set([...keywords, ...reserved].map(fold));
   const valid = (id: string) => (own ?? chars.id).test(id) && !words.has(fold(id));
   const out = new Map<string, string>();
-  const taken = new Set(ids.filter(valid));
+  const asIs = new Set(ids.filter(valid));
+  const taken = new Set(asIs);
   for (const id of ids) {
-    if (valid(id)) { out.set(id, id); continue; }
+    if (asIs.has(id)) { out.set(id, id); continue; }
     let base = id.replace(chars.other, '_').replace(/^_+(?=[\p{L}\p{N}_])|(?<=[\p{L}\p{N}_])_+$/gu, '') || 'n';
     if (/^\d/.test(base)) base = `n${base}`;
     if (!valid(base)) base = `${base}_`;

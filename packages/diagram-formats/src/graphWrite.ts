@@ -8,7 +8,7 @@ import {
   type DataEdge, type DataLane, type DataNode, type DiagramTheme, type EdgeStyle, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
 import { normalizeHex, rgbaToHex, tryNormalizeHex, tryParseColor } from '@weasel-js/paint';
-import { deepEqual, lossesOf, Warnings, type Coverage, type CoverageByKind } from '@weasel-js/registry';
+import { deepEqual, lossReporter, Warnings, type Coverage, type CoverageByKind } from '@weasel-js/registry';
 import { requireGraphPage, writtenPage, type DiagramDocument, type GraphPage, type WriteOptions } from './document';
 import { drawnRows, rowLines } from './rowLines';
 
@@ -86,7 +86,7 @@ export class OwnStyles {
   /** A node's colors, `plain` a role whose colors go without saying. A role's header colors are left out: every shape with a
    *  header row draws its band in some color. */
   node({ style, colors }: Pick<DataNode, 'style' | 'colors'>, plain?: string): Partial<NodeStyle> | undefined {
-    if (style === undefined || style === plain) return own({}, colors);
+    if (style === undefined || style === plain) return colors === undefined ? undefined : own(NONE, colors);
     let role = this.nodeRoles.get(style);
     if (role === undefined) {
       const { header: _h, headerText: _t, ...rest } = changed(dataNodeStyle({ style }, this.theme), dataNodeStyle({}, this.theme));
@@ -96,7 +96,7 @@ export class OwnStyles {
   }
 
   edge({ style, colors }: Pick<DataEdge, 'style' | 'colors'>): Partial<EdgeStyle> | undefined {
-    if (style === undefined) return own({}, colors);
+    if (style === undefined) return colors === undefined ? undefined : own(NONE, colors);
     let role = this.edgeRoles.get(style);
     if (role === undefined) this.edgeRoles.set(style, role = changed(dataEdgeStyle({ style }, this.theme), dataEdgeStyle({}, this.theme)));
     return own(role, colors);
@@ -107,11 +107,17 @@ export class OwnStyles {
   }
 }
 
+const NONE = {};
+
 /** `colors` over `role`, less an empty dash over none, which is the solid line it would be anyway; `undefined` for nothing. */
 function own<T extends { dash?: number[] }>(role: Partial<T>, colors: Partial<T> | undefined): Partial<T> | undefined {
-  const out: Partial<T> = { ...role, ...colors };
-  if (out.dash?.length === 0 && role.dash === undefined) delete out.dash;
-  return Object.values(out).some((v) => v !== undefined) ? out : undefined;
+  let out: Partial<T> = colors === undefined ? role : role === NONE ? colors : { ...role, ...colors };
+  if (out.dash?.length === 0 && role.dash === undefined) {
+    out = { ...out };
+    delete out.dash;
+  }
+  for (const key in out) if (out[key] !== undefined) return out;
+  return undefined;
 }
 
 /** A lane's own colors, less a fill, which no lane draws. */
@@ -172,9 +178,19 @@ function clusterTree(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, wa
 
 type Report = <T extends object>(table: Coverage<T>, item: T) => void;
 
+/** A {@link Report} of each table's losses to `warn`. */
+function reporterTo(warn: (message: string) => void): Report {
+  const byTable = new Map<object, (item: never) => void>();
+  return (table, item) => {
+    let report = byTable.get(table);
+    if (report === undefined) byTable.set(table, report = lossReporter(table, warn) as (item: never) => void);
+    report(item as never);
+  };
+}
+
 /** Warns of each field of `page` and its items that `coverage` says is lost, for a writer that takes nothing else from here. */
 export function pageLosses(page: GraphPage, theme: DiagramTheme, coverage: GraphCoverage, warn: (message: string) => void): void {
-  const report: Report = (table, item) => { for (const { lost } of lossesOf(table, item)) warn(lost); };
+  const report = reporterTo(warn);
   report(coverage.page, page);
   reportLosses(page, theme, new OwnStyles(theme), coverage, report);
 }
@@ -199,14 +215,20 @@ function reportLosses(page: GraphPage, theme: DiagramTheme, styles: OwnStyles, c
     report(coverage.node, n);
     const colors = styles.node(n, coverage.plainRole?.(n));
     // Header colors draw nothing on a shape with no header row.
-    if (colors !== undefined) report(coverage.nodeColors, n.rows?.[0]?.kind === 'header' ? colors : { ...colors, header: undefined, headerText: undefined });
+    if (colors !== undefined) {
+      const bare = n.rows?.[0]?.kind !== 'header' && (colors.header !== undefined || colors.headerText !== undefined);
+      report(coverage.nodeColors, bare ? { ...colors, header: undefined, headerText: undefined } : colors);
+    }
     for (const row of drawnRows(n)) report<object>(coverage.rows[row.kind], row);
   }
+  // A role changes a connector's stroke alone, so the trim every one is drawn with is its own or the theme's.
+  const { trim: themed } = dataEdgeStyle({}, theme);
   for (const e of page.data.edges) {
     report(coverage.edge, e);
     const style = styles.edge(e);
-    const { trim } = dataEdgeStyle(e, theme);
-    if (style !== undefined || trim !== undefined) report(coverage.edgeStyle, { ...style, trim });
+    const trim = e.colors?.trim ?? themed;
+    if (trim !== undefined) report(coverage.edgeStyle, { ...style, trim });
+    else if (style !== undefined) report(coverage.edgeStyle, style);
   }
 }
 
@@ -222,7 +244,7 @@ export function graphOut(
   const theme = diagramThemeFrom(doc.theme);
   const byId = new Map(page.data.nodes.map((n) => [n.id, n]));
   const own = new OwnStyles(theme);
-  const report: Report = (table, item) => { for (const { lost } of lossesOf(table, item)) warnings.add(lost); };
+  const report = reporterTo((m) => warnings.add(m));
   report(coverage.page, page);
   const tree = clusterTree(page, theme, own, warnings, format, boxes);
   const onPage = (id: string) => byId.has(id) || tree.clusterIds.has(id);
@@ -258,17 +280,22 @@ const meant = (value: unknown): unknown => (Array.isArray(value) && value.length
 /** `style`'s fields that differ from `base`. */
 export function changed<T extends object>(style: T, base: T): Partial<T> {
   const out: Partial<T> = {};
+  if (style === base) return out;
   for (const key of Object.keys(style) as (keyof T)[]) {
     if (!deepEqual(meant(style[key]), meant(base[key]), { undefinedAsAbsent: true })) out[key] = style[key];
   }
   return out;
 }
 
+/** Whether `item` says nothing of its style, so that it is drawn in the one every item gets. */
+const unstyled = (item: { style?: string; colors?: object } | undefined): item is undefined =>
+  item === undefined || (item.style === undefined && item.colors === undefined);
+
 /** A node's drawn style, and the one every node gets when nothing says otherwise. */
-export const nodeStyleIn = (out: GraphOut, node?: DataNode): NodeStyle => (node === undefined ? out.nodeBase : dataNodeStyle(node, out.theme));
+export const nodeStyleIn = (out: GraphOut, node?: DataNode): NodeStyle => (unstyled(node) ? out.nodeBase : dataNodeStyle(node, out.theme));
 
 /** An edge's drawn style, its arrowhead filled in, and its label color; with no edge, the one every edge gets. */
-export const edgeStyleIn = (out: GraphOut, edge?: DataEdge): DrawnEdgeStyle => (edge === undefined ? out.edgeBase : drawnEdgeStyle(edge, out.theme));
+export const edgeStyleIn = (out: GraphOut, edge?: DataEdge): DrawnEdgeStyle => (unstyled(edge) ? out.edgeBase : drawnEdgeStyle(edge, out.theme));
 
 function drawnEdgeStyle(edge: Pick<DataEdge, 'style' | 'colors'>, theme: DiagramTheme): DrawnEdgeStyle {
   const style = dataEdgeStyle(edge, theme);

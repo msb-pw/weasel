@@ -14,8 +14,11 @@ const HEADER: Readonly<Record<LayoutDirection, string>> = { down: 'TB', up: 'BT'
 
 /** Text as a class diagram's strings hold it: a `#`, a double quote, line ends, and what `also` matches spelled as the
  *  entities its reader reads. */
-const spelled = (text: string, also?: RegExp): string => spelledBreaks(text.replace(/#/g, '#35;').replace(/"/g, '#quot;')
-  .replace(also ?? /(?!)/g, (c) => `#${c.codePointAt(0)};`));
+function spelled(text: string, also?: RegExp): string {
+  if (also === undefined && !/[#"&\r\n]/.test(text)) return text;
+  const quoted = text.replace(/#/g, '#35;').replace(/"/g, '#quot;');
+  return spelledBreaks(also === undefined ? quoted : quoted.replace(also, (c) => `#${c.codePointAt(0)};`));
+}
 
 /** A class box's parts, from its rows: what is above the first divider, then between, then below the second. */
 export function classParts(node: DataNode): { annotations: string[]; name: string; attributes: string[]; methods: string[] } {

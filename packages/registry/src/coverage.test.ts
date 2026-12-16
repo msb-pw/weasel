@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bagOf, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type SharedLosses } from './coverage';
+import { bagOf, lossReporter, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type SharedLosses } from './coverage';
 import { Warnings } from './warnings';
 
 interface Box { id: string; pad?: number; tags?: readonly string[] }
@@ -17,6 +17,16 @@ describe('lossesOf', () => {
     ]);
     expect(lossesOf(TABLE, { id: 'a', pad: 8 })).toEqual([]);
     expect(lossesOf(TABLE, { id: 'bare', pad: 4 })).toEqual([]);
+  });
+});
+
+describe('lossReporter', () => {
+  it('gives a sentence that is always the same once over many items, and one made from its value each time', () => {
+    const table: Coverage<Box> = { id: { lost: 'Spacing.', unless: (v) => v === '' }, pad: { lost: 'Spacing.' }, tags: { lost: (v) => `${v.length} tags.` } };
+    const said: string[] = [];
+    const report = lossReporter(table, (m) => said.push(m));
+    for (const item of [{ id: '' }, { id: 'a', pad: 1, tags: ['x'] }, { id: 'b', pad: 2, tags: ['x', 'y'] }]) report(item);
+    expect(said).toEqual(['Spacing.', '1 tags.', '2 tags.']);
   });
 });
 
