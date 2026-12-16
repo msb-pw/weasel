@@ -5,20 +5,21 @@
 // among 200 by the select and move presets, and ms per move of an idle hover over them. Both go through the gesture
 // dispatcher, so this is what a change to it costs where it cannot help.
 //
-// `--arms` times the working tree's panel of 200 controls, alike but for what runs their drag: `useEditDrag` (ui) or
-// `useControlDrags` with `editRun` (routing). Mount and unmount of the panel, heap held per control at rest and once
-// each has been dragged, and ms per move. `Slider` is
-// the kit's own, on `useEditDrag`, and `SliderAndDriver` the same with `useControlDrags` beside it, which is no less than
-// a slider moved onto the driver costs.
+// `--arms` times a panel of 200 controls, alike but for what runs their drag: `useEditDrag` (ui, until stage 5 of the
+// edit-session spec removed it) or `useControlDrags` with `editRun` (routing). Mount and unmount of the panel, heap held
+// per control at rest and once each has been dragged, and ms per move. `Slider` is the kit's own, as that checkout runs
+// its drag, and `SliderAndDriver` the same with `useControlDrags` beside it. `Timeline` is one timeline of 200 keys with
+// its middle key dragged, ms per move. An arm is the working tree's, or with `@<ref>` that git ref's.
 //
 // Every variant and arm gets a process of its own each round and the order rotates, so a shared node's load falls on
 // all alike. Name one twice to read the run's own noise. One JSON line per process goes to --out; keep the rows in
 // scripts/bench-control-drags.runs.jsonl.
 //
 //   node scripts/bench-control-drags.mjs --variants before=<ref>,again=<ref>,after=tree \
-//     --arms editDrag=useEditDrag,editDragAgain=useEditDrag,driver=useControlDrags,slider=Slider,sliderDriver=SliderAndDriver --out scripts/bench-control-drags.runs.jsonl
+//     --arms slider=Slider@<ref>,sliderAgain=Slider@<ref>,sliderAfter=Slider,timeline=Timeline@<ref>,timelineAfter=Timeline \
+//     --out scripts/bench-control-drags.runs.jsonl
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -28,7 +29,7 @@ const { values } = cli(import.meta.url, {
   summary: 'Time a core canvas drag at any git refs, and a panel of 200 controls dragged by useEditDrag and by useControlDrags, round by round in processes of their own.',
   options: {
     variants: { type: 'string', placeholder: '<label=ref,…>', default: 'tree=tree', description: 'core canvases to time: a label and a git ref, or `tree` for the working tree; empty for none' },
-    arms: { type: 'string', placeholder: '<label=hook,…>', default: 'editDrag=useEditDrag,driver=useControlDrags', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider` or `SliderAndDriver`; empty for none' },
+    arms: { type: 'string', placeholder: '<label=arm[@ref],…>', default: 'driver=useControlDrags,slider=Slider,timeline=Timeline', description: 'panels to time: a label and `useEditDrag`, `useControlDrags`, `Slider`, `SliderAndDriver` or `Timeline`, from the working tree or `@<ref>`; empty for none' },
     rounds: { type: 'string', placeholder: '<n>', default: '15', description: 'processes per variant and arm' },
     out: { type: 'string', placeholder: '<file>', default: '.bench/control-drags.runs.jsonl', description: 'where each process appends its row' },
     child: { type: 'string', placeholder: '<module>', description: 'time this bundle and print its row (internal)' },
@@ -51,10 +52,14 @@ const CANVAS = `${REACT}
   export { SceneCanvas, useScene } from '@weasel-js/core';
   export { namedFeatures } from '@weasel-js/editing';
 `;
+/** The panel's exports from the `packages` directory `src`: `useEditDrag` only where that checkout still has it. */
 const PANEL = (src) => `${REACT}
   export { useControlEdits } from ${JSON.stringify(join(src, 'ui/src/useControlEdits.ts'))};
-  export { useEditDrag } from ${JSON.stringify(join(src, 'ui/src/useEditDrag.ts'))};
+  ${existsSync(join(src, 'ui/src/useEditDrag.ts')) ? `export { useEditDrag } from ${JSON.stringify(join(src, 'ui/src/useEditDrag.ts'))};` : ''}
   export { Slider } from ${JSON.stringify(join(src, 'ui/src/components/Slider/index.ts'))};
+  export { Timeline } from ${JSON.stringify(join(src, 'ui/src/components/Timeline/index.ts'))};
+  export { icons as uiIcons } from ${JSON.stringify(join(src, 'ui/src/icons.table.ts'))};
+  export { IconRegistryProvider } from '@weasel-js/icons/react';
   export { editRun } from '@weasel-js/routing';
   export { useControlDrags } from '@weasel-js/routing/react';
 `;
@@ -230,6 +235,35 @@ async function panel(bundle, arm) {
   return row;
 }
 
+/** One `Timeline` of 200 keys on one lane, its middle key dragged: ms per move, each rendered. */
+async function timeline(bundle) {
+  await page();
+  const { createElement: h, createRoot, flushSync, useState, Timeline, IconRegistryProvider, uiIcons } = await import(pathToFileURL(bundle).href);
+  // 500 px for 1000 ms, as jsdom lays nothing out: 2 ms a pixel.
+  window.Element.prototype.getBoundingClientRect = () => ({ left: 0, right: 500, top: 0, bottom: 20, width: 500, height: 20, x: 0, y: 0 });
+  const keys = Array.from({ length: CONTROLS }, (_, i) => ({ t: i * 5, value: i }));
+  let committed = null;
+  function Page() {
+    const [tracks, setTracks] = useState(() => [{ kind: 'sampled', label: 'x', keys, onTick: () => {} }]);
+    return h(IconRegistryProvider, { icons: [uiIcons] }, h(Timeline, {
+      tracks, duration: 1000, playhead: 0, onSeek: () => {}, onInput: setTracks,
+      onChange: (next) => { committed = next; setTracks(next); },
+    }));
+  }
+  flushSync(() => createRoot(window.document.getElementById('root')).render(h(Page)));
+  await settle();
+  const key = window.document.querySelectorAll('[data-testid="timeline-key"]')[CONTROLS / 2];
+  // The key at 500 ms sits at 250 px; past the drag threshold before timing.
+  fire(key, 'pointerdown', 250, 10);
+  fire(window.document, 'pointermove', 270, 10);
+  const moves = timeMoves(4_000, (i) => { flushSync(() => { fire(window.document, 'pointermove', 260 + ((i + 500) % 30), 10); }); });
+  fire(window.document, 'pointerup', 290, 10, { buttons: 0 });
+  flushSync(() => {});
+  const moved = committed?.[0].keys.find((k) => k.value === CONTROLS / 2)?.t;
+  if (moved !== 580) throw new Error(`the key ended at ${moved}`);
+  return { 'timeline/move': median(moves) };
+}
+
 async function bundle(dir, contents, outfile) {
   const { build } = await import('esbuild');
   await build({
@@ -257,7 +291,8 @@ function treeAt(ref, i) {
 }
 
 if (values.child) {
-  console.log(JSON.stringify(await (values.arm ? panel(values.child, values.arm) : canvas(values.child))));
+  const child = values.arm === 'Timeline' ? timeline(values.child) : values.arm ? panel(values.child, values.arm) : canvas(values.child);
+  console.log(JSON.stringify(await child));
   process.exit(0);
 } else {
   const out = join(root, values.out);
@@ -269,11 +304,17 @@ if (values.child) {
     await bundle(treeAt(ref, i), CANVAS, path);
     runs.push({ group: 'canvas', label, of: ref === 'tree' ? 'tree' : execFileSync('git', ['rev-parse', ref], { cwd: root, encoding: 'utf8' }).trim(), args: ['--child', path], rows: [] });
   }
-  const arms = listOf(values.arms);
-  if (arms.length > 0) {
-    const path = join(root, '.bench', 'control-drags-panel.mjs');
-    await bundle(root, PANEL(join(root, 'packages')), path);
-    for (const [label, arm] of arms) runs.push({ group: 'panel', label, of: arm, args: ['--child', path, '--arm', arm], rows: [] });
+  // `label=arm` times the working tree's panel, and `label=arm@ref` the panel at a git ref.
+  const panels = new Map();
+  for (const [label, spec] of listOf(values.arms)) {
+    const [arm, ref = 'tree'] = spec.split('@');
+    if (!panels.has(ref)) {
+      const path = join(root, '.bench', `control-drags-panel-${panels.size}.mjs`);
+      const dir = treeAt(ref, `panel-${panels.size}`);
+      await bundle(dir, PANEL(join(dir, 'packages')), path);
+      panels.set(ref, path);
+    }
+    runs.push({ group: 'panel', label, of: spec, args: ['--child', panels.get(ref), '--arm', arm], rows: [] });
   }
   const rounds = Number(values.rounds);
   const run = new Date().toISOString();
@@ -288,7 +329,7 @@ if (values.child) {
   }
   for (const group of ['canvas', 'panel']) {
     const these = runs.filter((v) => v.group === group);
-    for (const key of Object.keys(these.at(0)?.rows[0] ?? {}).concat(group === 'panel' ? ['panel/move'] : []).filter((k, i, all) => all.indexOf(k) === i)) {
+    for (const key of [...new Set(these.flatMap((v) => v.rows.flatMap((r) => Object.keys(r))))]) {
       const cell = (v) => {
         const xs = v.rows.map((r) => r[key]).filter((x) => x !== undefined);
         return xs.length ? `${v.label} ${quantile(xs, 0.5)} (${quantile(xs, 0.25)}–${quantile(xs, 0.75)})` : `${v.label} –`;
