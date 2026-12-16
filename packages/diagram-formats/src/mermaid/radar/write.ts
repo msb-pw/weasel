@@ -1,7 +1,7 @@
 /** A plot page holding a radar as Mermaid `radar-beta` text. */
 import type { ExportResult, PlotPage } from '../../document';
 import { mermaidIds, oneLine } from '../common/text';
-import { warnDroppedPageName } from '../common/lines';
+import { plotToWrite } from '../plotCoverage';
 
 const ID = /^[A-Za-z_][\w-]*$/;
 
@@ -30,13 +30,8 @@ function numberOption(key: string, value: number | undefined, warn: (m: string) 
 
 /** Writes `page`'s radar as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidRadar(page: PlotPage): ExportResult {
-  const data = page.data;
-  if (data.kind !== 'radar') throw new Error(`Mermaid writes this chart as a radar only; the page holds a ${(data as { kind: string }).kind}`);
-  const warnings: string[] = [];
-  const warn = (m: string) => {
-    if (!warnings.includes(m)) warnings.push(m);
-  };
-  warnDroppedPageName(page, warn);
+  const { data, warnings } = plotToWrite(page, 'radar', 'a radar');
+  const warn = (m: string) => warnings.add(m);
   const lines = ['radar-beta'];
   if (data.title !== undefined) lines.push(`  title ${oneLine(data.title, 'radar', warn)}`);
   if (data.axes.length > 0) lines.push(`  axis ${items(data.axes, warn).join(', ')}`);
@@ -51,5 +46,5 @@ export function writeMermaidRadar(page: PlotPage): ExportResult {
     ...numberOption('max', data.max, warn), ...numberOption('min', data.min, warn), ...option('graticule', data.graticule),
     ...numberOption('ticks', data.ticks, warn), ...option('showLegend', data.showLegend),
   );
-  return { text: `${lines.join('\n')}\n`, warnings };
+  return { text: `${lines.join('\n')}\n`, warnings: warnings.all() };
 }

@@ -1,8 +1,9 @@
 /** Every field of a graph page and its items as Diagram JSON holds them, which is all of them, and the check for a field
  *  in a file that is none of these. */
-import type { Warnings } from '@weasel-js/registry';
-import type { GraphPage } from './document';
+import type { Coverage, Warnings } from '@weasel-js/registry';
+import type { DocumentPage, EmbedBase, GraphPage, PageEmbed } from './document';
 import type { GraphCoverage } from './graphWrite';
+import { JSON_PLOTS, JSON_SEQUENCE, checkPlotFields, checkSequenceFields, type FieldCheck } from './jsonPlotFields';
 
 const NODE_STYLE = { fill: 'kept', stroke: 'kept', text: 'kept', strokeWidth: 'kept', dash: 'kept', header: 'kept', headerText: 'kept' } as const;
 
@@ -38,28 +39,52 @@ export const JSON_COVERAGE: GraphCoverage = {
   regionColors: NODE_STYLE,
 };
 
+/** A chart or sequence among a page's shapes, whose own fields are its page's too. */
+const EMBED: Coverage<EmbedBase & Pick<PageEmbed, 'data'>> = { id: 'kept', box: 'kept', container: 'kept', data: 'kept' };
+
 const UNKNOWN = 'Diagram JSON fields a diagram does not have were ignored';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 const listOf = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 
+/** A function naming to `warnings` each field of an item that `table` does not have, but `also`. A file writes most items of a kind
+ *  with the same keys in the same order, so each is held to the one before it first. */
+function fieldChecker(warnings: Warnings, table: object, also?: string): (item: object) => void {
+  const last: string[] = [];
+  return (item) => {
+    let i = 0;
+    for (const key in item) {
+      if (last[i] !== key) {
+        if (!Object.hasOwn(table, key) && key !== also) warnings.list(UNKNOWN, key);
+        last[i] = key;
+      }
+      i++;
+    }
+  };
+}
+
+/** {@link fieldChecker} for any table it is given. */
+function tableChecker(warnings: Warnings): FieldCheck {
+  const checkers = new Map<object, (item: object) => void>();
+  return (table, item) => {
+    if (!isRecord(item)) return;
+    let check = checkers.get(table);
+    if (check === undefined) checkers.set(table, check = fieldChecker(warnings, table, 'kind'));
+    check(item);
+  };
+}
+
+/** Names to `warnings` each field of a chart's or a sequence's `page` that neither has. */
+export function checkDataPageFields(page: Exclude<DocumentPage, GraphPage>, warnings: Warnings): void {
+  const check = tableChecker(warnings);
+  check(page.kind === 'plot' ? JSON_PLOTS.page : JSON_SEQUENCE.page, page);
+  (page.kind === 'plot' ? checkPlotFields : checkSequenceFields)(page.data, check);
+}
+
 /** Names to `warnings` each field of `page` and its items that a diagram does not have. Nothing in `page` is trusted to be
  *  of its type. Answers whether any node is outlined by a path, which the reader has still to make one. */
 export function checkFields(page: GraphPage, warnings: Warnings): boolean {
-  // A file writes most items of a kind with the same keys in the same order, so each is held to the one before it first.
-  const checker = (table: object, also?: string) => {
-    const last: string[] = [];
-    return (item: object): void => {
-      let i = 0;
-      for (const key in item) {
-        if (last[i] !== key) {
-          if (!Object.hasOwn(table, key) && key !== also) warnings.list(UNKNOWN, key);
-          last[i] = key;
-        }
-        i++;
-      }
-    };
-  };
+  const checker = (table: object, also?: string) => fieldChecker(warnings, table, also);
   const { rows } = JSON_COVERAGE;
   const rowChecks = Object.fromEntries(Object.entries(rows).map(([kind, table]) => [kind, checker(table, 'kind')]));
   const checkRows = (list: unknown) => {
@@ -102,5 +127,12 @@ export function checkFields(page: GraphPage, warnings: Warnings): boolean {
     cluster(g);
     checkRows(g.rows);
   });
+  if (page.embeds !== undefined) {
+    const check = tableChecker(warnings);
+    for (const e of page.embeds) {
+      check(EMBED, e);
+      (e.kind === 'plot' ? checkPlotFields : checkSequenceFields)(e.data, check);
+    }
+  }
   return paths;
 }

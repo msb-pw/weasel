@@ -42,13 +42,15 @@ type Check = (value: unknown) => boolean;
 const str: Check = (v) => typeof v === 'string';
 const num: Check = (v) => typeof v === 'number';
 const nums: Check = (v) => Array.isArray(v) && v.every(num);
-const fields = (shape: Readonly<Record<string, Check>>): Check => (v) =>
-  isRecord(v) && Object.entries(shape).every(([key, check]) => check(getOwn(v, key)));
+const fields = (shape: Readonly<Record<string, Check>>): Check => {
+  const checks = Object.entries(shape);
+  return (v) => isRecord(v) && checks.every(([key, check]) => check(getOwn(v, key)));
+};
 const listOf = (item: Check): Check => (v) => Array.isArray(v) && v.every(item);
 /** A record whose `kind` names one of `kinds`, with that kind's fields. */
-const byKind = (kinds: Readonly<Record<string, Readonly<Record<string, Check>>>>): Check => (v) => {
-  const shape = isRecord(v) && typeof v.kind === 'string' ? getOwn(kinds, v.kind) : undefined;
-  return shape !== undefined && fields(shape)(v);
+const byKind = (kinds: Readonly<Record<string, Readonly<Record<string, Check>>>>): Check => {
+  const checks = new Map(Object.entries(kinds).map(([kind, shape]) => [kind, fields(shape)]));
+  return (v) => isRecord(v) && typeof v.kind === 'string' && checks.get(v.kind)?.(v) === true;
 };
 
 const ganttTask = fields({
@@ -84,6 +86,20 @@ export function plotDataProblem(d: Record<string, unknown>, label: string): stri
     if (!list.every(entry)) return `${label}whose ${kind} data has a ${key} entry missing a field it is drawn from`;
   }
   return null;
+}
+
+/** The fields of a chart or a sequence that hold a number, or a list of them. */
+const NUMBERS: ReadonlySet<string> = new Set([
+  'values', 'score', 'value', 'x', 'y', 'start', 'end', 'amount', 'min', 'max', 'ticks', 'order', 'bitsPerRow', 'radius', 'strokeWidth', 'autonumber',
+]);
+
+/** A chart's or a sequence's data with what JSON writes as `null` as it was: a number that is not one, as a value a chart is
+ *  missing is, and a quadrant with no label. Any other `null` is the file's own, and stays. */
+export function withoutNulls(value: unknown, key = ''): unknown {
+  if (value === null) return NUMBERS.has(key) ? Number.NaN : key === 'quadrants' ? undefined : null;
+  if (Array.isArray(value)) return value.map((v) => withoutNulls(v, key));
+  if (typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withoutNulls(v, k)]));
 }
 
 const BOX_KEYS = ['x', 'y', 'width', 'height'] as const;

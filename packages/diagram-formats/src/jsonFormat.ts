@@ -1,10 +1,10 @@
 /** The native format: a {@link DiagramDocument} written out as JSON, which carries everything the model holds. */
 import { layoutPages } from '@weasel-js/core';
-import { diagramThemeErrors, type DataEdge } from '@weasel-js/diagram';
+import { diagramThemeErrors, type DataEdge, type Outline } from '@weasel-js/diagram';
 import { reviveTypedArrays, tagTypedArrays } from '@weasel-js/geom';
 import { Warnings } from '@weasel-js/registry';
-import { checkFields } from './jsonFields';
-import { embedProblem, plotDataProblem, sequenceDataProblem } from './jsonPageData';
+import { checkDataPageFields, checkFields } from './jsonFields';
+import { embedProblem, plotDataProblem, sequenceDataProblem, withoutNulls } from './jsonPageData';
 import { itemIdsOf, shiftEdge } from './shiftData';
 import type { DiagramDocument, DiagramFormat, DocumentPage, ExportResult, GraphPage, ImportResult, PageKind } from './document';
 
@@ -96,6 +96,8 @@ function read(text: string): ImportResult {
     throw new Error(`A weasel diagram document of version ${String(json.version)}, newer than this reader's ${VERSION}`);
   }
   if (!Array.isArray(json.pages)) throw new Error('A weasel diagram document with no pages list');
+  // Looked for in the text first, so that a file with none is not walked for them.
+  if (text.includes('null')) (json as { pages: unknown[] }).pages = (json.pages as unknown[]).map(restored);
   for (const p of json.pages as unknown[]) {
     if (p === null || typeof p !== 'object' || Array.isArray(p)) throw new Error('A weasel diagram document with a page that is not an object');
     const kind = (p as { kind?: unknown }).kind;
@@ -121,9 +123,13 @@ function read(text: string): ImportResult {
   // Files written before pages had kinds hold only graphs.
   const pages = (json as DiagramJson).pages.map((p) => {
     const page = { ...p, kind: p.kind ?? 'graph' } as DocumentPage;
-    if (page.kind !== 'graph') return page;
+    if (page.kind !== 'graph') {
+      checkDataPageFields(page, warnings);
+      return withPaths(page, readPath);
+    }
     const graph = version < 2 ? upgradeV1Page(page) as GraphPage : page;
-    return checkFields(graph, warnings) ? withPaths(graph, readPath) : graph;
+    const paths = checkFields(graph, warnings);
+    return paths || graph.embeds !== undefined ? withPaths(graph, readPath) : graph;
   });
   const crossPageEdges = cross === undefined ? undefined : version < 3 ? upgradeV2CrossPageEdges(pages, cross as DataEdge[]) : cross as DataEdge[];
   const document: DiagramDocument = {
@@ -134,11 +140,25 @@ function read(text: string): ImportResult {
   return { document, warnings: warnings.all() };
 }
 
-/** `page` with every outline path, all that puts a typed array in a document, as `each` answers it. */
+/** `page` with the data of its chart or sequence, and of those among its shapes, {@link withoutNulls}. */
+function restored(page: unknown): unknown {
+  if (!isRecord(page)) return page;
+  const data = (item: unknown) => (isRecord(item) && 'data' in item ? { ...item, data: withoutNulls(item.data) } : item);
+  if (page.kind === 'plot' || page.kind === 'sequence') return data(page);
+  return Array.isArray(page.embeds) ? { ...page, embeds: page.embeds.map(data) } : page;
+}
+
+/** `items` with every outline path, which holds typed arrays, as `each` answers it. */
+const outlined = <T extends { readonly outline?: Outline }>(items: readonly T[], each: (outline: unknown) => unknown): readonly T[] =>
+  (items.some((n) => typeof n.outline === 'object') ? items.map((n) => (isRecord(n.outline) ? { ...n, outline: each(n.outline) as Outline } : n)) : items);
+
+/** `page` with every outline path, all that puts a typed array in a document, as `each` answers it: its shapes', and the
+ *  participants' of a sequence on it. */
 function withPaths(page: DocumentPage, each: (outline: unknown) => unknown): DocumentPage {
-  if (page.kind !== 'graph' || !page.data.nodes.some((n) => typeof n.outline === 'object')) return page;
-  const nodes = page.data.nodes.map((n) => (isRecord(n.outline) ? { ...n, outline: each(n.outline) as NonNullable<typeof n.outline> } : n));
-  return { ...page, data: { ...page.data, nodes } };
+  if (page.kind === 'plot') return page;
+  if (page.kind === 'sequence') return { ...page, data: { ...page.data, participants: outlined(page.data.participants, each) } };
+  const embeds = page.embeds?.map((e) => (e.kind === 'sequence' ? { ...e, data: { ...e.data, participants: outlined(e.data.participants, each) } } : e));
+  return { ...page, data: { ...page.data, nodes: outlined(page.data.nodes, each) }, ...(embeds !== undefined ? { embeds } : {}) };
 }
 
 /** An outline path as JSON holds it, a path again. A file saved before 2026-12-16 wrote its typed arrays as objects of their

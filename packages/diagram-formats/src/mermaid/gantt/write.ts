@@ -1,10 +1,10 @@
 /** A plot page holding a gantt as Mermaid `gantt` text. */
 import { formatGanttEnd, formatGanttStart, setGanttTaskId, type GanttData, type GanttTask } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
-import { freshId, Warnings } from '@weasel-js/registry';
-import { warnDroppedPageName } from '../common/lines';
+import { freshId, type Warnings } from '@weasel-js/registry';
 import { lineOpening, spelledLine } from '../common/text';
 import { TAGS } from './parse';
+import { plotToWrite } from '../plotCoverage';
 
 /** Words that open a gantt statement other than a task. */
 const STATEMENTS = ['title', 'dateFormat', 'axisFormat', 'excludes', 'todayMarker', 'section', 'click', 'call'];
@@ -65,24 +65,25 @@ function taskIds(data: GanttData, warnings: Warnings): Map<string, string> {
   return out;
 }
 
-function settingLines(data: GanttData, text: (s: string) => string): string[] {
+function settingLines(data: GanttData, text: (s: string) => string, warnings: Warnings): string[] {
   const lines: string[] = [];
   if (data.title !== undefined && data.title.trim() !== '') lines.push(`  title ${text(data.title)}`);
   if (data.dateFormat !== undefined) lines.push(`  dateFormat ${data.dateFormat}`);
   if (data.axisFormat !== undefined) lines.push(`  axisFormat ${data.axisFormat}`);
-  if (data.excludes !== undefined && data.excludes.length > 0) lines.push(`  excludes ${data.excludes.join(', ')}`);
+  const days = (data.excludes ?? []).map((day) => day.trim()).filter((day) => day !== '');
+  const excludes = days.filter((day) => !/[\s,]/.test(day));
+  if (excludes.length < days.length) warnings.add('Mermaid divides excluded days at spaces and commas; days written with one were dropped.');
+  if (excludes.length > 0) lines.push(`  excludes ${excludes.join(', ')}`);
   if (data.todayMarker !== undefined) lines.push(`  todayMarker ${data.todayMarker}`);
   return lines;
 }
 
 /** Writes `page`'s gantt as Mermaid. Throws on a page holding another kind of chart. */
 export function writeMermaidGantt(page: PlotPage): ExportResult {
-  if (page.data.kind !== 'gantt') throw new Error(`Mermaid writes this chart as a gantt only; the page holds a ${(page.data as { kind: string }).kind}`);
-  const warnings = new Warnings();
-  warnDroppedPageName(page, (m) => warnings.add(m));
-  const data = writableIds(page.data, warnings);
+  const { data: given, warnings } = plotToWrite(page, 'gantt', 'a gantt');
+  const data = writableIds(given, warnings);
   const text = (s: string) => spelledLine(s, 'gantt', (m) => warnings.add(m));
-  const lines = ['gantt', ...settingLines(data, text)];
+  const lines = ['gantt', ...settingLines(data, text, warnings)];
   const ids = taskIds(data, warnings);
   let before: GanttTask | undefined;
   let named = false;
