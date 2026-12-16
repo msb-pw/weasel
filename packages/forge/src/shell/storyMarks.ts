@@ -2,6 +2,7 @@ import type { AnnotationsCapability, CaptureSource, ContentWindow } from '@wease
 import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
 import { scanCssVars } from '../frame/cssVars';
 import { keepCanvases, keepFormState, keepImages, LIVE_STATE_CSS, liveCss } from './captureLive';
+import { FLAT_CSS } from './captureBaseline';
 import { flattenShadows } from './captureShadow';
 import type { StoryHosts } from './storyHosts';
 
@@ -70,6 +71,7 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
     // spill, so the cells lay out as they do live, at the offsets the marks were placed at.
     `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible}`,
     '[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}',
+    FLAT_CSS,
     ...shadowRules,
   ].join('\n');
   root.append(style, copy);

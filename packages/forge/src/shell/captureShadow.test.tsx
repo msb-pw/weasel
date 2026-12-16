@@ -55,6 +55,17 @@ describe('captureHost with web components', () => {
     expect(input?.getAttribute('value')).toBe('typed');
   });
 
+  it('writes on a flattened element only what it computes beyond a bare element of its tag', () => {
+    const host = mounted('<x-plain></x-plain>');
+    host.querySelector('x-plain')!.attachShadow({ mode: 'open' }).innerHTML =
+      '<span class="plain">plain</span><span class="hidden" style="visibility: hidden">hidden</span>';
+    const pictured = parse(captureHost(host).markup);
+    const plain = pictured.querySelector('.plain');
+    expect(plain?.hasAttribute('data-fg-flat')).toBe(true);
+    expect(plain?.getAttribute('style')).toBeNull();
+    expect(pictured.querySelector('.hidden')?.getAttribute('style')).toBe('visibility: hidden !important;');
+  });
+
   it('leaves a closed shadow root out, which no script can read', () => {
     const host = mounted('<x-sealed>light</x-sealed>');
     host.querySelector('x-sealed')!.attachShadow({ mode: 'closed' }).innerHTML = 'sealed';
