@@ -468,11 +468,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   when a spec under `docs/superpowers/specs/` settles the schema and the panel's design.
 
 
-- **(P3) [agent] routing: settings menus sort an actions leaf's rows with a sort of their own** (2026-12-08).
-  `groupItems` in `packages/routing/src/menus/resolveMenu.ts` puts the keys an actions leaf's `order` names first, the
-  same ordering `resolveOrder` in `packages/prefs/src/order.ts` owns (the preferences renderer calls it with `'end'`);
-  they differ on duplicate keys. Routing depends only on `prefs-schema`, so one definition means moving `resolveOrder`
-  down into it (found beside guided fix 413's D18).
 - **(P3) [agent] editing: a paint swap or reset is two writes to the `ToolOptionValues` store** (2026-12-07). Guided
   fix 358's D33 makes subscribers to active paints (`useActivePaints` included) hear a swap or reset once, but a
   subscriber to the store itself still hears two sets: neither that interface nor the prefs store has a batched write.

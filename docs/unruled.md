@@ -6068,3 +6068,5 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): `browserReservedChord` reads a Cyrillic letter on the Russian, Ukrainian and Belarusian layouts,
   not the Serbian or Bulgarian ones. Those put most letters on other keys, so a union over them all would list nearly every Cyrillic
   letter under Mod as taken.
+- 2026-12-16 (the builder's call): action entries sharing a key that an `actions` leaf's `order` does not name stay where the registry
+  lists them, in a menu, a settings form and the schema editor alike. The form and the editor used to draw them together.
