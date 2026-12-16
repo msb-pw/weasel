@@ -110,8 +110,12 @@ export interface RowPortBox extends Bounds {
   index: number;
 }
 
-const DEFAULT_PADDING = 8;
-export const DEFAULT_GAP = 4;
+/** The space between a body's outline and its rows when it names none. */
+export const DEFAULT_BODY_PADDING = 8;
+/** The space between a body's rows when it names none. */
+export const DEFAULT_BODY_GAP = 4;
+/** Where a body's rows sit when it is taller than they need and names no place. */
+export const DEFAULT_BODY_ALIGN: NonNullable<BodySpec['verticalAlign']> = 'center';
 /** The space above and below a header row's text, inside its band. */
 export const HEADER_PAD = 4;
 /** The least room between a header's title and its `aside`. */
@@ -156,14 +160,14 @@ function measureRow(row: Row, measure: MeasureRowText | undefined): { width: num
       const l = text(row.label, row.style);
       const v = text(row.value, row.style);
       const room = row.room === undefined ? 0 : text(row.room, row.style).width;
-      return { width: l.width + DEFAULT_GAP * 2 + Math.max(v.width, room), height: Math.max(l.height, v.height) };
+      return { width: l.width + DEFAULT_BODY_GAP * 2 + Math.max(v.width, room), height: Math.max(l.height, v.height) };
     }
     case 'ports': {
       const side = (ports: readonly RowPort[] | undefined): number =>
         (ports ?? []).reduce((w, p) => Math.max(w, p.label === undefined ? 0 : text(p.label).width), 0);
       const rows = Math.max(row.left?.length ?? 0, row.right?.length ?? 0, 1);
       return {
-        width: side(row.left) + DEFAULT_GAP * 2 + side(row.right),
+        width: side(row.left) + DEFAULT_BODY_GAP * 2 + side(row.right),
         height: row.height ?? rows * FALLBACK_LINE,
       };
     }
@@ -185,8 +189,8 @@ export function bodyNeedOf(spec: BodySpec, measure?: MeasureRowText): {
   content?: Pick<Bounds, 'width' | 'height'>;
   band?: Pick<Bounds, 'width' | 'height'>;
 } {
-  const padding = spec.padding ?? DEFAULT_PADDING;
-  const gap = spec.gap ?? DEFAULT_GAP;
+  const padding = spec.padding ?? DEFAULT_BODY_PADDING;
+  const gap = spec.gap ?? DEFAULT_BODY_GAP;
   const { header, rows } = splitHeader(spec.rows);
   let width = 0;
   let height = 0;
@@ -247,8 +251,8 @@ export function layoutBody(
 /** {@link layoutBody} from row heights already measured: `heights[i]` is row `i`'s, and `band`
  *  says where a header's text sits in its band. A header's box is its text's line box. */
 export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly number[], band?: HeaderBand): RowBox[] {
-  const padding = spec.padding ?? DEFAULT_PADDING;
-  const gap = spec.gap ?? DEFAULT_GAP;
+  const padding = spec.padding ?? DEFAULT_BODY_PADDING;
+  const gap = spec.gap ?? DEFAULT_BODY_GAP;
   const { header, rows } = splitHeader(spec.rows);
   const out: RowBox[] = [];
   let below = bounds;
@@ -272,7 +276,7 @@ export function stackRows(spec: BodySpec, bounds: Bounds, heights: readonly numb
   const width = Math.max(inner.width - padding * 2, 0);
   const used = own.reduce((sum, h) => sum + h, 0) + gap * Math.max(own.length - 1, 0);
   const slack = Math.max(inner.height - padding * 2 - used, 0);
-  const share = { top: 0, center: 0.5, bottom: 1 }[spec.verticalAlign ?? 'center'];
+  const share = { top: 0, center: 0.5, bottom: 1 }[spec.verticalAlign ?? DEFAULT_BODY_ALIGN];
   let y = inner.y + padding + slack * share;
   for (const [i, row] of rows.entries()) {
     const index = i + first;

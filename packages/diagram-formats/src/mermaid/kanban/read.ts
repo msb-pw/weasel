@@ -4,9 +4,9 @@
  * its text wrapped into label rows and its metadata as `field` rows.
  */
 import type { DataContainer, DataNode, Row } from '@weasel-js/diagram';
-import { freshId } from '@weasel-js/registry';
+import { freshId, Warnings } from '@weasel-js/registry';
 import type { ImportResult } from '../../document';
-import { IdMint, Warnings, decodeEntities, graphPage } from '../../graphRead';
+import { IdMint, decodeEntities, graphPage } from '../../graphRead';
 import { PAGE_MARGIN } from '../../pageLayout';
 import { lineError } from '../../lineError';
 import { readPageName } from '../common/lines';

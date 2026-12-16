@@ -5,7 +5,8 @@
  */
 import type { DataEdge, DataNode, Outline } from '@weasel-js/diagram';
 import type { ImportResult, PageLayout } from '../../document';
-import { Warnings, graphPage } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
+import { graphPage } from '../../graphRead';
 import { readPageName } from '../common/lines';
 import { textLines } from '../common/text';
 import { parseMindmap, type MindmapNode, type MindmapShape } from './parse';

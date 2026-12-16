@@ -1,18 +1,29 @@
-import type { DataNode, Row } from '@weasel-js/diagram';
+import type { ClusterRow, DataNode, Row } from '@weasel-js/diagram';
 
-/** A node's text, one line per text row. A header is its title, then its `aside` after a space. A divider is left out
- *  quietly, since it holds no text; `dropped` is called for a port row or slot, which do. A collapsed node is drawn as
- *  its header alone, so that is all it writes, and `folded` is called for the rows it hides. */
-export function rowLines(node: DataNode, dropped: () => void, folded: () => void): string[] {
+/** Whether `node` is drawn as its header alone. */
+const isFolded = (node: DataNode): boolean => node.collapsed === true && node.rows?.[0]?.kind === 'header';
+
+/** The rows `node` is drawn with: its header alone when it is collapsed. */
+export const drawnRows = (node: DataNode): readonly Row[] => (isFolded(node) ? node.rows!.slice(0, 1) : node.rows ?? []);
+
+/** A row's text on one line, `undefined` for a row that holds none. A header's is its title, then its `aside` after a space. */
+export function rowText(row: Row | ClusterRow): string | undefined {
+  if (row.kind === 'label') return row.text;
+  if (row.kind === 'header') return headerText(row);
+  return row.kind === 'field' ? `${row.label}: ${row.value}` : undefined;
+}
+
+/** A node's text, one line per text row. A divider is left out quietly, since it holds no text; `dropped` is called for a
+ *  port row or slot, which do. A collapsed node is drawn as its header alone, so that is all it writes, and `folded` is
+ *  called for the rows it hides. */
+export function rowLines(node: DataNode, folded: () => void, dropped?: () => void): string[] {
   if (node.rows === undefined) return [...(node.lines ?? [])];
-  const collapsed = node.collapsed === true && node.rows[0]?.kind === 'header';
-  if (collapsed && node.rows.length > 1) folded();
+  if (isFolded(node) && node.rows.length > 1) folded();
   const lines: string[] = [];
-  for (const row of collapsed ? node.rows.slice(0, 1) : node.rows) {
-    if (row.kind === 'label') lines.push(row.text);
-    else if (row.kind === 'header') lines.push(headerText(row));
-    else if (row.kind === 'field') lines.push(`${row.label}: ${row.value}`);
-    else if (row.kind !== 'divider') dropped();
+  for (const row of drawnRows(node)) {
+    const text = rowText(row);
+    if (text !== undefined) lines.push(text);
+    else if (row.kind !== 'divider') dropped?.();
   }
   return lines;
 }

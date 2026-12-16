@@ -1,6 +1,6 @@
 /** A plot page holding a user journey as Mermaid `journey` text. */
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { warnDroppedPageName } from '../common/lines';
 import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';

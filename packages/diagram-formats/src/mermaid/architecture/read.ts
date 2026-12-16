@@ -6,12 +6,12 @@
 import type { MarkerRef } from '@weasel-js/core';
 import type { DataContainer, DataEdge, DataNode, Outline } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
-import { Warnings, graphPage } from '../../graphRead';
+import { graphPage } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { readPageName } from '../common/lines';
 import { textLines } from '../common/text';
 import { parseArchitecture, type ArchEnd, type ArchSide, type ArchStmt } from './parse';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, Warnings } from '@weasel-js/registry';
 
 /** Mermaid's built-in icons, as the outline each is drawn with. */
 export const ICON_OUTLINES: Readonly<Record<string, Outline>> = {

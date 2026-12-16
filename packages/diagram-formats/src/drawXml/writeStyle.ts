@@ -38,8 +38,8 @@ function outlineParts(node: DataNode, warn: Warn): StylePart[] {
 export function nodeLines(node: DataNode, warn: Warn): string[] {
   return rowLines(
     node,
-    () => warn('Port rows and slots inside shapes were left out.'),
     () => warn('Collapsed shapes were written as their header; the rows they hide were left out.'),
+    () => warn('Port rows and slots inside shapes were left out.'),
   );
 }
 

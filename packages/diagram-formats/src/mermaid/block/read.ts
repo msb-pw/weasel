@@ -4,10 +4,10 @@
  * containers, and `columns`, spans, and `space`s as the page layout's grid.
  */
 import type { MarkerRef } from '@weasel-js/core';
-import { setOwn } from '@weasel-js/registry';
+import { setOwn, Warnings } from '@weasel-js/registry';
 import type { DataContainer, DataEdge, DataNode, EdgeStyle, GridOptions, Outline } from '@weasel-js/diagram';
 import type { ImportResult, PageLayout } from '../../document';
-import { IdMint, Warnings, graphPage } from '../../graphRead';
+import { IdMint, graphPage } from '../../graphRead';
 import { lineError } from '../../lineError';
 import { readPageName } from '../common/lines';
 import { StyleSheet } from '../common/styles';

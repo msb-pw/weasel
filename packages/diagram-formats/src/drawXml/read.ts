@@ -3,10 +3,9 @@
  * written out or compressed, or one bare graph model.
  */
 import type { LayoutDirection } from '@weasel-js/diagram';
-import { freshId } from '@weasel-js/registry';
+import { freshId, Warnings } from '@weasel-js/registry';
 import type { DocumentPage, ImportResult } from '../document';
 import { DIRECTION_ATTR } from './cells';
-import { Warnings } from '../graphRead';
 import { readPage, type IdSpace } from './readPage';
 import type { Warn } from './readStyle';
 

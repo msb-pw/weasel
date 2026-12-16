@@ -6,7 +6,8 @@
  */
 import type { DataContainer, DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
-import { IdMint, Membership, Warnings, decodeEntities, graphPage } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
+import { IdMint, Membership, decodeEntities, graphPage } from '../../graphRead';
 import { DIRECTIONS } from '../class/read';
 import { readPageName, type MermaidDirection } from '../common/lines';
 import { StyleSheet } from '../common/styles';
