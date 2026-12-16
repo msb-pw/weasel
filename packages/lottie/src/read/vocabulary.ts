@@ -109,6 +109,8 @@ export const ANIMATION_KEYS = /* @__PURE__ */ vocabulary({
 } as const satisfies Reads<RawAnimation>);
 
 const UNKNOWN = 'Lottie fields the import does not know were dropped';
+/** `v` as JSON, most of them a 0 that `JSON.stringify` is slow to write. */
+const jsonOf = (v: unknown): string => (typeof v === 'number' ? String(v) : JSON.stringify(v));
 
 /** Reports each field of `item`, which `what` names, that `vocabulary` calls lost or does not name. A rule's `unless`
  *  reads values as JSON. */
@@ -122,9 +124,9 @@ export function checkKeys({ rules, silent }: Vocabulary<Rules>, item: object, wh
     else if (typeof rule === 'object' && 'lost' in rule) {
       const get = (k: string): string | undefined => {
         const beside = getOwn(item as Readonly<Record<string, unknown>>, k);
-        return beside === undefined ? undefined : JSON.stringify(beside);
+        return beside === undefined ? undefined : jsonOf(beside);
       };
-      if (rule.unless?.(JSON.stringify(value), get) !== true) ctx.warn(`${what} ${rule.lost}`);
+      if (rule.unless?.(jsonOf(value), get) !== true) ctx.warn(`${what} ${rule.lost}`);
     }
   }
 }
