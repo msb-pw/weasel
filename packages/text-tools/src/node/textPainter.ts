@@ -9,9 +9,10 @@ import {
 } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { StyledRun, TextFit, TextPose, TextStyle, TextVerticalAlign } from '@weasel-js/text';
-import { roughLineBounds, textEngineGeneration, textLineBounds, textLineBoxes, type TextBoundsPose, type TextOutlineSource } from '@weasel-js/text';
+import { textEngineGeneration, textLineBounds, textLineBoxes, type TextBoundsPose, type TextOutlineSource } from '@weasel-js/text';
 import { faceGeneration } from '@weasel-js/font';
 import type { PathInWorldPose } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import { textEffectItems } from './textItems';
 import { TEXT_LADDER } from './textLadder';
 import { clippedOutline, textOutlineOf } from './textOutline';
@@ -89,13 +90,11 @@ export function textPoseOf(d: TextNodeData, p: RectPose, inherited?: InheritedPa
 export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:text',
   snapsToBox: true,
-  overflowBounds: (node, pose, ctx, rough) => {
+  overflowBounds: (node, pose, ctx) => {
     const d = node.data as TextNodeData;
     if (d.overflow === 'clip') return null;
-    const scale = textLayoutScale(d, ctx?.scale);
-    if (rough) return roughLineBounds(boundsPoseOf(d, pose), scale);
-    const bounds = lineBoundsOf(d, pose, scale);
-    return bounds === null || holds(pose, bounds) ? null : bounds;
+    const past = overflowOf(d, pose, textLayoutScale(d, ctx?.scale));
+    return past && { x: pose.x + past.x, y: pose.y + past.y, width: past.width, height: past.height };
   },
   ladder: TEXT_LADDER,
   matches: (node) => {
@@ -232,6 +231,25 @@ function boundsPoseOf(d: TextNodeData, pose: RectPose): TextBoundsPose {
     x, y, width, height, text: d.text, style: d.style, verticalAlign: d.verticalAlign, fit: d.fit,
     runs: d.runs as StyledRun[] | undefined,
   };
+}
+
+/** Where each text's lines can reach past its box, from the box's corner, and what that was found under. A pick
+ *  asks it of every text it misses, and the text is read once for all of them, wherever the node is moved. */
+const overflowPart = createPart((_d: TextNodeData): { layout: number; scale: number; width: number; height: number; past: Rect | null } => (
+  { layout: -1, scale: 0, width: 0, height: 0, past: null }
+));
+
+function overflowOf(d: TextNodeData, pose: RectPose, scale: number): Rect | null {
+  const part = overflowPart(d);
+  const layout = layoutGeneration();
+  const { width, height } = pose;
+  if (part.layout !== layout || part.scale !== scale || part.width !== width || part.height !== height) {
+    part.layout = layout; part.scale = scale; part.width = width; part.height = height;
+    const at = { x: 0, y: 0, width, height };
+    const bounds = lineBoundsOf(d, at, scale);
+    part.past = bounds === null || holds(at, bounds) ? null : bounds;
+  }
+  return part.past;
 }
 
 /** A box holding `d`'s line boxes, found without a layout where it can be; `null` for text with none. */

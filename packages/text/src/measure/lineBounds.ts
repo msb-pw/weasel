@@ -10,8 +10,8 @@
  *
  * What shaping may add is allowed for with a margin, and what it may do to a
  * script that is joined or reordered is not guessed at: such text, like text
- * with tabs, case mapping or emoji, has no cheap bound, and the caller lays it
- * out.
+ * with emoji, small capitals or a change of case past ASCII, has no cheap
+ * bound, and the caller lays it out.
  */
 import {
   cachedFontVariant, faceGeneration, glyphMetricsOf, resolveGlyph, type FontStyle,
@@ -28,9 +28,6 @@ import type { TextPose } from '../pose';
 const SHAPED = 1.1, SHAPED_EM = 0.5;
 /** What a line holding faces of different ascents may stand taller than its line height, in ems. */
 const MIXED_EM = 1.5;
-/** The average advance, in ems, no text is taken to exceed by {@link roughLineBounds}, and the ems added for a short one. */
-const ROUGH_EM = 2, ROUGH_EXTRA_EM = 12;
-
 /** The advances of one face's characters, in ems, filled in as they are met. In `latin`, NaN is one not measured yet,
  *  {@link BREAK} a hard break, and {@link REFUSED} what has no cheap bound. */
 interface Advances {
@@ -121,7 +118,7 @@ function classify(face: Advances, c: number, shaped: boolean): number {
 
 /** The lines being filled, in world units: one object every call rewrites. `line` is what the last holds so far, `word`
  *  what has come since it could last end, `space` the white space after that, and `before` the character before it. */
-const tally = { lines: 1, line: 0, word: 0, widest: 0, wrapAt: Infinity, space: 0, before: 0 };
+const tally = { lines: 1, line: 0, word: 0, widest: 0, wrapAt: Infinity, space: 0, before: 0, tabSize: 8 };
 
 /** Add `text` to the tally; false where it holds something with no cheap bound. Read into locals: this runs for every
  *  character of every text a pick boxes. */
@@ -155,7 +152,13 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
     }
     if (!(em >= 0)) {
       if (em !== em) em = classify(face, c, shaped);
-      if (em === REFUSED) return false;
+      if (em === REFUSED) {
+        if (c !== 9) return false;
+        // A tab runs to the next stop, or past one it is too near to; a line may not be able to end beside it.
+        const { tabSize } = tally;
+        const blank = latin[32] >= 0 ? latin[32] : measure(face, 32);
+        em = (tabSize + 0.5) * blank + (k > 0 ? (spacing * tabSize) / k : 0);
+      }
       if (em === BREAK) {
         if (word > wrapAt) lines += Math.ceil((2 * word) / wrapAt);
         if (line > 0 && line + word > wrapAt) { lines++; line = 0; }
@@ -194,8 +197,15 @@ function addText(text: string, face: Advances, size: number, spacing: number, sh
 /** What of a text node {@link textLineBounds} reads. */
 export type TextBoundsPose = Pick<TextPose, 'x' | 'y' | 'width' | 'height' | 'text' | 'runs' | 'style' | 'verticalAlign' | 'fit'>;
 
-const plain = (s: Pick<TextStyle, 'textTransform' | 'fontVariantCaps' | 'script'> | undefined): boolean =>
-  s === undefined || ((s.textTransform ?? 'none') === 'none' && s.fontVariantCaps !== 'small-caps' && s.script === undefined);
+const plain = (s: Pick<TextStyle, 'fontVariantCaps' | 'script'> | undefined): boolean =>
+  s === undefined || (s.fontVariantCaps !== 'small-caps' && s.script === undefined);
+
+/** `text` as `transform` draws it, or `null` where that depends on more than the text: past ASCII, on the language too. */
+function cased(text: string, transform: TextStyle['textTransform'], lang: string | undefined): string | null {
+  if (transform === undefined || transform === 'none') return text;
+  if ((transform !== 'uppercase' && transform !== 'lowercase') || lang || /[^\x00-\x7f]/.test(text)) return null;
+  return transform === 'uppercase' ? text.toUpperCase() : text.toLowerCase();
+}
 
 /**
  * A box holding every one of `pose`'s `textLineBoxes`, found without laying it
@@ -211,6 +221,7 @@ export function textLineBounds(pose: TextBoundsPose, scale = 1): Rect | null {
   let pulled = Math.min(0, spacing) * pose.text.length;
   const shaped = registeredShaper() !== null;
   tally.lines = 1; tally.line = 0; tally.word = 0; tally.widest = 0; tally.space = 0; tally.before = 0;
+  tally.tabSize = Math.max(0, s?.tabSize ?? DEFAULT_TEXT_STYLE.tabSize);
   tally.wrapAt = s?.wrap === true ? Math.max(pose.width, 0) : Infinity;
   let tallest = size;
   let mixed = false;
@@ -225,8 +236,10 @@ export function textLineBounds(pose: TextBoundsPose, scale = 1): Rect | null {
       const own = run.fontSize === undefined ? size : resolveScreenLength(run.fontSize, scale);
       const gap = run.letterSpacing === undefined ? spacing : resolveScreenLength(run.letterSpacing, scale);
       pulled = Math.min(pulled, Math.min(0, gap) * pose.text.length);
+      const shown = cased(run.text, run.textTransform ?? s?.textTransform, run.lang ?? s?.lang);
+      if (shown === null) return null;
       const advances = advancesOf(of.fontFamily, of.fontWeight, of.fontStyle);
-      if (!addText(run.text, advances, own, Math.max(0, gap), shaped)) return null;
+      if (!addText(shown, advances, own, Math.max(0, gap), shaped)) return null;
       mixed ||= advances.mixed;
       units += run.text.length;
       tallest = Math.max(tallest, own);
@@ -239,7 +252,9 @@ export function textLineBounds(pose: TextBoundsPose, scale = 1): Rect | null {
       weight === undefined ? 400 : typeof weight === 'number' ? weight : resolveRunFace(NO_RUN, { ...DEFAULT_TEXT_STYLE, fontWeight: weight }).fontWeight,
       s?.fontStyle ?? 'normal',
     );
-    if (!addText(pose.text, face, size, Math.max(0, spacing), shaped)) return null;
+    const shown = cased(pose.text, s?.textTransform, s?.lang);
+    if (shown === null) return null;
+    if (!addText(shown, face, size, Math.max(0, spacing), shaped)) return null;
     mixed = face.mixed;
   }
   // The last line closes as at a hard break, which adds the line after it.
@@ -254,36 +269,6 @@ export function textLineBounds(pose: TextBoundsPose, scale = 1): Rect | null {
 const NO_RUN: StyledRun = { text: '' };
 /** No face: what reads a hard break alone. */
 const LAST: Advances = { family: '', weight: 400, style: 'normal', latin: LATIN_START, rest: new Map(), mixed: false };
-
-/**
- * {@link textLineBounds} from the text's length alone, for ruling out most texts for the cost of a few multiplications
- * before it is asked: no character is read, so it is many times too large.
- */
-export function roughLineBounds(pose: TextBoundsPose, scale = 1): Rect {
-  const s = pose.style;
-  let size = resolveScreenLength(s?.fontSize ?? DEFAULT_TEXT_STYLE.fontSize, scale);
-  let spacing = s?.letterSpacing === undefined ? 0 : Math.abs(resolveScreenLength(s.letterSpacing, scale));
-  let n = pose.text.length;
-  let cased = s?.textTransform !== undefined;
-  const base = size;
-  if (pose.runs !== undefined) {
-    let units = 0;
-    for (const run of pose.runs) {
-      units += run.text.length;
-      const own = run.fontSize === undefined ? base * (run.fontScale ?? 1) : resolveScreenLength(run.fontSize, scale);
-      size = Math.max(size, own);
-      if (run.letterSpacing !== undefined) spacing = Math.max(spacing, Math.abs(resolveScreenLength(run.letterSpacing, scale)));
-      cased ||= run.textTransform !== undefined;
-    }
-    n = Math.max(n, units);
-  }
-  // One character maps to at most three under a change of case.
-  if (cased) n *= 3;
-  // A tab runs to a stop up to `tabSize` spaces on.
-  const tab = pose.text.includes('\t') ? s?.tabSize ?? DEFAULT_TEXT_STYLE.tabSize : 1;
-  const width = (n * ROUGH_EM * Math.max(1, tab) + ROUGH_EXTRA_EM) * size + n * spacing * Math.max(1, tab);
-  return placed(pose, pose.fit === 'shrink' ? Math.max(width, pose.width) : width, (n + 1) * size * ((s?.lineHeight ?? DEFAULT_TEXT_STYLE.lineHeight) + MIXED_EM), n * spacing);
-}
 
 /** A block at most `width` by `height`, set in `pose`'s box as its style aligns it. Tracking tighter than a glyph
  *  carries its line at most `pulled` either way. */

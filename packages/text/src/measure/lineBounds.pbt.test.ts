@@ -1,9 +1,9 @@
-/** `textLineBounds` and `roughLineBounds` hold every line box `textLineBoxes` lays out, whatever the text. */
+/** `textLineBounds` holds every line box `textLineBoxes` lays out, whatever the text. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import type { Rect } from '@weasel-js/geom';
 import { textLineBoxes } from './lineBoxes';
-import { roughLineBounds, textLineBounds } from './lineBounds';
+import { textLineBounds } from './lineBounds';
 import type { TextPose } from '../pose';
 import type { StyledRun } from '../runs';
 import { cutInto, fixtureText, mixedText, registerPropertyFont, runs, tally, timeoutFor } from '../pbt.fixture';
@@ -53,11 +53,9 @@ describe('the bounds of a text found without laying it out', () => {
     fc.assert(fc.property(pose, fc.constantFrom(1, 0.5, 3), (p, scale) => {
       const boxes = textLineBoxes(p, { scale });
       const bound = textLineBounds(p, scale);
-      const rough = roughLineBounds(p, scale);
       t.count(bound ? (p.style!.wrap ? 'wrapped' : 'one line a break') : 'no cheap bound');
       for (const b of boxes) {
         if (bound) expect(holds(bound, b), `bound ${JSON.stringify(bound)} box ${JSON.stringify(b)}`).toBe(true);
-        expect(holds(rough, b), `rough ${JSON.stringify(rough)} box ${JSON.stringify(b)}`).toBe(true);
       }
     }), runs(RUNS));
     for (const what of ['wrapped', 'one line a break', 'no cheap bound']) t.atLeast(what, 60);

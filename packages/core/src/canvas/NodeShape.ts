@@ -183,25 +183,22 @@ export function findShapeInk<TData, TPose>(
 
 /** Where `node`'s silhouette can reach past its pose box, in world: a box no smaller than it, or `null` where
  *  the pose box holds it ({@link NodeShapeEntry.overflowBounds}). For a pick's pre-filter, which the pose
- *  box alone would get wrong; it lays nothing out. With `rough`, looser and cheaper still. */
+ *  box alone would get wrong; it lays nothing out. */
 export function findShapeOverflow<TData, TPose>(
   node: Node<TData, string, TPose>,
   pose: TPose,
   ctx?: NodeSilhouetteCtx,
-  rough = false,
 ): Bounds | null {
   if (node.kind === 'group' || ctx?.derivedPath != null) return null;
-  const local = findNodeShape(node, ctx?.shapes)?.overflowBounds?.(node, pose, ctx, rough) ?? null;
+  const local = findNodeShape(node, ctx?.shapes)?.overflowBounds?.(node, pose, ctx) ?? null;
   if (local === null || poseFrameOf(pose) === null) return local;
   return boundsOfPath(pathThroughPoseFrame({ kind: 'rect', x: local.x, y: local.y, width: local.width, height: local.height }, pose));
 }
 
-/** {@link findShapeOverflow}'s box where it meets `box`, else `null`: the rough one is asked first, which rules out most. */
+/** {@link findShapeOverflow}'s box where it meets `box`, else `null`. */
 export function overflowMeeting<TData, TPose>(
   node: Node<TData, string, TPose>, pose: TPose, ctx: NodeSilhouetteCtx | undefined, box: Bounds,
 ): Bounds | null {
-  const rough = findShapeOverflow(node, pose, ctx, true);
-  if (rough === null || !boxesTouch(rough, box)) return null;
   const over = findShapeOverflow(node, pose, ctx);
   return over !== null && boxesTouch(over, box) ? over : null;
 }

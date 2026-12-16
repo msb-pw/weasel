@@ -65,10 +65,8 @@ export function adapterPointQuery<TPose>(
 function overflowHolds<TPose>(
   node: Node<unknown, string, TPose>, pose: TPose, px: number, py: number, slop: number, ctx: Parameters<typeof findShapeOverflow>[2],
 ): boolean {
-  for (const rough of [true, false]) {
-    const b = findShapeOverflow(node, pose, ctx, rough);
-    if (b === null || px < b.x - slop || px > b.x + b.width + slop || py < b.y - slop || py > b.y + b.height + slop) return false;
-  }
+  const b = findShapeOverflow(node, pose, ctx);
+  if (b === null || px < b.x - slop || px > b.x + b.width + slop || py < b.y - slop || py > b.y + b.height + slop) return false;
   return findShapeSilhouette(node, pose, ctx) !== null;
 }
 

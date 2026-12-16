@@ -134,12 +134,9 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
   /** Optional: where the silhouette can reach past the pose box, as a text node's lines do when they run
    *  out of it: a box no smaller than the silhouette, in its frame, or `null` where the pose box holds it.
    *  Picking asks it of every node of the kind a query misses, and its index boxes the node by it, so it
-   *  must cost no layout; the silhouette is then asked only where this box is met. With `rough` it may
-   *  be many times too large, for the cost of a few reads. `ctx.scale` is the view scale, as for
-   *  `silhouette`. Absent, the pose box grown by `ink`'s reach is all a pick looks in. */
-  overflowBounds?(
-    node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeSilhouetteCtx, rough?: boolean,
-  ): Bounds | null;
+   *  must cost no layout; the silhouette is then asked only where this box is met. `ctx.scale` is the
+   *  view scale, as for `silhouette`. Absent, the pose box grown by `ink`'s reach is all a pick looks in. */
+  overflowBounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeSilhouetteCtx): Bounds | null;
   /** Snap to the node's pose box — its edges, corners and center — rather
    *  than its silhouette. For content whose silhouette is no drawn outline,
    *  as text's line boxes and an image's pixels are not. */

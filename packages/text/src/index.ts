@@ -91,7 +91,7 @@ export { measureTextBounds } from './measure/measureTextBounds';
 export type { MeasureTextBoundsOptions } from './measure/measureTextBounds';
 export { textLineBoxes } from './measure/lineBoxes';
 export type { TextLineBoxesOptions } from './measure/lineBoxes';
-export { roughLineBounds, textLineBounds } from './measure/lineBounds';
+export { textLineBounds } from './measure/lineBounds';
 export type { TextBoundsPose } from './measure/lineBounds';
 export { verticalAlignOffset } from './measure/verticalAlign';
 export type { TextVerticalAlign } from './measure/verticalAlign';

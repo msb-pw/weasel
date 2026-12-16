@@ -14,6 +14,6 @@ silhouette that costs no layout, and `findShapeOverflow` answers it in world:
 registerNodeShape({ id: 'app:callout', matches, paint, silhouette, overflowBounds: (node, pose) => tailBox(node, pose) });
 ```
 
-`@weasel-js/text`'s `textLineBounds` and `roughLineBounds` are such boxes for text.
+`@weasel-js/text`'s `textLineBounds` is such a box for text.
 
 <!-- entry: fix api new -->
