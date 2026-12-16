@@ -40,6 +40,8 @@ export interface PointerInputOptions {
   /** Let go at once of a press that opened no gesture as it went down, leaving it to whatever is around the surface,
    *  and capture a pointer only once it travels, or when asked to ({@link PointerInput.capture}). */
   onlyOpened?: boolean;
+  /** Called ahead of a release the document never saw, read off a later move: where it was let go is unknown. */
+  releaseMissed?(pointerId: number): void;
 }
 
 export interface PointerInput {
@@ -308,6 +310,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
     // Released before it moved, and the item's own session took the press: it clicks, not this surface.
     if (claims.yielded(e, session)) { onCancel(e.pointerId); opts.hover.released(e); return; }
+    if (e.type !== 'pointerup') opts.releaseMissed?.(e.pointerId);
     routeAt(e.pointerId, e.clientX, e.clientY);
     drop(e.pointerId);
     menus.ended(e.pointerId, e);
