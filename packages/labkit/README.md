@@ -119,6 +119,21 @@ import { labRoutes } from '@weasel-js/labkit/vite';
 export default defineConfig({ plugins: [react(), labRoutes()] });
 ```
 
+### Editing under a running lab
+
+An edit to a file that exports more than components, as an instrument's does, is
+one Vite can't hot-swap, so it reloads the page and every trial's clock and view
+start again. `labStale()` in the Vite config keeps the page: the lab shows a toast
+saying a new version is available, with a Reload button, and goes on running the
+old one until you press it. Styles and components still update in place, and a
+restart of the dev server still reloads.
+
+```ts
+import { labStale } from '@weasel-js/labkit/vite';
+
+export default defineConfig({ plugins: [react(), labStale()] });
+```
+
 ### Presenting a lab
 
 `<Lab present>` shows one trial and nothing else — no lab chrome, no trial
@@ -767,7 +782,7 @@ directly. Several expose more than the root does, `/state` most of all.
 | `/undo` | The `undo` capability's type |
 | `/dragdrop` | `<Palette>`, `<DragGhost>`, `useDragDrop`. Not in the root barrel |
 | `/weasel-canvas` | Scene-view and minimap passthroughs from `@weasel-js/core` and `@weasel-js/minimap`. Not in the root barrel |
-| `/vite` | `labRoutes()`, the Vite plugin serving each page at its URL without `.html`. Node only, and needs `vite` installed |
+| `/vite` | Vite plugins: `labRoutes()` serves each page at its URL without `.html`, and `labStale()` keeps a lab running through an edit that would reload it. Node only, and needs `vite` installed |
 
 ## Development
 

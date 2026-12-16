@@ -4,17 +4,27 @@ import { prefersReducedMotion } from '@weasel-js/react';
 import { createPart, isDev, LONGEST_TIMER_MS } from '@weasel-js/registry';
 import type { Grade } from '../appearance';
 
+/** A button a toast carries beside its text, for the one thing there is to do about it. */
+export interface ToastAction {
+  label: string;
+  /** Runs as the button is pressed, which also dismisses the toast. */
+  onPress: () => void;
+}
+
 /** Kit-owned payload rendered inside each toast. */
 export interface ToastContent {
   title: string;
   description?: string;
   /** How serious it is; sets the accent color. */
   grade: Grade;
+  action?: ToastAction;
 }
 
 /** Options for a single toast. */
 export interface ToastOptions {
   description?: string;
+  /** A button in the toast. The toast still goes after `ttlMs`, so one that must be answered sets it to `null`. */
+  action?: ToastAction;
   /**
    * Auto-dismiss delay in ms. Default: the `toast.ttlMs` kit setting a mounted `ToastRegion` sees, else 8000. `null` — sticky until dismissed.
    * Must be > 0: NaN, 0 or a negative delay throws a `RangeError`. `Infinity`, or a delay past the
@@ -133,7 +143,7 @@ export class ToastQueue {
   }
 
   add(grade: Grade, title: string, options: ToastOptions = {}): void {
-    const { description, id } = options;
+    const { description, action, id } = options;
     if (options.ttlMs != null && !(options.ttlMs > 0)) {
       throw new RangeError(`weasel: toast "${title}" has ttlMs ${options.ttlMs}, but it must be above 0. Pass null or Infinity for a toast that stays until dismissed.`);
     }
@@ -151,7 +161,7 @@ export class ToastQueue {
         if (this.keysById.get(id) === key) this.keysById.delete(id);
       };
     }
-    key = rac.add({ title, description, grade }, racOptions);
+    key = rac.add({ title, description, grade, action }, racOptions);
     if (id !== undefined) this.keysById.set(id, key);
   }
 

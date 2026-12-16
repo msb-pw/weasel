@@ -40,6 +40,8 @@ const placementClass: Record<ToastPlacement, string> = {
 
 function ToastItem({ toast: t, queue }: { toast: QueuedToast<ToastContent>; queue: ToastQueue }) {
   const { style, ...attrs } = useAppearance({ grade: t.content.grade });
+  const { action } = t.content;
+  const close = () => racQueueOf(queue).close(t.key);
   return (
     <RACToast
       toast={t}
@@ -57,7 +59,10 @@ function ToastItem({ toast: t, queue }: { toast: QueuedToast<ToastContent>; queu
           <Text slot="description" className={s.description}>{t.content.description}</Text>
         )}
       </RACToastContent>
-      <Button {...CLOSE_BUTTON_PROPS} aria-label="Dismiss notification" onClick={() => racQueueOf(queue).close(t.key)} />
+      {action && (
+        <Button size="sm" onClick={() => { close(); action.onPress(); }}>{action.label}</Button>
+      )}
+      <Button {...CLOSE_BUTTON_PROPS} aria-label="Dismiss notification" onClick={close} />
     </RACToast>
   );
 }

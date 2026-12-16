@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { type AliasOptions, defineConfig, type PluginOption } from 'vite';
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
 import { LAN_SERVER } from '../../scripts/vite-lan.ts';
+import { labStale } from './src/vite/labStale.ts';
 
 const example = process.env.LABKIT_EXAMPLE ?? 'minimal';
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -37,7 +38,7 @@ async function weaselWatch(): Promise<PluginOption> {
 }
 
 export default defineConfig(async () => ({
-  plugins: [alpo(), react(), await weaselWatch()],
+  plugins: [alpo(), react(), labStale(), await weaselWatch()],
   root: `examples/${example}`,
   resolve: {
     alias: [

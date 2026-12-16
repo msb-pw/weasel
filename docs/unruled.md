@@ -6065,3 +6065,21 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): a second finger still takes a floating box or a scrolling run over from the first, as before, rather
   than being ignored as it is for an edit. Neither previews a value.
 - 2026-12-16 (the builder's call): `Bar`'s reorder and a run's scroll place the point of a release the page saw. Both dropped it.
+
+## Labkit targets, clocks and reloads (2026-12-16)
+
+- 2026-12-16 (the builder's call): what a mark target's picture depends on besides config is handed over as values
+  (`positionValues`), not named as paths into the state: `targets` already has the state, and a value can be computed. A value that is
+  `undefined` is not kept, so going from `undefined` to something leaves a mark solid; `null` is compared.
+- 2026-12-16 (the builder's call): `TrialInfo` gained a required `mount`, so code building a `TrialInfo` by hand, as a test of
+  `targets` does, no longer compiles without one. `<AnnotationTargets>` takes a trial without it and stands in its own.
+- 2026-12-16 (the builder's call): an op left out of a saved history says so itself (`sessionOnly`), rather than guide ops taking
+  names a scene rebuilds as no-ops, which would leave an Undo step after a reload that does nothing. Such an entry is not
+  counted in `droppedEntries`.
+- 2026-12-16 (the builder's call): `runTo` is on `ClockHandle`, and works on a seekable clock too. A time the clock has passed pauses it
+  where it stands rather than throwing.
+- 2026-12-16 (the builder's call): an export of a `canvas` target draws the layers the trial shows, its `timed` ones where the
+  clock has them, and not the hidden ones. The guide's step 34 used to leave its moving marker out; it is now in the picture.
+- 2026-12-16 (the builder's call): `labStale` still reloads for an HTML page's edit, and for a page with no lab or a lab held `still`.
+  It does nothing for a page whose HTML never went through vite's `transformIndexHtml`, which then neither reloads nor says so.
+- 2026-12-16 (the builder's call): pressing a toast's action dismisses the toast, and a toast with one still goes after `ttlMs`.

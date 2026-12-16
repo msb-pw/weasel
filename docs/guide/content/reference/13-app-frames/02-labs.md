@@ -29,7 +29,7 @@ persistence, a camera, and drawing tools, each switched on by a field the instru
 | `/overview` | `TrialOverview`, a floating panel showing a trial's whole content. | All of it |
 | `/dragdrop` | `Palette`, `DragGhost`, `useDragDrop`, and `DragOverlay`. | All of it |
 | `/weasel-canvas` | `SceneViewCanvas`, `renderSceneToCanvas`, and `buildSceneViewCommands` from core; `MinimapCanvas` and `computeFitView` from `@weasel-js/minimap`. | All of it |
-| `/vite` | `labRoutes()`. Node only, and needs `vite`. | All of it |
+| `/vite` | `labRoutes()` and `labStale()`. Node only, and needs `vite`. | All of it |
 | `/styles.css` | The one stylesheet: labkit's components, the theme tokens, and the ui components it passes through. An app imports it. | |
 
 Its peers are `@weasel-js/core`, `@weasel-js/text-tools`, and `@weasel-js/theme` (pinned to the same version),
@@ -262,6 +262,11 @@ hand-roll a switcher. `<LabShell pages>` draws the same switcher.
 rewritten to its `.html` when that exists. Without it, a module whose name matches the page answers instead. A static
 host must map `/snap` to `snap.html` itself.
 
+`labStale()`, from the same entry, keeps a lab on screen through an edit Vite can't hot-swap, such as one to an
+instrument's file: the lab shows a toast, "New version available", with a Reload button, and its clocks and views go on
+until that is pressed. Styles and components still update in place. A page with no lab on it, a lab held `still`, an
+edit to an HTML page, and a server restart reload as before.
+
 ## Presenting { .react }
 
 `<Lab present>`, or `?present` in the URL, shows one trial and nothing else: no lab chrome, no trial chrome, a
@@ -447,7 +452,7 @@ Node, under Vite.
 `loupe/lite/index.ts`, `loupe/lite/LabLiteLoupe.tsx`, `loupe/regions/LensRegion.tsx`, `loupe/lens/lensActionDefs.ts`,
 `theme/index.ts`, `theme/interstellar.ts`, `passthrough/weasel-canvas.ts`, `link/index.ts`, `link/link.ts`,
 `link/useHashLink.ts`, `overview/index.ts`, `overview/TrialOverview.tsx`, `primitives/index.ts`, `surface/index.ts`,
-`surface/useSurfaceTile.ts`, `surface/useTiledSurface.ts`, `vite/index.ts`, `vite/labRoutes.ts`, and `kitSettings.ts`;
+`surface/useSurfaceTile.ts`, `surface/useTiledSurface.ts`, `vite/index.ts`, `vite/labRoutes.ts`, `vite/labStale.ts`, and `kitSettings.ts`;
 and `packages/clock/src/types.ts` (`ClockSpec`'s fields) (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the clock hooks in full (`useTrialClock`,

@@ -41,6 +41,20 @@ describe('ToastRegion', () => {
     expect(screen.queryByText('Ephemeral')).toBeNull();
   });
 
+  it('runs its action and goes, the dismiss button running none', () => {
+    const q = createToastQueue();
+    const onPress = vi.fn();
+    renderWithIcons(<ToastRegion queue={q} />);
+    const add = () => act(() => q.add('info', 'Moved', { ttlMs: null, action: { label: 'Undo', onPress } }));
+    add();
+    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
+    expect(onPress).not.toHaveBeenCalled();
+    add();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Moved')).toBeNull();
+  });
+
   it('auto-dismisses after the default ttl', () => {
     const q = createToastQueue();
     renderWithIcons(<ToastRegion queue={q} />);
