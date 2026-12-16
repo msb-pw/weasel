@@ -473,6 +473,14 @@ started from against the branch (`scripts/bench-control-drags.mjs`, raw runs bes
 
 A timeline's move is its 200 keys rendering again, so the driver's few microseconds there sit under the run's own noise.
 
+The four controls with no run of their own got one on 2026-12-16. `ColorField` (57 cases) and `useActionEdit` (88, run by a
+`Slider`, an `InlineRange`, a `ColorField` and a `UnitField`) passed as they were. The number row failed 14 of its first 82: its readout
+ended typing without a word when held, unmounted or left back at its start; a key step landed on a track pressed but not yet
+moved; an arrow stepped a native range under its drag; and a field with no value was sent its track's start at a cancel.
+`MeshEditor` failed 4 of 50: a corner removed mid-drag wrote its patch back, and the blend space stepped under a pressed track.
+On teitou, a number row's move took 0.2394 ms after the fixes against 0.2400 and 0.2365 before (15 rounds), and a mesh
+editor's 0.6577 ms against 0.6687 and 0.6527 (5 rounds), within the 0.01 ms limit.
+
 ### Order with the other specs
 
 `useBandDraft`, `LensZoom` and `ScaleSlider` also appear in stage 6 of `2026-12-15-ownership-tokens-design.md`, which
