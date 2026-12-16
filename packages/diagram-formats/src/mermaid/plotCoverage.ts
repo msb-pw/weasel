@@ -25,10 +25,7 @@ export const MERMAID_PLOTS: PlotCoverage = {
     journey: { title: 'kept', sections: 'kept' },
     gitgraph: { title: 'kept', orientation: 'kept', mainBranch: 'kept', commands: 'kept' },
     sankey: { title: 'kept', links: 'kept' },
-    packet: {
-      title: 'kept', fields: 'kept',
-      bitsPerRow: { lost: 'Mermaid reads bits per row from its configuration only; it was dropped.', unless: (v) => v === 32 },
-    },
+    packet: { title: 'kept', bitsPerRow: 'kept', fields: 'kept' },
     radar: { title: 'kept', axes: 'kept', curves: 'kept', min: 'kept', max: 'kept', graticule: 'kept', ticks: 'kept', showLegend: 'kept' },
   },
   xAxis: { band: { title: 'kept', categories: 'kept' }, range: { title: 'kept', min: 'kept', max: 'kept' } },

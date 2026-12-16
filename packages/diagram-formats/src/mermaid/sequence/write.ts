@@ -61,7 +61,7 @@ class SequenceWriter {
   declaration(p: SeqParticipant, create: boolean): string {
     let type = typeOf(p.outline);
     if (type === null) {
-      this.warnings.list('Outlines Mermaid has no participant type for, written as plain participants:', typeof p.outline === 'string' ? p.outline : 'a path');
+      this.warnings.list('Outlines Mermaid has no participant type for, written as plain participants', typeof p.outline === 'string' ? p.outline : 'a path');
       type = 'participant';
     }
     this.report.participant(p);

@@ -2,6 +2,7 @@
 import type { GitCommand } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
 import { titleLines } from '../common/lines';
+import { settingLines } from '../common/setting';
 import { distinctSpellings } from '../common/spellings';
 import { oneLine } from '../common/text';
 import { plotToWrite } from '../plotCoverage';
@@ -77,10 +78,7 @@ function commandLine(cmd: GitCommand, names: Names, warn: Warn): string {
 
 /** Front matter naming the chart and, when it is not `main`, its main branch. */
 function frontLines(title: string | undefined, mainBranch: string): string[] {
-  const named = titleLines(title);
-  if (mainBranch === 'main') return named;
-  const config = ['config:', '  gitGraph:', `    mainBranchName: ${JSON.stringify(mainBranch)}`];
-  return named.length === 0 ? ['---', ...config, '---'] : [...named.slice(0, -1), ...config, '---'];
+  return mainBranch === 'main' ? titleLines(title) : settingLines(title, 'gitGraph', 'mainBranchName', mainBranch);
 }
 
 /** Writes `page`'s gitgraph as Mermaid. Throws on a page holding another kind of chart. */

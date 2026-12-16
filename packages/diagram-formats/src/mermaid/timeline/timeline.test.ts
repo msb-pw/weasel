@@ -43,12 +43,16 @@ describe('reading a Mermaid timeline', () => {
 
   it('takes the front matter title where there is no title statement, and warns of what it drops', () => {
     expect(plotOf('---\ntitle: Up top\n---\ntimeline\n  2001 : A').data).toMatchObject({ title: 'Up top' });
-    const { warnings } = readMermaidTimeline('%%{init: {}}%%\ntimeline LR\n  accDescr: about\n  2001 : A');
+    const { warnings } = readMermaidTimeline('%%{init: {}}%%\ntimeline TD\n  accDescr: about\n  2001 : A');
     expect(warnings).toEqual([
       'The timeline\'s direction was dropped; it is drawn left to right.',
       'Mermaid configuration directives were dropped.',
       'Mermaid accessible descriptions were dropped.',
     ]);
+  });
+
+  it('says nothing of the direction every timeline is drawn in', () => {
+    expect(readMermaidTimeline('timeline LR\n  2001 : A').warnings).toEqual([]);
   });
 
   it('throws, naming the line, on what it cannot read', () => {

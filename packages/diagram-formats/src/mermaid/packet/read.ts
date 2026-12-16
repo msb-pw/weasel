@@ -4,7 +4,8 @@ import type { ImportResult, PlotPage } from '../../document';
 import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { readPageName, statementsOf, type Statement } from '../common/lines';
-import { requireNumber } from '../common/number';
+import { mermaidNumber, requireNumber } from '../common/number';
+import { settingOf } from '../common/setting';
 import { unquote } from '../xychart/parse';
 
 /** The page a packet diagram is read onto. */
@@ -30,6 +31,12 @@ function fieldOf(s: Statement, after: number): PacketField {
   return { start, end, label };
 }
 
+/** Bits per row as Mermaid takes them: a whole number from 1. */
+function bitsOf(text: string): number | undefined {
+  const n = mermaidNumber(text);
+  return n !== undefined && Number.isSafeInteger(n) && n >= 1 ? n : undefined;
+}
+
 /** Reads a Mermaid `packet-beta` (or `packet`), an unlabeled field as a gap. Throws, naming the line, on text that is not one. */
 export function readMermaidPacket(text: string): ImportResult {
   const src = statementsOf(text);
@@ -48,9 +55,10 @@ export function readMermaidPacket(text: string): ImportResult {
     after = field.end;
     if (field.label !== '') fields.push(field);
   }
-  const named = readPageName(src, warnings, title);
+  const bits = settingOf(src, 'packet', 'bitsPerRow', bitsOf);
+  const named = readPageName(bits.rest, warnings, title);
   title ??= src.title;
-  const data: PacketData = { kind: 'packet', ...(title !== undefined ? { title } : {}), fields };
+  const data: PacketData = { kind: 'packet', ...(title !== undefined ? { title } : {}), ...(bits.value !== undefined ? { bitsPerRow: bits.value } : {}), fields };
   const name = title ?? named;
   const page: PlotPage = { kind: 'plot', id: 'page-1', ...(name !== undefined ? { name } : {}), ...PACKET_PAGE, data };
   return { document: { pages: [page] }, warnings: warnings.all() };

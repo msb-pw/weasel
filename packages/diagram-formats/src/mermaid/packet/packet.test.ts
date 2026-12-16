@@ -43,8 +43,29 @@ describe('reading a Mermaid packet diagram', () => {
     });
   });
 
-  it('warns on what it drops, a bits-per-row directive among them', () => {
-    const { warnings } = readMermaidPacket('%%{init: {"packet": {"bitsPerRow": 16}}}%%\npacket-beta\n  accDescr: about\n  0: "a"');
+  it('reads its bits per row from front matter or a directive, and says nothing of either', () => {
+    for (const setting of ['---\ntitle: T\nconfig:\n  packet:\n    bitsPerRow: 16\n---', '%%{init: {"packet": {"bitsPerRow": 16}}}%%']) {
+      const { document, warnings } = readMermaidPacket(`${setting}\npacket-beta\n  0: "a"`);
+      expect(document.pages[0]).toMatchObject({ data: { bitsPerRow: 16 } });
+      expect(warnings).toEqual([]);
+    }
+  });
+
+  it('warns of other settings, and of bits per row that are no whole number from 1', () => {
+    const read = (packet: string) => readMermaidPacket(`---\nconfig:\n  packet:\n${packet}\n---\npacket-beta\n  0: "a"`);
+    const dropped = ['Mermaid front matter other than the title was dropped.'];
+    const both = read('    showBits: false\n    bitsPerRow: 16');
+    expect(both.document.pages[0]).toMatchObject({ data: { bitsPerRow: 16 } });
+    expect(both.warnings).toEqual(dropped);
+    for (const bad of ['0', '1.5', 'wide']) {
+      const { document, warnings } = read(`    bitsPerRow: ${bad}`);
+      expect((document.pages[0] as PlotPage).data).not.toHaveProperty('bitsPerRow');
+      expect(warnings).toEqual(dropped);
+    }
+  });
+
+  it('warns on what it drops', () => {
+    const { warnings } = readMermaidPacket('%%{init: {}}%%\npacket-beta\n  accDescr: about\n  0: "a"');
     expect(warnings).toEqual(['Mermaid configuration directives were dropped.', 'Mermaid accessible descriptions were dropped.']);
   });
 
@@ -89,6 +110,16 @@ describe('writing a Mermaid packet diagram', () => {
     ].join('\n'));
   });
 
+  it('round-trips its bits per row beside a title', () => {
+    const data = { kind: 'packet', title: 'Header', bitsPerRow: 16, fields: [{ start: 0, end: 7, label: 'a' }] } as const;
+    const { text, warnings } = writeMermaidPacket({ kind: 'plot', id: 'p', width: 1, height: 1, data });
+    expect(warnings).toEqual([]);
+    expect(text.match(/^---$/gm)).toHaveLength(2);
+    const back = readMermaidPacket(text);
+    expect(back.warnings).toEqual([]);
+    expect((back.document.pages[0] as PlotPage).data).toEqual(data);
+  });
+
   it('warns on what Mermaid cannot hold, and throws on another kind of chart', () => {
     const page: PlotPage = {
       kind: 'plot', id: 'p', width: 1, height: 1,
@@ -98,9 +129,8 @@ describe('writing a Mermaid packet diagram', () => {
       },
     };
     const { text, warnings } = writeMermaidPacket(page);
-    expect(text).toBe('packet-beta\n  0-7: "a"\n  8-9: ""\n  +2: "c"\n  12-19: ""\n  +2: "d"\n');
+    expect(text).toBe('---\nconfig:\n  packet:\n    bitsPerRow: 16\n---\npacket-beta\n  0-7: "a"\n  8-9: ""\n  +2: "c"\n  12-19: ""\n  +2: "d"\n');
     expect(warnings).toEqual([
-      'Mermaid reads bits per row from its configuration only; it was dropped.',
       'Mermaid reads fields in order of their bits, never overlapping; fields that run backward or overlap were dropped.',
     ]);
     expect(() => writeMermaidPacket({ ...page, data: { kind: 'pie', slices: [] } })).toThrow(/as a packet diagram only; the page holds a pie/);

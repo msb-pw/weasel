@@ -55,7 +55,7 @@ class SequenceReader {
   }
 
   declare(s: Extract<SeqStmt, { kind: 'participant' }>): void {
-    if (!Object.hasOwn(TYPE_OUTLINES, s.type)) this.warnings.list('Participant types Mermaid has but this reader draws as a box:', s.type);
+    if (!Object.hasOwn(TYPE_OUTLINES, s.type)) this.warnings.list('Participant types Mermaid has but this reader draws as a box', s.type);
     const outline = getOwn(TYPE_OUTLINES, s.type);
     const label = s.label === undefined ? undefined : plainText(s.label);
     const had = this.participants.get(s.id);

@@ -33,7 +33,7 @@ describe('what the Mermaid sequence writer lost without a word', () => {
 
   it('calls an outline path a path', () => {
     expect(write({ participants: [{ id: 'A', outline: rectPath(0, 0, 1, 1) }] }).warnings)
-      .toEqual(['Outlines Mermaid has no participant type for, written as plain participants:: a path.']);
+      .toEqual(['Outlines Mermaid has no participant type for, written as plain participants: a path.']);
   });
 });
 
@@ -55,6 +55,10 @@ describe('what the Mermaid sequence reader lost without a word', () => {
     const { data, warnings } = read('participant A@{ "type" : "database", "icon" : "disk" }\nparticipant B@{ type: queue, alias: \'Jobs\' }');
     expect(data.participants).toEqual([{ id: 'A', outline: 'cylinder' }, { id: 'B', outline: 'queue', label: 'Jobs' }]);
     expect(warnings).toEqual(['Mermaid participant metadata a diagram does not hold was dropped: icon.']);
+  });
+
+  it('names a participant type it draws as a box', () => {
+    expect(read('participant A@{ "type" : "robot" }').warnings).toEqual(['Participant types Mermaid has but this reader draws as a box: robot.']);
   });
 
   it('warns of a region color it cannot draw', () => {

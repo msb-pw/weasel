@@ -361,13 +361,13 @@ cannot hold.
 | `journey` | `journey` | `title`, `section`, `Task: score: Actor, Actor` |
 | `gitGraph` | `gitgraph` | `gitGraph LR:`/`TB:`/`BT:`, `commit` (`id`, `type`, `tag`, `msg`), `branch` (`order`), `checkout`/`switch`, `merge` (`id`, `type`, `tag`), `cherry-pick` (`id`, `tag`, `parent`); the title from front matter |
 | `sankey-beta` | `sankey` | CSV `source,target,value` lines, quoted as CSV quotes; the title from front matter |
-| `packet-beta` | `packet` | `title`, `0-15: "label"`, `16: "label"`, `+8: "label"` |
+| `packet-beta` | `packet` | `title`, `0-15: "label"`, `16: "label"`, `+8: "label"`; `bitsPerRow` from `config: packet:` in front matter or a directive |
 | `radar-beta` | `radar` | `title`, `axis a["Label"], b`, `curve c["Label"]{1, 2}` and `curve c{ a: 1, b: 2 }`, `max`, `min`, `graticule`, `ticks`, `showLegend` |
 
 Dropped on reading, with a warning: Gantt `click`, `call`, `inclusiveEndDates`,
 `topAxis`, `tickInterval`, `weekday`, `displayMode`, and `vert` tasks; a
-timeline's direction; configuration such as a packet's bits per row, but for a git
-graph's main branch name, which is read. Gantt dates are read and written in UTC.
+timeline's direction other than `LR`; configuration, but for a packet's bits per
+row and a git graph's main branch name, which are read and written. Gantt dates are read and written in UTC.
 
 ### Mermaid sequence diagrams
 
