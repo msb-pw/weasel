@@ -1,15 +1,16 @@
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { createMenuController, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { createEmitter } from '@weasel-js/registry';
-import { pressedElementOf } from '@weasel-js/gestures';
+import { focusedElementOf, pressedElementOf } from '@weasel-js/gestures';
 import { useMenuHost } from '@weasel-js/routing/react';
 import type { MenuHost, OpenMenu } from '@weasel-js/routing';
 import { MenuPanel } from './MenuPanel';
 import { useDismiss } from './useDismiss';
 import { useMenuPortal } from './useMenuPortal';
 import { MENU_PART_OF, MenuDraftsContext, MenuPartsContext } from './menuParts';
-import { activeNear, byIdNear, isNode, useViewEvent } from './menuDom';
+import { activeNear } from '../../focusNear';
+import { byIdNear, isNode, useViewEvent } from './menuDom';
 
 const noop = () => () => {};
 const nothing = () => null;
@@ -19,11 +20,13 @@ const linked = (entries: readonly MenuEntry[]) => withLinks(entries, (href) => w
 export function ContextMenuHost() {
   const host = useMenuHost();
   const open = useSyncExternalStore(host?.subscribe ?? noop, host?.current ?? nothing, host?.current ?? nothing);
-  useReturnFocus(host);
+  const at = useRef<HTMLSpanElement | null>(null);
+  useReturnFocus(host, at);
   const { anchor, target } = useMenuPortal();
   return (
     <>
       {anchor}
+      <span hidden ref={at} />
       {open && target && host && createPortal(<OpenPanels key={open.seq} open={open} close={host.close} />, target)}
     </>
   );
@@ -31,12 +34,13 @@ export function ContextMenuHost() {
 
 /** Remember what had focus when a menu opens from none, and give it back when the last one closes or the host goes
  *  with one open, unless focus has left the menu for something else meanwhile. Subscribes before any panel takes
- *  focus, so a menu already open then counts as opening from what has focus. */
-function useReturnFocus(host: MenuHost | null): void {
+ *  focus, so a menu already open then counts as opening from what has focus. `at` is an element on the host's page. */
+function useReturnFocus(host: MenuHost | null, at: RefObject<Node | null>): void {
   useLayoutEffect(() => {
     if (!host) return;
+    const focused = (): Element | null => focusedElementOf((at.current?.ownerDocument ?? document).activeElement);
     let wasOpen = host.current() !== null;
-    let returnTo: Element | null = wasOpen ? document.activeElement : null;
+    let returnTo: Element | null = wasOpen ? focused() : null;
     const giveBack = () => {
       const el = returnTo as HTMLElement | null;
       returnTo = null;
@@ -44,7 +48,7 @@ function useReturnFocus(host: MenuHost | null): void {
     };
     const stop = host.subscribe(() => {
       const isOpen = host.current() !== null;
-      if (isOpen && !wasOpen) returnTo = document.activeElement;
+      if (isOpen && !wasOpen) returnTo = focused();
       if (!isOpen && wasOpen) giveBack();
       wasOpen = isOpen;
     });
@@ -52,12 +56,12 @@ function useReturnFocus(host: MenuHost | null): void {
       stop();
       if (wasOpen) giveBack();
     };
-  }, [host]);
+  }, [host, at]);
 }
 
 /** Whether focus in `doc` is the menu's to give back: on a menu, a part a row opens, or nowhere. */
 function menuHasFocus(doc: Document): boolean {
-  const at = doc.activeElement;
+  const at = focusedElementOf(doc.activeElement);
   return at === null || at === doc.body || at.closest(`[role="menu"], [${MENU_PART_OF}]`) !== null;
 }
 

@@ -30,6 +30,7 @@ let fromMenuKey = false;
 export function watchMenuKeys(): void {
   if (watching || typeof window === 'undefined') return;
   watching = true;
+  /* eslint-disable no-restricted-syntax -- one watch for the whole page, started by whichever component mounts first, with no element of its own */
   window.addEventListener('keydown', (e) => {
     menuKeyDown = e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey);
   }, true);
@@ -38,6 +39,7 @@ export function watchMenuKeys(): void {
     fromMenuKey = menuKeyDown;
     menuKeyDown = false;
   }, true);
+  /* eslint-enable no-restricted-syntax */
 }
 
 /** Whether a `contextmenu` came from Shift+F10 or the ContextMenu key: Chromium fires it as a pointer event of no

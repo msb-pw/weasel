@@ -3,6 +3,7 @@ import type { IconRef } from '@weasel-js/icons';
 import type { ColorSource } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 import { dropSide, moveItems, nudgeOf, soloChanges } from '@weasel-js/ui-input';
+import { activeNear, focusIsNowhere } from '../../focusNear';
 import { useReorderDragList } from '../../useReorderDragList';
 import { useRemovedRowFocus } from '../../useRemovedRowFocus';
 import { useTintColorCss } from '../appearance';
@@ -50,6 +51,23 @@ export interface EffectListProps<T extends EffectListItem> extends HoldProps {
   removable?: boolean;
   'aria-label'?: string;
   className?: string;
+}
+
+/** Gives focus back to the element it is called with once `items` changes: a browser drops focus from a node a reorder
+ *  moves in the DOM. The owner can commit the move later, or never; focus moved elsewhere meanwhile stays there. */
+function useRefocusMoved(items: readonly unknown[]): (el: HTMLElement) => void {
+  const refocus = useRef<{ el: HTMLElement; items: readonly unknown[] } | null>(null);
+  useLayoutEffect(() => {
+    const mark = refocus.current;
+    if (!mark) return;
+    if (mark.items === items) {
+      if (activeNear(mark.el) !== mark.el) refocus.current = null;
+      return;
+    }
+    refocus.current = null;
+    if (mark.el.isConnected && focusIsNowhere(mark.el)) mark.el.focus();
+  });
+  return (el) => { refocus.current = { el, items }; };
 }
 
 /**
@@ -101,19 +119,7 @@ export function EffectList<T extends EffectListItem>({
     (removes.current.get(id) ?? numbers.current.get(id))?.focus();
   });
 
-  // A browser drops focus from a node the reorder moves in the DOM. The owner can commit the move later, or never.
-  const refocus = useRef<{ el: HTMLElement; items: readonly T[] } | null>(null);
-  useLayoutEffect(() => {
-    const mark = refocus.current;
-    if (!mark) return;
-    const active = document.activeElement;
-    if (mark.items === items) {
-      if (active !== mark.el) refocus.current = null;
-      return;
-    }
-    refocus.current = null;
-    if (mark.el.isConnected && (!active || active === document.body)) mark.el.focus();
-  });
+  const refocus = useRefocusMoved(items);
 
   const nudge = (e: KeyboardEvent, item: T, i: number): void => {
     // A list nested in a card's body has already taken the keys for its own card, held or not.
@@ -122,7 +128,7 @@ export function EffectList<T extends EffectListItem>({
     if (by === null) return;
     e.preventDefault();
     if (held) return;
-    if (drag.nudge(item.id, i, by)) refocus.current = { el: e.target as HTMLElement, items };
+    if (drag.nudge(item.id, i, by)) refocus(e.target as HTMLElement);
   };
   const patch = (id: string, next: Partial<EffectListItem>): void => {
     if (!held) onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));

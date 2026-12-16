@@ -3,7 +3,8 @@ import { useLatest } from '@weasel-js/react';
 import { attachMenuDismiss } from '@weasel-js/menu';
 import { pressedElementOf } from '@weasel-js/gestures';
 import { MENU_FIELD } from './menuParts';
-import { activeNear, viewOf } from './menuDom';
+import { activeNear } from '../../focusNear';
+import { viewOf } from './menuDom';
 
 /** Close on a press or wheel outside every panel, on window blur and on resize. A blur while a color input
  *  inside the menu has focus is kept open. A field inside the menu that keeps focus through `close` is blurred, so

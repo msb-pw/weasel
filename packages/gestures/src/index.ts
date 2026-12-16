@@ -170,4 +170,5 @@ export { focusedElementOf, pressedElementOf } from './ui/eventElement';
 export { instanceRootOf, ownClosest, ownMatches } from './ui/ownElements';
 export { isPrimaryPress, pressButtonOf } from './ui/pressButton';
 export { heldPointers, type HeldPointers } from './ui/heldPointers';
+export { onPointerEnd } from './ui/pointerEnd';
 export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, textOwnsChord } from './ui/keyOwner';

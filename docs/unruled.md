@@ -5844,3 +5844,12 @@ Calls the lanes made without a ruling:
   units, and the outer bar's shortcuts are not named on its controls.
 - 2026-12-16 (the builder's call): an editor's keys pressed in a `BandEditor` nested in another, in its label or a band,
   are the inner one's alone.
+
+## Pointers and documents, stage 6 (2026-12-16)
+
+- 2026-12-16 (my call): the ambient-input lint rule also lists mouse, touch, wheel and click events and a window's `blur`,
+  past the pointer, key, focus, selection, scroll and context-menu events the spec names. `resize` stays unlisted.
+- 2026-12-16 (my call): a context menu closing returns focus to the innermost focused element, inside an open shadow
+  root too, where it returned it to the shadow host.
+- 2026-12-16 (my call): a dev HUD follows the pointer of its canvas's document alone, so one in a popout no longer
+  moves with the opener's pointer.

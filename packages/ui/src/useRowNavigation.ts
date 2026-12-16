@@ -2,6 +2,7 @@ import { isApplePlatform } from '@weasel-js/gestures';
 import type { EventModifiers } from '@weasel-js/gestures';
 import { nudgeOf, rowKey, treeKey, type RowKeyAction, type RowKeysShape, type TreeShape } from '@weasel-js/ui-input';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { activeNear } from './focusNear';
 import { modsOf } from './useReorderDragList';
 import { useRemovedRowFocus, type FocusRow } from './useRemovedRowFocus';
 import { useTypeahead } from './useTypeahead';
@@ -94,7 +95,7 @@ export function useRowNavigation<E extends HTMLElement>(opts: RowNavigationOptio
     if (id == null) return;
     pending.current = null;
     const el = targetOf(id);
-    if (el && document.activeElement !== el) el.focus();
+    if (el && activeNear(el) !== el) el.focus();
   });
   const stopExpiry = () => {
     cancelAnimationFrame(pendingFrame.current);

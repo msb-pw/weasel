@@ -1,3 +1,4 @@
+import { onPointerEnd } from '@weasel-js/gestures';
 import { multiplier, qty } from '@weasel-js/quantity';
 import { useLatest } from '@weasel-js/react';
 import { Along } from '@weasel-js/ui/components/Along';
@@ -66,24 +67,15 @@ export function LensZoom<C>({
   const watchPress = (down: ReactPointerEvent) => {
     press.current?.();
     const view = down.currentTarget.ownerDocument.defaultView ?? window;
-    const end = (e: PointerEvent) => {
-      if (e.pointerId !== down.pointerId) return;
-      stop();
+    press.current = onPointerEnd(down.nativeEvent, (e) => {
+      press.current = null;
       // After every listener of this event, the slider's included, so its commit lands in the press's undo entry
       // first. A browser runs microtasks between listeners, so a microtask here would come before the slider's.
       afterDispatch(view, e, () => {
         gesture.current += 1;
         releaseRef.current?.();
       });
-    };
-    const stop = () => {
-      view.removeEventListener('pointerup', end, true);
-      view.removeEventListener('pointercancel', end, true);
-      press.current = null;
-    };
-    view.addEventListener('pointerup', end, true);
-    view.addEventListener('pointercancel', end, true);
-    press.current = stop;
+    });
   };
   const thumbs = useMemo<Thumb[]>(() => [{ value: factor, valueText: times(factor) }], [factor]);
   const write = (next: Thumb[], done: boolean) => {

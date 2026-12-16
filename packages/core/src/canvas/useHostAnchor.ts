@@ -53,7 +53,7 @@ export function useHostAnchor(
     }
     const h = hostEl.getBoundingClientRect();
     const p = panel?.getBoundingClientRect();
-    const viewport = layoutViewport();
+    const viewport = layoutViewport((panel ?? hostEl).ownerDocument);
     const align = { x: alignX, y: alignY };
     const rect = hostAnchorRect({
       host: { x: h.left, y: h.top, width: h.width, height: h.height },
@@ -75,14 +75,15 @@ export function useHostAnchor(
     // eslint-disable-next-line react-hooks/set-state-in-effect -- measures layout
     recompute();
     const schedule = () => raf.request();
-    window.addEventListener('scroll', schedule, true);
-    window.addEventListener('resize', schedule);
+    const view = (panel ?? resolve.current())?.ownerDocument.defaultView ?? window;
+    view.addEventListener('scroll', schedule, true);
+    view.addEventListener('resize', schedule);
     return () => {
-      window.removeEventListener('scroll', schedule, true);
-      window.removeEventListener('resize', schedule);
+      view.removeEventListener('scroll', schedule, true);
+      view.removeEventListener('resize', schedule);
       raf.cancel();
     };
-  }, [recompute, raf]);
+  }, [recompute, raf, panel, resolve]);
 
   // The host the last recompute found is the one watched, so a host that
   // appears, or a selector that starts naming another element, moves the watch.
@@ -93,7 +94,7 @@ export function useHostAnchor(
     // Nothing else says when the element `resolveHost` names changes; only a change of answer costs a frame.
     const renamed = () => { if (resolve.current() !== host) schedule(); };
     const mounts = typeof MutationObserver === 'undefined' ? null : new MutationObserver(renamed);
-    mounts?.observe(document, { childList: true, subtree: true, attributes: true });
+    mounts?.observe((panel ?? host)?.ownerDocument ?? document, { childList: true, subtree: true, attributes: true });
     return () => { unwatchResize(); unwatchMove?.(); mounts?.disconnect(); };
   }, [panel, host, raf, resolve]);
 
@@ -103,9 +104,10 @@ export function useHostAnchor(
   return { ref, style };
 }
 
-/** The box a fixed-position element's edges are measured from: the window less its scrollbars. Falls back
+/** The box a fixed-position element of `doc`'s edges are measured from: the window less its scrollbars. Falls back
  *  to the window where the document reports no size, as an unrendered one does. */
-function layoutViewport(): { width: number; height: number } {
-  const root = document.documentElement;
-  return { width: root.clientWidth || window.innerWidth, height: root.clientHeight || window.innerHeight };
+function layoutViewport(doc: Document): { width: number; height: number } {
+  const root = doc.documentElement;
+  const view = doc.defaultView ?? window;
+  return { width: root.clientWidth || view.innerWidth, height: root.clientHeight || view.innerHeight };
 }

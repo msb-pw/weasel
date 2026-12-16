@@ -79,17 +79,17 @@ const outsideOf = (box: HTMLElement, x: number, y: number): boolean => {
   return x < r.left || x > r.right || y < r.top || y > r.bottom;
 };
 
-/** Report each press and release of Alt, Meta or Control to `onChange`, with the modifiers as they stand after it,
+/** Report each press and release of Alt, Meta or Control heard by `view` to `onChange`, with the modifiers as they stand after it,
  *  until the returned function is called. */
-function watchModifierKeys(onChange: (mods: Modifiers) => void): () => void {
+function watchModifierKeys(view: Window, onChange: (mods: Modifiers) => void): () => void {
   const onKey = (k: KeyboardEvent) => {
     if (k.key === 'Alt' || k.key === 'Meta' || k.key === 'Control') onChange({ altKey: k.altKey, metaKey: k.metaKey, ctrlKey: k.ctrlKey });
   };
-  window.addEventListener('keydown', onKey);
-  window.addEventListener('keyup', onKey);
+  view.addEventListener('keydown', onKey);
+  view.addEventListener('keyup', onKey);
   return () => {
-    window.removeEventListener('keydown', onKey);
-    window.removeEventListener('keyup', onKey);
+    view.removeEventListener('keydown', onKey);
+    view.removeEventListener('keyup', onKey);
   };
 }
 
@@ -198,7 +198,7 @@ export function useTreeDrag(opts: UseTreeDragOptions) {
         ids = draggedIdsFor(o.current.nodes, o.current.selected, id);
         update(ev);
         // The event carries the modifiers as they stand once this key has changed.
-        unwatchMods.current = watchModifierKeys((m) => update({ ...last, ...m }));
+        unwatchMods.current = watchModifierKeys(box.ownerDocument.defaultView ?? window, (m) => update({ ...last, ...m }));
       },
       onMove: update,
       onEnd: (ev) => {

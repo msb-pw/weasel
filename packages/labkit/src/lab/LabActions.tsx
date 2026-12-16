@@ -71,7 +71,11 @@ function LabKeys({ root, children }: { root: Element | null; children: ReactNode
   const actions = useActionsRegistry() as ActionsRegistry;
   const owns = useOwnsPageKeys(root);
   const { entriesById, host } = useLabAmbientHost();
-  const chords = useLabChordActions(actions, useLabCommandsOptional()?.focusedTrialId ?? null);
+  const chords = useLabChordActions(
+    actions,
+    useLabCommandsOptional()?.focusedTrialId ?? null,
+    root,
+  );
   const transports = useLabTransportKeys(actions);
   useGestureDispatcher({
     canvasRef: NO_ELEMENT,

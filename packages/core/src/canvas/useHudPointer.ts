@@ -2,11 +2,12 @@
  * The pointer as a dev HUD reads it: its client point, that point in the canvas's world, and
  * whether it is over the canvas, kept current as the pointer moves and as the view under it does.
  */
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { clientToCanvasRect, contentBoxOf } from '@weasel-js/routing';
 import type { View } from 'core/viewport/view';
 import { clientToWorld } from 'core/viewport/clientToWorld';
+import { useElementEffect } from '../input/useElementEffect';
 
 /** Where the pointer is, for a HUD; `world` is null while there is no canvas or view to convert through. */
 export interface HudPointer {
@@ -16,7 +17,7 @@ export interface HudPointer {
 }
 
 /**
- * Call `onPoint` with where the pointer is: on every `document` pointermove, and on any frame
+ * Call `onPoint` with where the pointer is: on every pointermove in the canvas's document, and on any frame
  * where the same client point converts somewhere else, since a camera can pan, zoom or
  * animate under a still pointer, or where `version` answers something new, since what lies under the
  * point can change while neither moves. The pointer counts as over the canvas inside its layout box,
@@ -52,15 +53,16 @@ export function useHudPointer(
     self.request();
   });
 
-  useEffect(() => {
+  // A canvas not mounted yet has no document of its own, and the client point is told without one.
+  useElementEffect(() => canvasRef.current?.ownerDocument ?? document, (doc) => {
     const onMove = (e: PointerEvent) => {
       clientRef.current = { x: e.clientX, y: e.clientY };
       updateRef.current(true);
     };
-    document.addEventListener('pointermove', onMove);
+    doc.addEventListener('pointermove', onMove);
     loop.request();
     return () => {
-      document.removeEventListener('pointermove', onMove);
+      doc.removeEventListener('pointermove', onMove);
       loop.cancel();
     };
   }, [loop, updateRef]);

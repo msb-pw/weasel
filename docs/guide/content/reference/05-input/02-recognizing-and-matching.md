@@ -340,6 +340,12 @@ on it or inside it with any button: `count()`, `has(pointerId)`, `subscribe(list
 of one element shares one set of listeners; the last `release()` removes them. A move reporting no buttons drops a
 pointer whose press reported some, and a window blur drops them all.
 
+`onPointerEnd(down: PointerEvent, end: (e: PointerEvent) => void): () => void` (`@weasel-js/gestures`) calls `end` once,
+when the pointer that made the press `down` is released or canceled, and returns a function that stops listening. Another
+pointer's release is not it. It listens on the pressed element's own document, in the capture phase, so it works in a
+popout and past a `stopPropagation`. Pass a React event's `nativeEvent`. It is for code that needs only the end of a press;
+follow a drag with `openPointerSession`.
+
 ## Key state
 
 A poll of which physical keys are down, for a game loop or character controller to read each step. It is raw input,
@@ -412,7 +418,7 @@ Every walk goes up as elements are laid out: out of a shadow root by its host, a
 `longPressHold.ts`, `multiTouch.ts`, `pressFacts.ts`, `samples.ts`, and `thresholds.ts`;
 `packages/gestures/src/longPress/pressState.ts` and `pressRing.ts`; `packages/gestures/src/ui/inputEvent.ts`,
 `bodyClassification.ts`, `match.ts`, `matchTarget.ts`, `specificity.ts`, `phase.ts`, `keyLetter.ts`,
-`controlTarget.ts`, `ownElements.ts`, `keyOwner.ts`, `dragThreshold.ts`, `heldPointers.ts`, `eventElement.ts`, and `clientScale.ts`;
+`controlTarget.ts`, `ownElements.ts`, `keyOwner.ts`, `dragThreshold.ts`, `heldPointers.ts`, `pointerEnd.ts`, `eventElement.ts`, and `clientScale.ts`;
 `packages/routing/package.json`, `src/index.ts`, `src/kitSettings.ts`, `src/vocabulary.ts`,
 `src/interactions/pointerSession/` (`pointerSession.ts`, `escapeTakers.ts`, `swallowClick.ts`),
 `src/interactions/dispatcher/matcher.ts`, `longPressState.ts`, and the recognizer's construction in

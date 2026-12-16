@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { onPointerEnd } from './pointerEnd';
+
+afterEach(() => { document.body.replaceChildren(); });
+
+/** Press a new element in `doc` with pointer `pointerId`, and the event it was pressed with. */
+function press(pointerId: number, doc: Document = document): PointerEvent {
+  const el = doc.body.appendChild(doc.createElement('div'));
+  const down = new PointerEvent('pointerdown', { pointerId, bubbles: true });
+  el.dispatchEvent(down);
+  return down;
+}
+const lift = (type: string, pointerId: number, at: EventTarget = document.body): PointerEvent => {
+  const e = new PointerEvent(type, { pointerId, bubbles: true });
+  at.dispatchEvent(e);
+  return e;
+};
+
+describe('onPointerEnd', () => {
+  it.each(['pointerup', 'pointercancel'])('calls `end` once with the %s of the pressing pointer', (type) => {
+    const end = vi.fn();
+    onPointerEnd(press(3), end);
+    const e = lift(type, 3);
+    lift('pointerup', 3);
+    lift('pointercancel', 3);
+    expect(end.mock.calls).toEqual([[e]]);
+  });
+
+  it('leaves the first press live when a second pointer is released', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    onPointerEnd(press(1), first);
+    onPointerEnd(press(2), second);
+    lift('pointerup', 2);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    lift('pointerup', 1);
+    expect(first).toHaveBeenCalledTimes(1);
+  });
+
+  it('hears nothing once stopped', () => {
+    const end = vi.fn();
+    onPointerEnd(press(3), end)();
+    lift('pointerup', 3);
+    expect(end).not.toHaveBeenCalled();
+  });
+
+  it('hears a release that stops before it bubbles, and one off an element since removed', () => {
+    const end = vi.fn();
+    const down = press(3);
+    onPointerEnd(down, end);
+    (down.target as Element).remove();
+    const other = document.body.appendChild(document.createElement('div'));
+    other.addEventListener('pointerup', (e) => { e.stopPropagation(); });
+    lift('pointerup', 3, other);
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+
+  it("hears the pressed element's own document, in a popout", () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const doc = frame.contentDocument!;
+    const end = vi.fn();
+    onPointerEnd(press(3, doc), end);
+    lift('pointerup', 3);
+    expect(end).not.toHaveBeenCalled();
+    lift('pointerup', 3, doc.body);
+    expect(end).toHaveBeenCalledTimes(1);
+  });
+});

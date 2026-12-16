@@ -10,6 +10,8 @@ import noHandLerp from './scripts/eslint/no-hand-lerp.mjs';
 import noPackageStarExport from './scripts/eslint/no-package-star-export.mjs';
 import noRenderRefWrite from './scripts/eslint/no-render-ref-write.mjs';
 import releaseOwnHold from './scripts/eslint/release-own-hold.mjs';
+import { AMBIENT_INPUT } from './scripts/eslint/ambient-input.mjs';
+import { RAW_POINTER_END } from './scripts/eslint/raw-pointer-end.mjs';
 
 /**
  * Core's internal path aliases, read off the root's generated `paths` (tsconfig.base.json) rather
@@ -395,7 +397,32 @@ export default [
     files: ['packages/**/*.{ts,tsx}', 'apps/**/*.{ts,tsx}'],
     ignores: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**', '**/testing/**', '**/*.stories.{ts,tsx}'],
     rules: {
+      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED, ...RAW_POINTER_END],
+    },
+  },
+  {
+    /** What following a press is built from: each compares `pointerId` itself. */
+    files: [
+      'packages/gestures/src/ui/pointerEnd.ts', 'packages/gestures/src/ui/heldPointers.ts',
+      'packages/routing/src/interactions/pointerSession/pointerSession.ts',
+    ],
+    rules: {
       'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED],
+    },
+  },
+  {
+    /** The packages that draw DOM, which a host can put in a popout or a shadow root. */
+    files: ['packages/{ui,ui-canvas,labkit,core,hud,text-dom,prefs-editor}/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**', '**/testing/**', '**/*.stories.{ts,tsx}', '**/*.bench.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED, ...RAW_POINTER_END, ...AMBIENT_INPUT],
+    },
+  },
+  {
+    /** The sweep hears pointers from before its press and across several, and compares each one's id. */
+    files: ['packages/ui/src/components/Segmented/segmentSweep.tsx'],
+    rules: {
+      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED, ...AMBIENT_INPUT],
     },
   },
   {
@@ -403,7 +430,7 @@ export default [
     files: ['packages/plot/src/**/*.{ts,tsx}'],
     ignores: ['**/*.{test,spec}.{ts,tsx}', '**/*.fixture.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED, {
+      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED, ...RAW_POINTER_END, {
         selector: "CallExpression[callee.property.name='push'] > SpreadElement",
         message: 'Append with appendMarks (or a loop): a spread into push throws a RangeError past the engine\'s argument limit, which a chart\'s data can reach.',
       }],

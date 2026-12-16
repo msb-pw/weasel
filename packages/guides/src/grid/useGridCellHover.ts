@@ -137,6 +137,7 @@ export function useGridCellHover(opts: UseGridCellHoverOptions): UseGridCellHove
 function listen(el: HTMLElement, onMove: (e: PointerEvent) => void, onLeave: () => void): () => void {
   el.addEventListener('pointermove', onMove);
   el.addEventListener('pointerleave', onLeave);
+  // eslint-disable-next-line no-restricted-syntax -- a hover, not a press: a canceled pointer over the grid has left it
   el.addEventListener('pointercancel', onLeave);
   return () => {
     el.removeEventListener('pointermove', onMove);

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { focusedControlOwnsKey, instanceRootOf, isContextPress, isEditableTarget, isPrimaryPress, ownClosest, ownMatches } from '@weasel-js/gestures';
 import { bandBounds, mergeBand, splitBands, toggleLock, type Band } from '@weasel-js/quantity';
+import { activeNear } from '../../focusNear';
 
 /** The band key `e` presses: `x`, Delete or Backspace (the Mac's delete key) merges, `l` locks, `s` splits. Null
  *  with a modifier held: `x` is a bare letter and Cmd/Ctrl+X is cut, which must not be swallowed. Caps Lock reports
@@ -27,9 +28,6 @@ function isLongPress(e: MouseEvent): boolean {
 
 /** A primary press that does not open the context menu, as Ctrl with the primary button does on an Apple platform. */
 const isPlainPress = (e: ReactPointerEvent): boolean => isPrimaryPress(e) && !isContextPress(e);
-
-/** The focused element in `root`'s own tree: inside a shadow root the document reports only its host. */
-const activeIn = (root: HTMLElement): Element | null => (root.getRootNode() as Document | ShadowRoot).activeElement;
 
 /** Marks a band editor's root, so one its label or a band holds keeps its bands to itself. */
 export const BAND_EDITOR = 'data-band-editor';
@@ -66,7 +64,7 @@ export function useBandFocus(bandCount: number): BandFocus {
   });
   const focused = (): number | null => {
     const root = rootRef.current;
-    const slot = root && ownClosest(root, activeIn(root), '[data-band-index]', EDITOR);
+    const slot = root && ownClosest(root, activeNear(root), '[data-band-index]', EDITOR);
     return slot ? Number(slot.getAttribute('data-band-index')) : null;
   };
   return { rootRef, focused, handOff: (index, count) => { pending.current = { index, count }; } };
@@ -157,7 +155,7 @@ export function createBandCommands<T>(inputs: BandCommandInputs<T>) {
     const absorbing = bandSlot(root, selected - 1);
     onChange(next);
     // Focusing a band selects it, so a merged band that held focus hands over both at once.
-    if (absorbing && merged?.contains(activeIn(root))) absorbing.focus();
+    if (absorbing && merged?.contains(activeNear(root))) absorbing.focus();
     else onSelectionChange?.(selected - 1);
   };
 
