@@ -15,42 +15,23 @@ the design of the first one: "yes. let's design all of them now, in whatever ord
 **The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
 `ownership-tokens`. Each one's migration table marks what has landed, with its measurement.
 
-**On `main`** (unpushed): `drawn-walk`, `format-coverage` and `ownership-tokens` whole, and `edit-session` 1 to 5. The last batch was
-`batch/2026-12-16j` (`642247b3c0`), green on 2026-12-16. Only the `edit-session` entry is left in `docs/TODO.md` ("Architecture from the
-skulkr defects").
+**On `main`** (unpushed): `drawn-walk`, `format-coverage` and `ownership-tokens` whole, and `edit-session` but for seven drags of
+stage 6. The last batch was `batch/2026-12-16k` (`10f9a2188b`), green on 2026-12-16. Only the `edit-session` entry is left in
+`docs/TODO.md` ("Architecture from the skulkr defects").
 
-**In flight** (2026-12-16, ~11:00 EST), each in `.worktrees/<branch>`, branched from that batch, for one last batch together:
-
-| Branch | State |
-|---|---|
-| `edit-session-7` | Finished at `b8fec385ca`; its source diff is read and sound. HUD drags and `LensZoom`. No move got slower. `LensZoom.browser.test.tsx` has run nowhere yet. Its `check:proto-index` and `check:part-caches` failures are the batch's, fixed on `main` |
-| `edit-session-6` | Four of its eleven drags are done, at `98ba559664`, mergeable as it stands, its diff unread: `ToolbarDock`, `SpanStrip`, and prefs-editor's `Palette` and `GhostSurface`. It also fixes a live bug: a threshold drag released out of the page's sight committed wherever the pointer came back. **Two moves got slower by more than noise, so it waits on Mike** (below). Its two check failures are the batch's, fixed on `main` |
-| `edit-protocol-rest` | Finished at `2b1a70e0af`, its diff unread. `describeEditProtocol` now runs on `ColorField`'s wrapper, `useActionEdit`, the number row and `MeshEditor`'s own fields, with the faults it found fixed. Adds a public prop, `InlineRange` `unset`. The root typecheck last ran one commit before its tip |
-
-No agent is running (2026-12-16, ~11:10 EST). **Before acting on "no agent is running",
-look at each branch's last commit and `onto jobs`:** on 2026-12-16 two sessions, one per account, were both controlling this batch, because the
-ccm one had been told "resume" and the two cannot message each other.
-
-**The seven drags stage 6 left** are `Tree`, `TimeRuler`, `useRunScroll`, `usePreviewDrag`, `useReorderDragList`, `useFloatingPlacement` and `Bar`'s
-reorder. They need three additions to `ControlDrag` (the spec on that branch, "What stage 6 needs"): `end(how, release, why)`, a start function
-from `useControlDrags`, and `phase?: 'capture'`. The controller decided on 2026-12-16 to build all three, since they only add; this was not
-Mike's call, so log it in `docs/unruled.md`. Next agent: a fresh one, on a branch from `edit-session-6`.
-
-**Asked of Mike, 2026-12-16, unanswered:** may every control's drag cost up to 0.01 ms more a move, not just a slider's and a Timeline's? Measured on
-msb-uai at fifteen rounds: a `SpanStrip` move 0.0897 to 0.0971 ms (+0.0074), a dock bar's 0.0370 to 0.0423 ms (+0.0054). The seven drags left
-would likely cost about the same. Until he answers, `edit-session-6` does not land; the other branches can.
+**In flight** (2026-12-16, ~11:30 EST): one agent on `edit-session-6b`, in `.worktrees/edit-session-6b`, cut from that batch. It adds
+`why` to `ControlDragRun.end`, a start function from `useControlDrags`, and `phase?: 'capture'`, then moves `Tree`, `TimeRuler`,
+`useRunScroll`, `usePreviewDrag`, `useReorderDragList`, `useFloatingPlacement` and `Bar`'s reorder. It also updates the conventions, retires
+the TODO entries "one edit session" and "the kit's own drags run outside a dispatcher", and retires the section. **Before acting on it, look at the
+branch's last commit and `onto jobs`:** two sessions, one per account, once controlled this work at the same time.
 
 **Next:**
-1. Read `edit-protocol-rest`'s diff and check one suspicion its agent left untested: a `GradientStops` stop's key step may be accepted while its
-   opacity track is pressed but unmoved. Write the failing case in its protocol run, and fix it if it fails.
-2. Batch `edit-session-7` and `edit-protocol-rest` (with `edit-session-6` if Mike has said yes): merge into a new `batch/<date>` from `main` in
-   `.worktrees/batch-16f`; typecheck, `check:proto-index` and `check:part-caches` before the suite; run it; fast-forward `main`. Expect conflicts in
-   the edit-session spec, `docs/unruled.md`, `scripts/bench-control-drags.mjs` and its runs file: keep every side.
-3. Beside it, one fresh agent builds the three additions and moves the seven drags, on a branch from `edit-session-6`.
-4. When stage 6 is whole and on `main`: `docs/conventions.md` names no control as not yet on the protocol, the TODO entries "one edit session"
-   and "the kit's own drags run outside a dispatcher" are retired, and the "Architecture from the skulkr defects" section goes with them.
+1. Read `edit-session-6b`'s diff and its measurements against the limits below. Finish whatever its report leaves.
+2. Batch it from `main` in `.worktrees/batch-16f`: typecheck and the touched tests first (`.worktrees/batch-16k-pre.sh` is the pattern), then
+   `.worktrees/arch-batch.sh`; fast-forward `main`.
+3. Delete this section, keeping only the calls Mike has not confirmed and the two questions open with him.
 
-**Limits on speed.** Mike allowed a slider or Timeline drag 0.01 ms more a move, and a one-node ghost drag 10.3% (2026-12-16). Every other case
+**Limits on speed.** Mike allowed any control's drag 0.01 ms more a move, and a one-node ghost drag 10.3% (both 2026-12-16). Every other case
 keeps its spec's limit, and a brief must not exempt new ones.
 
 **Open, and needing a file nobody here has:** a real Inkscape, Illustrator, After Effects or Graphviz file, to check for false warnings on import.
