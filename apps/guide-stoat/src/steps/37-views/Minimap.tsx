@@ -16,6 +16,7 @@ export function minimapViewFor(pages: readonly PlacedPage[]): View {
   return (run && fitViewToBounds(run, MINIMAP, HOME_VIEW, { padding: 8 })) ?? HOME_VIEW;
 }
 
+// --8<-- [start:create-aim-source]
 /** A view on another canvas, handed to a marker by value: what it shows, read from that canvas, the writer that moves
  *  it there, and a subscription that repaints the marker after each frame the view paints, which is how a pan, a zoom,
  *  or a move of the seam reaches the minimap. */
@@ -26,6 +27,7 @@ export function createAimSource(canvas: SceneCanvasApi): AimSource {
     subscribe: (listener) => canvas.subscribeFrame(listener),
   };
 }
+// --8<-- [end:create-aim-source]
 
 /** An outline two pixels wide and solid, in a color of the theme's: white, the default, is lost on the paper. */
 function outline(color: string | undefined): ViewMarkerStyle {
@@ -42,6 +44,7 @@ interface MinimapProps {
   right: SceneCanvasApi;
 }
 
+// --8<-- [start:minimap]
 /** A third canvas on the scene, framed on every page and given no presets, so it only draws: a press does nothing
  *  here but grab an outline. Each view's outline is a view marker, in the color of that view's header. */
 export function Minimap({ scene, pages, paper, left, right }: MinimapProps) {
@@ -68,3 +71,4 @@ export function Minimap({ scene, pages, paper, left, right }: MinimapProps) {
     </div>
   );
 }
+// --8<-- [end:minimap]

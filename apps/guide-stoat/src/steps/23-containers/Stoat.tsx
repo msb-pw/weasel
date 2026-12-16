@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key, pagesBounds, useAction, useDepSource,
-  useYoke,
+  useYoke, usePlacedPages, useScene,
   type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -27,7 +27,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ARRANGE } from './arrange';
 import { useCommands } from './commands';
-import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, createStoatScene } from './document';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { GridField } from './GridField';
@@ -35,7 +35,7 @@ import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
-import { usePlacedPages, viewForPage } from './pages';
+import { viewForPage } from './pages';
 import { paintAction } from './paint';
 import { useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
@@ -87,10 +87,8 @@ export function Stoat() {
 }
 
 function StoatEditor() {
-  // The scene is made once, pages and all, and this component renders again on each change to it: what `useScene`
-  // does with the scene it makes.
-  const [scene] = useState(createStoatScene);
-  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  // The scene is made once, pages and all, and this component renders again on each change to it.
+  const scene = useScene(STOAT_SCENE);
   // A restored entry's ops that wrote no scene state, such as a selection change, apply through this adapter.
   useEffect(() => {
     const adapter = defaultCommitAdapter(scene);
@@ -105,6 +103,7 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
+  // --8<-- [start:pages]
   // The pages where the page run's layout put them, the paper drawn under them, and the box around them all.
   const pages = usePlacedPages(scene);
   const paper = useMemo(() => createPagesLayer(pages, { fill: PAPER }), [pages]);
@@ -112,6 +111,7 @@ function StoatEditor() {
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
+  // --8<-- [end:pages]
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
   // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
   // rulers while the preferences show them.

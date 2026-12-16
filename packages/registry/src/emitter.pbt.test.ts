@@ -1,7 +1,8 @@
 /**
  * Stateful property test of `createEmitter`: random subscribes, unsubscribes (fresh and stale), and emits whose
  * listeners subscribe, unsubscribe, throw, or emit again mid-pass, against a model of the subscriptions held.
- * Every emit checks the exact calls made, in order, and every step the size.
+ * Every emit checks the exact calls made, in order, and every step the size. The rule modeled: a listener is called in a
+ * pass exactly when some subscription to it, live when the pass began, has kept it held since, and then once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
@@ -20,11 +21,11 @@ type Act =
   | { kind: 'emit' };
 
 interface Model {
-  /** Held subscriptions in order: the listener and the subscription that holds it. */
-  held: { who: number; gen: number }[];
+  /** Held listeners in order: whose, which stay it is, and how many subscriptions keep it. */
+  held: { who: number; gen: number; count: number }[];
   gen: number;
-  /** Each unsubscribe handed out: whose, and which subscription it releases. */
-  handles: { who: number; gen: number }[];
+  /** Each unsubscribe handed out: whose, which stay it is a subscription to, and whether it has run. */
+  handles: { who: number; gen: number; ended: boolean }[];
 }
 
 interface Real {
@@ -39,20 +40,18 @@ interface Real {
 const t = tally();
 
 function subscribeModel(m: Model, who: number): void {
-  const at = m.held.find((h) => h.who === who);
-  if (at) m.handles.push({ ...at });
-  else {
-    const h = { who, gen: ++m.gen };
-    m.held.push(h);
-    m.handles.push({ ...h });
-  }
+  let at = m.held.find((h) => h.who === who);
+  if (!at) m.held.push(at = { who, gen: ++m.gen, count: 0 });
+  at.count++;
+  m.handles.push({ who, gen: at.gen, ended: false });
 }
 
 function unsubscribeModel(m: Model, handle: number): void {
   const h = m.handles[handle];
-  if (!h) return;
+  if (!h || h.ended) return;
+  h.ended = true;
   const i = m.held.findIndex((x) => x.who === h.who && x.gen === h.gen);
-  if (i >= 0) m.held.splice(i, 1);
+  if (i >= 0 && --m.held[i]!.count === 0) m.held.splice(i, 1);
 }
 
 /** The calls an emit of `n` makes under `acts`, applying each listener's act to the model as it goes. */
@@ -105,7 +104,8 @@ class Unsubscribe implements fc.Command<Model, Real> {
   run(m: Model, r: Real): void {
     const i = this.handle % m.handles.length;
     const h = m.handles[i]!;
-    t.count(m.held.some((x) => x.who === h.who && x.gen === h.gen) ? 'live unsub' : 'stale unsub');
+    const left = h.ended ? 0 : m.held.find((x) => x.who === h.who && x.gen === h.gen)?.count ?? 0;
+    t.count(left > 1 ? 'shared unsub' : left === 1 ? 'last unsub' : 'stale unsub');
     unsubscribeModel(m, i);
     r.offs[i]!();
     check(m, r);
@@ -158,7 +158,8 @@ describe('createEmitter, against a model', () => {
       fc.modelRun(() => ({ model: { held: [], gen: 0, handles: [] }, real: makeReal() }), cmds);
     }), runs(RUNS));
     t.atLeast('emit heard', RUNS / 4);
-    t.atLeast('live unsub', RUNS / 8);
+    t.atLeast('last unsub', RUNS / 8);
+    t.atLeast('shared unsub', RUNS / 12);
     t.atLeast('stale unsub', RUNS / 12);
     t.atLeast('sub mid-pass', RUNS / 15);
     t.atLeast('nested emit', RUNS / 15);

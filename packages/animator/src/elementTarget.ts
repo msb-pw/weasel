@@ -35,7 +35,7 @@ export interface ElementTargetOptions<T> {
    *  `scale`, and `opacity` can run on the browser's compositor. */
   style(value: T): ElementStyle;
   /** The value it starts at, which the target then holds. Give `get` and `set` instead to keep
-   *  the value yourself. */
+   *  the value yourself. Either way the element shows the value once the target is made. */
   value?: T;
   /** The committed value, where the caller keeps it. Given with `set`, never alone. */
   get?(): T;
@@ -73,7 +73,7 @@ function writeStyle(el: StyledElement, css: ElementStyle): void {
 }
 
 /**
- * A {@link Target} shown as an element's inline style. Every animation on it works as on any
+ * A {@link Target} shown as an element's inline style, written as it is made. Every animation on it works as on any
  * target. One given `compositor: 'auto'` or `'require'` that runs alone on it, with no `onTick`,
  * and whose CSS is all compositor properties, is handed to `Element.animate` and runs off the
  * main thread.
@@ -101,5 +101,6 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
     sampleRate,
     write,
   });
+  write(get());
   return target;
 }

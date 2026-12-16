@@ -79,7 +79,7 @@ function clearOf(scene: StoatScene, on: PlacedPage): At {
   return { x: (on.x + left) / 2, y: (on.y + top) / 2 };
 }
 
-it('writes a page as SVG, with an element in each box\'s fill, and reports the lane title it leaves out', async () => {
+it('writes a page as SVG, with an element in each box\'s fill, and the lane\'s title as text', async () => {
   const { scene, pages, file, warnings } = await exportFirstDocument('svg', 'first page');
   const first = pages[0]!;
   expect(file.name).toBe('stoat - Page 1.svg');
@@ -97,8 +97,12 @@ it('writes a page as SVG, with an element in each box\'s fill, and reports the l
     const same = boxes.filter((box) => box.fill === fill).length;
     expect(fills.filter((written) => written === fill).length).toBeGreaterThanOrEqual(same);
   }
-  // The lane's title is a text command from Stoat's own painter, which SVG does not write.
-  expect(warnings.some((warning) => warning.includes('stoat:lane'))).toBe(true);
+  // The lane's title is a text command from Stoat's own painter, written as live text like a label.
+  const titles = [...scene.nodes.values()].flatMap((node) => (node.data?.role === 'lane' ? [node.data.title] : []));
+  expect(titles.length).toBeGreaterThan(0);
+  const texts = [...svg.querySelectorAll('text')].map((element) => element.textContent);
+  for (const title of titles) expect(texts).toContain(title);
+  expect(warnings.filter((warning) => warning.includes('stoat:lane'))).toEqual([]);
 });
 
 it('writes a page as PNG at twice its size, a box in its fill and the paper where nothing is drawn', async () => {
@@ -124,13 +128,15 @@ it('writes a page as PNG at twice its size, a box in its fill and the paper wher
   expect(colorAt(clearOf(scene, first))).toBe(PAPER);
 });
 
-it('writes every page as one PDF, a page each, and reports the label glyphs it cannot draw', async () => {
+it('writes every page as one PDF, a page each, and reports the labels drawn as an image', async () => {
   const { pages, file, warnings } = await exportFirstDocument('pdf', 'every page');
   expect(file.name).toBe('stoat.pdf');
   // The bytes outside a stream are text: the header, and a dictionary for each page.
   const text = new TextDecoder('latin1').decode(await file.blob.arrayBuffer());
   expect(text.startsWith('%PDF-')).toBe(true);
   expect(text.match(/\/Type \/Page(?=[\s/>])/g)?.length).toBe(pages.length);
-  // The labels are set in a family the canvas tier draws, which has no font file to embed and no outlines.
-  expect(warnings.some((warning) => warning.includes(STOAT_FONT))).toBe(true);
+  // The labels are set in a family the canvas tier draws, which has no font file to embed and no outlines, so the
+  // renderer draws them and the file holds them as an image.
+  expect(warnings.some((warning) => warning.includes(STOAT_FONT) && warning.includes('drawn as an image'))).toBe(true);
+  expect(text).toContain('/Subtype /Image');
 });

@@ -49,6 +49,24 @@ describe('SceneCanvas camera animator', () => {
     expect(camera.isActive()).toBe(false);
   });
 
+  it('eases to bounds, fitting them or keeping the zoom it is heading to', () => {
+    const ref = { current: null as SceneCanvasApi | null };
+    const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
+    render(<SceneCanvas<D, L, P> ref={ref} scene={scene} width={400} height={200} />);
+    const { width, height } = ref.current!.getSurfaceRect();
+    const box = { x: 0, y: 0, width: width / 4, height: height / 4 };
+
+    act(() => { expect(ref.current!.animateViewToBounds(box, { padding: 0, ms: 400 })).toBe(true); });
+    expect(ref.current!.viewAnimationTarget()?.scale.x).toBeCloseTo(4, 10);
+
+    const far = { x: 1000, y: 1000, width: width / 8, height: height / 8 };
+    act(() => { ref.current!.animateViewToBounds(far, { padding: 0, ms: 400, zoom: 'keep' }); });
+    const to = ref.current!.viewAnimationTarget()!;
+    expect(to.scale.x).toBeCloseTo(4, 10);
+    expect(to.x).toBeCloseTo(1000 + width / 16 - width / 8, 6);
+    expect(ref.current!.animateViewToBounds({ x: 0, y: 0, width: 0, height: 0 })).toBe(false);
+  });
+
   it('hands out the camera target and its animator, where a second animation adds to a glide', () => {
     const ref = { current: null as SceneCanvasApi | null };
     const scene = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });

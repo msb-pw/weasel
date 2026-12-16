@@ -1,7 +1,9 @@
-import { hangs, registeredBidi } from '@weasel-js/text';
+import { hangs } from '@weasel-js/text';
+import type { TextLine } from './textWidth';
 
-/** One stretch of a typed line that reads one way: code points `[lo, hi)`, starting at `x`. */
-interface Run { lo: number; hi: number; rtl: boolean; x: number; width: number }
+/** Where a caret stands: code-point offset `at`, drawn after the character before it, or with `onNext` before the
+ *  one after it. The two are apart only where the direction changes at `at`, and there `onNext` is kept. */
+export interface CaretPlace { at: number; onNext?: true }
 
 /**
  * A line of typed text set against `right`, in the visual order the renderer
@@ -11,128 +13,99 @@ interface Run { lo: number; hi: number; rtl: boolean; x: number; width: number }
 export interface TypedLine {
   /** Where the line's ink starts. */
   left: number;
-  /** The caret's x at offset `i`: after the character before it, or before the first. */
-  xAt(i: number): number;
-  /** The spans `[from, to)` covers on screen, one per stretch it crosses, left to right. */
+  /** Whether the paragraph reads right to left. */
+  rtl: boolean;
+  /** The caret's x at offset `i`: after the character before it, or before the first; with `onNext`, before the
+   *  character after it. */
+  xAt(i: number, onNext?: boolean): number;
+  /** The spans `[from, to)` covers on screen, left to right, touching ones joined. */
   spans(from: number, to: number): Array<[number, number]>;
-  /** Which of `stops`, ascending offsets, has an edge nearest `x`. Where the direction changes an offset has two
+  /** The place at one of `stops`, ascending offsets, nearest `x`. Where the direction changes an offset has two
    *  edges, after the character before it and before the one after it, and either counts. */
-  nearest(x: number, stops: readonly number[]): number;
+  nearest(x: number, stops: readonly number[]): CaretPlace;
+  /** The place one cluster left (`dir` -1) or right (1) of `from` on screen, crossing the cluster drawn beside it;
+   *  `stops` are the cluster boundaries. `from` itself at the line's end. */
+  step(stops: readonly number[], from: CaretPlace, dir: -1 | 1): CaretPlace;
 }
 
-/** Stretches of `order` (visual positions) that are logically contiguous at one level, reading across positions
- *  absent from `order`: characters the engine dropped, such as a soft hyphen, which still sit between their
- *  neighbors when measured. */
-function runsOf(order: readonly number[], levels: ArrayLike<number>): Array<Omit<Run, 'x' | 'width'>> {
-  const shown = new Set(order);
-  const gapless = (a: number, b: number) => {
-    for (let c = Math.min(a, b) + 1; c < Math.max(a, b); c++) if (shown.has(c)) return false;
-    return true;
-  };
-  const out: Array<Omit<Run, 'x' | 'width'>> = [];
-  let prev = -2;
-  for (const p of order) {
-    const rtl = levels[p]! % 2 === 1;
-    const last = out[out.length - 1];
-    if (last !== undefined && last.rtl === rtl && (rtl ? p < prev : p > prev) && gapless(prev, p)) {
-      if (rtl) last.lo = p; else last.hi = p + 1;
-    } else {
-      out.push({ lo: p, hi: p + 1, rtl });
-    }
-    prev = p;
-  }
-  return out;
-}
+/** A cluster `[lo, hi)` of a line, the box `[x0, x1]` it is drawn in, and its direction. */
+interface Drawn { lo: number; hi: number; x0: number; x1: number; rtl: boolean }
 
-/** The binary search for the last of `stops[lo..hi]` whose `at` is at most `x`, `at` rising with the index; lo - 1
- *  when none is. */
-function lastAtMost(stops: readonly number[], lo: number, hi: number, x: number, at: (stop: number) => number): number {
-  let a = lo, b = hi;
-  while (a <= b) {
-    const mid = (a + b) >> 1;
-    if (at(stops[mid]!) <= x) a = mid + 1; else b = mid - 1;
-  }
-  return b;
-}
-
-/** `text` laid out with its ink ending at `right`, as the renderer right-aligns it, each stretch `measure`d as a whole. */
-export function typedLine(text: string, right: number, measure: (text: string) => number): TypedLine {
-  const chars = Array.from(text);
-  const engine = registeredBidi();
-  const slice = (lo: number, hi: number) => chars.slice(lo, hi).join('');
-  let visual: Array<Omit<Run, 'x' | 'width'>>;
-  let ltr = true;
-  if (engine === null || chars.length === 0) {
-    visual = [{ lo: 0, hi: chars.length, rtl: false }];
-  } else {
-    const { order, levels } = engine.reorder(engine.analyze(chars.map((c) => c.codePointAt(0)!), 'auto'), 0, chars.length);
-    visual = runsOf(order, levels);
-    ltr = levels[chars.length - 1]! % 2 === 0;
-  }
-  const widths = visual.map((r) => measure(slice(r.lo, r.hi)));
-  // The renderer aligns a line on its ink: in a left-to-right paragraph its trailing white space hangs past `right`.
-  let tail = chars.length;
-  while (ltr && tail > 0 && hangs(chars[tail - 1]!.codePointAt(0)!)) tail--;
-  const hung = tail < chars.length ? measure(slice(tail, chars.length)) : 0;
-  const left = right - widths.reduce((a, b) => a + b, 0) + hung;
-  const runs: Run[] = [];
-  let x = left;
-  visual.forEach((r, i) => { runs.push({ ...r, x, width: widths[i]! }); x += widths[i]!; });
-  /** The x of the edge of `r` that `i` code points into it, logically, leave behind. Inside the run it is where the
-   *  character at `i` starts, after the kerning that pulls it toward the one before. */
-  const edge = (r: Run, i: number) => {
-    const into = i <= r.lo ? 0 : i >= r.hi ? r.width : measure(slice(r.lo, i + 1)) - measure(chars[i]!);
-    return r.rtl ? r.x + r.width - into : r.x + into;
-  };
-  const holding = (c: number) => runs.find((r) => c >= r.lo && c < r.hi);
-  const xAt = (i: number) => {
-    // A character the engine dropped (a formatting control) has no place; the caret takes the one before it.
-    for (let c = i - 1; c >= 0; c--) {
-      const r = holding(c);
-      if (r !== undefined) return edge(r, c + 1);
-    }
-    for (let c = i; c < chars.length; c++) {
-      const r = holding(c);
-      if (r !== undefined) return edge(r, c);
-    }
-    return right;
-  };
+/** `text`, laid out as `line`, with its ink ending at `right`, as the renderer right-aligns it. */
+export function typedLine(text: string, right: number, line: TextLine): TypedLine {
+  const cells = line.cells;
+  const cps = Array.from(text, (c) => c.codePointAt(0)!);
+  const n = cells.length;
+  // The renderer aligns a line on its ink: its trailing white space hangs past `right`, or, in a right-to-left
+  // paragraph, reorders to the left and hangs off that side.
+  let hung = 0;
+  for (let k = n - 1; k >= 0 && hangs(cps[k]!); k--) hung += cells[k]!.width;
+  const origin = right - line.width + (line.rtl ? 0 : hung);
+  /** The x of the side of cell `k` logically after it, or before it. */
+  const after = (k: number) => origin + cells[k]!.x + (cells[k]!.rtl ? 0 : cells[k]!.width);
+  const before = (k: number) => origin + cells[k]!.x + (cells[k]!.rtl ? cells[k]!.width : 0);
+  const xAt = (i: number, onNext = false) =>
+    (onNext && i >= 0 && i < n ? before(i) : i > 0 && i <= n ? after(i - 1) : n > 0 ? before(0) : right);
+  /** `p`, with `onNext` only where it puts the caret somewhere else. */
+  const placed = (at: number, onNext = false): CaretPlace =>
+    (onNext && at > 0 && at < n && Math.abs(before(at) - after(at - 1)) > 1e-9 ? { at, onNext: true } : { at });
+  const same = (a: CaretPlace, b: CaretPlace) => a.at === b.at && a.onNext === b.onNext;
   return {
-    left,
+    left: origin,
+    rtl: line.rtl,
     xAt,
     spans(from, to) {
       const out: Array<[number, number]> = [];
-      for (const r of runs) {
-        const lo = Math.max(from, r.lo);
-        const hi = Math.min(to, r.hi);
-        if (lo >= hi) continue;
-        const a = edge(r, lo);
-        const b = edge(r, hi);
-        out.push([Math.min(a, b), Math.max(a, b)]);
+      const boxes = cells.slice(Math.max(0, from), Math.min(n, to)).filter((c) => c.width > 0)
+        .map((c) => [origin + c.x, origin + c.x + c.width] as [number, number]).sort((a, b) => a[0] - b[0]);
+      for (const b of boxes) {
+        const last = out[out.length - 1];
+        if (last !== undefined && b[0] - last[1] < 1e-6) last[1] = Math.max(last[1], b[1]);
+        else out.push(b);
       }
       return out;
     },
     nearest(x, stops) {
-      let best = stops[0] ?? 0;
+      let best: CaretPlace = { at: stops[0] ?? 0 };
       let gap = Infinity;
-      const consider = (stop: number, at: number) => {
-        const d = Math.abs(at - x);
-        if (d < gap || (d === gap && stop < best)) { best = stop; gap = d; }
-      };
-      // Within a run an edge moves one way as the offset grows, so each run's nearest is found by halving.
-      for (const r of runs) {
-        let lo = 0;
-        while (lo < stops.length && stops[lo]! < r.lo) lo++;
-        let hi = lo - 1;
-        while (hi + 1 < stops.length && stops[hi + 1]! <= r.hi) hi++;
-        if (hi < lo) continue;
-        const at = (s: number) => (r.rtl ? -edge(r, s) : edge(r, s));
-        const k = lastAtMost(stops, lo, hi, r.rtl ? -x : x, at);
-        for (const j of [k, k + 1]) if (j >= lo && j <= hi) consider(stops[j]!, edge(r, stops[j]!));
+      for (const s of stops) {
+        for (const p of [placed(s), placed(s, true)]) {
+          const d = Math.abs(xAt(p.at, p.onNext) - x);
+          if (d < gap) { best = p; gap = d; }
+        }
       }
-      // An offset no run reaches, past characters the engine dropped at either end, sits where xAt puts it.
-      for (const s of stops) if (!runs.some((r) => s >= r.lo && s <= r.hi)) consider(s, xAt(s));
       return best;
     },
+    step(stops, from, dir) {
+      // The clusters in the order they are drawn, left to right.
+      const drawn: Drawn[] = [];
+      for (let j = 1; j < stops.length; j++) {
+        const lo = stops[j - 1]!, hi = stops[j]!;
+        const box = cells.slice(lo, hi);
+        drawn.push({
+          lo, hi, rtl: box[0]?.rtl ?? false,
+          x0: Math.min(...box.map((c) => c.x)), x1: Math.max(...box.map((c) => c.x + c.width)),
+        });
+      }
+      drawn.sort((a, b) => a.x0 + a.x1 - (b.x0 + b.x1) || (a.rtl ? b.lo - a.lo : a.lo - b.lo));
+      const leftOf = (c: Drawn) => (c.rtl ? placed(c.hi) : placed(c.lo, true));
+      const rightOf = (c: Drawn) => (c.rtl ? placed(c.lo, true) : placed(c.hi));
+      // The gaps between drawn clusters the caret can stand in; the one it stands in, from the far side of the
+      // direction it moves, so a cluster drawn with no width is crossed too.
+      const at = placed(from.at, from.onNext === true);
+      const holds = (k: number) => (k > 0 && same(rightOf(drawn[k - 1]!), at)) || (k < drawn.length && same(leftOf(drawn[k]!), at));
+      const gaps = Array.from({ length: drawn.length + 1 }, (_, k) => k).filter(holds);
+      const k = gaps.length > 0 ? (dir > 0 ? gaps[gaps.length - 1]! : gaps[0]!) : nearestGap(drawn, xAt(at.at, at.onNext) - origin);
+      if (dir > 0) return k < drawn.length ? rightOf(drawn[k]!) : at;
+      return k > 0 ? leftOf(drawn[k - 1]!) : at;
+    },
   };
+}
+
+/** The gap between drawn clusters nearest line-local `x`: 0 before the first, `drawn.length` after the last. */
+function nearestGap(drawn: readonly Drawn[], x: number): number {
+  const edge = (k: number) => (k === 0 ? drawn[0]?.x0 ?? 0 : drawn[k - 1]!.x1);
+  let best = 0;
+  for (let k = 1; k <= drawn.length; k++) if (Math.abs(edge(k) - x) < Math.abs(edge(best) - x)) best = k;
+  return best;
 }

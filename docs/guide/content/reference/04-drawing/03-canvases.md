@@ -241,7 +241,7 @@ rather than from props: `getView()` is the value the next paint uses.
 | `readIds(rect, options?)`, `readIdsSync(rect, options?)` | The same for an area, as an `IdBuffer`. `readIdsSync` is `null` on WebGPU and in worker mode. `CanvasIdReadOptions` is `{ minAlpha?, exclude? }`. |
 | `worker` | The render worker's handle, or `null` when the page paints everything. |
 | `registerLayer(layer)` | Adds an outside `RenderLayer` to the stack; registering again moves it to the top. Returns a release. |
-| `hitTestExtras(worldX, worldY, frame?)` | Hit-tests the registered layers, topmost first. Such a hit reaches actions as an affordance hit of kind `layer:<id>`. |
+| `hitTestExtras(worldX, worldY, frame?)` | Hit-tests the registered layers, topmost first. Such a hit reaches actions as an affordance hit of the hit's `kind`, else `layer:<id>`. |
 | `ingest(input, point?)` | Feeds `File[]` or `IngestItem[]` to the ingestion pipeline. `false` when there were no items or the canvas lacks the `ingest` preset. |
 | `animateView(to, opts?)`, `stopViewAnimation()`, `isViewAnimating()`, `viewAnimationTarget()` | Glide the camera; any other view write cancels the glide. |
 | `camera` | `{ target, animator }`: the camera as an animation target and the canvas's own animator for it, apart from the `animator` prop. |

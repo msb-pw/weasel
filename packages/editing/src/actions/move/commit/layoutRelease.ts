@@ -1,5 +1,5 @@
 import { asNodeId, type NodeId, followerOpsFor, keepOnPage, pasteboardOn, placedPage } from '@weasel-js/core';
-import { composeWorldPose, isPaged, rebaseLocalPose, type PoseAdapter, sceneViewPoseAdapter, poseDescriptorForNode, pageIdOf } from '@weasel-js/core/engine';
+import { composeWorldPose, isPaged, rebaseLocalPose, type PoseAdapter, sceneViewPoseAdapter, poseDescriptorForNode, pageIdOf, sceneKeyOf } from '@weasel-js/core/engine';
 import type { Op } from '@weasel-js/core';
 import type { LayoutChild, LayoutContainer } from '@weasel-js/core/engine';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
@@ -42,6 +42,7 @@ function releaseFrom(
     id: srcId,
     bounds: contentBoxOf(g, view, commitAdapter, srcId, srcWorld),
     node: srcNode,
+    sceneKey: sceneKeyOf(session.scene),
   };
   // What the container is left holding — grown back as each
   // release puts one of its own home again.

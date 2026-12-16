@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { tryNormalizeHex } from '@weasel-js/paint';
 import type { MenuColorEntry, MenuEntry, MenuTextEntry } from '@weasel-js/menu';
 import { draftText, runs, tally } from '../pbt.fixture';
-import { menuTheme } from './menu.fixture';
+import { menuTheme, lineBy } from './menu.fixture';
 import { DEFAULT_MENU_PALETTE, hexColor, withColorPickers } from './colorPicker';
 import { clusterStops } from './segments';
 import { caretAt, chipAt, numberChips } from './valueRows';
@@ -118,7 +118,7 @@ describe('caretAt', () => {
         const stops = clusterStops(draft);
         let last = -1;
         for (const x of [...xs].sort((a, b) => a - b)) {
-          const at = caretAt(draft, w, m, x, measure);
+          const at = caretAt(draft, w, m, x, lineBy(measure))?.at;
           if (x < xAt(0) - m.padX) { expect(at).toBeUndefined(); seen.hit('over label'); continue; }
           expect(at).toBeDefined();
           expect(stops).toContain(at);

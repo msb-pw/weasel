@@ -117,17 +117,17 @@ export class PdfObjects {
     this.pending.push({ ref, dict, data });
   }
 
-  /** How many objects are allocated, for `nullUnset`. */
+  /** How many objects are allocated, for `rollback`. */
   mark(): number {
     return this.bodies.length;
   }
 
-  /** Sets every object allocated since `mark` answered `at` and not yet written to `null`, so a dropped command leaves no hole. */
-  nullUnset(at: number): void {
-    const waiting = new Set(this.pending.map((p) => p.ref.id));
-    for (let id = at + 1; id <= this.bodies.length; id++) {
-      if (!this.bodies[id - 1] && !waiting.has(id)) this.set(new PdfRef(id), null);
-    }
+  /** Forgets every object allocated since `mark` answered `at`, written or not; the next `alloc` takes the first
+   *  id it frees. Whatever still holds a ref past `at` has to forget it too. */
+  rollback(at: number): void {
+    this.bodies.length = Math.min(this.bodies.length, at);
+    const kept = this.pending.filter((p) => p.ref.id <= at);
+    this.pending.splice(0, Infinity, ...kept);
   }
 
   /** Writes every `streamDeflated` stream, FlateDecode-compressed when `compress` is set. */

@@ -60,7 +60,7 @@ describe('extractPolylines', () => {
     expect(out[0].closeAnchor).toBe(3);
   });
 
-  it('keeps every authored point through a repeated Z after a doubled closing point', () => {
+  it('drops a doubled closing point whole, once, through a repeated Z', () => {
     const p: PolygonPath = {
       kind: 'polygon',
       commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_L, PATH_Z, PATH_Z]),
@@ -68,8 +68,8 @@ describe('extractPolylines', () => {
       fillRule: 'nonzero',
     };
     const out = extractPolylines(p);
-    expect(out[0].points).toEqual([0, 0, 10, 0, 0, 10, 0, 0]);
-    expect(out[0].closeAnchor).toBe(4);
+    expect(out[0].points).toEqual([0, 0, 10, 0, 0, 10]);
+    expect(out[0].closeAnchor).toBe(3);
   });
 
   it('keeps a repeated point that is not the closing one', () => {

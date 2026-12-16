@@ -47,15 +47,20 @@ function embeddingOf(requested: TextFace): { requested: TextFace; face: TextFace
 const faceName = (f: TextFace): string => `"${f.family}" ${f.weight} ${f.style}`;
 
 /**
- * `nodes` with their text written as `mode` asks, and the faces an `'embed'`
- * document carries. A node that shrinks to fit is set at its fitted size in every mode. Under `'outline'` every text node is its outlines; under
- * `'embed'` a node set in a face that cannot be embedded is, and `warn` names
- * the face. A node whose outlines cannot be had stays live text, with a warning.
+ * `nodes` with their text written as `mode` asks, the faces an `'embed'`
+ * document carries, and the family list each family its live text is set in is
+ * written as, so a reader reaches the embedded face first. The nodes keep the
+ * families they name, which layout resolves one by one.
+ *
+ * A node that shrinks to fit is set at its fitted size in every mode. Under `'outline'` every text node is its
+ * outlines; under `'embed'` a node set in a face that cannot be embedded is, and `warn` names the face. A node whose
+ * outlines cannot be had stays live text, with a warning.
  */
 export function withTextMode(
   nodes: readonly SvgNode[], mode: SvgTextMode, warn: Warn,
-): { nodes: SvgNode[]; faces: EmbeddedFace[] } {
+): { nodes: SvgNode[]; faces: EmbeddedFace[]; families: Map<string, string> } {
   const faces = new Map<string, EmbeddedFace>();
+  const families = new Map<string, string>();
 
   const outlined = (node: SvgTextNode): SvgNode => {
     try {
@@ -78,14 +83,13 @@ export function withTextMode(
     }
     // Declared under a family the text's list reaches first, holding the face the canvas draws, at that face's own
     // weight and style: a reader then synthesizes the bold or italic the canvas does over it.
-    const written = new Map<string, string>();
     for (const { requested, face, embedding } of found) {
       const named = namedFamily(requested.family, face.family);
       const declared = { family: named.declared, weight: face.weight, style: face.style };
       faces.set(faceKey(declared), { ...declared, embedding: embedding! });
-      written.set(requested.family, named.written);
+      if (named.written !== requested.family) families.set(requested.family, named.written);
     }
-    return withFamilies(node, written);
+    return node;
   };
 
   // Text written as outlines, which a text frame holding it is no longer one of.
@@ -106,7 +110,7 @@ export function withTextMode(
     if (out.kind !== 'text') lowered.add(out);
     return out;
   });
-  return { nodes: walk(nodes), faces: [...faces.values()] };
+  return { nodes: walk(nodes), faces: [...faces.values()], families };
 }
 
 /**
@@ -118,14 +122,6 @@ function namedFamily(list: string, drawn: string): { declared: string; written: 
   const first = fontFamilies(list)[0];
   if (first !== undefined && !isGenericFamily(first)) return { declared: first, written: list };
   return { declared: drawn, written: `${cssString(drawn)}, ${list}` };
-}
-
-/** `node` with its own family and each run's written as `written` maps them. A reader sets text with no family in
- *  its own default face, never the embedded one, so the node's is always written. */
-function withFamilies(node: SvgTextNode, written: ReadonlyMap<string, string>): SvgTextNode {
-  const own = resolveTextStyle(node.style).fontFamily;
-  const runs = node.runs?.map((r) => (r.fontFamily ? { ...r, fontFamily: written.get(r.fontFamily) ?? r.fontFamily } : r));
-  return { ...node, style: { ...node.style, fontFamily: written.get(own) ?? own }, ...(runs ? { runs } : {}) };
 }
 
 /** `node` with the sizes its `fit` resolves to written out, which `<text>`

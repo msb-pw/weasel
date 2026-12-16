@@ -1,5 +1,5 @@
 import {
-  METRIC_MM, asNodeId, createPageRun, createScene, decodeSnapshot,
+  METRIC_MM, asNodeId, createScene, decodeSnapshot,
   type AddNodeSpec, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene,
 } from '@weasel-js/core';
 import { readStored } from '@weasel-js/editor';
@@ -78,9 +78,10 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
   label(ID.later, 'Later'),
 ];
 
-/** A new Stoat document: the scene `useScene` would make, then its pages and what is on them. */
+/** A new Stoat document: its layers, its pages, and what is on them. The pages are made ahead of `initial`, so a
+ *  node there can sit on one, and all of it outside history, so the document opens with nothing to undo. */
 export function createFirstScene(): Scene<StoatData, StoatLayer> {
-  const scene = createScene<StoatData, StoatLayer>({
+  return createScene<StoatData, StoatLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
     historyLimit: HISTORY_LIMIT,
     doc: { [GRID_KEY]: FIRST_GRID },
@@ -91,17 +92,13 @@ export function createFirstScene(): Scene<StoatData, StoatLayer> {
       derivePath: { [LINK_KEY]: linkPath },
       derivePose: { [LINK_KEY]: linkPose },
     },
-    initial: [BACKDROP_SPEC],
-  });
-  // One edit, outside history as `initial` is, so the document opens with nothing to undo.
-  scene.untracked(() => scene.batch('New document', () => {
     // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
-    createPageRun(scene, PAGES, { layer: 'boxes', pasteboard: true });
-    for (const spec of CONTENT) scene.add(spec);
-  }));
-  return scene;
+    pages: { pages: PAGES, layer: 'boxes', pasteboard: true },
+    initial: [BACKDROP_SPEC, ...CONTENT],
+  });
 }
 
+// --8<-- [start:create-stoat-scene]
 /** The scene Stoat opens with: the session's, when the frame has saved one, else a new document. The entry is a
  *  snapshot, loaded in place as Open loads a file's. One this build cannot read throws and leaves the new document as
  *  it was, and `readStored` keeps the entry aside under another key, where the next save does not write over it. */
@@ -114,8 +111,11 @@ export function createStoatScene(): Scene<StoatData, StoatLayer> {
   );
   return scene;
 }
+// --8<-- [end:create-stoat-scene]
 
+// --8<-- [start:load-first-document]
 /** Puts a new document in the scene's place. It is a load, as Open is, so it clears the history: New is not undone. */
 export function loadFirstDocument(scene: Scene<StoatData, StoatLayer>): void {
   scene.loadState(createFirstScene().toJSON());
 }
+// --8<-- [end:load-first-document]

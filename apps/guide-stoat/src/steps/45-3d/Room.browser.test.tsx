@@ -5,7 +5,8 @@ import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { add, dot, intersectRayPlane, pointOnRay, sub, type Vec3 } from '@weasel-js/geom/3d';
 import {
-  aabbOfPose, cameraViewProjection, projectAabbToScreen, projectPoint, rayThroughScreenPoint, type Viewport3d,
+  aabbOfPose, axisHandles, cameraViewProjection, projectAabbToScreen, projectPoint, rayThroughScreenPoint,
+  type Viewport3d,
 } from '@weasel-js/kernel3d';
 import { faceColor } from './renderer';
 import { HOME, ID, createRoom } from './roomScene';
@@ -19,6 +20,8 @@ const UP: Vec3 = { x: 0, y: 1, z: 0 };
 const OPEN_FLOOR: Vec3 = { x: -1, y: 0, z: 2.4 };
 /** How far the test drags a box, in CSS pixels. */
 const DRAG: At = { x: 60, y: 30 };
+/** Inside a box, toward its corner away from every axis handle, which run out of its middle along +x, +y and +z. */
+const OFF_HANDLES: Vec3 = { x: -0.35, y: -0.35, z: -0.35 };
 
 const ROOM = createRoom();
 const RED = ROOM.get(ID.red)!;
@@ -111,9 +114,10 @@ it('selects the box a click lands on, and clears the selection on a click on ope
 
 it('moves a dragged box across its level by where the camera casts the drag, and undoes the move', async () => {
   const app = await mount();
-  const from = app.at(RED.pose.position);
-  app.click(from);
+  app.click(app.at(RED.pose.position));
   await expect.poll(() => app.figure('Box')).toBe('Red');
+  // Pressed on the box clear of its axis handles, which would take the drag along their axis.
+  const from = app.at(add(RED.pose.position, OFF_HANDLES));
 
   // What the kernel's pose descriptor does with the drag: the middle of the box's screen box and that point moved by
   // the drag, each cast onto the plane through the box level with the floor. The box moves by the difference.
@@ -131,6 +135,26 @@ it('moves a dragged box across its level by where the camera casts the drag, and
   expect(z).toBeCloseTo(expected.z, 1);
   // A move on the level keeps the height exactly.
   expect(y).toBe(RED.pose.position.y);
+
+  await expect.poll(() => app.enabled('Undo')).toBe(true);
+  app.press('Edit', 'Undo');
+  await expect.poll(() => app.position()).toEqual(RED_AT);
+});
+
+it('drags a selected box up its Y axis by its handle, and undoes the move', async () => {
+  const app = await mount();
+  app.click(app.at(RED.pose.position));
+  await expect.poll(() => app.figure('Box')).toBe('Red');
+  // The handles as the axis move lays them out for the room at home: the middle of the Y arrow's shaft.
+  const handle = axisHandles({ scene: createRoom(), viewport: app.home }, [ID.red], app.home()).find((h) => h.axis === 'y')!;
+  const from = { x: (handle.from.x + handle.to.x) / 2, y: (handle.from.y + handle.to.y) / 2 };
+  app.drag(from, { x: from.x, y: from.y - 40 });
+  await expect.poll(() => app.position()).not.toEqual(RED_AT);
+  const [x, y, z] = app.position();
+  expect(y).toBeGreaterThan(RED.pose.position.y);
+  // Along the axis only: the box keeps its place on the floor.
+  expect(x).toBeCloseTo(RED.pose.position.x, 1);
+  expect(z).toBeCloseTo(RED.pose.position.z, 1);
 
   await expect.poll(() => app.enabled('Undo')).toBe(true);
   app.press('Edit', 'Undo');

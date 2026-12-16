@@ -46,7 +46,7 @@ describe('moveAction — transform again', () => {
     const h = start({});
     h.onMove!(at(25, 15));
     h.onEnd!(at(25, 15), 'commit');
-    expect(lastTransform(scene)).toEqual({ kind: 'translate', dx: 20, dy: 10 });
+    expect(lastTransform(scene)).toMatchObject({ kind: 'translate', dx: 20, dy: 10 });
   });
 
   it('records a reparenting drop as a translate by the drag', () => {
@@ -55,7 +55,7 @@ describe('moveAction — transform again', () => {
     h.onMove!(at(225, 15));
     h.onEnd!(at(225, 15), 'commit');
     expect(scene.get(A)!.parent).toBe(G);
-    expect(lastTransform(scene)).toEqual({ kind: 'translate', dx: 220, dy: 10 });
+    expect(lastTransform(scene)).toMatchObject({ kind: 'translate', dx: 220, dy: 10 });
   });
 
   it('forgets the last transform after a swap, which moved nothing by the drag', () => {

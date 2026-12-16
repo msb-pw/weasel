@@ -245,11 +245,16 @@ Each drawn path node is one shape layer (`ty: 4`), named for the node's id, else
 reverse document order, since Lottie draws its first layer on top. A hidden node, and everything under a hidden
 group, is left out.
 
-- **Geometry is baked.** Every group transform above a path, and the path's own `rotation` about its box's center,
-  are applied to its outline, which `lottieShapesOf` writes as one bezier per subpath. The layer and group
-  transforms are identities apart from the layer's position.
-- **The stroke width scales with the baked transform**, by the square root of its area scale. A transform that scales
-  unevenly gives the mean, warned. A width kept on screen (`{ px }`) is written as one that scales, warned.
+- **Geometry is baked where the transform keeps its shape.** The path's own `rotation` about its box's center is
+  applied to its outline, which `lottieShapesOf` writes as one bezier per subpath, and so is every group transform
+  above it that turns, moves and scales evenly; the layer and group transforms are then identities apart from the
+  layer's position. A transform that scales unevenly or skews is not baked: the path stays in its own coordinates and
+  its group's `tr` carries the transform (position, rotation, a skew along x, and scale), so its stroke and its trim,
+  measured along the path as SVG's `pathLength` measures it, follow the transform as SVG's do. A path's `frame` is
+  one such transform, its path and stroke taken into the frame first (`framedContentOf`).
+- **The stroke width scales with a baked transform**, by the square root of its area scale, and with a carried one
+  through the group's `tr`. A width kept on screen (`{ px }`) is written as one that scales, warned; under a carried
+  transform it is written at the mean scale, warned again.
 - **Paints** are solid only: a color with its alpha, the paint's opacity, and, for a stroke, the stroke's opacity
   folded into the item's `o` in percent. Cap, join, and `miterLimit` (default 4) carry over; an even-odd polygon fill
   writes `r: 2`.

@@ -12,21 +12,40 @@ function counterparts<E extends Element>(source: Element, copy: Element, selecto
  * in the clear.
  */
 export function keepFormState(source: Element, copy: Element): void {
-  for (const [el, out] of counterparts<HTMLInputElement>(source, copy, 'input')) {
-    if (el.type === 'checkbox' || el.type === 'radio') keepChecked(el, out);
-    else if (el.type === 'password') out.removeAttribute('value');
-    else if (el.type !== 'file') out.setAttribute('value', el.value);
-  }
+  for (const [el, out] of counterparts<HTMLInputElement>(source, copy, 'input')) keepInput(el, out);
   for (const [el, out] of counterparts<HTMLTextAreaElement>(source, copy, 'textarea')) out.textContent = el.value;
   for (const [el, out] of counterparts<HTMLOptionElement>(source, copy, 'option')) out.toggleAttribute('selected', el.selected);
-  // A single select with nothing picked picks its first option once it is markup again; a hidden blank one keeps it blank.
-  for (const [el, out] of counterparts<HTMLSelectElement>(source, copy, 'select')) {
-    if (el.multiple || el.size > 1 || el.selectedIndex !== -1) continue;
-    const blank = out.ownerDocument.createElement('option');
-    blank.setAttribute('selected', '');
-    blank.setAttribute('disabled', '');
-    blank.setAttribute('hidden', '');
-    out.prepend(blank);
+  for (const [el, out] of counterparts<HTMLSelectElement>(source, copy, 'select')) keepSelect(el, out);
+}
+
+function keepInput(el: HTMLInputElement, out: HTMLInputElement): void {
+  if (el.type === 'checkbox' || el.type === 'radio') keepChecked(el, out);
+  else if (el.type === 'password') out.removeAttribute('value');
+  else if (el.type !== 'file') out.setAttribute('value', el.value);
+}
+
+/** A single select with nothing picked picks its first option once it is markup again; a hidden blank one keeps it blank. */
+function keepSelect(el: HTMLSelectElement, out: HTMLSelectElement): void {
+  if (el.multiple || el.size > 1 || el.selectedIndex !== -1) return;
+  const blank = out.ownerDocument.createElement('option');
+  blank.setAttribute('selected', '');
+  blank.setAttribute('disabled', '');
+  blank.setAttribute('hidden', '');
+  out.prepend(blank);
+}
+
+/**
+ * What `keepFormState`, `keepCanvases` and `keepImages` write, for the one element `el` and its copy `out`, whose
+ * children are already in place: for a copy not made by one deep clone, which those pair by position.
+ */
+export function keepLive(el: Element, out: Element): void {
+  switch (el.localName) {
+    case 'input': return keepInput(el as HTMLInputElement, out as HTMLInputElement);
+    case 'textarea': out.textContent = (el as HTMLTextAreaElement).value; return;
+    case 'option': out.toggleAttribute('selected', (el as HTMLOptionElement).selected); return;
+    case 'select': return keepSelect(el as HTMLSelectElement, out as HTMLSelectElement);
+    case 'canvas': return keepCanvas(el as HTMLCanvasElement, out as HTMLCanvasElement);
+    case 'img': return keepImage(el as HTMLImageElement, out as HTMLImageElement);
   }
 }
 
@@ -53,19 +72,21 @@ export const LIVE_STATE_CSS = `:where([${MIXED}='native']){appearance:none;box-s
  * be read (drawn from another origin) stays blank.
  */
 export function keepCanvases(source: Element, copy: Element): void {
-  for (const [el, out] of counterparts<HTMLCanvasElement>(source, copy, 'canvas')) {
-    let src: string;
-    try {
-      src = el.toDataURL();
-    } catch {
-      continue;
-    }
-    out.style.setProperty('background-image', `url("${src}")`);
-    out.style.setProperty('background-origin', 'content-box');
-    out.style.setProperty('background-clip', 'content-box');
-    out.style.setProperty('background-size', '100% 100%');
-    out.style.setProperty('background-repeat', 'no-repeat');
+  for (const [el, out] of counterparts<HTMLCanvasElement>(source, copy, 'canvas')) keepCanvas(el, out);
+}
+
+function keepCanvas(el: HTMLCanvasElement, out: HTMLCanvasElement): void {
+  let src: string;
+  try {
+    src = el.toDataURL();
+  } catch {
+    return;
   }
+  out.style.setProperty('background-image', `url("${src}")`);
+  out.style.setProperty('background-origin', 'content-box');
+  out.style.setProperty('background-clip', 'content-box');
+  out.style.setProperty('background-size', '100% 100%');
+  out.style.setProperty('background-repeat', 'no-repeat');
 }
 
 /**
@@ -73,26 +94,28 @@ export function keepCanvases(source: Element, copy: Element): void {
  * URL it names. An image not yet decoded, or one that taints a canvas (another origin's), is left as it was.
  */
 export function keepImages(source: Element, copy: Element): void {
-  for (const [el, out] of counterparts<HTMLImageElement>(source, copy, 'img')) {
-    if (!el.complete || el.naturalWidth === 0 || (el.currentSrc || el.src).startsWith('data:')) continue;
-    const canvas = el.ownerDocument.createElement('canvas');
-    canvas.width = el.naturalWidth;
-    canvas.height = el.naturalHeight;
-    let src: string;
-    try {
-      const context = canvas.getContext('2d');
-      if (!context) continue;
-      context.drawImage(el, 0, 0);
-      src = canvas.toDataURL();
-    } catch {
-      continue;
-    }
-    out.setAttribute('src', src);
-    out.removeAttribute('srcset');
-    out.removeAttribute('sizes');
-    // A `<picture>`'s sources would choose again over the new source.
-    if (out.parentElement?.localName === 'picture') {
-      for (const choice of Array.from(out.parentElement.querySelectorAll(':scope > source'))) choice.remove();
-    }
+  for (const [el, out] of counterparts<HTMLImageElement>(source, copy, 'img')) keepImage(el, out);
+}
+
+function keepImage(el: HTMLImageElement, out: HTMLImageElement): void {
+  if (!el.complete || el.naturalWidth === 0 || (el.currentSrc || el.src).startsWith('data:')) return;
+  const canvas = el.ownerDocument.createElement('canvas');
+  canvas.width = el.naturalWidth;
+  canvas.height = el.naturalHeight;
+  let src: string;
+  try {
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.drawImage(el, 0, 0);
+    src = canvas.toDataURL();
+  } catch {
+    return;
+  }
+  out.setAttribute('src', src);
+  out.removeAttribute('srcset');
+  out.removeAttribute('sizes');
+  // A `<picture>`'s sources would choose again over the new source.
+  if (out.parentElement?.localName === 'picture') {
+    for (const choice of Array.from(out.parentElement.querySelectorAll(':scope > source'))) choice.remove();
   }
 }

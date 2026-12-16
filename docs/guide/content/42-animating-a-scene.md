@@ -54,12 +54,12 @@ destination throughout and one undo returns the node to where it began. Every mo
 move under the key and starts at their velocity. `from` is where the move appears to start, and nothing is written
 there. Undone mid-flight, a node comes to rest on the undone pose at once; with `rewind: true` it travels back along
 the way it came, and turns forward again if the undo is redone. `staggerSpringPose` springs a list of nodes a delay
-apart.
+apart, each shown at its `from`, where it names one, until its turn comes.
 
 The example's entrance is a tween per node of each page's content:
 
 ```ts
---8<-- "stoat/src/steps/42-scene-motion/entrance.ts:21:36"
+--8<-- "stoat/src/steps/42-scene-motion/entrance.ts:use-entrance"
 ```
 
 `to` is the pose the document already holds, so the commit writes nothing, and `recordOp: false` records nothing,
@@ -97,11 +97,11 @@ never see. The example's seat glides undos and redos, and sees a removed box off
 arrives:
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:69:77"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:animator"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:39:40"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:leave-right"
 ```
 
 ## Reflow
@@ -157,22 +157,24 @@ A canvas's camera runs on an animator of its own, apart from the `<SceneCanvas a
 | `SceneCanvasApi` member | Does |
 |---|---|
 | `animateView(to, opts?)` | Glides to a `View`, or to a function of where a glide in flight is heading, so steps compound. Any other view write cancels it. |
+| `animateViewToBounds(bounds, opts?)` | Glides to fit world `bounds` into the canvas, as `fitViewToBounds` fits them, from where a glide in flight is heading. |
 | `stopViewAnimation()` | Cancels, and the view stays where it is. |
 | `isViewAnimating()`, `viewAnimationTarget()` | Whether a glide is in flight, and where it is heading. |
 | `camera` | The view as a target, and the animator that moves it. |
 
 A glide takes the kit's `view.animationMs` setting or 250 ms, eases out, and moves the scale on a log curve about a
-fixed point; under `prefers-reduced-motion` it lands at once. Easing to bounds is `fitViewToBounds` handed to
-`animateView`. The example fits a picked box at the zoom the view already has, so it centers the box without
-zooming in:
+fixed point; under `prefers-reduced-motion` it lands at once. `animateViewToBounds` takes `fitViewToBounds`'s options,
+`zoom` among them: `'fit'` (the default) fills the canvas with the bounds, `'keep'` only centers them, and `'out'`
+keeps the zoom unless the bounds need less. The example glides to a picked box with `'out'`, so it centers the box
+without zooming in:
 
 ```ts
---8<-- "stoat/src/steps/42-scene-motion/camera.ts:12:17"
+--8<-- "stoat/src/steps/42-scene-motion/camera.ts:ease-camera-to"
 ```
 
 It aims at the box's document pose, which is where a box still rising will land. `useViewAnimation(view, animator?)`
-builds the same surface for any view channel with `get` and `set`, such as a view an app holds in React state, and
-adds `animateToBounds`. A **shake** is an animation started on `camera.animator` with `camera.target` and no
+builds the same surface for any view channel with `get` and `set`, such as a view an app holds in React state, with
+`animateToBounds(bounds, dims, opts?)` taking the viewport's size. A **shake** is an animation started on `camera.animator` with `camera.target` and no
 `cancelKey`, such as a spring from a velocity back to where the view stands. It adds to a glide in flight, and
 neither `animateView` nor an outside write ends it. Core has no shake helper. The example has no shake.
 
@@ -213,7 +215,7 @@ The example is one canvas of Stoat's first document beside a list of its boxes, 
 and the kit's Undo and Redo, which are registered actions as Chapter 9 made every command:
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:84:123"
+--8<-- "stoat/src/steps/42-scene-motion/SceneMotion.tsx:pick"
 ```
 
 A pick in the list selects the box and glides the camera to it. A click on the canvas selects without moving the
@@ -223,7 +225,7 @@ frame its pose is stored in. It reads `documentPose` and `effectivePose` (Chapte
 change to the scene and each commit of its overrides:
 
 ```tsx
---8<-- "stoat/src/steps/42-scene-motion/PoseReadout.tsx:20:35"
+--8<-- "stoat/src/steps/42-scene-motion/PoseReadout.tsx:pose-readout"
 ```
 
 | File | Holds |

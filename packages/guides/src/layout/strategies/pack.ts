@@ -2,10 +2,7 @@ import type { Rect } from '@weasel-js/geom';
 import type { ContainerBounds, LayoutChild, LayoutContainer, LayoutSnap, LayoutStrategy } from '@weasel-js/core';
 import { nearestSnap } from '../snaps';
 import { sequenceLayout } from './sequence';
-
-
-/** Whether `reach` passes `limit` by more than floating-point rounding. */
-const exceeds = (reach: number, limit: number): boolean => reach - limit > Math.abs(limit) * 1e-12;
+import { exceeds, shelfOrder } from './shelfOrder';
 
 /**
  * What `pack` does when its shelves run past the container's height.
@@ -74,18 +71,9 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
   const rectOf = opts.rectOf ?? ((pose: TPose) => pose as unknown as Rect);
   const moveTo = opts.moveTo ?? ((pose: TPose, at) => ({ ...(pose as object), ...at }) as TPose);
 
-  // Only a child with no width or no height shares its successor's top-left
-  // when shelved, so it reads first among a tie; ids break the rest, so
-  // children nobody has arranged yet still have an order.
-  const readingOrder = (children: ReadonlyArray<LayoutChild<TPose>>): LayoutChild<TPose>[] =>
-    children
-      .map((c) => {
-        const r = rectOf(c.pose);
-        return { c, r, solid: r.width > 0 && r.height > 0 ? 1 : 0 };
-      })
-      .sort((a, b) =>
-        a.r.y - b.r.y || a.r.x - b.r.x || a.solid - b.solid || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))
-      .map((e) => e.c);
+  // Read against the bounds the children were shelved in, which a resize leaves in `previousBounds`.
+  const readingOrder = (container: LayoutContainer, children: ReadonlyArray<LayoutChild<TPose>>): LayoutChild<TPose>[] =>
+    shelfOrder(children, rectOf, container.previousBounds ?? container.bounds, gap);
 
   /** Shelf every child of `sequence`, and the height the shelves reach. Null when one is too wide. */
   function shelve(
@@ -125,7 +113,7 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
       return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
     },
 
-    order: (_container, children) => readingOrder(children),
+    order: (container, children) => readingOrder(container, children),
 
     place,
 
@@ -142,7 +130,7 @@ export function pack<TPose>(opts: PackOptions<TPose> = {}): LayoutStrategy<TPose
     ...layout,
     // Shelving the survivors afresh can need more height than they had; then each keeps its shelf instead.
     depart(container, children, departed) {
-      const sequence = readingOrder(children);
+      const sequence = readingOrder(container, children);
       if (place(container, sequence)) return layout.depart!(container, children, departed);
       return { poses: closeShelfGaps(container.bounds, sequence, gap, rectOf, moveTo) };
     },

@@ -353,6 +353,7 @@ describe('PaintInput — solid opacity', () => {
   it('commits alpha into the opacity slot, not the hex', () => {
     const onChange = vi.fn();
     renderWithIcons(<PaintInput value={{ color: '#336699', opacity: 0.4 }} onChange={onChange} />);
+    fireEvent.pointerDown(opacitySlider());
     fireEvent.input(opacitySlider(), { target: { value: '70' } });
     fireEvent.pointerUp(opacitySlider());
     expect(onChange).toHaveBeenLastCalledWith({ color: '#336699', opacity: 0.7 });
@@ -375,6 +376,7 @@ describe('PaintInput — opacity of a paint with no single color', () => {
       const onInput = vi.fn();
       const onChange = vi.fn();
       renderWithIcons(<PaintInput value={paint} onInput={onInput} onChange={onChange} />);
+      fireEvent.pointerDown(opacitySlider());
       fireEvent.input(opacitySlider(), { target: { value: '30' } });
       expect(onInput).toHaveBeenLastCalledWith({ ...paint, opacity: 0.3 });
       fireEvent.pointerUp(opacitySlider());

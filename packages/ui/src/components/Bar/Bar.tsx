@@ -49,6 +49,10 @@ export interface BarProps extends ControlSizeProps, HoldProps {
   /** Arrow keys move focus between the buttons on the bar, leaving one in the tab order. Off by default: a bar of
    *  number boxes and selects has to leave the arrow keys to them. */
   roving?: boolean;
+  /** With `roving`, selects the elements the arrow keys move between. Default `'button, [role="button"]'`: every
+   *  button on the bar, those inside a control drawn on it included, so a bar holding a control with buttons of its
+   *  own narrows it to leave them that control's. */
+  rovingItems?: string;
   /** Lets the cells run onto a second line rather than overflow. A bar along a curve keeps to one. */
   wrap?: boolean;
   /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls. */

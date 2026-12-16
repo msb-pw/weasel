@@ -65,6 +65,7 @@ const drawMarker: Draw = (g, { state, config, phase }) => {
   g.fill();
 };
 
+// --8<-- [start:route-layers]
 /** In drawing order. The marker is `timed`: only its canvas redraws as the clock runs. */
 export const ROUTE_LAYERS: CanvasLayer<RouteState, RoutingConfig>[] = [
   { id: 'boxes', draw: drawBoxes },
@@ -80,3 +81,4 @@ export const LAYER_ROWS = [
   { id: 'construction', label: 'Construction' },
   { id: 'marker', label: 'Marker' },
 ];
+// --8<-- [end:route-layers]

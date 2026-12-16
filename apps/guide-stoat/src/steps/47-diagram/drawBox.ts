@@ -1,6 +1,7 @@
 import {
   commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type Fill, type ImageNodeData, type NodeInkCtx, type NodeShapeEntry, type RectPose, type Stroke,
+  type DrawCommand, type Fill, type ImageNodeData, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry,
+  type RectPose, type Stroke,
 } from '@weasel-js/core';
 import type { DiagramEdge, DiagramLabel, DiagramNode } from '@weasel-js/diagram';
 import type { TextNodeData } from '@weasel-js/text-tools';
@@ -8,6 +9,7 @@ import type { ChartData } from './chart';
 import { STOAT_FONT } from './fonts';
 import type { LabelData } from './label';
 
+// --8<-- [start:box-data]
 /** A box: the paint it is drawn in. Its label is a child node of its own, a text node (`label.ts`). `diagram` makes
  *  it a participant of the diagram package: a node connectors run between and layout places. The large document's
  *  boxes have none. */
@@ -16,6 +18,7 @@ export interface BoxData {
   fill: Fill;
   stroke: Stroke;
   diagram?: DiagramNode;
+  // --8<-- [end:box-data]
 }
 /** The backdrop: a plain filled rect, which the default painter draws. */
 export interface BackdropData {
@@ -23,13 +26,15 @@ export interface BackdropData {
   fill: Fill;
 }
 /** A group: the border the default painter draws around its box, and the panel it fills its box with under its
- *  children, which is also what it is drawn as while it is collapsed. The kit's Group action makes a group with empty
- *  data, so a group is known by its `kind`, and no field is required. */
+ *  children, which is also what it is drawn as while it is collapsed. A group the kit's Group action makes gets its
+ *  role and border from `GROUP_FACTORIES`. A group is known by its `kind`, which any group has, so no field is
+ *  required. */
 export interface GroupData {
   role?: 'group';
   border?: Stroke;
   background?: Fill;
 }
+// --8<-- [start:edge-data]
 /** A connector, as the diagram package makes one: its `dependsOn` names the two boxes, `diagram` says which port of
  *  each it runs from and how it is routed, and the kit's painter for derived paths draws the route in `stroke`. */
 export interface EdgeData {
@@ -37,12 +42,15 @@ export interface EdgeData {
   diagram: DiagramEdge;
   stroke: Stroke;
 }
+// --8<-- [end:edge-data]
+// --8<-- [start:edge-label-data]
 /** A connector's label: a text node of the kit's, carrying the diagram package's label trait, which places it on the
  *  connector's route. */
 export interface EdgeLabelData extends TextNodeData {
   role?: undefined;
   diagram: DiagramLabel;
 }
+// --8<-- [end:edge-label-data]
 /** A lane: a strip that lays out the boxes dropped into it. Its painter draws the title, because a child node would
  *  be laid out with the boxes. */
 export interface LaneData {
@@ -65,6 +73,11 @@ export type StoatData =
 
 /** The opening group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
+/** The canvas's `group` insert factory, which the kit's Group action asks for a new group's data: the opening
+ *  group's border. */
+export const GROUP_FACTORIES: InsertNodeFactories = {
+  group: () => ({ data: { role: 'group', border: GROUP_BORDER } satisfies GroupData }),
+};
 
 /** How far a box's corners round, in world units. */
 const CORNER = 10;

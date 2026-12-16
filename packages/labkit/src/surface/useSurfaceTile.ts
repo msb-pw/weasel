@@ -85,5 +85,6 @@ export function useTileInScope(tileId: string): boolean {
   return useSyncExternalStore(
     surface?.subscribeScope ?? noSubscribe,
     () => surface?.inScope(tileId) ?? true,
+    () => true,
   );
 }

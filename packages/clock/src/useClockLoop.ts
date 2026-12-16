@@ -1,4 +1,4 @@
-import { useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
+import { outsideViewport, useVisibleRaf, type VisibleRafOptions } from '@weasel-js/react';
 import { useEffect, useRef } from 'react';
 import type { ClockRegistry, ClockTarget } from './registry';
 import type { ClockHandle } from './types';
@@ -20,7 +20,7 @@ const entriesOf = (registry: ClockRegistry): Entry[] =>
 
 /** Whether `entry`'s clock is out of sight: not the shared clock, every
  *  registration of it names an element, and none intersects the viewport. A
- *  target not yet resolved, not an element, or not yet reported counts as seen. */
+ *  target not yet resolved or not an element counts as seen. */
 function outOfSight(entry: Entry, seen: ReadonlyMap<Element, boolean>): boolean {
   if (entry.shared || entry.targets.length === 0) return false;
   return entry.targets.every((target) => {
@@ -63,7 +63,8 @@ function syncObserved(
   }
   for (const el of named) {
     if (seen.has(el)) continue;
-    seen.set(el, true);
+    // Read by its place until the observer first reports, which can come after a frame has run.
+    seen.set(el, !outsideViewport(el));
     io.observe(el);
   }
 }

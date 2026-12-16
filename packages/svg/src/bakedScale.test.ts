@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from './parse';
 import { withTransformsBaked } from './bakeTransforms';
-import type { SvgGroupNode, SvgImageNode, SvgNode, SvgPathNode, SvgTextNode } from './types';
+import { serializeSvg } from './serialize';
+import type { SvgGroupNode, SvgImageNode, SvgNode, SvgPaint, SvgPathNode, SvgTextNode } from './types';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -61,13 +62,14 @@ describe('lengths under a baked transform', () => {
     expect(leaf.stroke?.width).toBe(2);
   });
 
-  it('takes the uniform part of a non-uniform scale and warns', () => {
+  it('keeps a non-uniform scale as the stroke\'s frame, its width there the uniform part', () => {
     // scale(8 2): sqrt(16) = 4.
     const { leaf, warnings } = firstLeaf<SvgPathNode>(
       '<g transform="scale(8 2)"><path d="M0 0h10" stroke="#000" stroke-width="1"/></g>',
     );
     expect(leaf.stroke?.width).toBe(4);
-    expect(warnings).toEqual([expect.stringMatching(/non-uniform scale/)]);
+    expect(leaf.frame).toEqual([8, 0, 0, 2, 0, 0]);
+    expect(warnings).toEqual([]);
   });
 
   it('scales a text box, its font size, and its stroke with the group', () => {
@@ -171,5 +173,34 @@ describe('withTransformsBaked', () => {
     expect(stroke.width).toBe(2);
     expect(stroke.markerStart).toEqual({ key: 'arrow', size: 6 });
     expect(stroke.markerEnd).toEqual({ key: 'arrow', size: { px: 4 } });
+  });
+});
+
+describe('a group\'s own box-relative paint under a baked turn or skew', () => {
+  const box = { kind: 'gradient', paint: {
+    kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+    stops: [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }],
+  } } as SvgPaint;
+  const skewed: SvgNode = {
+    kind: 'group',
+    transform: [1, 0, Math.tan(Math.PI / 6), 1, 0, 0],
+    fill: box,
+    children: [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 40, height: 20 }, fill: box, inherits: { fill: true } }],
+  };
+  const childFill = (nodes: SvgNode[]) => {
+    let node = parseSvg(serializeSvg(nodes)).nodes[0];
+    while (node.kind === 'group') node = node.children[0];
+    return (node as SvgPathNode).fill;
+  };
+
+  it('round-trips to the paint the child drew, as the unbaked group writes it', () => {
+    const drawn = childFill([skewed]);
+    const baked = childFill(withTransformsBaked([skewed]));
+    expect(drawn).toMatchObject({ paint: { units: 'local' } });
+    const [a, b] = [drawn, baked].map((f) => (f as { paint: { from: { x: number; y: number }; to: { x: number; y: number } } }).paint);
+    expect(b.from.x).toBeCloseTo(a.from.x, 4);
+    expect(b.from.y).toBeCloseTo(a.from.y, 4);
+    expect(b.to.x).toBeCloseTo(a.to.x, 4);
+    expect(b.to.y).toBeCloseTo(a.to.y, 4);
   });
 });

@@ -153,6 +153,17 @@ describe('documentFromScene', () => {
     expect(back.rows?.slice(1)).toEqual(rows.slice(1));
   });
 
+  it('reads back the own text color of a node whose only text row is its header', () => {
+    const header: Row = { kind: 'header', text: 'User' };
+    for (const rows of [[header], [header, { kind: 'label', text: 'save()' } as Row]]) {
+      const doc: DiagramDocument = { pages: [{ kind: 'graph', id: 'p', width: 300, height: 200, data: { nodes: [{
+        id: 'u', rows, ...(rows.length > 1 ? { collapsed: true } : {}), colors: { text: '#ff0000' }, at: { x: 10, y: 10 },
+      }], edges: [] } }] };
+      const back = asGraph(documentFromScene(drawnScene(documentSpecs(doc, { measure: MEASURE, theme: THEME }))).pages[0]!).data.nodes[0]!;
+      expect(back.colors?.text).toBe('#ff0000');
+    }
+  });
+
   it('reads a node whose header has no title back with that header, collapsed or not', () => {
     const rows: Row[] = [{ kind: 'header', text: '' }, { kind: 'label', text: 'save()' }];
     for (const collapsed of [true, false]) {

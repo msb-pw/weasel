@@ -28,6 +28,7 @@ export { bakeMesh, meshBounds, MESH_BAKE_SIZE, type BakedMesh, type MeshRect } f
 export { meshBakeSize, MESH_BAKE_MAX, MESH_BAKE_MIN } from './bakeCache';
 export {
   meshGuides,
+  meshHandlePoints,
   meshHandles,
   moveMeshHandle,
   type MeshGuides,

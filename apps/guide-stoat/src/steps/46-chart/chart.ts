@@ -13,6 +13,7 @@ import { STOAT_FONT } from './fonts';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
+// --8<-- [start:chart-root-data]
 /** A chart's root: the spec and the theme the plot package keeps, and the panel and border the kit's group painter
  *  draws under the marks. It has no role of Stoat's: `plotRootOf` is what knows it. */
 export type ChartRootData = PlotRootData & { role?: undefined; background?: Fill; border?: Stroke };
@@ -20,13 +21,17 @@ export type ChartRootData = PlotRootData & { role?: undefined; background?: Fill
 export type ChartMarkData = PlotMarkData & { role?: undefined };
 /** What any node of a chart holds. */
 export type ChartData = ChartRootData | ChartMarkData;
+// --8<-- [end:chart-root-data]
 
+// --8<-- [start:chart-theme]
 /** The colors and face a chart is drawn in: the weasel theme's light mode, since the paper is white in either mode,
  *  and Stoat's family, which is registered. The root keeps it, so it is the document's, as a box's fill is. */
 export const CHART_THEME = plotThemeFrom(
   THEMES.weasel.selections['mode=light,density=comfortable'], { fontFamily: STOAT_FONT, fontSize: 11 },
 );
+// --8<-- [end:chart-theme]
 
+// --8<-- [start:first-chart]
 /** The chart "Add chart" puts on a page: one series of bars over five days, its value axis fixed from 0 to 10. */
 export const FIRST_CHART: XyChartData = {
   kind: 'xychart',
@@ -35,6 +40,7 @@ export const FIRST_CHART: XyChartData = {
   y: { min: 0, max: 10 },
   series: [{ kind: 'bar', name: 'Boxes', values: [3, 5, 4, 7, 2] }],
 };
+// --8<-- [end:first-chart]
 
 /** A new chart's size, in world units. */
 export const CHART_SIZE = { width: 240, height: 160 };
@@ -50,6 +56,7 @@ function stoatSpecOf(spec: PlotSpec<StoatLayer>): AddNodeSpec<StoatData, StoatLa
   return { id, kind, layer, parent, pose, data };
 }
 
+// --8<-- [start:add-chart]
 /**
  * Adds a chart to the middle of `page`, as one undo entry, and answers its root's id. `plotSpecs` compiles the spec
  * into the nodes a chart is: a group holding the spec, then a mark for each part, under it in its frame. The group
@@ -71,7 +78,9 @@ export function addChart(scene: StoatScene, page: PlacedPage): NodeId {
   });
   return id;
 }
+// --8<-- [end:add-chart]
 
+// --8<-- [start:chart-preset]
 /** Editing charts by dragging their marks, on every canvas the preset is on. The plot package's contribution reads
  *  the scene it edits, so it is made in `build`, from the canvas it runs on. */
 export const chartPreset: FeaturePreset = {
@@ -79,3 +88,4 @@ export const chartPreset: FeaturePreset = {
   label: 'Charts',
   build: (canvas) => ({ contributions: [createPlotEditingContribution({ scene: canvas.scene() })] }),
 };
+// --8<-- [end:chart-preset]

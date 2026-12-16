@@ -11,6 +11,7 @@ import {
   flattenQuadraticWithArcLen,
 } from '../flatten';
 import type { Mesh } from './mesh';
+import { IMPLICIT_ANCHOR } from './polyline';
 import { nonzeroContours, resolveEvenOdd, type FlattenedContours } from './crossings';
 import { nestRings, type Ring } from './nesting';
 import { evenOddRings } from './evenOdd';
@@ -72,7 +73,7 @@ function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>)
   const anchorB: number[] = [];
   const anchorT: number[] = [];
   const contourStarts: number[] = [];
-  let startAnchor = -1;
+  let startAnchor = IMPLICIT_ANCHOR;
   let prevAnchor = -1;
   let anchorCounter = 0;
 
@@ -92,13 +93,12 @@ function flattenContours(p: PolygonPath, tolerance: number, closed: Set<number>)
 
   forEachSegment(commands, coords, (cmd, coordIdx, prevX, prevY, _i, opensSubpath) => {
     if (opensSubpath) {
-      const anchor = Math.max(startAnchor, 0);
       contourStarts.push(out.length / 2);
       out.push(prevX, prevY);
-      anchorA.push(anchor);
-      anchorB.push(anchor);
+      anchorA.push(startAnchor);
+      anchorB.push(startAnchor);
       anchorT.push(0);
-      prevAnchor = anchor;
+      prevAnchor = startAnchor;
     }
     switch (cmd) {
       case PATH_M:

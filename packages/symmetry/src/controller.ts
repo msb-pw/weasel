@@ -1,5 +1,5 @@
 import { createEmitter, deepEqual } from '@weasel-js/registry';
-import { ANY_MODS, hitPredicate, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
+import { ANY_MODS, hitPredicate, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
   centerUnder, editSymmetries, isSymmetryGroup, poseAtCenter, symmetryOf, symmetrySpecOf, symmetryGroupOf,
@@ -29,7 +29,7 @@ export interface SymmetryController {
   /** Hear that the active group, or anything about it, changed, an Undo, a Redo or another edit included. */
   subscribe(listener: () => void): () => void;
   /** Add an empty group, one undo step, and make it the active one. Its layer
-   *  defaults to the scene's first. `center` is in the world, as every
+   *  defaults to the one a top-level insert goes on (`insertLayerOf`). `center` is in the world, as every
    *  center the controller reads and takes is, wherever `parent` puts it.
    *  Under a singular frame, where every stored center draws flat, it stores
    *  `center` as given. */
@@ -137,7 +137,7 @@ export function createSymmetry(scene: Scene<unknown, string, unknown>, opts: Cre
     subscribe,
     create({ center, symmetry, layer, parent }) {
       const id = scene.add(symmetryGroupSpec({
-        layer: layer ?? scene.layers[0]?.id ?? 'default', center: centerUnder(scene, center, parent ?? null) ?? center,
+        layer: layer ?? insertLayerOf(scene) ?? 'default', center: centerUnder(scene, center, parent ?? null) ?? center,
         ...(symmetry ? { symmetry } : {}),
         ...(parent !== undefined ? { parent } : {}),
       }) as never);

@@ -80,6 +80,7 @@ builds a scene from a snapshot and takes the same `registry`, `opRegistry`, `his
 |---|---|---|
 | `systemLayers` | Required | The layers the scene starts with, bottom first, each a `SystemLayerSpec`: `{ id, visible?, locked?, parallax?, annotation? }`. `visible` defaults to `true` and `locked` to `false` ([§3.4](04-scene-layers.md)). |
 | `initial` | None | The nodes the scene starts with, as `AddNodeSpec`s. See [Initial nodes](#initial-nodes). |
+| `pages` | None | The pages the scene starts with, an `InitialPages`: a page run added ahead of `initial`. See [Pages](10-pages.md). |
 | `doc` | None | The document values the scene starts with, copied in and outside history. Read and written afterward through `scene.doc` ([§3.11](11-document-values.md)). |
 | `composition` | `RIGID_POSE_COMPOSITION` | A `PoseComposition`: how a child's pose folds into its container's frame. The default reads `x`, `y`, `width`, `height`, `rotation`, and `transform`. Under `IDENTITY_POSE_COMPOSITION` every pose is world and a container never carries its children ([§3.5](05-poses-and-frames.md)). The scene carries it as `scene.composition`. |
 | `registry` | `{}` | A `SceneRegistry`: string keys for the functions a node can carry (`clipFromPose`, `copiesFromPose`, `derivePath`, `derivePose`, `layout`), and `upgrades` for saved nodes. Needed only to save or load a scene that uses function fields ([§3.19](19-saving-and-loading.md)). The kit's own entries are merged under it and yours wins a key collision; `scene.registry` is the merged one. |

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useMenus, useYoke,
-  type FeaturePreset, type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
+  key, pagesBounds, useAction, useDepSource, useYoke,
+  type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -24,7 +24,6 @@ import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperatio
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { icon } from '../../icons.gen';
 import { ARRANGE } from './arrange';
-import { StoatMenuBar } from './StoatMenuBar';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
@@ -33,7 +32,7 @@ import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from './icons';
-import { CONTEXT_MENUS } from './menus';
+import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
@@ -121,13 +120,15 @@ function ThemedStoat() {
   // A mode of `auto` is the system's scheme, which the provider follows as it changes.
   return (
     <ThemeProvider theme={stoatTheme} selection={{ mode, density }} className="stoat">
-      {/* The frame: the kit's providers, the keys of the app's commands, the preferences command and its dialog, the
+      {/* The frame: the kit's providers, the app's command keys, the menu bar, the preferences command and its dialog, the
           shortcut sheet, and the menu host. Stoat has context menus of its own, so it turns the frame's off. */}
       <EditorShell
         prefs={prefs}
         prefsDialog={{ layout: 'list', filterable: true, footer: reset }}
         preferences={{ icon: icon('ui:settings') }}
-        topbar={<StoatMenuBar />}
+        menus={MENUS}
+        menuTitles={TITLES}
+        menuBarClassName="stoat-menubar"
         contextMenus={false}
       >
         <StoatEditor />
@@ -182,22 +183,19 @@ function StoatEditor() {
     invoker: { timing: 'immediate', run: () => addBox(scene) },
     enabled: () => canAddBox(scene),
   }), [scene]);
-  // It is registered on each canvas, as a preset, and no longer at the root. The frame runs a root command's key
-  // ahead of every canvas, an open keymap included, and B inside the Arrange keymap is Align Bottom.
-  const addBoxPreset = useMemo<FeaturePreset>(
-    () => ({ id: 'stoat.addBox', label: 'Add box', actions: [addBoxAction] }),
-    [addBoxAction],
-  );
+  // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
+  // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
+  useAction(addBoxAction);
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
   // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
   // rulers while the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the
   // labels and has an editor of its own for them.
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, addBoxPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
       createGridPreset({ spacing, accentEvery, bounds: () => run }),
     ],
-    [addBoxPreset, spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run],
   );
   const { rulers, preset: rulersPreset } = useRulers();
   const mainFeatures = useMemo(
@@ -219,9 +217,6 @@ function StoatEditor() {
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
-  // Stoat's context menus, declared once, on the menu host both canvases share. Each canvas has had the action that
-  // asks the host for one, `menu.context`, since Chapter 17's `presets.draw`.
-  useMenus(CONTEXT_MENUS);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
@@ -237,8 +232,10 @@ function StoatEditor() {
     scene, onView: setView, pages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1),
   });
+  // --8<-- [start:register-exports]
   // The formats the Export commands write that `@weasel-js/export` does not build in, for as long as Stoat is mounted.
   useEffect(() => registerStoatExports(), []);
+  // --8<-- [end:register-exports]
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
   // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the

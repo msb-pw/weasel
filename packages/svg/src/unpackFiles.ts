@@ -6,7 +6,7 @@ import { parseSvg } from './parse';
 import { scaleRuns, scaleStroke, scaleTextStyle } from './metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, dwarn, unionAabb, type IngestCtx, type Op, type PoseComposition, type RectPose, type Stroke,
+  arrivalBounds, dwarn, insertLayerOf, unionAabb, type IngestCtx, type Op, type PoseComposition, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { SvgDraftPose } from './draftPose';
@@ -72,7 +72,7 @@ function treeBounds(drafts: readonly SvgSceneDraft<unknown>[]): (RectPose | null
  * inserted is skipped with a `console.warn` saying which.
  */
 export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<void> {
-  const layer = ((ctx.scene.layers[0]?.id as string | undefined) ?? 'default');
+  const layer = insertLayerOf(ctx.scene) ?? 'default';
   let index = 0;
   for (const file of files) {
     try {

@@ -291,7 +291,7 @@ describe('Slider stop snap', () => {
     const thumb = container.querySelector('[role="slider"]')!;
     fireEvent.pointerDown(thumb, { clientX: 40, clientY: 12, button: 0 });
     fireEvent.pointerMove(document, { clientX: x, clientY: 12, altKey: init.altKey });
-    fireEvent.pointerUp(document, {});
+    fireEvent.pointerUp(document, { clientX: x, clientY: 12, altKey: init.altKey });
     return onInput.mock.calls.at(-1)![0][0].value;
   }
 

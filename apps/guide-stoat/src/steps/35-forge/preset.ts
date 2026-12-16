@@ -3,8 +3,9 @@ import { insert } from '@weasel-js/editing/presets';
 import { text } from '@weasel-js/text-tools/presets';
 import { BoxInsert } from './BoxInsert';
 import { connectPreset } from './connect';
-import { BOX_PAINTER, LANE_PAINTER } from './drawBox';
+import { BOX_PAINTER, GROUP_FACTORIES, LANE_PAINTER } from './drawBox';
 import { LaneDrops } from './lane';
+import { CONTEXT_MENUS } from './menus';
 import { BOX_PROPERTIES, BOX_ROUTING } from './properties';
 import { dropStencilAction } from './stencilDrop';
 import { STENCIL_HANDLER } from './stencilHandler';
@@ -24,10 +25,15 @@ export const stoatPreset: FeaturePreset = {
   tools: [BOX_TOOL],
   // The kinds Stoat's `insert` dep builds. Without `box` here, the canvas leaves the box tool off.
   insertKinds: ['box'],
+  // The data the kit's Group action gives a group it makes.
+  insertNodeFactories: GROUP_FACTORIES,
   // Registered on every canvas the preset is on, with its binding: a stencil carried over the canvas lands a box.
   actions: [dropStencilAction],
   // Tried beside the kit's content handlers when anything arrives on the canvas: a stencil handed over as content.
   contentHandlers: [STENCIL_HANDLER],
+  // Stoat's context menus, declared by every canvas the preset is on. Both canvases share one menu host, which counts
+  // a def they both declare once.
+  contributions: [{ id: 'stoat.menus', eligibility: { always: true }, menus: CONTEXT_MENUS }],
   // Rendered inside the canvas. `BoxInsert` covers the `insert` dep the kit's `insert` preset sources, and
   // `LaneDrops` publishes which containers take a drop.
   components: [BoxInsert, LaneDrops],

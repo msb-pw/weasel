@@ -1,19 +1,22 @@
 /**
  * A shape's geometry attributes as clip targets: `r`, `cx`, `width`, `points`, `d` and the rest a
  * shape takes. A sampled value is lowered as the parse lowered the shape, through the same matrix,
- * then into the node's frame. A node draws its stored path fitted to its pose's box, so the value
+ * then into the node's frame; a node the import left in a frame of its own, a stroked path under a
+ * skew (`framedPath`), takes it back through that frame's linear part first. A node draws its stored path fitted to its pose's box, so the value
  * on screen is shown as an override's `path`, drawn where it is, and a committed one writes the
  * path and the box together.
  */
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { boundsOfPath, transformPath, type DataTargetScene, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
-import type { Affine, Rect } from '@weasel-js/geom';
+import { multiply, poseFrameInverseOf, poseFrameOf, poseLinearOf, type Affine, type Rect } from '@weasel-js/geom';
+import { storedFrameOf } from './framedPath';
 import { shapePath, sizeDisables, type ShapeGeometry } from './lowerLeaf';
 import type { AnimatedShape } from './types';
 import type { SvgDraftPose } from './draftPose';
 import { pathPartsOf, sameCommands, writePathData, type PathParts } from './smilPathData';
 import { numberList } from './smilValues';
+import { createPlacements, type Placements } from './smilPlacement';
 
 /** The part of a scene `svgClipBinder` reads and writes. A `Scene` of the drafts' poses satisfies it. */
 export interface SvgClipScene extends DataTargetScene<Record<string, unknown>> {
@@ -32,6 +35,26 @@ interface Shape {
   readonly ply: PoseOverride<unknown, Record<string, unknown>>;
   /** From the document's coordinates, where the parse put the path, into the node's frame. */
   readonly frame: Affine;
+  /** The linear part of the frame the node holds its path in, where the import left it one; null for none. */
+  readonly linear: Affine | null;
+}
+
+/** `path`, in the document's coordinates, as a node drawn under `linear` stores it. */
+function storedIn(path: Path, linear: Affine | null): Path {
+  const to = linear && storedFrameOf(path, linear);
+  return to ? transformPath(path, to) : path;
+}
+
+/** `path`, in the document's coordinates, as an override shows it on a node at `pose`: in the node's frame, and for
+ *  one the import left in a frame of its own, taken back through the one `pose` draws in now. */
+function shownIn(path: Path, s: Shape, pose: SvgDraftPose | undefined): Path {
+  const back = s.linear && pose && poseFrameInverseOf(pose);
+  return transformPath(path, back ? multiply(back, s.frame) : s.frame);
+}
+
+/** The linear part of the frame `pose` holds a path in, where it holds one beyond a turn. */
+function linearOf(pose: SvgDraftPose): Affine | null {
+  return poseLinearOf(pose) ? poseFrameOf(pose) : null;
 }
 
 /** Path strings' numbers as axes, put back into their own commands: what moves a `d` as SMIL interpolates one.
@@ -94,10 +117,11 @@ const EMPTY: Path = { kind: 'polygon', commands: new Uint8Array(0), coords: new 
  * A maker of geometry targets for the shapes of one import: `target(nodeId, shape, attribute)`
  * is the target of one attribute of the shape drafted as node `nodeId`, the same one each call.
  * Undefined where the node is gone or the shape does not take the attribute. `scale` is how much the import
- * scaled its boxes, for a shape of no size. `keys` are the values the clip's tracks move the attribute through.
+ * scaled its boxes, for a shape of no size. `keys` are the values the clip's tracks move the attribute through. A
+ * node whose transform animates as well is placed where that transform's change puts the box, through `placements`.
  */
 export function createGeometryTargets(
-  scene: SvgClipScene, scale: () => number,
+  scene: SvgClipScene, scale: () => number, placements: Placements = createPlacements(),
 ): (id: string, shape: AnimatedShape, attribute: string, keys?: readonly unknown[]) => Target<Value> | undefined {
   const shapes = new Map<string, Shape>();
   const targets = new Map<string, Target<Value>>();
@@ -108,8 +132,10 @@ export function createGeometryTargets(
   };
 
   const reshow = (id: NodeId, s: Shape, shape: AnimatedShape): void => {
+    const mover = placements.movers.get(id);
     if (s.shown.size === 0) {
       scene.overrides.clear(id, s.ply);
+      if (placements.boxes.delete(id)) mover?.reshow();
       return;
     }
     const g: Record<string, number | string> = { ...s.committed };
@@ -117,10 +143,23 @@ export function createGeometryTargets(
     const path = lowered(shape, g);
     // Geometry SVG draws nothing for is shown as nothing, not as what was there before.
     if (path) {
-      s.ply.path = transformPath(path, s.frame);
+      const shown = shownIn(path, s, scene.get(id)?.pose);
+      if (mover) {
+        // The box at rest, which the transform's change carries: the path goes with it, and the pose beside it.
+        const box = boundsOfPath(shown);
+        placements.boxes.set(id, box);
+        mover.reshow();
+        const pose = mover.shownAt(box);
+        s.ply.pose = pose;
+        s.ply.path = transformPath(shown, [1, 0, 0, 1, pose.x - box.x, pose.y - box.y]);
+      } else {
+        s.ply.path = shown;
+      }
       delete s.ply.alpha;
     } else {
       delete s.ply.path;
+      delete s.ply.pose;
+      if (placements.boxes.delete(id)) mover?.reshow();
       s.ply.alpha = 0;
     }
     if (!scene.overrides.has(id, s.ply)) scene.overrides.set(id, s.ply);
@@ -134,8 +173,11 @@ export function createGeometryTargets(
     const node = scene.get(nid);
     const data = node?.data as { path?: Path } | undefined;
     if (!node || !data?.path || !Object.hasOwn(shape.geometry, attribute)) return undefined;
-    const state = shapes.get(id) ?? { committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose, scale) };
+    const state = shapes.get(id) ?? {
+      committed: { ...shape.geometry }, shown: new Map(), ply: {}, frame: frameOf(data.path, node.pose, scale), linear: linearOf(node.pose),
+    };
     shapes.set(id, state);
+    placements.replacers.set(id, () => { if (state.shown.size > 0) reshow(nid, state, shape); });
     const start = getOwn(state.committed, attribute)!;
     const asValue = (v: number | string): Value => (attribute === 'points' ? numberList(String(v)) ?? [] : v);
     const target: Target<Value> = createTarget<Value>({
@@ -144,11 +186,15 @@ export function createGeometryTargets(
         setOwn(state.committed, attribute, Array.isArray(value) ? value.join(' ') : value);
         const n = scene.get(nid);
         if (!n) return;
-        const path = lowered(shape, state.committed) ?? EMPTY;
+        const drawn = lowered(shape, state.committed);
+        const path = drawn ? storedIn(drawn, state.linear) : EMPTY;
         const box = path === EMPTY ? { x: n.pose.x, y: n.pose.y, width: 0, height: 0 } : boundsOfPath(transformPath(path, state.frame));
+        const mover = placements.movers.get(id);
         scene.untracked(() => {
           scene.update(nid, { data: { ...n.data, path } });
-          scene.setPose(nid, { ...n.pose, x: box.x, y: box.y, width: box.width, height: box.height });
+          const rest = { x: box.x, y: box.y, width: box.width, height: box.height };
+          if (mover) mover.commitBox(rest, (pose) => scene.setPose(nid, pose));
+          else scene.setPose(nid, { ...n.pose, ...rest });
         });
       },
       axes: (attribute === 'd' && typeof start === 'string' ? pathDataAxes(start, keys.filter((k): k is string => typeof k === 'string'))

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath, pathFromD, type Path } from '@weasel-js/core';
+import { boundsOfPath, pathFromD, transformPath, type Path } from '@weasel-js/core';
+import { pathInPoseBox, poseFrameOf, type Affine } from '@weasel-js/geom';
+import { strokeToPath } from '@weasel-js/stroke';
+import type { Stroke } from '@weasel-js/paint';
+import type { SvgDraftPose } from './draftPose';
 import { svgNodesToKitDrafts } from './unpack';
 import { parseSvg } from './parse';
 import { serializeSvg } from './serialize';
@@ -52,5 +56,40 @@ describe('svgNodesToKitDrafts under a group transform', () => {
     const direct = drafts(nodes).find((d) => d.kind === 'mark')!;
     const viaSvg = svgNodesToKitDrafts(parseSvg(serializeSvg(nodes)), () => 'x').find((d) => d.kind === 'mark')!;
     expect(box((direct.data as { path: Path }).path)).toEqual(box((viaSvg.data as { path: Path }).path));
+  });
+
+  // SVG strokes a path before its transform: under a skew or an uneven scale the stroke stretches
+  // with it, its ends slant, and a trim measures the path as it was drawn.
+  const SKEW: Affine = [1, 0, 0.8, 3, 10, 5];
+  const corner = pathFromD('M0 0 L60 0 L60 25');
+  const BLUE = { kind: 'solid' as const, color: '#0000ff' };
+  const skewed = (stroke: { width: number; trim?: { end: number } }): SvgNode => ({
+    kind: 'group', transform: SKEW, children: [{ kind: 'path', path: corner, fill: { kind: 'none' }, stroke: { paint: BLUE, ...stroke } }],
+  });
+  /** The region a draft's stroke covers, as the canvas draws it: its path fitted to its box, stroked in its pose's frame. */
+  const drawnStroke = (pose: SvgDraftPose, data: { path: Path; stroke: Stroke }) => {
+    const frame = poseFrameOf(pose);
+    const world = pathInPoseBox(data.path, pose);
+    return strokeToPath(frame ? transformPath(world, frame) : world, data.stroke, frame ? { frame } : {});
+  };
+
+  it('strokes a path under a skew in its own frame, as SVG does, its width and trim measured before the transform', () => {
+    for (const trim of [undefined, { end: 0.3 }]) {
+      const leaf = drafts([skewed({ width: 4, ...(trim ? { trim } : {}) })]).find((d) => d.kind === 'mark')!;
+      const data = leaf.data as { path: Path; stroke: Stroke };
+      expect(data.stroke.width).toBe(4);
+      expect(data.stroke.trim).toEqual(trim);
+      const svg = transformPath(strokeToPath(corner, { paint: BLUE, width: 4, ...(trim ? { trim } : {}) }), SKEW);
+      expect(box(drawnStroke(leaf.pose, data))).toEqual(box(svg));
+    }
+  });
+
+  it('draws the skewed path where the transform puts it, and still bakes one with no stroke', () => {
+    const [, leaf] = drafts([skewed({ width: 4 })]);
+    const frame = poseFrameOf(leaf!.pose)!;
+    expect(box(transformPath(pathInPoseBox((leaf!.data as { path: Path }).path, leaf!.pose), frame))).toEqual(box(transformPath(corner, SKEW)));
+    const [, filled] = drafts([{ kind: 'group', transform: SKEW, children: [{ kind: 'path', path: corner, fill: BLUE }] }]);
+    expect(filled!.pose.transform).toBeUndefined();
+    expect(box((filled!.data as { path: Path }).path)).toEqual(box(transformPath(corner, SKEW)));
   });
 });

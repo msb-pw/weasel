@@ -12,6 +12,7 @@ const SIDE = { min: 200, max: 480 };
 
 /** Stoat's preferences: how this person likes to work, kept across reloads. What the document holds, such as the
  *  grid's spacing, stays in the document. The root's name titles the dialog that draws them. */
+// --8<-- [start:stoat-prefs]
 export const STOAT_PREFS = pref.group('Preferences', {
   // The values Stoat's theme is applied at, one leaf for each axis of the theme. They are this person's, so nothing of
   // them is in a saved file.
@@ -25,6 +26,7 @@ export const STOAT_PREFS = pref.group('Preferences', {
       description: 'How tall the controls are and how large their text is.',
     }),
   }),
+  // --8<-- [end:stoat-prefs]
   grid: pref.group('Grid', {
     accentEvery: pref.number('Major line every', 5, {
       description: 'How many grid lines apart the darker lines are drawn.',
@@ -70,5 +72,5 @@ export function useSideWidth(prefs: StoatPrefs) {
     setStored(next);
     setDragged(null);
   }, [setStored]);
-  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit };
+  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit, onCancel: () => setDragged(null) };
 }

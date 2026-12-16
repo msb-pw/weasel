@@ -145,14 +145,79 @@ describe('serializeCssAnimatedSvg', () => {
     const warnings: string[] = [];
     const group = { kind: 'group', id: 'g', children: [path('a')] } as SvgNode;
     const filled = { ...path('f'), stroke: undefined, fill: { kind: 'solid', color: '#000' } } as SvgNode;
-    const out = serializeCssAnimatedSvg([group, filled], clipOf({
+    // A filled path with a seated head is written as its fill and the cut shaft over it.
+    const arrow = { ...path('h'), fill: { kind: 'solid', color: '#f00' }, stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, markerEnd: 'arrow' } } as SvgNode;
+    const out = serializeCssAnimatedSvg([group, filled, arrow], clipOf({
       'g.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'f.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }],
+      'h.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }],
     }), { onWarn: (m) => warnings.push(m) });
     expect(warnings).toEqual([
       "#g's trim is drawn as a dash along one <path>, but the node is a group; its trim tracks are skipped",
       "#f's trim tracks move a stroke it does not have; they are skipped",
+      "#h's trim is drawn as a dash along one <path>, but the node is not written as one; its trim tracks are skipped",
     ]);
     expect(out).not.toContain('pathLength');
+  });
+
+  it('skips with a warning a d track on a path not written as one <path> of its own geometry', () => {
+    const warnings: string[] = [];
+    const stroke = { paint: { kind: 'solid', color: '#000' }, width: 2 };
+    const square = 'M0 0 L10 0 L10 10 L0 10 Z';
+    const nodes = [
+      { ...path('outlined', square), stroke: { ...stroke, align: 'inner' } },
+      { ...path('pieces', 'M0 0 L10 0 M20 0 L30 0'), stroke: { ...stroke, markerEnd: 'arrow' } },
+      { ...path('seated', 'M0 0 L50 0'), fill: { kind: 'solid', color: '#f00' }, stroke: { ...stroke, markerEnd: 'arrow' } },
+      { ...path('cut', 'M0 0 L50 0'), stroke: { ...stroke, trim: { start: 0.25, end: 0.75 } } },
+      path('plain', square),
+    ] as SvgNode[];
+    const morph = [{ t: 0, value: 'M0 0L10 0L10 10L0 10Z' }, { t: 1000, value: 'M0 0L20 0L20 20L0 20Z' }];
+    const out = serializeCssAnimatedSvg(nodes, clipOf(Object.fromEntries(['outlined', 'pieces', 'seated', 'cut', 'plain'].map((id) => [`${id}.d`, morph]))), {
+      onWarn: (m) => warnings.push(m),
+    });
+    expect(warnings).toEqual([
+      "#outlined's d is animated on one <path>, but the node is written as an outline or as more than one element; its d track is skipped",
+      "#pieces's d is animated on one <path>, but the node is written as an outline or as more than one element; its d track is skipped",
+      "#seated's d is animated on one <path>, but the node is written as an outline or as more than one element; its d track is skipped",
+      "#cut's d is animated on one <path>, but its stroke's trim is drawn into that path's geometry; its d track is skipped",
+    ]);
+    expect([...out.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1])).toEqual(['plain-d']);
+  });
+
+  it('skips with a warning a trim whose keys are not all numbers', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.trim.start': [{ t: 0, value: 0 }], 'a.trim.end': [{ t: 0, value: '0.5' }, { t: 1000, value: 1 }],
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(["#a's trim holds a value that is not a number; its trim tracks are skipped"]);
+    expect(out).not.toMatch(/pathLength|NaN|dash/);
+  });
+
+  it('reads a node id with a .trim segment as the id, moving its own property', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('x.trim')], clipOf({ 'x.trim.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }), {
+      onWarn: (m) => warnings.push(m),
+    });
+    expect(warnings).toEqual([]);
+    expect(out).toContain('#x\\2e trim { animation: x\\2e trim-opacity 1000ms linear 1 both }');
+  });
+
+  it('writes a trim edge to 7 decimals of the path, finer than other values', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.trim.end': [{ t: 0, value: 0.123456789 }, { t: 1000, value: 1 }] }));
+    expect(keyframes(out, 'a-stroke-dasharray')).toContain('stroke-dasharray: 0.1234568 1.0001');
+  });
+
+  it('scopes its keyframe names and selectors by idPrefix, so two exports in one page keep apart', () => {
+    const clip = clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] });
+    const [one, two] = ['one-', 'two-'].map((idPrefix) => serializeCssAnimatedSvg([path('a')], clip, { idPrefix, reducedMotion: 'end' }));
+    const names = (out: string) => [...out.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
+    const selectors = (out: string) => [...out.matchAll(/#([\w-]+) \{/g)].map((m) => m[1]);
+    expect(names(one)).toEqual(['one-a-opacity', 'one-a-stroke-dasharray', 'one-a-stroke-dashoffset', 'one-a-visibility']);
+    expect(new Set(selectors(one))).toEqual(new Set(['one-a']));
+    expect(names(two).filter((n) => names(one).includes(n))).toEqual([]);
+    expect(one).toMatch(/<path id="one-a" [^>]*pathLength="1"/);
+    const read = parseSvg(one).clip?.tracks.map((t) => (t as ClipSampledTrack).target) ?? [];
+    expect(read).toContain('one-a.opacity');
+    expect(read.every((target) => target?.startsWith('one-a.'))).toBe(true);
   });
 
   it('reads back as the clip it wrote, trim as the dash it lowered to', () => {

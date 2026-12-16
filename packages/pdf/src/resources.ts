@@ -66,6 +66,18 @@ export class PageResources {
     return n;
   }
 
+  /** How many names of each kind are handed out, for `rollback`. */
+  mark(): number[] {
+    return [this.gstates.size, this.masks.size, ...Object.values(this.refs).map((m) => m.size)];
+  }
+
+  /** Takes back every name handed out since `mark` answered `at`. Names count up, so the next takes the first freed. */
+  rollback(at: readonly number[]): void {
+    [this.gstates, this.masks, ...Object.values(this.refs)].forEach((m: Map<unknown, ResourceName>, i) => {
+      for (const key of [...m.keys()].slice(at[i])) m.delete(key);
+    });
+  }
+
   dict(): PdfDict {
     const out: Record<string, PdfDict> = {};
     if (this.gstates.size || this.masks.size) {

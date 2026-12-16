@@ -54,6 +54,7 @@ export const STOAT_PREFS = pref.group('Preferences', {
 /** A store over Stoat's preferences. */
 export type StoatPrefs = PrefsStore<typeof STOAT_PREFS>;
 
+// --8<-- [start:prefs-store]
 /** One `localStorage` record per leaf, each under this prefix: `stoat.prefs.grid.accentEvery`. */
 const STORE = { storage: localStorageAdapter, prefix: 'stoat.prefs.' };
 
@@ -70,6 +71,7 @@ export function useShellPrefs(): StoatPrefs {
   if (!prefs) throw new Error('Boxes reads its preferences inside the <EditorShell> that holds them');
   return prefs;
 }
+// --8<-- [end:prefs-store]
 
 /** The panels' width as the seam beside them drives it: what the kit's `ResizeHandle` takes. A drag shadows the
  *  stored width until it ends, so a stream of pointer moves is one write to the store. */
@@ -80,5 +82,5 @@ export function useSideWidth(prefs: StoatPrefs) {
     setStored(next);
     setDragged(null);
   }, [setStored]);
-  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit };
+  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit, onCancel: () => setDragged(null) };
 }

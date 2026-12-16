@@ -187,7 +187,7 @@ describe('Slider allowShiftAll snapping', () => {
     stubRect(thumbs[0].parentElement!, { left: 0, width: 200 });
     fireEvent.pointerDown(thumbs[0], { clientX: 50, clientY: 12, pointerId: 1, button: 0, shiftKey: true });
     fireEvent.pointerMove(document, { clientX: toX, clientY: 12, pointerId: 1, shiftKey: true });
-    fireEvent.pointerUp(document, { pointerId: 1, shiftKey: true });
+    fireEvent.pointerUp(document, { clientX: toX, clientY: 12, pointerId: 1, shiftKey: true });
     return onChange.mock.calls.at(-1)?.[0].map((t: { value: number }) => t.value);
   };
   const preview = (props: Partial<Parameters<typeof Slider>[0]>, toX: number) => {
@@ -239,14 +239,14 @@ describe('Slider pointer session', () => {
     return { thumb, onInput, onChange };
   }
 
-  it('commits a release that lands outside the slider', () => {
+  it('commits a release that lands outside the slider, where it lands along the track', () => {
     const outside = document.createElement('div');
     document.body.appendChild(outside);
     const { onChange } = dragging();
     fireEvent.pointerMove(document, { clientX: 150, clientY: 12, pointerId: 1, buttons: 1 });
     fireEvent.pointerUp(outside, { clientX: 400, clientY: 900, pointerId: 1, bubbles: true });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][0][0].value).toBeCloseTo(75, 5);
+    expect(onChange.mock.calls[0][0][0].value).toBe(100);
     outside.remove();
   });
 
@@ -263,14 +263,13 @@ describe('Slider pointer session', () => {
     expect(onInput).toHaveBeenCalledTimes(2);
   });
 
-  it('treats a move with no button held as the release it missed', () => {
+  it('treats a move with no button held as the release it missed, at the point of that move', () => {
     const { onInput, onChange } = dragging();
     fireEvent.pointerMove(document, { clientX: 150, clientY: 12, pointerId: 1, buttons: 1 });
     fireEvent.pointerMove(document, { clientX: 180, clientY: 12, pointerId: 1, buttons: 0 });
     expect(onChange).toHaveBeenCalledTimes(1);
-    // The button-less move is the release, not a drag step: it must not move the thumb.
-    expect(onInput).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][0][0].value).toBeCloseTo(75, 5);
+    expect(onInput).toHaveBeenCalledTimes(2);
+    expect(onChange.mock.calls[0][0][0].value).toBeCloseTo(90, 5);
   });
 
   it('ends a shift-all drag on the release it missed', () => {
@@ -284,7 +283,7 @@ describe('Slider pointer session', () => {
     fireEvent.pointerMove(document, { clientX: 120, clientY: 12, pointerId: 1, buttons: 1 });
     fireEvent.pointerMove(document, { clientX: 140, clientY: 12, pointerId: 1, buttons: 0 });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][0].map((t: { value: number }) => t.value)).toEqual([30, 70]);
+    expect(onChange.mock.calls[0][0].map((t: { value: number }) => t.value)).toEqual([40, 80]);
   });
 });
 

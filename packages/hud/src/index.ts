@@ -23,6 +23,10 @@ export type { LabelOptions, LabelWidget } from './widgets/label';
 export type { ButtonOptions, ButtonWidget, ButtonEvent, ButtonHandler, HudButtonState, HudButtonTarget } from './widgets/button';
 export { hudButton } from './widgets/button';
 export type { ListOptions, ListWidget } from './widgets/list/list';
+export type { ListCutOptions } from './widgets/list/listCuts';
+export type { CutMarks } from './widgets/list/drawCuts';
+/** The name of a list cut below the last row, for `ListOptions.cuts`. */
+export { LIST_END } from '@weasel-js/ui-logic';
 export { hudItemList, type HudListRow, type HudListState, type HudListTarget } from './widgets/list/drawList';
 export { hudMeasureEnv } from './measureEnv';
 export type { WindowOptions, WindowShapeKind, WindowWidget } from './widgets/window/window';
@@ -32,7 +36,7 @@ export {
 } from './widgets/window/zones';
 export type { HudContentCtx } from './widget';
 export { attachMenuHost, type AttachMenuHostOptions } from './menu/attachMenuHost';
-export { textWidth } from './menu/textWidth';
+export { textLine, textWidth, type TextCell, type TextLine, type TextMeasure } from './menu/textWidth';
 export { createMenuWidget, type MenuWidget, type MenuWidgetOptions } from './menu/menuWidget';
 export type { MenuIcons } from './menu/panelCommands';
 export { DEFAULT_MENU_PALETTE } from './menu/colorPicker';

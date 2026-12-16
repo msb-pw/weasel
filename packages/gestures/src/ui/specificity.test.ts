@@ -113,6 +113,10 @@ describe('specificity (tuple shape)', () => {
     it('an exact affordance outranks a bare body class', () => {
       expect(targetRank('affordance:rotate-handle')).toBeGreaterThan(targetRank('empty'));
     });
+
+    it('an exact affordance outranks the node kind beneath it, selected or not', () => {
+      expect(targetRank('affordance:layer:handles')).toBeGreaterThan(targetRank('kind:path:selected'));
+    });
   });
 });
 

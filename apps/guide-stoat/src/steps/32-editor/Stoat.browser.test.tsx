@@ -264,7 +264,7 @@ it('leaves B to the Arrange keymap while it is open, and adds a box with it othe
   const before = entries();
   tap('a', 'KeyA');
   await expect.poll(keymap).toContain('Arrange');
-  // Inside the keymap B is Align Bottom. "Add box" is registered on the canvas, so the frame does not run it first.
+  // Inside the keymap B is Align Bottom. "Add box" is a root action on B, and the frame leaves the key to the keymap.
   tap('b', 'KeyB');
   await expect.poll(entries).toEqual([...before, 'Align']);
   await expect.poll(keymap).toBe('');

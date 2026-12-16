@@ -62,8 +62,10 @@ const GRID_KEY = 'stoat:grid';
 /** The spacings the Grid select offers, and the one a new document starts with. */
 const GRID_SPACINGS = [10, 20, 50];
 const FIRST_GRID = 20;
+// --8<-- [start:features]
 /** What each canvas does beyond drawing: every kit behavior, then Stoat's own painters, box tool, and `insert` dep. */
 const FEATURES = [presets.draw, stoatPreset];
+// --8<-- [end:features]
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
@@ -214,6 +216,7 @@ function StoatEditor() {
       </Bar>
       <div className="stoat-body">
         <div className="stoat-main">
+          {/* --8<-- [start:tool-palette] */}
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
           <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
           <div className="stoat-stage">
@@ -261,6 +264,7 @@ function StoatEditor() {
                 layers={{ page: { layer: pageLayer, before: 'scene' } }}
                 yoke={yoke}
               />
+              {/* --8<-- [end:tool-palette] */}
             </div>
           </SidebarPanel>
           <SidebarPanel title="Boxes">

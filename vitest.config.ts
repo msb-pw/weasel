@@ -8,7 +8,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { weaselAliases } from './scripts/vite-aliases.ts';
 import { traitSchemasPlugin } from './apps/draw/vite-plugin-trait-schemas.ts';
 import { sourceIndexPlugin } from './apps/draw/vite-plugin-source-index.ts';
-import { forgeAliases, frameConfig as forgeFrameConfig, stories as forgeStories } from './apps/forge/viteShared.ts';
+import { frameConfig as forgeFrameConfig, stories as forgeStories } from './apps/forge/viteShared.ts';
 import { forgeTest } from './packages/forge/src/vite/forgeTest.ts';
 import { ownEntries as forgeOwnEntries } from './packages/forge/src/vite/ownEntries.ts';
 import { weaselDefines } from './scripts/vite-build-info.ts';
@@ -42,15 +42,11 @@ assertOwnInstall(import.meta.dirname);
 // include glob so suites can run independently (`vitest --project=weasel-ui`).
 // Default `npm test` runs the jsdom projects plus `browser`, which runs
 // `*.browser.test.*` files in headless Chromium, and `forge-stories`. `npm run check:test-projects`
-// fails the build on a test file no project's glob reaches. Shared concerns (jsdom env, setup, alias map) live
-// in the per-project block — vitest doesn't currently inherit `resolve` or
-// `test` keys from the top-level config when `projects` is set.
-const shared = {
-  resolve: {
-    alias: weaselAliases(import.meta.dirname),
-  },
-  plugins: [alpo(), react(), cssCacheKey(), resolveCacheKey()],
-};
+// fails the build on a test file no project's glob reaches.
+//
+// Every project extends this config's Vite options: the aliases and plugins below reach each one, which lists only
+// the plugins it adds. A project that sets nothing but `test` (and no `test.css`) shares this config's Vite server,
+// so its transforms sit in one module graph with every other such project's rather than in one of its own.
 
 // Vitest disables dep discovery everywhere but its vm environment, where vite scans every index.html
 // in the repo and fails on the apps' virtual modules; a scan that worked would pre-bundle react and vitest.
@@ -92,6 +88,7 @@ const VITE_SERVER_TESTS = [
   'scripts/vite-prebundle.vite.test.ts',
   'scripts/vite-runner-lazy.vite.test.ts',
   'scripts/vite-wake.vite.test.ts',
+  'scripts/vite-watch.vite.test.ts',
   'scripts/vitest-css-cache-key.vite.test.ts',
   'scripts/vitest-browser-deps.vite.test.ts',
   'scripts/vitest-browser-overlay.vite.test.ts',
@@ -112,7 +109,9 @@ const changes = branchChanges(import.meta.dirname, process.env, { triggers: TRIG
 const checksRan = checksSkipped(import.meta.dirname, process.env);
 
 export default defineConfig({
-  plugins: [timeoutRetries(), loadReruns(), devWatch()],
+  resolve: { alias: weaselAliases(import.meta.dirname) },
+  plugins: [timeoutRetries(), loadReruns(), devWatch(), alpo(), react(), cssCacheKey(), resolveCacheKey()],
+  ...vm,
   test: {
     globalSetup: ['./scripts/fleet-tree.setup.ts', './scripts/module-cache.setup.ts'],
     fsModuleCache: true,
@@ -124,8 +123,6 @@ export default defineConfig({
     ...(related && { related }),
     projects: [
       {
-        ...shared,
-        ...vm,
         test: {
           name: 'core',
           retry: RETRY_TIMEOUTS,
@@ -143,8 +140,6 @@ export default defineConfig({
         },
       },
       {
-        ...shared,
-        ...vm,
         // The demo site reads several virtual modules that only exist because
         // `vite.config.ts` wires their plugins. Vitest does not inherit that
         // config, so without these the site's own shell — `registry.ts`,
@@ -152,10 +147,6 @@ export default defineConfig({
         // it went uncovered. Its own project rather than a glob on `core`, so
         // 400-odd core files don't pay for reading every CHANGELOG.
         plugins: [
-          alpo(),
-          react(),
-          cssCacheKey(),
-          resolveCacheKey(),
           demoTimestamps({ root: import.meta.dirname }),
           demoSources({ root: import.meta.dirname }),
           changelogs({ root: import.meta.dirname }),
@@ -175,8 +166,6 @@ export default defineConfig({
         },
       },
       {
-        ...shared,
-        ...vm,
         test: {
           name: 'smoke',
           retry: RETRY_TIMEOUTS,
@@ -193,8 +182,6 @@ export default defineConfig({
         },
       },
       {
-        ...shared,
-        ...vm,
         test: {
           name: 'weasel-ui',
           retry: RETRY_TIMEOUTS,
@@ -211,8 +198,6 @@ export default defineConfig({
         },
       },
       {
-        ...shared,
-        ...vm,
         test: {
           name: 'labkit',
           retry: RETRY_TIMEOUTS,
@@ -231,8 +216,6 @@ export default defineConfig({
         },
       },
       {
-        ...shared,
-        ...vm,
         test: {
           name: 'forge',
           retry: RETRY_TIMEOUTS,
@@ -247,7 +230,6 @@ export default defineConfig({
         },
       },
       {
-        ...shared,
         test: {
           // These start a real vite server, and rolldown's native binding
           // rejects a RegExp made in another realm, so they cannot run in a VM
@@ -261,15 +243,13 @@ export default defineConfig({
         },
       },
       {
-        ...shared,
-        ...vm,
         // The draw app's Bundle Inspector consumes
         // `virtual:weasel-trait-schemas` and `virtual:weasel-source-index`, served by Vite plugins
         // wired in `apps/draw/vite.config.ts` for dev/build. Vitest
         // doesn't inherit that config, so the plugins have to be added
         // here too or any test that imports a Bundle Inspector module
         // fails to resolve the virtual id at load time.
-        plugins: [alpo(), react(), cssCacheKey(), resolveCacheKey(), traitSchemasPlugin({ repoRoot: import.meta.dirname }), sourceIndexPlugin({ repoRoot: import.meta.dirname }), weaselIcons.vite({ mode: 'app' })],
+        plugins: [traitSchemasPlugin({ repoRoot: import.meta.dirname }), sourceIndexPlugin({ repoRoot: import.meta.dirname }), weaselIcons.vite({ mode: 'app' })],
         test: {
           name: 'draw',
           retry: RETRY_TIMEOUTS,
@@ -315,8 +295,7 @@ export default defineConfig({
       // Tests that need a real browser — layout, real IndexedDB, CSS that jsdom
       // resolves none of. Headless Chromium, like forge-stories below.
       {
-        ...shared,
-        plugins: [alpo(), react(), cssCacheKey(), resolveCacheKey(), keepErrorsHome(), ...withPrebundle.plugins],
+        plugins: [keepErrorsHome(), ...withPrebundle.plugins],
         ...(withPrebundle.cacheDir && { cacheDir: withPrebundle.cacheDir }),
         // A dependency met mid-run makes vite re-optimize and reload the page under the suites, and a
         // node's warm cache skips the scan that would have found it. `optimizeDeps.force` is not the
@@ -364,16 +343,11 @@ export default defineConfig({
       // frame setup.
       {
         plugins: [
-          alpo(),
-          react(),
-          cssCacheKey(),
-          resolveCacheKey(),
           keepErrorsHome(),
           traitSchemasPlugin({ repoRoot: import.meta.dirname }),
           sourceIndexPlugin({ repoRoot: import.meta.dirname }),
           forgeTest({ stories: forgeStories, frameConfig: forgeFrameConfig }),
         ],
-        resolve: { alias: forgeAliases(import.meta.dirname) },
         define: weaselDefines(import.meta.dirname),
         // The same guard as the `browser` project's: every story and the frame they render through.
         logLevel: 'info',

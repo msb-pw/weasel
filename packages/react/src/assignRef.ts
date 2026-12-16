@@ -25,3 +25,21 @@ export function attachRef<T>(ref: Ref<T> | undefined, value: T): () => void {
   if (ref) (ref as { current: T | null }).current = value;
   return () => { if (ref) (ref as { current: T | null }).current = null; };
 }
+
+/**
+ * The body of a component's own callback ref that forwards what it receives to `ref`; return its result from that
+ * callback ref. Given an element, it attaches `ref` as {@link attachRef} does and returns the cleanup React 19 runs to
+ * detach, which calls `release` (undoing whatever the component kept) and then detaches `ref`. Given `null`, which
+ * React 18 passes in place of running a cleanup, it writes `null` into `ref` and returns nothing.
+ */
+export function relayRef<T>(ref: Ref<T> | undefined, value: T | null, release?: () => void): (() => void) | undefined {
+  if (value === null) {
+    assignRef(ref, null);
+    return undefined;
+  }
+  const detach = attachRef(ref, value);
+  return () => {
+    release?.();
+    detach();
+  };
+}

@@ -9,7 +9,7 @@ import { useReorderDragList } from '../../useReorderDragList';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { idTokenFor } from '../../idTokenFor';
-import { nextSort, sortedRows, sortIn, type SortState } from './rowSort';
+import { groupedRows, nextSort, sortedRows, sortIn, type SortState } from './rowSort';
 import { DataGridHead } from './DataGridHead';
 import { DataGridGhost } from './DataGridGhost';
 import { DataGridRow } from './DataGridRow';
@@ -81,6 +81,11 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   defaultExpandedIds?: Iterable<string>;
   /** Called with the next expanded set when a disclosure toggles. */
   onExpandedChange?: (ids: ReadonlySet<string>) => void;
+  /** Group the rows: each group, in the order its first row comes in `rows`, under a full-width heading row, and a
+   *  sort orders the rows within each group. */
+  groupOf?: (row: Row) => string;
+  /** A group's heading. Default: its key. */
+  groupHeader?: (group: string, rows: readonly Row[]) => ReactNode;
 }
 
 const SORTED_REFUSAL = 'Clear the sort to reorder rows';
@@ -94,7 +99,7 @@ const SORTED_REFUSAL = 'Clear the sort to reorder rows';
 export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) {
   const {
     rows, columns, defaultSort, onReorder, rowLabel, empty = '—', className,
-    rowClassName, renderDetail, rowExpandable, expandedIds, defaultExpandedIds, onExpandedChange,
+    rowClassName, renderDetail, rowExpandable, expandedIds, defaultExpandedIds, onExpandedChange, groupOf, groupHeader,
   } = props;
   const hold = useControlHold(props, { readonlyRole: false });
   const onRowClick = hold.disabled ? undefined : props.onRowClick;
@@ -105,7 +110,16 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const detailIdBase = useId();
   const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
 
-  const shownRows = useMemo(() => sortedRows(rows, columns, sort), [rows, columns, sort]);
+  const groups = useMemo(() => {
+    const grouped = groupedRows(sortedRows(rows, columns, sort), rows, groupOf);
+    const out: (typeof grouped[number] & { start: number })[] = [];
+    for (const g of grouped) {
+      const prev = out[out.length - 1];
+      out.push({ ...g, start: prev ? prev.start + prev.rows.length : 0 });
+    }
+    return out;
+  }, [rows, columns, sort, groupOf]);
+  const shownRows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
 
   const cycleSort = (columnId: string) => {
     if (hold.disabled) return;
@@ -118,7 +132,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
     selectedIds: [],
     // Read at release, so a grid held while a drag was under way moves nothing.
     onReorder: (ids, target) => { if (!hold.held) onReorder?.(ids, target); },
-    rowSelector: ':not([data-detail-of])',
+    rowSelector: ':not([data-detail-of], [data-group])',
   });
   const dragEnabled = !!onReorder;
   const dragRef = drag.containerProps.ref;
@@ -145,32 +159,40 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
               </td>
             </tr>
           )}
-          {shownRows.map((row, i) => {
-            return (
-              <DataGridRow
-                key={row.id}
-                row={row}
-                index={i}
-                rowCount={shownRows.length}
-                columns={columns}
-                colCount={colCount}
-                hold={hold}
-                drag={dragEnabled ? drag : undefined}
-                dragRefused={sort ? SORTED_REFUSAL : undefined}
-                rowLabel={rowLabel}
-                rowClassName={rowClassName}
-                activates={activates}
-                onRowClick={onRowClick}
-                detail={renderDetail && {
-                  expandable: rowExpandable?.(row),
-                  expanded: expanded.has(row.id),
-                  id: `${detailIdBase}-detail-${idTokenFor(row.id)}`,
-                  render: renderDetail,
-                  onToggle: () => toggleExpanded(row.id),
-                }}
-              />
-            );
-          })}
+          {groups.map((g) => [
+            g.key !== null && (
+              <tr key={`group:${g.key}`} className={s.groupRow} data-group={g.key}>
+                <th colSpan={colCount} scope="colgroup">{groupHeader ? groupHeader(g.key, g.rows) : g.key}</th>
+              </tr>
+            ),
+            ...g.rows.map((row, j) => {
+              const i = g.start + j;
+              return (
+                <DataGridRow
+                  key={row.id}
+                  row={row}
+                  index={i}
+                  rowCount={shownRows.length}
+                  columns={columns}
+                  colCount={colCount}
+                  hold={hold}
+                  drag={dragEnabled ? drag : undefined}
+                  dragRefused={sort ? SORTED_REFUSAL : undefined}
+                  rowLabel={rowLabel}
+                  rowClassName={rowClassName}
+                  activates={activates}
+                  onRowClick={onRowClick}
+                  detail={renderDetail && {
+                    expandable: rowExpandable?.(row),
+                    expanded: expanded.has(row.id),
+                    id: `${detailIdBase}-detail-${idTokenFor(row.id)}`,
+                    render: renderDetail,
+                    onToggle: () => toggleExpanded(row.id),
+                  }}
+                />
+              );
+            }),
+          ])}
         </tbody>
       </table>
       {dragEnabled && drag.state.ghost && body && (

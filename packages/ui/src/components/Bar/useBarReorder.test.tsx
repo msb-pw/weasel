@@ -201,4 +201,31 @@ describe('useBarReorder keeps the places of children it does not draw', () => {
     drag(button('d'), 100, [60, 10]);
     expect(onReorder).toHaveBeenCalledWith({ '': ['d', 'a', 'b', 'c'] });
   });
+
+  it('reads the pointer on a closed line about its last reading, so a drag across the seam keeps its row', () => {
+    const onReorder = vi.fn();
+    // A closed line 120 px around, the three units at 20, 60 and 100: x = 125 is x = 5 again, across the seam.
+    const LOOP = 120;
+    const measure = (_: HTMLElement, p: { clientX: number }, about?: number): number => {
+      const raw = ((p.clientX % LOOP) + LOOP) % LOOP;
+      if (about === undefined) return raw;
+      return raw + Math.round((about - raw) / LOOP) * LOOP;
+    };
+    function Loop() {
+      const root = useRef<HTMLDivElement>(null);
+      const { onPointerDownCapture } = useBarReorder({ root, order: undefined, onReorder, measure });
+      return (
+        <div ref={root} onPointerDownCapture={onPointerDownCapture}>
+          {['a', 'b', 'c'].map((key) => (
+            <button key={key} type="button" {...{ [BAR_IN]: '', [BAR_UNIT]: key }}>
+              {key}
+            </button>
+          ))}
+        </div>
+      );
+    }
+    render(<Loop />);
+    drag(button('c'), 100, [110, 118, 125]);
+    expect(onReorder).not.toHaveBeenCalled();
+  });
 });

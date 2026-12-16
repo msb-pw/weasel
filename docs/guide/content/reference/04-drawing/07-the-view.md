@@ -96,6 +96,7 @@ centered.
 | `minScale`, `maxScale` | The kit's 0.1 and 8 | Clamp on the fitted scale. |
 | `mode` | `'contain'` | `'contain'` fits everything at one scale. `'fill'` covers the viewport and overflows on one axis. `'stretch'` scales each axis on its own. |
 | `anchor` | `'center'` | Where bounds that overflow an axis sit: their middle, or with `'start'` their left or top edge. |
+| `zoom` | `'fit'` | `'fit'` takes the scale `mode` gives. `'keep'` keeps the current view's scale and only centers the bounds. `'out'` keeps it unless the bounds need less, so it never zooms in. |
 
 It returns `null` when there is nothing to fit (bounds with no extent on either axis, or not finite). It
 returns the current view unchanged when the viewport has no area. Bounds with extent on one axis only, such

@@ -27,8 +27,11 @@ export const selectAllPreset: FeaturePreset = { id: 'selectAll', label: 'Select 
 export const duplicatePreset: FeaturePreset = { id: 'duplicate', label: 'Duplicate', actions: [duplicateAction, transformAgainAction], includes: [selectionPreset] };
 /** Deleting the selection. */
 export const deletePreset: FeaturePreset = { id: 'delete', label: 'Delete', actions: [deleteAction], includes: [selectionPreset] };
-/** Group and ungroup. */
-export const groupPreset: FeaturePreset = { id: 'group', label: 'Group', actions: [groupAction, ungroupAction], includes: [selectionPreset] };
+/** Group and ungroup, and the `insert` dep, through which a group takes its data from the canvas's `group` insert
+ *  factory. */
+export const groupPreset: FeaturePreset = {
+  id: 'group', label: 'Group', actions: [groupAction, ungroupAction], includes: [selectionPreset, insertPreset],
+};
 /** The arrow keys. */
 export const nudgePreset: FeaturePreset = {
   id: 'nudge', label: 'Nudge', actions: [nudgeUpAction, nudgeDownAction, nudgeLeftAction, nudgeRightAction],

@@ -1,8 +1,9 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { roundRectPath } from '@weasel-js/geom';
 import {
-  envPx, exactly, measureRowList, type HeadlessComponent, type ListMode, type RowFace, type RowListLayout,
+  envPx, exactly, measureRowList, type HeadlessComponent, type ListMode, type RowFace, type RowListFace, type RowListLayout,
 } from '@weasel-js/ui-logic';
+import { drawCutParts, type CutMarks } from './drawCuts';
 import { resolveCurrentColor } from '@weasel-js/theme';
 import { hudMeasureEnv } from '../../measureEnv';
 import { ellipsize } from '../../menu/textWidth';
@@ -20,15 +21,18 @@ export interface HudListRow extends RowFace {
   readonly swatch?: string;
 }
 
-/** A HUD list's state: its rows, and where the keyboard and pointer are among them. */
-export interface HudListState {
+/** A HUD list's state: its rows, its cuts and group heads, and where the keyboard and pointer are among them. */
+export interface HudListState extends Pick<RowListFace, 'cuts' | 'head'> {
   readonly rows: readonly HudListRow[];
   readonly empty?: string;
+  /** Which cut bars the keyboard and pointer are on. Absent, none. */
+  readonly cutMarks?: Omit<CutMarks, 'ring'>;
   readonly mode: ListMode;
   /** The row the keyboard is on. */
   readonly active: number | null;
   readonly hover: number | null;
-  /** Whether the active row shows its focus ring: the list holds focus and the keyboard has been used. */
+  /** Whether the keyboard's row, or the cut it is on, shows its focus ring: the list holds focus and the keyboard has
+   *  been used. */
   readonly ring: boolean;
   /** How far the rows are scrolled up, in px, when they are taller than the bounds. Default 0. Rows are clipped to
    *  the bounds whenever they overflow them, as `ItemList`'s `overflow: auto` clips. */
@@ -48,8 +52,9 @@ const RING_WIDTH = 2;
 
 /**
  * A row list on a HUD, on the contract ui's `ItemList` implements in the DOM: one `measure` from
- * `@weasel-js/ui-logic`, and a `draw` that lays the rows into `target.bounds` and paints them as `ItemList.module.css`
- * styles them: the selected row on `--wzl-border`, the hovered on `--wzl-surface`, the keyboard's row ringed.
+ * `@weasel-js/ui-logic`, and a `draw` that lays the rows, cut bars, and group heads into `target.bounds` and paints
+ * them as `ItemList.module.css` and `CutBar.module.css` style them: the selected row on `--wzl-border`, the hovered on
+ * `--wzl-surface`, the keyboard's row or cut ringed.
  */
 export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudListTarget, DrawCommand[]> = {
   measure: measureRowList,
@@ -91,8 +96,8 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
         });
       }
       out.push(text(row.label, b.x + box.label.x, y, box.label.width, r.height, row.muted ? subtle : fg));
-      // ItemList's `outline: 2px; outline-offset: -2px`: a ring just inside the row.
-      if (state.ring && state.active === i) {
+      // ItemList's `outline: 2px; outline-offset: -2px`: a ring just inside the row, unless the keyboard is on a cut.
+      if (state.ring && state.active === i && (state.cutMarks?.focused ?? null) === null) {
         const inset = RING_WIDTH / 2;
         out.push({
           kind: 'path',
@@ -101,8 +106,10 @@ export const hudItemList: HeadlessComponent<HudListState, RowListLayout, HudList
         });
       }
     });
-    const last = layout.rows[layout.rows.length - 1]?.rect;
-    const overflows = scroll > 0 || (last !== undefined && last.y + last.height > b.height);
+    const marks = state.cutMarks ?? { focused: null, dragging: null, hover: null };
+    out.push(...drawCutParts(layout, { ...marks, ring: state.ring }, t, { x: b.x, y: top }, font.fontFamily, radius));
+    const bottom = Math.max(...[...layout.rows, ...layout.cuts, ...layout.heads].map(({ rect: r }) => r.y + r.height));
+    const overflows = scroll > 0 || bottom > b.height;
     return overflows ? [{ kind: 'group', clip: { kind: 'rect', ...b }, children: out }] : out;
   },
 };

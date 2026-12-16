@@ -55,4 +55,34 @@ describe('layout pass resizing', () => {
     expect(scene.get(id('A'))!.pose.height).toBe(20);
     expect(scene.get(id('B'))!.pose.y).toBe(20);
   });
+
+  it('hands a strategy the bounds its children were arranged in when an edit or the pass resized the container', () => {
+    const seen: Record<string, unknown[]> = {};
+    const noting = (inner: LayoutStrategy<RectPose>): LayoutStrategy<RectPose> => ({
+      ...inner,
+      childPoses(container, children) {
+        (seen[container.id] ??= []).push(container.previousBounds);
+        return inner.childPoses(container, children);
+      },
+    });
+    /** Every child as wide as the container. */
+    const widen = (): LayoutStrategy<RectPose> => ({
+      ...base,
+      childPoses: (container, children) => new Map(children.map((c) => [c.id, { ...c.pose, x: container.bounds.x, width: container.bounds.width }])),
+    });
+    const scene = createScene<null, 'l', RectPose>({
+      systemLayers: [{ id: 'l' }],
+      initial: [
+        { id: id('S'), kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 50, height: 100 }, data: null, layout: noting(widen()) },
+        { id: id('A'), kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 50, height: 10 }, data: null, parent: id('S'), layout: noting(stack()) },
+        { id: id('a1'), kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 10, height: 10 }, data: null, parent: id('A') },
+      ],
+    });
+    scene.setPose(id('S'), { x: 0, y: 0, width: 80, height: 100 });
+    expect(seen.S).toEqual([{ x: 0, y: 0, width: 50, height: 100 }]);
+    // S's arrangement widened A, so A arranges its own children against its width before.
+    expect(seen.A).toEqual([{ x: 0, y: 0, width: 50, height: 10 }]);
+    scene.setPose(id('a1'), { x: 0, y: 5, width: 10, height: 10 });
+    expect(seen.A).toEqual([{ x: 0, y: 0, width: 50, height: 10 }, undefined]);
+  });
 });

@@ -16,7 +16,7 @@ height: 600
 The two presets are the whole of each canvas's `features`:
 
 ```tsx
---8<-- "stoat/src/steps/17-presets/Stoat.tsx:65:66"
+--8<-- "stoat/src/steps/17-presets/Stoat.tsx:features"
 ```
 
 ## A bare canvas does nothing
@@ -106,7 +106,7 @@ The palette names the kit's tools by their sets, the select set holding the sele
 box between them in a `shape` set of its own:
 
 ```ts
---8<-- "stoat/src/steps/17-presets/tools.ts:17:19"
+--8<-- "stoat/src/steps/17-presets/tools.ts:stoat-tools"
 ```
 
 **Move, resize, and rotate belong to the selection, not to the select tool.** The select tool's own bindings only
@@ -169,6 +169,7 @@ A preset of Stoat's own carries what is Stoat's rather than the kit's:
 | `shapes` | Its two painters, installed in the scene's own registry while the canvas runs the preset, and removed when it stops. | The effect in `Stoat.tsx` that registered them (Chapter 4) |
 | `tools` | The box tool, mounted on each canvas the preset is on. | The `tools` prop (Chapter 16) |
 | `insertKinds` | `box`, a kind its `insert` dep builds. | Nothing: a canvas leaves off a tool whose every insert names a kind nothing builds, with a warning in development. |
+| `insertNodeFactories` | `GROUP_FACTORIES`, the data the Group action gives a new group. | The `insertNodeFactories` prop on each canvas (Chapter 9) |
 | `components` | `BoxInsert`, rendered inside the canvas. | `<BoxInsert>` as a child of each canvas (Chapter 16) |
 | `includes` | `presets.insert`, which registers the `insert` action the box tool binds. | `insert` in Chapter 16's list |
 
@@ -176,7 +177,7 @@ A preset's component is rendered by the canvas with `PresetComponentProps`: the 
 and the canvas's build context. So `BoxInsert` takes the scene from there rather than from Stoat:
 
 ```tsx
---8<-- "stoat/src/steps/17-presets/BoxInsert.tsx:8:12"
+--8<-- "stoat/src/steps/17-presets/BoxInsert.tsx:box-insert"
 ```
 
 Chapter 10 ranked dep sources: the canvas's own at 0, its presets' components at 1, and its children at 2. Moving
@@ -207,7 +208,7 @@ distribute actions `presets.draw` registers get rows in the Edit and Arrange men
 and the main canvas keeps the Arrange keymap and the resize behavior from Chapter 14:
 
 ```tsx
---8<-- "stoat/src/steps/17-presets/Stoat.tsx:217:263"
+--8<-- "stoat/src/steps/17-presets/Stoat.tsx:tool-palette"
 ```
 
 Try the wheel over the main canvas, which pans, and Cmd+wheel, which zooms. A drag on empty page draws a marquee

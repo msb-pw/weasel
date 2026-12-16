@@ -67,10 +67,17 @@ export function makeEditAnchorsDep(over: Partial<EditAnchorsDep> = {}): EditAnch
   // override must win over the accessor pair above, so copy descriptors
   // rather than plain-assigning (a getter would otherwise be clobbered by
   // an undefined value or survive a legitimate override).
-  return Object.defineProperties(
+  const dep = Object.defineProperties(
     base,
     Object.getOwnPropertyDescriptors(over),
   ) as EditAnchorsDep;
+  // As the canvas's dep does, an edit given the anchors it leaves selected selects them.
+  const commit = dep.applyEdit;
+  dep.applyEdit = (id, worldPath, label, origins, select, anchors) => {
+    commit.call(dep, id, worldPath, label, origins, select, anchors);
+    if (anchors) dep.setSelectedAnchors(anchors);
+  };
+  return dep;
 }
 
 /** The pose a transform drag publishes for `id` to the scene's overrides, or

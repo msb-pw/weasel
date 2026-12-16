@@ -20,14 +20,14 @@ import { srcRef, sourceFileOrThrow, propertiesOfTypeNode } from './extract.ts';
 const VARIANT_NAMES: readonly string[] = ['MarkNode', 'GroupNode'];
 const BASE_NAME = 'NodeBase';
 const UNION_NAME = 'Node';
-const ENTRY = 'packages/core/src/core/scene/types.ts';
-/** `ENTRY`, and the file it re-exports the node types from. */
-export const NODE_READS: readonly string[] = [ENTRY, 'packages/core/src/core/scene/nodeTypes.ts'];
+export const NODE_ENTRY = 'packages/core/src/core/scene/types.ts';
+/** `NODE_ENTRY`, and the file it re-exports the node types from. */
+export const NODE_READS: readonly string[] = [NODE_ENTRY, 'packages/core/src/core/scene/nodeTypes.ts'];
 
 export function extractNode(project: Project, repoRoot: string): SceneNodeSchema {
   const sf = sourceFileOrThrow(
     project,
-    resolve(repoRoot, ENTRY),
+    resolve(repoRoot, NODE_ENTRY),
   );
 
   const base = exportedInterface(sf, BASE_NAME);
@@ -54,7 +54,7 @@ export function extractNode(project: Project, repoRoot: string): SceneNodeSchema
   }
 
   const unionAlias = sf.getExportedDeclarations().get(UNION_NAME)?.find(Node.isTypeAliasDeclaration);
-  const source = unionAlias ? srcRef(unionAlias, repoRoot) : { file: ENTRY, line: 1 };
+  const source = unionAlias ? srcRef(unionAlias, repoRoot) : { file: NODE_ENTRY, line: 1 };
 
   return { kinds, variants, source };
 }

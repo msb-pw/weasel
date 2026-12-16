@@ -129,6 +129,18 @@ describe('port paint', () => {
     ]);
   });
 
+  it('repaints a fill that reads the theme on a mode switch with no edit', () => {
+    let mode: 'light' | 'dark' = 'light';
+    const participants = Object.assign(() => paintParticipants(), { generation: () => [1] });
+    const fill = () => ({ paint: { color: mode === 'light' ? '#000' : '#fff' } });
+    const affordance = createPortAffordance<Rect>(participants, { fill });
+    expect(affordance.regions(state)[0]!.paint).toMatchObject({ fill: { paint: { color: '#000' } } });
+    mode = 'dark';
+    expect(affordance.regions(state)[0]!.paint).toMatchObject({ fill: { paint: { color: '#fff' } } });
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    expect(affordance.regionsAt!(state, 0, 20, view)[0]!.paint).toMatchObject({ fill: { paint: { color: '#fff' } } });
+  });
+
   it('paints a circle as one path centered on the port in screen pixels', () => {
     const [region] = createPortAffordance<Rect>(paintParticipants, { shape: 'circle', sizePx: 8 }).regions(state);
     const paint = region!.paint!;

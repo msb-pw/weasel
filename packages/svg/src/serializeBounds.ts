@@ -1,6 +1,7 @@
 import { boundsOfPath, poseFrameOf, strokedBounds, type Path } from '@weasel-js/core';
 import { kitStroke } from './strokeOutlineSvg';
-import { type Matrix, type SvgNode, type SvgStroke, IDENTITY_MATRIX } from './types';
+import { framedContentOf } from './framedPath';
+import { type Matrix, type SvgNode, type SvgPathNode, type SvgStroke, IDENTITY_MATRIX } from './types';
 import { grown, textInkBox, type Box, type TextLayoutOf } from './textBounds';
 import { multiply } from './transform';
 import { transformPath, type Rect } from '@weasel-js/geom';
@@ -9,8 +10,8 @@ import { transformPath, type Rect } from '@weasel-js/geom';
  * Tight bounding box around everything the tree draws, in the root's
  * coordinates — the fallback `viewBox` when the caller supplies none. A
  * node's `rotation` and a group's `transform` both move ink, so both are
- * applied here; a box taken from unrotated geometry crops the document, and a
- * group's `clip` cuts what its children add. A `hidden` node draws nothing
+ * applied here, and a path's `frame` is what its stroke is drawn in; a box
+ * taken from unrotated geometry crops the document, and a group's `clip` cuts what its children add. A `hidden` node draws nothing
  * and is left out. Live text is its box, grown by its stroke, and given
  * `layoutOf` (`@weasel-js/text`'s `layoutTextPose`), by the lines it lays out into, which
  * an unwrapped line can run past the box.
@@ -37,6 +38,9 @@ export function svgBoundsOf(nodes: SvgNode[], layoutOf?: TextLayoutOf): Rect {
 /** The root-space box of what leaf `n` draws under `ctm`. A non-scaling stroke
  *  grows the path after `ctm` moves it, at its own width in root units. */
 function leafBox(n: Exclude<SvgNode, { kind: 'group' }>, ctm: Matrix, layoutOf?: TextLayoutOf): Box {
+  // A framed path's stroke is drawn in its frame.
+  const content = n.kind === 'path' && n.frame ? framedContentOf(n) : null;
+  if (content) return leafBox({ kind: 'path', ...content }, multiply(ctm, (n as SvgPathNode).frame!));
   const ink = n.kind === 'text' ? textInkBox(n, layoutOf) : null;
   const b = n.kind === 'path' ? pathBounds(n.path)
     : ink ? ink.box

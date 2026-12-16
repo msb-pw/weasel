@@ -10,18 +10,13 @@ import { keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
 import { pageIdOf } from 'core/pages/pageNodes';
 import type { PlacedPage } from 'core/pages/pages';
 import type { AnyScene } from 'core/scene/anyScene';
+import { insertLayerOf } from 'core/scene/insertLayer';
 
 /** Where a new node lands: its parent, its layer, and how a world pose becomes its stored one. */
 export interface InsertSite {
   parent: NodeId | null;
   layer: string;
   local: (world: unknown) => unknown;
-}
-
-/** The layer a top-level insert lands on: the first that is unlocked and
- *  shown, then the first unlocked, since a locked layer refuses the insert. */
-function topLevelLayerOf(sc: AnyScene) {
-  return sc.layers.find((l) => !l.locked && l.visible) ?? sc.layers.find((l) => !l.locked) ?? sc.layers[0];
 }
 
 /**
@@ -33,7 +28,7 @@ function topLevelLayerOf(sc: AnyScene) {
  */
 export function siteIn(sc: AnyScene, parentId: NodeId | null): InsertSite {
   if (parentId === null) {
-    return { parent: null, layer: (topLevelLayerOf(sc)?.id ?? 'default') as string, local: (p) => p };
+    return { parent: null, layer: insertLayerOf(sc) ?? 'default', local: (p) => p };
   }
   const parent = sc.get(parentId)!;
   const composition = sc.composition;

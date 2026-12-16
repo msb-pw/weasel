@@ -2,8 +2,9 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { AmbientContributionsProvider, WeaselProvider } from '@weasel-js/core';
 import { ShellDevtools } from '@weasel-js/devtools/mount';
 import type { PrefGroup, PrefsStore } from '@weasel-js/prefs';
+import { usePrefsState } from '@weasel-js/prefs/react';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
-import { MenuBar } from '@weasel-js/ui/components/MenuBar';
+import { MenuBar, type MenuBarProps } from '@weasel-js/ui/components/MenuBar';
 import { EDITOR_CONTEXT_MENUS_CONTRIBUTION } from './contextMenus';
 import { type EditorCommandOptions, PrefsCommand, useEditorKeys } from './editorCommands';
 import {
@@ -26,7 +27,8 @@ export interface EditorShellProps<S extends PrefGroup = PrefGroup> {
    * otherwise. `null` registers none and draws no sheet. The sheet lists the tools `usePublishEditorTools` publishes.
    */
   shortcuts?: EditorCommandOptions | null;
-  /** What each menu holds, by title key. Without it there is no menu bar. Pass a new value to change the menus. */
+  /** What each menu holds, by title key. Without it there is no menu bar. Pass a new value to change the menus. A
+   *  preference row (an alias of a leaf of the app's schema) reads and writes the store `prefs` opened. */
   menus?: MenuContributions;
   /** The menu titles and their order. Default `EDITOR_MENU_TITLES`. */
   menuTitles?: readonly MenuTitle[];
@@ -86,7 +88,8 @@ function ShellFrame({
   const open = useCallback(() => setPrefsOpen(true), []);
   const prefsValue = useMemo(() => (store ? { store, open } : null), [store, open]);
   const schema = useMemo(() => (menus ? editorMenuBar(menus, menuTitles) : null), [menus, menuTitles]);
-  const bar = schema && <MenuBar schema={schema} {...(menuBarClassName ? { className: menuBarClassName } : {})} />;
+  const className = menuBarClassName ? { className: menuBarClassName } : {};
+  const bar = schema && (store ? <PrefsMenuBar schema={schema} store={store} {...className} /> : <MenuBar schema={schema} {...className} />);
   const inline = menuBar === 'inline';
   const top = typeof topbar === 'function' ? topbar(inline ? bar : null) : <>{inline && bar}{topbar}</>;
 
@@ -106,4 +109,10 @@ function ShellFrame({
       </AmbientContributionsProvider>
     </EditorPrefsContext.Provider>
   );
+}
+
+/** The bar over the shell's store: its aliases point into the store's schema, and its rows read and write the store. */
+function PrefsMenuBar({ store, ...props }: Omit<MenuBarProps, 'over' | 'values' | 'onChange'> & { store: PrefsStore<PrefGroup> }) {
+  const { values, set } = usePrefsState(store);
+  return <MenuBar {...props} over={store.schema} values={values} onChange={set} />;
 }

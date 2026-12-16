@@ -14,7 +14,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { Ref } from 'react';
-import { assignRef } from '@weasel-js/react';
+import { relayRef } from '@weasel-js/react';
 import { useCanvasSurface } from './useCanvasSurface';
 import type { CanvasBackend, CanvasRendererLease } from './canvasRenderer';
 import { SurfaceCanvas } from './SurfaceCanvas';
@@ -147,9 +147,9 @@ function PageSceneView<TData, TLayer extends string, TPose>(
 
   const localRef = useRef<HTMLCanvasElement | null>(null);
 
-  const setCanvasRef = useCallback((el: HTMLCanvasElement | null): void => {
+  const setCanvasRef = useCallback((el: HTMLCanvasElement | null) => {
     localRef.current = el;
-    assignRef(canvasRef, el);
+    return relayRef(canvasRef, el, () => { localRef.current = null; });
   }, [canvasRef]);
   const { width, height } = useSurfaceSize(props, localRef);
 

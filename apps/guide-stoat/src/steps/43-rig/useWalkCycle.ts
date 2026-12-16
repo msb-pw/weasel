@@ -13,6 +13,7 @@ export const WALK_CYCLE = walkCycle as Clip;
  * pose, and `rig:walker` to the rig's pose. Answers the running timeline, for the panel to show and steer, or `null`
  * before the first effect.
  */
+// --8<-- [start:use-walk-cycle]
 export function useWalkCycle(animator: Animator, scene: WalkerScene, rig: Rig): TimelineHandle | null {
   const [timeline, setTimeline] = useState<TimelineHandle | null>(null);
   useEffect(() => {
@@ -25,3 +26,4 @@ export function useWalkCycle(animator: Animator, scene: WalkerScene, rig: Rig): 
   }, [animator, scene, rig]);
   return timeline;
 }
+// --8<-- [end:use-walk-cycle]

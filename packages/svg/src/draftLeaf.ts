@@ -10,6 +10,7 @@ import { boundsOfPath, INHERIT, type ImageNodeData, type Path } from '@weasel-js
 import { INITIAL_TEXT_FILL } from './readPaint';
 import { fillDataFromSvg, fillInBoxFrame, runInBoxFrame, strokeDataFromSvg, strokeInBoxFrame } from './draftPaint';
 import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
+import { storedFramedOf } from './framedPath';
 import type { FadeWalk } from './draftFades';
 import { nodeMarksOf } from './sceneMetaNode';
 import { sceneMetaOf } from './sceneMeta';
@@ -34,6 +35,7 @@ export function leafPusher<TData>(
       kind: 'mark', id, parentId, pose, data: out, ...(source.hidden ? { hidden: true } : {}),
       ...(source.id !== undefined ? { source: source.id } : {}), ...(fade ? { fade } : {}),
       ...(source.animatedFrom ? { animatedFrom: source.animatedFrom } : {}),
+      ...(source.kind === 'path' && source.unbaked ? { unbaked: source.unbaked } : {}),
       ...(nodeMarksOf(attrs).locked ? { locked: true } : {}),
     });
     return pose;
@@ -80,13 +82,19 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
     } };
   }
 
-  const b = boxOfPath(n.path);
+  // A framed path is stored where its pose's frame draws it, so its stroke is drawn there as SVG draws it.
+  const framed = storedFramedOf(n);
+  const own = framed ?? n;
+  const b = boxOfPath(own.path);
   const pose: SvgDraftPose = { x: b.x, y: b.y, width: b.width, height: b.height };
-  if (n.rotation) pose.rotation = n.rotation;
-  const fill = fillDataFromSvg(n.fill, b);
-  const strokeFromSvg = strokeDataFromSvg(n.stroke, b);
+  if (framed) {
+    if (Math.abs(framed.rotation) > 1e-12) pose.rotation = framed.rotation;
+    pose.transform = framed.transform;
+  } else if (n.rotation) pose.rotation = n.rotation;
+  const fill = fillDataFromSvg(own.fill, b);
+  const strokeFromSvg = strokeDataFromSvg(own.stroke, b);
   return { pose, data: {
-    path: n.path,
+    path: own.path,
     ...(takes.fill ? { fill: INHERIT } : fill !== undefined ? { fill: fill && { paint: fadeFill(fill, k) } } : {}),
     ...(takes.stroke ? { stroke: INHERIT }
       : strokeFromSvg !== undefined ? { stroke: fadeStroke(strokeFromSvg, k) } : {}),

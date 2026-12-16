@@ -1,5 +1,5 @@
 import { asNodeId, type NodeId } from '@weasel-js/core';
-import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, carriedDescendants, sceneCarrySource, poseDescriptorForNode, translatePoseViaDescriptor } from '@weasel-js/core/engine';
+import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, carriedDescendants, sceneCarrySource, poseDescriptorForNode, sceneKeyOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop } from '@weasel-js/core/engine';
 import type { MoveSession } from '../session';
 import { pickContainer, type Candidate } from './container';
@@ -79,7 +79,9 @@ function sourceReflow(
     const srcWorld = composeWorldPose(poseAdapter, srcId, pc.compose);
     const view = containerView(pc, g, srcWorld);
     if (view === null) continue;
-    const srcContainer: LayoutContainer = { id: srcId, bounds: contentBoxOf(g, view, poseAdapter, srcId, srcWorld), node: srcNode };
+    const srcContainer: LayoutContainer = {
+      id: srcId, bounds: contentBoxOf(g, view, poseAdapter, srcId, srcWorld), node: srcNode, sceneKey: sceneKeyOf(scene),
+    };
     const srcChildren: LayoutChild<unknown>[] = scene.childrenOf(asNodeId(srcId))
       .filter((cid) => !leaving.has(cid))
       .map((cid) => ({
@@ -88,9 +90,9 @@ function sourceReflow(
         node: scene.get(cid),
       }));
     // The departure the commit's layout pass will run, so the preview shows what the drop leaves.
-    const left = srcLayout.depart
-      ? srcLayout.depart(srcContainer, srcChildren, new Set<string>(leaving)).poses
-      : srcLayout.childPoses(srcContainer, srcChildren);
+    const left = (srcLayout.depart?.(srcContainer, srcChildren, new Set<string>(leaving))
+      ?? srcLayout.fit?.(srcContainer, srcChildren))?.poses
+      ?? srcLayout.childPoses(srcContainer, srcChildren);
     for (const [cid, placed] of left) {
       const pose = view.toWorld(placed);
       const own = session.descriptorOf(cid);
@@ -149,7 +151,7 @@ export function runDropPass(
     return { dropCenter, pass: null, reflow: new Map(), refused: { id: dest.id, bounds: dest.bounds, reason: dest.refused } };
   }
 
-  const container: LayoutContainer = { id: dest.id as string, bounds: dest.content, node: scene.get(dest.id) };
+  const container: LayoutContainer = { id: dest.id as string, bounds: dest.content, node: scene.get(dest.id), sceneKey: sceneKeyOf(scene) };
   const placed = placeAll(session, dest, container, dragged, probeOffset);
   if (!placed) return { dropCenter, pass: null, reflow: new Map() };
 

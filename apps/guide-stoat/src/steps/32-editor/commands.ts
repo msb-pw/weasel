@@ -27,6 +27,7 @@ interface CommandsOf {
   onDocument: () => void;
 }
 
+// --8<-- [start:use-commands]
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
@@ -43,6 +44,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     if (loaded) onDocument();
   }), { icon: icon('ui:open') });
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
+  // --8<-- [end:use-commands]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
     zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)

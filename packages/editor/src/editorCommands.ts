@@ -32,7 +32,8 @@ const CHANNELS = { contextMenu: false, ingest: false } as const;
 /**
  * The app's keys with no canvas holding them: a dispatcher on the registry in scope that runs what is registered
  * there. It listens first, so a canvas in a scope below does not run the same binding as well, and it hears nothing
- * while a canvas on this registry itself holds the keys, which then runs them with its own views and deps.
+ * while a canvas on this registry itself holds the keys, which then runs them with its own views and deps. A key that
+ * a keymap open on the canvas holding the keys keeps (binds, closes on, or swallows) is left to that canvas.
  */
 export function useEditorKeys(): void {
   const registry = useActionsRegistry();

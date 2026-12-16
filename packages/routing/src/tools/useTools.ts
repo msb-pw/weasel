@@ -76,19 +76,21 @@ export interface ToolsApi<TOverlay = KernelOverlay> {
 /** The slot a caller passed a tool in, restated as declared eligibility.
  *  A tool that already declares what its slot implies is returned as-is:
  *  `ToolsApi.registry` hands back the objects the caller passed, and
- *  consumers compare identity. */
+ *  consumers compare identity. A `claimed` entry is already live under any
+ *  tool, for its own affordances, so the `always` slot leaves it as declared. */
 function declareSlot<T extends Contribution<unknown>>(tool: T, slot: 'focus' | 'always'): T {
   const hotkey = (tool.def as { hotkey?: HotkeyTrigger } | undefined)?.hotkey;
+  const keepsClaim = slot === 'always' && tool.eligibility?.claimed;
   const eligibility: Eligibility = {
     ...tool.eligibility,
-    [slot]: true,
+    ...(keepsClaim ? {} : { [slot]: true }),
     ...(hotkey ? { offhand: hotkey } : {}),
   };
   return sameEligibility(tool.eligibility, eligibility) ? tool : { ...tool, eligibility };
 }
 
 /** `entry` declared live under any tool, as `useTools` declares each of its `ambient` entries: what a host
- *  routing an always-on entry outside `useTools` hands the dispatcher. */
+ *  routing an always-on entry outside `useTools` hands the dispatcher. A `claimed` entry stays as declared. */
 export function alwaysOn<T extends Contribution<unknown>>(entry: T): T {
   return declareSlot(entry, 'always');
 }

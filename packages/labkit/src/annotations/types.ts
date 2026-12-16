@@ -217,7 +217,10 @@ export interface AnnotationsCapability<TS = unknown, TC = unknown> {
    *  Declare a target from the first render, with its `ref` still empty if its
    *  element has not mounted, and a `content` of 0 by 0 if that is measured from
    *  the element: the overlay asks again when the ref attaches. A target left out
-   *  until its element mounts is not asked for again until the trial next renders. */
+   *  until its element mounts is not asked for again until the trial next renders.
+   *
+   *  `config` is the trial's as it ran: an auto path the instrument reported (`RenderContext.reportAuto`) reads at
+   *  the value it reported, so a mark snapshots and is judged stale against it. */
   targets: (state: TS, config: TC, trial: TrialInfo) => readonly AnnotationTarget[];
   /** Which annotation tools the lab's rail offers. The rail is shared, so it
    *  carries every tool any annotating instrument asks for, in the kit's own

@@ -38,6 +38,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     };
   }, []);
 
+  // --8<-- [start:press]
   const press = (stencil: Stencil, e: ReactPointerEvent<HTMLButtonElement>) => {
     if (!isPrimaryPress(e)) return;
     const from = e.currentTarget;
@@ -64,6 +65,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     }, { slop: DRAG_THRESHOLD_PX });
     live.current.add(carry);
   };
+  // --8<-- [end:press]
 
   return (
     <Bar label="Stencils" className="stoat-stencils">

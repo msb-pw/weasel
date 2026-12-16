@@ -12,7 +12,11 @@ import type { ImportResult, ReadOptions } from '../document';
 import { graphPage } from '../graphRead';
 import { COMPASS_POINTS, parseDot, type DotNodeRef, type DotValue } from './parse';
 import { clusterName, DotReader, type RawEdge } from './scopes';
-import { POINTS_PER_INCH, positions, round, str, type Attrs } from './positions';
+import { POINTS_PER_INCH, positions, round } from './positions';
+import {
+  attrsOf, CLUSTER_KEYS, EDGE_KEYS, NODE_KEYS, NOT_HELD, ROOT_KEYS, str,
+  type Attrs, type ClusterAttrs, type EdgeAttrs, type NodeAttrs, type RawAttrs, type RootAttrs,
+} from './vocabulary';
 import { dashOf, dotColor, labelLines, markerOf, OUTLINE_ATTR, outlineOf, pointsBack, recordFields, ringsOf, stylesOf } from './values';
 
 const DIRECTIONS: Readonly<Record<string, LayoutDirection>> = { TB: 'down', BT: 'up', LR: 'right', RL: 'left' };
@@ -21,18 +25,18 @@ const COMPASS_PORTS = new Set(['n', 'e', 's', 'w']);
 const DIRS = new Set(['forward', 'back', 'both', 'none']);
 
 /** A keyword attribute, `undefined` when unset or set to `""`, which Graphviz reads as its default. */
-const keyword = (attrs: Attrs, key: string) => str(attrs, key) || undefined;
+const keyword = <K extends string>(attrs: Attrs<NoInfer<K>>, key: K) => str(attrs, key) || undefined;
 
 /** A color attribute as CSS reads it; `undefined` for one unset or set to `""`, Graphviz's default, and, with a warning,
  *  for one naming a color a diagram cannot draw. */
-function colorAttr(r: DotReader, attrs: Attrs, key: string): string | undefined {
+function colorAttr<K extends string>(r: DotReader, attrs: Attrs<NoInfer<K> | 'colorscheme'>, key: K): string | undefined {
   const raw = str(attrs, key);
   return raw === undefined || raw === '' ? undefined : checkedColor(dotColor(raw, str(attrs, 'colorscheme')) ?? raw, 'DOT', (lead, item) => r.warnings.list(lead, item));
 }
 
 /** An attribute as a number; `undefined` for one unset or set to `""`, Graphviz's default, and, with a warning, for
  *  one that is not a number. */
-function numberAttr(r: DotReader, attrs: Attrs, key: string): number | undefined {
+function numberAttr<K extends string>(r: DotReader, attrs: Attrs<NoInfer<K>>, key: K): number | undefined {
   const raw = str(attrs, key);
   if (raw === undefined || raw === '') return undefined;
   const n = raw.trim() === '' ? NaN : Number(raw);
@@ -49,7 +53,7 @@ const DRAWN_STYLES: Readonly<Record<'node' | 'edge' | 'cluster', ReadonlySet<str
 };
 
 /** An item's style words, with a warning for each a diagram does not draw on that kind of item. */
-function stylesIn(r: DotReader, attrs: Attrs, kind: keyof typeof DRAWN_STYLES): string[] {
+function stylesIn(r: DotReader, attrs: Attrs<'style'>, kind: keyof typeof DRAWN_STYLES): string[] {
   const styles = stylesOf(str(attrs, 'style'));
   for (const w of styles) if (!DRAWN_STYLES[kind].has(w)) r.warnings.list('DOT styles a diagram does not draw were dropped', w);
   return styles;
@@ -57,8 +61,7 @@ function stylesIn(r: DotReader, attrs: Attrs, kind: keyof typeof DRAWN_STYLES): 
 
 const atLeast = (n: number | undefined, min: number) => (n === undefined ? undefined : Math.max(n, min));
 
-
-function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unsetFill: string): Partial<NodeStyle> | undefined {
+function nodeColors(r: DotReader, attrs: NodeAttrs, styles: readonly string[], unsetFill: string): Partial<NodeStyle> | undefined {
   const stroke = colorAttr(r, attrs, 'color');
   const fill = styles.includes('filled') ? colorAttr(r, attrs, 'fillcolor') ?? stroke ?? unsetFill : undefined;
   const text = colorAttr(r, attrs, 'fontcolor');
@@ -75,18 +78,11 @@ function nodeColors(r: DotReader, attrs: Attrs, styles: readonly string[], unset
 }
 
 const REGULAR_SHAPES = new Set(['circle', 'doublecircle', 'square']);
-/** Attributes Graphviz draws with that a diagram has no place for, warned of when set. */
-const DROPPED_ATTRS = ['fontsize', 'fontname', 'xlabel'];
-
-function warnDropped(r: DotReader, attrs: Attrs): void {
-  for (const key of DROPPED_ATTRS) if (str(attrs, key)) r.warnings.list('DOT attributes a diagram does not hold were dropped', key);
-}
-
 /** Shapes Graphviz draws with no outline. */
 const BARE_SHAPES = new Set(['plaintext', 'plain', 'none']);
 
 /** Whether Graphviz draws a node with equal width and height: a shape that always is, or `regular` set true. */
-function isRegular(shape: string, attrs: Attrs): boolean {
+function isRegular(shape: string, attrs: NodeAttrs): boolean {
   if (REGULAR_SHAPES.has(shape.toLowerCase())) return true;
   const flag = str(attrs, 'regular')?.trim().toLowerCase() ?? '';
   return flag === 'true' || flag === 'yes' || (/^[+-]?\d+$/.test(flag) && Number(flag) !== 0);
@@ -98,8 +94,7 @@ function nodeLines(label: DotValue, shape: string, id: string, graph: string): s
   return recordFields(label.value).flatMap((field) => labelLines({ ...label, value: field }, id, graph));
 }
 
-function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
-  warnDropped(r, attrs);
+function readNode(r: DotReader, id: string, attrs: NodeAttrs): DataNode {
   const styles = stylesIn(r, attrs, 'node');
   const shape = keyword(attrs, 'shape') ?? 'ellipse';
   const named = keyword(attrs, OUTLINE_ATTR);
@@ -110,7 +105,7 @@ function readNode(r: DotReader, id: string, attrs: Attrs): DataNode {
   // Graphviz draws no outline at all for zero rings.
   const ringCount = rings ?? ringsOf(shape);
   const ringless = ringCount <= 0;
-  if (!ringless && ringCount !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'peripheries');
+  if (!ringless && ringCount !== (outline === 'doubleEllipse' ? 2 : 1)) r.warnings.list(NOT_HELD, 'peripheries');
   const bare = BARE_SHAPES.has(shape.toLowerCase());
   if (outline === null) {
     if (!bare) r.warnings.list('DOT shapes read as rectangles', shape);
@@ -151,6 +146,9 @@ function portOf(r: DotReader, ref: DotNodeRef, attr: string | undefined): string
   return kept;
 }
 
+/** An edge whose attributes are ready to read. */
+type SeenEdge = Omit<RawEdge, 'attrs' | 'own'> & { attrs: EdgeAttrs };
+
 function marker(r: DotReader, name: string | undefined): MarkerRef | null {
   const m = markerOf(name ?? 'normal');
   if (m !== undefined && name !== undefined && pointsBack(name)) r.warnings.list('DOT arrowheads drawn pointing the other way', name);
@@ -159,8 +157,7 @@ function marker(r: DotReader, name: string | undefined): MarkerRef | null {
   return 'arrow';
 }
 
-function readEdge(r: DotReader, e: RawEdge): DataEdge {
-  warnDropped(r, e.attrs);
+function readEdge(r: DotReader, e: SeenEdge): DataEdge {
   const styles = stylesIn(r, e.attrs, 'edge');
   const given = keyword(e.attrs, 'dir');
   if (given !== undefined && !DIRS.has(given)) r.warnings.list('DOT dir values Graphviz does not know were read as the default', given);
@@ -182,7 +179,7 @@ function readEdge(r: DotReader, e: RawEdge): DataEdge {
   const fromPort = portOf(r, e.tail, str(e.attrs, 'tailport'));
   const toPort = portOf(r, e.head, str(e.attrs, 'headport'));
   const names = { edge: `${e.tail.id}${r.graph.directed ? '->' : '--'}${e.head.id}`, tail: e.tail.id, head: e.head.id };
-  const textOf = (key: string) => {
+  const textOf = (key: 'label' | 'taillabel' | 'headlabel') => {
     const value = e.attrs.get(key);
     const joined = value === undefined ? '' : labelLines(value, undefined, r.graph.id ?? '', names).join('\n');
     return joined === '' ? undefined : joined;
@@ -200,7 +197,7 @@ function readEdge(r: DotReader, e: RawEdge): DataEdge {
 }
 
 function readCluster(
-  r: DotReader, id: string, attrs: Attrs, ids: ReadonlyMap<string, string>, unseen: ReadonlySet<string>,
+  r: DotReader, id: string, attrs: ClusterAttrs, ids: ReadonlyMap<string, string>, unseen: ReadonlySet<string>,
 ): DataContainer {
   const styles = stylesIn(r, attrs, 'cluster');
   const members = r.membership.members(id, ids).filter((m) => !unseen.has(m));
@@ -247,12 +244,12 @@ function clusterIds(clusters: Iterable<string>, nodes: ReadonlyMap<string, unkno
   return out;
 }
 
-const isInvisible = (attrs: Attrs) => stylesOf(str(attrs, 'style')).includes('invis');
+const isInvisible = (attrs: Attrs<'style'>) => stylesOf(str(attrs, 'style')).includes('invis');
 
 const hasPort = (ref: DotNodeRef) => ref.port !== undefined || ref.compass !== undefined;
 
 /** `attrs` with the ends they name swapped: `tailport` as `headport`, `arrowtail` as `arrowhead`, and so on. */
-const swappedEnds = (attrs: Attrs): Attrs => new Map([...attrs].map(([k, v]) => {
+const swappedEnds = (attrs: RawAttrs): RawAttrs => new Map([...attrs].map(([k, v]) => {
   const m = /^(arrow|l)?(tail|head)(.*)$/.exec(k);
   return [m === null ? k : `${m[1] ?? ''}${m[2] === 'tail' ? 'head' : 'tail'}${m[3]}`, v];
 }));
@@ -283,13 +280,15 @@ export function readDot(text: string, opts: ReadOptions = {}): ImportResult {
   const root = r.root;
   r.walk(graph.stmts, root);
   r.dropUninherited();
-  const unseen = new Set([...r.nodes].filter(([, attrs]) => isInvisible(attrs)).map(([id]) => id));
+  const graphAttrs: RootAttrs = attrsOf(ROOT_KEYS, root.graph, r.warnings);
+  const nodeAttrs = new Map([...r.nodes].map(([id, attrs]) => [id, attrsOf(NODE_KEYS, attrs, r.warnings)]));
+  const unseen = new Set([...nodeAttrs].filter(([, attrs]) => isInvisible(attrs)).map(([id]) => id));
   for (const id of unseen) r.warnings.list('DOT invisible nodes and edges were left out', id);
-  let nodes = [...r.nodes].filter(([id]) => !unseen.has(id)).map(([id, attrs]) => readNode(r, id, attrs));
-  const placed = positions(nodes, r.nodes, keyword(root.graph, 'bb'), opts.measure);
+  let nodes = [...nodeAttrs].filter(([id]) => !unseen.has(id)).map(([id, attrs]) => readNode(r, id, attrs));
+  const placed = positions(nodes, nodeAttrs, keyword(graphAttrs, 'bb'), opts.measure);
   if (placed !== null) nodes = placed.nodes;
-  else if (nodes.some((n) => r.nodes.get(n.id)!.has('pos'))) r.warnings.list('DOT attributes a diagram does not hold were dropped', 'pos');
-  const seen = (graph.strict ? strictEdges(r.edges, graph.directed) : r.edges).filter((e) => {
+  else if (nodes.some((n) => nodeAttrs.get(n.id)!.has('pos'))) r.warnings.list(NOT_HELD, 'pos');
+  const seen = (graph.strict ? strictEdges(r.edges, graph.directed) : r.edges).map((e): SeenEdge => ({ tail: e.tail, head: e.head, attrs: attrsOf(EDGE_KEYS, e.attrs, r.warnings) })).filter((e) => {
     if (unseen.has(e.tail.id) || unseen.has(e.head.id)) return false;
     if (!isInvisible(e.attrs)) return true;
     r.warnings.list('DOT invisible nodes and edges were left out', `${e.tail.id}${graph.directed ? '->' : '--'}${e.head.id}`);
@@ -297,10 +296,10 @@ export function readDot(text: string, opts: ReadOptions = {}): ImportResult {
   });
   const edges = seen.map((e) => readEdge(r, e));
   const ids = clusterIds(r.clusters.keys(), r.nodes);
-  const containers = [...r.clusters].map(([id, attrs]) => readCluster(r, id, attrs, ids, unseen));
-  const rankdir = str(root.graph, 'rankdir')?.toUpperCase();
+  const containers = [...r.clusters].map(([id, attrs]) => readCluster(r, id, attrsOf(CLUSTER_KEYS, attrs, r.warnings), ids, unseen));
+  const rankdir = str(graphAttrs, 'rankdir')?.toUpperCase();
   const direction = rankdir !== undefined ? getOwn(DIRECTIONS, rankdir) : undefined;
-  const name = root.graph.get('label');
+  const name = graphAttrs.get('label');
   const page = graphPage({
     name: name !== undefined ? labelLines(name, undefined, graph.id ?? '').join(' ') : graph.id,
     ...(direction !== undefined ? { direction } : {}),

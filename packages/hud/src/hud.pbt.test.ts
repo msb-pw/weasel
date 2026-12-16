@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
-import { tabSort, tabStep } from '@weasel-js/ui-input';
+import { tabBefore, tabSort, tabStep } from '@weasel-js/ui-input';
 import { createHud, type Hud } from './hud';
 import { isFocusable, type Widget } from './widget';
 import { runs, tally, timeoutFor } from './pbt.fixture';
@@ -96,7 +96,9 @@ const focus = fc.tuple(fc.option(pick, { nil: null }), fc.option(fc.boolean(), {
 
 const move = fc.tuple(fc.constantFrom('next', 'prev') as fc.Arbitrary<'next' | 'prev'>, fc.option(fc.boolean(), { nil: undefined }))
   .map(([dir, visible]) => cmd(`moveFocus ${dir}`, (m, r) => {
-    const next = tabStep(order(m, r), m.focused, dir, (a, b) => m.list.indexOf(a) < m.list.indexOf(b));
+    // A focused widget hidden since it took focus steps from its place in the order: its declared place, then the list.
+    const before = tabBefore((i: number) => r.pool[i]!.tabOrder, (a, b) => m.list.indexOf(a) < m.list.indexOf(b));
+    const next = tabStep(order(m, r), m.focused, dir, before);
     const got = r.hud.moveFocus(dir, visible === undefined ? undefined : { visible });
     expect(got === null ? null : r.pool.indexOf(got as Fake)).toBe(next);
     setFocus(m, next, visible ?? true);

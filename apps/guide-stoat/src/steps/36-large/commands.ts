@@ -43,12 +43,14 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     report(status);
     if (loaded) onDocument();
   }), { icon: icon('ui:open') });
+  // --8<-- [start:open-large]
   // A document built from a seed rather than read from a file, so the same 50,000 boxes open every time.
   useCommand('stoat.openLarge', 'Open large document', () => {
     loadLargeDocument(scene);
     report('Opened 50,000 boxes');
     onDocument();
   });
+  // --8<-- [end:open-large]
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (

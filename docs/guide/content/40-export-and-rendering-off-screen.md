@@ -14,9 +14,9 @@ height: 756
 
 Choose File, then Export, then Page as PNG. The browser downloads `stoat - Page 1.png`: the page in view at twice
 its size on screen at 100%, on white paper, with no grid, rulers, or selection. Page as SVG writes the same page as
-a drawing, and a toast lists what the file was written without, the lane's title among it. Pages as PDF writes
-both pages into one file; its toast lists glyphs of the labels, which a PDF cannot draw in the family Stoat sets
-them in. Go to Page 2 and export again: the file is named for that page.
+a drawing, its labels and the lane's title as live text. Pages as PDF writes
+both pages into one file; its toast says the labels' family is drawn as an image, since a PDF has no font file for
+the family Stoat sets them in. Go to Page 2 and export again: the file is named for that page.
 
 ## Regions
 
@@ -62,11 +62,11 @@ returns a disposer. `exportFormats()` lists what is registered, PNG first, for a
 Stoat names its three, and registers SVG and PDF while it is mounted:
 
 ```ts
---8<-- "stoat/src/steps/40-export/exporting.ts:13:40"
+--8<-- "stoat/src/steps/40-export/exporting.ts:stoat-format"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/40-export/Stoat.tsx:240:241"
+--8<-- "stoat/src/steps/40-export/Stoat.tsx:register-exports"
 ```
 
 Every format reads three shared options: `background`, the color painted under each region, `onDiagnostic`, and
@@ -91,11 +91,12 @@ content layers whose drawn box meets it. Each is written the way the canvas draw
   is written from that data: a label as live `<text>` in the lines the canvas lays it out in, a link as a path with
   its arrowhead as a `<marker>`.
 - **A node an app's painter draws**, one whose painter's id does not start `kit:`, is written as the draw commands
-  that painter returns: a `path` command as a path with its fill and stroke, a `group` command as a `<g>`. A `text`,
-  `image`, or `shader` command is left out, with a diagnostic.
+  that painter returns: a `path` command as a path with its fill and stroke, a `group` command as a `<g>`, a `text`
+  command as live `<text>`, and an `image` command as an `<image>`. A `shader` command is left out, with a
+  diagnostic.
 
 So a Stoat box is its rounded rect and stroke, with a gradient fill as a `<linearGradient>`. The lane's title is a
-text command from Stoat's own painter, so the file leaves it out.
+text command from Stoat's own painter, written as `<text>` in its box as a label is.
 
 The `text` option writes text live, the default, naming the family for the reader's copy to draw; as each glyph's
 outline; or live with the font file embedded. The last two need the face's outlines, which Stoat's Arial, drawn by
@@ -121,8 +122,9 @@ session and placed as an image. A path with per-vertex colors is drawn in its si
 
 Text is where Stoat loses most. A face embeds only when its font file is registered, and a glyph whose face cannot
 embed is drawn from its outline. Stoat's labels and lane title are set in a canvas-tier family, which has neither, so
-each glyph is left out and reported as a `font` diagnostic. A family registered from a TrueType file with
-`registerFontOutlines` (Chapter 26) would embed. Stoat keeps Chapter 26's browser faces, so its PDF has no words.
+they are drawn through the raster session as images, and the family is reported once as a `font` diagnostic. A family
+registered from a TrueType file with `registerFontOutlines` (Chapter 26) would embed. Stoat keeps Chapter 26's
+browser faces, so its PDF shows its words but a reader cannot select or search them.
 [Text](reference/09-data-in-and-out/04-pdf.md#text) has when a face embeds and when it falls back to outlines.
 
 ## Pixels
@@ -155,7 +157,7 @@ added for every scene. A canvas installs its presets' painters in the scene's re
 claims it. Stoat's export registers its painters there for the length of each export, the text preset's included:
 
 ```ts
---8<-- "stoat/src/steps/40-export/exporting.ts:49:71"
+--8<-- "stoat/src/steps/40-export/exporting.ts:export-boxes"
 ```
 
 With the canvas mounted they are registered twice, which costs nothing: a painter registered twice stays until both
@@ -193,14 +195,14 @@ output](reference/09-data-in-and-out/06-print-and-one-bit-output.md).
 File gains an Export submenu, a run of its own between Save and Preferences:
 
 ```ts
---8<-- "stoat/src/steps/40-export/menus.ts:56:66"
+--8<-- "stoat/src/steps/40-export/menus.ts:file-menu"
 ```
 
 Each command is a `useCommand` (Chapter 28). SVG and PNG write the page in view, `pages.shown` from Chapter 32, and
 refuse while there is none; PDF writes every page:
 
 ```ts
---8<-- "stoat/src/steps/40-export/commands.ts:54:68"
+--8<-- "stoat/src/steps/40-export/commands.ts:download"
 ```
 
 Writing a file and saving it are separate. `exportBoxes` answers the file and its name and saves nothing, so a test
@@ -216,9 +218,9 @@ export's `background` read it.
 
 | Format | A box | A label | The lane's title | A link | A group's border |
 |---|---|---|---|---|---|
-| SVG | Paths from Stoat's painter | Live text in Arial | Left out, reported | A path with a marker | A dashed outline |
+| SVG | Paths from Stoat's painter | Live text in Arial | Live text in Arial | A path with a marker | A dashed outline |
 | PNG | As on screen, at 2 pixels a unit | As on screen | As on screen | As on screen | As on screen |
-| PDF | Vector paths, the gradient a shading | Left out, reported | Left out, reported | Vector path and head | Vector, dashed |
+| PDF | Vector paths, the gradient a shading | An image, reported | An image, reported | Vector path and head | Vector, dashed |
 
 **The large document.** A page of Chapter 36's large document is 4,816 by 1,816 world units (`LARGE_PAGE_SIZE`), so
 its PNG at 2 pixels a unit is 9,632 by 3,632 pixels, about 35 million, or 140 MB of RGBA before encoding. The PNG and
@@ -243,8 +245,8 @@ that meet the page: its 5,000 boxes and 50 groups. No recorded benchmark times a
 
 Each test builds Stoat's first document with `createFirstScene`, mounts no app, and calls `exportBoxes` as the
 command does, collecting its warnings. The SVG test parses the file and finds the page's rect as its view box, an
-element in each box's fill, and the lane's title reported. The PNG test decodes the image, checks it is twice the
+element in each box's fill, and the lane's title as text. The PNG test decodes the image, checks it is twice the
 page's size, and reads a box's fill inside the box and the paper's color between the page's corner and the nearest
 thing on it, every point worked out from the poses. The PDF test reads the header, counts a page dictionary for each
-page of the document, and finds the labels' family among the warnings. They run in a browser because PNG and PDF
+page of the document, an image in the file, and the labels' family among the warnings, drawn as an image. They run in a browser because PNG and PDF
 draw through WebGL 2, which jsdom does not have.

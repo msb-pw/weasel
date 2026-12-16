@@ -359,6 +359,13 @@ describe('writing', () => {
     removed.mockRestore();
   });
 
+  it('adds no listener to the page when opened unwritable', () => {
+    const added = vi.spyOn(window, 'addEventListener');
+    createRecordCache({ storage: createMemoryAdapter(), prefix: PREFIX, writable: false });
+    expect(added.mock.calls.map(([type]) => type)).not.toContain('pagehide');
+    added.mockRestore();
+  });
+
   it('sends queued writes when the page hides', async () => {
     const backing = new Map<string, unknown>();
     const cache = await openRecords({ storage: createMemoryAdapter(backing), prefix: PREFIX });

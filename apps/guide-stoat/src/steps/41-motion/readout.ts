@@ -20,6 +20,7 @@ export interface Readout {
  * destination is written the moment it starts and where a canceled one stopped; `show` hands over the value to draw,
  * once a frame while anything moves it.
  */
+// --8<-- [start:use-readout]
 export function useReadout(animator: Animator, start: number, preset: SpringPresetName): Readout {
   const [committed, setCommitted] = useState(start);
   const [shown, setShown] = useState(start);
@@ -43,3 +44,4 @@ export function useReadout(animator: Animator, start: number, preset: SpringPres
     stop: () => animator.cancelKey(READOUT_KEY),
   };
 }
+// --8<-- [end:use-readout]

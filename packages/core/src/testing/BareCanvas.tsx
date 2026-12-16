@@ -4,7 +4,7 @@
  */
 import { forwardRef, useCallback, useRef } from 'react';
 import type React from 'react';
-import { assignRef, useLatest } from '@weasel-js/react';
+import { relayRef, useLatest } from '@weasel-js/react';
 import type { CanvasProps, CameraProps } from '@weasel-js/core';
 import { Canvas as CanvasSurface } from '../canvas/Canvas';
 import type { CanvasExtensionApi } from '../canvas/canvasExtension';
@@ -30,7 +30,7 @@ function BareCanvas<TPose>(
   });
   const setApi = useCallback((api: CanvasExtensionApi | null) => {
     apiRef.current = api;
-    assignRef(ref, api);
+    return relayRef(ref, api, () => { apiRef.current = null; });
   }, [ref]);
   return <CanvasSurface<TPose> {...rest} viewState={viewState} ref={setApi} />;
 }

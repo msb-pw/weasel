@@ -96,11 +96,11 @@ The "Snap" checkbox on the toolbar, the kit's `Checkbox`, turns snapping off for
 `<SceneCanvas snap>`'s `enabled: false` makes every frame behave as though Ctrl were held:
 
 ```tsx
---8<-- "stoat/src/steps/19-snapping/Stoat.tsx:74:76"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:snap-on"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/19-snapping/Stoat.tsx:248:248"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:snap-prop"
 ```
 
 ## Grids
@@ -109,7 +109,7 @@ Stoat has drawn a grid since Chapter 4, its spacing a document value since Chapt
 the same grid and adds a grid source on the same lines, so what is drawn is what snaps:
 
 ```tsx
---8<-- "stoat/src/steps/19-snapping/Stoat.tsx:135:142"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:canvas-features"
 ```
 
 The preset fills the canvas's `grid` slot, so the canvas no longer lists a grid layer of its own. It is rebuilt
@@ -141,7 +141,7 @@ Stoat wraps the rulers in a hook that returns them with a preset:
 ```
 
 ```tsx
---8<-- "stoat/src/steps/19-snapping/Stoat.tsx:143:144"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:main-features"
 ```
 
 The preset carries the rulers' contribution, which follows the view, claims presses on the two strips, and runs
@@ -152,7 +152,7 @@ features the two canvases share. The strips themselves are chrome over the canva
 `@weasel-js/ui-canvas`:
 
 ```tsx
---8<-- "stoat/src/steps/19-snapping/Stoat.tsx:261:261"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:rulers"
 ```
 
 Chapter 30 returns to it with the rest of the UI kit. `DOCUMENT_UNITS` is the document's **unit scope**, the
@@ -164,7 +164,7 @@ While a box moves, its siblings offer lines through their edges and centers, and
 `createSpacingHintsPreset` turns on both sources:
 
 ```tsx
---8<-- "stoat/src/steps/19-snapping/Stoat.tsx:68:73"
+--8<-- "stoat/src/steps/19-snapping/Stoat.tsx:alignment"
 ```
 
 `align: true` adds `alignmentSnapSource`: each sibling's two edges and center on each axis, as targets. Siblings
@@ -220,7 +220,7 @@ Chapter 18's connect action took the pointer as it was. Now it opens a session w
 pointer move through it, and ends it on release:
 
 ```ts
---8<-- "stoat/src/steps/19-snapping/connect.ts:54:82"
+--8<-- "stoat/src/steps/19-snapping/connect.ts:snap"
 ```
 
 The request says what kind of gesture this is and where it began:
@@ -241,7 +241,7 @@ The action declares `SNAP_ROLES` as its `modifierRoles`, and its drag binding le
 since a spec naming no `mods` matches only an unmodified press:
 
 ```ts
---8<-- "stoat/src/steps/19-snapping/connect.ts:106:107"
+--8<-- "stoat/src/steps/19-snapping/connect.ts:drag-binding"
 ```
 
 `snap` joins `requires`, but the action still works without the dep: `snap` is then `null`, and the end follows

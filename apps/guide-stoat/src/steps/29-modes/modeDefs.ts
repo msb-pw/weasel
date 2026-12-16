@@ -1,5 +1,6 @@
 import { NORMAL, PATH_EDIT, registerCapabilityNoun, type CapabilityTag, type ModeDefinition } from '@weasel-js/modes';
 
+// --8<-- [start:connects-ports]
 /** What the connector tool and its action do, as a tag of the app's own: it creates a link, a noun the app
  *  namespaces and registers so chrome can name it. A mode allows the tag by listing it. */
 export const CONNECTS_PORTS: CapabilityTag = 'stoat:link.create';
@@ -33,6 +34,7 @@ export const APP_NORMAL: ModeDefinition = { ...NORMAL, allows: { except: ['ancho
 /** The modes the example runs: its normal, the kit's path edit, and its own. A machine needs a mode with the id
  *  `normal`. */
 export const MODES: readonly ModeDefinition[] = [APP_NORMAL, PATH_EDIT, CONNECT];
+// --8<-- [end:connects-ports]
 
 /** What mode `id`, entered by its key or its button, acts on, given the selected ids: a node id, `null` for a mode
  *  that takes no target, or `undefined` when it cannot be entered now. */

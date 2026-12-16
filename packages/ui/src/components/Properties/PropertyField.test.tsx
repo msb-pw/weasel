@@ -278,6 +278,7 @@ describe('PropertyField color alpha', () => {
     act(() => { swatch().dispatchEvent(new Event('change', { bubbles: true })); });
     expect(onChange.mock.calls).toEqual([['#00ff00']]);
     const track = screen.getByRole('slider', { name: 'Tint opacity' });
+    fireEvent.pointerDown(track);
     fireEvent.input(track, { target: { value: '25' } });
     expect(onAlphaInput).toHaveBeenLastCalledWith(0.25);
     fireEvent.pointerUp(track);
@@ -309,6 +310,7 @@ describe('PropertyField color alpha', () => {
     expect(onChange.mock.calls).toEqual([['#00ff00']]);
     expect(onAlphaChange).not.toHaveBeenCalled();
     const track = screen.getByRole('slider', { name: 'Tint opacity' });
+    fireEvent.pointerDown(track);
     fireEvent.input(track, { target: { value: '25' } });
     fireEvent.pointerUp(track);
     expect(onAlphaChange.mock.calls).toEqual([[0.25]]);

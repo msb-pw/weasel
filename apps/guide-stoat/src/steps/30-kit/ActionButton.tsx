@@ -30,6 +30,7 @@ export function ActionButton({ id, params, label, icon }: ActionButtonProps) {
   const actions = useSyncExternalStore(registry?.subscribe ?? noSubscribe, registry?.list ?? none);
   const action = actions.find((a) => a.id === id);
   const text = label ?? action?.label ?? id;
+  // --8<-- [start:action-state]
   // What the kit's own bars show of an action. The hook asks `enabled` where `trigger` would run it, and asks again
   // when a canvas says its scene, selection, or history changed, so this button redraws without Stoat rendering.
   const items: ActionItem[] = action
@@ -38,6 +39,7 @@ export function ActionButton({ id, params, label, icon }: ActionButtonProps) {
   const state: ActionState | undefined = useActionStates(items)[0];
   // A reason from the kit's closed set reads in the kit's words, which a refused key's toast uses too.
   const reason = state?.disabledReason === undefined ? undefined : reasonLabel(state.disabledReason);
+  // --8<-- [end:action-state]
   // The key is read back from the action's own bindings, never written down twice; with params, only a key that
   // passes them, so "Nudge right 10" shows Shift+Right.
   const shortcut = action && formatShortcut(actionShortcuts(action, params, 'key')[0]);

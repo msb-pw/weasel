@@ -18,7 +18,7 @@ import { Slider } from '@weasel-js/ui/components/Slider';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { useCommands } from './commands';
-import { BOX_PAINTER, GROUP_BORDER, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
 import { GestureLog } from './GestureLog';
 import { HistoryPanel } from './HistoryPanel';
@@ -201,6 +201,7 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
+      {/* --8<-- [start:scene-canvas] */}
       <div className="stoat-body">
         <div className="stoat-main">
           <div className="stoat-stage">
@@ -212,6 +213,7 @@ function StoatEditor() {
               scene={scene}
               selection={selection}
               features={FEATURES}
+              insertNodeFactories={GROUP_FACTORIES}
               defaultView={FIT}
               viewBounds={PAN_LIMIT}
               layers={{
@@ -223,6 +225,7 @@ function StoatEditor() {
           </div>
           <GestureLog canvas={canvas} />
         </div>
+        {/* --8<-- [end:scene-canvas] */}
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
         <ResizeHandle invert value={side} {...SIDE} onInput={setSide} aria-label="Resize panels" />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side}px` } as CSSProperties}>

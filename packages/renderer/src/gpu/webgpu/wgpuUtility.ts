@@ -1,5 +1,6 @@
 /** The device's own draws: clears confined to a scissor, which a load op
  *  cannot be, and mipmaps, drawn a level at a time from the one above. */
+import { fullMipLevels } from '../textureSize';
 import { ColorWrite } from './flags';
 import { stencilState } from './wgpuPipelines';
 import { gpuTexture, replaceTexture, sampleMips, type ResourceHost, type WgpuTexture } from './wgpuResources';
@@ -111,7 +112,7 @@ export class UtilityDraws {
   /** Give `texture` every level, each a box filter of the one above, in `encoder`. */
   generateMipmaps(host: ResourceHost, encoder: GPUCommandEncoder, texture: WgpuTexture): void {
     const { width, height } = texture;
-    const levels = Math.floor(Math.log2(Math.max(width, height))) + 1;
+    const levels = fullMipLevels(width, height);
     if (texture.mipLevels < levels) {
       const old = texture.gpu;
       const grown = gpuTexture(this.device, texture.format, width, height, levels);

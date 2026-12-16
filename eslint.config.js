@@ -9,6 +9,7 @@ import noDynamicIn from './scripts/eslint/no-dynamic-in.mjs';
 import noHandLerp from './scripts/eslint/no-hand-lerp.mjs';
 import noPackageStarExport from './scripts/eslint/no-package-star-export.mjs';
 import noRenderRefWrite from './scripts/eslint/no-render-ref-write.mjs';
+import releaseOwnHold from './scripts/eslint/release-own-hold.mjs';
 
 /**
  * Core's internal path aliases, read off the root's generated `paths` (tsconfig.base.json) rather
@@ -46,7 +47,7 @@ const plugins = {
   'react-hooks': reactHooks,
   weasel: { rules: { 'no-render-ref-write': noRenderRefWrite, 'glob-literal-args': globLiteralArgs, 'no-package-star-export': noPackageStarExport,
     'no-arrow-strict-wrapper': noArrowStrictWrapper, 'no-dynamic-in': noDynamicIn, 'no-hand-lerp': noHandLerp,
-    'effect-cleanup': effectCleanup } },
+    'effect-cleanup': effectCleanup, 'release-own-hold': releaseOwnHold } },
 };
 
 /**
@@ -71,6 +72,18 @@ const RESTRICTED_EVERYWHERE = [{
 }, {
   selector: "VariableDeclarator[id.name=/^(mine|ticket)$/] > UpdateExpression[operator='++'][prefix=true]",
   message: "Take a ticket from createLatest (@weasel-js/registry) or useLatestOnly (@weasel-js/react) instead of counting requests by hand: one way to decide which async answer is the newest.",
+}];
+
+/** Shipped and demo source, where each of these decisions has one helper every caller uses. */
+const RESTRICTED_SHIPPED = [{
+  selector: "BinaryExpression[operator=/^[!=]==?$/][left.callee.object.name='JSON'][left.callee.property.name='stringify'][right.callee.object.name='JSON'][right.callee.property.name='stringify']",
+  message: "Compare with deepEqual (@weasel-js/registry), or sameStored (@weasel-js/storage) for stored values whose key order counts: JSON text reads key order.",
+}, {
+  selector: "CallExpression[callee.property.name='writeText']:matches([callee.object.name='clipboard'], [callee.object.property.name='clipboard'])",
+  message: 'Copy with copyText (@weasel-js/react), which answers false where there is no clipboard or the write is refused, rather than throwing.',
+}, {
+  selector: "BinaryExpression[operator='-']:matches([left.property.name=/^client[XY]$/], [left.name=/^client[XY]$/])[right.property.name=/^(left|top)$/]",
+  message: 'Map a client point through clientToCanvas, or clientToCanvasRect for a box measured once (@weasel-js/core): an offset from the client rect is off by any scale an ancestor draws the element at.',
 }];
 
 export default [
@@ -368,6 +381,12 @@ export default [
     rules: { 'weasel/no-hand-lerp': 'error' },
   },
   {
+    /** A stand-in registry in a test or a fixture holds each value once. */
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec}.{ts,tsx}', '**/*.fixture.{ts,tsx}', '**/*.fixtures.{ts,tsx}', '**/testing/**', 'tests/**', '**/tests-e2e/**'],
+    rules: { 'weasel/release-own-hold': 'error' },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE] },
   },
@@ -376,15 +395,17 @@ export default [
     files: ['packages/**/*.{ts,tsx}', 'apps/**/*.{ts,tsx}'],
     ignores: ['**/*.{test,spec}.{ts,tsx}', '**/__tests__/**', '**/testing/**', '**/*.stories.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, {
-        selector: "BinaryExpression[operator=/^[!=]==?$/][left.callee.object.name='JSON'][left.callee.property.name='stringify'][right.callee.object.name='JSON'][right.callee.property.name='stringify']",
-        message: "Compare with deepEqual (@weasel-js/registry), or sameStored (@weasel-js/storage) for stored values whose key order counts: JSON text reads key order.",
-      }, {
-        selector: "CallExpression[callee.property.name='writeText']:matches([callee.object.name='clipboard'], [callee.object.property.name='clipboard'])",
-        message: 'Copy with copyText (@weasel-js/react), which answers false where there is no clipboard or the write is refused, rather than throwing.',
-      }, {
-        selector: "BinaryExpression[operator='-']:matches([left.property.name=/^client[XY]$/], [left.name=/^client[XY]$/])[right.property.name=/^(left|top)$/]",
-        message: 'Map a client point through clientToCanvas, or clientToCanvasRect for a box measured once (@weasel-js/core): an offset from the client rect is off by any scale an ancestor draws the element at.',
+      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED],
+    },
+  },
+  {
+    /** A chart's mark lists grow with its data. */
+    files: ['packages/plot/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec}.{ts,tsx}', '**/*.fixture.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...RESTRICTED_EVERYWHERE, ...RESTRICTED_SHIPPED, {
+        selector: "CallExpression[callee.property.name='push'] > SpreadElement",
+        message: 'Append with appendMarks (or a loop): a spread into push throws a RangeError past the engine\'s argument limit, which a chart\'s data can reach.',
       }],
     },
   },

@@ -1,8 +1,28 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
+import { ColorChip } from './ColorChip';
 import { ColorField, type ColorFieldProps } from './ColorField';
 
 const close = (input: HTMLElement) => fireEvent(input, new Event('change', { bubbles: true }));
+
+const chip = () => screen.getByLabelText<HTMLInputElement>('Fill');
+
+describeEditProtocol<string>('ColorChip', {
+  value: '#112233',
+  render: (value, { onInput, onChange, onCancel }, hold) => (
+    <ColorChip
+      aria-label="Fill" value={value} refuses={hold.disabled || hold.readOnly}
+      onInput={onInput} onChange={(rgb) => { onChange!(rgb); }} onCancel={onCancel}
+    />
+  ),
+  drawn: () => chip().value,
+  entry: {
+    enter: (rgb) => fireEvent.input(chip(), { target: { value: rgb } }),
+    from: '#112233', to: '#445566', past: '#778899',
+    leave: () => close(chip()), unmount: 'cancels',
+  },
+});
 
 describe('ColorField pick scope', () => {
   it('keeps a pick that began on a mixed field RGB-only after a preview makes the field determinate', () => {

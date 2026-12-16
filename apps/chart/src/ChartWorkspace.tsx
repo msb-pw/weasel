@@ -39,6 +39,7 @@ import { KIT_TOOL_GROUPS, useSelection } from '@weasel-js/editing';
 
 // Module consts: SceneCanvas keys its wiring off these props' identity.
 const FALLBACK_PAGE = { x: 0, y: 0, ...CHART_PAGE };
+// --8<-- [start:delete-and-text]
 /** Delete takes a selected sequence part out of its sequence's data, and anything else out of the scene. */
 const ACTIONS = { delete: createSequenceDeleteAction({ measure: rendererMeasure }) };
 
@@ -57,6 +58,7 @@ function endTextEdit(scene: ChartScene, id: string): void {
   foldSequenceText(loose, id, (edit) => commitSequence(loose, edit.id, edit.data, edit.label, { measure: rendererMeasure }));
   foldPlotText(loose, id, (edit) => replacePlotData(scene, edit.rootId, edit.data, { label: edit.label }));
 }
+// --8<-- [end:delete-and-text]
 
 /** The palette's tools: select, hand and the connector; the stencils have the Shapes panel, the sequence tools the
  *  Sequence panel. */

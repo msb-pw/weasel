@@ -75,7 +75,7 @@ describe('pack', () => {
   it('closes the gap a departure leaves along its shelf when shelving the rest afresh would not fit', () => {
     const box = { id: 'C', bounds: { x: 0, y: 0, width: 100, height: 100 } };
     const left = [rect('b', 40, 0, 60, 40), rect('c', 0, 40, 40, 60), rect('d', 40, 40, 60, 60)];
-    const got = pack<P>().depart!(box, left, new Set(['a']));
+    const got = pack<P>().depart!(box, left, new Set(['a']))!;
     expect(xy(got.poses, ['b', 'c', 'd'])).toEqual([[0, 0], [0, 40], [40, 40]]);
   });
 
@@ -92,14 +92,14 @@ describe('pack', () => {
     const arrived = growing.arrive!(container, [...full, rect('c', 0, 300, 10, 10)], new Set(['c']))!;
     expect(arrived.poses.get('c')).toMatchObject({ x: 10, y: 85 });
     expect(arrived.bounds).toEqual({ x: 10, y: 20, width: 100, height: 75 });
-    const left = growing.depart!(container, [full[0]!], new Set(['b']));
+    const left = growing.depart!(container, [full[0]!], new Set(['b']))!;
     expect(left.bounds).toEqual({ x: 10, y: 20, width: 100, height: 30 });
   });
 
   it('leaves a grown container its height when a departure leaves a child wider than it', () => {
     const growing = pack<P>({ overflow: 'grow' });
     const narrow = { id: 'C', bounds: { x: 0, y: 0, width: 50, height: 80 } };
-    const left = growing.depart!(narrow, [rect('w', 0, 0, 60, 40)], new Set(['b']));
+    const left = growing.depart!(narrow, [rect('w', 0, 0, 60, 40)], new Set(['b']))!;
     expect(left.bounds).toBeUndefined();
   });
 
@@ -142,6 +142,23 @@ describe('pack laying out its own arrangement again', () => {
   it('keeps a zero-width child ahead of the neighbor it shares a top-left with', () => {
     const { once, again } = twice({ x: 0, y: 0, width: 100, height: 100 }, [rect('z', 0, 0, 0, 10), rect('a', 1, 0, 50, 10)]);
     expect(xy(once, ['z', 'a'])).toEqual([[0, 0], [0, 0]]);
+    expect(again).toEqual(once);
+  });
+
+  it('keeps a whole zero-height shelf ahead of the shelf that shares its y', () => {
+    const { once, again } = twice({ x: 0, y: 0, width: 10, height: 100 }, [
+      rect('z1', 0, -2, 6, 0), rect('z2', 6, -2, 4, 0), rect('a', 0, 0, 6, 10), rect('b', 6, 0, 4, 10),
+    ]);
+    expect(xy(once, ['z1', 'z2', 'a', 'b'])).toEqual([[0, 0], [6, 0], [0, 0], [6, 0]]);
+    expect(again).toEqual(once);
+  });
+
+  it('keeps two zero-height shelves and the one after them in order, from a container off the origin', () => {
+    const { once, again } = twice({ x: 3, y: 7, width: 10, height: 100 }, [
+      rect('y1', 0, -4, 7, 0), rect('y2', 7, -4, 2, 0), rect('x1', 0, -2, 5, 0), rect('x2', 5, -2, 5, 0),
+      rect('a', 0, 0, 8, 10), rect('b', 0, 20, 8, 10),
+    ]);
+    expect(xy(once, ['y1', 'y2', 'x1', 'x2', 'a', 'b'])).toEqual([[3, 7], [10, 7], [3, 7], [8, 7], [3, 7], [3, 17]]);
     expect(again).toEqual(once);
   });
 });

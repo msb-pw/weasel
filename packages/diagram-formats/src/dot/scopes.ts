@@ -1,22 +1,14 @@
 /** Graphviz DOT's scoping: which attributes each node, edge, and cluster ends up with, and which subgraphs are clusters. */
-import { Membership, Warnings } from '../graphRead';
+import { readsKey, Warnings } from '@weasel-js/registry';
+import { Membership } from '../graphRead';
 import type { DotGraph, DotNodeRef, DotStmt, DotSubgraph, DotValue } from './parse';
-import { str, type Attrs } from './positions';
-import { OUTLINE_ATTR } from './values';
+import { attrsOf, CLUSTER_KEYS, NOT_HELD, passedDown, PLAIN_KEYS, str, type Attrs, type RawAttrs } from './vocabulary';
 
 /** What a named subgraph's statements set itself, which Graphviz keeps on the subgraph for when it is opened again. */
-interface Own { graph: Attrs; node: Attrs; edge: Attrs }
-interface Scope { kind: 'root' | 'cluster' | 'plain'; graph: Attrs; node: Attrs; edge: Attrs; cluster: string | null; own?: Own }
+interface Own { graph: RawAttrs; node: RawAttrs; edge: RawAttrs }
+interface Scope { kind: 'root' | 'cluster' | 'plain'; graph: RawAttrs; node: RawAttrs; edge: RawAttrs; cluster: string | null; own?: Own }
 /** An edge as a statement made it: `own` the attributes the statement names, `attrs` those over its scope's defaults. */
-export interface RawEdge { tail: DotNodeRef; head: DotNodeRef; attrs: Attrs; own: Attrs }
-
-const READ: Readonly<Record<'root' | 'cluster' | 'plain' | 'node' | 'edge', ReadonlySet<string>>> = {
-  root: new Set(['rankdir', 'label', 'bb', 'cluster']),
-  cluster: new Set(['cluster', 'label', 'style', 'color', 'fillcolor', 'bgcolor', 'pencolor', 'fontcolor', 'penwidth']),
-  plain: new Set(['cluster']),
-  node: new Set([OUTLINE_ATTR, 'label', 'shape', 'style', 'color', 'fillcolor', 'fontcolor', 'penwidth', 'width', 'height', 'pos', 'regular', 'peripheries']),
-  edge: new Set(['label', 'taillabel', 'headlabel', 'color', 'fontcolor', 'penwidth', 'style', 'dir', 'arrowhead', 'arrowtail', 'tailport', 'headport']),
-};
+export interface RawEdge { tail: DotNodeRef; head: DotNodeRef; attrs: RawAttrs; own: RawAttrs }
 
 /** A cluster's key starts with this when it has no name, followed by a count, and twice over when its name does. */
 const ANONYMOUS = '\u0000';
@@ -25,11 +17,18 @@ const clusterKey = (id: string) => (id.startsWith(ANONYMOUS) ? `${ANONYMOUS}${id
 export const clusterName = (key: string) =>
   key.startsWith(`${ANONYMOUS}${ANONYMOUS}`) ? key.slice(1) : key.startsWith(ANONYMOUS) ? '' : key;
 
+/** `inherited` with `mine` set over them. */
+function over(inherited: RawAttrs, mine: RawAttrs | undefined): RawAttrs {
+  const out = new Map(inherited);
+  if (mine !== undefined) for (const [key, value] of mine) out.set(key, value);
+  return out;
+}
+
 /** A DOT boolean as Graphviz reads one: `true` or `yes` in any case, or a nonzero integer. */
 const truthy = (v: string | undefined) => v !== undefined && (/^(?:true|yes)$/i.test(v.trim()) || (parseInt(v, 10) || 0) !== 0);
 
 /** The `cluster` attribute a subgraph ends with: its own last statement setting it, else what it inherits. */
-function clusterFlag(stmts: readonly DotStmt[], inherited: Attrs): boolean {
+function clusterFlag(stmts: readonly DotStmt[], inherited: Attrs<'cluster'>): boolean {
   let flag = str(inherited, 'cluster');
   for (const s of stmts) {
     if (s.kind === 'set' && s.key === 'cluster') flag = s.value.value;
@@ -42,9 +41,9 @@ function clusterFlag(stmts: readonly DotStmt[], inherited: Attrs): boolean {
 export class DotReader {
   readonly warnings = new Warnings();
   readonly membership = new Membership(this.warnings, 'DOT');
-  readonly nodes = new Map<string, Attrs>();
+  readonly nodes = new Map<string, RawAttrs>();
   readonly edges: RawEdge[] = [];
-  readonly clusters = new Map<string, Attrs>();
+  readonly clusters = new Map<string, RawAttrs>();
   private readonly named = new Map<string, Own>();
   /** Every node a named subgraph holds, from each of its openings: an edge to the subgraph joins them all. */
   private readonly held = new Map<string, Set<string>>();
@@ -54,29 +53,25 @@ export class DotReader {
 
   constructor(readonly graph: DotGraph) {}
 
-  /** Graph attributes a root or plain scope set and does not read, which count as dropped unless a cluster inherits them. */
+  /** Graph attributes a root or plain scope only passes down, which count as dropped unless a cluster inherits them. */
   private readonly unheld: { key: string; value: DotValue }[] = [];
 
-  dropUnread(kind: keyof typeof READ, keys: Iterable<string>): void {
-    for (const key of keys) if (!READ[kind].has(key)) this.warnings.list('DOT attributes a diagram does not hold were dropped', key);
-  }
-
-  /** Warns for graph attributes `scope` sets that it does not read; a cluster's ones a root or plain scope holds back, as a
-   *  cluster below may read them. */
+  /** Sets graph attributes on `scope`, noting the ones that draw only a cluster below that takes them. A plain scope
+   *  is drawn as nothing, so the ones it cannot pass down are reported here; a root's or a cluster's are when it is read. */
   setGraph(scope: Scope, pairs: readonly { key: string; value: DotValue }[]): void {
     for (const a of pairs) {
-      if (scope.kind !== 'cluster' && !READ[scope.kind].has(a.key) && READ.cluster.has(a.key)) this.unheld.push(a);
-      else this.dropUnread(scope.kind, [a.key]);
+      if (scope.kind !== 'cluster' && passedDown(scope.kind, a.key)) this.unheld.push(a);
       scope.graph.set(a.key, a.value);
       scope.own?.graph.set(a.key, a.value);
     }
+    if (scope.kind === 'plain') attrsOf(PLAIN_KEYS, pairs.map((a) => [a.key, a.value] as const), this.warnings);
   }
 
-  /** Warns for the held-back graph attributes no cluster inherited. */
+  /** Warns for the passed-down graph attributes no cluster inherited. */
   dropUninherited(): void {
     const clusters = [...this.clusters.values()];
     for (const { key, value } of this.unheld) {
-      if (!clusters.some((g) => g.get(key) === value)) this.warnings.list('DOT attributes a diagram does not hold were dropped', key);
+      if (value.value !== '' && !clusters.some((g) => g.get(key) === value)) this.warnings.list(NOT_HELD, key);
     }
   }
 
@@ -92,23 +87,20 @@ export class DotReader {
       if (s.kind === 'set' || (s.kind === 'attr' && s.target === 'graph')) {
         this.setGraph(scope, s.kind === 'set' ? [{ key: s.key, value: s.value }] : s.attrs);
       } else if (s.kind === 'attr') {
-        this.dropUnread(s.target as 'node' | 'edge', s.attrs.map((a) => a.key));
         for (const a of s.attrs) {
           scope[s.target].set(a.key, a.value);
           scope.own?.[s.target].set(a.key, a.value);
         }
       } else if (s.kind === 'node') {
         this.touch(s.node, scope, named);
-        this.dropUnread('node', s.attrs.map((a) => a.key));
         for (const a of s.attrs) this.nodes.get(s.node.id)!.set(a.key, a.value);
       } else if (s.kind === 'subgraph') {
         for (const id of this.subgraph(s, scope)) named.add(id);
       } else {
-        this.dropUnread('edge', s.attrs.map((a) => a.key));
         const ends = s.ends.map((end) => this.end(end, scope));
         for (const id of ends.flat()) named.add(id.id);
-        const own: Attrs = new Map(s.attrs.map((a) => [a.key, a.value]));
-        const attrs = new Map([...scope.edge, ...own]);
+        const own: RawAttrs = new Map(s.attrs.map((a) => [a.key, a.value]));
+        const attrs = over(scope.edge, own);
         for (let k = 1; k < ends.length; k++) {
           for (const tail of ends[k - 1]!) for (const head of ends[k]!) this.edges.push({ tail, head, attrs, own });
         }
@@ -125,9 +117,10 @@ export class DotReader {
     return [...this.subgraph(end, scope)].map((id) => ({ id, line: end.line }));
   }
 
-  /** A new cluster's attributes, less the root's `bgcolor`: a page draws none, so the cluster has no canvas to blend into. */
-  clusterGraph(parent: Attrs): Attrs {
-    const graph = new Map(parent);
+  /** A new cluster's attributes: those of its parent's a cluster reads, less the root's `bgcolor`: a page draws none, so
+   *  the cluster has no canvas to blend into. */
+  clusterGraph(parent: RawAttrs): RawAttrs {
+    const graph = new Map([...parent].filter(([key]) => readsKey(CLUSTER_KEYS, key)));
     if (graph.get('bgcolor') === this.root.graph.get('bgcolor')) graph.delete('bgcolor');
     return graph;
   }
@@ -144,7 +137,6 @@ export class DotReader {
       own = this.named.get(sub.id) ?? { graph: new Map(), node: new Map(), edge: new Map() };
       this.named.set(sub.id, own);
     }
-    const over = (inherited: Attrs, mine: Attrs | undefined) => new Map([...inherited, ...(mine ?? [])]);
     const graph = key !== null ? (this.clusters.get(key) ?? this.clusterGraph(parent.graph)) : over(parent.graph, own?.graph);
     if (key !== null) this.clusters.set(key, graph);
     const named = this.walk(sub.stmts, {

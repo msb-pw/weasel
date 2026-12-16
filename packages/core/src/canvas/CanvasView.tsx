@@ -22,6 +22,7 @@ import { useViewOwnDeps } from './useViewOwnDeps';
 import { useViewDispatcher } from './useViewDispatcher';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
+import { snapDepIn, type SnapDep } from 'interactions/actions/snapDep';
 import { useOptionalViewInputs, type SurfaceViewInputs } from './viewInputs';
 import type { CanvasViewProps, ViewRect } from './canvasViewProps';
 export type { CanvasViewProps, ViewRect } from './canvasViewProps';
@@ -191,6 +192,8 @@ export function CanvasView(props: CanvasViewProps): null {
       clientToWorld: clientToWorldHere,
       clientToLocal: clientToLocalHere,
       deps: () => ({
+        // The surface's snap, told which view casts the gesture; one the view brings replaces it.
+        ...snapOf(depRegistryRef.current?.get('snap'), id),
         ...live.current.deps, view: viewApi, ingestion: ingestionApi, hitAt: hitAtOf(classifyTarget),
         // An Escape here cancels what is in flight here.
         dispatcher: { cancelAll: (reason) => dispatcher.cancelAll(reason) },
@@ -202,7 +205,7 @@ export function CanvasView(props: CanvasViewProps): null {
     },
   }), [id, parent, order, interactive, paint, held, aim, setAim, label, background, rectAt, cameraAt, viewApi,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, ingestionApi, drawnLayers,
-       layerIsPainted, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas]);
+       layerIsPainted, inputsRef, helpersRef, frameIn, registry, live, dispatcher, toCanvas, depRegistryRef]);
 
   useEffect(() => {
     if (!registry) return;
@@ -220,4 +223,8 @@ export function CanvasView(props: CanvasViewProps): null {
   });
 
   return null;
+}
+
+function snapOf(surface: SnapDep | undefined, viewId: string): { snap?: SnapDep } {
+  return surface ? { snap: snapDepIn(surface, viewId) } : {};
 }

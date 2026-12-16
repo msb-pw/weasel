@@ -239,8 +239,8 @@ where route-conflict reporting sees both entry bindings and action
 all. See `packages/routing/src/contributions/useContributions.ts`.
 
 `useTools({ active, registry, ambient })` is a shim over it:
-`registry` entries get `focus`, `ambient` entries get `always`, a
-`hotkey` declaration becomes `offhand`. Note it returns shallow copies for those
+`registry` entries get `focus`, `ambient` entries get `always` unless they
+declare `claimed`, a `hotkey` declaration becomes `offhand`. Note it returns shallow copies for those
 last two categories, since it adds the declaration. See
 `packages/routing/src/tools/useTools.ts`.
 
@@ -612,7 +612,7 @@ rest are ranked best-first:
 |---|---|
 | 1 | Bindings naming the view the pointer is in, ahead of every other |
 | 2 | Scope tier: hotkey (a held tool, the open keymap, an action declaring `scope: 'hotkey'`), then the active tool, then ambient bindings |
-| 3 | Specificity within a tier: target narrowness, then required modifiers, then phase, then a MIME filter on drop, carry or paste |
+| 3 | Specificity within a tier: target narrowness (a named affordance, then a selected node kind, then a node kind, then a body class or predicate), then required modifiers, then phase, then a MIME filter on drop, carry or paste |
 | 4 | An action gated by an `eligible` rule that holds now, ahead of one with no rule |
 | 5 | Registration order: held entries newest hold first, then entries in the order given, then registered actions |
 

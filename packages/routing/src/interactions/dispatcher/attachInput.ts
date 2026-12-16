@@ -16,6 +16,7 @@ import { ingestInput } from './channels/ingest';
 import { pasteInput, pasteRelay } from './channels/paste';
 import { keyboardInput } from './channels/keyboard';
 import { joinSurface } from './channels/keyPeers';
+import { listKeymapHolder } from './channels/keymapHolders';
 import { listenerSet, type ListenerSet } from './channels/listeners';
 import { pointerInput, type PointerInput, type PointerInputOptions } from './channels/pointer';
 import { webkitPinchInput } from './channels/webkitPinch';
@@ -70,7 +71,7 @@ export function attachInput(
     uses: tracked.uses,
     disposed: () => disposed,
   });
-  const keys = keyboardInput(core, { page: channels.keyboard === 'page' });
+  const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldToKeymaps: !canvas && src.yieldKeys === true });
   const pinch = webkitPinchInput(core);
   const ingest = ingestInput(core);
   const held = canvas ? heldPointers(canvas) : null;
@@ -107,6 +108,7 @@ export function attachInput(
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core) : null;
   const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
+  const leaveKeymapHolders = canvas && channels.keyboard ? listKeymapHolder(core) : null;
   listeners.on(win, 'blur', onWindowBlur);
   // Ahead of the pointer channel's own listener, and whether or not that
   // channel is on: a press with any button makes this the scope chrome and
@@ -142,6 +144,7 @@ export function attachInput(
     tracked.unsubscribe();
     releaseSurface?.();
     leaveSurfacePeers?.();
+    leaveKeymapHolders?.();
     offCarry?.();
     ingest.end();
     pinch.release();

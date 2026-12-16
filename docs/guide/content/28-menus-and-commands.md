@@ -27,7 +27,7 @@ A menu is a prefs schema: Chapter 20's `pref.group`, holding the two leaves Chap
 `pref.action(id)` and `pref.actions(group)`. Stoat's menus share three runs of rows:
 
 ```ts
---8<-- "stoat/src/steps/28-menus/menus.ts:9:18"
+--8<-- "stoat/src/steps/28-menus/menus.ts:shared-runs"
 ```
 
 Nothing here is a label, a key, or a callback. Each time a menu opens, its schema is **resolved** against the
@@ -65,7 +65,7 @@ dispatcher suppresses the browser's own menu on a canvas either way.
 What the host holds is a list of `MenuDef`s: an id, a schema, and a `when` that says what the menu is for.
 
 ```ts
---8<-- "stoat/src/steps/28-menus/menus.ts:20:42"
+--8<-- "stoat/src/steps/28-menus/menus.ts:context-menus"
 ```
 
 **What was under the pointer.** The action classifies the point as Chapter 12's targets do, and the host opens
@@ -90,18 +90,23 @@ the first def whose `when` matches:
   tool or a preset adds rows to a menu declared elsewhere. A key two of them both declare throws.
 
 A def is live while something declares it: a contribution's `menus` while it is installed on a canvas, a tool's
-`menus` while that tool is active, or `useMenus(defs)` for a component's lifetime. Stoat uses the last, calling
-`useMenus(CONTEXT_MENUS)` once in `StoatEditor`, and mounts one `ContextMenuHost` beside the bar:
+`menus` while that tool is active, or `useMenus(defs)` for a component's lifetime. Chapter 17 put Stoat's own
+pieces in `stoatPreset`, so the context menus go there too, as one contribution carrying `CONTEXT_MENUS`:
 
-```tsx
---8<-- "stoat/src/steps/28-menus/Stoat.tsx:182:188"
+```ts
+--8<-- "stoat/src/steps/28-menus/preset.ts:contributions"
 ```
 
-Chapter 17 put Stoat's own pieces in `stoatPreset`, and a preset's contribution can carry `menus`. That suits an
-app with one canvas. Stoat has two, and their input scopes share one menu host, so a def in the preset would be
-declared once by each canvas, under one id, with every key repeated, which is the case that throws. One host is
-also why one `ContextMenuHost` is enough: it takes no props, draws whichever menu is open in a portal over the
-page, and a row runs in the scope of the canvas that opened it.
+Stoat's two canvases each run the preset, and their input scopes share one menu host, so each declares the same
+defs. The host counts a def once however many canvases declare it, so its rows appear once. The same holds for a
+tool's `menus` on two canvases. Stoat mounts one `ContextMenuHost` beside the bar:
+
+```tsx
+--8<-- "stoat/src/steps/28-menus/Stoat.tsx:menu-hosts"
+```
+
+One host is also why one `ContextMenuHost` is enough: it takes no props, draws whichever menu is open in a portal
+over the page, and a row runs in the scope of the canvas that opened it.
 
 **A row knows where its menu opened.** A row run from a context menu passes its action the world point the menu
 opened at, as the `world` param. Chapter 27's `clipboard.paste` lands at `world` when it is run with one, so
@@ -123,7 +128,7 @@ opens a def by id from a DOM element.
 gains a Help title, and ends View with rows that hold values:
 
 ```ts
---8<-- "stoat/src/steps/28-menus/menus.ts:44:80"
+--8<-- "stoat/src/steps/28-menus/menus.ts:menu-bar-schema"
 ```
 
 Edit reuses the runs the context menus use, so Undo in the page's menu and Undo under Edit are one leaf. Arrange's
@@ -132,7 +137,7 @@ runs are `ARRANGE_ROWS`, which `arrange.ts` now holds: a context menu draws that
 View keeps Stoat's own zoom commands, which the toolbar's glyphs run too, so a glyph and its row run one action.
 
 ```tsx
---8<-- "stoat/src/steps/28-menus/StoatMenuBar.tsx:6:12"
+--8<-- "stoat/src/steps/28-menus/StoatMenuBar.tsx:stoat-menu-bar"
 ```
 
 - **Rows are resolved as a title opens**, against the registry around the bar, and run in the canvas last pressed,
@@ -165,7 +170,7 @@ The component is given `open` and `onOpenChange`: the app owns whether it is ope
 action, so a key, a row under Help, and the palette's own list all name it.
 
 ```tsx
---8<-- "stoat/src/steps/28-menus/CommandDialogs.tsx:19:31"
+--8<-- "stoat/src/steps/28-menus/CommandDialogs.tsx:palette-and-sheet"
 ```
 
 `keys` takes bindings in the form `defaultBinding` does, here Mod+K between gestures. The lines after it are the
@@ -225,9 +230,10 @@ Three surfaces, and a sheet, over one set of actions:
 
 `menus.ts` gains the context menus and the Help title, and `CommandDialogs.tsx` and `StoatMenuBar.tsx` are new. In
 `arrange.ts`, the Arrange menu's runs become `ARRANGE_ROWS`, a group with an access letter that the bar and the
-context menus both draw. `Stoat.tsx` calls `useMenus`, mounts the dialogs and the context menu host, and draws the
-bar through `StoatMenuBar`, so its value rows reach the preferences. The toolbar stays as it was. `file.ts` did not
-change, and a menu adds nothing to the document: the file this step saves is the file Chapter 27's saved.
+context menus both draw. `preset.ts` carries the context menus. `Stoat.tsx` mounts the dialogs and the context menu
+host, and draws the bar through `StoatMenuBar`, so its value rows reach the preferences. The toolbar stays as it
+was. `file.ts` did not change, and a menu adds nothing to the document: the file this step saves is the file
+Chapter 27's saved.
 
 ## Testing the step
 

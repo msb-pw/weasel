@@ -113,9 +113,9 @@ export function useAnimator(opts: UseAnimatorOptions = {}): Animator {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      tearDown(api, colorOverrides, trimOverrides);
+      tearDown({ cancelAll: core.cancelOnUnmount }, colorOverrides, trimOverrides);
     };
-  }, [api, colorOverrides, trimOverrides]);
+  }, [core, colorOverrides, trimOverrides]);
 
   return api;
 }

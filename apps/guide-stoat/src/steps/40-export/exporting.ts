@@ -10,6 +10,7 @@ import { STOAT_PAINTERS, type StoatData } from './drawBox';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
+// --8<-- [start:stoat-format]
 /** The formats Stoat writes, each by the id it is registered under in `@weasel-js/export`'s registry. */
 export type StoatFormat = 'svg' | 'png' | 'pdf';
 
@@ -38,6 +39,7 @@ export function registerStoatExports(): () => void {
     svg();
   };
 }
+// --8<-- [end:stoat-format]
 
 /** The name a file of `pages` downloads under: named for its page when it holds one, for Stoat when it holds more. */
 function fileNameOf(format: StoatFormat, pages: readonly PlacedPage[]): string {
@@ -46,6 +48,7 @@ function fileNameOf(format: StoatFormat, pages: readonly PlacedPage[]): string {
   return `${stem}.${exportFormatRegistry.get(format)?.extension ?? format}`;
 }
 
+// --8<-- [start:export-boxes]
 /**
  * `pages` of `scene` as one file in `format`, each page on the paper's color, and the name the file downloads under.
  * `warn` hears each thing the file was written without. SVG and PNG take one page; PDF takes any number, a page each.
@@ -69,3 +72,4 @@ export async function exportBoxes(
     for (const release of releases) release();
   }
 }
+// --8<-- [end:export-boxes]

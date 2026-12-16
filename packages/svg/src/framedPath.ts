@@ -1,0 +1,99 @@
+/**
+ * A stroked path under a skew or an uneven scale, kept in a frame of its own rather than baked
+ * into the document's coordinates. SVG strokes a path before its transform, so the stroke's width,
+ * its caps, its dashes, and where a trim cuts it are all measured there, and the transform then
+ * stretches them; geometry baked through the transform has no frame left to stroke in.
+ *
+ * An `SvgPathNode` holds that transform as its `frame`, its path and paints in the document's
+ * coordinates (`withFrame`, `framedContentOf`). A scene node draws in its pose's frame
+ * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
+ */
+import { boundsOfPath, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
+import { invert, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
+import { isNonUniform, paintThroughMatrix, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import type { Matrix, SvgPaint, SvgPathNode, SvgStroke } from './types';
+
+/** A path's frame as a pose holds it: a turn, and the linear rest inside it. */
+export interface PathFrame {
+  rotation: number;
+  transform: PoseLinear;
+}
+
+/** `m`'s linear part as a turn and the rest, `[p, 0, q, r]`: the x axis's angle, then what is left
+ *  with that axis laid flat. Null where `m` has no inverse. */
+export function pathFrameOf(m: Affine): PathFrame | null {
+  const [a, b, c, d] = m;
+  const p = Math.hypot(a, b);
+  if (p === 0 || a * d - b * c === 0) return null;
+  return { rotation: Math.atan2(b, a), transform: [p, 0, (a * c + b * d) / p, (a * d - b * c) / p] };
+}
+
+/**
+ * The map from the document's coordinates into those a node stores `world` in, drawn under a
+ * frame whose linear part is `m`'s (its move is not read): `world` taken back through it, then
+ * moved so that the frame, about the center of the box it stores, draws `world` where it is.
+ * Null where `m` has no inverse.
+ */
+export function storedFrameOf(world: Path, m: Affine): Affine | null {
+  const linear: Affine = [m[0], m[1], m[2], m[3], 0, 0];
+  const back = invert(linear);
+  if (!back) return null;
+  const b = boundsOfPath(transformPath(world, back));
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  const [x, y] = transformPoint(linear, cx, cy);
+  return multiply(translate(x - cx, y - cy), back);
+}
+
+/** Whether `stroke`, drawn under `m`, needs `m` kept as its frame: a stroke whose lengths scale with
+ *  the drawing, under a skew or an uneven scale that has an inverse. */
+export function needsFrame(stroke: SvgStroke | undefined, m: Matrix): boolean {
+  return stroke !== undefined && typeof stroke.width === 'number' && isNonUniform(m) && invert(m) !== null;
+}
+
+/** A path node's path, fill and stroke, in one set of coordinates. */
+export interface PathContent {
+  path: Path;
+  fill: SvgPaint;
+  stroke?: SvgStroke;
+}
+
+/** `content` carried through `m`: its path, its fill, and its stroke as a group transform carries them, its
+ *  lengths at `scale`. */
+function contentThrough(content: PathContent, m: Matrix, scale = uniformScaleOf(m)): PathContent {
+  const box = () => boundsOfPath(content.path);
+  return {
+    path: transformPath(content.path, m),
+    fill: paintThroughMatrix(content.fill, m, undefined, box),
+    ...(content.stroke ? { stroke: strokeThroughMatrix(content.stroke, m, undefined, box, scale) } : {}),
+  };
+}
+
+/** The scale that takes a length carried through `frame` back: exact where the frame's own is. */
+const backScaleOf = (frame: Matrix): number => 1 / uniformScaleOf(frame);
+
+/**
+ * `node` drawn under `frame`, its path, fill and stroke given in the frame's own coordinates: those
+ * carried into the document's, and `frame` kept for the stroke, where it needs one
+ * (`needsFrame`); else `node` baked through `frame` whole. A `rotation` is baked in with it.
+ */
+export function withFrame(node: SvgPathNode, frame: Matrix): SvgPathNode {
+  const { rotation: _r, frame: _f, ...rest } = node;
+  const kept = needsFrame(node.stroke, frame);
+  return { ...rest, ...contentThrough(node, frame), ...(kept ? { frame } : {}) };
+}
+
+/** `node`'s path, fill and stroke in its frame's own coordinates, where SVG draws them under the
+ *  element's `transform`; null where it has no frame, or one with no inverse. */
+export function framedContentOf(node: SvgPathNode): PathContent | null {
+  const back = node.frame && invert(node.frame);
+  return back ? contentThrough(node, back, backScaleOf(node.frame!)) : null;
+}
+
+/** A framed node as a scene node stores it: its content where its pose's frame draws it, about the
+ *  center of its box, and that frame's turn and linear rest. Null where it has none to keep. */
+export function storedFramedOf(node: SvgPathNode): (PathContent & PathFrame) | null {
+  const frame = node.frame && pathFrameOf(node.frame);
+  const to = frame && storedFrameOf(node.path, node.frame!);
+  return to ? { ...contentThrough(node, to, backScaleOf(node.frame!)), ...frame } : null;
+}

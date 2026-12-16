@@ -3,7 +3,7 @@
  * the frame loop, so the worker paints nothing while the canvas is off screen or the tab hidden.
  */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
-import { assignRef, useLatest } from '@weasel-js/react';
+import { relayRef, useLatest } from '@weasel-js/react';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { normalizeView, type View } from '../../core/viewport/view';
 import type { Scene } from '../../core/scene/types';
@@ -105,7 +105,7 @@ function WorkerSceneSurface(props: WorkerSceneViewProps<unknown, string, unknown
   const localRef = useRef<HTMLCanvasElement | null>(null);
   const setCanvasRef = useCallback((el: HTMLCanvasElement | null) => {
     localRef.current = el;
-    assignRef(canvasRef, el);
+    return relayRef(canvasRef, el, () => { localRef.current = null; });
   }, [canvasRef]);
   const { width, height } = useSurfaceSize(props, localRef);
 

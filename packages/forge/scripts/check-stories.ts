@@ -2,6 +2,7 @@
 import { relative, resolve } from 'node:path';
 import { createServer } from 'vite';
 import { cli } from '../../../scripts/lib/help.mjs';
+import { unwatched } from '../../../scripts/vite-watch.ts';
 
 cli(import.meta.url, {
   summary: "Loads every indexed story file through the forge dev app's vite config, the way a frame would, and reports what fails.",
@@ -24,6 +25,8 @@ const repoRoot = resolve(import.meta.dirname, '../../..');
 const server = await createServer({
   configFile: resolve(repoRoot, 'apps/forge/vite.config.ts'),
   server: { middlewareMode: true, hmr: false, ws: false },
+  // Unwatched, so a package file changing (or reported late as changed) cannot restart the server mid-load.
+  plugins: [unwatched()],
   appType: 'custom',
   logLevel: 'error',
 });

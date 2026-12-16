@@ -2,6 +2,7 @@ import type { MenuDef } from '@weasel-js/core';
 import { EDITOR_CONTEXT_MENUS } from '@weasel-js/editor';
 import { pref } from '@weasel-js/prefs';
 
+// --8<-- [start:selection-menu]
 const ENTER = pref.group('', { path: pref.action('enterPathEdit'), text: pref.action('enterTextEdit') });
 
 const EDITOR_SELECTION = EDITOR_CONTEXT_MENUS.find((m) => m.id === 'editor.selection')!.menu;
@@ -15,3 +16,4 @@ export const DRAW_MENUS: MenuDef[] = [
   { id: 'editor.selection', when: { bodyTarget: 'selected-body' }, menu: pref.group('', { enter: ENTER }) },
   { id: 'draw.layerRow', menu: SELECTION },
 ];
+// --8<-- [end:selection-menu]

@@ -1,3 +1,4 @@
+import { createHolds } from '@weasel-js/registry';
 import { createRef, type RefObject, useEffect } from 'react';
 
 type PictureRef = RefObject<HTMLDivElement | null>;
@@ -5,8 +6,8 @@ type PictureRef = RefObject<HTMLDivElement | null>;
 /** Each trial's picture element, held while the trial is mounted (`useTrialPicture`) and released once it goes. */
 export function trialPictures() {
   const pictures = new Map<string, PictureRef>();
-  // How many mounted `useTrialPicture`s hold each trial.
-  const live = new Map<string, number>();
+  /** The trials mounted `useTrialPicture`s hold. */
+  const live = createHolds<string>();
   const pictureFor = (trial: string): PictureRef => {
     let ref = pictures.get(trial);
     if (!ref) {
@@ -22,13 +23,11 @@ export function trialPictures() {
   };
   /** Holds `trial`'s picture as `ref` until the returned release is called. */
   const hold = (trial: string, ref: PictureRef): (() => void) => {
-    live.set(trial, (live.get(trial) ?? 0) + 1);
+    const release = live.hold(trial);
     pictures.set(trial, ref);
     sweep();
     return () => {
-      const left = (live.get(trial) ?? 1) - 1;
-      if (left > 0) live.set(trial, left);
-      else live.delete(trial);
+      release();
       sweep();
     };
   };

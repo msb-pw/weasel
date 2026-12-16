@@ -44,3 +44,37 @@
   pointer-events: none;
   background: var(--wzl-checker-layer);
 }
+
+/* A clearable field's swatch and the button that unsets it, which keep one place in a row's grid. */
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wzl-space-1);
+}
+
+/* `ClearColor`: a glyph in the muted color that takes the foreground's when pointed at, as a row's reset does. */
+.clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: var(--wzl-radius-sm);
+  color: var(--wzl-fg-muted);
+  cursor: pointer;
+}
+
+.clear:hover {
+  color: var(--wzl-fg);
+}
+
+.clear:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: 1px;
+}
+
+.clear[aria-disabled='true'] {
+  cursor: default;
+  filter: var(--wzl-disabled-filter);
+}

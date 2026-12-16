@@ -30,8 +30,10 @@ export const STOAT_PREFS = pref.group('Preferences', {
     on: pref.boolean('Snap', true, { description: 'Snap a drag to the grid, guides, and other boxes.' }),
     toBoxes: pref.boolean('To other boxes', true, { description: "Line a dragged box up with its siblings' edges." }),
   }, { enableIf: { path: 'snap.on' } }),
+  // --8<-- [start:rulers]
   // The rulers' own settings, mounted whole: their package reads the values this group holds.
   rulers: rulersSchema,
+  // --8<-- [end:rulers]
 });
 
 /** A store over Stoat's preferences. */
@@ -54,5 +56,5 @@ export function useSideWidth(prefs: StoatPrefs) {
     setStored(next);
     setDragged(null);
   }, [setStored]);
-  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit };
+  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit, onCancel: () => setDragged(null) };
 }

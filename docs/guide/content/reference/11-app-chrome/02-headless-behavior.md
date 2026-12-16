@@ -385,6 +385,7 @@ twelve digits, and frames as `"<ms> ms"` after `origin`. `rangeSweep`, `valuesSw
 
 | Export | Signature |
 |---|---|
+| `createControlEdits(host)` | One edit at a time of a control's value (`ControlEdits`): `begin(part?)` opens it (`Edit`: `input`, `draft`, `commit`, `cancel`), `step` is a whole one, `nested` drives one from a control inside, and `shown()` is what to draw. Sends `onInput`, `onChange` and `onCancel` as each ending owes them. |
 | `editEnd(cause, shape?)` | `'commit'`, `'cancel'` (an `EditEnd`), or null when `cause` leaves the edit open. |
 | `EditCause` | `'blur'`, or `{ key, shift? }`. |
 | `EditEndShape` | `escape` (what Escape does, default `'cancel'`) and `multiline`. |
@@ -553,7 +554,7 @@ that row carries the boundary with it. The cuts are a `string[]` the caller keep
 `packages/ui-input/package.json`, `README.md`, and in `packages/ui-input/src/`, `index.ts`, `list.ts`, `tree.ts`,
 `heldAt.ts`, `typeahead.ts`, `tabOrder.ts`, `spatial.ts`, `keySteps.ts`, `slider.ts`, `span.ts`, `grid.ts`,
 `reorder.ts`, `edgeScroll.ts`, `wheel.ts`, `press.ts`, `stepRepeat.ts`, `scheduler.ts`, `selection.ts`,
-`createLiveSelectionModel.ts`, `solo.ts`, `sweep.ts`, and `textCommit.ts`; `packages/ui-logic/package.json`,
+`createLiveSelectionModel.ts`, `solo.ts`, `sweep.ts`, `controlEdits.ts`, and `textCommit.ts`; `packages/ui-logic/package.json`,
 `README.md`, and in `packages/ui-logic/src/`, `index.ts`, `measure.ts`, `focus.ts`, `hold.ts`, `controlSize.ts`,
 `cuts.ts`, `button.ts`, `rowList.ts`, and `menuPanel.ts`; the consumers' calls in
 `packages/ui/src/components/Button/Button.tsx` (`domButton`), `packages/ui/src/createDomMeasureEnv.ts`,

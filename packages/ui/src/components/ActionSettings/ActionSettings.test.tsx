@@ -56,11 +56,11 @@ describe('an action carrying settings, on a bar', () => {
   });
 });
 
-function PaletteHarness({ run }: { run: (params?: Record<string, unknown>) => void }) {
+function PaletteHarness({ action }: { action: Action }) {
   const [open, setOpen] = useState(false);
   return (
     <ActionsProvider>
-      <RegisterAction action={snapAction(run)} />
+      <RegisterAction action={action} />
       <button type="button" onClick={() => setOpen(true)}>open</button>
       <CommandPalette open={open} onOpenChange={setOpen} />
     </ActionsProvider>
@@ -70,7 +70,7 @@ function PaletteHarness({ run }: { run: (params?: Record<string, unknown>) => vo
 describe('an action carrying settings, in the palette', () => {
   it('opens its form in a dialog when chosen, rather than running bare', async () => {
     const run = vi.fn();
-    renderWithIcons(<PaletteHarness run={run} />);
+    renderWithIcons(<PaletteHarness action={snapAction(run)} />);
     // The palette reads the registry when it opens, so open it after the action registers.
     fireEvent.click(screen.getByText('open'));
     fireEvent.click(screen.getByRole('option', { name: /Snap/ }));
@@ -89,17 +89,7 @@ describe('a variant carrying settings with an unnamed form, in the palette', () 
       variants: [{ key: 'grid', label: 'Grid', params: { to: 'grid' } }],
       settings: { ...snapAction(vi.fn()).settings!, schema: { ...FORM, name: '' } },
     };
-    function Harness() {
-      const [open, setOpen] = useState(false);
-      return (
-        <ActionsProvider>
-          <RegisterAction action={action} />
-          <button type="button" onClick={() => setOpen(true)}>open</button>
-          <CommandPalette open={open} onOpenChange={setOpen} />
-        </ActionsProvider>
-      );
-    }
-    renderWithIcons(<Harness />);
+    renderWithIcons(<PaletteHarness action={action} />);
     fireEvent.click(screen.getByText('open'));
     fireEvent.click(screen.getByRole('option', { name: 'Snap: Grid' }));
     await act(async () => {});

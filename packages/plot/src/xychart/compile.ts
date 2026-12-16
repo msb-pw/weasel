@@ -1,4 +1,5 @@
 /** An xychart compiled to its scales and marks. */
+import type { PlotHold } from '../hold';
 import { minOf, maxOf, type Rect } from '@weasel-js/geom';
 import { axisMarks, axisRoom } from '../axes';
 import { barMark, pointMark } from '../marks/boxes';
@@ -12,6 +13,7 @@ import { linearScale, niceDomain, type LinearScale } from '@weasel-js/scale';
 import type { Scale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
 import type { XyChartData } from './types';
+import { appendMarks } from '../marks/append';
 
 /** An xychart's data mapped to positions, with no box: each axis is one-dimensional, so a host lays it along whichever
  *  direction of its own space it likes. */
@@ -65,9 +67,13 @@ export function xyValueDomain(data: XyChartData): [number, number] {
   return min === max ? [min, min + 1] : [min, max];
 }
 
-/** `data`'s scales: its values over `valueRange`, and its category axis over `categoryRange`. */
-export function xyScales(data: XyChartData, valueRange: [number, number], categoryRange: [number, number]): XyScales {
-  return { value: linearScale({ domain: xyValueDomain(data), range: valueRange }), ...categoryAxis(data, categoryRange) };
+/** `data`'s scales: its values over `valueRange`, on `domain` where given (else {@link xyValueDomain}), and its
+ *  category axis over `categoryRange`. */
+export function xyScales(
+  data: XyChartData, valueRange: [number, number], categoryRange: [number, number], domain?: readonly [number, number],
+): XyScales {
+  const values: [number, number] = domain === undefined ? xyValueDomain(data) : [domain[0], domain[1]];
+  return { value: linearScale({ domain: values, range: valueRange }), ...categoryAxis(data, categoryRange) };
 }
 
 /** The category axis's scale over `range`, and each value index's center and share along it. */
@@ -87,16 +93,17 @@ function categoryAxis(data: XyChartData, range: [number, number]): Omit<XyScales
   return { category, slots, slotWidth: bands.bandwidth };
 }
 
-/** Lays out an xychart in a box of `size`: its title, axes, bars, lines and points. */
+/** Lays out an xychart in a box of `size`: its title, axes, bars, lines and points; its value axis over `hold`'s
+ *  domain where given. */
 export function compileXyChart(
-  data: XyChartData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure,
+  data: XyChartData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
 ): { marks: PlotMark[]; layout: XyLayout } {
   const vertical = data.orientation !== 'horizontal';
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const base = { theme, measure, at: 0 };
   const valueTitle = data.y?.title !== undefined ? { title: data.y.title } : {};
   const categoryTitle = data.x?.title !== undefined ? { title: data.x.title } : {};
-  const probe = xyScales(data, [0, 1], [0, 1]);
+  const probe = xyScales(data, [0, 1], [0, 1], hold?.domain);
   const valueRoom = axisRoom({ ...base, ...valueTitle, scale: probe.value, side: vertical ? 'left' : 'bottom' });
   const categoryRoom = axisRoom({ ...base, ...categoryTitle, scale: probe.category as Scale<unknown>, side: vertical ? 'bottom' : 'left' });
   const left = PAD + (vertical ? valueRoom : categoryRoom);
@@ -106,12 +113,12 @@ export function compileXyChart(
   // The plot's own foot, which a box too short for its axes holds below its top.
   const foot = plot.y + plot.height;
 
-  const { value, category, slots, slotWidth } = xyScales(data, vertical ? [foot, top] : [left, right], vertical ? [left, right] : [top, foot]);
-  marks.push(...axisMarks({ ...base, ...valueTitle, key: 'axis:value', scale: value, side: vertical ? 'left' : 'bottom', at: vertical ? left : foot, gridTo: vertical ? right : top }));
-  marks.push(...axisMarks({ ...base, ...categoryTitle, key: 'axis:category', scale: category as Scale<unknown>, side: vertical ? 'bottom' : 'left', at: vertical ? foot : left }));
+  const { value, category, slots, slotWidth } = xyScales(data, vertical ? [foot, top] : [left, right], vertical ? [left, right] : [top, foot], hold?.domain);
+  appendMarks(marks, axisMarks({ ...base, ...valueTitle, key: 'axis:value', scale: value, side: vertical ? 'left' : 'bottom', at: vertical ? left : foot, gridTo: vertical ? right : top }));
+  appendMarks(marks, axisMarks({ ...base, ...categoryTitle, key: 'axis:category', scale: category as Scale<unknown>, side: vertical ? 'bottom' : 'left', at: vertical ? foot : left }));
 
   const layout: XyLayout = { orientation: vertical ? 'vertical' : 'horizontal', plot, value, slots, slotWidth };
-  marks.push(...seriesMarks(data, layout, theme));
+  appendMarks(marks, seriesMarks(data, layout, theme));
   return { marks, layout };
 }
 

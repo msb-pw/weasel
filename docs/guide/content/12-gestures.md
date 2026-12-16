@@ -15,11 +15,11 @@ height: 620
 The log sits under the canvas, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/Stoat.tsx:204:225"
+--8<-- "stoat/src/steps/12-gestures/Stoat.tsx:scene-canvas"
 ```
 
-It is three new files: `watchGestures.ts` hears the input, `routes.ts` writes it as routes, and `GestureLog.tsx`
-draws the panel. The rest is Chapter 11's app.
+It is two new files: `watchGestures.ts` hears the input, and `GestureLog.tsx` writes it as routes and draws the
+panel. The rest is Chapter 11's app.
 
 ## Form, not meaning
 
@@ -107,13 +107,11 @@ Four functions move between the forms:
 | `routeToSpec(parsed)` | The `GestureSpec` a parsed route describes. |
 | `describeRoute(parsed)` | An English sentence: `[*:*] click +shift` is "Fires when the user Shift-clicks anywhere." |
 
-The log goes the other way, from an input to the route it is. `routeOf` builds a `ParsedRoute` from an event:
-the gesture and its arg from the event's kind, every held modifier as required, and `[*:*]` for the phase, since
-the log knows of no tool. It leaves the target as `*`, the wildcard, because the log does no picking:
-
-```ts
---8<-- "stoat/src/steps/12-gestures/routes.ts"
-```
+The log goes the other way, from an input to the route it is. `inputRouteOf(event)` builds a `ParsedRoute` from
+an event: the gesture and its arg from the event's kind, every held modifier as required (`heldModifiersOf`, with
+the platform's command key as `mod`), and `[*:*]` for the phase, since an event names no tool. It leaves the
+target as `*`, the wildcard, because picking is the surface's job. It answers `null` for an event no route
+matches, such as a pointer move.
 
 A route is what an inspector shows and what a list of bindings prints, so reading one is worth the practice.
 [Routes](reference/05-input/01-gestures.md#routes) has the whole grammar, including how a key is written.
@@ -165,7 +163,7 @@ The panel turns on the watch once the canvas has mounted, converting points with
 `canvas.clientToWorld`, and keeps a short list of the latest routes:
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:39:58"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:watch-gestures"
 ```
 
 ## Matching
@@ -175,11 +173,11 @@ the arg, the modifiers, and the target. The "Match route" field parses what you 
 marks every row whose event the spec matches:
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:23:33"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:read-route"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:59:78"
+--8<-- "stoat/src/steps/12-gestures/GestureLog.tsx:route-input"
 ```
 
 Try the strict rule. With a plain click and a Shift-click in the log, `[*:*] click` marks only the plain one, and
@@ -228,7 +226,7 @@ when they change, for chrome that shows them.
 ## The example
 
 This step is Chapter 11's app with a gesture log under the canvas. `watchGestures` feeds the canvas element's
-pointer events to a recognizer of its own and builds wheel and key events itself. `routeOf` writes each event as
+pointer events to a recognizer of its own and builds wheel and key events itself. `inputRouteOf` writes each event as
 the narrowest route the log can know, with `[*:*]` for the phase and no target. `GestureLog` lists them newest
 first, counts a repeated route on one row, and shows each as a sentence on hover. Its "Match route" field is the
 kit's `Input`, which calls `onChange` with the text and draws itself as invalid while the route does not parse.

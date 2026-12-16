@@ -113,6 +113,19 @@ function carriedBy(patch: MeshPatch, corner: number): number[] {
 }
 
 /**
+ * Every stored point moving `handle` writes: its own copies, then the edge controls and interior neighbor each corner
+ * copy carries. A patch `mesh` does not have contributes only the handle's own refs.
+ */
+export function meshHandlePoints(mesh: MeshGradientPaint, handle: MeshHandle): MeshPointRef[] {
+  if (handle.kind !== 'corner') return [...handle.refs];
+  const patches = patchesOf(mesh);
+  return [...handle.refs, ...handle.refs.flatMap(({ patch, index }) => {
+    const at = patches[patch];
+    return at ? carriedBy(at, index).map((carried) => ({ patch, index: carried })) : [];
+  })];
+}
+
+/**
  * `mesh` with `handle` moved to `to`. A corner carries its edge controls
  * and interior neighbor along by the same offset, the way a path editor's
  * anchor carries its handles; a control or interior point moves alone.

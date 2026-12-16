@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  IDENTITY_POSE_COMPOSITION, createScene, type InvocationCtx, type NodeId, type OngoingInvoker,
+  IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
 } from '@weasel-js/core';
+import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
 import type { SnapDep } from '@weasel-js/core/engine';
 import type { Point } from '@weasel-js/geom';
 import { add, scale, type Vec3 } from '@weasel-js/geom/3d';
@@ -196,6 +197,16 @@ describe('the axis move', () => {
     expect(positionOf(r).x).toBeCloseTo(1.55, 6);
   });
 
+  it('repeats as the same world move, for Transform Again', () => {
+    const r = rig([pose3({ x: 0.25, y: 0.5, z: 0.25 })]);
+    dragAlong(r, 'y', 1.3);
+    const again = lastTransform(r.world.scene) as SelectionTransform;
+    transformSelection({
+      operands: r.selection, scene: r.world.scene, poseDescriptor: createPoseDescriptor(r.world),
+    }, again, 'Transform Again');
+    expect(positionOf(r)).toEqual({ x: expect.closeTo(0.25, 6), y: expect.closeTo(3.1, 6), z: expect.closeTo(0.25, 6) });
+  });
+
   it('declines a drag that did not start on a handle', () => {
     const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
     const ctx = {
@@ -203,5 +214,21 @@ describe('the axis move', () => {
       drag: { start: { x: 0, y: 0 }, current: { x: 0, y: 0 }, delta: { x: 0, y: 0 } },
     } as unknown as InvocationCtx;
     expect((r.move.action.invoker as OngoingInvoker).start(ctx, undefined)).toEqual({});
+  });
+});
+
+describe("the axis move's layer", () => {
+  it('draws the handles, and is hit on one as that axis once a canvas makes its claim an affordance', () => {
+    const r = rig([pose3({ x: 0, y: 0, z: 0 })]);
+    const handle = r.move.handles(r.vp).find((h) => h.axis === 'y')!;
+    const press = { x: (handle.from.x + handle.to.x) / 2, y: (handle.from.y + handle.to.y) / 2 };
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const { layer } = r.move;
+    expect(layer.draw(undefined, view, { ...r.vp, dpr: 1 }).length).toBe(r.move.handles(r.vp).length);
+    const claim = layer.hitTest!(press.x, press.y, undefined, view, r.vp)!;
+    const hit = layerAffordance(layer.id, claim);
+    expect(axisOfHit(hit)).toBe('y');
+    expect(hit.strength).toBe('exclusive');
+    expect(layer.hitTest!(-1000, -1000, undefined, view, r.vp)).toBeNull();
   });
 });

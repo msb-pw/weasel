@@ -9,7 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { assignRef, attachRef, watchResize } from '@weasel-js/react';
+import { relayRef, watchResize } from '@weasel-js/react';
 import { sameList } from '@weasel-js/registry';
 import { useElementSize } from '@weasel-js/routing/react';
 import { formatNumber, linearScale, type ContinuousScale, type TickSet } from '@weasel-js/scale';
@@ -130,16 +130,9 @@ function spacedTicks(scale: ContinuousScale, length: number, spacing: RulerSpaci
 export const Ruler = forwardRef<HTMLDivElement, RulerProps>(function Ruler(props, ref) {
   const { scale, ticks, look = 'notch', className, children, ...rest } = props;
   const rootRef = useRef<HTMLDivElement | null>(null);
-  // Returns a cleanup, so React 19 detaches through it, running the cleanup a callback ref returned. React 18
-  // ignores it and calls this with null.
   const setRoot = useCallback((el: HTMLDivElement | null) => {
     rootRef.current = el;
-    if (!el) { assignRef(ref, null); return undefined; }
-    const detach = attachRef(ref, el);
-    return () => {
-      rootRef.current = null;
-      detach();
-    };
+    return relayRef(ref, el, () => { rootRef.current = null; });
   }, [ref]);
   const { width } = useElementSize(rootRef);
   // Collision is a matter of rendered text width, so it is read from layout after every render rather than computed,

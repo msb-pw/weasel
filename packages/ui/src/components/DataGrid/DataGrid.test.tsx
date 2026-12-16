@@ -34,6 +34,16 @@ function pointer(type: string, y: number): PointerEvent {
 
 describe('DataGrid numeric columns', () => {
   // The proxy class names prove the grid asked for `numeric`; the stylesheet check proves the rule.
+  it('groups rows under heading rows, in the order each group first comes, sorting within each group', () => {
+    const rows = [...ROWS, { id: 'd', name: 'Delta', count: 0 }];
+    const { container } = render(
+      <DataGrid rows={rows} columns={COLUMNS} defaultSort={{ columnId: 'count', direction: 'asc' }}
+        groupOf={(r) => (r.count >= 2 ? 'many' : 'few')} groupHeader={(g, of) => `${g} (${of.length})`} />,
+    );
+    expect([...container.querySelectorAll('tbody tr')].map((tr) => tr.textContent)).toEqual(['many (2)', 'Gamma2', 'Alpha3', 'few (2)', 'Delta0', 'Beta1']);
+    expect(container.querySelector('tbody tr th')!.getAttribute('colspan')).toBe('2');
+  });
+
   it('sets a numeric column, header and cells, in the numeric class', () => {
     const { container } = render(<DataGrid rows={ROWS} columns={[COLUMNS[0], { ...COLUMNS[1], numeric: true }]} />);
     const cells = (i: number) => [...container.querySelectorAll(`tr > :nth-child(${i})`)];

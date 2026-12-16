@@ -254,7 +254,7 @@ canvas's own.
 
 | `AffordanceHit` field | From |
 |---|---|
-| `kind` | `` `layer:${layerId}` ``. A layer's owner binds a `kindOf` predicate on it to claim the gesture. |
+| `kind` | `hit.kind`, else `` `layer:${layerId}` ``. A layer's owner binds a `kindOf` predicate on it to claim the gesture. |
 | `owner` | The layer id. |
 | `strength` | `hit.strength`, default `'shared'`. |
 | `claimedKinds`, `floats`, `cursor` | Copied from the hit where set. |
@@ -264,6 +264,7 @@ canvas's own.
 
 | Field | Type | Meaning |
 |---|---|---|
+| `kind` | `string` | The kind the hit is routed as. Default `` `layer:${layerId}` ``. Name one when the bindings that claim it match a kind of their own wherever it is hit from, as kernel3d's axis handles do. |
 | `initialScratch` | `TScratch` | What the layer already knows about the point, handed to the action. |
 | `cursor` | `CursorSpec` | Cursor while the pointer is over the hit. |
 | `strength` | `'exclusive' | 'shared'` | `'exclusive'` bars every binding whose target does not consult the affordance. Default `'shared'`. |

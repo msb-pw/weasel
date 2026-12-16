@@ -181,4 +181,13 @@ describe('<DrawCanvas>', () => {
     unmount();
     expect(disposeMock).toHaveBeenCalledTimes(1);
   });
+
+  it('detaches a forwarded callback ref through the cleanup it returned', () => {
+    const cleanup = vi.fn();
+    const canvasRef = vi.fn(() => cleanup);
+    const { unmount } = render(<DrawCanvas width={40} height={20} draw={[]} canvasRef={canvasRef} />);
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(canvasRef).toHaveBeenCalledTimes(1);
+  });
 });

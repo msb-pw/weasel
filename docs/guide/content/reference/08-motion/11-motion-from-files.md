@@ -35,7 +35,7 @@ the same names.
 | `<id>.<attribute>` | A presentation attribute or a shape's geometry attribute (`opacity`, `fill`, `stroke-width`, `r`, `points`, `d`, …). |
 | `<id>.transform.<type>` | One SMIL `<animateTransform>` of `type` (`translate`, `scale`, `rotate`, `skewX`, `skewY`), its numbers as the type takes them: `rotate` is `[angle, cx, cy]`. |
 | `<id>.transform.<type>.<n>` | The element's `n`th `<animateTransform>` of that type, `n` from 2; the first keeps the plain name. |
-| `<id>.transform.motion` | An `<animateMotion>`'s point, in the element's parent's space. |
+| `<id>.transform.motion` | An `<animateMotion>`'s point, in the element's parent's space, and where it turns, the angle it turns the element to: `[x, y, angle]`. |
 | `<id>.transform.css:…` | A CSS animation of the whole `transform`, its numbers read by the schema after `css:`. |
 | `<id>.display` | Shown at 1, hidden at 0; a Lottie layer's window uses it as a nested track's `shown`. |
 | `<id>.trim.start`, `<id>.trim.end` | The edges of a stroke's trim, as fractions of its path's length. |
@@ -74,6 +74,8 @@ is the one its `href` (or `xlink:href`) names in this document, else its parent.
 | `fill` | `freeze` holds the last value until the animation begins again; otherwise the track lets go to the target's own value at its end. Where the target has none to go back to, it holds its last value, warned. |
 | `additive`, `accumulate` | `sum` adds onto the value under it, as does a `by`-only animation; ignored for a `<set>` and a `to`-only animation. |
 | `path`, `<mpath>` | `<animateMotion>`'s path, keyed at its points with curve handles and paced (`pace: 'stop'`). |
+| `keyPoints` | Along a motion path with a `calcMode` other than `paced`, how far along it the element is at each of `keyTimes`: the path is split there, every point of it between two timed by its distance, and a spline's easing cut at those points. Ignored where paced, as SMIL ignores it. |
+| `rotate` | `auto` and `auto-reverse` turn the element to face along its path, through the track's `face` (`@weasel-js/animator`); a number turns it to that angle, as the SVG spec says (Chromium leaves it unturned). |
 
 Several animations of one attribute composite: the later begin lies over the earlier, a summing one with
 `composite: 'add'` where the value is a number, an opacity, or a list, and `'replace'` otherwise.
@@ -83,8 +85,9 @@ Several animations of one attribute composite: the later begin lies over the ear
 | A begin or end on an event, an access key, a wall clock, `indefinite`, or a script | Never begins or ends there. |
 | A begin or end timed by an id that is no animation, an animation with no time the import knows, an end that never comes, or a repeat never reached | Never begins or ends there. A begin or end timed by an animation that begins more than once is timed by its first begin. |
 | An `href` to another document | Not read. |
-| `<animateMotion rotate>` other than `0` | Moves without turning. |
-| `keyPoints`, or a `calcMode` other than `paced`, along a motion path | Moves at one speed. |
+| `rotate="auto"` where `keyPoints` run back along the path, or jump under `discrete` | Faces the way it moves, not the path's own direction there. |
+| `keyPoints` over `values` rather than a path | Moves through its values by `keyTimes`. |
+| A `calcMode` of `discrete` or `spline` along a motion path with no `keyPoints` | Moves at one speed. |
 | `accumulate` over a repeat that never ends, on anything but numbers and lists | Each repeat starts from its first value. |
 | Adding onto a value the import cannot read, or a kind that cannot be summed | Replaces it. |
 | A `to` animation over another animation of the attribute | Starts from the attribute's own value. |
@@ -159,6 +162,8 @@ const timeline = hosted.animator.timeline({ ...bindClip(imported.clip, binder), 
 `serializeSvg` does, with `clip` added as CSS keyframes or SMIL elements, and answer the document as a string. Each
 names tracks as the reader does, so a written file reads back to the same names. `opts` are `serializeSvg`'s
 `SerializeOptions`; `opts.decorate` is kept and added to, and each warning is said once through `opts.onWarn`.
+Keyframe names and `#id` selectors are global to a page, so two documents inlined in one page each take an
+`opts.idPrefix` of their own, which begins every id and every keyframe name written.
 
 Both writers plan alike:
 
@@ -167,18 +172,23 @@ Both writers plan alike:
   a number that many times, else once.
 - **Transform tracks are skipped**: neither writer writes a transform yet.
 - **A track is skipped**, warned, when it names no property, names an id no node has, moves a property the format
-  cannot animate on that kind of node, or holds a value with no text form. Keys outside the pass are dropped.
+  cannot animate on that kind of node, or holds a value with no text form. Keys outside the pass are dropped. A
+  target's property is the part after its last dot, or `trim.start` / `trim.end`, so an id may hold dots.
 - **What moves**: SVG's presentation properties (`opacity`, `fill`, `stroke` and its lengths and opacities,
-  `visibility`, `display`, `color`, and the font and spacing properties) on any node, and `d` on a path. On text
+  `visibility`, `display`, `color`, and the font and spacing properties) on any node, and `d` on a path written as
+  one `<path>` of its own geometry: not an outline, not several elements, and not a stroke trim cut into it. On text
   with an inner or outer stroke, only `opacity`, `visibility`, and `display`.
-- **Values**: a number, a string, or a list of numbers; a four-number color as `rgba()`.
+- **Values**: a number, a string, or a list of numbers, to 4 decimals (a dash to 7); a four-number color as `rgba()`.
+  Path data whose commands match blends number by number under an easing written as points.
 - **A track of one key**, or a pass of 0 ms, holds that value throughout. Keys are held out to 0 and to the pass's
   end.
 - **Trims** become dashes. `dashTracksOf(clip, restOf?)` replaces each node's `<id>.trim.start` and `<id>.trim.end`
   with `<id>.stroke-dasharray`, `<id>.stroke-dashoffset`, and, where the trimmed span is ever empty,
-  `<id>.visibility`, and answers `{ clip, trimmed }`; `trimmed` names the nodes to draw on `pathLength="1"`. An edge
-  with no track rests where `restOf(id)` puts it (a `TrimEdges`, `[start, end]`), else at 0 or 1. A trim on a node
-  not written as one stroked `<path>` is skipped; a stroke's own dashes are dropped from a trimmed node.
+  `<id>.visibility`, and answers `{ clip, trimmed }`; `trimmed` names the nodes to draw on `pathLength="1"`. The new
+  tracks are keyed where either edge has a key, and sampled through a span where the edges move by different
+  easings. An edge with no track rests where `restOf(id)` puts it (a `TrimEdges`, `[start, end]`), else at 0 or 1;
+  an edge holding anything but numbers is left as it is. A trim on a node not written as one stroked `<path>`, or
+  holding anything but numbers, is skipped; a stroke's own dashes are dropped from a trimmed node.
 
 | | `serializeCssAnimatedSvg` | `serializeSmilAnimatedSvg` |
 |---|---|---|
@@ -240,7 +250,8 @@ gives: a `LottieImport` is a `ParseResult` whose `clip` is always set, plus `fps
 
 `writeLottie(nodes, clip, opts?): LottieAnimation` writes the SVG nodes a clip moves as a Lottie object, version
 `5.12.0`, for `JSON.stringify`. Each drawn path is one shape layer, the last drawn first; group transforms and
-rotations are baked into its geometry, written by `lottieShapesOf(path)` as one cubic bezier per subpath.
+rotations are baked into its geometry, written by `lottieShapesOf(path)` as one cubic bezier per subpath, except a
+transform that scales unevenly or skews, which the path's group carries so its stroke and trim follow it as SVG's do.
 
 | `WriteLottieOptions` field | Default | Meaning |
 |---|---|---|

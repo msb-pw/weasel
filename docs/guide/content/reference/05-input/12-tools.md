@@ -148,7 +148,7 @@ Rules that bite:
   alone.
 
 `alwaysOn(entry)` returns `entry` declared `always: true`, as `useTools` declares its `ambient` entries: for a
-host routing an always-on entry without `useTools`.
+host routing an always-on entry without `useTools`. An entry declaring `claimed` keeps it, without `always`.
 
 ### Modes and the default tool
 

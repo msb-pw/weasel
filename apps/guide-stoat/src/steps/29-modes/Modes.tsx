@@ -52,6 +52,7 @@ function ModesEditor() {
   const pen = usePenTool();
   const pencil = usePencilTool();
 
+  // --8<-- [start:mode-machine]
   // The machine holds the mode and records it: each mode's edits go to a journal on the scene's history, which
   // lands as one entry when the mode is left and is thrown away when it is canceled.
   const machine = useModeMachine(scene, { modes: MODES });
@@ -60,13 +61,17 @@ function ModesEditor() {
   const mode = registry.byId(useModeId(machine));
   // Path edit, kept by the machine: the open path is the path-edit mode's target.
   const pathEdit = useMemo(() => createMachinePathEditHost(machine), [machine]);
+  // --8<-- [end:mode-machine]
 
+  // --8<-- [start:mode-keys]
   // The modes' own keys and the actions behind them: `mode.connect.entry`, `mode.connect.commit`, and the rest.
   const selected = useLatest(selection);
   const keys = useMemo(() => [createModeMachineShortcuts(machine, {
     target: (id) => entryTargetFor(id, selected.current.get()),
   })], [machine, selected]);
+  // --8<-- [end:mode-keys]
 
+  // --8<-- [start:scoping]
   // What a scoping mode dims and takes out of the pointer's reach: every node the app's reader leaves out.
   const scoping = useMemo(
     () => createScopingDim({ registry, getTargetIds: createScope(machine, scene) }),
@@ -82,8 +87,10 @@ function ModesEditor() {
   }, [registry, scene]);
   // The active mode's tint over the workspace.
   const tintLayer = useMemo(() => createWorkspaceTintLayer({ registry }), [registry]);
+  // --8<-- [end:scoping]
 
   const connectors = scene.renderOrderNodes().filter((node) => node.data.fill == null).length;
+  // --8<-- [start:mode-bar]
   return (
     <div className="modes">
       {/* The kit registers an action for each key a mode declares, so a button names one as it names any other. Those
@@ -127,4 +134,5 @@ function ModesEditor() {
       <HistoryPanel scene={scene} />
     </div>
   );
+  // --8<-- [end:mode-bar]
 }

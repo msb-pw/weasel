@@ -105,6 +105,19 @@ describe('createSession2d', () => {
     near(mark.from, TARGET);
   });
 
+  it('announces a snap taking hold and letting go, a grid line with no mark included', () => {
+    const { s, store } = session({ sources: [grid] });
+    const heard: boolean[] = [];
+    store.subscribe(() => heard.push(store.held()));
+    s.at({ x: 51, y: 49 }, FREE);
+    expect(store.held()).toBe(true);
+    s.at({ x: 52, y: 48 }, FREE);
+    s.at({ x: 52, y: 48 }, { suspend: true, constrain: false });
+    s.at({ x: 51, y: 49 }, FREE);
+    s.end();
+    expect(heard).toEqual([true, false, true, false]);
+  });
+
   it('clears the store on end', () => {
     const { s, store } = session();
     s.at({ x: 51, y: 49 }, FREE);
@@ -140,6 +153,24 @@ describe('createSession2d', () => {
     const spy: SnapSource = { id: 's', roles: ['pointer'], collect(q) { at.push(q.probes[0].at); return []; } };
     session({ req: { press: { x: 5, y: 5 } }, sources: [spy] }).s.at({ x: 12, y: 9 }, FREE);
     expect(at).toEqual([{ x: 12, y: 9 }]);
+  });
+
+  it('looks for targets around where a Shift move is held to, not the raw pointer', () => {
+    const target = { x: 102, y: 0 };
+    // Offers its target only within reach of the probe, as boxSnapSource does.
+    const within: SnapSource = {
+      id: 'within', roles: ['pointer'],
+      *collect(q) {
+        for (const p of q.probes) {
+          if (Math.hypot(p.at.x - target.x, p.at.y - target.y) <= q.reachWorld(q.reachPx)) {
+            yield { probe: p.id, locus: { at: target, dirs: [] } };
+          }
+        }
+      },
+    };
+    const out = session({ req: { constrain: 'axis' }, sources: [within] }).s.at({ x: 100, y: 15 }, { suspend: false, constrain: true });
+    expect(out.held).toBe(true);
+    near(out.point, target);
   });
 
   it('leaves rotate to sources that name it', () => {

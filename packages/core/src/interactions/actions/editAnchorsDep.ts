@@ -59,9 +59,13 @@ export interface EditAnchorsDep {
    *  renumbered in that entry. The edit is finished first (see `finishEdit`); one an extension cannot
    *  finish commits nothing. Given `select`, the entry also carries that
    *  selection change (`createCommitSelectionOps(select, id, label)`); an edit that
-   *  commits nothing changes no selection. */
+   *  commits nothing changes no selection. The entry also carries the anchor
+   *  selection: given `anchors`, it changes to them from the one held now,
+   *  and undo puts the one held now back; an edit that adds or removes anchors
+   *  passes the selection that numbers the anchors it leaves. */
   applyEdit(
     id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[], select?: CommitSelection,
+    anchors?: Iterable<number>,
   ): void;
   /** The ops `applyEdit` would commit for the same arguments, unapplied, so
    *  a caller can make the edit part of a larger batch — the pen joining
@@ -79,7 +83,7 @@ export interface EditAnchorsDep {
    * Selection is transient UI state, deliberately not part of the scene:
    * it is cleared whenever `editingId` changes, and any edit that
    * renumbers anchors (insert, delete) is responsible for leaving it
-   * coherent. Empty means "no anchor selected" — the keyboard actions
+   * coherent, through `applyEdit`'s `anchors` so undo restores it too. Empty means "no anchor selected" — the keyboard actions
    * (nudge, delete) no-op rather than acting on all anchors.
    */
   selectedAnchors: ReadonlySet<number>;

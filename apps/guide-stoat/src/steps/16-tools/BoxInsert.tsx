@@ -11,6 +11,8 @@ const DRAWN: BoxData = { role: 'box', fill: { paint: { color: '#fcbba1' } }, str
 export function BoxInsert({ scene }: { scene: Scene<StoatData, StoatLayer> }) {
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
+    // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
+    peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
       const id = scene.mintId();

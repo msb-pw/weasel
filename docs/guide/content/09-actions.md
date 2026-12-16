@@ -17,7 +17,7 @@ height: 560
 The menu bar and the toolbar, in `Stoat.tsx`:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:121:146"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:menu-bar"
 ```
 
 `ActionButton` is a component of its own, shown under "Triggering" below. Chapter 8's `groups.ts` is gone: the
@@ -77,7 +77,7 @@ registry and registers its actions in a scope of its own beneath it. The icon re
 providers, so `kitIcons` moves to the provider's `icons` and Chapter 5's `IconRegistryProvider` goes:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:75:79"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:stoat"
 ```
 
 An app's own action is written with `defineAction(action)`, which returns its argument with the members that read
@@ -85,7 +85,7 @@ params typed by the action's id. `useAction(action)` registers it for the lifeti
 it. It registers again whenever the object changes identity, so the descriptor is memoized:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:104:112"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:add-box-action"
 ```
 
 "Add box" closes over the scene rather than asking for it in `requires`, since Stoat holds its scene directly.
@@ -160,7 +160,7 @@ one world unit, and to Shift+Right with `{ magnitude: 'big' }`, which moves it t
 two sets of params. "Nudge right 10" passes the big one through `trigger`:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:139:141"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:action-button"
 ```
 
 A run with no params gets the action's defaults, so a palette entry that passes none still does something
@@ -201,7 +201,7 @@ A canvas registers the actions its presets name and no others. Stoat turns on fo
 `@weasel-js/editing/presets`, beside Chapter 8's `outline`:
 
 ```tsx
---8<-- "stoat/src/steps/09-actions/Stoat.tsx:49:51"
+--8<-- "stoat/src/steps/09-actions/Stoat.tsx:features"
 ```
 
 `delete` is a reserved word in JavaScript, so its preset is imported under another name. What each brings:
@@ -228,9 +228,12 @@ entry, so undo puts the selection back as Chapter 8 described.
 The kit's `group` does more than Chapter 8's `groups.ts` did. It groups nodes under different parents, putting the
 group in their lowest common ancestor, or at the top of the tree when they share none, so "Group" works on Start
 and Work together. It refuses nodes on more than one scene layer, since a group lives on one, and anything locked.
-Its box covers what its members draw, a turned member's corners and strokes included. It makes the group with empty
-data, though, and draws no border around it, so Stoat now knows a group by its `kind` rather than by its data. The
-opening group keeps the border its data names. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup)
+Its box covers what its members draw, a turned member's corners and strokes included. The new group's data comes
+from the canvas: the action asks the `group` entry of `<SceneCanvas insertNodeFactories>` for it, handing that the
+members' ids and their box, and makes the group with empty data when there is no entry. Stoat's `GROUP_FACTORIES`
+answers with the opening group's role and border, so a group made with "Group" is drawn as the opening one is.
+Chapter 16 has the rest of `insertNodeFactories`. Stoat now knows a group by its `kind`, which any group has,
+rather than by its data. [The tree](reference/03-the-scene/03-the-tree.md#group-and-ungroup)
 has the grouping rules in full.
 
 ## The example
@@ -242,7 +245,8 @@ refuses, with the reason in its tooltip. "Delete" replaces Chapter 6's "Delete b
 added box; it removes whatever is selected. "Add box" is Stoat's own action, refusing with "The row is full" once
 the row holds four boxes, and `commands.ts` declares the rest of Stoat's own. "Recolor", "Move group", and "Turn
 group" are rows in the menus and have no button. Only the color slider still calls its own function. `groups.ts`
-is deleted, `GROUP_BORDER` moves to `drawBox.ts`, and `SelectionList` lists a node as a group by its `kind`.
+is deleted, `GROUP_BORDER` moves to `drawBox.ts` beside `GROUP_FACTORIES`, which the canvas takes as
+`insertNodeFactories`, and `SelectionList` lists a node as a group by its `kind`.
 
 ## Testing the step
 

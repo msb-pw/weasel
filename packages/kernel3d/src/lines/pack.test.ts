@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { compose, quatIdentity, type Vec3 } from '@weasel-js/geom/3d';
 import { HEAD } from './head';
 import {
-  LINE_FLOATS, ROLE_BACK, ROLE_HEAD_BASE, ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP, packLines, visibleRuns, type Line3,
+  LINE_FLOATS, LINE_STARTS, ROLE_BACK, ROLE_HEAD_BASE, ROLE_JOIN, ROLE_SHAFT_END, ROLE_TIP, STARTS_LINE, STARTS_RUN, STARTS_SEGMENT,
+  flagsAt, packLines, runEndAt, visibleRuns, type Line3,
 } from './pack';
 
 const v = (x: number, y = 0, z = 0): Vec3 => ({ x, y, z });
@@ -98,7 +99,7 @@ describe('packLines', () => {
   it('packs a headless line as shaft and the bevel at each joint', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(2)], { head: null })]));
     expect(vs).toHaveLength(12 + 3);
-    expect(vs.every((x) => x[15] === 0)).toBe(true);
+    expect(vs.every((x) => x[12] === 0)).toBe(true);
   });
 
   it('follows each segment that meets another with a bevel from it, through the joint, to the next point', () => {
@@ -106,7 +107,6 @@ describe('packLines', () => {
     const join = vs.slice(6, 9);
     expect(join.map((x) => x.slice(9, 11))).toEqual([[ROLE_JOIN, -1], [ROLE_JOIN, 0], [ROLE_JOIN, 1]]);
     for (const x of join) expect(x.slice(0, 9)).toEqual([0, 0, 0, 1, 0, 0, 1, 1, 0]);
-    expect(join[0].slice(11, 13)).toEqual([1, 1]);
   });
 
   it('carries each vertex the neighbor past its own end, a free end itself', () => {
@@ -126,32 +126,32 @@ describe('packLines', () => {
     expect(vs.at(-1)!.slice(0, 9)).toEqual([0, 1, 0, 0, 0, 0, 1, 0, 0]);
   });
 
-  it('carries each segment’s length, its end’s distance from the run’s end, and the run’s length', () => {
-    const vs = vertices(packLines([line([v(0), v(1), v(3), v(4)], { head: null })]));
-    expect([0, 9, 18].map((i) => vs[i].slice(11, 14))).toEqual([[1, 3, 4], [2, 1, 4], [1, 0, 4]]);
+  it('marks the first vertex of each segment, run and line, where two may be alike', () => {
+    const twice = line([v(0), v(1), v(3)], { head: null });
+    const packed = packLines([twice, { ...twice, runs: [...twice.runs, ...twice.runs] }]);
+    const marked = vertices(packed).flatMap((x, i) => (x[LINE_STARTS] ? [[i, flagsAt(packed, i)]] : []));
+    const run = STARTS_RUN | STARTS_SEGMENT;
+    const first = run | STARTS_LINE;
+    // A segment meeting the next has a bevel too: 6 + 3 vertices, then 6.
+    expect(marked).toEqual([[0, first], [9, STARTS_SEGMENT], [15, first], [24, STARTS_SEGMENT], [30, run], [39, STARTS_SEGMENT]]);
+    expect([0, 15, 30].map((first) => runEndAt(packed, first))).toEqual([15, 30, 45]);
   });
 
-  it('keeps a short last segment’s length exact at the end of a very long run', () => {
-    const vs = vertices(packLines([line([v(0), v(1e8), v(0), v(0, 1)], { head: null })]));
-    expect(vs.at(-1)!.slice(11, 13)).toEqual([1, 0]);
-  });
-
-  it('gives every vertex of a run the tip, its last segment’s start and that segment’s length', () => {
+  it('gives every vertex of a run its tip', () => {
     const vs = vertices(packLines([line([v(0), v(1), v(3)])]));
-    for (const x of vs) expect(x.slice(18, 25)).toEqual([3, 0, 0, 1, 0, 0, 2]);
+    for (const x of vs) expect(x.slice(15, 18)).toEqual([3, 0, 0]);
   });
 
   it('carries the width as half a shaft, the head shape and the color', () => {
     const [x] = vertices(packLines([line([v(0), v(1)], { width: 6, color: [0.25, 0.5, 0.75, 1] })]));
-    expect(x.slice(14, 18)).toEqual([3, HEAD.lenRatio, HEAD.maxShare, Math.fround(HEAD.aspect)]);
-    expect(x.slice(25, 29)).toEqual([0.25, 0.5, 0.75, 1]);
+    expect(x.slice(11, 15)).toEqual([3, HEAD.lenRatio, HEAD.maxShare, Math.fround(HEAD.aspect)]);
+    expect(x.slice(19, 23)).toEqual([0.25, 0.5, 0.75, 1]);
   });
 
-  it('places points in the world through the model, lengths staying the line’s own', () => {
+  it('places points in the world through the model', () => {
     const model = compose(v(10), quatIdentity(), v(2, 2, 2));
     const [x] = vertices(packLines([line([v(0), v(1)], { model })]));
     expect(x.slice(0, 6)).toEqual([10, 0, 0, 12, 0, 0]);
-    expect(x.slice(11, 14)).toEqual([1, 0, 1]);
   });
 
   it('packs nothing for a line of one point', () => {
@@ -164,7 +164,7 @@ describe('packLines', () => {
     const model = compose(v(R + 0.25, 0, 0), quatIdentity(), v(1, 1, 1));
     const vs = vertices(packLines([line([v(0, R + 0.3, R), v(1, R + 0.3, R), v(1, R + 1.7, R)], { model })], o));
     // As float32 from the world, 6.4e6 + 0.55 would land on a half-meter step; from the origin it keeps its digits.
-    const POSITIONS = [0, 3, 6, 18, 21];
+    const POSITIONS = [0, 3, 6, 15];
     const seen = new Set<string>();
     for (const x of vs) {
       for (const at of POSITIONS) {
@@ -184,7 +184,7 @@ describe('packLines', () => {
   it('leaves everything but the positions alone under an origin', () => {
     const plain = vertices(packLines([line([v(0), v(1), v(3)])]));
     const moved = vertices(packLines([line([v(0), v(1), v(3)])], v(7, -2, 9)));
-    const rest = (x: number[]) => [...x.slice(9, 18), x[24], ...x.slice(25)];
+    const rest = (x: number[]) => [...x.slice(9, 15), ...x.slice(18)];
     expect(moved.map(rest)).toEqual(plain.map(rest));
   });
 });

@@ -23,7 +23,7 @@ Step 36's overview is a second `<SceneCanvas>` on the same scene, handed the sam
 main canvas. The example does the same with two canvases of equal standing:
 
 ```tsx
---8<-- "stoat/src/steps/37-views/Views.tsx:35:63"
+--8<-- "stoat/src/steps/37-views/Views.tsx:views-editor"
 ```
 
 Each pane is a canvas with every kit behavior and Stoat's own preset. It has a height and no width, so it fills its
@@ -31,7 +31,7 @@ pane and measures it again when the seam moves. Its view is uncontrolled: `defau
 canvas holds the camera from then on (Chapter 3).
 
 ```tsx
---8<-- "stoat/src/steps/37-views/Pane.tsx:30:54"
+--8<-- "stoat/src/steps/37-views/Pane.tsx:pane"
 ```
 
 What a canvas keeps for itself, and what it shares because it is the scene's:
@@ -144,7 +144,7 @@ The example's views live on other canvases, so each marker's source is an aim so
 canvas's own camera writer. A subscription repaints the marker after each frame the view paints:
 
 ```tsx
---8<-- "stoat/src/steps/37-views/Minimap.tsx:19:28"
+--8<-- "stoat/src/steps/37-views/Minimap.tsx:create-aim-source"
 ```
 
 A marker is drawn and grabbed by the view registry a `<SceneCanvas>` keeps, which `<SceneViewCanvas>` has none of.
@@ -153,7 +153,7 @@ Its camera fits the pages, and each outline takes its color from the theme, read
 (Chapter 31) since a canvas paints plain colors:
 
 ```tsx
---8<-- "stoat/src/steps/37-views/Minimap.tsx:45:70"
+--8<-- "stoat/src/steps/37-views/Minimap.tsx:minimap"
 ```
 
 The site's `MinimapDemo` shows both of the package's forms: the contribution in a corner of its canvas, and a
@@ -206,7 +206,7 @@ tool, and labels from `preset.ts`, the palette's tool set from `tools.ts`, the g
 from `theme.ts`. Each view opens at a fixed camera, so the test knows where every box is drawn:
 
 ```tsx
---8<-- "stoat/src/steps/37-views/Views.tsx:18:33"
+--8<-- "stoat/src/steps/37-views/Views.tsx:view-starts"
 ```
 
 ## Testing the step

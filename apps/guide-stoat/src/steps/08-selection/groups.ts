@@ -7,6 +7,7 @@ type StoatScene = Scene<StoatData, StoatLayer>;
 /** A group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
 
+// --8<-- [start:group-members-of]
 /** What grouping `ids` would gather, back to front, and the parent they share; null when nothing is selected or
  *  the selected nodes sit under different parents. */
 export function groupMembersOf(scene: StoatScene, ids: readonly NodeId[]) {
@@ -16,7 +17,9 @@ export function groupMembersOf(scene: StoatScene, ids: readonly NodeId[]) {
   if (nodes.some((n) => (n.parent ?? null) !== parent)) return null;
   return { parent, nodes: inPaintOrder(scene, nodes) };
 }
+// --8<-- [end:group-members-of]
 
+// --8<-- [start:group-selection]
 /** Puts the selected nodes in a new group in the frontmost one's place, as one undo entry, and selects the group. */
 export function groupSelection(scene: StoatScene, selection: SelectionApi): void {
   const members = groupMembersOf(scene, selection.get());
@@ -60,3 +63,4 @@ export function ungroupSelection(scene: StoatScene, selection: SelectionApi): vo
   }));
   selection.set(freed);
 }
+// --8<-- [end:group-selection]

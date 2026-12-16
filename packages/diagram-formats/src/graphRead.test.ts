@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Membership, Warnings, decodeEntities, markupLines, withEdgeIds } from './graphRead';
+import { Warnings } from '@weasel-js/registry';
+import { Membership, decodeEntities, markupLines, withEdgeIds } from './graphRead';
 
 describe('Warnings', () => {
   it('keeps each warning once, and gathers a list warning into one sentence', () => {

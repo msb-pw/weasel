@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { type ActionsRegistry, createScene, type MenuHost, SceneCanvas, type ToolsApi, useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/core';
 import { memo, StrictMode, useState } from 'react';
-import { pref } from '@weasel-js/prefs';
+import { pref, type PrefAlias, type PrefsStore } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderWithIcons as render } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -209,6 +209,18 @@ describe('EditorShell', () => {
     expect(titles()).toEqual(['File', 'Edit']);
     rerender(<EditorShell menus={{ view: { prefs: menuRun({ p: EDITOR_ACTIONS.preferences }) }, file }}><Probe /></EditorShell>);
     expect(titles()).toEqual(['File', 'Edit', 'View']);
+  });
+
+  it("draws a menu's preference row over the store the shell opened, and writes to it", () => {
+    const grid: PrefAlias = { kind: 'alias', name: '', description: '', default: undefined, of: 'view.grid' };
+    render(<EditorShell prefs={prefs()} menus={{ view: { show: pref.group('', { grid }) } }}><PrefsProbe /></EditorShell>);
+    const view = screen.getByRole('menuitem', { name: 'View' });
+    act(() => view.focus());
+    fireEvent.keyDown(view, { key: 'ArrowDown' });
+    const row = screen.getByRole('menuitemcheckbox', { name: 'Show grid' });
+    expect(row.getAttribute('aria-checked')).toBe('false');
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Enter' });
+    expect((prefsStore as PrefsStore<typeof PREFS> | null)?.get('view.grid')).toBe(true);
   });
 
   it('hands an inline menu bar to the topbar, and draws a row one above it', () => {

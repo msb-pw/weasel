@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, composeWorldPose, createScene, RIGID_POSE_COMPOSITION, scenePoseAdapter, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
 import { gridSlots, ringSlots, rowSlots } from './arrangements';
 import { slots } from './slots';
 import { dropOf } from './testing/drops';
@@ -147,7 +147,7 @@ describe('slots', () => {
 
   it('closes up in order when a child departs', () => {
     const children = [at('a', 50), at('c', 250)];
-    const got = layout.depart!(container, children, new Set(['b']));
+    const got = layout.depart!(container, children, new Set(['b']))!;
     expect(centers(got.poses, ['a', 'c'])).toEqual([[75, 50], [225, 50]]);
   });
 
@@ -223,5 +223,26 @@ describe('slots as a scene layout', () => {
     scene.undo();
     expect(scene.get(a)!.pose).toEqual(box(75));
     expect(scene.get(b)!.pose).toEqual(box(225));
+  });
+
+  it('keeps the row\'s order when the container is resized, reading each child against the slots it was placed in', () => {
+    for (const composition of [undefined, RIGID_POSE_COMPOSITION]) {
+      const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition });
+      const G = scene.add({
+        kind: 'group', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 100, height: 100 },
+        layout: slots<RectPose>({ arrangement: rowSlots() }),
+      });
+      const leaf = (id: string, pose: RectPose) => scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', data: {}, pose, parent: G as NodeId });
+      // The id tie-break would put a first: both old centers are nearest the second slot of the narrower row.
+      const z = leaf('z', box(25));
+      const a = leaf('a', box(75));
+      const world = (id: NodeId) => (composeWorldPose(scenePoseAdapter(scene as never), id, scene.composition.compose as never) as RectPose).x + 5;
+      expect([world(z), world(a)]).toEqual([25, 75]);
+      // Narrowed from the right, then from the left, where a frame takes its children along.
+      scene.setPose(G, { x: 0, y: 0, width: 40, height: 100 });
+      expect([world(z), world(a)]).toEqual([10, 30]);
+      scene.setPose(G, { x: 60, y: 0, width: 40, height: 100 });
+      expect([world(z), world(a)]).toEqual([70, 90]);
+    }
   });
 });

@@ -137,7 +137,9 @@ export interface UseGestureDispatcherOptions {
    * With no canvas: hear no key while a canvas dispatching on `actions`
    * itself holds the keys. That canvas hears everything this one does, and
    * runs it with its own views and deps. For an app-wide dispatcher whose
-   * canvases share its registry. Default `false`.
+   * canvases share its registry. Whichever canvas holds the keys, a key that
+   * a keymap open on it keeps (binds, closes on, or swallows) is left to it
+   * too. Default `false`.
    */
   yieldKeys?: boolean;
   /** Every entry in play, keyed by id: tools and any other contribution

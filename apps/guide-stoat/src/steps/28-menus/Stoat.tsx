@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key, pagesBounds, useAction, useDepSource,
-  useMenus, useYoke,
+  useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -30,15 +30,14 @@ import { StoatMenuBar } from './StoatMenuBar';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
-import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, createStoatScene } from './document';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { BOX_COLORS, addBox, canAddBox, colorIndexOf, setBoxColor } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { GridField } from './GridField';
 import { HistoryPanel } from './HistoryPanel';
 import { icon } from '../../icons.gen';
-import { CONTEXT_MENUS } from './menus';
 import { PageCaption } from './PageCaption';
-import { usePlacedPages, viewForPage } from './pages';
+import { viewForPage } from './pages';
 import { paintAction } from './paint';
 import { useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
@@ -91,10 +90,8 @@ export function Stoat() {
 }
 
 function StoatEditor() {
-  // The scene is made once, pages and all, and this component renders again on each change to it: what `useScene`
-  // does with the scene it makes.
-  const [scene] = useState(createStoatScene);
-  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  // The scene is made once, pages and all, and this component renders again on each change to it.
+  const scene = useScene(STOAT_SCENE);
   // A restored entry's ops that wrote no scene state, such as a selection change, apply through this adapter.
   useEffect(() => {
     const adapter = defaultCommitAdapter(scene);
@@ -158,9 +155,6 @@ function StoatEditor() {
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
-  // Stoat's context menus, declared once, on the menu host both canvases share. Each canvas has had the action that
-  // asks the host for one, `menu.context`, since Chapter 17's `presets.draw`.
-  useMenus(CONTEXT_MENUS);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
@@ -179,6 +173,7 @@ function StoatEditor() {
   const color = colorIndexOf(scene, ID.start);
   return (
     <div className="stoat">
+      {/* --8<-- [start:menu-hosts] */}
       {/* The command palette and the shortcut sheet, each opened by an action a row can name. */}
       <CommandDialogs />
       {/* File, Edit, Arrange, View, and Help: every command Stoat has, each row an action's label and its state,
@@ -186,6 +181,7 @@ function StoatEditor() {
       <StoatMenuBar prefs={prefs} />
       {/* Draws whichever menu the host has open, wherever on the page it was asked for. */}
       <ContextMenuHost />
+      {/* --8<-- [end:menu-hosts] */}
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
       <Preferences prefs={prefs} />
       {/* The commands reached for most, as the same actions' glyphs. A group's buttons sit tight together. */}

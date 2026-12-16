@@ -1,6 +1,6 @@
 import {
-  METRIC_MM, asNodeId, createPageRun, createScene,
-  type AddNodeSpec, type NodeId, type Page, type Paint, type Scene,
+  METRIC_MM, asNodeId,
+  type AddNodeSpec, type NodeId, type Page, type Paint, type UseSceneOptions,
 } from '@weasel-js/core';
 import { GROUP_BORDER, type StoatData } from './drawBox';
 import { LANE_LAYOUT, LANE_LAYOUT_KEY } from './lane';
@@ -58,6 +58,7 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
   label(ID.work, 'Work'),
   { id: ID.done, parent: ID.group, kind: 'mark', layer: 'boxes', pose: { x: 190, y: 10, width: 120, height: 80 }, data: { role: 'box', fill: { paint: DONE_FILL }, stroke: { paint: { color: '#e6550d' }, width: 2, dash: [6, 4] } } },
   label(ID.done, 'Done'),
+  // --8<-- [start:create-stoat-scene]
   // The lane: a mark with a layout, which places whatever becomes its child. Its unit scope has its children shown in
   // millimeters, each 4 world units long.
   {
@@ -70,21 +71,17 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
   label(ID.later, 'Later'),
 ];
 
-/** A new Stoat document: the scene `useScene` would make, then its pages and what is on them. */
-export function createStoatScene(): Scene<StoatData, StoatLayer> {
-  const scene = createScene<StoatData, StoatLayer>({
-    systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
-    historyLimit: HISTORY_LIMIT,
-    doc: { [GRID_KEY]: FIRST_GRID },
-    // A node's function saves as the key it is registered under here, and a load reads the key back to the function.
-    registry: { layout: { [LANE_LAYOUT_KEY]: LANE_LAYOUT } },
-    initial: [BACKDROP_SPEC],
-  });
-  // One edit, outside history as `initial` is, so the document opens with nothing to undo.
-  scene.untracked(() => scene.batch('New document', () => {
-    // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
-    createPageRun(scene, PAGES, { layer: 'boxes', pasteboard: true });
-    for (const spec of CONTENT) scene.add(spec);
-  }));
-  return scene;
-}
+/** A new Stoat document, as `useScene` takes it: its layers, its pages, and what is on them. The pages are made
+ *  ahead of `initial`, so a node there can sit on one, and all of it outside history, so the document opens with
+ *  nothing to undo. */
+export const STOAT_SCENE: UseSceneOptions<StoatData, StoatLayer> = {
+  systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
+  historyLimit: HISTORY_LIMIT,
+  doc: { [GRID_KEY]: FIRST_GRID },
+  // A node's function saves as the key it is registered under here, and a load reads the key back to the function.
+  registry: { layout: { [LANE_LAYOUT_KEY]: LANE_LAYOUT } },
+  // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
+  pages: { pages: PAGES, layer: 'boxes', pasteboard: true },
+  initial: [BACKDROP_SPEC, ...CONTENT],
+};
+// --8<-- [end:create-stoat-scene]

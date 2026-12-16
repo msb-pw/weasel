@@ -143,4 +143,15 @@ describe('gitgraph structure', () => {
     expect(sourceOf(setGitCommandKind(d, 2, 'branch'))).toBe(3);
     expect(insertGitCommand(d, 6)).toEqual({ ...d, commands: [...d.commands, { kind: 'commit' }] });
   });
+
+  it('points a cherry-pick whose commit is removed at no commit, not at the one that takes its id', () => {
+    const d: GitGraphData = { kind: 'gitgraph', commands: [
+      { kind: 'commit', id: 'A' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' },
+      { kind: 'cherry-pick', id: '#1' },
+    ] };
+    const removed = removeGitCommand(d, 2);
+    const h = replayGitGraph(removed);
+    expect(h.commits.some((c) => c.source !== undefined)).toBe(false);
+    expect(h.error?.message).toMatch(/no such commit/);
+  });
 });

@@ -5,6 +5,7 @@ import { useGradientKinds, usePaintKind } from '@weasel-js/paint-kinds/react';
 import { paintKindEditor } from '../PaintInput/paintKindEditor';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { GradientStops } from './GradientStops';
+import { inertWhen } from '../../inertWhen';
 import s from './GradientEditor.module.css';
 import { holdScope, useDisabled, useReadOnly, type HoldProps } from '../Disabled';
 import { useHoldReason } from '../Disabled/HoldReason';
@@ -57,11 +58,6 @@ export interface GradientEditorProps extends HoldProps {
   onSelectionChange?: (index: number) => void;
   className?: string;
 }
-
-/** Sets `inert` on the node: React 18 does not know the attribute. */
-const inertWhen = (off: boolean) => (el: HTMLElement | null): void => {
-  el?.toggleAttribute('inert', off);
-};
 
 /**
  * Editor for a gradient's kind and colors: the stops of a linear, radial or

@@ -353,7 +353,7 @@ The `mesh-gradient` kind is curved quadrilateral patches with a color at each co
 | `evalPatch(patch, u, v)`, `cornerWeights(u, v)`, `patchCorner(patch, i)`, `patchBounds(patch, steps = 8)` | Patch geometry. `patchBounds` throws a `RangeError` unless `steps` is a positive whole number. |
 | `isTensorPatch(patch)`, `isValidPatch(patch)` | Sixteen points; twelve or sixteen finite points and four colors. |
 | `bakeMesh(patches, space = 'rgb', size = MESH_BAKE_SIZE)`, `meshBounds(patches)`, `meshBakeSize(devicePx, maxTextureSize)` | The CPU bake (`BakedMesh`: `{ pixels, size, box }`), its box, and the size rule. `MESH_BAKE_SIZE` is 256. |
-| `meshHandles(mesh)`, `moveMeshHandle(mesh, handle, to)`, `meshGuides(mesh)` | Editing: one `MeshHandle` per shared point, moved as one so a seam does not tear; a corner carries its controls. Returns a new paint. |
+| `meshHandles(mesh)`, `moveMeshHandle(mesh, handle, to)`, `meshHandlePoints(mesh, handle)`, `meshGuides(mesh)` | Editing: one `MeshHandle` per shared point, moved as one so a seam does not tear; a corner carries its controls. `moveMeshHandle` returns a new paint, and `meshHandlePoints` lists the points it writes. |
 
 ## Patterns
 

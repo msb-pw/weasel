@@ -43,7 +43,7 @@ function exactFramesOf(prop: string, frames: readonly Frame[]): Frame[] {
   for (let i = 1; i < frames.length; i++) {
     const [from, to] = [frames[i - 1], frames[i]];
     const pts = exactPointsOf(to.easing);
-    const inner = pts && from.t < to.t && from.text !== to.text ? pts.slice(1, -1).map((p) => ({ p, value: lerpFor(from.value, to.value, p.v) })) : [];
+    const inner = pts && from.t < to.t && from.text !== to.text ? pts.slice(1, -1).map((p) => ({ p, value: lerpFor(prop, from.value, to.value, p.v) })) : [];
     if (!pts || inner.length === 0 || inner.some((x) => x.value === null)) {
       out.push(to);
       continue;
@@ -80,13 +80,17 @@ function offsetsOf(given: readonly number[]): number[] {
   return out;
 }
 
-/** The stylesheet playing `plan`, and showing its end instead where `reducedMotion` is `'end'`. */
-function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate' | 'end'): string {
+/**
+ * The stylesheet playing `plan`, and showing its end instead where `reducedMotion` is `'end'`, on
+ * nodes whose ids are written under `scope` (`idPrefix`), which its keyframe names begin with too.
+ */
+function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate' | 'end', scope: string): string {
   const iterations = passes === Infinity ? 'infinite' : numText(passes);
   const rules = new Map<string, Rule>();
   const frames: string[] = [];
   const names = new Set<string>();
-  for (const { id, prop, still, frames: keys } of tracks) {
+  for (const { id: own, prop, still, frames: keys } of tracks) {
+    const id = scope + own;
     const rule = rules.get(id) ?? rules.set(id, { statics: [], animations: [], ends: [] }).get(id)!;
     if (still !== undefined) {
       rule.statics.push(`${prop}: ${cssValue(prop, still.text)}`);
@@ -116,12 +120,13 @@ function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate
  * as often as its `loop` says, filling both ways. Trim tracks are drawn as a dash on
  * `pathLength="1"` (see `dashTracksOf`). A track this cannot write, or whose id no node has, is
  * skipped with a warning through `opts.onWarn`; `opts.decorate` is kept and added to.
- * `opts.reducedMotion` says what a viewer asking for reduced motion sees.
+ * `opts.reducedMotion` says what a viewer asking for reduced motion sees. `opts.idPrefix` scopes the
+ * keyframe names and selectors with the ids, so two documents inlined in one page keep apart.
  */
 export function serializeCssAnimatedSvg(nodes: SvgNode[], clip: Clip, opts: CssAnimatedOptions = {}): string {
   const { reducedMotion = 'animate', ...rest } = opts;
   return serializeAnimated(nodes, clip, rest, 'CSS', (plan) => {
-    const style = styleOf(plan, reducedMotion);
+    const style = styleOf(plan, reducedMotion, rest.idPrefix ?? '');
     return style ? { style } : {};
   });
 }

@@ -59,7 +59,7 @@ under the shell but are not mounted by it: the app calls each where its document
 | `prefsDialog` | `EditorPrefsDialogProps` | none | The dialog's own props: `layout` (default `'rail'`), `renderers` for the app's kinds, `headerExtra`, `showHidden`, and the rest of `PrefsDialog`'s. |
 | `preferences` | `EditorCommandOptions | null` | `{}` | How `editor.preferences` registers; `null` registers none. Ignored without `prefs`. |
 | `shortcuts` | `EditorCommandOptions | null` | `{}` | How `shortcuts.show` registers; `null` registers none and draws no sheet. |
-| `menus` | `MenuContributions` | none | What each menu holds, by title key. Without it there is no menu bar. A new value changes the menus. |
+| `menus` | `MenuContributions` | none | What each menu holds, by title key. Without it there is no menu bar. A new value changes the menus. With `prefs`, the bar is drawn over the store: an alias row reads and writes the leaf it names there. |
 | `menuTitles` | `readonly MenuTitle[]` | `EDITOR_MENU_TITLES` | The titles and their order. |
 | `menuBar` | `'row' | 'inline'` | `'row'` | `'row'`: the bar on its own row above the topbar. `'inline'`: in the topbar. |
 | `menuBarClassName` | `string` | none | Passed to `MenuBar`. |
@@ -93,7 +93,9 @@ The sheet is `ShortcutSheet` from `@weasel-js/ui`. It lists the tools a canvas p
 
 `useEditorKeys()` mounts a dispatcher on the actions registry in scope that runs what is registered there, with no
 canvas element. It listens first, so a canvas in a scope below does not run the same binding as well, and it hears
-nothing while a canvas on this registry holds the keys; that canvas then runs them with its own views and deps. It
+nothing while a canvas on this registry holds the keys; that canvas then runs them with its own views and deps. Nor
+does it hear a key that a keymap open on the canvas holding the keys keeps: one the keymap binds, closes on, or
+swallows goes to that canvas, so B inside a keymap that binds it is the keymap's even with a root command on B. It
 throws `useEditorKeys: no <ActionsProvider> in scope` without a registry. The shell calls it; an app with its own
 frame may call it under its own `ActionsProvider`. Gestures and the dispatcher are
 [§5.1](../05-input/01-gestures.md) and [§5.6](../05-input/06-the-dispatcher.md).

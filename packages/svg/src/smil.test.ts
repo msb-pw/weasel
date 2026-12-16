@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClipSampledTrack, ClipTimelineTrack } from '@weasel-js/animator';
+import type { BezierEasing } from '@weasel-js/geom';
 import { parseSvg } from './index';
 import { clockValue, timeList } from './smilTime';
 
@@ -234,13 +235,36 @@ describe('SMIL motion', () => {
     expect(keys(tracks[0])).toEqual([[0, [0, 0]], [1000, [10, 0]], [1000, [20, 0]], [2000, [30, 0]]]);
   });
 
-  it('warns where it turns its target or sets keyPoints, and moves it at one speed', () => {
-    const { warnings } = read('<rect id="r" width="1" height="1"/>'
-      + '<animateMotion href="#r" path="M0 0 H10" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="linear" dur="1s"/>');
-    expect(about(warnings)).toEqual([
-      '<animateMotion> on #r turns its target as it moves (rotate="auto"), which the import does not carry; it moves without turning',
-      '<animateMotion> on #r sets keyPoints or a calcMode of linear, which the import does not carry along a path; it moves at one speed',
-    ]);
+  it('turns its target to face along its path, backward, or to a fixed angle', () => {
+    const motion = (rotate: string) => read(`<rect id="r" width="1" height="1"/><animateMotion href="#r" path="M0 0 H10" rotate="${rotate}" dur="1s"/>`);
+    const auto = motion('auto');
+    expect(about(auto.warnings)).toEqual([]);
+    expect(auto.tracks[0].face).toEqual({});
+    expect(keys(auto.tracks[0]).slice(0, 2)).toEqual([[0, [0, 0, 0]], [1000, [10, 0, 0]]]);
+    expect(motion('auto-reverse').tracks[0].face).toEqual({ offset: 180 });
+    const fixed = motion('30').tracks[0];
+    expect(fixed.face).toBeUndefined();
+    expect(keys(fixed).slice(0, 2)).toEqual([[0, [0, 0, 30]], [1000, [10, 0, 30]]]);
+  });
+
+  it('splits its path at its keyPoints, which keyTimes place, timing the stops between by distance', () => {
+    const along = (points: string, times: string) => read('<rect id="r" width="1" height="1"/>'
+      + `<animateMotion href="#r" path="M0 0 H10 H20" keyPoints="${points}" keyTimes="${times}" calcMode="linear" dur="1s" fill="freeze"/>`);
+    const ahead = along('0;0.25;1', '0;0.5;1');
+    expect(about(ahead.warnings)).toEqual([]);
+    expect(ahead.tracks[0].keys.map((k) => [Math.round(k.t), k.value])).toEqual([[0, [0, 0]], [500, [5, 0]], [667, [10, 0]], [1000, [20, 0]]]);
+    expect(keys(along('1;0', '0;1').tracks[0])).toEqual([[0, [20, 0]], [500, [10, 0]], [1000, [0, 0]]]);
+  });
+
+  it('cuts a keySpline at the stops between two keyPoints', () => {
+    const { tracks } = read('<rect id="r" width="1" height="1"/>'
+      + '<animateMotion href="#r" path="M0 0 H10 H20" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.5 0 0.5 1" dur="1s"/>');
+    const [, half, end] = tracks[0].keys;
+    expect(half.t).toBeCloseTo(500, 6);
+    expect(half.value).toEqual([10, 0]);
+    // Each half of the symmetric curve, as a curve of its own.
+    expect((half.easing as BezierEasing).bezier.map((x) => Number(x.toFixed(6)))).toEqual([0.5, 0, 0.75, 0.5]);
+    expect((end.easing as BezierEasing).bezier.map((x) => Number(x.toFixed(6)))).toEqual([0.25, 0.5, 0.5, 1]);
   });
 });
 

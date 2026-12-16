@@ -27,6 +27,14 @@
 .table > tbody > tr {
   border-bottom: 1px solid var(--wzl-line-subtle);
 }
+.table > tbody > .groupRow > th {
+  text-align: start;
+  padding: var(--wzl-space-3) var(--wzl-space-3) var(--wzl-space-1);
+  font-size: var(--wzl-font-size-xs);
+  font-weight: var(--wzl-font-weight-bold);
+  color: var(--wzl-fg-muted);
+  border-bottom: 1px solid var(--wzl-border);
+}
 
 .table > thead > tr > th {
   font-weight: var(--wzl-font-weight-bold);

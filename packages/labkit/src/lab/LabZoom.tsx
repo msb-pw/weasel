@@ -93,13 +93,16 @@ function LabZoomControls() {
   }
   const { focusedTrialId } = commands;
 
-  const camera = useSyncExternalStore(cameras?.subscribe ?? noSubscribe, () =>
-    cameras && focusedTrialId ? cameras.get(focusedTrialId) : null,
+  const camera = useSyncExternalStore(
+    cameras?.subscribe ?? noSubscribe,
+    () => (cameras && focusedTrialId ? cameras.get(focusedTrialId) : null),
+    noCamera,
   );
   const view = useStore(storeCtx.store, (s) => s.trials.find((t) => t.id === focusedTrialId)?.view);
   const zoom = useSyncExternalStore(
     camera?.subscribe ?? noSubscribe,
     () => camera?.zoomOf(view) ?? null,
+    noZoom,
   );
 
   const live = zoom !== null && camera !== null;
@@ -143,8 +146,10 @@ function LabZoomControls() {
     registry.trigger(ZOOM_ID, { kind });
   };
   // The keys `lab.zoom` answers to now, so a rebound one reads as rebound.
-  const zoomAction = useSyncExternalStore(registry.subscribe, () =>
-    registry.list().find((a) => a.id === ZOOM_ID),
+  const zoomAction = useSyncExternalStore(
+    registry.subscribe,
+    () => registry.list().find((a) => a.id === ZOOM_ID),
+    noAction,
   );
   const hint = (label: string, kind: ZoomKind): string => {
     const keys = zoomAction && formatShortcut(actionShortcuts(zoomAction, { kind })[0]);
@@ -183,3 +188,7 @@ function LabZoomControls() {
 }
 
 const noSubscribe = (): (() => void) => () => {};
+// On a server no camera or action has registered yet: both do so in effects.
+const noCamera = (): CameraView | null => null;
+const noZoom = (): number | null => null;
+const noAction = (): Action | undefined => undefined;

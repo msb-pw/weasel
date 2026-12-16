@@ -60,7 +60,10 @@ function worldPathOf(dep: EditAnchorsDep): PolygonPath | null {
 }
 
 /**
- * Commit `next`, an edit of the path in edit mode, as one history entry.
+ * Commit `next`, an edit of the path in edit mode, as one history entry,
+ * leaving `anchors` selected where given: an edit that adds or removes anchors
+ * passes the selection that numbers what it leaves, and the entry carries the
+ * change, so undo puts back the selection from before it.
  * Returns false when it commits nothing: no edit, or one an extension
  * cannot finish.
  */
@@ -68,21 +71,25 @@ export function commitAnchorFrame(
   dep: EditAnchorsDep,
   label: string,
   next: { path: PolygonPath; origins: readonly (PointOrigin | null)[] } | null,
+  anchors?: Iterable<number>,
 ): boolean {
   if (!next || !finishPathEditFrame(dep, dep.editingId, next.path, next.origins)) return false;
-  dep.applyEdit(dep.editingId, next.path, label, next.origins);
+  dep.applyEdit(dep.editingId, next.path, label, next.origins, undefined, anchors);
   return true;
 }
 
 /** Decode → mutate → encode → commit, in one history entry
- *  ({@link commitAnchorFrame}). Returns false when it commits nothing. */
+ *  ({@link commitAnchorFrame}), leaving selected what `anchors` answers once
+ *  `edit` has run. Returns false when it commits nothing. */
 export function commitAnchorEdit(
   dep: EditAnchorsDep,
   label: string,
   edit: (set: AnchorSet) => boolean | void,
+  anchors?: () => Iterable<number>,
 ): boolean {
   const worldPath = worldPathOf(dep);
-  return worldPath !== null && commitAnchorFrame(dep, label, editAnchorSetTracked(worldPath, edit));
+  const next = worldPath && editAnchorSetTracked(worldPath, edit);
+  return next !== null && commitAnchorFrame(dep, label, next, anchors?.());
 }
 
 /** Whether `edit` would change the edited path, tried on a scratch decode, and its extensions could finish it. */
@@ -192,10 +199,7 @@ export const deleteAnchorsAction: Action & { requires: string[] } = {
       const dep = openPathEditOf(deps);
       if (!dep || deleteSelectedMark(dep) || dep.selectedAnchors.size === 0) return;
       const doomed = [...dep.selectedAnchors];
-      const changed = commitAnchorEdit(dep, 'Delete anchor', (set) =>
-        deleteAnchorsAt(set, doomed),
-      );
-      if (changed) dep.setSelectedAnchors([]);
+      commitAnchorEdit(dep, 'Delete anchor', (set) => deleteAnchorsAt(set, doomed), () => []);
     },
   } as ImmediateInvoker,
   // An edit that would change nothing is disabled (ruled 2026-11-10): a delete the path refuses, such as one
@@ -238,9 +242,8 @@ export const cutPathAtAnchorAction: Action = inPlane(defineAction({
       const nearest = dep.anchorUnder(world);
       if (nearest === -1) return;
 
-      const changed = commitAnchorEdit(dep, 'Cut path', (set) => openSubpathAt(set, nearest));
       // Cutting rotates the subpath's anchor order, so held indices are stale.
-      if (changed) dep.setSelectedAnchors([]);
+      commitAnchorEdit(dep, 'Cut path', (set) => openSubpathAt(set, nearest), () => []);
     },
   },
   // An edit that would change nothing is disabled (ruled 2026-11-10): a click off every anchor, or on an open subpath.

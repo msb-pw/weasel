@@ -1,4 +1,5 @@
 import { stableStringify } from '@weasel-js/core';
+import { createHolds, type Holds } from '@weasel-js/registry';
 import {
   createRecordCache,
   noneAdapter,
@@ -100,7 +101,7 @@ export function openUnstoredLab(options: OpenLabOptions, seed?: PresentationSeed
 }
 
 /** The labs open now on each storage, by storage key. */
-const openLabs = new WeakMap<StorageAdapter, Map<string, Set<RecordCache>>>();
+const openLabs = new WeakMap<StorageAdapter, Map<string, Holds<RecordCache>>>();
 
 /** Note `records` open as lab `storageKey` on `storage`, until the returned close. */
 function heldOpen(
@@ -109,14 +110,14 @@ function heldOpen(
   records: RecordCache,
   close: () => Promise<boolean>,
 ): () => Promise<boolean> {
-  const byKey = openLabs.get(storage) ?? new Map<string, Set<RecordCache>>();
+  const byKey = openLabs.get(storage) ?? new Map<string, Holds<RecordCache>>();
   openLabs.set(storage, byKey);
-  const live = byKey.get(storageKey) ?? new Set<RecordCache>();
+  const live = byKey.get(storageKey) ?? createHolds<RecordCache>();
   byKey.set(storageKey, live);
-  live.add(records);
+  const release = live.hold(records);
   return () => {
-    live.delete(records);
-    if (live.size === 0) byKey.delete(storageKey);
+    release();
+    if (live.size === 0 && byKey.get(storageKey) === live) byKey.delete(storageKey);
     return close();
   };
 }
@@ -125,7 +126,7 @@ function heldOpen(
  *  in the same commit closes only after its successor has begun to read. */
 async function flushOpen(storage: StorageAdapter, storageKey: string): Promise<void> {
   const live = openLabs.get(storage)?.get(storageKey);
-  if (live) await Promise.all([...live].map((records) => records.flush()));
+  if (live) await Promise.all([...live.keys()].map((records) => records.flush()));
 }
 
 export async function openStoredLab(

@@ -4,7 +4,7 @@
  * held at its first value.
  */
 import { sampleTrack, type ClipKey, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
-import { lerp } from '@weasel-js/geom';
+import { splitCubicAt } from '@weasel-js/geom';
 import type { Interval } from './smilTime';
 import type { SmilValue } from './smilValues';
 
@@ -40,38 +40,67 @@ export interface Pass {
   pace?: 'stop';
 }
 
-type Bezier = [number, number, number, number];
+export type Bezier = [number, number, number, number];
 
-/** The part of easing curve `bezier` from 0 to `u` of its time, as a curve of its own: what eases a segment cut at `u`.
- *  Linear where the part does not move. */
-export function bezierUpTo([x1, y1, x2, y2]: Bezier, u: number): Bezier | null {
-  const at = (s: number, a: number, b: number): number => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+/** Where easing curve `bezier` is at curve parameter `s`: its time, then its progress. */
+export function bezierAt([x1, y1, x2, y2]: Bezier, s: number): [number, number] {
+  const at = (a: number, b: number): number => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  return [at(x1, x2), at(y1, y2)];
+}
+
+/** The curve parameter at which easing curve `bezier` reaches `v` along `axis`, 0 its time and 1 its progress. */
+export function bezierParamAt(bezier: Bezier, axis: 0 | 1, v: number): number {
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 50; i++) {
     const mid = (lo + hi) / 2;
-    if (at(mid, x1, x2) < u) lo = mid;
+    if (bezierAt(bezier, mid)[axis] < v) lo = mid;
     else hi = mid;
   }
-  const s = (lo + hi) / 2;
-  const yu = at(s, y1, y2);
-  if (!(u > 0 && yu > 0)) return null;
-  // The first half of de Casteljau's split at s, scaled back to a unit box.
-  const q1 = [s * x1, s * y1];
-  const mid = [lerp(x1, x2, s), lerp(y1, y2, s)];
-  const q2 = [lerp(q1[0], mid[0], s), lerp(q1[1], mid[1], s)];
-  return [q1[0] / u, q1[1] / yu, q2[0] / u, q2[1] / yu];
+  return (lo + hi) / 2;
+}
+
+/** The part of easing curve `bezier` between curve parameters `s0` and `s1`, as a curve of its own: what eases a
+ *  segment cut out of it. Null where the part does not move. */
+export function bezierPart([x1, y1, x2, y2]: Bezier, s0: number, s1: number): Bezier | null {
+  if (!(s1 > s0)) return null;
+  let c = splitCubicAt(0, 0, x1, y1, x2, y2, 1, 1, s1)[0];
+  if (s0 > 0) c = splitCubicAt(...c, s0 / s1)[1];
+  const w = c[6] - c[0];
+  const h = c[7] - c[1];
+  if (!(w > 0 && h > 0)) return null;
+  return [(c[2] - c[0]) / w, (c[3] - c[1]) / h, (c[4] - c[0]) / w, (c[5] - c[1]) / h];
+}
+
+/** The part of easing curve `bezier` from 0 to `u` of its time, as a curve of its own: what eases a segment cut at `u`.
+ *  Linear where the part does not move. */
+export function bezierUpTo(bezier: Bezier, u: number): Bezier | null {
+  return u > 0 ? bezierPart(bezier, 0, bezierParamAt(bezier, 0, u)) : null;
 }
 
 /** The easing of a key cut at `cut` into the pass `keys`, from the key before it: the part of the next key's curve
  *  up to there. */
-function cutEasing(keys: readonly ClipKey[], cut: number): ClipKey['easing'] | undefined {
+export function cutEasing(keys: readonly ClipKey[], cut: number): ClipKey['easing'] | undefined {
   const i = keys.findIndex((k) => k.t > cut);
   const next = keys[i];
   const easing = next?.easing as { bezier?: Bezier } | undefined;
   if (i <= 0 || !easing?.bezier) return undefined;
   const part = bezierUpTo(easing.bezier, (cut - keys[i - 1].t) / (next.t - keys[i - 1].t));
   return part ? { bezier: part } : undefined;
+}
+
+/** The easing into the first key of `keys` past `cut`, from a key cut there: the part of its curve from there on, or
+ *  to `end` where that comes first. `undefined` where it does not ease by a curve; null where the part does not move. */
+export function easingPastCut(keys: readonly ClipKey[], cut: number, end = Infinity): ClipKey['easing'] | null | undefined {
+  const i = keys.findIndex((k) => k.t > cut);
+  const next = keys[i];
+  const easing = next?.easing as { bezier?: Bezier } | undefined;
+  if (i <= 0 || !easing?.bezier) return undefined;
+  const span = next.t - keys[i - 1].t;
+  const from = bezierParamAt(easing.bezier, 0, (cut - keys[i - 1].t) / span);
+  const to = end < next.t ? bezierParamAt(easing.bezier, 0, (end - keys[i - 1].t) / span) : 1;
+  const part = bezierPart(easing.bezier, from, to);
+  return part ? { bezier: part } : null;
 }
 
 /** The keys of every pass from `at.begin` to `at.end`, the last cut where the active duration ends, each moved by `p.step`. */

@@ -306,11 +306,26 @@ export function resolveCurrentColor(raw: string | null, style: StyleContext): st
   return url ? `${s.slice(0, s.length - keyword.length)}${resolved}` : resolved;
 }
 
-/** An element's own value of `prop`, read by the property's one reader. */
+/**
+ * `el`'s specified value of `prop`. A property that does not inherit takes its parent's for `inherit` and its
+ * initial value, null here, for the other CSS-wide keywords; an inherited one's cascaded value is returned as is,
+ * since the threaded `StyleContext` resolves those.
+ */
+export function specifiedOf(el: Element, prop: PropertyName): string | null {
+  if (PROPERTIES[prop].inherits) return ownProp(el, prop);
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    const own = ownProp(at, prop);
+    const word = own?.trim().toLowerCase();
+    if (word !== 'inherit') return own == null || CSS_WIDE_KEYWORDS.has(word!) ? null : own;
+  }
+  return null;
+}
+
+/** An element's own value of `prop`, read by the property's one reader: see {@link specifiedOf}. */
 export function ownValue<K extends PropertyName>(
   el: Element, prop: K, warn?: Warn, fontSize?: number,
 ): PropertyValue<K> | undefined {
-  return readProperty(prop, ownProp(el, prop), warn, fontSize);
+  return readProperty(prop, specifiedOf(el, prop), warn, fontSize);
 }
 
 /** Whether `style`'s `visibility` leaves what it applies to undrawn. */

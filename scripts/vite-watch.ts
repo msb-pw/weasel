@@ -26,3 +26,20 @@ export function devWatch(): Plugin[] {
     watchRecovery(),
   ];
 }
+
+/**
+ * Turns the file watcher off, for a server that only loads modules through a dev config and exits
+ * (`check:forge-stories`). Watched, a file another process writes can restart it (`prebundleWorkspace` re-bundles on a
+ * package edit), and a module evaluating through the closed server's runner then fails its next import with
+ * `transport was disconnected, cannot call "fetchModule"`. An inline `server.watch: null` cannot do this: vite's
+ * config merge skips a null, so `devWatch`'s options win. A config hook that runs last sets it.
+ */
+export function unwatched(): Plugin {
+  return {
+    name: 'weasel:unwatched',
+    enforce: 'post',
+    config(config) {
+      config.server = { ...config.server, watch: null };
+    },
+  };
+}

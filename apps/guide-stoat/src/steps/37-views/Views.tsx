@@ -15,6 +15,7 @@ import { Minimap } from './Minimap';
 import { Pane } from './Pane';
 import './Views.css';
 
+// --8<-- [start:view-starts]
 /** Where each view opens: the left at 100% on the first page, the right at 150% on the group. */
 export const LEFT_START: View = { x: -20, y: -20, scale: { x: 1, y: 1 } };
 export const RIGHT_START: View = { x: 200, y: 20, scale: { x: 1.5, y: 1.5 } };
@@ -31,7 +32,9 @@ export function Views() {
     </ThemeProvider>
   );
 }
+// --8<-- [end:view-starts]
 
+// --8<-- [start:views-editor]
 function ViewsEditor() {
   // Stoat's first document, made new on each visit: the example keeps no session.
   const [scene] = useState(createFirstScene);
@@ -61,3 +64,4 @@ function ViewsEditor() {
     </>
   );
 }
+// --8<-- [end:views-editor]

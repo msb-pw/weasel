@@ -87,7 +87,8 @@ export function commitAnchorJoin(dep: EditAnchorsDep, label: string, selected: r
     for (const s of turnedSubpathsFor(a, b)) turned.add(s);
     return joinSubpathEnds(set, a, b, options);
   });
-  return commitAnchorFrame(dep, label, made && { path: made.path, origins: turnedOrigins(path, made.origins, turned) });
+  // Joining renumbers the anchors, so the selection is cleared.
+  return commitAnchorFrame(dep, label, made && { path: made.path, origins: turnedOrigins(path, made.origins, turned) }, []);
 }
 
 /**
@@ -110,7 +111,7 @@ export const joinAnchorsAction: Action & { requires: string[] } = {
     run: (deps) => {
       const dep = openPathEditOf(deps);
       if (!dep || dep.selectedAnchors.size !== 2) return;
-      if (commitAnchorJoin(dep, 'Join anchors', [...dep.selectedAnchors], {})) dep.setSelectedAnchors([]);
+      commitAnchorJoin(dep, 'Join anchors', [...dep.selectedAnchors], {});
     },
   } as ImmediateInvoker,
   enabled: (deps) => {

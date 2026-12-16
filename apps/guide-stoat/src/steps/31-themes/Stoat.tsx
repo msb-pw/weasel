@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer,
   createToolOptionValues, defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
-  pagesBounds, useAction, useDepSource, useMenus, useYoke,
+  pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -26,13 +26,12 @@ import { StoatMenuBar } from './StoatMenuBar';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
-import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, createStoatScene } from './document';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { icon } from '../../icons.gen';
-import { CONTEXT_MENUS } from './menus';
 import { PageCaption } from './PageCaption';
-import { usePlacedPages, viewForPage } from './pages';
+import { viewForPage } from './pages';
 import { paintAction } from './paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
@@ -83,6 +82,7 @@ export type StoatLayer = 'backdrop' | 'boxes';
 /** The color Paint starts with: a pale yellow no box opens in. */
 const FIRST_PAINT = '#ffeda0';
 
+// --8<-- [start:themed-stoat]
 /** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. It also
  *  mounts the registry of glyphs, where every component looks its own up by name: the kit's and Stoat's. */
 export function Stoat() {
@@ -103,12 +103,11 @@ function ThemedStoat() {
     </ThemeProvider>
   );
 }
+// --8<-- [end:themed-stoat]
 
 function StoatEditor() {
-  // The scene is made once, pages and all, and this component renders again on each change to it: what `useScene`
-  // does with the scene it makes.
-  const [scene] = useState(createStoatScene);
-  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  // The scene is made once, pages and all, and this component renders again on each change to it.
+  const scene = useScene(STOAT_SCENE);
   // A restored entry's ops that wrote no scene state, such as a selection change, apply through this adapter.
   useEffect(() => {
     const adapter = defaultCommitAdapter(scene);
@@ -172,9 +171,6 @@ function StoatEditor() {
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
-  // Stoat's context menus, declared once, on the menu host both canvases share. Each canvas has had the action that
-  // asks the host for one, `menu.context`, since Chapter 17's `presets.draw`.
-  useMenus(CONTEXT_MENUS);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();

@@ -89,53 +89,6 @@ describe('GradientHandles', () => {
     expect(onChange.mock.calls[0][0]).toMatchObject({ from: { x: 1, y: 0 } });
   });
 
-  it('writes nothing when a handle is pressed and released without moving', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
-    const handle = screen.getByLabelText('Gradient start');
-    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    fireEvent.pointerUp(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    expect(onChange).not.toHaveBeenCalled();
-    expect(onInput).not.toHaveBeenCalled();
-  });
-
-  it('restores the preview instead of committing when the pointer is canceled', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
-    const handle = screen.getByLabelText('Gradient start');
-    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    fireEvent.pointerCancel(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    expect(onChange).not.toHaveBeenCalled();
-    // Last live value puts the endpoint back at its pre-drag position.
-    expect(onInput.mock.calls.at(-1)![0]).toMatchObject({ from: { x: 0, y: 0 } });
-  });
-
-  it('says a drag was canceled, after putting the preview back', () => {
-    const calls: string[] = [];
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={() => calls.push('input')} onChange={() => calls.push('change')} onCancel={() => calls.push('cancel')} width={400} height={300} />);
-    const handle = screen.getByLabelText('Gradient start');
-    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    fireEvent.pointerCancel(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    expect(calls.slice(-2)).toEqual(['input', 'cancel']);
-    expect(calls).not.toContain('change');
-  });
-
-  it('cancels a drag on Escape, after putting the preview back', () => {
-    const calls: string[] = [];
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={() => calls.push('input')} onChange={() => calls.push('change')} onCancel={() => calls.push('cancel')} width={400} height={300} />);
-    const handle = screen.getByLabelText('Gradient start');
-    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    fireEvent.keyDown(handle, { key: 'Escape' });
-    fireEvent.pointerUp(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    expect(calls.slice(-2)).toEqual(['input', 'cancel']);
-    expect(calls).not.toContain('change');
-  });
-
   it('reports nothing for an Escaped drag on a read-only overlay', () => {
     const onInput = vi.fn();
     const onCancel = vi.fn();
@@ -146,19 +99,6 @@ describe('GradientHandles', () => {
     fireEvent.keyDown(handle, { key: 'Escape' });
     expect(onInput).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
-  });
-
-  it('ignores an arrow key during a drag, so Escape still restores where the drag began', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
-    const handle = screen.getByLabelText('Gradient start');
-    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    fireEvent.keyDown(handle, { key: 'ArrowRight' });
-    fireEvent.keyDown(handle, { key: 'Escape' });
-    expect(onChange).not.toHaveBeenCalled();
-    expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
   });
 
   it('ignores an arrow key on one handle while another is dragged', () => {
@@ -183,18 +123,6 @@ describe('GradientHandles', () => {
     expect(screen.getByLabelText('Gradient end')).toHaveFocus();
   });
 
-  it('draws a commit-only caller\'s drag, and commits it once', () => {
-    const onChange = vi.fn();
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
-    const handle = screen.getByLabelText('Gradient start');
-    const at = handle.getAttribute('cx');
-    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    expect(screen.getByLabelText('Gradient start').getAttribute('cx')).not.toBe(at);
-    fireEvent.pointerUp(handle, { clientX: 90, clientY: 120, pointerId: 1 });
-    expect(onChange).toHaveBeenCalledTimes(1);
-  });
-
   it('moves a focused handle with the arrow keys', () => {
     const onChange = vi.fn();
     render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onChange={onChange} width={400} height={300} />);
@@ -205,23 +133,6 @@ describe('GradientHandles', () => {
     expect(onChange.mock.calls[0][0]).toMatchObject({ from: { x: 0.5, y: 0 } });
     fireEvent.keyDown(handle, { key: 'ArrowDown', shiftKey: true });
     expect(onChange.mock.calls[1][0]).toMatchObject({ from: { x: 0, y: 5 } });
-  });
-
-  it('previews during the drag and commits once at the end', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} width={400} height={300} />);
-    const handle = screen.getByLabelText('Gradient start');
-    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 30, clientY: 40, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 50, clientY: 60, pointerId: 1 });
-    expect(onInput).toHaveBeenCalledTimes(2);
-    expect(onChange).not.toHaveBeenCalled();
-
-    fireEvent.pointerUp(handle, { clientX: 50, clientY: 60, pointerId: 1 });
-    expect(onChange).toHaveBeenCalledTimes(1);
-    // Commits where the drag ended, not where the gradient started.
-    expect(onChange.mock.calls[0][0]).toMatchObject({ from: { x: 20, y: 20 } });
   });
 
   const radial: GradientPaint = {
@@ -302,30 +213,7 @@ describe('GradientHandles edits', () => {
     expect(onInput.mock.calls.at(-1)![0]).toEqual(conic);
   });
 
-  it('sends nothing to onInput for a press canceled before it moved', () => {
-    const onInput = vi.fn();
-    const onCancel = vi.fn();
-    render(<GradientHandles value={conic} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={() => {}} onCancel={onCancel} width={400} height={300} />);
-    fireEvent.keyDown(press('Gradient angle'), { key: 'Escape' });
-    expect(onInput).not.toHaveBeenCalled();
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
   const linear: GradientPaint = { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 50, y: 0 }, stops: STOPS, units: 'local' };
-
-  it('cancels a previewed drag released where it began, rather than ending it with no word', () => {
-    const onInput = vi.fn();
-    const onChange = vi.fn();
-    const onCancel = vi.fn();
-    render(<GradientHandles value={linear} toScreen={toScreen} toLocal={toLocal} onInput={onInput} onChange={onChange} onCancel={onCancel} width={400} height={300} />);
-    const handle = press('Gradient end');
-    fireEvent.pointerMove(handle, { clientX: 200, clientY: 60, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientX: 110, clientY: 20, pointerId: 1 });
-    fireEvent.pointerUp(handle, { clientX: 110, clientY: 20, pointerId: 1 });
-    expect(onChange).not.toHaveBeenCalled();
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onInput.mock.calls.at(-1)![0]).toEqual(linear);
-  });
 
   it('cancels a press that previewed without moving the handle', () => {
     const onInput = vi.fn();

@@ -54,7 +54,8 @@ interface Spec {
 const spec: fc.Arbitrary<Spec> = fc.record({
   kind: fc.constantFrom<Kind>('rect', 'image', 'button', 'window'),
   b: fc.record({ x: fc.integer({ min: 0, max: 200 }), y: fc.integer({ min: 0, max: 150 }), width: fc.integer({ min: 80, max: 200 }), height: fc.integer({ min: 76, max: 150 }) }),
-  claims: fc.constantFrom<readonly ClaimableGesture[]>([], ['pointer'], ['wheel'], ['pointer', 'contextMenu']),
+  // Claiming the wheel alone is weighted up: a press through such a widget is what lands on one beneath.
+  claims: fc.constantFrom<readonly ClaimableGesture[]>([], ['pointer'], ['wheel'], ['wheel'], ['wheel'], ['pointer', 'contextMenu']),
   hidden: fc.boolean(),
   titlebar: fc.boolean(),
   pass: fc.boolean(),
@@ -103,10 +104,19 @@ function modelHit(specs: readonly Spec[], x: number, y: number): { top: number; 
 
 const point = fc.record({ x: fc.integer({ min: -5, max: 405 }), y: fc.integer({ min: -5, max: 305 }) });
 
+/** Two widgets or more, and points anywhere around them or, as often, inside one of them, where a stack is. */
+const scene = fc.array(spec, { minLength: 2, maxLength: 8 }).chain((specs) => fc.tuple(fc.constant(specs), fc.array(fc.oneof(
+  point,
+  fc.tuple(fc.nat({ max: specs.length - 1 }), fc.nat(), fc.nat()).map(([k, i, j]) => {
+    const b = specs[k]!.b;
+    return { x: b.x + (i % b.width), y: b.y + (j % b.height) };
+  }),
+), { minLength: 1, maxLength: 20 })));
+
 describe('attachHud layer', () => {
   it('lands a point on the widget a model of the stack names, with its claims and cursor', () => {
     const seen = tally();
-    fc.assert(fc.property(fc.array(spec, { minLength: 1, maxLength: 8 }), fc.array(point, { minLength: 1, maxLength: 20 }), (specs, pts) => {
+    fc.assert(fc.property(scene, ([specs, pts]) => {
       const { hud, layer } = attached();
       const ws = specs.map((s, i) => build(hud, s, i));
       for (const p of pts) {

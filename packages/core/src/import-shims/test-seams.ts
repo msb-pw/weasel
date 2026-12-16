@@ -79,6 +79,17 @@ export { useOptionalViewInputs as useOptionalViewInputsForTests } from '../canva
 export type { SurfaceViewInputs as SurfaceViewInputsForTests } from '../canvas/viewInputs';
 export { legalSelection as legalSelectionForTests, settleSelection as settleSelectionForTests } from '../core/selection/legalSelection';
 
+export {
+  buildDrawnScene as buildDrawnSceneForTests, drawnSpecFrom as drawnSpecFromForTests, nodeOfColor as nodeOfColorForTests, without as withoutForTests,
+} from '../canvas/drawnScene.fixture';
+export type { DrawInt as DrawIntForTests, DrawnNodeSpec as DrawnNodeSpecForTests, DrawnScene as DrawnSceneForTests, DrawnSpec as DrawnSpecForTests } from '../canvas/drawnScene.fixture';
+export {
+  carried as carriedForTests, isOperand as isOperandForTests, itemsOf as itemsOfForTests, modelParts as modelPartsForTests,
+  rounded as roundedForTests, selfAndAbove as selfAndAboveForTests, unionOfItems as unionOfItemsForTests,
+} from '../canvas/drawnItems.fixture';
+export type { DrawnItem as DrawnItemForTests } from '../canvas/drawnItems.fixture';
+export { modelLocked as modelLockedForTests, nodeIdOf as nodeIdOfForTests } from '../canvas/boxScene.fixture';
+
 export type { BuildAffordanceAtOptions, ChromeAffordanceOptions } from '../canvas/affordanceAt';
 export type { ChromeCaps, ViewRuleInputs } from '../domains/chrome-caps/useChromeCaps';
 export type { CreateSlopsDebugLayerOptions } from '../canvas/slopsDebugLayer';

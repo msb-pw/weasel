@@ -8,6 +8,7 @@ import type { PlotMeasure } from '../measure';
 import { bandScale, type BandScale } from '@weasel-js/scale';
 import { seriesColor, type PlotTheme } from '../theme';
 import type { PacketData, PacketField } from './types';
+import { appendMarks } from '../marks/append';
 
 /** Where a packet's rows landed: a band per bit of a row across, and each row's box from `boxTop(row)` down. */
 export interface PacketLayout {
@@ -129,6 +130,6 @@ export function compilePacket(
 ): { marks: PlotMark[]; layout: PacketLayout } {
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const layout = packetLayout(data, size, top, theme, measure);
-  data.fields.forEach((field, i) => marks.push(...fieldMarks(field, i, layout, theme, measure)));
+  data.fields.forEach((field, i) => appendMarks(marks, fieldMarks(field, i, layout, theme, measure)));
   return { marks, layout };
 }

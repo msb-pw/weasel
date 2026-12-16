@@ -6,6 +6,7 @@ export type Rect = { x: number; y: number; width: number; height: number };
 export type Side = 'left' | 'right' | 'top' | 'bottom';
 export type RouteStyle = 'straight' | 'elbow' | 'curved';
 
+// --8<-- [start:route-settings]
 /** The levers a route is tuned by. */
 export interface RouteSettings {
   /** The line's shape: straight from side to side, an elbow of level and upright legs, or a curve. */
@@ -20,6 +21,7 @@ export interface RouteSettings {
   /** How far a curve's control points reach out of each side, as a share of the distance between the ends. */
   tension: number;
 }
+// --8<-- [end:route-settings]
 
 /** A route, and how it was built. */
 export interface Route {
@@ -82,6 +84,7 @@ function distinct(points: readonly Point[]): Point[] {
   return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
 }
 
+// --8<-- [start:route]
 /** The route of a link from one box to another. A pure function of its arguments: the lab tunes it, and the same
  *  function can route a link in any app. */
 export function route(from: Rect, to: Rect, settings: RouteSettings): Route {
@@ -109,3 +112,4 @@ export function route(from: Rect, to: Rect, settings: RouteSettings): Route {
   const line = distinct([start, turn, across, end]);
   return { path: cornered(line, settings.radius), side, stub, frame: [line], points: line.slice(1, -1) };
 }
+// --8<-- [end:route]

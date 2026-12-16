@@ -65,7 +65,7 @@ drawing tools in the lab's rail, shared by every trial, an overlay over each reg
 persistence, and Export. A region is a **target**:
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:54:68"
+--8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:route-marks"
 ```
 
 | Target field | What it says | Here |
@@ -83,17 +83,17 @@ still empty; the overlay looks again when the element attaches. The element is t
 first, under the box handles,
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/routeInstrument.tsx:27:33"
+--8<-- "stoat/src/steps/34-lab-pages/routeInstrument.tsx:route-picture"
 ```
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:30:33"
+--8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:route-picture"
 ```
 
 and it fills the canvas and takes no press, so the camera pans and the handles drag as before:
 
 ```css
---8<-- "stoat/src/steps/34-lab-pages/RoutingLab.css:31:37"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.css:routing-lab"
 ```
 
 The rail's first tool, Interact, leaves the overlay out of input altogether. Any drawing tool puts it over the
@@ -107,8 +107,10 @@ without anyone drawing it again.
 one of them changes, the mark draws dashed, the Marks panel says "stale", and
 `useAnnotations().isStale(mark, config)` answers true. labkit compares the values without knowing what they mean,
 so choosing the paths is the instrument's judgment. The corner radius is left out: it rounds an elbow's corners,
-which stay where they were, so a mark on a corner still marks it. Only config can be named, though: dragging a box
-moves the route too, and leaves the mark solid.
+which stay where they were, so a mark on a corner still marks it. An auto lever counts at the value the instrument
+reported for it, so dragging a box sideways, which changes the Stub the route works out, makes the mark stale too.
+Only config can be named, though: dragging a box straight up moves the route without changing a lever, and leaves
+the mark solid.
 
 **Undo.** A mark's drawing, moving, restyling, and removal are each an undo step, kept on a weasel history per
 target. The trial's Undo takes back the most recent change, mark or setting, so the two histories read as one, and
@@ -126,7 +128,7 @@ stretched over the whole `content` box. The trial's canvases cannot be that base
 holds what the camera shows, not the content box. So the step draws its layers again over that box:
 
 ```ts
---8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:35:52"
+--8<-- "stoat/src/steps/34-lab-pages/routeMarks.tsx:picture-canvas"
 ```
 
 Download saves `route.png`. An SVG export keeps the marks as vectors and carries this raster base as an image inside;
@@ -161,7 +163,7 @@ window around it as it starts presenting, on every play, pause, seek, speed, loo
 once a frame:
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/RoutingLab.browser.test.tsx:139:157"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.browser.test.tsx:presentation-states"
 ```
 
 A state carries `clock`, `playing`, `ended`, `time`, `duration`, `rate`, and `seekable`. A command sent before the
@@ -181,7 +183,7 @@ and an instrument adds its own under `chrome`. A contribution has an `id` and ei
 such as a toolbar button or a sidebar section, or a `render` of its own; `group`, `start`, and `end` place it.
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/routeInstrument.tsx:22:26"
+--8<-- "stoat/src/steps/34-lab-pages/routeInstrument.tsx:trial-transport"
 ```
 
 A status strip's `item` is fixed text, declared once with the instrument. The route's length changes with every
@@ -199,7 +201,7 @@ id. `suppress` drops one and its shortcut with it, and `hide` drops a button but
 frame-rate meter:
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/RoutingLab.tsx:20:21"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.tsx:suppress-fps"
 ```
 
 `sidebar="float"` moves every trial's sidebar into a panel over its body, and `header={false}` drops the header and
@@ -218,7 +220,7 @@ The full loupe is a large import, which is why Chapter 33 passed `loupe={false}`
 mounts the lite loupe instead, one lens that follows the pointer, from its own entry point:
 
 ```tsx
---8<-- "stoat/src/steps/34-lab-pages/RoutingLab.tsx:33:34"
+--8<-- "stoat/src/steps/34-lab-pages/RoutingLab.tsx:loupe-lite"
 ```
 
 Turn on Loupe in the route trial's toolbar and the lens follows the pointer over the canvas; turn on Eyedropper and

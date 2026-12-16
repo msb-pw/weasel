@@ -16,10 +16,10 @@
   --badge-fg: var(--badge-edge);
   background: transparent;
   border: 0;
-  /* Badges never carry text-decoration. Symmetric: a badge inside a link
-     suppresses the link's underline on the badge's text; a link inside a
-     badge suppresses its own underline. The chip's colored background is
-     the affordance signal. */
+  /* Badges never carry text-decoration: a link inside a badge drops its own underline, and a badge inside a
+     link keeps the link's off its text, since a link's underline skips an atomic box. Pill and plain are
+     inline so they wrap; inside a link they are atomic instead (below), and do not wrap there. The chip's
+     colored background is the affordance signal. */
   text-decoration: none;
 }
 .badge * { text-decoration: none; }
@@ -155,6 +155,10 @@
    the ink outline has, the one made to be read on whatever is behind the badge. */
 .badge[data-shape='plain'] { --badge-fg: var(--badge-edge); }
 .badge[data-shape='plain']:not([data-grade]) { --badge-fg: var(--_s-accent, var(--wzl-emphasis-fg, var(--wzl-fg-muted))); }
+/* Nothing cancels an ancestor's underline on inline text, so in a link the inline shapes give up wrapping. */
+:where(a, [role='link']) .badge:is([data-shape='pill'], [data-shape='plain']) {
+  display: inline-block;
+}
 .badge[data-shape='plain'][data-focused='true'] {
   outline: 2px solid color-mix(in oklab, var(--badge-edge) 60%, transparent);
   outline-offset: 3px;

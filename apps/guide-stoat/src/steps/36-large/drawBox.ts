@@ -1,6 +1,7 @@
 import {
   commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type Fill, type ImageNodeData, type NodeInkCtx, type NodeShapeEntry, type RectPose, type Stroke,
+  type DrawCommand, type Fill, type ImageNodeData, type InsertNodeFactories, type NodeInkCtx, type NodeShapeEntry,
+  type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { STOAT_FONT } from './fonts';
 import type { LabelData } from './label';
@@ -17,8 +18,9 @@ export interface BackdropData {
   fill: Fill;
 }
 /** A group: the border the default painter draws around its box, and the panel it fills its box with under its
- *  children, which is also what it is drawn as while it is collapsed. The kit's Group action makes a group with empty
- *  data, so a group is known by its `kind`, and no field is required. */
+ *  children, which is also what it is drawn as while it is collapsed. A group the kit's Group action makes gets its
+ *  role and border from `GROUP_FACTORIES`. A group is known by its `kind`, which any group has, so no field is
+ *  required. */
 export interface GroupData {
   role?: 'group';
   border?: Stroke;
@@ -50,6 +52,11 @@ export type StoatData =
 
 /** The opening group's border: a thin dashed gray line around its box. */
 export const GROUP_BORDER: Stroke = { paint: { color: '#8a94a6' }, width: 1, dash: [4, 3] };
+/** The canvas's `group` insert factory, which the kit's Group action asks for a new group's data: the opening
+ *  group's border. */
+export const GROUP_FACTORIES: InsertNodeFactories = {
+  group: () => ({ data: { role: 'group', border: GROUP_BORDER } satisfies GroupData }),
+};
 
 /** How far a box's corners round, in world units. */
 const CORNER = 10;
@@ -83,6 +90,7 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     };
     return [body];
   },
+  // --8<-- [start:bounds]
   // Every pixel `paint` can put down: the pose box and the stroke's reach past it. A canvas that culls skips the box
   // when this misses the view, and the visibility index files the box by it.
   bounds(node, pose, ctx) {
@@ -91,6 +99,8 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     if (!Number.isFinite(reach)) return null;
     return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
   },
+  // --8<-- [end:bounds]
+  // --8<-- [start:ladder]
   // Two ways to draw a box, by its size on screen. A box a few pixels across shows little but its outline's color, so
   // below `FULL_FROM_PX` it is one plain rect in that color: no corners to round and no stroke to build.
   ladder: {
@@ -108,6 +118,7 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
       { id: 'full', fromPx: FULL_FROM_PX },
     ],
   },
+  // --8<-- [end:ladder]
 };
 
 /** How far a lane's title sits in from its top-left corner, and the row it is centered in, in world units. */

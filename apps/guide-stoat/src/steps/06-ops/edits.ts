@@ -1,5 +1,7 @@
 import { defaultCommitAdapter, type NodeId, type Scene } from '@weasel-js/core';
+// --8<-- [start:ops-import]
 import * as ops from '@weasel-js/core/ops';
+// --8<-- [end:ops-import]
 import type { StoatData } from './drawBox';
 import type { StoatLayer } from './Stoat';
 
@@ -22,6 +24,7 @@ export function addedBoxesOf(scene: StoatScene): NodeId[] {
   return scene.roots.filter((id) => scene.get(id)?.data.role === 'box').slice(1);
 }
 
+// --8<-- [start:add-box]
 /** Adds a box and its label in the next free slot, as one undo entry built from mutator calls. */
 export function addBox(scene: StoatScene): void {
   const slot = addedBoxesOf(scene).length;
@@ -38,6 +41,7 @@ export function addBox(scene: StoatScene): void {
     });
   });
 }
+// --8<-- [end:add-box]
 
 /** Deletes the newest added box, its label with it, as one op in one undo entry. */
 export function deleteBox(scene: StoatScene): void {
@@ -47,6 +51,7 @@ export function deleteBox(scene: StoatScene): void {
   scene.applyBatch([ops.delete({ node })], 'Delete box', defaultCommitAdapter(scene));
 }
 
+// --8<-- [start:recolor]
 /** Hands each box's fill to the next box in paint order, the last's to the first: one op per box, one entry. */
 export function recolor(scene: StoatScene): void {
   const boxes = scene.renderOrderNodes().flatMap((n) => (n.data.role === 'box' ? [{ id: n.id, data: n.data }] : []));
@@ -56,3 +61,4 @@ export function recolor(scene: StoatScene): void {
   });
   scene.applyBatch(changes, 'Recolor', defaultCommitAdapter(scene));
 }
+// --8<-- [end:recolor]

@@ -31,7 +31,7 @@ A prefs schema is a tree of plain objects. Its leaves are the settings, each one
 name, and a default:
 
 ```ts
---8<-- "stoat/src/steps/20-schemas/prefs.ts:6:32"
+--8<-- "stoat/src/steps/20-schemas/prefs.ts:prefs-schema"
 ```
 
 The `pref` builders from `@weasel-js/prefs` only save typing: `pref.boolean('Snap', true)` returns
@@ -61,7 +61,7 @@ line every" runs from 2 to 10. Its control is the kit's `NumberField`, which rea
 the leaf rather than repeating them:
 
 ```tsx
---8<-- "stoat/src/steps/20-schemas/PrefsBar.tsx:11:24"
+--8<-- "stoat/src/steps/20-schemas/PrefsBar.tsx:accent-field"
 ```
 
 The field clamps what is typed to that range before writing it. The store clamps it again when it reads it (see
@@ -96,7 +96,7 @@ A node's **status**, `{ shown, enabled }`, takes the conditions of every group a
 `PrefsBar` calls it for each of the kit's `Checkbox`es, judging against the store's current values:
 
 ```tsx
---8<-- "stoat/src/steps/20-schemas/PrefsBar.tsx:26:33"
+--8<-- "stoat/src/steps/20-schemas/PrefsBar.tsx:pref-checkbox"
 ```
 
 ## Numbers with units
@@ -120,7 +120,7 @@ and by default also when typing pauses; `settleWhenIdle={false}` turns that off,
 ```
 
 ```tsx
---8<-- "stoat/src/steps/20-schemas/Stoat.tsx:133:135"
+--8<-- "stoat/src/steps/20-schemas/Stoat.tsx:grid-spacing"
 ```
 
 A unit display also reads compound text, such as `1in 4px`. For arithmetic and mixed fractions (`1 1/2in`),
@@ -137,7 +137,7 @@ synchronously, such as `localStorageAdapter`. A React app uses `usePrefsStore`, 
 first render, so that render has values, and closes it, sending its last writes, when the component unmounts:
 
 ```ts
---8<-- "stoat/src/steps/20-schemas/prefs.ts:34:43"
+--8<-- "stoat/src/steps/20-schemas/prefs.ts:stoat-prefs"
 ```
 
 **Components naming the same storage, prefix, and schema share one store.** Stoat's insert dep calls
@@ -188,7 +188,7 @@ Each re-renders its component when what it reads changes, and only then. `Stoat`
 leaf and the snap settings as a group, beside the spacing it reads from the document:
 
 ```tsx
---8<-- "stoat/src/steps/20-schemas/Stoat.tsx:136:148"
+--8<-- "stoat/src/steps/20-schemas/Stoat.tsx:read-prefs"
 ```
 
 The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset is added to
@@ -197,7 +197,7 @@ the "Snap" checkbox's React state did in Chapter 19. The insert dep reads the co
 `commit`, so a box takes the colors set when it is drawn, with no re-render involved:
 
 ```tsx
---8<-- "stoat/src/steps/20-schemas/BoxInsert.tsx:18:23"
+--8<-- "stoat/src/steps/20-schemas/BoxInsert.tsx:new-box-data"
 ```
 
 ## Storage underneath
@@ -234,7 +234,7 @@ that drags it. A drag reports a width for every pointer move, and a store write 
 the drag is held in state and the leaf is written once, when the drag ends:
 
 ```ts
---8<-- "stoat/src/steps/20-schemas/prefs.ts:45:55"
+--8<-- "stoat/src/steps/20-schemas/prefs.ts:use-side-width"
 ```
 
 `Stoat` spreads the result onto the kit's `ResizeHandle` and reads `value` for the sidebar's width.

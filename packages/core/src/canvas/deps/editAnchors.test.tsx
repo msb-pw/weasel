@@ -266,4 +266,46 @@ describe('useEditAnchorsDepSource', () => {
     heldOnA.setSelectedAnchors([1]);
     expect([...state.getSelectedAnchors()]).toEqual([]);
   });
+
+  it('carries the anchor selection in the edit\'s entry, so undo and redo bring back the one numbering their path', () => {
+    const polyPath = { kind: 'polygon', commands: new Uint8Array([0, 1, 1]), coords: new Float32Array([0, 0, 10, 0, 10, 10]) };
+    const scene = {
+      layers: [{ id: 'default' }],
+      overrides: { read: () => undefined },
+      renderOrder: () => ['poly'] as NodeId[],
+      get: () => ({ id: 'poly', kind: 'mark', pose: polyPath, data: null }),
+      update: () => {},
+    } as unknown as Scene<unknown, string, unknown>;
+    const sel = { current: ['poly'] as NodeId[], set: () => {} } as unknown as SelectionApi;
+    const state = createPathEditState();
+    type Applied = { apply(a: unknown): unknown; invert(): Applied };
+    const entries: Applied[][] = [];
+    const adapter = { setPose: () => {} };
+    const applyOps = (ops: Applied[]) => {
+      entries.push(ops);
+      for (const op of ops) op.apply(adapter);
+    };
+    let reg!: DepRegistry;
+    function Wire() {
+      useEditAnchorsDepSource(scene, sel, { applyOps }, state);
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    const dep = (reg.get as any)('editAnchors');
+    dep.setEditingId('poly');
+    dep.setSelectedAnchors([0]);
+    // An edit adding an anchor before the selected one, leaving the new one selected.
+    dep.applyEdit('poly', { ...polyPath }, 'Add', undefined, undefined, [1]);
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+    const undo = entries[0].map((op) => op.invert()).reverse();
+    for (const op of undo) op.apply(adapter);
+    expect([...state.getSelectedAnchors()]).toEqual([0]);
+    for (const op of undo.map((o) => o.invert()).reverse()) op.apply(adapter);
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+  });
 });

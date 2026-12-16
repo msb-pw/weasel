@@ -209,8 +209,8 @@ pass.draw(
   places it, through geom's length table and stroke's `resolveTrim`, as a 2D
   stroke's is. It is applied when packing, so an animated trim repacks.
 - **A head caps each open run's end**: `HEAD` by default, a `HeadShape` to set
-  one, `null` for none. It is capped at a share of the line's length on screen,
-  and the shaft narrows by what the cap took. It is aimed at the tip from the
+  one, `null` for none. It is capped at a share of its run's length on screen,
+  summed over every segment, and the shaft narrows by what the cap took. It is aimed at the tip from the
   point a head's length back along the run, so at a bend near the tip it
   covers the bend and meets the shaft, where a 2D marker follows the last
   segment alone. A closed subpath, or a run cut from one, has no head.
@@ -219,8 +219,12 @@ pass.draw(
   behind the near plane is dropped.
 
 Depth is tested against the bound buffer by default and never written; pass
-`{ depthTest: false }` to draw over everything. The pass puts back the GL state
-it changes. A three.js host calls it after `renderer.render`, with
+`{ depthTest: false }` to draw over everything. A translucent line covers each
+pixel once where it overlaps itself (under its head, at a sharp turn, where it
+crosses itself), through the stencil's lowest bit, which must be clear and is
+left clear; ask for `{ stencil: true }` when creating the context, or such a
+line blends its overlaps twice. Opaque lines in a row share one draw; each
+translucent line takes two. The pass puts back the GL state it changes. A three.js host calls it after `renderer.render`, with
 `renderer.getContext()`, and then `renderer.resetState()`.
 
 ## Depth

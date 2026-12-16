@@ -20,7 +20,7 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from './ActionButton';
 import { ACTIONS } from './bindings';
 import { useCommands } from './commands';
-import { BOX_PAINTER, GROUP_BORDER, LABEL_PAINTER, type StoatData } from './drawBox';
+import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER, type StoatData } from './drawBox';
 import { BOX_COLORS, ROW_SLOTS, addBox, addedBoxesOf, colorIndexOf, setBoxColor } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { HistoryPanel } from './HistoryPanel';
@@ -63,6 +63,7 @@ const FEATURES = [outline, del, duplicate, group, nudge];
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
 
+// --8<-- [start:mover]
 /** Which move a drag runs: Stoat's own action, or the kit's move and resize presets. */
 type Mover = 'own' | 'kit';
 /** The "Drag with" select's choices. */
@@ -74,10 +75,13 @@ const MOVERS: { value: Mover; label: string }[] = [
 const OWN_ACTIONS: ActionsProp = { ...ACTIONS, 'stoat.move': moveBoxesAction };
 /** The kit's move and resize, turned on as presets: `move` drags a body, and `resize` draws handles and binds them. */
 const KIT_FEATURES = [...FEATURES, move, resize];
+// --8<-- [end:mover]
+// --8<-- [start:drag-options]
 /** The kit's resize holds a box to at least 60 by 40: a behavior folded into every frame of the drag. */
 const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
   resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
 };
+// --8<-- [end:drag-options]
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -232,6 +236,7 @@ function StoatEditor() {
       <div className="stoat-body">
         <div className="stoat-main">
           <div className="stoat-stage">
+            {/* --8<-- [start:scene-canvas] */}
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
@@ -240,6 +245,7 @@ function StoatEditor() {
               scene={scene}
               selection={selection}
               features={mover === 'kit' ? KIT_FEATURES : FEATURES}
+              insertNodeFactories={GROUP_FACTORIES}
               actions={mover === 'kit' ? ACTIONS : OWN_ACTIONS}
               selectTool={DRAG_OPTIONS}
               defaultView={FIT}
@@ -249,6 +255,7 @@ function StoatEditor() {
                 page: { layer: pageLayer, before: 'grid' },
               }}
             />
+            {/* --8<-- [end:scene-canvas] */}
             <PageCaption canvas={canvas} page={PAGE} />
           </div>
           <DispatchLog />

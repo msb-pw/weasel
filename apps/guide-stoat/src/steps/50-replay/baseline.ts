@@ -9,10 +9,12 @@ export type StoatScene = Scene<StoatData, StoatLayer>;
 /** How a replay is paced: at the pace it was recorded, or one event a frame. */
 export type ReplayMode = NonNullable<ReplayOptions['mode']>;
 
+// --8<-- [start:baseline-of]
 /** What a recording starts from: the document, encoded so it survives the recording's JSON, and the camera. */
 export function baselineOf(scene: StoatScene, canvas: SceneCanvasApi): RecordingBaseline<View> {
   return { version: 2, scene: encodeSnapshot(scene.toJSON()), view: canvas.getView() };
 }
+// --8<-- [end:baseline-of]
 
 /** Resolves once the canvas has painted again. */
 function nextPaint(canvas: SceneCanvasApi): Promise<void> {
@@ -25,6 +27,7 @@ function nextPaint(canvas: SceneCanvasApi): Promise<void> {
   });
 }
 
+// --8<-- [start:restore-baseline]
 /** Puts a baseline back: the document loaded in place, which clears its history, then the camera. The first event
  *  waits for the paint that shows them. */
 export async function restoreBaseline(
@@ -60,3 +63,4 @@ export function playBack(
     ...(baseline ? { beforeFirstEvent: () => restoreBaseline(scene, canvas, baseline) } : {}),
   });
 }
+// --8<-- [end:restore-baseline]

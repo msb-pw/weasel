@@ -11,16 +11,20 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   const prefs = useStoatPrefs();
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
+    // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
+    peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
       const id = scene.mintId();
       const { x, y, width, height } = bounds;
+      // --8<-- [start:new-box-data]
       // Painted in the preferences' colors, read as the box is made.
       const box: BoxData = {
         role: 'box',
         fill: { paint: { color: prefs.get('newBox.fill') } },
         stroke: { paint: { color: prefs.get('newBox.stroke') }, width: 2 },
       };
+      // --8<-- [end:new-box-data]
       const label: LabelData = { role: 'label', text: 'Drawn' };
       const applied = scene.applyBatch([
         ops.insert({ node: { id, kind: 'mark', layer: 'boxes', parent: null, pose: { x, y, width, height }, data: box } }),

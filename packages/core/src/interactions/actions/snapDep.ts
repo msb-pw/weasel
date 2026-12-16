@@ -68,7 +68,8 @@ export interface SnapBegin {
    *  are in, read each frame; absent or null in the camera's own world. */
   plane?: () => PlaneMap | null;
   /** The view whose camera a host with several casts the gesture's points through, in place of the one its dep
-   *  was built for; null for the surface's. Absent: the dep's own. */
+   *  was built for; null for the surface's. Absent: the dep's own. A `<CanvasView>` names itself on every gesture
+   *  run in it that names none. */
   viewId?: string | null;
   /** Sources asked for this gesture only, after the canvas's own, under the
    *  same ranking; one sharing an id with a source still asked throws. Their
@@ -124,4 +125,9 @@ export interface SnapSession {
 export interface SnapDep {
   /** Start a gesture's snap session. */
   begin(req: SnapBegin): SnapSession;
+}
+
+/** `dep` as a view hands it to the gestures run in it: a request naming no view names `viewId`. */
+export function snapDepIn(dep: SnapDep, viewId: string): SnapDep {
+  return { begin: (req) => dep.begin(req.viewId !== undefined ? req : { ...req, viewId }) };
 }

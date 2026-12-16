@@ -27,11 +27,14 @@ function pictureOf(trialId: string): RefObject<HTMLDivElement | null> {
   return ref;
 }
 
+// --8<-- [start:route-picture]
 /** The element marks are drawn over: it fills the trial's canvas, under the box handles, and takes no press. */
 export function RoutePicture({ trialId }: { trialId: string }) {
   return <div ref={pictureOf(trialId)} className="routing-picture" />;
 }
+// --8<-- [end:route-picture]
 
+// --8<-- [start:picture-canvas]
 /** The picture an export draws marks over: the route's layers drawn again over the world box, on the canvas's
  *  ground. The trial's own canvases hold the camera's view, which is not that box. The marker, which moves, is left
  *  out. */
@@ -50,7 +53,9 @@ function pictureCanvas(state: RouteState, config: RoutingConfig): CaptureSource 
   }
   return { kind: 'canvas', canvas };
 }
+// --8<-- [end:picture-canvas]
 
+// --8<-- [start:route-marks]
 /** One target, the route's picture, whose marks follow the trial's camera. A mark goes stale when a lever that
  *  moves the route changes; the corner radius only rounds the turns, which stay where they were, so it is left out. */
 export const ROUTE_MARKS: AnnotationsCapability<RouteState, RoutingConfig> = {
@@ -66,3 +71,4 @@ export const ROUTE_MARKS: AnnotationsCapability<RouteState, RoutingConfig> = {
     },
   ],
 };
+// --8<-- [end:route-marks]

@@ -15,9 +15,11 @@ import { underlyingValueOf } from './underlyingValue';
 import { attributeReader } from './attributeValue';
 import type { TransformStack } from './smilShapes';
 import { lerpPathData } from './smilPathData';
+import { lastKeyOf, revealBeneath, type Layer } from './smilLetGo';
+import { inheritedEntries, type SmilEntry } from './smilInherits';
 import { tagOf } from './svgTag';
 import { addsOf, hrefOf, nameOf, SMIL_TAGS, smilTargetOf } from './smilElement';
-import { motionPathKeys, motionPathOf, readPoint, warnMotionTurn } from './smilMotion';
+import { motionPathKeys, motionPathOf, motionTurnOf, readPoint, turned } from './smilMotion';
 
 /** The values one pass moves through, from `values`, or `from` / `to` / `by` against `base`. */
 function passValues(el: Element, read: (raw: string) => SmilValue | null, base: SmilValue | null, warn: Warn): SmilValue[] | null {
@@ -126,7 +128,7 @@ const STACKS: readonly SmilKind[] = ['number', 'opacity', 'list'];
  * others animate the same attribute, it replaces them or adds onto them, frozen holds its value as long as they play,
  * and lets go where it begins again.
  */
-function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: string, warn: Warn): ClipTrack[] | null {
+function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: string, warn: Warn): Made | null {
   // A motion moves the element in its parent's space, outside its transform: the binder composes it there.
   const motion = tagOf(el) === 'animatemotion';
   const transform = motion || tagOf(el) === 'animatetransform';
@@ -134,7 +136,7 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const type = motion ? 'motion' : (el.getAttribute('type') ?? 'translate');
   const kind: SmilKind = transform ? 'list' : smilKind(attribute);
   const read = motion ? readPoint : transform ? (raw: string): SmilValue | null => transformValue(type, raw) : attributeReader(target, attribute);
-  if (motion) warnMotionTurn(el, warn);
+  const turn = motion ? motionTurnOf(el, warn) : null;
   const along = motion ? motionPathOf(el) : null;
   if (!transform && attribute === '') {
     warn(`${nameOf(el)} names no attributeName`);
@@ -143,10 +145,13 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   const adds = addsOf(el);
   // A transform's by animation adds onto the element's own, so it starts from the type's neutral values.
   const base = !transform ? baseOf(target, attribute, read) : adds.byOnly || motion ? neutralOf(type) : ownTransformValue(type, underlyingValueOf(target, 'transform'));
-  const alongKeys = along === null ? null : motionPathKeys(el, along, at.pass, warn);
+  const alongKeys = along === null ? null : motionPathKeys(el, along, at.pass, warn, (points) => passKeys(el, points, at.pass, false, warn), turn !== null && 'face' in turn);
   if (along !== null && !alongKeys) return null;
+  if (motion && along === null && el.hasAttribute('keyPoints')) warn(`${nameOf(el)} sets keyPoints over values rather than a path, which the import does not carry; it moves through its values by keyTimes`);
   let values = alongKeys ? alongKeys.map((k) => k.value as number[]) : passValues(el, read, base, warn);
   if (!values) return null;
+  // A turned motion holds its angle beside its point: a fixed one, or one a face writes.
+  if (turn) values = values.map((v) => turned(v as number[], turn));
   // Of one length with the base too, so the rest the binder reads it as has the same shape.
   if (kind === 'dashes') values = dashesAlike(values, base).values;
   const steps = kind === 'string' || kind === 'display' || !sameShape(values);
@@ -159,7 +164,9 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
   if (composite && toOnly) warn(`${nameOf(el)} animates to a value from what another animation of ${attribute} shows, which the import does not read; it is imported from the attribute's own`);
   // The step a repeat adds: the value a pass ends on, or for a `by` animation, the `by` (its `from` is the attribute).
   const last = values[values.length - 1];
-  const stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
+  let stride = adds.accumulate && !steps && kind !== 'path' ? (adds.byOnly ? addScaled(kind, last, values[0], -1) : last) : null;
+  // A repeat moves on along the path, never further round.
+  if (turn && stride !== null) stride = [...(stride as number[]).slice(0, 2), 0];
   const stair = stride !== null && !Number.isFinite(at.end) && !transform && STACKS.includes(kind)
     ? (n: number): SmilValue => addScaled(kind, zeroOf(stride), stride, n) ?? stride
     : undefined;
@@ -186,15 +193,26 @@ function trackOf(el: Element, target: Element, at: Interval, stack: Stack, key: 
     } else if (composite) hold = Number.isFinite(stack.hold) ? stack.hold : FOREVER;
   }
   if (kind === 'dashes') ({ values, rest } = dashesAlike(values, rest));
-  const keys = alongKeys ?? passKeys(el, values, at.pass, steps, warn);
+  const held = values;
+  const keys = alongKeys ? alongKeys.map((k, i) => ({ ...k, value: held[i] })) : passKeys(el, held, at.pass, steps, warn);
   if (!keys) return null;
   const step = stride === null || !Number.isFinite(at.end) ? undefined : (v: SmilValue, n: number) => addScaled(kind, v, stride, n) ?? v;
   const track: Omit<ClipSampledTrack, 'keys'> = { kind: 'sampled', label: nameOf(el), target: `${target.id}.${transform ? `transform.${key}` : attribute}` };
   if (kind === 'path' && !steps) track.interpolate = 'svg-path';
   if (composite) track.composite = composite;
   if (alongKeys) track.pace = 'stop';
-  return placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair, ...(alongKeys ? { pace: 'stop' as const } : {}) }, at, nameOf(el), warn);
+  if (turn && 'face' in turn) track.face = turn.face === 0 ? {} : { offset: turn.face };
+  const tracks = placed(track, { keys, lerps: !steps, interpolate: kind === 'path' ? lerpPathData : undefined, step, rest, restAt, hold, stair, ...(alongKeys ? { pace: 'stop' as const } : {}) }, at, nameOf(el), warn);
+  const end = lastKeyOf(tracks);
+  return {
+    tracks, ...(composite ? { composite } : {}),
+    ...(rest !== null ? { letGo: end } : hold !== undefined ? { frozen: end?.value as SmilValue } : {}),
+  };
 }
+
+/** The tracks one interval of an animation makes, how they composite, and the key it lets go by or the value it
+ *  freezes on. */
+type Made = Pick<Layer, 'composite' | 'letGo' | 'frozen'> & { tracks: ClipTrack[] };
 
 /** One `<animateTransform>` the clip took: its type, whether it adds, the key its tracks move, and when it begins. */
 interface Taken { type: string; sum: boolean; key: string; begin: number }
@@ -243,7 +261,7 @@ export function readSmil(
   if (elements.length === 0) return undefined;
   const times = createTimes(doc, warn);
   let minted = 0;
-  const entries: { el: Element; target: Element; all: Interval[]; moves: string }[] = [];
+  const entries: SmilEntry[] = [];
   for (const el of elements) {
     const target = smilTargetOf(el);
     if (!target || target === root) {
@@ -258,15 +276,18 @@ export function readSmil(
     const moving = tagOf(el) === 'animatemotion' ? 'motion' : tagOf(el) === 'animatetransform' ? 'transform' : el.getAttribute('attributeName');
     entries.push({ el, target, all, moves: `${target.id}\u0000${moving}` });
   }
+  entries.push(...inheritedEntries(entries));
   /** How many intervals animate each attribute, and when the last of them ends. */
   const intervals = new Map<string, { count: number; end: number }>();
   for (const { all, moves } of entries) {
     const seen = intervals.get(moves) ?? { count: 0, end: -Infinity };
     intervals.set(moves, { count: seen.count + all.length, end: Math.max(seen.end, ...all.map((at) => at.end)) });
   }
-  const made: { tracks: ClipTrack[]; at: Interval; shared: boolean }[] = [];
+  const made: (Layer & { tracks: ClipTrack[]; shared: boolean; depth: number })[] = [];
   const taken = new Map<Element, Taken[]>();
-  for (const { el, target, all, moves } of entries) {
+  // One laid under an element that inherits it warned of what it could not carry on its own target already.
+  const quiet: Warn = () => {};
+  for (const { el, target, all, moves, depth = 0 } of entries) {
     const motion = tagOf(el) === 'animatemotion';
     const transform = tagOf(el) === 'animatetransform';
     const type = el.getAttribute('type') ?? 'translate';
@@ -275,10 +296,10 @@ export function readSmil(
     all.forEach((at, i) => {
       const stack = taken.get(target) ?? [];
       const key = motion ? 'motion' : transformKeyOf(type, stack.filter((e) => e.type === type).length + 1);
-      const tracks = trackOf(el, target, at, { shared: count > 1, hold: end, next: all[i + 1]?.begin ?? null }, key, warn);
-      if (!tracks) return;
+      const one = trackOf(el, target, at, { shared: count > 1, hold: end, next: all[i + 1]?.begin ?? null }, key, depth > 0 ? quiet : warn);
+      if (!one) return;
       took = true;
-      made.push({ tracks, at, shared: count > 1 && !transform });
+      made.push({ ...one, moves, at, shared: count > 1 && !transform, depth });
       if (transform) taken.set(target, [...stack, { type, sum: addsOf(el).sum, key, begin: at.begin }]);
     });
     if (took && targets) targets.set(target, (targets.get(target) ?? new Set<string>()).add(transform || motion ? 'transform' : el.getAttribute('attributeName') ?? ''));
@@ -286,10 +307,11 @@ export function readSmil(
   if (made.length === 0) return undefined;
   stackByBegin(taken, stacks, made.flatMap(({ tracks }) => tracks));
   // SMIL lays a later begin over an earlier one, and a clip a track that comes onto its target later: those that
-  // composite are put in order of begin, in the places they take.
+  // composite are put in order of begin, in the places they take, beneath them those an element inherits.
   const places = made.flatMap((m, i) => (m.shared ? [i] : []));
-  const byBegin = places.map((i) => made[i]).sort((a, b) => a.at.begin - b.at.begin);
+  const byBegin = places.map((i) => made[i]).sort((a, b) => b.depth - a.depth || a.at.begin - b.at.begin);
   places.forEach((i, k) => { made[i] = byBegin[k]; });
+  revealBeneath(made);
   const [first] = made;
   const endless = ({ at }: (typeof made)[number]): boolean => !Number.isFinite(at.end) && Number.isFinite(at.pass);
   if (made.every((m) => endless(m) && m.tracks.length === 1 && m.at.begin === 0 && m.at.pass === first.at.pass)) {

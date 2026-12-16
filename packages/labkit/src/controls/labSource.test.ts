@@ -59,6 +59,31 @@ describe('createLabConfigSource', () => {
     createLabConfigSource({ resolved, config, shown: config, setConfig }).reset(['']);
     expect(setConfig.mock.calls).toEqual([['', { a: 1, b: 2 }]]);
   });
+
+  it("leaves an alias at its target's own path reaching the target's reset and Auto", () => {
+    const over = {
+      name: '',
+      children: { grid: { kind: 'boolean', name: 'Grid', default: true, auto: {} } },
+    } as unknown as PrefGroup;
+    const resolved = resolvedOf({
+      grid: { kind: 'alias', name: '', default: undefined, of: 'grid' },
+    });
+    const config = { grid: false };
+    const setConfig = vi.fn();
+    const source = createLabConfigSource({
+      resolved,
+      config,
+      shown: config,
+      setConfig,
+      auto: new Set(),
+      setRowAuto: () => {},
+      over,
+    });
+    expect(source.autoAt('grid')).toBe(false);
+    expect(sourceIsAtReset(source, 'grid')).toBe(false);
+    source.reset(['grid']);
+    expect(setConfig).toHaveBeenCalledWith('grid', true);
+  });
 });
 
 describe('labRowContext', () => {

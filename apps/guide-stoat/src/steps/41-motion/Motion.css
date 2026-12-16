@@ -40,6 +40,7 @@
   text-align: end;
 }
 
+/* --8<-- [start:motion-drawer] */
 /* The drawer is the panel's width times how far open it stands, the number from 0 to 1 the animator writes as
    --motion-open. The panel inside keeps its whole width against the drawer's far edge, so it slides in rather than
    laying itself out again on every frame. */
@@ -47,9 +48,10 @@
   display: flex;
   flex-shrink: 0;
   justify-content: flex-end;
-  width: calc(var(--motion-open, 0) * var(--motion-panel-width));
+  width: calc(var(--motion-open) * var(--motion-panel-width));
   overflow: hidden;
 }
+/* --8<-- [end:motion-drawer] */
 
 .motion-panel {
   flex-shrink: 0;

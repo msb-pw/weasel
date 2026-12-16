@@ -19,11 +19,14 @@ export const routeInstrument = defineInstrument<RouteState, RoutingConfig>({
   undo: {},
   // A pass every two and a half seconds, looping, playing from the start.
   clock: { duration: 2500, loop: true, rate: 1 },
+  // --8<-- [start:trial-transport]
   chrome: [
     // A trial draws no play controls of its own outside a presentation.
     { id: 'transport', region: 'status', render: () => <TrialTransport /> },
     { id: 'length', region: 'status', end: true, render: () => <RouteLength /> },
   ],
+  // --8<-- [end:trial-transport]
+  // --8<-- [start:route-picture]
   annotations: ROUTE_MARKS,
   render: (ctx) => (
     <>
@@ -31,4 +34,5 @@ export const routeInstrument = defineInstrument<RouteState, RoutingConfig>({
       <BoxHandles ctx={ctx} />
     </>
   ),
+  // --8<-- [end:route-picture]
 });

@@ -10,6 +10,7 @@ export type GridCommand = 'gridVisible' | 'toggleGrid' | 'snapToGrid' | 'toggleS
  * it is shown, the snap source to hand the canvas while snapping to it is on, whether anything
  * snaps, and the toggles the command bar fires.
  */
+// --8<-- [start:use-grid]
 export function useGrid(page: PageGridOptions['page'], backgroundColor: string) {
   const [grid, setGrid] = usePrefGroup('view.grid');
   const [snapping, setSnapping] = usePref('view.snapping');
@@ -31,3 +32,4 @@ export function useGrid(page: PageGridOptions['page'], backgroundColor: string) 
     snapSource: source,
   };
 }
+// --8<-- [end:use-grid]

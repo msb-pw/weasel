@@ -8,21 +8,24 @@ import type { MenuHost } from './menuHost';
 const cut = { id: 'cut', label: 'Cut', invoker: { timing: 'immediate' as const, run: () => {} } };
 const defs = [{ id: 'row', menu: pref.group('', { cut: pref.action('cut') }) }];
 
+function Menus() {
+  useMenus(defs);
+  return null;
+}
+
+function Outer({ show, onHost }: { show: boolean; onHost: (host: MenuHost | null) => void }) {
+  useAction(cut);
+  onHost(useMenuHost());
+  return show ? <Menus /> : null;
+}
+
 describe('useMenus', () => {
   it('registers defs on the host ActionsProvider created, for its lifetime', () => {
     let host: MenuHost | null = null;
-    function Menus() {
-      useMenus(defs);
-      return null;
-    }
-    function Outer({ show }: { show: boolean }) {
-      useAction(cut);
-      host = useMenuHost();
-      return show ? <Menus /> : null;
-    }
-    const { rerender } = render(<ActionsProvider><Outer show /></ActionsProvider>);
+    const onHost = (h: MenuHost | null): void => { host = h; };
+    const { rerender } = render(<ActionsProvider><Outer show onHost={onHost} /></ActionsProvider>);
     expect(host!.open({ menu: 'row', client: { x: 0, y: 0 } })).toBe(true);
-    rerender(<ActionsProvider><Outer show={false} /></ActionsProvider>);
+    rerender(<ActionsProvider><Outer show={false} onHost={onHost} /></ActionsProvider>);
     expect(host!.open({ menu: 'row', client: { x: 0, y: 0 } })).toBe(false);
   });
 });

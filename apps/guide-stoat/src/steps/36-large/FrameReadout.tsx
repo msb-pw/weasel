@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SceneCanvasApi } from '@weasel-js/core';
 import numeric from '@weasel-js/theme/numeric.module.css';
 
+// --8<-- [start:readout-debug]
 /** What the readout asks the canvas's debug sink to record: a dot on each node a frame paints, which is also the
  *  count, and the frame panel, which times each layer. */
 export const READOUT_DEBUG = { origins: true, fps: true } as const;
@@ -30,3 +31,4 @@ export function FrameReadout({ canvas, total }: FrameReadoutProps) {
     </output>
   );
 }
+// --8<-- [end:readout-debug]

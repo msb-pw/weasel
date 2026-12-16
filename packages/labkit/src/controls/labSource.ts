@@ -10,9 +10,9 @@ import {
   prefCanAuto,
   prefDecodedValue,
   prefLeafAt,
-  prefNodeAt,
   prefValueOrDefault,
   sourceResetPlan,
+  sourceRootAt,
 } from '@weasel-js/prefs';
 import { type LeafContext, sourceLeafContext } from '@weasel-js/ui/components/PrefsSource';
 import type { ReactNode } from 'react';
@@ -62,13 +62,9 @@ export interface LabConfigInput {
  *  it is one undo step: the whole config's, at `''`, for a reset of the root. */
 export function createLabConfigSource(input: LabConfigInput): PrefsSource {
   const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto, over } = input;
-  // A path the panel's own schema holds nothing at is an alias's target, which lives in `over`.
+  // An alias's target lives in `over`, found there where the panel's own schema holds nothing or only the alias.
   const rootOf = (path: string): PrefGroup | PrefSection =>
-    over !== undefined &&
-    prefNodeAt(resolved.group, path) === undefined &&
-    prefNodeAt(over, path) !== undefined
-      ? over
-      : resolved.group;
+    sourceRootAt(resolved.group, over, path);
   const leafOf = (path: string): PrefLeaf | undefined => prefLeafAt(rootOf(path), path);
   const autoAt = (path: string): boolean | undefined => {
     const leaf = leafOf(path);

@@ -66,6 +66,19 @@ export interface SampledTrack<T> {
    *  `'stop'` covers equal distance in equal time within each segment, `'path'` travels the whole
    *  path at one speed. Default: a curved segment moves by its curve's own parameter. */
   pace?: KeyPace;
+  /** Turns the track's subject to face the way it travels, as blits' `KeysOptions.face` and SVG's
+   *  `rotate="auto"` do. Each value is a list whose first two numbers are a point, `[x, y]` (in the
+   *  target's axes, where it has a target), and whose third is the angle written: the direction the
+   *  points head in along their path, curved by `handles` and kept by `pace`, in degrees, plus
+   *  `offset`. A key's own third number is not read. Needs a track sampled in axes, with no
+   *  `interpolate` or `interpolator`. */
+  face?: TrackFace;
+}
+
+/** {@link SampledTrack.face}. */
+export interface TrackFace {
+  /** Added to the angle, in degrees: 180 faces backward, as `rotate="auto-reverse"`. Default 0. */
+  offset?: number;
 }
 
 /** A clock that events are booked against, reading in ms. An `AudioEngine`

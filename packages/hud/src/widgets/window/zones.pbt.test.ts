@@ -46,7 +46,8 @@ describe('zoneAt', () => {
       const we = i < m.edge ? 'w' : i >= b.width - m.edge ? 'e' : '';
       if (ns || we) { expect(z).toBe(ns + we); return; }
       const boxTop = (m.titleH - m.closeSize) / 2;
-      const inBox = i >= b.width - m.edge - m.closeSize && j >= boxTop && j < boxTop + m.closeSize;
+      // The box is centered, so its top and foot can fall mid-pixel: the pixel's center, where the point is, decides.
+      const inBox = i >= b.width - m.edge - m.closeSize && j + 0.5 >= boxTop && j + 0.5 < boxTop + m.closeSize;
       if (j < m.titleH) expect(z).toBe(inBox ? 'close' : 'title');
       else expect(z).toBe('content');
     }), runs(RUNS * 10));

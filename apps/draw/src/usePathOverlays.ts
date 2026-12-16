@@ -10,6 +10,7 @@ const AID_OF: ReadonlyMap<string, Aid> = new Map(
   Object.entries(PATH_EDIT_AID_CHROME_IDS).map(([aid, id]) => [id, aid as Aid]),
 );
 
+// --8<-- [start:prefs-chrome-rules]
 /** The `chromeRules` dep over the View preferences: an aid's rule is its preference, and setting one writes it.
  *  Every other id is the canvas's own. */
 function prefsChromeRules(below: () => ChromeRulesDep | undefined): ChromeRulesDep {
@@ -25,6 +26,7 @@ function prefsChromeRules(below: () => ChromeRulesDep | undefined): ChromeRulesD
     },
   };
 }
+// --8<-- [end:prefs-chrome-rules]
 
 /**
  * Path edit's aids — direction, curvature comb, poise lines, and fillet widgets — driven by the View preferences'

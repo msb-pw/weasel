@@ -20,7 +20,7 @@ export const documentFor = (opts: VisibleRafOptions): Document | null =>
 
 /** Whether `el` lies wholly outside its window's viewport: the answer its first intersection report will give,
  *  short of an ancestor's clipping, which only that report can tell. */
-const outsideViewport = (el: Element): boolean => {
+export const outsideViewport = (el: Element): boolean => {
   const view = el.ownerDocument.defaultView;
   if (!view) return false;
   const r = el.getBoundingClientRect();

@@ -35,5 +35,6 @@ export const xyEditor: PlotEditor<XyChartData> = {
     // A set end holds the value, as the bar is cut there; past a fitted end the value grows and the axis refits.
     return (at) => setXyValue(data, which.series, which.index, xyValueAt(layout.value, vertical ? at.y : at.x, data.y));
   },
+  hold: (data) => ({ domain: xyValueDomain(data) }),
   text: (data, datum, text) => (datum.edit === 'title' ? withTitle(data, text) : data),
 };

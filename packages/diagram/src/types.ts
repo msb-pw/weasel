@@ -94,6 +94,9 @@ export interface DiagramNode {
   header?: HeaderBand;
   /** On a collapsed body (`DataNode.collapsed`): the rows below its header it leaves undrawn, so it can be read back whole. */
   folded?: readonly Row[];
+  /** On a built body given its own text color (`DataNode.colors.text`) with no text row below a header to paint it
+   *  in: that color, so it can be read back. */
+  textColor?: string;
 }
 
 /** A header row's band: its height, and where its text's line box sits, from the band's top. */

@@ -58,6 +58,7 @@
   pointer-events: none;
 }
 
+/* --8<-- [start:stoat-dock] */
 /* The dock takes the height the menu bar leaves, and gives its workspace what its own rows of toolbars leave. The
    custom property is a hook of the kit's dock, which no theme sets: the space between two bars sharing a row. */
 .stoat-dock {
@@ -65,6 +66,7 @@
   min-height: 0;
   --wzl-dock-gap: var(--wzl-space-4);
 }
+/* --8<-- [end:stoat-dock] */
 
 /* The dock's workspace: the canvas, the seam, and the sidebar, side by side. */
 .stoat-body {

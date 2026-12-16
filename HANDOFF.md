@@ -4,6 +4,96 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Architecture from the skulkr defects: four approved specs, first stages building (2026-12-15)
+
+Specs: branch `arch-specs` (worktree of the same name), docs only. Builds started 2026-12-15 ~22:50 EST, an agent each, in worktrees `drawn-walk`, `ownership-tokens`, `edit-session`, and `format-coverage`, all branched from `arch-specs` with `main` merged in. `inflight ls` lists them; if their session is gone, resume each from its branch log and the spec's migration table.
+
+Mike's words (2026-12-15, ~22:23 EST): "look through our skulkr records. categorize all found defects like we did for
+windease. then analyze them for patterns and see if they suggest architectural changes we should make". Then, offered
+the design of the first one: "yes. let's design all of them now, in whatever order you want".
+
+**The specs**, all `docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`,
+`ownership-tokens`. Each has its stages, proof, and an "Order with the other specs" section.
+
+**Ruled:** Mike answered "yes to all" (2026-12-15, ~22:50 EST) to the nine open questions, so every recommendation
+under "Rulings" in the specs stands. The numbers to move are the four entries under "Architecture from the skulkr
+defects" in `docs/TODO.md`.
+
+**Next, in this order:**
+
+1. Put `arch-specs` in the next batch; it is docs only. Branch the build worktrees from it until it lands.
+2. Build in parallel, a worktree each: `drawn-walk` 1 then 2; `ownership-tokens` 1 then 2; `edit-session` 1;
+   `format-coverage` 1. I proposed this order in the message Mike answered; he did not object to it.
+3. `drawn-walk` 2 and `ownership-tokens` 1 need before and after benchmarks on one fleet node, one job at a time.
+   `format-coverage` 1 has a stop rule: under seven of its nine reverted fixes caught means a redesign.
+
+What the code and specs do not say:
+
+- Categories: `skulkr categorize --tenant weasel`, kept in `~/.local/state/weasel-skulkr/categories.json`, shown on
+  skulkr's Dredge page. Complete for the registry as of 2026-12-15.
+- The analysis told Mike a shared *walk* for drawing. The spec rejects that for shared *rules*, and its count is 59
+  defects, where the analysis said up to 257 with about half fitting. The other counts also fell when read by hand:
+  135 (edits), 108 (formats), 120 (ownership). Use the specs' numbers.
+- Live bugs in the specs come from reading, not running. I traced two in the source myself: the preview ghost never
+  reads `consumesChildren`, and labkit's `inertOutside` makes the page live when the lower of two lightboxes closes
+  first. Write a failing test before fixing any of them.
+- windease is getting real transactions from the same exercise, in its own repo. Nothing here depends on it.
+
+## In flight: the TODO list's `[agent]` entries (2026-12-14 evening)
+
+Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number it moves:
+`grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` (and `docs/PERF.md`). Kouhai tracks it as t-1241
+#weasel-agent-p3-queue; settle it when the P3s are done or Mike stops the run.
+
+Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
+
+**Now (2026-12-16, written at handoff):** no agents running, no worktrees of this run open (`.worktrees/kind-editor` is another session's: leave it). Batches through `2026-12-16d` (paths ×4, ui ×7) are on `main`. Delete batch logs by name: a `*.log` glob in `.worktrees/` takes running agents' logs with it; `p3-lines3d-*.log` there are the kernel3d line pass's raw bench runs, kept. Count: `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md docs/PERF.md`.
+
+Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
+
+Left as arcs by agents, each still a TODO entry: 3D snap culling by screen distance (`reachWorld` → a screen reach, ~10 sources); the variable-font instance entry (four passes); a no-`from` target tween's cancel (needs a dry-run retire across every animation kind); imported SVG markers' lifetime owner (renderer and tessellator never see a scene, and `MarkerEntry` holds functions).
+
+**Next:** after that batch, the next pair of P3 agents, each in a worktree from `main`, brief from the template below. Clusters not
+yet touched: Scale, Audio, and the rest of the ui/labkit/clock entries under "Selection, actions & UI panels"
+(Timeline nested rate, headless RTL measures, mark targets, lab reloads, replay and held clocks). Batch each pair: preflight with
+`npm run test:fleet -- HEAD --since <main's last green tip>`, then `test:batch`.
+
+**Decisions and loose ends:**
+- ItemList's ARIA entry closes on an axe check; axe needs Mike's go-ahead, so it waits for him.
+- `layout-hooks-decline` and the HUD menu's `measure` option change are `major` changesets; the release level is
+  still set at versioning.
+- HUD right-to-left caret rules were chosen by the agent after macOS (word steps, Home/End logical, a caret keeps
+  its side at a direction boundary, Ctrl+B/F logical); they are in commit bfa0e6f5ae and its changeset, unruled.
+- The plot entry "A plot gesture's preview can't show a mark its proposed layout adds" stays open with a design:
+  a core arc of its own.
+- Several HUD/ui P3s near "A plaque's muted and subtle text" are deferred to rulings (muted-text contrast, Radio
+  `disabledReason` with `useRovingTabIndex`, translucent tint ink): not agent work until Mike rules.
+- windease's `useNode` reads a store with no server snapshot, so a whole labkit `<Lab>` still can't server-render.
+  windease is its own repo (`~/src/windease`); asked Mike whether to fix it there.
+- Agent brief template: `~/.claude-msb/projects/-Users-mike-src-weasel/brief-common.md` (its Claude-Session line
+  names the session that wrote it; update it).
+
+**Then the P3s,** 145 `[agent]` P3s at the start of the run; `grep -c '^- \*\*(P[23]) \[agent\]' docs/TODO.md` reads it now. Two agents at a time at most (CPU on this machine),
+each in its own worktree from `main`, and a batch per pair or so. Every brief says: run
+`node scripts/link-workspaces.mjs` first in the worktree (vitest won't start without it; it installs nothing);
+no `npm install` or builds; one test file at a time locally with `--maxWorkers=1`; typecheck through
+`onto do --kind typecheck` (a hook refuses it here); no browser of any kind; one commit per entry with a
+changeset per `docs/releasing.md`; delete the entry in the same commit; don't merge. Last session's brief
+template was `/private/tmp/claude-501/s/289117499807/scratchpad/brief-common.md`, scratch and possibly gone.
+
+**Decisions and loose ends from this run:**
+- blits: `main` took weasel 2.1.0 and `flow-box-rows` (unpushed). Waiting on Mike: in the playground's Both view a
+  group says its start and end twice (a parameter row and the timing summary); filed in blits' `docs/TODO.md`.
+- svg's `rotate="auto"` import uses blits' `face`, which no blits release carries yet; weasel's pin stays on
+  1.11.0 with an alpo link, and its tests skip where `face` is absent. A P2 entry says the pin moves then.
+- weasel `main` and blits `main` are both unpushed; `git log --oneline @{u}..HEAD` in each says how far.
+
+## Landed: the kind editor (2026-12-16, batch/2026-12-16e)
+
+`KindEditor` (`packages/prefs-editor/src/KindEditor/`, opened by the schema editor's Kinds button) is on `main`; Mike
+said "looks good" to it and its calls. "Kind" there means a prefs leaf kind, not a scene node kind. Not yet tried by
+hand: Mixed in the panel card, the ghost drag, and a host kind's renderer outside the test.
+
 ## Waiting on Mike: the guide examples' palettes (2026-12-14)
 
 The guide's docked toolbars now sit on one wrapping row and History sits under the sidebar's tabs (steps 30, 31,

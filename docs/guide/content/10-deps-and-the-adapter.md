@@ -16,14 +16,14 @@ height: 560
 The color is React state in `Stoat.tsx`, published under a name, and the action is registered beside it:
 
 ```tsx
---8<-- "stoat/src/steps/10-deps/Stoat.tsx:117:120"
+--8<-- "stoat/src/steps/10-deps/Stoat.tsx:paint-color-dep"
 ```
 
 The control that sets it is the kit's `ColorField`, beside Paint's button on the toolbar. Its swatch opens the
 platform's color picker, and `onChange` reports once, when the picker closes:
 
 ```tsx
---8<-- "stoat/src/steps/10-deps/Stoat.tsx:155:158"
+--8<-- "stoat/src/steps/10-deps/Stoat.tsx:bar-group"
 ```
 
 The rest is Chapter 9's app.
@@ -34,7 +34,7 @@ An action's `requires` lists the live state its code reads, by name. Each name i
 dependency. Paint asks for three:
 
 ```ts
---8<-- "stoat/src/steps/10-deps/paint.ts:28:32"
+--8<-- "stoat/src/steps/10-deps/paint.ts:paint-action"
 ```
 
 The action does not look these up. Whoever runs it does, at the moment it runs: `trigger`, a menu row, and the
@@ -60,7 +60,7 @@ Three rules follow from how the object is built:
   kit cannot know any app's data. An action that knows its app's data casts it back, as Paint does:
 
 ```ts
---8<-- "stoat/src/steps/10-deps/paint.ts:18:19"
+--8<-- "stoat/src/steps/10-deps/paint.ts:painted-scene"
 ```
 
 ## What a canvas publishes
@@ -97,7 +97,7 @@ what changes with two canvases.
 Stoat's color is a dep of its own. First its schema entry, merged into routing's interface:
 
 ```ts
---8<-- "stoat/src/steps/10-deps/paint.ts:1:16"
+--8<-- "stoat/src/steps/10-deps/paint.ts:declare-dep"
 ```
 
 The augmentation names `'@weasel-js/routing'`, where `DepSchema` is declared, even though Stoat imports
@@ -146,7 +146,7 @@ An op's `apply` takes an **adapter**, Chapter 6 said, and has been handed one ev
 edit. Paint commits the same way Chapter 6's "Recolor" does:
 
 ```ts
---8<-- "stoat/src/steps/10-deps/paint.ts:41:50"
+--8<-- "stoat/src/steps/10-deps/paint.ts:paint-run"
 ```
 
 `defaultCommitAdapter(scene)` answers an adapter that writes straight through the scene's own mutators. It is
@@ -201,7 +201,7 @@ This step is Chapter 9's app with a color dep and an action that reads it. `pain
 `stoat.color` entry in `DepSchema` and the `stoat.paint` action:
 
 ```ts
---8<-- "stoat/src/steps/10-deps/paint.ts:21:52"
+--8<-- "stoat/src/steps/10-deps/paint.ts:boxes-in"
 ```
 
 `enabled` refuses with `'selection-required'` while there are no operands, and `'not-applicable'` while none of

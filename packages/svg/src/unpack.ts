@@ -14,7 +14,7 @@ import type { ParseResult, SvgAnimatedFrom, SvgGroupNode, SvgNode } from './type
 import { withTransformsBaked } from './bakeTransforms';
 import type { SvgKitLeafData } from './fromKit';
 import { NO_TAKES } from './draftTakes';
-import { getMarker, registerMarker, type BooleanShapeOp, type NodeClip, type PathEffect } from '@weasel-js/core';
+import { getMarker, registerMarker, type BooleanShapeOp, type NodeClip, type Path, type PathEffect } from '@weasel-js/core';
 import type { SvgDraftPose } from './draftPose';
 import { createFadeWalk, type DraftFade } from './draftFades';
 import { leafPusher } from './draftLeaf';
@@ -59,6 +59,8 @@ export type SvgSceneDraft<TData = Record<string, unknown>> =
   | {
     kind: 'mark'; id: string; parentId: string | null; pose: SvgDraftPose; data: TData; clip?: NodeClip; hidden?: true;
     source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
+    /** The source shape's `unbaked` geometry, which a singular animated transform above it moves. */
+    unbaked?: Path;
     /** A boolean group of the drafts under it, as `svgNodesFromKit` writes one: give it core's
      *  `booleanGroupFields()` and this as `data.boolean`. Its data's `path` is the result as the
      *  file drew it, which the derivation replaces. */
@@ -103,7 +105,9 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * (`parsed.markers`), without which the strokes naming them draw bare.
  * Containers carry no opacity, so an element or group `opacity` is multiplied
  * into the paints of every leaf under it. Nor do they carry a transform: a
- * group's `transform` is baked into what it holds, as `parseSvg` bakes one.
+ * group's `transform` is baked into what it holds, as `parseSvg` bakes one,
+ * except over a stroked path it skews or scales unevenly, which keeps it as
+ * its pose's `rotation` and `transform` so its stroke stretches with it.
  *
  * `nextId` is handed the node each id is for. `options.leaf` replaces a leaf's
  * data; a group whose leaves it all leaves out is dropped like an empty one.

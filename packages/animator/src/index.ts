@@ -41,6 +41,7 @@ export type {
   TimelineOptions,
   TimelineTrack,
   Track,
+  TrackFace,
 } from './timeline';
 export { mirrorPose } from './rig/mirrorPose';
 export { resolveSkeleton } from './rig/resolveSkeleton';

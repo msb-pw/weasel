@@ -191,7 +191,8 @@ function usePublishedDeps(
 
 /** A count that moves when the element `ref` holds after a commit is not the one last taken with `take`: what an
  *  effect reading `ref.current` through `take` depends on, so a host that keeps one ref and swaps the element under
- *  it re-runs the effect. Checked after the commit, once every ref in it is attached. */
+ *  it re-runs the effect. Checked after the commit, once every ref in it is attached. Not `useCommittedElement`:
+ *  that renders its host twice on mount, and this host is the canvas. */
 function useElementSwaps(ref: RefObject<HTMLElement | null>): readonly [number, () => HTMLElement | null] {
   const [swaps, setSwaps] = useState(0);
   const takenRef = useRef<HTMLElement | null | undefined>(undefined);
@@ -226,7 +227,11 @@ function useMountedRef(): { readonly current: boolean } {
 /** The `dispatcher` option, else one of the hook's own; a gesture on one swapped out would never hear its release, so it is canceled. */
 function useDispatcherOption(given: Dispatcher | undefined): Dispatcher {
   const ownRef = useRef<Dispatcher | null>(null);
-  const dispatcher = given ?? (ownRef.current ??= createDispatcher());
+  let dispatcher = given;
+  if (dispatcher === undefined) {
+    ownRef.current ??= createDispatcher();
+    dispatcher = ownRef.current;
+  }
   const pumpedRef = useRef(dispatcher);
   useEffect(() => {
     const was = pumpedRef.current;

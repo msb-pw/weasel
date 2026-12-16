@@ -115,7 +115,7 @@ export function setDiagramStyle(scene: AnyScene, ids: readonly string[], role: s
   scene.batch(opts.label ?? 'Set style', () => {
     for (const id of styled) {
       const data = scene.get(id as never)!.data as Data;
-      const { ownStyle: _, ownBand: __, ...trait } = data.diagram!;
+      const { ownStyle: _, ownBand: __, textColor: ___, ...trait } = data.diagram!;
       scene.update(id as never, { data: withTrait(data, { ...trait, style: role }) });
     }
     writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, new Set(styled)));
@@ -147,7 +147,7 @@ function colorTextNodesOf(scene: AnyScene, id: string, state: DiagramStyleState,
 
 /**
  * The color `field` shows on the shape or connector `id`: its own fill or stroke, or, for `text`, the
- * first text a `text` color set by {@link setDiagramColor} reaches. `undefined` when `id` is not one,
+ * first text a `text` color set by {@link setDiagramColor} reaches, else the `textColor` a shape with none holds. `undefined` when `id` is not one,
  * or holds no such color.
  */
 export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): string | undefined {
@@ -157,7 +157,7 @@ export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): 
   const paint = field === 'text'
     ? colorTextNodesOf(scene, id, state, 'text').map((t) => (scene.get(t as never)!.data as Data).fill)[0]
     : (node!.data as Data)[field];
-  const color = paint?.paint?.color;
+  const color = paint?.paint?.color ?? (field === 'text' ? (node!.data as Data).diagram?.textColor : undefined);
   return typeof color === 'string' ? color : undefined;
 }
 
@@ -188,11 +188,14 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
       if (state === null || (state.kind === 'connector' && field === 'fill')) continue;
       const data = scene.get(id as never)!.data as Data;
       const own = state.own.includes(field) ? state.own : [...state.own, field];
-      const next = withTrait(data, { ...data.diagram, ownStyle: own });
+      const reached = colorTextNodesOf(scene, id, state, field, theme);
+      // A shape with no row its text color reaches holds the color on its trait, to be read back.
+      const held = field === 'text' && state.kind === 'shape' && reached.length === 0 ? { textColor: color } : {};
+      const next = withTrait(data, { ...data.diagram, ownStyle: own, ...held });
       if (field === 'stroke' && data.stroke === undefined) next.stroke = strokeIn(themeLine(theme, state.kind, state.role), color);
       else if (field !== 'text') next[field] = painted(data[field], color);
       scene.update(id as never, { data: next });
-      for (const t of colorTextNodesOf(scene, id, state, field, theme)) {
+      for (const t of reached) {
         if (scene.isLocked(t as never)) continue;
         const text = scene.get(t as never)!.data as Data;
         scene.update(t as never, { data: { ...text, fill: painted(text.fill, color) } });

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useMenus, useYoke,
-  type FeaturePreset, type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
+  key, pagesBounds, useAction, useDepSource, useYoke,
+  type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -24,7 +24,6 @@ import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperatio
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { icon } from '../../icons.gen';
 import { ARRANGE } from './arrange';
-import { StoatMenuBar } from './StoatMenuBar';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
 import { useCommands } from './commands';
@@ -32,7 +31,7 @@ import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from '
 import { addBox, canAddBox } from './edits';
 import { DispatchLog } from './DispatchLog';
 import { ICONS } from './icons';
-import { CONTEXT_MENUS } from './menus';
+import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
@@ -68,6 +67,7 @@ const SESSION_OPTIONS = {
     description: "This browser's storage refused the document. Save writes it to a file.",
   }),
 };
+// --8<-- [start:large-session-options]
 /** The session for a document too large to keep as it is edited: no save after a change, only the one the frame makes
  *  as the page is hidden or closed, which storage is expected to refuse. Its toast says so. */
 const LARGE_SESSION_OPTIONS = {
@@ -79,8 +79,11 @@ const LARGE_SESSION_OPTIONS = {
     description: "It is too large for this browser's storage. Save writes it to a file.",
   }),
 };
+// --8<-- [end:large-session-options]
+// --8<-- [start:collapse-below-px]
 /** A group narrower than this many device pixels is drawn as its box, with nothing in it. */
 const COLLAPSE_BELOW_PX = 96;
+// --8<-- [end:collapse-below-px]
 /** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
  *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
  *  offer nothing. */
@@ -122,13 +125,15 @@ function ThemedStoat() {
   // A mode of `auto` is the system's scheme, which the provider follows as it changes.
   return (
     <ThemeProvider theme={stoatTheme} selection={{ mode, density }} className="stoat">
-      {/* The frame: the kit's providers, the keys of the app's commands, the preferences command and its dialog, the
+      {/* The frame: the kit's providers, the app's command keys, the menu bar, the preferences command and its dialog, the
           shortcut sheet, and the menu host. Stoat has context menus of its own, so it turns the frame's off. */}
       <EditorShell
         prefs={prefs}
         prefsDialog={{ layout: 'list', filterable: true, footer: reset }}
         preferences={{ icon: icon('ui:settings') }}
-        topbar={<StoatMenuBar />}
+        menus={MENUS}
+        menuTitles={TITLES}
+        menuBarClassName="stoat-menubar"
         contextMenus={false}
       >
         <StoatEditor />
@@ -163,12 +168,14 @@ function StoatEditor() {
   usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
   // The paper drawn under the pages, and the box around them all.
   const paper = usePaperLayer(pages.placed, PAPER);
+  // --8<-- [start:layers]
   // Both canvases' layers: the paper, and the scene's own slot, which culls through the visibility index and collapses
   // small groups as the preferences say. The slot's other settings keep their defaults.
   const layers = useMemo(() => ({
     page: { layer: paper, before: 'grid' as const },
     scene: { cull: large.cull, ...(large.collapse ? { lod: { collapseBelowPx: COLLAPSE_BELOW_PX } } : {}) },
   }), [paper, large.cull, large.collapse]);
+  // --8<-- [end:layers]
   const run = useMemo(() => pagesBounds(pages.placed) ?? NO_PAGES, [pages.placed]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
@@ -183,22 +190,19 @@ function StoatEditor() {
     invoker: { timing: 'immediate', run: () => addBox(scene) },
     enabled: () => canAddBox(scene),
   }), [scene]);
-  // It is registered on each canvas, as a preset, and no longer at the root. The frame runs a root command's key
-  // ahead of every canvas, an open keymap included, and B inside the Arrange keymap is Align Bottom.
-  const addBoxPreset = useMemo<FeaturePreset>(
-    () => ({ id: 'stoat.addBox', label: 'Add box', actions: [addBoxAction] }),
-    [addBoxAction],
-  );
+  // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
+  // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
+  useAction(addBoxAction);
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
   // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
   // rulers while the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the
   // labels and has an editor of its own for them.
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, addBoxPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
       createGridPreset({ spacing, accentEvery, bounds: () => run }),
     ],
-    [addBoxPreset, spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run],
   );
   const { rulers, preset: rulersPreset } = useRulers();
   const mainFeatures = useMemo(
@@ -220,9 +224,6 @@ function StoatEditor() {
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
   useAction(paintAction);
-  // Stoat's context menus, declared once, on the menu host both canvases share. Each canvas has had the action that
-  // asks the host for one, `menu.context`, since Chapter 17's `presets.draw`.
-  useMenus(CONTEXT_MENUS);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
@@ -281,8 +282,10 @@ function StoatEditor() {
                 view={view}
                 onViewChange={setView}
                 viewBounds={panLimit}
+                // --8<-- [start:layers-and-readout]
                 layers={layers}
                 debug={large.readout ? READOUT_DEBUG : undefined}
+                // --8<-- [end:layers-and-readout]
                 claimKeys
                 ambient={ARRANGE}
                 yoke={yoke}

@@ -6,6 +6,7 @@
 import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import { createTarget, type Target } from '@weasel-js/animator';
 import { restDataField, showDataField, type DataLens, type NodeId, type Paint, type Stroke } from '@weasel-js/core';
+import type { SvgLatentStroke } from './types';
 import type { SvgClipScene } from './smilGeometry';
 import { repeatedTo } from './smilValues';
 
@@ -28,8 +29,8 @@ export function paintOpacityOf(data: Data, field: 'fill' | 'stroke', alpha: numb
 
 /** `fill` or `stroke` as a color: what the paint's color reads as, its alpha what the paint shows apart from `opacity`,
  *  and a solid of the color given, its alpha in the color and `opacity` as the paint's. A node with none, as `none`
- *  leaves it, takes one; a stroke SVG's initial width of 1, times `scale`. */
-function colorLens(field: 'fill' | 'stroke', scale: number, opacity: number): DataLens<Data, Rgba> {
+ *  leaves it, takes one; a stroke `latent`, the one its element writes, else SVG's initial width of 1, times `scale`. */
+function colorLens(field: 'fill' | 'stroke', scale: number, opacity: number, latent?: SvgLatentStroke): DataLens<Data, Rgba> {
   return {
     key: `svg:${field}`,
     get(data) {
@@ -41,7 +42,7 @@ function colorLens(field: 'fill' | 'stroke', scale: number, opacity: number): Da
     },
     with(data, [r, g, b, a]) {
       const held = data[field];
-      const holder = typeof held === 'object' && held !== null ? held : field === 'stroke' ? { width: scale } : {};
+      const holder = typeof held === 'object' && held !== null ? held : field === 'stroke' ? (latent ?? { width: scale }) : {};
       const paint: Paint = { kind: 'solid', color: rgbaToHex([clamp01(r), clamp01(g), clamp01(b), clamp01(a)]), ...(opacity !== 1 ? { opacity } : {}) };
       return { ...data, [field]: { ...holder, paint } };
     },
@@ -123,12 +124,12 @@ export function createSpreadTarget<T>(scene: SvgClipScene, nodes: readonly strin
 }
 
 /** The lens for paint attribute `attribute`, its lengths scaled by `scale`, a dash array as long as `dashes` at
- *  least, and a color under `opacity`, the paint's apart from the color's own alpha; undefined for one that is not a
- *  paint attribute. */
+ *  least, and a color under `opacity`, the paint's apart from the color's own alpha, a stroke made where there is
+ *  none being `latent`; undefined for one that is not a paint attribute. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function paintLensFor(attribute: string, scale: number, dashes = 0, opacity = 1): DataLens<Data, any> | undefined {
+export function paintLensFor(attribute: string, scale: number, dashes = 0, opacity = 1, latent?: SvgLatentStroke): DataLens<Data, any> | undefined {
   switch (attribute) {
-    case 'fill': case 'stroke': return colorLens(attribute, scale, opacity);
+    case 'fill': case 'stroke': return colorLens(attribute, scale, opacity, latent);
     case 'stroke-width': return strokeNumberLens('svg:stroke-width', 'width', scale);
     case 'stroke-dashoffset': return strokeNumberLens('svg:stroke-dashoffset', 'dashOffset', scale);
     case 'stroke-dasharray': return dashLens(scale, dashes);

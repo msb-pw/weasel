@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
 import { nodeAsShown } from '@weasel-js/core';
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, poseFrameOf, transformPath, type Path } from '@weasel-js/geom';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '@weasel-js/svg';
 import layers from './__fixtures__/layers.json';
 import precomp from './__fixtures__/precomp.json';
@@ -177,6 +177,32 @@ describe('readLottie', () => {
     expect(played.trims.resolve(ring)?.end).toBeLessThan(1);
     const paint = (nodeAsShown(played.scene.overrides, played.scene.get(played.idOf('box/rect/paint'))!).data as { fill: { paint: { color: string } } }).fill.paint;
     expect(paint.color).not.toBe('#ff3333');
+  });
+
+  it('morphs a path under an uneven scale where lottie-web draws it, its stroke widening in its own frame', () => {
+    const line = (y: number) => [{ c: false, v: [[0, 0], [60, y]], i: [[0, 0], [0, 0]], o: [[0, 0], [0, 0]] }];
+    const ease = { o: { x: [0], y: [0] }, i: { x: [1], y: [1] } };
+    const played = playLottie(anim([shapeLayer({
+      ks: { a: still([0, 0]), p: still([10, 5]), s: still([100, 300]), r: still(0), o: still(100) },
+      shapes: [
+        { ty: 'sh', ks: { a: 1, k: [{ t: 0, s: line(0), ...ease }, { t: 30, s: line(40) }] } },
+        { ty: 'st', c: still([0, 0, 1, 1]), o: still(100), w: { a: 1, k: [{ t: 0, s: [2], ...ease }, { t: 30, s: [6] }] } },
+      ],
+    })]));
+    try {
+      const id = played.idOf(leaves(played.imported.nodes)[0].id!);
+      played.at(500);
+      const node = played.scene.get(id)!;
+      // Halfway, the line runs to (60, 20) and the layer stretches it to (60, 60), from the layer's own origin.
+      const shown = played.scene.overrides.read(id)!.path as Path;
+      const drawn = transformPath(shown, poseFrameOf(node.pose) ?? [1, 0, 0, 1, 0, 0]);
+      expect(Array.from(drawn.kind === 'polygon' ? drawn.coords : [])).toEqual([0, 0, 0, 0, 60, 60, 60, 60]);
+      // The width is lottie's, which the layer's scale stretches as it draws it.
+      expect((nodeAsShown(played.scene.overrides, node).data as { stroke: { width: number } }).stroke.width).toBeCloseTo(4, 6);
+      expect(node.pose.transform).toEqual([1, 0, 0, 3]);
+    } finally {
+      played.dispose();
+    }
   });
 
   it('shows a fade\'s last value after a seek past its last key', () => {

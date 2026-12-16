@@ -36,6 +36,16 @@ export interface FitViewToBoundsOptions {
    * An axis that fits is centered either way.
    */
   anchor?: 'center' | 'start';
+  /**
+   * What the fit does to the zoom:
+   * - `'fit'` (default): the scale `mode` gives, so the bounds fill the viewport.
+   * - `'keep'`: `currentView`'s scale; the bounds are only centered (or anchored).
+   * - `'out'`: `currentView`'s scale where the bounds fit at it, else the fit's, so it zooms out
+   *   only as far as needed and never in.
+   *
+   * `minScale` and `maxScale` clamp the result in each.
+   */
+  zoom?: 'fit' | 'keep' | 'out';
 }
 
 /**
@@ -101,6 +111,13 @@ export function fitViewToBounds(
       rawY = u;
       break;
     }
+  }
+  const zoom = opts.zoom ?? 'fit';
+  if (zoom !== 'fit') {
+    const keptX = Math.abs(currentView.scale.x);
+    const keptY = Math.abs(currentView.scale.y);
+    rawX = zoom === 'keep' ? keptX : Math.min(rawX, keptX);
+    rawY = zoom === 'keep' ? keptY : Math.min(rawY, keptY);
   }
   // A negative scale is a flipped (y-up) axis, which the fit keeps.
   const signX = currentView.scale.x < 0 ? -1 : 1;

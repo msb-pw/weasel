@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { SceneCanvasApi } from '@weasel-js/core';
 import {
-  describeRoute, formatRoute, matchSpec, parseRoute, routeToSpec, specificity, type GestureSpec, type InputEvent,
+  describeRoute, formatRoute, inputRouteOf, matchSpec, parseRoute, routeToSpec, specificity, type GestureSpec,
+  type InputEvent,
 } from '@weasel-js/gestures';
 import { Input } from '@weasel-js/ui/components/Input';
-import { routeOf } from './routes';
 import { watchGestures } from './watchGestures';
 
 /** How many rows the log keeps. An older one drops off the bottom. */
@@ -20,6 +20,7 @@ interface Logged {
 }
 
 /** A typed route read as a spec, or why it is not one. */
+// --8<-- [start:read-route]
 type Typed = { spec: GestureSpec; sentence: string } | { error: string };
 
 function readRoute(text: string): Typed | null {
@@ -31,11 +32,13 @@ function readRoute(text: string): Typed | null {
     return { error: err instanceof Error ? err.message : String(err) };
   }
 }
+// --8<-- [end:read-route]
 
 /** Every gesture the canvas sees, newest first, as a route; and a field that marks the rows a typed route matches. */
 export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
   const [log, setLog] = useState<readonly Logged[]>([]);
   const [text, setText] = useState('');
+  // --8<-- [start:watch-gestures]
   useEffect(() => {
     const element = canvas?.element;
     if (!canvas || !element) return;
@@ -45,7 +48,7 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
     };
     let nextKey = 0;
     return watchGestures(element, toWorld, (event) => {
-      const parsed = routeOf(event);
+      const parsed = inputRouteOf(event);
       if (!parsed) return;
       const row = { key: nextKey++, route: formatRoute(parsed), sentence: describeRoute(parsed), event, count: 1 };
       setLog((rows) => {
@@ -56,6 +59,8 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
       });
     });
   }, [canvas]);
+  // --8<-- [end:watch-gestures]
+  // --8<-- [start:route-input]
   const typed = readRoute(text);
   const spec = typed && 'spec' in typed ? typed.spec : null;
   return (
@@ -76,5 +81,6 @@ export function GestureLog({ canvas }: { canvas: SceneCanvasApi | null }) {
         ))}
       </ol>
     </div>
+    // --8<-- [end:route-input]
   );
 }

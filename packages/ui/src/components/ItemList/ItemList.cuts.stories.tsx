@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { useState } from 'react';
 import { useReorderDragList, type ReorderItem } from '@weasel-js/ui';
-import { ItemList } from '@weasel-js/ui/components/ItemList';
+import { ItemList, LIST_END } from '@weasel-js/ui/components/ItemList';
 import s from './ItemList.stories.module.css';
 
 const meta: Meta<typeof ItemList> = {
@@ -155,6 +155,28 @@ export const MinGroup: Story = {
           cuts={cuts}
           onCutsChange={setCuts}
           minGroup={3}
+        />
+      </div>
+    );
+  },
+};
+
+/** `minGroup={0}` lets either end group be empty: a cut drags above the first row, or below the last, where it is
+ *  named `LIST_END` since it has no row below it to name. */
+export const CutAtEnd: Story = {
+  render: function Render(args) {
+    const [cuts, setCuts] = useState<string[]>([LIST_END]);
+    return (
+      <div className={s.list}>
+        <ItemList {...args}
+          rows={rowsOf(TASKS)}
+          selectionMode="single"
+          onAction={() => {}}
+          containerProps={{ 'aria-label': 'Queue' }}
+          cuts={cuts}
+          onCutsChange={setCuts}
+          minGroup={0}
+          cutLabel={() => 'run above'}
         />
       </div>
     );

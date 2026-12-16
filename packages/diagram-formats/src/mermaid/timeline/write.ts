@@ -1,6 +1,6 @@
 /** A plot page holding a timeline as Mermaid `timeline` text. */
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { lineOpening, spelledLine } from '../common/text';
 import { warnDroppedPageName } from '../common/lines';
 

@@ -1,8 +1,7 @@
 /** A plot page holding a gantt as Mermaid `gantt` text. */
 import { formatGanttEnd, formatGanttStart, setGanttTaskId, type GanttData, type GanttTask } from '@weasel-js/plot';
 import type { ExportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
-import { freshId } from '@weasel-js/registry';
+import { freshId, Warnings } from '@weasel-js/registry';
 import { warnDroppedPageName } from '../common/lines';
 import { lineOpening, spelledLine } from '../common/text';
 import { TAGS } from './parse';

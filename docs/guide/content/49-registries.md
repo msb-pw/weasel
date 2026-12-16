@@ -123,7 +123,7 @@ A registry that only answers lookups cannot be shown. Every registry built on `@
 again when it changes and at no other time. The inspector's reader is that one call:
 
 ```ts
---8<-- "stoat/src/steps/49-registry/reflect.ts:39:42"
+--8<-- "stoat/src/steps/49-registry/reflect.ts:use-entries"
 ```
 
 Readers do three things with a registry: **list** what it holds, **subscribe** to hear when that changes, and
@@ -131,7 +131,7 @@ Readers do three things with a registry: **list** what it holds, **subscribe** t
 reads several:
 
 ```ts
---8<-- "stoat/src/steps/49-registry/reflect.ts:75:95"
+--8<-- "stoat/src/steps/49-registry/reflect.ts:use-registry-rows"
 ```
 
 - **The actions registry**, from beside the canvas, is the root's. `list()` answers every action reachable from the
@@ -194,7 +194,7 @@ A canvas's tools, routing traits, preset claims, and layers are its own already.
 The app is a palette and a bar of switches over the canvas and the inspector:
 
 ```tsx
---8<-- "stoat/src/steps/49-registry/Registry.tsx:49:99"
+--8<-- "stoat/src/steps/49-registry/Registry.tsx:registry-app"
 ```
 
 The canvas runs `presets.draw` and Stoat's preset, as step 47's canvases do, so it holds the kit's actions and tools

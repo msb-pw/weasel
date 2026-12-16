@@ -137,16 +137,16 @@ describe('svgNodesFromKit over a painter of the app own', () => {
     expect((isolated.children[0] as SvgPathNode).fill).not.toHaveProperty('opacity');
   });
 
-  it('leaves out a text command, saying so once per kind', () => {
+  it('leaves out a shader command, saying so once per kind', () => {
     paintBlobs((p) => [
-      { kind: 'text', x: p.x, y: p.y, runs: [], style: {} },
+      { kind: 'shader', program: { id: 'glow' } as never, uniforms: {}, bounds: boxPath(p) },
       { kind: 'path', path: boxPath(p), fill: { paint: solid('#ff0000') } },
     ]);
     const warnings: string[] = [];
     const out = svgNodesFromKit(treeOf({ a: blob(), b: blob() }), { onWarn: (m) => warnings.push(m) });
     expect(out.map((n) => n.kind)).toEqual(['path', 'path']);
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/text draw command from painter test:blob/);
+    expect(warnings[0]).toMatch(/shader draw command from painter test:blob/);
   });
 
   it('lets an explicit leaf win over the painter', () => {

@@ -36,6 +36,9 @@ export type ThumbShape =
  */
 export type Thumb<F extends Quantity = number> = {
   value: F;
+  /** Tells this thumb from the others, unique among them. With ids, a drag follows its thumb when the list is reordered
+   *  or changes length under it; without them the drag holds an index, and ends if the length changes. */
+  id?: string;
   label?: string;
   shape?: ThumbShape;
   bounds?: [number, number] | ((ctx: BoundsCtx) => [number, number]);
@@ -188,7 +191,8 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   regionDrag?: boolean;
   /** Not under `spacing: 'even'`, which places values by its stops. Default linear. */
   scale?: ContinuousScaleFactory;
-  /** A drag was abandoned: Escape, a canceled pointer, a lost origin, an unmount. */
+  /** A drag ended with nothing to keep: Escape, a canceled pointer, a lost origin, an unmount, the thumb removed or the
+   *  slider held under it, or a release where it began. */
   onCancel?: () => void;
   thumbFit?: 'inside' | 'overhang';
   /** The track's height: a number in px, or a CSS length such as `var(--wzl-slider-track-h)`. On a curve it defaults to

@@ -1,0 +1,270 @@
+/**
+ * The differential test: every reader of a scene is held to what the painter draws of it, over generated scenes
+ * with every feature that decides what is drawn. The painter itself is held to a model of the rules. Ghosts are in
+ * `drawnGhosts.pbt.test.ts`; `export`, `svg`, `minimap`, `symmetry` and `kernel3d` hold their own readers.
+ *
+ * Where a reader differs on purpose, the test says so by name and counts how often that decided an answer. Where it
+ * differs by mistake, the feature is taken out of that reader's scenes and `drawnDefects.test.ts` holds an
+ * expected failure with the defect's number.
+ */
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import type { Rect } from '@weasel-js/geom';
+import { AUTO_POSE_DESCRIPTOR as descriptor } from 'core/geometry/autoPoseDescriptor';
+import { rectRegion } from 'core/geometry/regionHit';
+import type { NodeId } from 'core/scene/types';
+import type { AnyScene } from 'core/scene/anyScene';
+import { worldPoses } from 'interactions/actions/poseFrame';
+import { tally } from 'interactions/actions/pbtScene.fixture';
+import { sceneContentBounds } from './contentBounds';
+import { drawnBoundsScene } from './derivedPath';
+import { drawnAabbOf } from './drawnBounds';
+import { createLodState, type LodState } from './lod/lodState';
+import { defaultPaintBounds } from './defaultDrawOne';
+import { modelLocked, nodeIdOf, runs, timeoutFor } from './pbt.fixture';
+import { pickWalk, scenePickSource, type PickQuery } from './pickWalk';
+import { pointPick, regionPick } from './pickIndex/pickIndexFixture';
+import { PRUNE_FROM_NODES } from './reach/sceneVisibility';
+import { createSceneDiff } from './renderWorker/sceneDiff';
+import { createSceneMirror, wireOverrides } from './renderWorker/sceneMirror';
+import { buildSceneViewCommands } from './sceneViewRender';
+import { FEATURES, GRID_SHIFT, buildDrawnScene, dataOf, drawMarked, drawnSceneOptions, drawnSpecFrom, without, type DrawnScene, type DrawnSpec } from './drawnScene.fixture';
+import {
+  isOperand, itemsOf, lineOf, meets, modelItems, paintCommands, paintedItems, rounded, selfAndAbove, unionOfItems, visibleBox, type DrawnItem,
+} from './drawnItems.fixture';
+
+const RUNS = 300;
+const drawnSpec = fc.gen().map((g) => drawnSpecFrom((min, max) => g(fc.integer, { min, max })));
+const indexOf = (id: string) => Number(id.slice(1));
+const asIds = (is: Iterable<number>): string[] => [...new Set(is)].sort((a, b) => a - b).map(nodeIdOf);
+
+/** Why a pick does not answer with something that is drawn. */
+function outOfReach(spec: DrawnSpec, i: number): string | null {
+  const n = spec.nodes[i]!;
+  if (n.faded) return null;
+  if (modelLocked(spec, i)) return 'locked';
+  if (n.unpickable) return 'unpickable';
+  return spec.layers.find((l) => l.id === n.layer)!.annotation ? 'annotation' : null;
+}
+
+/** The ids of `items` a pick should answer with, counting what is drawn and out of reach. */
+function reached(spec: DrawnSpec, items: readonly DrawnItem[], seen: ReturnType<typeof tally>): number[] {
+  return items.filter((t) => t.alpha > 0).filter((t) => {
+    const why = outOfReach(spec, t.i);
+    if (why) seen.count(why);
+    return why === null;
+  }).map((t) => t.i);
+}
+
+/** `got` without the operands the raw walk answers, which a press reaches only while their node is entered. */
+function withoutOperands(spec: DrawnSpec, got: readonly string[], seen: ReturnType<typeof tally>): string[] {
+  return got.filter((id) => {
+    const operand = isOperand(spec, indexOf(id));
+    if (operand) seen.count('operand');
+    return !operand;
+  });
+}
+
+function expectCounted(seen: ReturnType<typeof tally>, ...what: string[]): void {
+  for (const w of what) expect(seen.get(w), `${w} in ${seen.dump()}`).toBeGreaterThan(0);
+}
+
+/** `spec` with every container that draws copies drawn in full. */
+const wholeWhereCopying = (spec: DrawnSpec): DrawnSpec => ({ ...spec, nodes: spec.nodes.map((n) => (n.copies.length > 0 ? { ...n, lod: null } : n)) });
+
+const pick = (scene: DrawnScene, spec: DrawnSpec, q: PickQuery<unknown>, indexed: boolean, lod?: LodState): string[] =>
+  pickWalk(scenePickSource(scene as unknown as AnyScene, { camera: spec.view, ...(lod ? { lod } : {}), ...(indexed ? { index: { descriptor } } : {}) }), q);
+
+/** A world point inside the visible part of one of `items`, off every edge a scene can have. */
+function pointIn(items: readonly DrawnItem[], at: number, u: number, v: number): [number, number] {
+  const boxes = items.map(visibleBox).filter((b) => b !== null);
+  const b = boxes.length > 0 ? boxes[at % boxes.length]! : { x: 0, y: 0, width: 200, height: 200 };
+  return [Math.floor(b.x + u * b.width) + 0.4, Math.floor(b.y + v * b.height) + 0.4];
+}
+const unit = fc.double({ min: 0, max: 1, noNaN: true });
+
+describe('the painter', () => {
+  it('draws what the rules say, in order, each where its copies and clips put it', () => {
+    const seen = tally();
+    fc.assert(fc.property(drawnSpec, (spec) => {
+      // Defect 10: a consuming node drawn as its box draws it under each of its copies.
+      const s = { ...spec, nodes: spec.nodes.map((n) => (n.consumes && n.lod ? { ...n, copies: [] } : n)) };
+      const model = modelItems(s).map((t) => lineOf(t));
+      expect(itemsOf(buildDrawnScene(s), s).map((t) => lineOf(t))).toEqual(model);
+      for (const f of FEATURES) if (JSON.stringify(modelItems(without(s, f)).map((t) => lineOf(t))) !== JSON.stringify(model)) seen.count(f);
+    }), runs(RUNS));
+    expectCounted(seen, ...FEATURES);
+  }, timeoutFor(RUNS, 60));
+
+  it('cut to a view, and pruned by the visibility index, draws what meets it', () => {
+    let cut = 0, kept = 0;
+    fc.assert(fc.property(drawnSpec, (full) => {
+      // Defect 13: the cull boxes a container drawn as its box without the copies it stands in for.
+      const spec = wholeWhereCopying(full);
+      const scene = buildDrawnScene(spec);
+      // Enough nodes for the index to answer, none of them near the view.
+      const pad = { ...spec.nodes[0]!, badge: false, bare: false, copies: [] };
+      scene.unlocked(() => scene.batch('pad', () => {
+        for (let k = scene.nodes.size; k <= PRUNE_FROM_NODES; k++) {
+          scene.add({ id: `pad${k}` as NodeId, kind: 'mark', layer: 'c', pose: { x: 1e5 + k * 10, y: 1e5, width: 5, height: 5 }, data: dataOf(pad, 250) } as never);
+        }
+      }));
+      const size = { width: 120, height: 120 };
+      const commands = buildSceneViewCommands(
+        scene, spec.view, drawMarked as never, undefined, undefined, undefined, undefined, { ...size, dpr: 1, paintBounds: defaultPaintBounds as never }, 1,
+      );
+      const view = { x: spec.view.x, y: spec.view.y, width: size.width / spec.view.scale.x, height: size.height / spec.view.scale.y };
+      const all = itemsOf(scene, spec).filter((t) => t.i !== 250);
+      const got = paintedItems((commands[0] as unknown as { children: never[] }).children).map((t) => lineOf(t));
+      const inView = all.filter((t) => { const b = visibleBox(t); return b !== null && meets(b, view); }).map((t) => lineOf(t));
+      const lines = all.map((t) => lineOf(t));
+      // Everything drawn is in the full walk, in its order, and everything in view is drawn.
+      let from = 0;
+      for (const line of got) {
+        const k = lines.indexOf(line, from);
+        expect(k, line).toBeGreaterThanOrEqual(from);
+        from = k + 1;
+      }
+      for (const line of inView) expect(got).toContain(line);
+      if (got.length < lines.length) cut++;
+      if (inView.length > 0) kept++;
+    }), runs(100));
+    expect(cut).toBeGreaterThan(20);
+    expect(kept).toBeGreaterThan(20);
+  }, timeoutFor(100, 200));
+
+  it('in a worker draws the same commands from its copy of the scene', () => {
+    let drew = 0;
+    fc.assert(fc.property(drawnSpec, (spec) => {
+      const page = buildDrawnScene(spec);
+      const mirror = createSceneMirror({ ...drawnSceneOptions, composition: page.composition } as never);
+      mirror.apply(structuredClone(createSceneDiff().next(page as unknown as AnyScene)!));
+      mirror.setOverrides(structuredClone(wireOverrides(page as unknown as AnyScene)));
+      const there = paintCommands(mirror.scene as unknown as DrawnScene, spec);
+      const here = paintCommands(page, spec);
+      expect(JSON.stringify(there)).toBe(JSON.stringify(here));
+      if (paintedItems(here).length > 1) drew++;
+    }), runs(RUNS));
+    expect(drew).toBeGreaterThan(100);
+  }, timeoutFor(RUNS, 60));
+});
+
+describe('a point pick', () => {
+  it('answers with what is drawn under the point', () => {
+    const seen = tally();
+    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (full, at, u, v) => {
+      // Defect 11: a container drawn as its box misses where it stands in for its copies.
+      const spec = wholeWhereCopying(full);
+      const scene = buildDrawnScene(spec);
+      const state = createLodState();
+      const items = itemsOf(scene, spec, { lod: { state } });
+      const [x, y] = pointIn(items, at, u, v);
+      const under = items.filter((t) => { const b = visibleBox(t); return b !== null && x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height; });
+      const want = asIds(reached(spec, under, seen));
+      for (const indexed of [false, true]) {
+        const got = withoutOperands(spec, pick(scene, spec, pointPick(descriptor, x, y, spec.view.scale, 0), indexed, state), seen);
+        expect(asIds(got.map(indexOf)), `at ${x}, ${y}`).toEqual(want);
+      }
+      if (want.length > 0) seen.count('hit');
+      if (want.length > 1) seen.count('stacked');
+    }), runs(RUNS));
+    expectCounted(seen, 'hit', 'stacked', 'locked', 'unpickable', 'annotation', 'operand');
+  }, timeoutFor(RUNS, 60));
+
+  it('puts what is painted last on top', () => {
+    const seen = tally();
+    fc.assert(fc.property(drawnSpec, fc.nat(), unit, unit, (full, at, u, v) => {
+      // Defects 7 and 12: what is drawn under a copy, and over its children, ranks by its place in the tree.
+      const spec = without(full, 'copies', 'badges');
+      const scene = buildDrawnScene(spec);
+      const state = createLodState();
+      const items = itemsOf(scene, spec, { lod: { state } });
+      const [x, y] = pointIn(items, at, u, v);
+      const under = items.filter((t) => { const b = visibleBox(t); return b !== null && x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height; });
+      const want = reached(spec, under, tally()).map(nodeIdOf);
+      expect(withoutOperands(spec, pick(scene, spec, pointPick(descriptor, x, y, spec.view.scale, 0), true, state), tally())).toEqual(want);
+      if (want.length > 1) seen.count('stacked');
+    }), runs(RUNS));
+    expectCounted(seen, 'stacked');
+  }, timeoutFor(RUNS, 60));
+});
+
+describe('a marquee', () => {
+  it('takes what is drawn in it, each node at its full detail', () => {
+    const seen = tally();
+    const q = fc.integer({ min: -100, max: 300 }).map((n) => n + 0.4);
+    const side = fc.integer({ min: 1, max: 200 }).map((n) => n + 0.2);
+    fc.assert(fc.property(drawnSpec, q, q, side, side, (spec, x, y, width, height) => {
+      const scene = buildDrawnScene(spec);
+      const area = { x, y, width, height };
+      const inside = (of: DrawnSpec) => itemsOf(of === spec ? scene : buildDrawnScene(of), of)
+        .filter((t) => { const b = visibleBox(t); return b !== null && meets(b, area); });
+      // Region selects ignore level of detail, by the guide.
+      const items = inside(without(spec, 'lod'));
+      const want = asIds(reached(spec, items, seen));
+      for (const indexed of [false, true]) {
+        const query = { ...regionPick(rectRegion(area), 'intersect', descriptor, true), scale: spec.view.scale.x };
+        expect(asIds(withoutOperands(spec, pick(scene, spec, query, indexed), seen).map(indexOf))).toEqual(want);
+      }
+      if (want.join() !== asIds(reached(spec, inside(spec), tally())).join()) seen.count('detail ignored');
+      if (want.length > 0) seen.count('hit');
+      if (want.length < asIds(items.map((t) => t.i)).length) seen.count('some out of reach');
+    }), runs(RUNS));
+    expectCounted(seen, 'hit', 'detail ignored', 'locked', 'unpickable', 'annotation', 'operand', 'some out of reach');
+  }, timeoutFor(RUNS, 60));
+});
+
+/** A box as the scene's bounds answer it, and as `items` cover it, held equal to within the output grid's shift. */
+function expectCovers(got: Rect | null, items: readonly DrawnItem[], seen: ReturnType<typeof tally>): void {
+  const want = unionOfItems(items);
+  if (want === null || got === null) { expect(got).toEqual(want); return; }
+  for (const k of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(got[k] - want[k]), `${k}: ${rounded(got)} against ${rounded(want)}`).toBeLessThan(2 * GRID_SHIFT + 1e-6);
+  }
+  if (rounded(got) !== rounded(want)) seen.count('drawn off the stored pose');
+}
+
+describe('bounds', () => {
+  const boxer = (scene: DrawnScene) => {
+    const world = worldPoses(scene);
+    const reads = drawnBoundsScene(scene);
+    return { world, boxOf: (id: NodeId): Rect => { const { x, y, width, height } = drawnAabbOf(reads, id, world(id), { worldPoseOf: world as never }); return { x, y, width, height }; } };
+  };
+
+  it('of the content are the union of everything drawn, in every copy', () => {
+    const seen = tally();
+    fc.assert(fc.property(drawnSpec, (full) => {
+      const spec = without(full, 'lod');
+      const scene = buildDrawnScene(spec);
+      const { world, boxOf } = boxer(scene);
+      const items = itemsOf(scene, spec, { camera: null });
+      expectCovers(sceneContentBounds(scene, boxOf, (n) => world(n.id)), items, seen);
+      const differs = (what: string, of: readonly DrawnItem[]) => { if (rounded(unionOfItems(of)) !== rounded(unionOfItems(items))) seen.count(what); };
+      differs('faded counts', items.filter((t) => t.alpha > 0));
+      differs('an unpainted group box counts', items.filter((t) => t.part !== 'frame'));
+      differs('clips ignored', items.flatMap((t) => { const box = visibleBox(t); return box ? [{ ...t, box }] : []; }));
+      differs('detail ignored', itemsOf(buildDrawnScene(full), full, { camera: null }));
+      differs('copies', items.filter((t) => !t.copied));
+      if (items.length === 0) seen.count('nothing');
+    }), runs(RUNS));
+    expectCounted(seen, 'drawn off the stored pose', 'faded counts', 'an unpainted group box counts', 'clips ignored', 'detail ignored', 'copies', 'nothing');
+  }, timeoutFor(RUNS, 60));
+
+  it('of a node are the union of what is drawn at and under it, its copies left out', () => {
+    const seen = tally();
+    fc.assert(fc.property(drawnSpec, (full) => {
+      const spec = without(full, 'lod');
+      const scene = buildDrawnScene(spec);
+      const { boxOf } = boxer(scene);
+      const items = itemsOf(scene, spec, { camera: null });
+      const authored = items.filter((t) => !t.copied);
+      for (const i of new Set(authored.map((t) => t.i))) {
+        const under = (of: readonly DrawnItem[]) => of.filter((t) => selfAndAbove(spec, t.i).includes(i));
+        expectCovers(boxOf(nodeIdOf(i)), under(authored), seen);
+        if (rounded(unionOfItems(under(items))) !== rounded(unionOfItems(under(authored)))) seen.count('copies left out');
+        if (under(authored).length > 1) seen.count('members');
+      }
+    }), runs(RUNS));
+    expectCounted(seen, 'copies left out', 'members', 'drawn off the stored pose');
+  }, timeoutFor(RUNS, 60));
+});

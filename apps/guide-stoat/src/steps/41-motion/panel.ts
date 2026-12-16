@@ -20,10 +20,13 @@ export function usePanel(animator: Animator): Panel {
   const [open, setOpen] = useState(false);
   // Made once the element exists, and kept: the target holds its own value, so it outlives every render.
   const target = useRef<Target<number> | null>(null);
+  // --8<-- [start:panel-ref]
   const ref = (element: HTMLElement | null) => {
     if (!element || target.current) return;
     target.current = createElementTarget({ element, value: 0, style: (v: number) => ({ '--motion-open': v }) });
   };
+  // --8<-- [end:panel-ref]
+  // --8<-- [start:toggle-panel]
   const toggle = () => {
     const next = !open;
     setOpen(next);
@@ -31,5 +34,6 @@ export function usePanel(animator: Animator): Panel {
       animator.tween({ target: target.current, to: next ? 1 : 0, ms: PANEL_MS, easing: 'easeInOutCubic' });
     }
   };
+  // --8<-- [end:toggle-panel]
   return { open, ref, toggle };
 }

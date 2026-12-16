@@ -219,6 +219,6 @@ export { PREF_KIND_TRAITS, prefDrawsSeveral, prefIsCompound, type PrefKindTraits
 export { mergePrefGroups } from './merge';
 export { orderPrefGroup, resolveOrder, type PrefOrder } from './order';
 export { FREE_LEAF_STATUS, sharedReading, type PrefLeafStatus, type PrefsSource, type SourceWriteOptions } from './sources/prefsSource';
-export { sourceLeafIsAtReset, resetReader, sourceIsAtReset, sourceResetPlan, writeResetPlan } from './sources/policy';
+export { sourceLeafIsAtReset, resetReader, sourceIsAtReset, sourceResetPlan, sourceRootAt, writeResetPlan } from './sources/policy';
 export { createRecordSource, createValuesSource, type ValuesSourceOptions } from './sources/valuesSource';
 export { createSelectionSource, type SelectionSource, type SelectionSourceInput } from './sources/selectionSource';

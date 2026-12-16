@@ -5,7 +5,8 @@
  */
 import type { DataEdge, DataNode, Row } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
-import { Warnings, graphPage } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
+import { graphPage } from '../../graphRead';
 import { DIRECTIONS } from '../class/read';
 import { readPageName, type MermaidDirection } from '../common/lines';
 import { StyleSheet } from '../common/styles';

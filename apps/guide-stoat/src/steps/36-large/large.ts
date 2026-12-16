@@ -80,6 +80,7 @@ export function largeBoxPose(i: number): RectPose {
   };
 }
 
+// --8<-- [start:create-large-scene]
 /** The large document built from `seed`: pages of groups of boxes and nothing else, made in one edit outside history,
  *  as a new document is. Its boxes have no labels, which would double the nodes. */
 export function createLargeScene(seed: number): Scene<StoatData, StoatLayer> {
@@ -89,10 +90,12 @@ export function createLargeScene(seed: number): Scene<StoatData, StoatLayer> {
     createPageRun(scene, pages, { layer: 'boxes', pasteboard: true });
     for (let p = 0; p < LARGE.pages; p++) {
       for (let k = 0; k < GROUPS_PER_PAGE; k++) {
+        // --8<-- [start:add-group]
         const group = scene.add({
           id: asNodeId(`g-${p + 1}-${k}`), parent: asNodeId(pages[p]!.id), kind: 'group', layer: 'boxes',
           pose: largeGroupPose(k), data: { role: 'group', background: { paint: { color: GROUP_BACKGROUND } } },
         });
+        // --8<-- [end:add-group]
         for (let i = 0; i < BOXES_PER_GROUP; i++) {
           const { fill, stroke } = largeBoxPaint(seed, (p * GROUPS_PER_PAGE + k) * BOXES_PER_GROUP + i);
           scene.add({
@@ -110,6 +113,7 @@ export function createLargeScene(seed: number): Scene<StoatData, StoatLayer> {
 export function loadLargeDocument(scene: Scene<StoatData, StoatLayer>, seed = LARGE_SEED): void {
   scene.loadState(createLargeScene(seed).toJSON());
 }
+// --8<-- [end:create-large-scene]
 
 /** The most nodes a document may hold for Stoat to keep it in the session as it is edited. A box saves as about 200
  *  characters of JSON, and a site's `localStorage` holds a few million, so the large document cannot fit. */

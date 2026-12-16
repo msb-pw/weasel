@@ -138,6 +138,7 @@ function CanvasInner<TPose>(
     layers: layersWithDebug, width, height, debugSink, frameStats,
     dpr: props.dpr, layerGroups: props.layerGroups, shaders: props.shaders,
     flattenTolerance: props.flattenTolerance, retain: props.retain, imageMinification: props.imageMinification,
+    tileBudget: props.tileBudget,
   });
   useInsertionEffect(() => {
     adoptControlled();

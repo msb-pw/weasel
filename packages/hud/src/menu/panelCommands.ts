@@ -14,8 +14,9 @@ import { boxShadowCommands } from '../boxShadow';
 import { iconCommands } from '../glyph';
 import type { HudDrawCtx, WidgetBounds } from '../widget';
 import { colorCommands, numberCommands, swatchCommand, textCommands, typingCommands, valueRowWidth } from './valueRows';
-import { textWidth } from './textWidth';
+import { textLine, type TextMeasure } from './textWidth';
 import { menuMeasureEnv } from './menuEnv';
+import { cutEdges, rowWindow, scrollMarkCommands, type PanelView } from './menuScroll';
 import type { HudTextEdit } from './textEdit';
 import { getOwn } from '@weasel-js/registry';
 import { solidFill } from '@weasel-js/paint';
@@ -85,9 +86,9 @@ export interface MenuDrawValues {
   editing?: HudTextEdit | null;
   /** The color a row draws as a swatch in its icon column, in place of its icon or check. */
   swatch?(e: MenuEntry): string | undefined;
-  /** Width of a label in `weight` (400 when not given), which places the caret in typed text. Defaults to
-   *  {@link textWidth}. */
-  measure?(text: string, fontSize: number, fontFamily: string, weight?: number): number;
+  /** How a run of text lays out, which sizes the panel and places the caret in typed text. Defaults to
+   *  {@link textLine}. */
+  measure?: TextMeasure;
   /** The locale a number row's value is written in. Defaults to the browser's, else `en-US`. */
   locale?: string;
 }
@@ -98,18 +99,20 @@ export const OPENED_VALUES: MenuDrawValues = { number: (e) => e.value, text: (e)
 /** One panel's commands: its rounded face and the DOM panel's box shadow, a highlight behind row
  *  `highlight`, and every row, with the glyph `icons` holds for each row's icon. Rows sit where `layout` puts
  *  them, by default where {@link measurePanel} does in `b`. A value row shows what `values` says it holds, by
- *  default what it opened with. */
+ *  default what it opened with. With `view`, `b` shows `view.height` of rows from `view.scroll` down: the rows are
+ *  clipped to it, and a chevron marks each edge that cuts rows off ({@link rowWindow}). */
 export function panelCommands(
   ctx: HudDrawCtx, b: WidgetBounds, entries: readonly MenuEntry[], highlight: number | null,
   icons?: MenuIcons, values: MenuDrawValues = OPENED_VALUES, layout?: MenuPanelLayout,
+  view?: Pick<PanelView, 'scroll' | 'height'>,
 ): DrawCommand[] {
   const t = ctx.tokens;
   const fg = t['--wzl-fg'];
   const muted = resolveCurrentColor(t['--wzl-fg-muted'], fg);
   const radius = tokenPx('--wzl-radius-md', t);
-  const measure = values.measure ?? textWidth;
+  const measure = values.measure ?? textLine;
   const { rows, metrics: m } = layout ?? measurePanel(
-    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight)), exactly(b.width, b.height),
+    entries, menuMeasureEnv(t, ctx.defaultFont, (s, size, weight) => measure(s, size, ctx.defaultFont, weight).width), exactly(b.width, b.height),
   ).layout;
   const font = { fontFamily: ctx.defaultFont, fontSize: m.font.size };
   const shadow = boxShadowCommands(b, radius, parseBoxShadow(expandVars(PANEL_SHADOW, t)), fg,
@@ -122,16 +125,18 @@ export function panelCommands(
   }, ...shadow.over];
   const selection = t['--wzl-accent-soft'] ?? t['--wzl-surface-pressed'] ?? muted;
   const rowRadius = tokenPx('--wzl-radius-sm', t);
+  const rb = view ? { ...b, y: b.y - view.scroll, height: view.height } : b;
+  const drawn: DrawCommand[] = [];
   entries.forEach((e, i) => {
     const box = rows[i]!;
     if (box.kind === 'separator' || e.kind === 'separator') {
-      if (box.kind === 'separator') out.push(rect(b.x + box.line.x, b.y + box.line.y, box.line.width, 1, t['--wzl-border']));
+      if (box.kind === 'separator') drawn.push(rect(rb.x + box.line.x, rb.y + box.line.y, box.line.width, 1, t['--wzl-border']));
       return;
     }
     const r = box.rect;
     if (i === highlight) {
-      out.push({
-        kind: 'path', path: roundRectPath(b.x + r.x, b.y + r.y, r.width, r.height, rowRadius),
+      drawn.push({
+        kind: 'path', path: roundRectPath(rb.x + r.x, rb.y + r.y, r.width, r.height, rowRadius),
         fill: solidFill(t['--wzl-surface-hover']),
       });
     }
@@ -139,41 +144,46 @@ export function panelCommands(
     const color = e.disabled || e.kind === 'color' ? muted : gradedInk(e, t) ?? fg;
     // A current row is drawn in the weight it was measured in.
     const current = e.kind === 'item' && e.current === true;
-    out.push(textCommandFromRuns(
-      b.x + box.label.x, b.y + r.y,
+    drawn.push(textCommandFromRuns(
+      rb.x + box.label.x, rb.y + r.y,
       [{ text: e.label, fill: solidFill(color) }],
       current ? { ...font, fontWeight: m.currentFont.weight } : font, undefined, r.height, 'center',
     ));
-    const iconX = b.x + box.icon.x + box.icon.width / 2;
-    const iconY = b.y + r.y + r.height / 2;
+    const iconX = rb.x + box.icon.x + box.icon.width / 2;
+    const iconY = rb.y + r.y + r.height / 2;
     const spec = e.kind !== 'color' ? toIconSpec(e.icon) : undefined;
     const swatch = values.swatch?.(e);
     if (swatch !== undefined) {
       const held = e.kind === 'item' && e.checked;
-      out.push(swatchCommand(b, r, swatch, m, held ? fg : t['--wzl-border'], held ? 2 : 1));
-    } else if (e.kind === 'item' && e.checked) out.push(check(iconX, iconY, color));
-    else if (spec && icons) out.push(...iconCommands(icons, spec, { x: b.x + box.icon.x, y: b.y + box.icon.y, size: box.icon.width, color }));
+      drawn.push(swatchCommand(rb, r, swatch, m, held ? fg : t['--wzl-border'], held ? 2 : 1));
+    } else if (e.kind === 'item' && e.checked) drawn.push(check(iconX, iconY, color));
+    else if (spec && icons) drawn.push(...iconCommands(icons, spec, { x: rb.x + box.icon.x, y: rb.y + box.icon.y, size: box.icon.width, color }));
     const chip = shortcutOf(e);
     if (chip) {
-      out.push(textCommandFromRuns(
-        b.x + m.padX, b.y + r.y, [{ text: chip, fill: solidFill(muted) }],
-        { ...font, align: 'right' }, undefined, r.height, 'center', undefined, b.width - m.padX * 2,
+      drawn.push(textCommandFromRuns(
+        rb.x + m.padX, rb.y + r.y, [{ text: chip, fill: solidFill(muted) }],
+        { ...font, align: 'right' }, undefined, r.height, 'center', undefined, rb.width - m.padX * 2,
       ));
     }
     const ink = { fg, muted, border: t['--wzl-border'], font };
-    const measureRun = (s: string) => measure(s, m.font.size, ctx.defaultFont);
-    if (e.kind === 'number') out.push(...numberCommands(b, r, e, values.number(e), m, ink, values.locale, measureRun));
-    if (e.kind === 'color') out.push(...colorCommands(b, r, e, m, ink));
+    const lineOf = (s: string) => measure(s, m.font.size, ctx.defaultFont);
+    if (e.kind === 'number') drawn.push(...numberCommands(rb, r, e, values.number(e), m, ink, values.locale, (s) => lineOf(s).width));
+    if (e.kind === 'color') drawn.push(...colorCommands(rb, r, e, m, ink));
     if (e.kind === 'text') {
       const edit = values.editing?.entry === e ? values.editing : undefined;
-      out.push(...(edit
-        ? typingCommands(b, r, edit, m, ink, selection, measureRun, box.trailing?.x)
-        : textCommands(b, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', box.trailing?.x)));
+      drawn.push(...(edit
+        ? typingCommands(rb, r, edit, m, ink, selection, lineOf, box.trailing?.x)
+        : textCommands(rb, r, values.text(e), m, ink, e.disabled ? 'off' : 'live', box.trailing?.x)));
     }
     const end = box.trailing;
-    if (e.kind === 'submenu' && end) out.push(caret(b.x + end.x + end.width / 2, b.y + r.y + r.height / 2, color));
+    if (e.kind === 'submenu' && end) drawn.push(caret(rb.x + end.x + end.width / 2, rb.y + r.y + r.height / 2, color));
   });
-  return out;
+  const shown = view && { rect: b, ...view };
+  const cut = shown && cutEdges(shown);
+  if (!shown || !(cut!.top || cut!.bottom)) return [...out, ...drawn];
+  return [
+    ...out, { kind: 'group', clip: { kind: 'rect', ...rowWindow(shown, m) }, children: drawn }, ...scrollMarkCommands(shown, m, muted),
+  ];
 }
 
 /** The color a graded item or submenu row draws its label and icon in, when the theme has its grade's token. */

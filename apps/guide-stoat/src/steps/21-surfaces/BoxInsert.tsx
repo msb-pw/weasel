@@ -12,8 +12,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   const prefs = useStoatPrefs();
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
+    // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
+    peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      // --8<-- [start:insert-params]
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
@@ -26,6 +29,7 @@ export function BoxInsert({ scene }: PresetComponentProps) {
         stroke: { paint: { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
       };
       const label: LabelData = { role: 'label', text: typeof text === 'string' ? text : 'Drawn' };
+      // --8<-- [end:insert-params]
       const applied = scene.applyBatch([
         ops.insert({ node: { id, kind: 'mark', layer: 'boxes', parent: null, pose: { x, y, width, height }, data: box } }),
         ops.insert({

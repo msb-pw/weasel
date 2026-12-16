@@ -137,8 +137,9 @@ test('an empty dock’s strip lies past a drawn dock on its edge, and past the s
   expect(two!.top).toBeGreaterThanOrEqual(one!.bottom - 0.5);
 });
 
+const Wide = ({ label }: { label: string }) => <span className={s.wide}><Grip label={label} /></span>;
+
 test('a wrapping dock carries a row too long for it onto a second line, each bar at its full length', () => {
-  const Wide = ({ label }: { label: string }) => <span className={s.wide}><Grip label={label} /></span>;
   const bars: DockBar[] = ['one', 'two', 'three'].map((id) => ({ id, label: id, docks: ['top'], render: () => <Wide label={id} /> }));
   const layout: ToolbarLayout = { docks: { top: [['one', 'two', 'three']] }, floating: {} };
   render(

@@ -229,7 +229,7 @@ function useLensCanvas<C>(scene: LensScene<C>) {
   const sceneCanvas = useRef<SceneCanvasApi | null>(null);
   const redraw = useCallback(() => sceneCanvas.current?.requestRedraw(), []);
   const [preview] = useState(createSeamPreview);
-  useSyncExternalStore(preview.subscribe, preview.version);
+  useSyncExternalStore(preview.subscribe, preview.version, preview.version);
   const unregisterSeam = useRef<(() => void) | null>(null);
   const attachSceneCanvas = useCallback(
     (api: SceneCanvasApi | null) => {
@@ -291,10 +291,14 @@ export function LensOverlay<C>({
   const { canvas, attachOwn } = useLensCanvasTarget(top, size, redraw);
   const attachLayer = useLensShapes(scene, redraw, setLayer);
 
-  useSyncExternalStore(scene.subscribe, scene.getVersion);
+  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
   // A Follow reticle moves through the scene's overrides, which bump no version.
-  useSyncExternalStore(scene.overrides.subscribe, scene.overrides.getGeneration);
-  const view = useSyncExternalStore(attachment.subscribe, attachment.view);
+  useSyncExternalStore(
+    scene.overrides.subscribe,
+    scene.overrides.getGeneration,
+    scene.overrides.getGeneration,
+  );
+  const view = useSyncExternalStore(attachment.subscribe, attachment.view, attachment.view);
   useEffect(() => attachment.subscribe(redraw), [attachment, redraw]);
   const selection = scene.getSelection();
   const selected = new Set(selection);

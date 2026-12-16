@@ -61,13 +61,17 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       const input = inputFlat(req, mods, delta0, inputs.resize);
       if (mods.suspend) {
         store.set([]);
+        store.setHeld(false);
         inputs.debug?.clearSnap();
         return outcome(req.press, nearestOnFlat(input, [delta0.x, delta0.y]), false, []);
       }
       const view = inputs.view();
       const plane = req.plane?.() ?? null;
-      const subject = subjectAt(inputs, delta0);
-      const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject }, { delta0, view, plane }, inputs.reachPx);
+      // Gathered around where the input holds the gesture, as the resolver measures reach from there.
+      const h = nearestOnFlat(input, [delta0.x, delta0.y]);
+      const heldTo = { x: h[0]!, y: h[1]! };
+      const subject = subjectAt(inputs, heldTo);
+      const candidates = collectAll(sources, inputs.probes, { ...fixed, ...subject }, { delta0: heldTo, view, plane }, inputs.reachPx);
       const probes = inputs.probes.map((q) => ({ id: q.id, at: [q.at.x, q.at.y], role: q.role }));
       const res = resolveHolding(candidates, (kept) => resolveSnap({
         probes, input, delta0: [delta0.x, delta0.y], candidates: kept, toScreen: screenOf(view, plane),
@@ -75,12 +79,15 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, inputs.probes, delta0, plane);
       const delta = { x: res.delta[0], y: res.delta[1] };
       const marks = resolvedSnapMarks(res.satisfied, delta);
+      const taken = res.members.length > 0;
       store.set(plane ? marks.map((m) => markFromPlane(m, plane)) : marks);
-      return outcome(req.press, res.delta, res.members.length > 0, marks);
+      store.setHeld(taken);
+      return outcome(req.press, res.delta, taken, marks);
     },
     angle: (theta, mods) => snapAngle(inputs, sources, theta, mods),
     end() {
       store.set([]);
+      store.setHeld(false);
       inputs.debug?.clearSnap();
     },
   };

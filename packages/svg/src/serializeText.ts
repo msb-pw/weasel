@@ -15,6 +15,8 @@ import { coreStrokeAttrs, opacityAttr, type Warn } from './strokeAttrs';
 import { LINE_HEIGHT_ATTR, linesXml } from './tspanLines';
 import { LAID_ATTR, laidLinesXml, layoutMeasured } from './laidLines';
 
+const NO_FAMILIES: ReadonlyMap<string, string> = new Map();
+
 /**
  * Emit a `<text>` element. `x` is the `text-anchor` point: the box's left
  * edge, center, or right edge as its alignment resolves.
@@ -25,11 +27,13 @@ import { LAID_ATTR, laidLinesXml, layoutMeasured } from './laidLines';
  * reads only `y`. A face nothing measured gets no `dy`.
  *
  * Given the node's `layout`, each line is written where it lays out instead
- * (`laidLinesXml`), and `y` stays the box top for weasel's own reader.
+ * (`laidLinesXml`), and `y` stays the box top for weasel's own reader. A family
+ * `families` maps is written as the list it maps to: the node is laid out and
+ * measured in the family it names.
  */
 export function textXml(
   node: SvgTextNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
-  given?: TextPoseLayout | null,
+  given?: TextPoseLayout | null, families: ReadonlyMap<string, string> = NO_FAMILIES,
 ): string {
   const layout = given && layoutMeasured(given, node.text) ? given : null;
   const resolved = resolveTextStyle(node.style);
@@ -54,7 +58,7 @@ export function textXml(
   // user units — the reading it already has at scale 1.
   if (style?.fontSize != null) attrs.push(`font-size="${trimNumber(resolveScreenLength(style.fontSize, 1))}"`);
   // Always stated: SVG's own default family is the user agent's, often a serif, not the canvas's.
-  attrs.push(`font-family="${escapeAttr(resolved.fontFamily)}"`);
+  attrs.push(`font-family="${escapeAttr(families.get(resolved.fontFamily) ?? resolved.fontFamily)}"`);
   if (style?.fontWeight != null) attrs.push(`font-weight="${escapeAttr(String(style.fontWeight))}"`);
   if (style?.fontStyle && style.fontStyle !== 'normal') attrs.push(`font-style="${style.fontStyle}"`);
   if (style?.fontVariantCaps === 'small-caps') attrs.push('font-variant="small-caps"');
@@ -121,7 +125,7 @@ export function textXml(
   if (frame) attrs.push(frame);
 
   const pieces = node.runs && node.runs.length > 0
-    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, node.stroke, registry, warn) }))
+    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, style, node.fill?.paint?.opacity, node.stroke, registry, warn, families) }))
     : [{ text: node.text, attrs: null }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })
@@ -152,6 +156,7 @@ function runAttrs(
   nodeStroke: Stroke | null | undefined,
   registry: PaintServerRegistry,
   warn: Warn,
+  families: ReadonlyMap<string, string>,
 ): string[] {
   const attrs: string[] = [];
   if (run.fontWeight != null) attrs.push(`font-weight="${run.fontWeight}"`);
@@ -159,7 +164,7 @@ function runAttrs(
   if (run.italic != null) attrs.push(`font-style="${run.italic ? 'italic' : 'normal'}"`);
   // `normal` included: on a run it overrides small caps the node passes down.
   if (run.fontVariantCaps) attrs.push(`font-variant="${run.fontVariantCaps}"`);
-  if (run.fontFamily) attrs.push(`font-family="${escapeAttr(run.fontFamily)}"`);
+  if (run.fontFamily) attrs.push(`font-family="${escapeAttr(families.get(run.fontFamily) ?? run.fontFamily)}"`);
   if (run.lang) attrs.push(`xml:lang="${escapeAttr(run.lang)}"`);
   // A percentage `font-size` is relative to the parent's, which is what
   // `fontScale` means; an absolute `fontSize` wins over it.

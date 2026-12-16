@@ -1,7 +1,7 @@
 /** The `insert` dep over a 3D world: a drag becomes a footprint on the ground. */
 
 import type { InsertDep, InsertEnds, InsertExtras, CommitSelection } from '@weasel-js/core/engine';
-import { createCommitSelectionOps, defaultCommitAdapter } from '@weasel-js/core/engine';
+import { createCommitSelectionOps, defaultCommitAdapter, insertLayerOf } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/routing';
 import { scale as scaleBy, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { unitUpFor } from './camera';
@@ -58,7 +58,7 @@ function footprintPoints(
 export interface InsertNode3d<TData, TLayer extends string> {
   data: TData;
   pose: Pose3;
-  /** Default the layer of `parent`, or with none, the scene's first layer. */
+  /** Default the layer of `parent`, or with none, the one a top-level insert goes on (`insertLayerOf`). */
   layer?: TLayer;
   /** The container it goes in. Default the top of the tree. `pose` is stored as given, so under a composition
    *  that carries children it is the pose in that container's frame. */
@@ -120,7 +120,7 @@ function nodeMinter<TData, TLayer extends string>(
     if (!made) return null;
     const id = scene.mintId();
     const parent = made.parent ?? null;
-    const layer = made.layer ?? (parent !== null ? scene.get(parent)?.layer : undefined) ?? scene.layers[0]?.id;
+    const layer = made.layer ?? (parent !== null ? scene.get(parent)?.layer : undefined) ?? insertLayerOf(scene);
     const inserted = { id, kind: 'mark' as const, layer, parent, data: made.data, pose: made.pose };
     return { id, ops: [coreOps.insert({ node: inserted, label: `Insert ${extras.kind}` })] };
   };

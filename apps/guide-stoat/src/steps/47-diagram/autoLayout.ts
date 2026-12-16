@@ -8,6 +8,7 @@ import { rectContainsPoint, rectsOverlap, type Rect } from '@weasel-js/geom';
 import type { StoatData } from './drawBox';
 import type { StoatLayer } from './Stoat';
 
+// --8<-- [start:auto-layout]
 /** How Auto layout arranges a page: ranks running right, each connector pointing from one column to the next, 60
  *  units apart, the gap the opening boxes stand at. */
 const OPTIONS = { direction: 'right', rankGap: 60 } as const;
@@ -48,3 +49,4 @@ export function autoLayout(scene: Scene<StoatData, StoatLayer>, page: PlacedPage
   }
   return { moved: applyLayout(diagram, plan.moves, { label: 'Auto layout', routes: routesOf(graph, plan) }) };
 }
+// --8<-- [end:auto-layout]

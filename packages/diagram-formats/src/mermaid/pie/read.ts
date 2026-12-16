@@ -1,7 +1,7 @@
 /** A Mermaid pie as a one-page document holding a plot page. */
 import type { PieData, PieSlice } from '@weasel-js/plot';
 import type { ImportResult, PlotPage } from '../../document';
-import { Warnings } from '../../graphRead';
+import { Warnings } from '@weasel-js/registry';
 import { lineError } from '../../lineError';
 import { readPageName, statementsOf } from '../common/lines';
 import { requireNumber } from '../common/number';

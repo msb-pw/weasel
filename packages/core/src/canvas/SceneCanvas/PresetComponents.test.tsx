@@ -61,4 +61,20 @@ describe('PresetComponents', () => {
     rerender(<Canvas features={[preset]}>{children}</Canvas>);
     expect(deps!.get(PROBE)).toBe('child');
   });
+
+  it("puts a nested canvas's presets over its own deps, as on a canvas of its own", () => {
+    const DEP = 'kitSettings' as DepName;
+    let deps: ReturnType<typeof useDepRegistry> | null = null;
+    function Read() {
+      deps = useDepRegistry();
+      return null;
+    }
+    function Publish() {
+      useDepSource(DEP, () => 'preset' as never);
+      return null;
+    }
+    const preset: FeaturePreset = { id: 'p', components: [Publish] };
+    render(<Canvas features={[]}><Canvas features={[preset]}><Read /></Canvas></Canvas>);
+    expect(deps!.get(DEP)).toBe('preset');
+  });
 });

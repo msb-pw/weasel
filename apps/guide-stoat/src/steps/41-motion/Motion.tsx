@@ -44,6 +44,7 @@ export function Motion() {
   );
 }
 
+// --8<-- [start:motion-app]
 function MotionApp() {
   // One animator and one frame loop for everything that moves here.
   const animator = useAnimator();
@@ -56,6 +57,8 @@ function MotionApp() {
     animator.setTimeScale(slow ? 1 : SLOW);
     setSlow(!slow);
   };
+  // --8<-- [end:motion-app]
+  // --8<-- [start:motion-bars]
   return (
     <>
       <Bar label="Zoom" wrap>
@@ -106,3 +109,4 @@ function MotionApp() {
     </>
   );
 }
+// --8<-- [end:motion-bars]

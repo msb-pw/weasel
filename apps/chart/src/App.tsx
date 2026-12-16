@@ -27,6 +27,7 @@ export function App(): ReactElement {
   );
 }
 
+// --8<-- [start:modes]
 /** The workspace of the mode that is on, and the commands that switch modes. Each mode's document is held here, so it
  *  outlives a visit to the other mode. */
 function Modes({ mode, setMode }: { mode: ChartMode; setMode: (mode: ChartMode) => void }): ReactElement {
@@ -37,5 +38,6 @@ function Modes({ mode, setMode }: { mode: ChartMode; setMode: (mode: ChartMode) 
   useModeCommands(mode, setMode);
   return mode === 'chart' ? <ChartWorkspace chart={chart} /> : <PipelineWorkspace pipeline={pipeline} look={look} setLook={setLook} />;
 }
+// --8<-- [end:modes]
 
 export default App;

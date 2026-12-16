@@ -27,6 +27,7 @@ interface PaneProps {
   claimKeys?: boolean;
 }
 
+// --8<-- [start:pane]
 /** One canvas over one session, with a line under it saying what that session has selected. */
 export function Pane({ name, id, session, view, onViewChange, claimKeys }: PaneProps) {
   // Kept on the session: the scene's own selection for a pane handed the scene, the session's for one handed a
@@ -59,3 +60,4 @@ export function Pane({ name, id, session, view, onViewChange, claimKeys }: PaneP
     </section>
   );
 }
+// --8<-- [end:pane]

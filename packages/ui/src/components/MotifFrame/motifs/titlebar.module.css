@@ -47,6 +47,29 @@
   justify-content: var(--wzl-titlebar-align, start);
 }
 
+/* The controls before and after the middle. They lay out as the strip's own children until the title is centered. */
+.side {
+  display: contents;
+}
+
+/* Centered on the strip, not in what the controls leave: both sides grow alike while the strip has room. Where style
+   queries are unsupported the title centers in the room the controls leave. */
+@container style(--wzl-titlebar-align: center) {
+  .side {
+    display: flex;
+    flex: 1 1 0;
+    min-width: max-content;
+    align-items: center;
+    gap: inherit;
+  }
+  .end {
+    justify-content: flex-end;
+  }
+  .mid {
+    flex: 0 1 auto;
+  }
+}
+
 .mid:has(> .label) {
   grid-template-columns: minmax(0, max-content);
 }

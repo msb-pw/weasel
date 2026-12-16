@@ -128,3 +128,11 @@ describe('the timeline editor', () => {
     expect(text(HISTORY, { edit: 'other' }, 'x')).toBe(HISTORY);
   });
 });
+
+describe('a timeline past the engine\'s argument limit', () => {
+  it('compiles one period of 600k events, past where a spread into push throws', () => {
+    const events = Array.from({ length: 600_000 }, () => 'e');
+    const big: TimelineData = { kind: 'timeline', sections: [{ periods: [{ label: 'p', events }] }] };
+    expect(compileTimeline(big, SIZE, PLOT_THEME, measure).marks.length).toBeGreaterThan(1_200_000);
+  });
+});

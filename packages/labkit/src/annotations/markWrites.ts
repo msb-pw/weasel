@@ -20,6 +20,8 @@ export interface MarkWritesOptions {
   contentOf: (target: string) => { width: number; height: number };
   /** Whether a selection may stand in only one target. Read at each call. */
   exclusive: () => boolean;
+  /** The config a new mark snapshots, from the one its caller passed (`AnnotationStoreOptions.asRun`). */
+  asRun: (config: unknown) => unknown;
 }
 
 export type MarkWrites = Pick<
@@ -45,7 +47,11 @@ export function createMarkWrites(o: MarkWritesOptions): MarkWrites {
       // Unrounded: the scene holds world units, and 4dp of a long target's side is whole units. Reads round.
       const frac = boundsFor(init.kind, init.frac, undefined) ?? init.frac;
       const shape = shapeFor(init.kind, init.points, frac);
-      const data = markDataFrom(init, shape, seenValues(config, target?.positionDependsOn ?? []));
+      const data = markDataFrom(
+        init,
+        shape,
+        seenValues(o.asRun(config), target?.positionDependsOn ?? []),
+      );
       // Placed before the scene opens, so a target with no content box throws without leaving an empty scene.
       const pose = fracToWorld(frac, contentOf(init.target));
       const node = o.openScene(init.target).add({ kind: 'mark', layer: 'marks', pose, data });

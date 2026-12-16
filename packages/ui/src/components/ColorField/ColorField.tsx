@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { normalizeHex, parseColor, rgbaToHex, hexAlpha, withAlpha01 } from '@weasel-js/paint';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { ColorChip, useRecordApplied, type AppliedColor } from './ColorChip';
+import { ClearColor } from './ClearColor';
 import s from './ColorField.module.css';
 import { holdScope, type HoldProps } from '../Disabled';
 import { useNativeHold } from '../Disabled/nativeHold';
@@ -28,6 +29,9 @@ export interface ColorFieldProps extends HoldProps {
   alpha?: boolean;
   /** Draw the opacity slider inert, for a consumer that drops alpha. */
   alphaDisabled?: boolean;
+  /** Given, a clear button beside the swatch unsets the color by calling this: for a field that may hold no color.
+   *  It is drawn inert while the field is `unset`. */
+  onClear?: () => void;
   /** Live value during interaction (picker drag, slider drag). Optional —
    *  wire it for live preview; omit it for commit-only consumers. */
   onInput?: (hex: string) => void;
@@ -69,7 +73,7 @@ function readHex8(value: string): string | null {
  * commit-on-change would emit one undo entry per tick.
  */
 export function ColorField(props: ColorFieldProps) {
-  const { value, mixed = false, unset = false, alpha = false, alphaDisabled = false, onInput, onChange, onCancel, id, className } = props;
+  const { value, mixed = false, unset = false, alpha = false, alphaDisabled = false, onInput, onChange, onCancel, onClear, id, className } = props;
   const hex8 = hex8Of(value ?? '#000000');
   const rgb6 = hex8.slice(0, 7);
   const alpha01 = hexAlpha(hex8);
@@ -107,6 +111,34 @@ export function ColorField(props: ColorFieldProps) {
   const apply = (next: string) => onChange(next) ?? next;
 
   const hold = useNativeHold(props, { readonlyRole: false, changes: true });
+  const swatch = hold.wrap(
+    <span className={s.chip}>
+      <ColorChip
+        id={id}
+        className={s.color}
+        value={visibleRgb}
+        placeholder={mixed || unset}
+        refuses={hold.refuses}
+        {...hold.attrs}
+        aria-label={props['aria-label'] ?? 'Color'}
+        onInput={(rgb, began) => {
+          setPicked(rgb);
+          preview(pickRgb(rgb, began));
+        }}
+        onChange={(rgb, began) => {
+          settle();
+          setPicked(null);
+          setAlphaDraft(null);
+          return apply(pickRgb(rgb, began));
+        }}
+        onCancel={() => {
+          settle();
+          setPicked(null);
+          onCancel?.();
+        }}
+      />
+    </span>,
+  );
 
   return (
     <span
@@ -114,32 +146,12 @@ export function ColorField(props: ColorFieldProps) {
       {...(mixed && picked === null ? { 'data-mixed': '' } : {})}
       {...(unset && !mixed && picked === null ? { 'data-unset': '' } : {})}
     >
-      {hold.wrap(<span className={s.chip}>
-        <ColorChip
-          id={id}
-          className={s.color}
-          value={rgb6}
-          placeholder={mixed || unset}
-          refuses={hold.refuses}
-          {...hold.attrs}
-          aria-label={props['aria-label'] ?? 'Color'}
-          onInput={(rgb, began) => {
-            setPicked(rgb);
-            preview(pickRgb(rgb, began));
-          }}
-          onChange={(rgb, began) => {
-            settle();
-            setPicked(null);
-            setAlphaDraft(null);
-            return apply(pickRgb(rgb, began));
-          }}
-          onCancel={() => {
-            settle();
-            setPicked(null);
-            onCancel?.();
-          }}
-        />
-      </span>)}
+      {onClear === undefined ? swatch : (
+        <span className={s.swatch}>
+          {swatch}
+          <ClearColor name={props['aria-label'] ?? 'Color'} onClear={onClear} disabled={(unset && !mixed) || hold.refuses} />
+        </span>
+      )}
       {alpha && holdScope(props, (
         <OpacityRange
           value={visibleAlpha}

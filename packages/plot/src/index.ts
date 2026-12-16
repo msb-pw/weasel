@@ -22,6 +22,7 @@ export { PLOT_FONT, PLOT_THEME, plotThemeFrom, seriesColor, type PlotFont, type 
 export { textMeasure, type PlotMeasure } from './measure';
 
 export { compilePlot, type PlotCompiler, type PlotData, type PlotKind } from './plotData';
+export type { PlotHold } from './hold';
 export type { XyBandAxis, XyChartData, XyRangeAxis, XySeries, XyValueAxis } from './xychart/types';
 export { compileXyChart, xyLength, xyScales, xyValueDomain, type XyLayout, type XyScales } from './xychart/compile';
 export { setXyValue, xyRows, xyValueAt } from './xychart/edit';
@@ -61,7 +62,7 @@ export { setRadarAxisLabel, setRadarCurveLabel, setRadarValue } from './radar/ed
 export { CHART_PAD, chartTitle, withTitle } from './chartTitle';
 
 export {
-  markSpecs, plotMarkId, plotMarkOf, plotRootContaining, plotRootOf, plotRootsIn, plotSpecs, replacePlotData,
+  markSpecs, plotMarkId, plotMarkKeyOf, plotMarkOf, plotMarkOps, plotRootContaining, plotRootOf, plotRootsIn, plotSpecs, replacePlotData,
   type PlotRootData, type PlotRootTrait, type PlotSceneData, type PlotSpec, type PlotSpecsOptions, type ReplacePlotOptions,
 } from './plotScene';
 
@@ -73,6 +74,7 @@ export {
 } from './editing/handleLayer';
 export { EDIT_PLOT_VALUE_ACTION_ID, commitPlotToScene, createPlotDragAction, type PlotDragOptions, type PlotEdit } from './editing/dragAction';
 export { EDIT_PLOT_TEXT_AT_ACTION_ID, GRAB_PLOT_HANDLE_ACTION_ID, createPlotEditingContribution } from './editing/createPlotEditingContribution';
+export { plotResizeFollower } from './editing/resizeFollower';
 export { PlotView, type PlotViewProps } from './PlotView';
 
 export type {

@@ -153,6 +153,8 @@ function runArrivalEdit(
   }
 }
 
+const NOTHING_BEFORE: ReadonlyMap<NodeId, unknown> = new Map<NodeId, unknown>();
+
 export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
 ): ArrivalWindow<TPose> {
@@ -162,6 +164,8 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   let arrivals: Map<NodeId, NodeId[]> | null = null;
   let departures = new Map<NodeId, NodeId[]>();
   let changed = new Set<NodeId>();
+  // Each changed container's stored pose when the edit first changed it, made when the edit first changes one.
+  let before: Map<NodeId, TPose> | null = null;
   const reflowListeners = createEmitter<[moves: readonly LayoutMove<TPose>[]]>();
   // The arrangement is the scene's own write, so it never leans on what the edit's adapter offers.
   const ownWrites = { setPose: env.writePose, setLayoutPose: env.writePose };
@@ -173,6 +177,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     arrivals = new Map();
     departures = new Map();
     changed = new Set();
+    before = null;
     return true;
   }
 
@@ -191,10 +196,12 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     // that left and came back did not depart.
     const left = heldMoves(nodes, departures, false);
     const touched = new Set([...changed].filter((id) => nodes.has(id)));
+    const was = before ?? NOTHING_BEFORE;
     departures = new Map();
     changed = new Set();
+    before = null;
     if (landed.size === 0 && touched.size === 0) return [];
-    const poses = handler(landed, touched, left);
+    const poses = handler(landed, touched, left, was as ReadonlyMap<NodeId, TPose>);
     if (poses === null) throw new SceneArrivalRefused(landed, touched);
     const out: ArrangedPose[] = [];
     for (const [id, to] of poses) {
@@ -208,6 +215,15 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     arrivals = null;
     departures = new Map();
     changed = new Set();
+    before = null;
+  }
+
+  /** Note `id` as changed, keeping the stored pose it had when the edit first changed it. */
+  function change(id: NodeId): void {
+    changed.add(id);
+    before ??= new Map();
+    const node = before.has(id) ? undefined : nodes.get(id);
+    if (node !== undefined) before.set(id, node.pose);
   }
 
   const self: ArrivalWindow<TPose> = {
@@ -223,19 +239,19 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     onReflow: reflowListeners.subscribe,
     noteArrival(id, parent, from) {
       if (arrivals === null || parent === null || parent === from) return;
-      changed.add(parent);
+      change(parent);
       // One that left earlier in this edit was there when it opened: it did not arrive.
       if (!takeOut(departures, parent, id)) noteIn(arrivals, parent, id);
     },
     noteDeparture(id, from, to) {
       if (arrivals === null || from === null || from === to) return;
-      changed.add(from);
+      change(from);
       // One that joined earlier in this edit was never there to leave, and
       // joins again at the end of the list if it comes back.
       if (!takeOut(arrivals, from, id)) noteIn(departures, from, id);
     },
     noteChange(id) {
-      if (arrivals !== null && id !== null) changed.add(id);
+      if (arrivals !== null && id !== null) change(id);
     },
     bareLayoutEdit: () => activeHandler() !== null && arrivals === null && env.recordsBareEdits(),
     open,

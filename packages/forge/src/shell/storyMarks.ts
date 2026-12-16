@@ -2,6 +2,8 @@ import type { AnnotationsCapability, CaptureSource, ContentWindow } from '@wease
 import { cssRulesOf, sheetsOf } from '../frame/cssVarUse';
 import { scanCssVars } from '../frame/cssVars';
 import { keepCanvases, keepFormState, keepImages, LIVE_STATE_CSS, liveCss } from './captureLive';
+import { FLAT_CSS } from './captureBaseline';
+import { flattenShadows } from './captureShadow';
 import type { StoryHosts } from './storyHosts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -52,6 +54,14 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
     .filter((v) => v.value)
     .map((v) => `${v.name}: ${v.value};`)
     .join('');
+  const copy = host.cloneNode(true) as HTMLElement;
+  // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
+  copy.removeAttribute('data-pending');
+  keepFormState(host, copy);
+  keepCanvases(host, copy);
+  keepImages(host, copy);
+  // After the keeps above, which pair the copy with the host by position.
+  const shadowRules = flattenShadows(host, copy);
   const style = doc.createElement('style');
   style.textContent = [
     liveCss(documentCss(doc)),
@@ -61,13 +71,9 @@ export function captureHost(host: HTMLElement): Extract<CaptureSource, { kind: '
     // spill, so the cells lay out as they do live, at the offsets the marks were placed at.
     `[data-fg-capture] > .fg-story{width:${shown.width}px;height:${shown.height}px;contain:none;overflow:visible}`,
     '[data-fg-capture] > .fg-story > .fg-story__scroll{overflow:visible}',
+    FLAT_CSS,
+    ...shadowRules,
   ].join('\n');
-  const copy = host.cloneNode(true) as HTMLElement;
-  // Pending only hides the host from view until its fonts have painted; a still picture has no jump to hide.
-  copy.removeAttribute('data-pending');
-  keepFormState(host, copy);
-  keepCanvases(host, copy);
-  keepImages(host, copy);
   root.append(style, copy);
   // XML, not HTML: an `<svg>` base is parsed again as XML, where `<br>` and friends have to be closed.
   const inner = new XMLSerializer().serializeToString(root);

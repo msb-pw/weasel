@@ -63,6 +63,11 @@ function moveLead(session: MoveSession, dx0: number, dy0: number): MoveLead {
   return next;
 }
 
+/** How the drag `(dx0, dy0)` moves the move's first root, in world space; undefined with none to lead. */
+export function worldLeadOf(session: MoveSession, dx0: number, dy0: number): TranslateLead<unknown> | undefined {
+  return moveLead(session, dx0, dy0).lead ?? undefined;
+}
+
 /** The lead to translate `id`'s world pose with under the drag `(dx0, dy0)`:
  *  the move's first root, when `id` measures the drag as the same delta. */
 function leadFor(session: MoveSession, id: NodeId, dx0: number, dy0: number): TranslateLead<unknown> | undefined {

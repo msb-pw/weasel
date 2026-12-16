@@ -1,4 +1,4 @@
-import type { SceneNode as Node, NodeId, Op } from '@weasel-js/core';
+import type { Bounds, SceneNode as Node, NodeId, Op } from '@weasel-js/core';
 import { groupingSite, pageIdOf, translatePoseViaDescriptor, unionBounds, poseDescriptorOf, nodeDescriptors, visualBoundsViaDescriptor, scenePoseFrame, commitOps } from '@weasel-js/core/engine';
 import { rootsAmong, followerOpsFor, finiteThroughout, requiresContent, operandContent, inPaintOrder, slotAbove } from '@weasel-js/core';
 import { ActionDisabledReason, type Action, type ActionDeps, BETWEEN_GESTURES } from '@weasel-js/routing';
@@ -52,7 +52,15 @@ function groupPlan(deps: ActionDeps) {
   // A member, the container it lands in, or a follower it moves is locked: then it is disabled, as Ungroup is.
   const locked = anyLocked(scene, parent === null ? nodes.map((n) => n.id) : [parent, ...nodes.map((n) => n.id)])
     || writesLocked(scene, followers);
-  return { scene, nodes, locals, parent, pose, followers, locked };
+  return { scene, nodes, locals, parent, pose, followers, locked, bounds: union ?? NO_BOUNDS };
+}
+
+const NO_BOUNDS: Bounds = { x: 0, y: 0, width: 0, height: 0 };
+
+/** The new group's `data`: what the canvas's `group` insert factory makes of the members, read through the `insert`
+ *  dep, or `{}` without one. */
+function groupDataFor(deps: ActionDeps, members: readonly Node<unknown, string, unknown>[], bounds: Bounds): unknown {
+  return deps.insert?.peek?.(bounds, { kind: 'group', members: members.map((n) => n.id as string) })?.data ?? {};
 }
 
 /**
@@ -65,7 +73,10 @@ function groupPlan(deps: ActionDeps) {
  * envelope of its members' ink, and each member is re-expressed in that
  * container's frame. The container is a frame, so its pose is authored rather
  * than derived from its members, whose poses are expressed in it. A node
- * following a member that changes page goes where `followerMoves` says.
+ * following a member that changes page goes where `followerMoves` says. The
+ * container's `data` is what the canvas's `group` insert factory makes
+ * (`<SceneCanvas insertNodeFactories>`), given the members and their box; a
+ * factory's `pose`, `batch`, and `inserted` are not used. With none it is `{}`.
  */
 export const groupAction: Action & { requires: string[] } = {
   id: 'group',
@@ -74,13 +85,13 @@ export const groupAction: Action & { requires: string[] } = {
   group: STRUCTURE_GROUP,
   defaultBinding: [{ spec: { kind: 'key', key: 'g', mods: { mod: true }, phase: BETWEEN_GESTURES }, opts: { id: 'group.key' } }],
   eligible: { capability: 'scene.edit' },
-  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor'],
+  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor', 'insert'],
   invoker: {
     timing: 'immediate',
     run: (deps) => {
       const plan = groupPlan(deps);
       if (!plan || plan.locked) return;
-      const { scene, nodes, locals, parent, pose, followers } = plan;
+      const { scene, nodes, locals, parent, pose, followers, bounds } = plan;
 
       // The container must exist before any child reparents into it, so the
       // insert op is emitted first.
@@ -93,7 +104,7 @@ export const groupAction: Action & { requires: string[] } = {
             kind: 'group',
             layer: nodes[0]!.layer,
             pose: pose as unknown,
-            data: {} as unknown,
+            data: groupDataFor(deps, nodes, bounds),
             parent: parent ?? null,
           } as Node<unknown, string, unknown>,
           ...(index !== undefined ? { index } : {}),

@@ -9,6 +9,7 @@ import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { useHud, useHudContribution } from '../react';
 import { attachMenuHost } from './attachMenuHost';
 import { useSelection } from '@weasel-js/editing';
+import { measureBy } from './menu.fixture';
 
 interface Empty { id: string }
 
@@ -53,7 +54,7 @@ async function openMenu() {
   const host = depGet!('menuHost') as MenuHost;
   act(() => {
     attachMenuHost(hudRef!, host, {
-      toCanvas: (p) => p, canvasSize: () => ({ width: 300, height: 300 }), measure: () => 40,
+      toCanvas: (p) => p, canvasSize: () => ({ width: 300, height: 300 }), measure: measureBy(() => 40),
     });
     host.open({ menu: 'probe.menu', client: { x: 10, y: 10 } });
   });

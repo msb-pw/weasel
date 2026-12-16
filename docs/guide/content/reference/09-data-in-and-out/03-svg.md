@@ -31,7 +31,7 @@ painters [§4.6](../04-drawing/06-painters.md). PDF is [§9.4](04-pdf.md), raste
 
 | Type | Element | Holds |
 |---|---|---|
-| `SvgPathNode` | Any shape element, lowered to a path | `path`, `fill: SvgPaint`, `stroke?: SvgStroke`, `opacity`, `rotation` (radians, about the path's box center) |
+| `SvgPathNode` | Any shape element, lowered to a path | `path`, `fill: SvgPaint`, `stroke?: SvgStroke`, `opacity`, `rotation` (radians, about the path's box center), `frame` (the skew or uneven scale its stroke is drawn under) |
 | `SvgGroupNode` | `<g>` | `children`, `transform?: Matrix`, `clip?: Path`, `opacity`, `fill` and `stroke` its children inherit |
 | `SvgTextNode` | `<text>` | A box (`x` is always its left edge), `text`, `runs`, `style`, `verticalAlign`, `fit`, `fill` and `stroke` as kit `Fill` and `Stroke`, `rotation`, `transform` |
 | `SvgImageNode` | `<image>` | `href` verbatim, a box, `source` (fractions of the bitmap), `flipX`, `flipY`, `rotation`, `transform` |
@@ -81,7 +81,11 @@ How elements are read:
 
 - **Transforms are baked.** Each element's `transform` is multiplied down and applied to leaf geometry, so a parsed
   group never carries one. A leaf's own transform that is a pure rotation about its box center is kept as
-  `rotation`; any other is baked into the geometry, with a warning when a rotation is lost in it.
+  `rotation`; any other is baked into the geometry, with a warning when a rotation is lost in it. A stroked shape
+  under a skew or an uneven scale also keeps the whole transform as its `frame`, since SVG strokes the shape before
+  the transform stretches it. Its `path` and `fill` stay in the document's coordinates and its `stroke` is the
+  frame's own carried through it at the frame's mean scale, so a reader that ignores `frame` draws an even stroke of
+  that width; `framedContentOf(node)` gives the path, fill, and stroke in the frame, where SVG strokes them.
 - **Shapes** (`rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `path`) become `SvgPathNode`s. A `<line>`
   with no fill set gets `fill: none`. `fill-rule="evenodd"` is kept on polygon paths.
 - **Containers.** `<g>`, `<a>`, and `<switch>` become groups; a nested `<svg>` is a transparent group offset by its
@@ -149,7 +153,10 @@ it registers the document's markers (`registerMarker`), skipping any already reg
 - **Poses are world boxes** (`SvgDraftPose`: a `Rect` with optional `rotation` and `transform`). A group's is the
   union of its children's, or its clip's box when it has one.
 - **Containers carry no opacity or transform.** A group's `opacity` is multiplied into the paints of every leaf
-  under it, and its transform is baked into what it holds.
+  under it, and its transform is baked into what it holds. A path with a `frame`, or a stroked one under a skew or
+  an uneven scale, is the exception: it keeps the frame in its pose (`rotation` and `transform`), its geometry and
+  stroke as they were before it, so its width, its ends, its dashes, and where a trim cuts it stretch with the path,
+  as SVG and lottie-web draw them.
 - **Empty groups are dropped**, and so is a group holding only those.
 - **A clipped `<g>`** declares `clip: 'outline'` and holds the clip as an unpainted path in its data.
 - **Read back as one node**: a boolean group `svgNodesFromKit` wrote (a mark with `boolean`, its operands under it),
@@ -222,7 +229,7 @@ The per-leaf pieces are public:
 
 | Function | Writes |
 |---|---|
-| `svgLeafFromKit(data, pose)` | One leaf as its built-in painter draws it: the pose baked into the geometry, box-relative paints resolved into the box. A text node with a `background`, or one that clips, is a group marked `textFrame`. `null` for data no built-in painter draws. An `'inherit'` paint is none here. |
+| `svgLeafFromKit(data, pose)` | One leaf as its built-in painter draws it: the pose baked into the geometry, box-relative paints resolved into the box. A stroked path under a pose `transform` that skews or scales unevenly keeps the pose's frame as its `frame`. A text node with a `background`, or one that clips, is a group marked `textFrame`. `null` for data no built-in painter draws. An `'inherit'` paint is none here. |
 | `svgImageFromKit(image, pose)` | A `kit:image` leaf as an `SvgImageNode`. |
 | `svgPaintFromKit(fill, box)` | A kit paint as an `SvgPaint`; `null` is `none`. |
 | `svgStrokeFromKit(stroke, box)` | A kit stroke as an `SvgStroke`, or `undefined` for one with no width. One with no paint is written only where it carries a marker. |
@@ -253,7 +260,7 @@ function serializeSvg(nodes: SvgNode[], opts?: SerializeOptions): string
 | `SerializeOptions` | Default | Meaning |
 |---|---|---|
 | `text` | `'live'` | How text is written, `SvgTextMode`: `'live'` `<text>`, `'outline'` glyph paths, or `'embed'` live text with `@font-face` rules. See [Text](#text). |
-| `viewBox` | the drawn bounds | The root `viewBox`. By default `svgBoundsOf(nodes)`: everything drawn, strokes, marker heads, rotation, and clips included, hidden nodes left out. |
+| `viewBox` | the drawn bounds | The root `viewBox`. By default `svgBoundsOf(nodes)`: everything drawn, strokes, marker heads, rotation, a path's frame, and clips included, hidden nodes left out. |
 | `onWarn` | silent | Hears what SVG cannot carry as weasel draws it, each message once per call. |
 | `width`, `height` | none | Written on the root. |
 | `title` | none | A `<title>` as the root's first child; an empty string is skipped. |
@@ -261,7 +268,8 @@ function serializeSvg(nodes: SvgNode[], opts?: SerializeOptions): string
 | `documentMeta` | none | Namespaced `attrs` on the root, and `elements` placed before the geometry. |
 | `pretty` | `false` | One element per line, indented two spaces. Text and character data stay on one line. |
 | `textLayout` | none | Pass `layoutTextPose` (`@weasel-js/text`): each laid-out line is written as a `<tspan>` where the renderer puts it, justified words at their own `x`. Fonts must be warm. |
-| `decorate` | none | For animated output: a root `<style>` body, and per node id extra attributes (`attrsOf`) and children (`childrenOf`). `style` and children are raw markup. |
+| `idPrefix` | none | Begins every id written: the nodes' and those minted for paint servers, clip paths, markers, and cuts. Give each document inlined in one page its own, so their ids (and a CSS-animated one's keyframe names and selectors) stay apart. It reads back with the prefixed ids; `decorate` is asked by the node's own. A prefix not of a letter or `_` then letters, digits, `_`, `-`, `.` throws a `RangeError`. |
+| `decorate` | none | For animated output: a root `<style>` body, and per node id extra attributes (`attrsOf`) and children (`childrenOf`). `style` is escaped as text; children are raw markup. |
 
 Characters XML cannot hold are written as U+FFFD, with a warning. `escapeAttr` and `escapeText`, re-exported from
 `@weasel-js/registry`, are the escaping it uses. Two paints that are the same object share one `<defs>` entry.
@@ -343,8 +351,9 @@ package does not know is dropped on import.
 | A marker reference | `marker-start`, `-mid`, `-end` with one `<marker>` def per distinct reference. The path keeps its full length, so other renderers draw the line under a hollow head. A sized reference adds `wzl:key` and `wzl:size`. |
 | A `{ px }` width | `vector-effect="non-scaling-stroke"`. |
 
-Read in, `stroke-linejoin` `arcs` and `miter-clip` become `miter` with a warning, and a stroke under a skew or
-non-uniform scale takes the uniform part of its width.
+A path's `frame` is written as the element's `transform`, its `d` and paints in the frame, or as a `<g>` carrying it
+where the path is written as more than one element. Read in, `stroke-linejoin` `arcs` and `miter-clip` become
+`miter` with a warning.
 
 ### Text
 
@@ -387,7 +396,9 @@ as the draw commands that painter returns, inside a `<g>` carrying the pose's ro
 |---|---|
 | `path` | A path, with its fill and stroke. Per-anchor vertex colors are dropped, with a warning. |
 | `group` | A `<g>` with its transform, clip, and alpha (as `opacity` where the group isolates). Effects, color matrix, and a composite operator other than `source-over` are dropped, with a warning. |
-| `text`, `image`, `shader`, anything else | Left out, with a warning once per kind. |
+| `text`, `text-layer` | A text node per text, written as `<text>` in the command's box (with none, the box its lines take up). Its runs are the command's resolved ones stated in full, so they lay out again into the lines the canvas draws. |
+| `image`, `sprites` | An `<image>` per quad, its bitmap written as a PNG data URL; a sprite's negative source extent is a flip. |
+| `shader`, `tile`, anything else | Left out, with a warning once per kind. |
 
 To write such a node another way, return it from `leaf`, and `undefined` for every other node:
 
@@ -452,7 +463,7 @@ and sets the background from `svgDocumentBackground(parsed)`. `apps/draw/src/sav
 `types.ts`, `namespaceMeta.ts`, `parse.ts`, `nestingLimit.ts`, `lowerLeaf.ts`, `hiddenElement.ts`, `conditional.ts`,
 `use.ts`, `cascade.ts`, `stylesheet.ts`, `properties.ts`, `media.ts`, `supports.ts`, `specificity.ts`, `cssScan.ts`,
 `readImage.ts`, `readMarkers.ts`, `unpack.ts`, `draftWalk.ts`, `draftPose.ts`, `draftPaint.ts`, `draftSpecs.ts`,
-`fromKit.ts`, `kitLeaf.ts`, `kitPaint.ts`, `kitInherits.ts`, `painterLeaf.ts`, `givenPainters.ts`, `warm.ts`,
+`fromKit.ts`, `kitLeaf.ts`, `kitPaint.ts`, `kitInherits.ts`, `painterLeaf.ts`, `commandLeaves.ts`, `givenPainters.ts`, `warm.ts`,
 `serialize.ts`, `serializeOptions.ts`, `serializeBounds.ts`, `serializeText.ts`, `textModes.ts`, `textOutlines.ts`,
 `paintServers.ts`, `gradients.ts`, `svgTag.ts`, `documentSvg.ts`, `documentSvgNodes.ts`, `sceneMeta.ts`,
 `sceneMetaNode.ts`, `sceneMetaPages.ts`, `sceneMetaCorners.ts`, `sceneMetaEffect.ts`, `regionSvg.ts`,

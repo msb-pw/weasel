@@ -16,6 +16,7 @@ const SHEET_TOOL_SETS = [STOAT_TOOLS];
 /** The two dialogs that list actions, the command palette and the shortcut sheet, each opened by a command
  *  registered as an action, so that a row, a button, and a key can all name it. */
 export function CommandDialogs() {
+  // --8<-- [start:palette-and-sheet]
   const [paletteOpen, setPaletteOpen] = useState(false);
   // `useCommand` is `defineAction` and `useAction` in one call, for a command that reads no deps.
   useCommand(PALETTE_ID, 'Commands', () => setPaletteOpen(true), { keys: PALETTE_KEY });
@@ -29,5 +30,6 @@ export function CommandDialogs() {
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutSheet open={sheetOpen} onOpenChange={setSheetOpen} tools={tools} toolSets={SHEET_TOOL_SETS} />
     </>
+    // --8<-- [end:palette-and-sheet]
   );
 }

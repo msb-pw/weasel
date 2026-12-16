@@ -63,9 +63,10 @@ export function slots<TPose>(opts: SlotsOptions<TPose>): LayoutStrategy<TPose> {
     centerOf,
     labels: { drop: 'Slot drop', shift: 'Slot shift' },
 
-    // Ties break by id, so a container nobody has arranged yet still has an order.
+    // Read against the bounds the children were placed in, so a resize re-spaces them rather than reordering
+    // them. Ties break by id, so a container nobody has arranged yet still has an order.
     order(container, children, count) {
-      const places = arrangement(container.bounds, count);
+      const places = arrangement(container.previousBounds ?? container.bounds, count);
       return children
         .map((c) => ({ c, slot: nearestSlot(centerOf(c.pose), places) }))
         .sort((a, b) => a.slot - b.slot || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))

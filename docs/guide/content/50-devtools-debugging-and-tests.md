@@ -94,7 +94,7 @@ each node's bounds, handles, origins, snap candidates, the render layers, and wh
 while it is off:
 
 ```tsx
---8<-- "stoat/src/steps/50-replay/Replay.tsx:31:32"
+--8<-- "stoat/src/steps/50-replay/Replay.tsx:debug-overlay"
 ```
 
 With the prop absent, the canvas reads the page's URL, so `?debug=hitboxes,bounds` turns those two on, and
@@ -125,14 +125,14 @@ event is classified against, and `surface` is where pointer and wheel input is h
 press on the app's chrome is left out. The example's recorder starts and stops like this:
 
 ```ts
---8<-- "stoat/src/steps/50-replay/recording.ts:49:61"
+--8<-- "stoat/src/steps/50-replay/recording.ts:record"
 ```
 
 `start` takes a **baseline**: the state the recording replays from. The recorder never reads it; the host makes it
 and the host restores it. Stoat's is the document, encoded as Chapter 11's saves are, and the camera:
 
 ```ts
---8<-- "stoat/src/steps/50-replay/baseline.ts:12:15"
+--8<-- "stoat/src/steps/50-replay/baseline.ts:baseline-of"
 ```
 
 `stop()` answers a `Recording`, plain data that survives `JSON.stringify`:
@@ -157,7 +157,7 @@ however far the canvas's corner has moved since `origin`, never world points, so
 over its own baseline. Restoring it is the host's job, in `beforeFirstEvent`:
 
 ```ts
---8<-- "stoat/src/steps/50-replay/baseline.ts:28:62"
+--8<-- "stoat/src/steps/50-replay/baseline.ts:restore-baseline"
 ```
 
 `loadState` loads the document in place, as Chapter 11's Open did, and clears its history. However the replay ends,
@@ -234,14 +234,14 @@ inflates the mean, and compare ratios between rows, which survive a change of ma
 The app is a bar over the canvas and the history, with the readout last:
 
 ```tsx
---8<-- "stoat/src/steps/50-replay/Replay.tsx:52:113"
+--8<-- "stoat/src/steps/50-replay/Replay.tsx:replay-app"
 ```
 
 Record and Replay are actions (Chapter 9), drawn by step 47's `ActionButton`, so a key or a menu row could run them
 too. Each reads the recorder's state, a small store the app reads with `useSyncExternalStore`:
 
 ```ts
---8<-- "stoat/src/steps/50-replay/recording.ts:85:107"
+--8<-- "stoat/src/steps/50-replay/recording.ts:recording-actions"
 ```
 
 | File | Holds |

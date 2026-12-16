@@ -101,9 +101,10 @@ binding's params in `extras`. `layer()` tells `insert` which layer the node will
 change to make: `insert` clears the selection at the press, so `createCommitSelectionOps(select, id, label)`
 writes the change into the same entry, and an undo brings back what was selected. The ops go in through one
 `scene.applyBatch`, as Chapter 6's did, so a drawn box is one undo entry, "Draw box". `BoxInsert` is rendered as a
-child of each canvas, where Chapter 10's rank 2 covers the dep the `insert` preset sources. The dep offers no
-`peek`, the method that shows `insert` the node a drag would make, so the preview is the outline of the box the
-drag spans. [Making shapes](reference/06-editing/06-making-shapes.md) covers the dep's other methods and the
+child of each canvas, where Chapter 10's rank 2 covers the dep the `insert` preset sources. Its `peek`, the method
+that shows `insert` the node a drag would make, answers nothing for a box, so a box's preview is the outline of the
+box the drag spans. It hands any other kind to `below()`, as `commit` does: the Group action asks `peek` for a new
+group's data, which is how `GROUP_FACTORIES` (Chapter 9) still reaches it. [Making shapes](reference/06-editing/06-making-shapes.md) covers the dep's other methods and the
 factories.
 
 ## A tool with state
@@ -132,7 +133,7 @@ Each canvas keeps its tools with `useTools`, which `<SceneCanvas>` calls itself.
 tools, a default, and a child that sources the dep:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:267:276"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:keymap-hint"
 ```
 
 `tools` is a patch over the tools the canvas mounts by itself: a `Tool` adds or replaces one, `true` mounts one the
@@ -158,7 +159,7 @@ Each canvas has an active tool of its own, so the palette would switch only one 
 a yoke. Both canvases join one, and the active tool is the yoke's, shared by both:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:168:169"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:yoke"
 ```
 
 So R pressed in the main canvas puts the overview on the box tool too, and a box can be drawn in either.
@@ -196,7 +197,7 @@ anywhere under the same `<WeaselProvider>`. The UI kit's `<ToolPalette>` reads i
 it only the set to show:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:246:247"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:tool-palette"
 ```
 
 `include` picks the tools and their order: one group of buttons for each set inside the set, with a rule between
@@ -216,7 +217,7 @@ so a selected box drags under Select and the box tool's drag outranks them under
 with the same tools:
 
 ```tsx
---8<-- "stoat/src/steps/16-tools/Stoat.tsx:287:302"
+--8<-- "stoat/src/steps/16-tools/Stoat.tsx:scene-canvas"
 ```
 
 ## Testing the step

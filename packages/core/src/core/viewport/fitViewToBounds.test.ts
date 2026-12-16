@@ -212,6 +212,25 @@ describe('fitViewToBounds — mode', () => {
   });
 });
 
+describe('fitViewToBounds — zoom', () => {
+  const at3: View = { x: 0, y: 0, scale: { x: 3, y: 3 } };
+  const small = { x: 0, y: 0, width: 20, height: 20 };
+  const big = { x: 0, y: 0, width: 400, height: 400 };
+
+  it("'keep' centers the bounds at the view's own scale", () => {
+    const v = fitViewToBounds(small, { width: 200, height: 200 }, at3, { padding: 0, zoom: 'keep' });
+    expect(v.scale).toEqual({ x: 3, y: 3 });
+    expect(v.x).toBeCloseTo(10 - 100 / 3, 10);
+  });
+
+  it("'out' keeps the view's scale where the bounds fit at it, and zooms out where they do not", () => {
+    const fits = fitViewToBounds(small, { width: 200, height: 200 }, at3, { padding: 0, zoom: 'out' });
+    expect(fits.scale).toEqual({ x: 3, y: 3 });
+    const over = fitViewToBounds(big, { width: 200, height: 200 }, at3, { padding: 0, zoom: 'out' });
+    expect(over.scale).toEqual({ x: 0.5, y: 0.5 });
+  });
+});
+
 describe('fitViewToBounds on a y-up camera', () => {
   it('keeps the flipped axis flipped, and shows the bounds', () => {
     const yUp: View = { x: 0, y: 0, scale: { x: 1, y: -1 } };

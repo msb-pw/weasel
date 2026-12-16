@@ -3,6 +3,7 @@ import { pref, type PrefsStore } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { localStorageAdapter } from '@weasel-js/storage';
 
+// --8<-- [start:prefs-schema]
 /** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range, and the
  *  range of the seam that drags it. */
 const SIDE = { min: 200, max: 480 };
@@ -30,7 +31,9 @@ export const STOAT_PREFS = pref.group('', {
     toBoxes: pref.boolean('To other boxes', true, { description: "Line a dragged box up with its siblings' edges." }),
   }, { enableIf: { path: 'snap.on' } }),
 });
+// --8<-- [end:prefs-schema]
 
+// --8<-- [start:stoat-prefs]
 /** A store over Stoat's preferences. */
 export type StoatPrefs = PrefsStore<typeof STOAT_PREFS>;
 
@@ -41,7 +44,9 @@ const STORE = { storage: localStorageAdapter, prefix: 'stoat.prefs.' };
 export function useStoatPrefs(): StoatPrefs {
   return usePrefsStore(STOAT_PREFS, STORE);
 }
+// --8<-- [end:stoat-prefs]
 
+// --8<-- [start:use-side-width]
 /** The panels' width as the seam beside them drives it: what the kit's `ResizeHandle` takes. A drag shadows the
  *  stored width until it ends, so a stream of pointer moves is one write to the store. */
 export function useSideWidth(prefs: StoatPrefs) {
@@ -51,5 +56,6 @@ export function useSideWidth(prefs: StoatPrefs) {
     setStored(next);
     setDragged(null);
   }, [setStored]);
-  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit };
+  return { value: dragged ?? stored, ...SIDE, onInput: setDragged, onChange: commit, onCancel: () => setDragged(null) };
 }
+// --8<-- [end:use-side-width]

@@ -6,7 +6,7 @@ import s from './titlebar.module.css';
  * A solid title strip across the top, the way a desktop window is titled. The
  * strip is the edge color, or the tint where one is named; a theme repaints it
  * through `--wzl-titlebar-surface` and `--wzl-titlebar-fg`, centers the title
- * with `--wzl-titlebar-align`, and draws the frame's edge in relief with
+ * on the strip with `--wzl-titlebar-align`, and draws the frame's edge in relief with
  * `--wzl-bevel-raised`.
  */
 export function titlebar(): Motif<Record<string, never>> {
@@ -20,8 +20,10 @@ export function titlebar(): Motif<Record<string, never>> {
         <div {...withMotifClass(root, s.titlebar)}>
           {headed(heading) && (
             <div className={s.strip} style={emphasisStyle(root)}>
-              {fold.start}
-              {leading}
+              <span className={s.side}>
+                {fold.start}
+                {leading}
+              </span>
               <span className={s.mid}>
                 {drawn(title) && (
                   <span id={titleId} className={s.label}>
@@ -30,8 +32,10 @@ export function titlebar(): Motif<Record<string, never>> {
                 )}
                 {drawn(inline) && <span className={s.inline}>{inline}</span>}
               </span>
-              {actions}
-              {fold.end}
+              <span className={`${s.side} ${s.end}`}>
+                {actions}
+                {fold.end}
+              </span>
             </div>
           )}
           <div className={s.body}>

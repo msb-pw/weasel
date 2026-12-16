@@ -42,6 +42,7 @@ export function Panels({ prefs, scene, selection, pages, features, overview }: P
         side="right" aria-label="Sidebar" className="stoat-side"
         style={{ '--stoat-side': `${side.value}px` } as CSSProperties}
       >
+        {/* --8<-- [start:sidebar-panel] */}
         <SidebarPanel title="Overview">{overview}</SidebarPanel>
         <Tabs className="stoat-tabs" selectedKey={tab} onSelectionChange={(key) => setTab(key as TabId)}>
           <TabList aria-label="Panels">
@@ -74,6 +75,7 @@ export function Panels({ prefs, scene, selection, pages, features, overview }: P
         <SidebarPanel title="History">
           <HistoryPanel scene={scene} />
         </SidebarPanel>
+        {/* --8<-- [end:sidebar-panel] */}
       </Sidebar>
     </>
   );

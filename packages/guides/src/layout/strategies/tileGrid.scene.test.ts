@@ -4,7 +4,7 @@
  * picked.
  */
 import { describe, expect, it } from 'vitest';
-import { createScene, RIGID_POSE_COMPOSITION, type InvocationCtx, type LayoutDep, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, RIGID_POSE_COMPOSITION, type InvocationCtx, type LayoutDep, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
 import { tileGrid } from './tileGrid';
 import { moveAction } from '@weasel-js/editing';
 
@@ -108,5 +108,41 @@ describe('tileGrid as a scene layout', () => {
       const p = scene.get(id)!.pose;
       for (const [k, v] of Object.entries(box(i * 50))) expect(p[k as keyof RectPose]).toBeCloseTo(v as number, 9);
     });
+  });
+
+  it('keeps each child in its cell when the grid is narrowed', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const G = scene.add({
+      kind: 'group', layer: 'main', data: {}, pose: box(0, 0, 100, 50),
+      layout: tileGrid<RectPose>({ cols: 2, rows: 1 }),
+    });
+    // Ids that sort against the cells, so a tie-break cannot stand in for the cell each child was in.
+    const B = scene.add({ id: asNodeId('B'), kind: 'mark', layer: 'main', data: {}, pose: box(0), parent: G });
+    const A = scene.add({ id: asNodeId('A'), kind: 'mark', layer: 'main', data: {}, pose: box(50), parent: G });
+    scene.setPose(G, box(0, 0, 40, 50));
+    expect(scene.get(B)!.pose).toEqual(box(0, 0, 20, 50));
+    expect(scene.get(A)!.pose).toEqual(box(20, 0, 20, 50));
+  });
+
+  it('closes a gap and takes an arrival in cell order when the same edit narrows the grid', () => {
+    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const G = scene.add({
+      kind: 'group', layer: 'main', data: {}, pose: box(0, 0, 150, 50),
+      layout: tileGrid<RectPose>({ cols: 3, rows: 1 }),
+    });
+    const leaf = (id: string, x: number) => scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', data: {}, pose: box(x), parent: G });
+    const x = leaf('x', 0);
+    const c = leaf('c', 50);
+    const b = leaf('b', 100);
+    scene.batch('narrow and delete', () => {
+      scene.setPose(G, box(0, 0, 60, 50));
+      scene.remove(x);
+    });
+    expect([scene.get(c)!.pose.x, scene.get(b)!.pose.x]).toEqual([0, 20]);
+    scene.batch('narrow and insert', () => {
+      scene.setPose(G, box(0, 0, 30, 50));
+      leaf('n', 400);
+    });
+    expect([scene.get(c)!.pose.x, scene.get(b)!.pose.x, scene.get(asNodeId('n'))!.pose.x]).toEqual([0, 10, 20]);
   });
 });

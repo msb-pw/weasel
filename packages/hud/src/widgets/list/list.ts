@@ -1,22 +1,19 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
-import {
-  LIST_ROLES, fixedWidth, listMode, measureRowList, rowAtY, type ListMode, type RowListLayout,
-} from '@weasel-js/ui-logic';
+import { LIST_ROLES, listMode, type ListMode, type RowListLayout } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
-import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
 import { createRevision, DEFAULT_WIDGET_CLAIMS } from '../../widget';
 import type {
   HudAccessibleNode, HudAccessibleTree, HudDrawCtx, HudKeyEvent, HudPointerEvent, Widget, WidgetBounds,
 } from '../../widget';
-import { hudMeasureEnv } from '../../measureEnv';
-import { DEFAULT_FONT_FAMILY } from '../../fonts/registerDefaultFont';
 import { hudItemList, SWATCH_SIZE, type HudListRow } from './drawList';
-import { createListNav } from './listNav';
+import { createListNav, type ListNav } from './listNav';
+import { createListCuts, type ListCutOptions, type ListCuts } from './listCuts';
+import { createListView } from './listView';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 import type { ClaimableGesture } from '@weasel-js/core';
 
 /** Options for a list widget. */
-export interface ListOptions {
+export interface ListOptions extends ListCutOptions {
   id: string;
   x: number; y: number; width: number;
   /** Default: as tall as its rows, measured again whenever they or the theme change. Shorter than its rows, the list
@@ -42,9 +39,14 @@ export interface ListOptions {
 }
 
 /** A flat column of rows drawn on the HUD, with ui's `ItemList`'s keyboard: Up and Down, Home and End,
- *  typeahead, and Enter or Space to activate. Focusable when it selects or activates. */
+ *  typeahead, and Enter or Space to activate. Focusable when it selects or activates, or its cuts can be edited.
+ *  Cuts split its rows into groups as `ItemList`'s do: a cut's bar drags gap to gap, and Tab stops at each cut, in
+ *  the order they are drawn among the rows, where Up and Down, Home and End move it and Delete removes it. */
 export interface ListWidget extends Widget {
   setRows(rows: readonly HudListRow[]): void;
+  /** The owner's cuts, after `onCutsChange` or any change of its own. Tab stops at each cut's bar and at the rows,
+   *  in the order they are drawn, as the DOM list's do. */
+  setCuts(cuts: readonly string[]): void;
   /** A height given fixes the list's height, as `height` does at creation; one left out has it follow its rows. */
   setBounds(b: Omit<WidgetBounds, 'height'> & { height?: number }): void;
   setHidden(hidden: boolean): void;
@@ -55,159 +57,153 @@ export interface ListWidget extends Widget {
   dispose(): void;
 }
 
-let builtIn: ResolvedTheme | null = null;
-
-/** The built-in theme, resolved once. */
-function builtInTokens(): ResolvedTheme {
-  if (builtIn === null) builtIn = resolveTheme(weaselTheme);
-  return builtIn;
-}
-
 const SCROLLING_CLAIMS: readonly ClaimableGesture[] = [...DEFAULT_WIDGET_CLAIMS, 'wheel'];
 
-/** A list's rows as its assistive tech tree: the container and row roles its mode gives, the keyboard's row active. */
+/** A list's rows and cuts as its assistive tech tree, in the order they are drawn: the container and row roles its
+ *  mode gives, a separator for each cut, and the keyboard's row or cut active. */
 function listTree(
-  opts: ListOptions, mode: ListMode, rows: readonly HudListRow[], active: number | null,
+  opts: ListOptions, mode: ListMode, rows: readonly HudListRow[], active: number | null, layout: RowListLayout, cuts: ListCuts,
 ): HudAccessibleNode {
   const roles = LIST_ROLES[mode];
   const selects = opts.selectionMode !== undefined && mode !== 'list';
+  const rowNode = (r: HudListRow, i: number): HudAccessibleNode => ({
+    role: roles.row, key: r.id, label: r.label,
+    ...(i === active && cuts.focused === null ? { active: true } : {}),
+    ...(selects ? { selected: !!r.selected } : {}),
+  });
+  const drawn = [
+    ...layout.rows.map((b, i) => ({ y: b.rect.y, node: rowNode(rows[i]!, i) })),
+    ...layout.cuts.map((b) => ({ y: b.rect.y, node: cuts.node(b) })),
+  ].sort((a, b) => a.y - b.y);
   return {
     role: roles.container, key: 'list', label: opts.accessibleName ?? opts.id,
     ...(opts.selectionMode === 'multiple' && selects ? { multiselectable: true } : {}),
-    children: rows.map((r, i): HudAccessibleNode => ({
-      role: roles.row, key: r.id, label: r.label,
-      ...(i === active ? { active: true } : {}),
-      ...(selects ? { selected: !!r.selected } : {}),
-    })),
+    children: drawn.map((d) => d.node),
   };
 }
 
-/** The rows laid out at `width`, measured against the last draw's theme, or the built-in one before any draw. */
-function measureList(
-  rows: readonly HudListRow[], opts: ListOptions, width: number, drawn: Pick<HudDrawCtx, 'tokens' | 'defaultFont'> | null,
-): RowListLayout & { height: number } {
-  const ctx = drawn ?? { tokens: builtInTokens(), defaultFont: DEFAULT_FONT_FAMILY };
-  const m = measureRowList({ rows, empty: opts.empty }, fixedWidth(width), hudMeasureEnv(ctx, opts.fontFamily));
-  return { ...m.layout, height: m.height };
+/** A pointer event to the cuts first, then the rows. A press on a cut's bar is the cut's: its drag rides the HUD's
+ *  `hud.drag` action, as any widget's drag does. */
+function routePointer(
+  evt: HudPointerEvent, at: { x: number; y: number } | null, layout: RowListLayout, cuts: ListCuts,
+  rowsHear: (evt: HudPointerEvent) => boolean,
+): { changed: boolean; cutsMoved: boolean } {
+  const c = cuts.pointer(evt, at, layout);
+  if (c.handled) return { changed: true, cutsMoved: c.changed };
+  return { changed: rowsHear(evt) || c.changed, cutsMoved: c.changed };
 }
 
-/** The scroll that brings `r` fully into a view `viewH` tall, moving as little as it can from `top`. */
-function scrollToShow(r: WidgetBounds, top: number, viewH: number): number {
-  if (r.y < top) return r.y;
-  return r.y + r.height > top + viewH ? r.y + r.height - viewH : top;
+/** A key to the cuts first, then, while the keyboard is on the rows, to them. */
+function routeKey(
+  evt: HudKeyEvent, rows: readonly HudListRow[], cuts: ListCuts, nav: ListNav,
+): { handled: boolean; changed: boolean; cutsMoved: boolean } {
+  const c = cuts.key(evt, nav.active === null ? null : rows[nav.active]?.id ?? null);
+  if (c.focusRow !== undefined) nav.focusRow(rows.findIndex((r) => r.id === c.focusRow));
+  if (c.handled || c.changed || cuts.focused !== null) return { handled: c.handled, changed: c.changed, cutsMoved: c.changed };
+  const r = nav.key(evt);
+  return { handled: r.handled, changed: r.changed, cutsMoved: false };
+}
+
+/** Where the keyboard is: the bar of the cut it is on, else its row. */
+function keyboardRect(layout: RowListLayout, cuts: ListCuts, active: number | null): WidgetBounds | undefined {
+  if (cuts.focused !== null) return layout.cuts.find((b) => b.slot === cuts.focused)?.rect;
+  return active === null ? undefined : layout.rows[active]?.rect;
 }
 
 export function createList(opts: ListOptions): ListWidget {
   const rev = createRevision(opts.onChange);
   let subs = createEmitter();
-  const mode = listMode({ selectionMode: opts.selectionMode, activatable: opts.onActivate !== undefined });
+  // Editable cuts make each row a keyboard target, for Mod+Enter, as ItemList's do.
+  const mode = listMode({ selectionMode: opts.selectionMode, activatable: opts.onActivate !== undefined || opts.onCutsChange !== undefined });
   let disposed = false;
   let hidden = false;
   let rows: readonly HudListRow[] = [];
-  let lastCtx: Pick<HudDrawCtx, 'tokens' | 'defaultFont'> | null = null;
-  let bounds: WidgetBounds = { x: opts.x, y: opts.y, width: opts.width, height: opts.height ?? 0 };
-  let fixedHeight = opts.height !== undefined;
-  let scrollTop = 0;
   const nav = createListNav(() => rows, mode, (i) => opts.onActivate?.(rows[i]!.id, i));
+  const cuts = createListCuts(opts, () => rows.map((r) => r.id), () => !disposed && !hidden);
+  const view = createListView(
+    { x: opts.x, y: opts.y, width: opts.width, height: opts.height ?? 0, fixedHeight: opts.height !== undefined },
+    () => ({ rows, empty: opts.empty, ...cuts.face() }), opts.fontFamily,
+  );
 
   const changed = () => { rev.changed(); subs.emit(); };
   const assertLive = () => { if (disposed) throw new Error('weasel-hud: cannot mutate a disposed widget.'); };
-  const measure = () => measureList(rows, opts, bounds.width, lastCtx);
-  /** Follow the rows' height, when the caller gave none. True when it moved. */
-  const fit = (): boolean => {
-    if (fixedHeight) return false;
-    const h = measure().height;
-    if (h === bounds.height) return false;
-    bounds = { ...bounds, height: h };
-    return true;
-  };
-  /** Hold the scroll within the rows' overflow; true when it moved. */
-  const holdScroll = (to: number): boolean => {
-    const max = Math.max(0, measure().height - bounds.height);
-    const next = Math.min(Math.max(0, to), max);
-    if (next === scrollTop) return false;
-    scrollTop = next;
-    return true;
-  };
-  /** Scroll the keyboard's row into view, as a focused DOM row scrolls itself. */
-  const reveal = (): void => {
-    const r = nav.active === null ? undefined : measure().rows[nav.active]?.rect;
-    if (r) holdScroll(scrollToShow(r, scrollTop, bounds.height));
-  };
+  /** Scroll the keyboard's row or cut into view, as a focused DOM row or bar scrolls itself. */
+  const reveal = () => view.reveal(keyboardRect(view.measure(), cuts, nav.active));
   const setRowsInner = (next: readonly HudListRow[]) => {
     const prev = rows;
     const was = nav.active;
     rows = next.map((r) => (r.swatch !== undefined ? { ...r, leadingWidth: SWATCH_SIZE } : r));
     nav.rebase(prev);
-    fit();
-    holdScroll(scrollTop);
+    cuts.rebase();
+    view.refit();
     // A focused list keeps the row Enter acts on in view when the update moves it.
     if (nav.focused && nav.active !== was) reveal();
   };
   setRowsInner(opts.rows);
-  // Only a row drawn in the bounds is under a point: a scrolled-out one is clipped away.
-  const rowAt = (x: number, y: number): number | null =>
-    (rectContainsPointHalfOpen(bounds, x, y) ? rowAtY(measure(), y - bounds.y + scrollTop) : null);
-  const overflows = () => measure().height > bounds.height;
   const tree: HudAccessibleTree = {
-    read: () => listTree(opts, mode, rows, nav.active),
+    read: () => listTree(opts, mode, rows, nav.active, view.measure(), cuts),
     subscribe: (fn) => subs.subscribe(fn),
   };
 
   return {
     id: opts.id,
     deps: rev.deps,
-    get bounds() { return bounds; },
+    get bounds() { return view.bounds; },
     get hidden() { return hidden; },
     get disposed() { return disposed; },
     get active() { return nav.active; },
-    get scrollTop() { return scrollTop; },
+    get scrollTop() { return view.scrollTop; },
     // The wheel is the list's only while it has rows to scroll to; otherwise it falls through to the canvas.
-    get claims() { return overflows() ? SCROLLING_CLAIMS : DEFAULT_WIDGET_CLAIMS; },
+    get claims() { return view.overflows() ? SCROLLING_CLAIMS : DEFAULT_WIDGET_CLAIMS; },
     focusable: mode !== 'list',
     focusRing: false,
     ...(opts.tabOrder !== undefined ? { tabOrder: opts.tabOrder } : {}),
     accessibleName: opts.accessibleName ?? opts.id,
     accessibleTree: tree,
     setRows(next) { assertLive(); setRowsInner(next); changed(); },
-    setBounds(b) {
-      assertLive(); fixedHeight = b.height !== undefined;
-      bounds = { x: b.x, y: b.y, width: b.width, height: b.height ?? bounds.height };
-      fit(); holdScroll(scrollTop); changed();
-    },
+    setCuts(next) { assertLive(); cuts.set(next); view.refit(); changed(); },
+    setBounds(b) { assertLive(); view.setBounds(b); changed(); },
     setHidden(h) { assertLive(); hidden = h; changed(); },
     draw(ctx: HudDrawCtx): DrawCommand[] {
-      if (lastCtx?.tokens !== ctx.tokens || lastCtx.defaultFont !== ctx.defaultFont) {
-        lastCtx = { tokens: ctx.tokens, defaultFont: ctx.defaultFont };
-        // A theme with taller rows: the new height lands on the next frame.
-        const grew = fit();
-        if (holdScroll(scrollTop) || grew) changed();
-      }
+      // A theme with taller rows: the new height lands on the next frame.
+      if (view.theme(ctx)) changed();
       return hudItemList.draw(
-        { rows, empty: opts.empty, mode, active: nav.active, hover: nav.hover, ring: nav.ring(ctx.focusVisible === true), scrollTop },
-        { bounds, ctx, fontFamily: opts.fontFamily },
+        {
+          rows, empty: opts.empty, mode, active: nav.active, hover: nav.hover, ring: nav.ring(ctx.focusVisible === true),
+          scrollTop: view.scrollTop, ...cuts.face(), cutMarks: { focused: cuts.focused, dragging: cuts.dragging, hover: cuts.hover },
+        },
+        { bounds: view.bounds, ctx, fontFamily: opts.fontFamily },
       );
     },
     hitTest(x, y) {
-      return !hidden && rectContainsPointHalfOpen(bounds, x, y);
+      return !hidden && rectContainsPointHalfOpen(view.bounds, x, y);
     },
-    cursorAt() { return 'default'; },
+    cursorAt(x, y) { return cuts.movableAt(view.local(x, y), view.measure()) ? 'row-resize' : 'default'; },
     onPointer(evt: HudPointerEvent) {
       if (evt.type === 'wheel') {
-        if (!holdScroll(scrollTop + evt.deltaY)) return;
+        if (!view.scrollBy(evt.deltaY)) return;
         // The rows moved under a still pointer, so the hover follows the point, as `:hover` does.
-        nav.pointer({ type: 'hovermove', x: evt.x, y: evt.y, native: evt.native }, rowAt);
+        nav.pointer({ type: 'hovermove', x: evt.x, y: evt.y, native: evt.native }, view.rowAt);
         changed();
         return;
       }
-      if (nav.pointer(evt, rowAt)) changed();
+      const at = 'x' in evt ? view.local(evt.x, evt.y) : null;
+      const r = routePointer(evt, at, view.measure(), cuts, (e) => nav.pointer(e, view.rowAt));
+      if (r.cutsMoved) view.refit();
+      if (r.changed) changed();
     },
     onKey(evt: HudKeyEvent): boolean {
-      const r = nav.key(evt);
+      const r = routeKey(evt, rows, cuts, nav);
+      if (r.cutsMoved) view.refit();
       if (r.changed) { reveal(); changed(); }
       return r.handled;
     },
-    onFocusChange(f: boolean) { if (nav.focus(f)) { reveal(); changed(); } },
+    onFocusChange(f: boolean, how?: { step?: 'next' | 'prev' }) {
+      const left = !f && cuts.blur();
+      const took = nav.focus(f);
+      if (f) cuts.enter(how?.step, nav.active);
+      if (took || left) { reveal(); changed(); }
+    },
     dispose() {
       if (disposed) return;
       disposed = true;

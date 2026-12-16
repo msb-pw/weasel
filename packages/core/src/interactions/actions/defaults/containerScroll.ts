@@ -10,6 +10,7 @@ import { defineAction, type ActionDeps } from '@weasel-js/routing';
 import { poseDescriptorForNode, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { composeWorldPose } from 'core/scene/composePose';
+import { sceneKeyOf } from '../../../layout/sceneKey';
 import { nodeGates } from 'core/scene/nodeGates';
 import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
 import type { NodeId } from 'core/scene/types';
@@ -52,7 +53,7 @@ export function scrollRange(scene: AnyScene, id: NodeId, descriptor: PoseDescrip
     if (pose === null) return null;
     children.push({ id: cid as string, pose, node: scene.get(cid) });
   }
-  const e = layout.contentExtent({ id: id as string, bounds: b, node }, children);
+  const e = layout.contentExtent({ id: id as string, bounds: b, node, sceneKey: sceneKeyOf(scene) }, children);
   return {
     x: [Math.min(0, e.x - b.x), Math.max(0, e.x + e.width - (b.x + b.width))],
     y: [Math.min(0, e.y - b.y), Math.max(0, e.y + e.height - (b.y + b.height))],

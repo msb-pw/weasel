@@ -110,6 +110,17 @@ describe('images', () => {
     const { s } = await render([{ kind: 'group', alpha: 0.5, children: [image(fakeImage(1, 1), { opacity: 0.5 })] }]);
     expect(s).toContain('/ca 0.25');
   });
+
+  it('applies an image\'s opacity after a color matrix, as the renderer\'s a_post does', async () => {
+    // Doubling alpha takes the 0.6 texel to 1, then the opacity halves it; halving first would leave 0.6.
+    const doubleAlpha = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0];
+    const sprites = new Float32Array([0, 0, 10, 10, 0, 0, 1, 1, 0.5]);
+    for (const cmd of [image(fakeImage(1, 1), { opacity: 0.5 }), { kind: 'sprites', image: fakeImage(1, 1), sprites } as const]) {
+      const { s } = await render([{ kind: 'group', colorMatrix: doubleAlpha, children: [cmd] }], 153);
+      expect(s).not.toContain('/SMask');
+      expect(s).toContain('/ca 0.5');
+    }
+  });
 });
 
 describe('non-finite opacity', () => {

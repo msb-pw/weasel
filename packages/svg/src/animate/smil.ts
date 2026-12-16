@@ -35,7 +35,7 @@ function spanPoints(prop: string, from: Frame, to: Frame, lossy: () => void): Po
   const ends = last.t === 1 && last.v === 1;
   const held = [...(pts[0].t > 0 ? [{ t: 0, v: pts[0].v }] : []), ...(ends ? pts.slice(0, -1) : pts), ...(last.t < 1 ? [{ t: 1, v: last.v }] : [])];
   for (const p of held) {
-    const value = lerpFor(from.value, to.value, p.v);
+    const value = lerpFor(prop, from.value, to.value, p.v);
     if (value === null) {
       lossy();
       return [{ frame: to, into: { mode: 'linear' } }];

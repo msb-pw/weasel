@@ -16,4 +16,19 @@ describe('prepareRoom', () => {
     expect(el.style.getPropertyValue('--fit-natural')).toBe('100px');
     el.remove();
   });
+
+  it('publishes the layout width inside an ancestor scaled to zero', () => {
+    const el = document.body.appendChild(document.createElement('div'));
+    el.style.boxSizing = 'border-box';
+    Object.defineProperties(el, {
+      scrollWidth: { value: 100 },
+      clientWidth: { value: 100 },
+      offsetWidth: { value: 100 },
+      getBoundingClientRect: { value: () => ({ left: 0, top: 0, width: 0, height: 0 }) },
+    });
+    const room: FitRoom = { steppedAt: null, spentAt: null, measured: false };
+    prepareRoom(el, room, 2, true);
+    expect(el.style.getPropertyValue('--fit-natural')).toBe('100px');
+    el.remove();
+  });
 });

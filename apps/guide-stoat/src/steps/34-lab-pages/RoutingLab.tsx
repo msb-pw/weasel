@@ -17,8 +17,10 @@ const SCENE_INSTRUMENTS = [sceneInstrument];
 /** Where the pages keep their trials, each under its own key below this one, named for this step so no other lab
  *  on the page reads them. */
 export const STORAGE_KEY = 'stoat.lab.34';
+// --8<-- [start:suppress-fps]
 /** A frame-rate meter measures the lab, not the route; the status strip reads the route's length instead. */
 const SUPPRESS = ['fps'];
+// --8<-- [end:suppress-fps]
 
 /** The route instrument's page: marks on its picture, the lite loupe, and the presented figure. */
 function RouteLab() {
@@ -30,8 +32,10 @@ function RouteLab() {
       storageKey={`${STORAGE_KEY}.route`}
       // The guide's page is dark, and `auto` would follow the reader's system instead.
       mode="dark"
+      // --8<-- [start:loupe-lite]
       // One hover lens and the eyedropper, without loading the full loupe.
       loupe={LOUPE_LITE}
+      // --8<-- [end:loupe-lite]
       suppress={SUPPRESS}
       devtools={false}
     />

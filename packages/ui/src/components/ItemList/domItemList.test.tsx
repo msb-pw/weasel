@@ -12,4 +12,24 @@ describe('itemListFaceOf', () => {
     const face = itemListFaceOf({ props: { rows: [{ id: 'a', label: 'A', trailing: false }] } });
     expect(face.rows[0]!.trailingWidth).toBeUndefined();
   });
+
+  it('reads the cuts, their labels, the group heads, and the axis ItemList draws', () => {
+    const group = { index: 1, ids: ['b'], cut: 'b' };
+    const face = itemListFaceOf({
+      props: {
+        rows: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], axis: 'x', cuts: ['b'], minGroup: 0, onCutsChange: () => {},
+        cutLabel: (g) => `after ${g.index}`, renderGroup: (g) => <b>Group {g.index}</b>,
+      },
+    });
+    expect(face.axis).toBe('x');
+    expect(face.cuts).toMatchObject({ names: ['b'], minGroup: 0, editable: true });
+    expect(face.cuts!.label!(group)).toBe('after 1');
+    expect(face.head!(group)).toBe('Group 1');
+  });
+
+  it('takes a head\'s size from headSize where it is given', () => {
+    const face = itemListFaceOf({ props: { rows: [{ id: 'a', label: 'A' }], renderGroup: () => <i /> }, headSize: () => ({ width: 4, height: 6 }) });
+    expect(face.head!({ index: 0, ids: ['a'], cut: null })).toEqual({ width: 4, height: 6 });
+    expect(itemListFaceOf({ props: { rows: [{ id: 'a', label: 'A' }] } }).head).toBeUndefined();
+  });
 });

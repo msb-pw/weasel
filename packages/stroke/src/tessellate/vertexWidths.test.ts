@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pathFromD } from '@weasel-js/geom';
+import { PATH_C, PATH_L, pathFromD } from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import type { Stroke } from '@weasel-js/paint';
 import { tessellateStroke } from './stroke';
@@ -18,6 +18,16 @@ describe('populatePolylineWidths', () => {
     populatePolylineWidths(pl, [6, 6], 1);
     expect([...pl.widths!]).toEqual([6, 6]);
     expect(pl.offsets).toBeUndefined();
+  });
+
+  it('gives a path\'s implicit start, before its first curve, the first anchor\'s width', () => {
+    const [pl] = extractPolylines({
+      kind: 'polygon', commands: Uint8Array.of(PATH_C, PATH_L), coords: Float32Array.of(0, 50, 50, 50, 50, 0, 100, 0), fillRule: 'nonzero',
+    });
+    populatePolylineWidths(pl, [4, 8], 1);
+    const curve = [...pl.widths!].slice(0, pl.anchorB!.indexOf(1));
+    expect(curve.length).toBeGreaterThan(2);
+    expect(new Set(curve)).toEqual(new Set([4]));
   });
 });
 

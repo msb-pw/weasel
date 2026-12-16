@@ -45,7 +45,7 @@ export const insertPathAnchorAction: Action = inPlane(defineAction({
         inserted = insertAnchorOnSegment(set, hit);
         return inserted !== -1;
       });
-      if (commitAnchorFrame(dep, 'Insert anchor', next)) dep.setSelectedAnchors([inserted]);
+      commitAnchorFrame(dep, 'Insert anchor', next, [inserted]);
     },
   },
   enabled: (deps, at) => {

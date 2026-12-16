@@ -1,6 +1,6 @@
 import { pathContainsPoint, type Rect } from '@weasel-js/geom';
 import type { NodeId, Scene, StrategyView } from '@weasel-js/core';
-import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, type PoseDescriptor, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure } from '@weasel-js/core/engine';
+import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, type PoseDescriptor, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure, sceneKeyOf } from '@weasel-js/core/engine';
 import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy } from '@weasel-js/core/engine';
 import { paintsLayer, planeOf, renderOrderCompare } from '@weasel-js/core';
 import type { MoveSession } from '../session';
@@ -78,7 +78,7 @@ export function pickContainer(
     id: NodeId, cPose: unknown, g: PoseDescriptor<unknown>, layout: Layout, at: { x: number; y: number },
   ): boolean => {
     const aabb = g.getBounds(cPose);
-    const region = layout.dropRegion?.({ id: id as string, bounds: aabb, node: scene.get(id) }) ?? null;
+    const region = layout.dropRegion?.({ id: id as string, bounds: aabb, node: scene.get(id), sceneKey: sceneKeyOf(scene) }) ?? null;
     if (region) return regionContains(region, aabb, at);
     if (mode === 'region') return false;
     if (layout.contains) return layout.contains(cPose, at);
@@ -104,7 +104,7 @@ export function pickContainer(
     if (view === null) return;
     const content = contentBoxOf(g, view, poseAdapter, id as string, worldPose);
     if (refused === null && layout.acceptsDrop) {
-      const arg: LayoutContainer = { id: id as string, bounds: content, node };
+      const arg: LayoutContainer = { id: id as string, bounds: content, node, sceneKey: sceneKeyOf(session.scene) };
       if (!layout.acceptsDrop(arg, dropIn(session, view, plane, dragged, probeOffset))) return;
     }
     candidates.push({

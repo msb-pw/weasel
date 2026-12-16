@@ -19,6 +19,8 @@ export interface ListNav {
   /** `handled` false for a key that falls through to the canvas. */
   key(evt: HudKeyEvent): { handled: boolean; changed: boolean };
   focus(focused: boolean): boolean;
+  /** The keyboard lands on row `i`, as when the cut it was on is removed. Nothing for an index not among the rows. */
+  focusRow(i: number): void;
   /** The rows changed from `prev`: the active, hovered and pressed rows follow their row ids. A row gone leaves
    *  the active row on the one now at its place (the last, past the end), and the hover and the press on none.
    *  A focused list with no active row lands on its home row, as on focus. */
@@ -102,6 +104,11 @@ export function createListNav(
       focused = f;
       if (f && active === null) active = home();
       return true;
+    },
+    focusRow(i) {
+      if (i < 0 || i >= rows().length) return;
+      active = i;
+      keyed = true;
     },
     rebase(prev) {
       const all = rows();

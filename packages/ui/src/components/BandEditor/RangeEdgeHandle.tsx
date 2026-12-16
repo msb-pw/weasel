@@ -35,9 +35,8 @@ export interface RangeEdgeHandleProps<T> {
   toUnit: (value: number) => number;
   /** Pointer position in track units of the committed axis, unclamped and snapped. */
   pointerUnit: (clientX: number, altKey: boolean) => number;
-  drag: (down: ReactPointerEvent<HTMLElement>, onMove: (ev: PointerEvent) => void, onEnd: () => void) => void;
-  onInput: (edit: RangeEdit<T>) => void;
-  onChange: (edit: RangeEdit<T>) => void;
+  /** A press on the end, and the rescale each point of its drag asks for, or null where there is none. */
+  onDrag: (down: ReactPointerEvent<HTMLElement>, place: (ev: PointerEvent) => RangeEdit<T> | null) => void;
   /** A key step: its preview and its commit at once, with no drag drawn. */
   onStep: (edit: RangeEdit<T>) => void;
   /** The editor's hold: held, the end neither drags nor steps. */
@@ -86,19 +85,7 @@ export function RangeEdgeHandle<T>(props: RangeEdgeHandleProps<T>): ReactElement
     if (!isPrimaryPress(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    let latest: RangeEdit<T> | null = null;
-    props.drag(
-      e,
-      (ev) => {
-        const edit = fit(props.pointerUnit(ev.clientX, ev.altKey));
-        if (!edit) return;
-        latest = edit.bands === committed ? null : edit;
-        props.onInput(edit);
-      },
-      () => {
-        if (latest) props.onChange(latest);
-      },
-    );
+    props.onDrag(e, (ev) => fit(props.pointerUnit(ev.clientX, ev.altKey)));
   };
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {

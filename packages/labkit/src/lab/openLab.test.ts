@@ -1,5 +1,5 @@
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Instrument, InstrumentList } from '../instrument/types';
 import { openStoredLab, openUnstoredLab, presentStorageKey } from './openLab';
 
@@ -77,5 +77,17 @@ describe('opening a presented lab', () => {
     const third = await openStoredLab(base, 'lab', storage, { config: { n: 3 } });
     expect(third.store.getState().trials[0]?.id).toBe(trials[0]?.id);
     await third.close();
+  });
+});
+
+describe('opening an unstored lab', () => {
+  // <Lab> opens one during render, so a render React throws away must leave nothing behind to remove.
+  it('adds no listener to the page', () => {
+    const onWindow = vi.spyOn(window, 'addEventListener');
+    const onDocument = vi.spyOn(document, 'addEventListener');
+    openUnstoredLab(base);
+    expect([...onWindow.mock.calls, ...onDocument.mock.calls].map(([type]) => type)).toEqual([]);
+    onWindow.mockRestore();
+    onDocument.mockRestore();
   });
 });

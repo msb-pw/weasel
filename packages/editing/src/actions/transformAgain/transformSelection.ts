@@ -18,7 +18,7 @@ export function selectionTransformOps(
   const selected = withoutPageStructure(scene, given);
   switch (t.kind) {
     case 'translate':
-      return moveNodesOps(scene, selected, { dx: t.dx, dy: t.dy }, deps, label);
+      return moveNodesOps(scene, selected, { dx: t.dx, dy: t.dy, lead: t.lead }, deps, label);
     case 'rotate':
       return rotateSelectionOps(scene, selected, deps, t.angle, t.pivot, label);
     case 'scale':

@@ -169,3 +169,23 @@ export function routeThroughKeymap(
   if (stroke && !firstOfDouble && !fallsBack) effects.inputSeen();
   return outcome;
 }
+
+/**
+ * Whether the open keymaps keep `event` from the bindings outside them: a binding of the innermost matches it,
+ * whatever its gates would say, or the keymap closes on it or swallows it. False with no keymap open, or for an input
+ * it passes on.
+ */
+export function keptByKeymap(event: InputEvent, ctx: DispatcherContext, binds: (event: InputEvent) => boolean): boolean {
+  let passedOn = false;
+  const outcome = routeThroughKeymap(event, ctx, {
+    run: (pass, ev) => {
+      if (pass === 'none') passedOn = true;
+      return pass === 'only' && binds(ev) ? 'handled' : 'unhandled';
+    },
+    binds,
+    fires: binds,
+    engaged: () => false,
+    quiet: true,
+  });
+  return outcome !== undefined && !passedOn;
+}

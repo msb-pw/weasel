@@ -90,13 +90,13 @@ const marked = (xml: string, attrs: string): string => xml.replace(/^<text /, `<
  *  or `null` when it has none, for `textXml` to write as it is. */
 export function alignedTextXml(
   node: SvgTextNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
-  layout?: TextPoseLayout | null,
+  layout?: TextPoseLayout | null, families?: ReadonlyMap<string, string>,
 ): string | null {
   const aligns = alignsOf(node);
   if (aligns.size === 0) return null;
   registry.usePrivateNamespace();
   const { rotation: _r, transform: _t, opacity, ...flat } = node;
-  const write = (n: SvgTextNode): string => textXml(n, registry, namespaces, warn, layout);
+  const write = (n: SvgTextNode): string => textXml(n, registry, namespaces, warn, layout, families);
   const parts = [write(flat)];
   const glyphs = repainted(flat, BLACK, () => undefined);
   const widest = Math.max(0, maxOf([node.stroke, ...(node.runs ?? []).map((r) => r.stroke)], (s) => (s ? widthOf(s) : 0)));

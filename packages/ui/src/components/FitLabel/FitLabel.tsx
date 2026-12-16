@@ -12,7 +12,7 @@ import {
 import { flushSync } from 'react-dom';
 import { useScaleStage, type FitScale, type FitScaleOptions } from './fitScale';
 import { forgetRoom, prepareRoom, releaseRoom, settleSpent, type FitRoom } from './fitRoom';
-import { useLatest, watchResize } from '@weasel-js/react';
+import { useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 
 /**
  * A label's forms, longest first: the canonical name, then each shorter form a
@@ -39,19 +39,6 @@ const FitContext = createContext<FitScopeValue | null>(null);
 /** Hands a {@link useFitScope} result to the {@link FitLabel}s beneath it. */
 export function FitScope({ value, children }: { value: FitScopeValue; children?: ReactNode }) {
   return <FitContext.Provider value={value}>{children}</FitContext.Provider>;
-}
-
-/**
- * `ref`'s element as of the last commit. Effects keyed on it follow a new element rendered under the same ref, which
- * effects keyed on the ref itself never see.
- */
-function useCommittedElement(ref: RefObject<HTMLElement | null>): HTMLElement | null {
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- no dep says the element changed; the setter keeps an unchanged one.
-  useLayoutEffect(() => {
-    if (ref.current !== el) setEl(ref.current);
-  });
-  return el;
 }
 
 /** Calls `onLoad` with `el` each time a web font finishes loading in its document. */

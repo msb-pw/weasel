@@ -3,6 +3,8 @@ import type { SliderGeometry } from './sliderGeometry';
 import { draggedValue } from './thumbDragValues';
 import type { SliderProps, Thumb } from './types';
 import type { useThumbDrags } from './useThumbDrags';
+import type { ControlEdits } from '@weasel-js/ui-input';
+import { thumbPart } from './thumbParts';
 import { isInControlWithin, isPrimaryPress } from '@weasel-js/gestures';
 
 /** A thumb, picked by its role: its class composes another, so `.${s.thumb}` names two classes and matches nothing. */
@@ -18,18 +20,17 @@ export interface SliderPointerArgs<T extends Thumb> {
   geometry: SliderGeometry;
   valueAt: (f: number, length: number, free?: boolean) => number;
   valueToFraction: (v: number) => number;
-  onInput: (next: T[]) => void;
-  onChange: (next: T[]) => void;
-  drags: Pick<ReturnType<typeof useThumbDrags<T>>, 'beginThumbDrag' | 'beginShiftAllDrag' | 'held' | 'dragSpan'>;
+  edits: ControlEdits<readonly T[]>;
+  drags: Pick<ReturnType<typeof useThumbDrags<T>>, 'beginThumbDrag' | 'beginShiftAllDrag' | 'dragSpan'>;
 }
 
 /** The presses on a slider: a thumb, a thumb's context menu, and the bare track. */
 export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
-  const { thumbs, props, trackRef, thumbAt, geometry, valueAt, valueToFraction, onInput, onChange, drags } = a;
+  const { thumbs, props, trackRef, thumbAt, geometry, valueAt, valueToFraction, edits, drags } = a;
   const { constraint } = props;
 
   const onThumbPointerDown = (index: number) => (e: ReactPointerEvent) => {
-    if (!isPrimaryPress(e) || drags.held()) return;
+    if (!isPrimaryPress(e) || edits.active) return;
     // preventDefault below suppresses the focus the press would otherwise
     // give the thumb, and the arrow keys are on the thumb.
     (e.currentTarget as HTMLElement).focus?.();
@@ -44,17 +45,13 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
   const onThumbContextMenu = (index: number) => (e: ReactMouseEvent) => {
     if (!props.onRemoveThumb) return;
     e.preventDefault();
-    // A touch long-press opens the menu mid-drag; removing then would leave the drag holding the old list.
-    if (drags.held()) return;
-    const accepted = props.onRemoveThumb(index);
-    if (!accepted) return;
-    const next = thumbs.filter((_, i) => i !== index).map(t => ({ ...t })) as T[];
-    onInput(next);
-    onChange(next);
+    // A touch long-press opens the menu mid-drag, and the slider takes one edit at a time.
+    if (edits.active || !props.onRemoveThumb(index)) return;
+    edits.step(null, thumbPart(thumbs, index));
   };
 
   const onTrackPointerDown = (e: ReactPointerEvent<Element>) => {
-    if (!isPrimaryPress(e) || drags.held()) return;
+    if (!isPrimaryPress(e) || edits.active) return;
     const trackClick = props.trackClick ?? (thumbs.length === 1 ? 'move-nearest' : 'none');
     const wantsMove = trackClick === 'move-nearest' && thumbs.length > 0;
     if (!props.onAddThumb && !wantsMove) return;
@@ -72,11 +69,10 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
     if (props.onAddThumb) {
       const created = props.onAddThumb(v);
       if (!created) return;
-      const next = thumbs.map(t => ({ ...t })) as T[];
+      const next = [...thumbs];
       const above = constraint === 'ordered' ? next.findIndex(t => t.value > created.value) : -1;
       next.splice(above === -1 ? next.length : above, 0, created);
-      onInput(next);
-      onChange(next);
+      edits.step(next);
       return;
     }
 
@@ -88,11 +84,9 @@ export function useSliderPointer<T extends Thumb>(a: SliderPointerArgs<T>) {
       // Of stacked thumbs, the one on the press's side: under `ordered` the others can't pass it.
       if (d < 0 || (d === 0 && m.g > valueToFraction(thumbs[i].value))) index = i;
     }
-    const next = thumbs.map(t => ({ ...t })) as T[];
-    next[index] = { ...next[index], value: draggedValue(next, index, v, drags.dragSpan) };
     // preventDefault above suppresses the focus the press would give; the arrow keys are on the thumb.
     thumbAt(index)?.focus();
-    drags.beginThumbDrag(track, e, index, next);
+    drags.beginThumbDrag(track, e, index, draggedValue(thumbs, index, v, drags.dragSpan));
   };
 
   return { onThumbPointerDown, onThumbContextMenu, onTrackPointerDown };

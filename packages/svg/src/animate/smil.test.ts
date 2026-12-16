@@ -115,6 +115,21 @@ describe('serializeSmilAnimatedSvg', () => {
     expect(out).not.toContain('<animate');
   });
 
+  it('reads a clip of no duration back as one key at 0, looping or not', () => {
+    for (const loop of [undefined, true]) {
+      const clip = clipOf({ 'a.opacity': [{ t: 0, value: 0.2 }, { t: 0, value: 0.5 }] }, { duration: 0, loop });
+      const back = parseSvg(serializeSmilAnimatedSvg([path('a')], clip)).clip;
+      expect(back?.loop).toBeUndefined();
+      expect(trackIn(back, 'a.opacity').keys).toEqual([{ t: 0, value: 0.5 }]);
+    }
+  });
+
+  it('prefixes its nodes\' ids by idPrefix, keeping each animation inside its node', () => {
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }), { idPrefix: 'one-' });
+    expect(out).toMatch(/<path id="one-a"[^>]*><animate attributeName="opacity" [^>]*\/><\/path>/);
+    expect(trackIn(parseSvg(out).clip, 'one-a.opacity').keys).toHaveLength(2);
+  });
+
   it('writes a color as rgba', () => {
     const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.stroke': [{ t: 0, value: [1, 0, 0, 1] }, { t: 1000, value: [0, 0, 1, 0.5] }] }));
     expect(animateOf(out, 'stroke')?.values).toBe('rgba(255, 0, 0, 1);rgba(0, 0, 255, 0.5)');
@@ -161,6 +176,15 @@ describe('serializeSmilAnimatedSvg', () => {
     const jump = trackIn(back, 'c.opacity');
     expect([at(jump, 499.99), at(jump, 500.01)]).toEqual([0, 1]);
     expect(parsed.warnings).toEqual([]);
+  });
+
+  it('blends path data of the same commands through an easing it expands, as SMIL blends it', () => {
+    const warnings: string[] = [];
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({
+      'a.d': [{ t: 0, value: 'M0 0L10 0' }, { t: 1000, value: 'M0 0L30 0', easing: { steps: 2 } }],
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(animateOf(out, 'd')).toMatchObject({ values: 'M0 0L10 0;M0 0L10 0;M0 0L20 0;M0 0L20 0;M0 0L30 0', keyTimes: '0;0.5;0.5;1;1' });
+    expect(warnings).toEqual([]);
   });
 
   it('warns where it writes an easing between values it cannot blend as a linear tween', () => {

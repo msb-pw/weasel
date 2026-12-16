@@ -65,15 +65,19 @@ const GRID_KEY = 'stoat:grid';
 /** The spacings the Grid select offers, and the one a new document starts with. */
 const GRID_SPACINGS = [10, 20, 50];
 const FIRST_GRID = 20;
+// --8<-- [start:alignment]
 /** Snapping to the other boxes and groups: lines through their edges and centers, and the gaps already between
  *  them. Holding Alt over one measures its distance from the selection. The backdrop and links offer nothing. */
 const ALIGNMENT = createSpacingHintsPreset({
   align: true,
   filter: (node) => node.kind === 'group' || (node.data as { role?: string } | undefined)?.role === 'box',
 });
+// --8<-- [end:alignment]
+// --8<-- [start:snap-on]
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
+// --8<-- [end:snap-on]
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
@@ -132,6 +136,7 @@ function StoatEditor() {
     scene.setHistoryAdapter(() => adapter);
     return () => scene.setHistoryAdapter(null);
   }, [scene]);
+  // --8<-- [start:canvas-features]
   // The grid reads its spacing from the document: a line every `spacing` world units, a darker one every fifth.
   const spacing = scene.doc.get<number>(GRID_KEY) ?? FIRST_GRID;
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment, and the grid, drawn and snapped
@@ -140,8 +145,11 @@ function StoatEditor() {
     () => [presets.draw, stoatPreset, ALIGNMENT, createGridPreset({ spacing, accentEvery: 5, bounds: () => PAGE })],
     [spacing],
   );
+  // --8<-- [end:canvas-features]
+  // --8<-- [start:main-features]
   const { rulers, preset: rulersPreset } = useRulers();
   const mainFeatures = useMemo(() => [...features, rulersPreset], [features, rulersPreset]);
+  // --8<-- [end:main-features]
   const [snapping, setSnapping] = useState(true);
   const setSpacing = (next: number) => scene.batch('Grid', () => scene.doc.set(GRID_KEY, next));
   const [fileStatus, setFileStatus] = useState('');
@@ -245,7 +253,9 @@ function StoatEditor() {
               scene={scene}
               selection={selection}
               features={mainFeatures}
+              // --8<-- [start:snap-prop]
               snap={snapping ? SNAP_ON : SNAP_OFF}
+              // --8<-- [end:snap-prop]
               selectTool={DRAG_OPTIONS}
               defaultView={FIT}
               viewBounds={PAN_LIMIT}
@@ -258,7 +268,9 @@ function StoatEditor() {
               <KeymapHint className="stoat-keymap" />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
+            {/* --8<-- [start:rulers] */}
             <Rulers rulers={rulers} />
+            {/* --8<-- [end:rulers] */}
             <PageCaption canvas={canvas} page={PAGE} />
           </div>
           <DispatchLog />

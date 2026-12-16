@@ -1,6 +1,6 @@
 import {
-  METRIC_MM, asNodeId, createPageRun, createScene, decodeSnapshot,
-  type AddNodeSpec, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene, type Stroke,
+  METRIC_MM, asNodeId, createScene, decodeSnapshot,
+  type AddNodeSpec, type InitialPages, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene, type Stroke,
 } from '@weasel-js/core';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '@weasel-js/diagram';
 import { readStored } from '@weasel-js/editor';
@@ -47,10 +47,13 @@ export const ID = {
   startToWork: asNodeId('start-to-work'), workToDone: asNodeId('work-to-done'),
 };
 
+// --8<-- [start:opening-box]
 /** An opening box's data: its paint, and an empty participant trait, which gives it the package's four ports, one in
  *  the middle of each edge. */
 const box = (fill: Paint, stroke: Stroke): BoxData => ({ role: 'box', fill: { paint: fill }, stroke, diagram: {} });
+// --8<-- [end:opening-box]
 
+// --8<-- [start:connector]
 /** A connector from the east port of one opening box to the west port of the next, as a connect makes one: the boxes
  *  in `dependsOn`, the ports and the router in its trait, and the package's routing function, saved by its key. Both
  *  boxes are on the first page, so the connector is kept there. */
@@ -59,6 +62,7 @@ const connector = (id: NodeId, from: NodeId, to: NodeId): AddNodeSpec<StoatData,
   data: { diagram: { from: { port: 'e' }, to: { port: 'w' }, router: ROUTER }, stroke: EDGE_STROKE },
   dependsOn: [from, to], derivePath: EDGE_DERIVE_PATH,
 });
+// --8<-- [end:connector]
 
 /** A box's label: a child that fills its box, so its pose is the box's own corner and size, in the box's frame. The
  *  pose is the box its text is laid out in. A press passes through it to the box, and a double-click opens its text. */
@@ -103,28 +107,26 @@ const CONTENT: AddNodeSpec<StoatData, StoatLayer>[] = [
  *  Stoat makes starts here, so each has the same layers, history, grid, and registry. */
 export function createBlankScene(
   initial: readonly AddNodeSpec<StoatData, StoatLayer>[] = [],
+  pages?: InitialPages<StoatLayer>,
 ): Scene<StoatData, StoatLayer> {
   return createScene<StoatData, StoatLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
     historyLimit: HISTORY_LIMIT,
     doc: { [GRID_KEY]: FIRST_GRID },
+    // --8<-- [start:diagram-registry]
     // A node's function saves as the key it is registered under here, and a load reads the key back to the function.
     // The diagram package adds its own: a connector's route and a label's place on it, among others.
     registry: withDiagramRegistry<RectPose, StoatData, StoatLayer>({ layout: { [LANE_LAYOUT_KEY]: LANE_LAYOUT } }),
+    // --8<-- [end:diagram-registry]
+    ...(pages ? { pages } : {}),
     initial: [...initial],
   });
 }
 
-/** A new Stoat document: a blank one holding the backdrop, then its pages and what is on them. */
+/** A new Stoat document: a blank one with its pages, holding the backdrop and what is on the pages. */
 export function createFirstScene(): Scene<StoatData, StoatLayer> {
-  const scene = createBlankScene([BACKDROP_SPEC]);
-  // One edit, outside history as `initial` is, so the document opens with nothing to undo.
-  scene.untracked(() => scene.batch('New document', () => {
-    // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
-    createPageRun(scene, PAGES, { layer: 'boxes', pasteboard: true });
-    for (const spec of CONTENT) scene.add(spec);
-  }));
-  return scene;
+  // The pages go on the layer their content is on. With the pasteboard on, a node may also sit on no page.
+  return createBlankScene([BACKDROP_SPEC, ...CONTENT], { pages: PAGES, layer: 'boxes', pasteboard: true });
 }
 
 /** The scene Stoat opens with: the session's, when the frame has saved one, else a new document. The entry is a

@@ -16,6 +16,7 @@ import type { SliderProps, Thumb } from './types';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
 import { useScale, useSpan } from './useSpan';
+import { useSliderEdits } from './useSliderEdits';
 import { useSliderInput } from './useSliderInput';
 
 const length = (v: number | string) => (typeof v === 'number' ? `${v}px` : v);
@@ -32,14 +33,14 @@ function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' 
 /** The slider proper, in track values: {@link Slider} maps an endless end's
  *  ±Infinity onto the end stop and back, and speaks it through `spokenAt`. */
 export function SliderBody<T extends Thumb = Thumb>(
-  props: SliderProps<T> & {
+  given: SliderProps<T> & {
     spokenAt?: (v: number, thumb: T) => string | undefined;
     /** The finite range, where the track runs past it to an endless end's stop. */
     range?: readonly [number, number];
   },
 ): ReactElement {
-  const { thumbs, step, constraint, className } = props;
-
+  const { props, hold, edits } = useSliderEdits<T, typeof given>(given);
+  const { thumbs, step, constraint, className, renderReadout, display } = props;
   const span = useSpan(props);
   const { stopList, stops, min, max } = span;
   const strict = props.snap === 'strict' && stops.length > 0;
@@ -65,10 +66,9 @@ export function SliderBody<T extends Thumb = Thumb>(
   });
   const scale = useScale(span, strict, step, { scale: props.scale, stopSnapPx: props.stopSnapPx, range: props.range });
   const { valueToFraction } = scale;
-  const { drags, hold, regions, pointer, keyDown } = useSliderInput<T>({ props, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
+  const { dragged, regions, pointer, keyDown } = useSliderInput<T>({ props, edits, hold, span, scale, geometry, trackRef, thumbAt: (i) => thumbEls.current[i] ?? null, direction, keyDirection: run ? screenDirection(run) : direction });
 
   const placement = props.readoutPlacement ?? 'none';
-  const { renderReadout, display } = props;
   const locale = useFieldLocale();
   const readoutOf = (t: T, i: number) => (renderReadout ? renderReadout(t, i) : <QuantityText value={t.value} display={display ?? READOUT} locale={locale} mute />);
 
@@ -92,7 +92,7 @@ export function SliderBody<T extends Thumb = Thumb>(
       {[...thumbs.flatMap((thumb, i) => [
         regions.at(i),
         <SliderThumb<T>
-          key={`thumb-${i}`}
+          key={thumb.id === undefined ? `thumb-${i}` : `thumb:${thumb.id}`}
           thumb={thumb} first={i === 0}
           shape={thumb.shape ?? props.thumbShape}
           fraction={valueToFraction(thumb.value)}
@@ -103,7 +103,7 @@ export function SliderBody<T extends Thumb = Thumb>(
           display={display}
           locale={locale}
           spoken={props.spokenAt?.(thumb.value, thumb)}
-          active={drags.dragged === i}
+          active={dragged === i}
           box={{ width: boxes[i + 3]?.width ?? 0, height: boxes[i + 3]?.height ?? 0 }}
           elRef={(el) => { thumbEls.current[i] = el; }}
           onPointerDown={pointer.onThumbPointerDown(i)}

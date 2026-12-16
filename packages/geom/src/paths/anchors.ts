@@ -12,11 +12,9 @@
 import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, forEachSegment } from '../commands';
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import type { Path, PolygonPath } from '../path';
-import { PathBuilder } from './builder';
 import { originOf, worldCoords } from './pathOrigin';
 import { lerp } from '../scalar';
-import { compactCorners, cornerSpecAt, withoutCorners, type CornerSpec } from './cornerSpec';
-import { flatAnchorIndices } from './cornerCarry';
+import { cornerSpecAt, type CornerSpec } from './cornerSpec';
 
 /** One anchor of an editable path: its on-curve point plus the two control
  *  handles that shape the segments either side of it. Handles are in the same
@@ -38,7 +36,9 @@ export interface PenAnchor {
  * Cubic-segment control points become the outHandle of the previous anchor
  * and the inHandle of the next anchor. A closed subpath whose last curve ends
  * exactly on its first point holds that point twice; the two are one anchor,
- * and the curve's second control is that anchor's inHandle. Quadratic segments are
+ * and the curve's second control is that anchor's inHandle, unless both of the
+ * curve's controls sit on its ends: that is a straight closing edge written out,
+ * as `anchorsToPath` writes one after a last anchor on the first. Quadratic segments are
  * degree-elevated to the cubic that traces the same curve (each handle two thirds of the way
  * from its end to the control point), so re-encoding the anchors loses no geometry. Linear
  * segments produce anchors with no handles.
@@ -138,82 +138,18 @@ function foldClosingCurve(sub: PenAnchor[]): void {
   const last = sub[sub.length - 1];
   if (!last.inHandle || last.x !== first.x || last.y !== first.y) return;
   sub.pop();
+  const prev = sub[sub.length - 1];
+  // Controls on both ends: a straight closing edge, written out so the last anchor holds its own index.
+  if (onPoint(prev.outHandle, prev) && onPoint(last.inHandle, last)) {
+    delete prev.outHandle;
+    return;
+  }
   first.inHandle = last.inHandle;
 }
 
-/**
- * Serialize the per-subpath anchor model back to a PolygonPath. Inverse of
- * `pathToAnchors`. Curve-vs-line decision per segment:
- *   - Both adjacent handles absent → straight L segment.
- *   - Either handle present → C segment, with missing handles defaulting to
- *     the anchor point itself (degenerate but valid; renders as a near-line).
- * Given `like`, the path being reshaped, the result keeps its fill rules and
- * its origin; without it, or when `like` has no origin, the result is
- * measured from the origin `originFor` picks for its points, if any.
- */
-export function anchorsToPath(
-  anchors: PenAnchor[][],
-  closed: boolean[],
-  like?: PolygonPath,
-): PolygonPath {
-  const b = new PathBuilder();
-  if (like?.origin) b.setOrigin(like.origin.x, like.origin.y);
-  else b.autoOrigin();
-  for (let s = 0; s < anchors.length; s++) {
-    const sub = anchors[s];
-    if (sub.length === 0) continue;
-    b.moveTo(sub[0].x, sub[0].y);
-    for (let i = 1; i < sub.length; i++) {
-      const prev = sub[i - 1];
-      const cur = sub[i];
-      const hasHandle = prev.outHandle != null || cur.inHandle != null;
-      if (!hasHandle) {
-        b.lineTo(cur.x, cur.y);
-      } else {
-        const c1 = prev.outHandle ?? { x: prev.x, y: prev.y };
-        const c2 = cur.inHandle ?? { x: cur.x, y: cur.y };
-        b.curveTo(c1.x, c1.y, c2.x, c2.y, cur.x, cur.y);
-      }
-    }
-    if (closed[s]) {
-      // Bridge last → first if they have curve handles; either way emit Z.
-      const last = sub[sub.length - 1];
-      const first = sub[0];
-      const hasHandle = last.outHandle != null || first.inHandle != null;
-      if (hasHandle) {
-        const c1 = last.outHandle ?? { x: last.x, y: last.y };
-        const c2 = first.inHandle ?? { x: first.x, y: first.y };
-        b.curveTo(c1.x, c1.y, c2.x, c2.y, first.x, first.y);
-      }
-      b.close();
-    }
-  }
-  const built = b.build();
-  const corners = compactCorners(cornersAsRead(anchors, closed, built));
-  const base = like
-    ? { ...withoutCorners(like), commands: built.commands, coords: built.coords, ...(built.origin ? { origin: built.origin } : {}) }
-    : built;
-  return corners ? { ...base, corners } : base;
-}
+const onPoint = (h: { x: number; y: number } | undefined, p: PenAnchor): boolean => h !== undefined && h.x === p.x && h.y === p.y;
 
-/** Each anchor's corner spec at the flat index a reader of `built` gives it: a last anchor
- *  written as a closing curve onto its subpath's first point folds into it, its spec yielding to the first's. */
-function cornersAsRead(anchors: PenAnchor[][], closed: boolean[], built: PolygonPath): (CornerSpec | null)[] {
-  const out: (CornerSpec | null)[] = [];
-  if (!anchors.some((sub) => sub.some((a) => a.corner))) return out;
-  const flat = flatAnchorIndices(built);
-  let cmd = 0;
-  anchors.forEach((sub, s) => {
-    if (sub.length === 0) return;
-    for (const a of sub) {
-      const at = flat[cmd++];
-      if (a.corner && !out[at]) out[at] = a.corner;
-    }
-    const last = sub[sub.length - 1];
-    if (closed[s] && (last.outHandle != null || sub[0].inHandle != null)) cmd++;
-  });
-  return out;
-}
+export { anchorsToPath, writeAnchors } from './anchorWrite';
 
 const SMOOTH_THRESHOLD = 0.001;
 

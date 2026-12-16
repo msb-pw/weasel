@@ -105,6 +105,22 @@ describe('SegmentedBarItem.after', () => {
   });
 });
 
+/** An outer sweeping bar a | b{x y} | c whose nested bar sweeps too, each recording the values it changes to. */
+function SweptBars({ seen, innerSeen }: { seen: string[][]; innerSeen: string[][] }) {
+  const [value, setValue] = useState<string[]>([]);
+  const [nested, setNested] = useState<string[]>([]);
+  return (
+    <SegmentedBar aria-label="outer" mode="multiple" sweep value={value} onChange={(v) => { seen.push(v); setValue(v); }} items={[
+      { value: 'a', label: 'a' },
+      { value: 'b', label: 'b', after: (
+        <SegmentedBar aria-label="nested" mode="multiple" sweep value={nested} onChange={(v) => { innerSeen.push(v); setNested(v); }}
+          items={[{ value: 'x', label: 'x' }, { value: 'y', label: 'y' }]} />
+      ) },
+      { value: 'c', label: 'c' },
+    ]} />
+  );
+}
+
 describe('SegmentedBarItem.after under a sweep', () => {
   afterEach(() => { delete (document as { elementFromPoint?: unknown }).elementFromPoint; });
 
@@ -112,21 +128,7 @@ describe('SegmentedBarItem.after under a sweep', () => {
   function setup() {
     const seen: string[][] = [];
     const innerSeen: string[][] = [];
-    function Bars() {
-      const [value, setValue] = useState<string[]>([]);
-      const [nested, setNested] = useState<string[]>([]);
-      return (
-        <SegmentedBar aria-label="outer" mode="multiple" sweep value={value} onChange={(v) => { seen.push(v); setValue(v); }} items={[
-          { value: 'a', label: 'a' },
-          { value: 'b', label: 'b', after: (
-            <SegmentedBar aria-label="nested" mode="multiple" sweep value={nested} onChange={(v) => { innerSeen.push(v); setNested(v); }}
-              items={[{ value: 'x', label: 'x' }, { value: 'y', label: 'y' }]} />
-          ) },
-          { value: 'c', label: 'c' },
-        ]} />
-      );
-    }
-    render(<Bars />);
+    render(<SweptBars seen={seen} innerSeen={innerSeen} />);
     const columns = ['a', 'b', 'x', 'y', 'c'].map((name) => screen.getByRole('button', { name }));
     document.elementFromPoint = (x: number) => columns[Math.floor(x / 10)] ?? null;
     const fire = (type: string, x: number): void => {

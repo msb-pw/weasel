@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { cssString, cssUnescape } from './index';
+
+describe('cssString', () => {
+  it('quotes text so its quotes, backslashes and line breaks read back as written', () => {
+    const text = 'Designer\'s "Dark" \\ copy\n\r\f';
+    const written = cssString(text);
+    expect(written).toBe('"Designer\'s \\"Dark\\" \\\\ copy\\a \\d \\c "');
+    expect(cssUnescape(written.slice(1, -1))).toBe(text);
+  });
+});
+
+describe('cssUnescape', () => {
+  it('replaces a code point out of range with U+FFFD', () => {
+    expect(cssUnescape('\\0 \\d800 \\110000')).toBe('\ufffd\ufffd\ufffd');
+  });
+});

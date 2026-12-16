@@ -183,6 +183,10 @@ export const transformTypeOf = (key: string): string => key.replace(/\.\d+$/, ''
 /** The `<animateTransform>` values of each type that leave a point where it is, and an `<animateMotion>`'s (`motion`). */
 export const NEUTRAL: Readonly<Record<string, readonly number[]>> = { translate: [0, 0], scale: [1, 1], rotate: [0, 0, 0], skewX: [0], skewY: [0], motion: [0, 0] };
 
+/** An `<animateMotion>`'s value as its target holds it: the point it moves to, and the angle it turns its target to,
+ *  which a track of a motion that does not turn leaves out. */
+export const MOTION_HELD: readonly number[] = [0, 0, 0];
+
 /** A copy of `type`'s neutral values; empty for a type with none. */
 export const neutralOf = (type: string): number[] => [...(getOwn(NEUTRAL, type) ?? [])];
 

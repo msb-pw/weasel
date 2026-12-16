@@ -8,6 +8,7 @@ import s from './Properties.module.css';
 import { useFieldControl } from '../Field/fieldSemantics';
 import { useNameText } from './nameOf';
 import { useHoldReason } from '../Disabled/HoldReason';
+import { inertWhen } from '../../inertWhen';
 
 /** A hex color as the `#rrggbb` it paints and the 0..1 alpha beside it.
  *  Anything unreadable is opaque black, which is what a swatch would show for
@@ -71,6 +72,7 @@ export function ColorControl(p: PropertyColorFieldProps) {
         moved.current = { rgb: false, alpha: false };
         p.onCancel?.();
       }}
+      onClear={p.onClear}
       aria-label={text}
     />
   );
@@ -96,8 +98,7 @@ export function PaintControl(p: PropertyPaintFieldProps) {
       aria-disabled={disabled || undefined}
       aria-describedby={why.describedBy}
     >
-      {/* Set on the node: React 18 does not know the attribute. */}
-      <div ref={(el) => { el?.toggleAttribute('inert', disabled); }} className={s.paintDisabledBody}>
+      <div ref={inertWhen(disabled)} className={s.paintDisabledBody}>
         <PaintInput
           className={disabled ? undefined : p.className}
           value={p.value}

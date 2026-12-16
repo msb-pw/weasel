@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HOME_VIEW, createPageRun, pageName, pageRunOf, useScene, type RectPose, type View } from '@weasel-js/core';
+import { HOME_VIEW, pageName, useScene, type RectPose, type View } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { EditorShell } from './EditorShell';
 import { PAGE_COMMANDS, pageMenuFor } from './pageCommands';
@@ -8,14 +8,11 @@ import { paperSize } from './paper';
 import { usePages } from './usePages';
 
 const DIMS = { width: 640, height: 400 };
+const PAGES = ['cover', 'body', 'back'].map((id) => ({ id, ...paperSize('letter') }));
 
 /** A paged document of three Letter pages, with the strip under it and the Page menu above. */
 function Document({ setup }: { setup: boolean }) {
-  const scene = useScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  // An initializer runs twice under StrictMode, and a scene takes one page run.
-  useState(() => {
-    if (pageRunOf(scene) === null) createPageRun(scene, ['cover', 'body', 'back'].map((id) => ({ id, ...paperSize('letter') })));
-  });
+  const scene = useScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], pages: { pages: PAGES } });
   const [view, setView] = useState<View>(HOME_VIEW);
   const pages = usePages(scene, view, DIMS, setView);
   const [asked, setAsked] = useState<string | null>(null);

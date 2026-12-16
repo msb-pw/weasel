@@ -17,6 +17,7 @@ import { DOCKS, TOOLBARS, type ToolbarId } from './shell';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
+// --8<-- [start:toolbar]
 /** A toolbar as the dock takes it: it may sit in either dock or float over the workspace, and `render` draws it
  *  the way the dock says it runs. */
 export function toolbar(id: ToolbarId, render: (orientation: BarOrientation) => ReactNode): DockBar {
@@ -33,6 +34,7 @@ function Toolbar({ id, orientation, children }: { id: ToolbarId; orientation: Ba
     </Bar>
   );
 }
+// --8<-- [end:toolbar]
 
 /** Zooming, fitting, and paging the main canvas: the glyphs of the View menu's rows, which run the same actions. */
 export function ViewBar({ orientation }: { orientation: BarOrientation }) {
