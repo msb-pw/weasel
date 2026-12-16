@@ -1,16 +1,13 @@
-import { createHolds, type Holds } from '@weasel-js/registry';
+import { createHolds, createPart } from '@weasel-js/registry';
 
 const RECHECK_MS = 1000;
 
-/** Each document's checks, run together by one timer of its window's. */
-const running = new WeakMap<Document, Holds<() => void>>();
-
-/** Holds of the checks of one document, whose window is `view`: the timer runs while there is any. */
-function createRechecks(doc: Document, view: Window): Holds<() => void> {
+/** The checks of a window's document, run together by one timer that stands while there are any. */
+const rechecksOf = createPart((view: Window) => {
   let timer = 0;
   const tick = (): void => {
     timer = view.setTimeout(tick, RECHECK_MS);
-    if (doc.visibilityState !== 'hidden') for (const check of [...checks.keys()]) check();
+    if (view.document.visibilityState !== 'hidden') for (const check of [...checks.keys()]) check();
   };
   const checks = createHolds<() => void>(() => {
     if (checks.size === 1) timer = view.setTimeout(tick, RECHECK_MS);
@@ -19,7 +16,7 @@ function createRechecks(doc: Document, view: Window): Holds<() => void> {
     };
   });
   return checks;
-}
+});
 
 /**
  * Calls `check` about once a second until the returned stop, for a layout move nothing reports. Every check on a
@@ -28,11 +25,5 @@ function createRechecks(doc: Document, view: Window): Holds<() => void> {
  */
 export function recheckSlowly(doc: Document, check: () => void): () => void {
   const view = doc.defaultView;
-  if (!view) return () => {};
-  let checks = running.get(doc);
-  if (!checks) {
-    checks = createRechecks(doc, view);
-    running.set(doc, checks);
-  }
-  return checks.hold(check);
+  return view ? rechecksOf(view).hold(check) : () => {};
 }
