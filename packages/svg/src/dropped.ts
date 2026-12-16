@@ -2,7 +2,7 @@
  * Reporting what an element sets and the parser drops: each property, whether an attribute, a `style`, or a stylesheet
  * set it, and each attribute that is no property.
  */
-import { bagOf, vocabulary, type KeyRule, type Vocabulary, type Warnings } from '@weasel-js/registry';
+import { bagOf, getOwn, vocabulary, type KeyRule, type Vocabulary, type Warnings } from '@weasel-js/registry';
 import { ATTRIBUTES, unset } from './attributes';
 import { declarationsOf, unreadAttributesOf, type StyleContext } from './cascade';
 import { OWN, type ElementKind } from './own';
@@ -60,9 +60,9 @@ export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext
   if (names !== undefined) bagOf(ATTRIBUTES, names.map((n) => [n, el.getAttribute(n) ?? ''] as const), asWritten, warnings, UNKNOWN_ATTRIBUTES);
   const losses = INHERITED_LOSSES[kind];
   if (style === undefined || losses === undefined) return;
-  const around = style as Readonly<Record<string, string | undefined>>;
+  const around: Readonly<Record<string, string | undefined>> = style;
   for (const { prop, lost, unless } of losses) {
-    const value = around[prop];
-    if (value !== undefined && !unset(value) && unless?.(value, (k) => around[k]) !== true) warnings.add(lost);
+    const value = getOwn(around, prop);
+    if (value !== undefined && !unset(value) && unless?.(value, (k) => getOwn(around, k)) !== true) warnings.add(lost);
   }
 }

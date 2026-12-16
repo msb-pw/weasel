@@ -80,7 +80,7 @@ const fields = (shape: Readonly<Record<string, Check>>): Check => {
   const checks = Object.values(shape);
   return (v) => {
     if (!isRecord(v)) return false;
-    for (let i = 0; i < keys.length; i++) if (!checks[i]!(v[keys[i]!])) return false;
+    for (let i = 0; i < keys.length; i++) if (!checks[i]!(getOwn(v, keys[i]!))) return false;
     return true;
   };
 };

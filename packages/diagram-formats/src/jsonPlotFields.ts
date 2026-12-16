@@ -82,7 +82,7 @@ export const ifRecord = (value: unknown, check: Check): void => { if (value !== 
 
 const R = JSON_PLOTS.records;
 
-const anyNull = (item: unknown, ...fields: readonly string[]): boolean =>
+const anyNull = (item: unknown, ...fields: readonly ('min' | 'max' | 'ticks' | 'bitsPerRow')[]): boolean =>
   item !== null && typeof item === 'object' && fields.some((f) => (item as Item)[f] === null);
 
 /** What to check of each kind of chart beside its own fields. Each answers whether a number it holds outside the lists it is drawn

@@ -7,6 +7,7 @@ import {
   specsFromSerialized, stringifySnapshot, parseSnapshot, unionAabb, type NodeLod, type RectPose, type SceneRegistry, type UnitScope,
 } from '@weasel-js/core';
 import type { PoseLinear } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 import type { SvgDraftPose } from './draftPose';
 import type { SceneMetaAttrs } from './sceneMeta';
 import type { SceneNode } from './sceneSvgWalk';
@@ -29,7 +30,7 @@ type Registry = Pick<SceneRegistry<RectPose>, 'layout' | 'derivePose'>;
 
 /** The key `table` holds `fn` under. */
 const keyOf = (table: Readonly<Record<string, unknown>> | undefined, fn: unknown): string | undefined =>
-  Object.keys(table ?? {}).find((key) => table![key] === fn);
+  Object.keys(table ?? {}).find((key) => getOwn(table, key) === fn);
 
 /** Whether `node` takes its pose from its children and nothing else from any node: what a key alone makes again. */
 const hugs = (node: SceneNode): boolean =>
