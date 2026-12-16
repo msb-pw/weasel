@@ -6034,3 +6034,6 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): `InlineRange` gained a public `unset`, as it could not tell a value from a place to draw its thumb.
 - 2026-12-16 (the builder's call): a native range refuses its stepping keys while a pointer is down on it, and after an Escape until
   that pointer is let go.
+- 2026-12-16 (the controller's call): a press on a stop's handle or opacity holds a `GradientEditor` from the moment it lands: the other
+  stops' keys, adding and removing, and the kind and blend-space switches do nothing until it is let go. Of two presses the
+  first holds it. A typed position still commits, since the press that takes its focus is what commits it.
