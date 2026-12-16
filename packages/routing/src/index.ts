@@ -206,7 +206,7 @@ export { startCarry } from './interactions/carry';
 export type { Carry, CarryCallbacks, CarryOptions, CarryPayload, CarryPointer, CarryStage } from './interactions/carry';
 export { editRun } from './interactions/controlDrag';
 export type {
-  ControlDrag, ControlDragRun, ControlPress, ControlRelease, EditRunOptions,
+  ControlDrag, ControlDragEnd, ControlDragRun, ControlPress, ControlRelease, EditRunOptions,
 } from './interactions/controlDrag';
 export { createSweepAction, createSweepDrag, SWEEP_SPEC } from './interactions/sweep';
 export type { SweepItem, SweepOptions, SweepPress, SweepRun } from './interactions/sweep';

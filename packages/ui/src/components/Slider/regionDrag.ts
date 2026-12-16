@@ -50,11 +50,11 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   });
   return {
     ...run,
-    end(how, release) {
+    end(how, release, why) {
       const track = at.trackRef.current;
       // A press that became a drag is not also a click on what the region drew.
       if (how === 'commit' && track) swallowNextClick(track);
-      run.end(how, release);
+      run.end(how, release, why);
     },
   };
 }

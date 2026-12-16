@@ -8,7 +8,7 @@ import {
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { after } from '@weasel-js/registry';
-import { heldWithin, openPointerSession, type PointerSession } from '../../pointerSession';
+import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
 import { landedNestedIn, pressedNestedIn, type PointerDispatchCore } from '../dispatchCore';
 import { pointerGestureId } from '../gestureIds';
 import { LONG_PRESS_HAPTIC_MS, type LongPressOptions } from '../longPressState';
@@ -41,8 +41,9 @@ export interface PointerInputOptions {
   /** Let go at once of a press that opened no gesture as it went down, leaving it to whatever is around the surface,
    *  and capture a pointer only once it travels, or when asked to ({@link PointerInput.capture}). */
   onlyOpened?: boolean;
-  /** Called ahead of a release the document never saw, read off a later move: where it was let go is unknown. */
-  releaseMissed?(pointerId: number): void;
+  /** Called ahead of an ending that is no plain release, with what it was: `'missed'`, a release the document never saw,
+   *  read off a later move, so where it was let go is unknown, or why the pointer's session was canceled. */
+  endsBy?(pointerId: number, by: 'missed' | PointerSessionCancelReason): void;
 }
 
 export interface PointerInput {
@@ -294,7 +295,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   const onUp = (e: PointerEvent, session: PointerSession | undefined): void => {
     // Released before it moved, and the item's own session took the press: it clicks, not this surface.
     if (claims.yielded(e, session)) { onCancel(e.pointerId); opts.hover.released(e); return; }
-    if (e.type !== 'pointerup') opts.releaseMissed?.(e.pointerId);
+    if (e.type !== 'pointerup') opts.endsBy?.(e.pointerId, 'missed');
     routeAt(e.pointerId, e.clientX, e.clientY);
     drop(e.pointerId);
     menus.ended(e.pointerId, e);
@@ -343,7 +344,7 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
       // capture phase, ahead of this one on the canvas.
       const late = onControl || opts.onlyOpened === true;
       const session = openPointerSession(canvas, e, {
-        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: () => { onCancel(e.pointerId); },
+        onMove, onEnd: (up) => { onUp(up, session); }, onCancel: (why) => { opts.endsBy?.(e.pointerId, why); onCancel(e.pointerId); },
       }, { capture: !late });
       sessions.set(e.pointerId, session);
       lastSample.set(e.pointerId, sampleOf(e));

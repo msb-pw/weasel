@@ -26,13 +26,22 @@ export interface ControlRelease {
   ctx: InvocationCtx;
 }
 
+/**
+ * What ended a {@link ControlDragRun}: `'release'`, a release the page saw; `'missed'`, one it did not, read off a later
+ * move, so where the pointer was let go is unknown; `'click'`, a release short of the threshold a drag `opens` on
+ * `'travel'` past; `'escape'`; or `'lost'`, every other cancel: the browser's, a window blur, an unmount, a new press of
+ * the same pointer, or the run's own `live`.
+ */
+export type ControlDragEnd = 'release' | 'missed' | 'click' | 'escape' | 'lost';
+
 /** One drag, from the press that began it. */
 export interface ControlDragRun {
   /** The pointer is at `at`, in client pixels. Not called before the pointer first leaves the press's point. */
   move(at: { x: number; y: number }, ctx: InvocationCtx): void;
   /** The drag is over, called once. A commit carries where it was released. A drag that `opens` on `'travel'` and was
-   *  released short of it was a click, and is canceled, as is one short of it whose release the page never saw. */
-  end(how: 'commit' | 'cancel', release?: ControlRelease): void;
+   *  released short of it was a click, and is canceled, as is one short of it whose release the page never saw. `why` tells
+   *  apart the endings `how` does not. */
+  end(how: 'commit' | 'cancel', release: ControlRelease | undefined, why: ControlDragEnd): void;
   /** Asked after each render; false cancels: its row was folded away, its mode changed. */
   live?(): boolean;
 }
@@ -61,8 +70,8 @@ export interface ControlDragHost {
   began(pointerId: number, run: ControlDragRun, opens: ControlDrag['opens']): void;
   /** That pointer's run is about to end. */
   ended(pointerId: number): void;
-  /** Whether that pointer's release went unseen, and the point it ends at is only where it was next heard from. */
-  releaseMissed(pointerId: number): boolean;
+  /** What the pointer's session says ended it, where that is more than a release or a cancel. */
+  endedBy(pointerId: number): 'missed' | 'escape' | null;
 }
 
 const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
@@ -103,12 +112,13 @@ export function controlDragAction(drag: ControlDrag, host: ControlDragHost): Act
             run.move(to, move);
           },
           onEnd(end, how) {
-            const missed = host.releaseMissed(pointerId);
+            const by = host.endedBy(pointerId);
             host.ended(pointerId);
             const to = pointOf(end);
             // Short of the threshold an unseen release starts nothing, however far off the pointer comes back.
-            if (how === 'commit' && (missed ? open : reaches(to))) run.end('commit', { at: to, moved: !samePoint(to, last), ctx: end });
-            else run.end('cancel');
+            if (how === 'cancel') run.end('cancel', undefined, by === 'escape' ? by : 'lost');
+            else if (by === 'missed' ? open : reaches(to)) run.end('commit', { at: to, moved: !samePoint(to, last), ctx: end }, by ?? 'release');
+            else run.end('cancel', undefined, by ?? 'click');
           },
         };
       },

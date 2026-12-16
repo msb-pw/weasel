@@ -6034,3 +6034,9 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): `InlineRange` gained a public `unset`, as it could not tell a value from a place to draw its thumb.
 - 2026-12-16 (the builder's call): a native range refuses its stepping keys while a pointer is down on it, and after an Escape until
   that pointer is let go.
+
+## One edit session, the rest of stage 6 (2026-12-16)
+
+- 2026-12-16 (the controller's call): `ControlDragRun.end` takes a third argument, why the drag ended: `'release'`, `'missed'`, `'click'`,
+  `'escape'` or `'lost'`. `'click'` is only a `'travel'` drag released short of its threshold; a `'press'` drag let go in place is a
+  `'release'`, as it was a commit.

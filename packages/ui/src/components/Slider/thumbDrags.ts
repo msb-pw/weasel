@@ -52,12 +52,12 @@ export function thumbRun<T extends Thumb>(
   }, { over: () => hold(null), ...(pressed === undefined || pressed === start ? {} : { pressed }) });
   return {
     ...run,
-    end(how, release) {
+    end(how, release, why) {
       // Where the pointer is released decides a drop, and the handler the latest render passed whether it is taken.
       if (how === 'commit' && release && edit.open && droppedAt(at, latest(), locate, release.at)) {
         hold(null);
         edit.commit(null);
-      } else run.end(how, release);
+      } else run.end(how, release, why);
     },
   };
 }

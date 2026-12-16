@@ -21,7 +21,7 @@ function dragged(opts?: EditRunOptions<number>, refuses = () => false) {
   });
   const edit = edits.begin()!;
   const run = editRun(edit, (p) => (p.x < 0 ? null : Math.round(p.x / 10)), opts);
-  const release = (x: number, moved: boolean) => run.end('commit', { at: at(x), moved, ctx });
+  const release = (x: number, moved: boolean) => run.end('commit', { at: at(x), moved, ctx }, 'release');
   return { log, edits, run, release };
 }
 
@@ -67,11 +67,11 @@ describe('editRun', () => {
   it('puts back its start on a cancel, or what `restore` answers', () => {
     const plain = dragged();
     plain.run.move(at(60), ctx);
-    plain.run.end('cancel');
+    plain.run.end('cancel', undefined, 'lost');
     expect(plain.log.slice(1)).toEqual([['input', 4.2], ['cancel']]);
     const other = dragged({ restore: () => 3 });
     other.run.move(at(60), ctx);
-    other.run.end('cancel');
+    other.run.end('cancel', undefined, 'lost');
     expect(other.log.slice(1)).toEqual([['input', 3], ['cancel']]);
   });
 
@@ -90,7 +90,7 @@ describe('editRun', () => {
     const order: string[] = [];
     const { run, log } = dragged({ over: () => { order.push(`over after ${log.length}`); } });
     run.move(at(60), ctx);
-    run.end('cancel');
+    run.end('cancel', undefined, 'lost');
     expect(order).toEqual(['over after 1']);
   });
 });

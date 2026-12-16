@@ -353,10 +353,17 @@ the keys nor the active scope, and is no surface to a dispatcher around it.
 | `begin(press, ctx)` | Asked at the press, whichever way it `opens`. A `ControlDragRun` owns the pointer to the release; `null` leaves the press to the next drag, and past the last to whatever is around the root. |
 
 A `ControlPress` is the `element` pressed, `at` in client pixels, and the `event`. A `ControlDragRun` has
-`move(at, ctx)`, `end(how, release?)`, and an optional `live()`, asked in the layout phase of each render, where
+`move(at, ctx)`, `end(how, release, why)`, and an optional `live()`, asked in the layout phase of each render, where
 `false` cancels. A commit's `release` is `{ at, moved, ctx }`; `moved` says the pointer has moved since the run last
-heard where it was. A `'travel'` drag released short of the threshold ends with `'cancel'`,
-and so does one short of it whose release the page never saw, wherever the pointer comes back.
+heard where it was.
+
+| `why` | `how` | The drag ended by |
+|---|---|---|
+| `'release'` | `'commit'` | a release the page saw |
+| `'missed'` | `'commit'`, or `'cancel'` for a `'travel'` drag short of the threshold | a release the page never saw, read off a later move: `release.at` is where the pointer came back |
+| `'click'` | `'cancel'` | a release short of a `'travel'` drag's threshold |
+| `'escape'` | `'cancel'` | Escape |
+| `'lost'` | `'cancel'` | anything else: the browser's cancel, a window blur, an unmount, a new press of the same pointer, `live()` |
 
 A `'press'` drag begun on the root itself captures the pointer at once. One begun on something inside the root never
 does, so what is drawn there keeps its own click and cursor. A `'travel'` drag captures it past the threshold.

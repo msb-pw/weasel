@@ -94,6 +94,49 @@ describe('useControlDrags', () => {
     expect(log).toEqual(['a begin DIV 10', 'a move 20', 'a commit 60 true']);
   });
 
+  it.each<[string, ControlDrag['opens'], number[], () => void, string]>([
+    ['a release', 'press', [], () => { fire(document.body, 'pointerup', 10); }, 'commit release'],
+    ['a release after a drag', 'travel', [60], () => { fire(document.body, 'pointerup', 60); }, 'commit release'],
+    ['a release short of the threshold', 'travel', [12], () => { fire(document.body, 'pointerup', 12); }, 'cancel click'],
+    ['a release the page never saw', 'press', [], () => { fire(document.body, 'pointermove', 90, { buttons: 0 }); }, 'commit missed'],
+    ['one short of the threshold', 'travel', [], () => { fire(document.body, 'pointermove', 90, { buttons: 0 }); }, 'cancel missed'],
+    ['Escape', 'travel', [60], () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }, 'cancel escape'],
+    ['Escape before it moved', 'travel', [], () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); }, 'cancel escape'],
+    ['a window blur', 'travel', [60], () => { window.dispatchEvent(new Event('blur')); }, 'cancel lost'],
+    ['a lost pointer', 'press', [60], () => { fire(document.body, 'pointercancel', 60); }, 'cancel lost'],
+    ['a new press of the same pointer', 'press', [60], () => { fire(document.body, 'pointerdown', 60); }, 'cancel lost'],
+    ['an unmount', 'press', [60], cleanup, 'cancel lost'],
+  ])('says why it ended: %s', (_, opens, moves, finish, heard) => {
+    const log: string[] = [];
+    const drags: ControlDrag[] = [{ id: 'a', label: 'a', opens, begin: () => ({ move: () => {}, end: (how, _release, why) => { log.push(`${how} ${why}`); } }) }];
+    const { getByTestId } = render(<Root drags={drags} />);
+    const root = getByTestId('root');
+    // Twice, so one drag's reason is not read as the next's.
+    for (const _round of finish === cleanup ? [1] : [1, 2]) {
+      fire(root, 'pointerdown', 10);
+      for (const x of moves) fire(root, 'pointermove', x);
+      act(finish);
+    }
+    expect(log).toEqual(finish === cleanup ? [heard] : [heard, heard]);
+  });
+
+  it('says a drag no longer live was lost, and a release after an Escape of another was released', () => {
+    const log: string[] = [];
+    let live = true;
+    const drags: ControlDrag[] = [{
+      id: 'a', label: 'a', opens: 'press', begin: () => ({ move: () => {}, live: () => live, end: (how, _release, why) => { log.push(`${how} ${why}`); } }),
+    }];
+    const { getByTestId, rerender } = render(<Root drags={drags} />);
+    fire(getByTestId('root'), 'pointerdown', 0);
+    act(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    fire(getByTestId('root'), 'pointerdown', 0);
+    fire(getByTestId('root'), 'pointerup', 0);
+    fire(getByTestId('root'), 'pointerdown', 0);
+    live = false;
+    rerender(<Root drags={drags} />);
+    expect(log).toEqual(['cancel escape', 'commit release', 'cancel lost']);
+  });
+
   it('reads the drag threshold from the kit settings', () => {
     const log: string[] = [];
     const { getByTestId } = render(
