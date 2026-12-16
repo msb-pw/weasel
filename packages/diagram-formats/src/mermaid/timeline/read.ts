@@ -16,7 +16,7 @@ export function readMermaidTimeline(text: string): ImportResult {
   const warnings = new Warnings();
   const header = /^timeline(?:\s+(\S+))?$/.exec(src.header.text);
   if (header === null) throw lineError('Mermaid', src.header.line, `"${src.header.text}" is not a timeline header`);
-  if (header[1] !== undefined) warnings.add('The timeline\'s direction was dropped; it is drawn left to right.');
+  if (header[1] !== undefined && header[1] !== 'LR') warnings.add('The timeline\'s direction was dropped; it is drawn left to right.');
   let title: string | undefined;
   const sections: { name?: string; periods: TimelinePeriod[] }[] = [{ periods: [] }];
   let last: TimelinePeriod | null = null;

@@ -59,7 +59,7 @@ export const PLOT_SAMPLES: ByKind<PlotData> = {
   }),
   sankey: chart('sankey', { links: [{ source: 'a', target: 'b', value: 1 }] }, { title: TITLE, links: { changes: [[]] } }),
   packet: chart('packet', { fields: [{ start: 0, end: 7, label: 'F' }] }, {
-    title: TITLE, bitsPerRow: { changes: [16], same: [32] }, fields: { changes: [[], [{ start: 0, end: 7, label: 'F' }, { start: 2, end: 9, label: 'G' }]] },
+    title: TITLE, bitsPerRow: { changes: [16, 1.5, 0, NAN], same: [32] }, fields: { changes: [[], [{ start: 0, end: 7, label: 'F' }, { start: 2, end: 9, label: 'G' }]] },
   }),
   radar: chart('radar', { axes, curves: [curve] }, {
     title: TITLE, axes: { changes: [[{ id: 'a' }], [{ id: 'not an id' }, { id: 'b' }]] }, curves: { changes: [[]] },
