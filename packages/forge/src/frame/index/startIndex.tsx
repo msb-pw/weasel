@@ -7,6 +7,7 @@ import type { FromFrame, StoryGlobals, ToFrame } from '../../protocol/messages';
 import { describeSchema } from '../../protocol/schema';
 import type { IndexBundle } from '../../story/indexBundle';
 import { auditElement } from '../a11y';
+import { afterPaint } from '../afterPaint';
 import type { FrameSetup } from '../FrameController';
 import { fault } from '../fault';
 import { frameDecorators } from '../frameDecorators';
@@ -55,7 +56,7 @@ export function startIndex(options: StartIndexOptions): () => void {
   const globalsTarget = createGlobalsTarget(document.documentElement, ':root');
   const services = startFrameServices(document, send, setup.cssVarsScope);
   let globals: StoryGlobals | null = null;
-  let announced = false;
+  let cancelAnnounce: (() => void) | undefined;
   /** `init`, `config`, `state` and `globals` messages received, as the shell counts them for a fault's `seq`. */
   let seq = 0;
 
@@ -72,18 +73,6 @@ export function startIndex(options: StartIndexOptions): () => void {
         <IndexPage env={env} render={options.bundle.render} />
       </PageBoundary>,
     );
-  };
-
-  const announce = (): void => {
-    if (announced) return;
-    announced = true;
-    const { fonts } = document;
-    if (!fonts) {
-      send({ type: 'rendered' });
-      return;
-    }
-    const afterPaint = () => requestAnimationFrame(() => send({ type: 'rendered' }));
-    void fonts.ready.then(afterPaint, afterPaint);
   };
 
   const off = channel.on((msg) => {
@@ -106,7 +95,7 @@ export function startIndex(options: StartIndexOptions): () => void {
           break;
         }
         services.vars.scan();
-        announce();
+        cancelAnnounce ??= afterPaint(wrapper, () => send({ type: 'rendered' }));
         break;
       case 'a11y.run':
         void auditElement(wrapper).then((outcome) => send({ type: 'a11y', id: msg.id, ...outcome }));
@@ -118,6 +107,7 @@ export function startIndex(options: StartIndexOptions): () => void {
 
   return () => {
     off();
+    cancelAnnounce?.();
     services.dispose();
     globalsTarget.dispose();
     root.unmount();

@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { cli } from './lib/help.mjs';
+import { npmPack } from './lib/npm-pack.mjs';
 import { publishableWorkspaces, repoRoot } from './lib/workspaces.mjs';
 
 cli(import.meta.url, {
@@ -47,11 +48,7 @@ function advertisedPaths(manifest) {
 function packedFiles(dir) {
   // --ignore-scripts: report the tree as it stands. A `prepack` that rebuilds
   // would mask the very staleness this check is looking for.
-  const raw = execFileSync(
-    'npm',
-    ['pack', '--dry-run', '--json', '--ignore-scripts', '--loglevel=error'],
-    { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-  );
+  const raw = npmPack(['--dry-run', '--json', '--ignore-scripts', '--loglevel=error'], dir);
   // npm 11 returns an array of reports, npm 12 an object keyed by package name.
   // The release job runs a newer npm than most laptops have, so read both.
   const parsed = JSON.parse(raw);

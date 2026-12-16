@@ -1,4 +1,5 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
 
@@ -23,13 +24,44 @@ const aliased = (specifier: string, aliases: readonly Alias[]) =>
     ? specifier === find || specifier.startsWith(`${find}/`)
     : find.test(specifier)));
 
-/** Where Node's walk up from `dir` finds `pkg`, symlinks resolved; memoized per directory. */
+/** The entries of a package's own directory its manifest's paths start in (`src`, `dist`, `index.js`). */
+function entryRoots(manifest: string): string[] {
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(manifest) as Record<string, unknown>;
+  } catch {
+    return [];
+  }
+  const roots = new Set<string>();
+  const visit = (node: unknown): void => {
+    if (typeof node === 'string') roots.add(node.replace(/^\.\//, '').split('/', 1)[0]!);
+    else if (node && typeof node === 'object') Object.values(node).forEach(visit);
+  };
+  for (const field of ['exports', 'imports', 'main', 'module', 'browser']) visit(parsed[field]);
+  return [...roots].sort();
+}
+
+/**
+ * Which files the package at `dir` resolves to: where it is, its manifest, and each directory its entries sit in
+ * that is a link out of it. A package in place reads as its path and a hash.
+ */
+function installOf(dir: string): string {
+  const real = realpathSync(dir);
+  const manifest = readFileSync(join(real, 'package.json'), 'utf8');
+  const linked = entryRoots(manifest)
+    .map((root) => join(real, root))
+    .filter((path) => existsSync(path) && realpathSync(path) !== path)
+    .map((path) => realpathSync(path));
+  return [real, createHash('sha256').update(manifest).digest('hex').slice(0, 16), ...linked].join('#');
+}
+
+/** What Node's walk up from `dir` finds `pkg` as ({@link installOf}); memoized per directory. */
 function installedAt(dir: string, pkg: string, memo: Map<string, string>): string {
   const key = `${dir}\0${pkg}`;
   let found = memo.get(key);
   if (found !== undefined) return found;
   const candidate = join(dir, 'node_modules', pkg);
-  if (existsSync(join(candidate, 'package.json'))) found = realpathSync(candidate);
+  if (existsSync(join(candidate, 'package.json'))) found = installOf(candidate);
   else found = dirname(dir) === dir ? `?${pkg}` : installedAt(dirname(dir), pkg, memo);
   memo.set(key, found);
   return found;
@@ -37,7 +69,8 @@ function installedAt(dir: string, pkg: string, memo: Map<string, string>): strin
 
 /**
  * Where every package `code`, the source of `file`, imports by bare specifier is installed, as one
- * string: moving one (a nested copy appearing or vanishing) changes it. Specifiers an alias answers
+ * string: moving one (a nested copy appearing or vanishing), or pointing it at other source by a link inside it
+ * or an edit to its `package.json`, changes it. Specifiers an alias answers
  * are left out, since an alias never reads the install.
  */
 export function bareImportKey(

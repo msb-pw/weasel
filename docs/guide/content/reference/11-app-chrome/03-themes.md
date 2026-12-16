@@ -339,7 +339,8 @@ theme.
 
 - **A leaf is at `<group>.<token>`**, the token bare, labeled without its group's prefix and tagged with its full
   name. It is a `color` where every value it resolves to is a color a hex holds, a `number` in the unit its values
-  share, and otherwise a `string` of CSS text (a `var()`, a `calc()`, a font stack, a shadow).
+  share, and otherwise a `string` of CSS text (a `var()`, a `calc()`, a font stack, a shadow). A token that follows
+  one of another kind or unit is a `string` too, so it can show whatever that one is set to.
 - **A leaf is scoped by the axes its value differs along**, plus any a pin's `scope` names, so editing `surface` in
   dark changes dark only. Each token starts auto, following the theme, with its default folded along those axes, so
   a store nothing was written to reads the theme as it is.

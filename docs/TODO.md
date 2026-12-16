@@ -461,10 +461,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `MenuBar` inside a movable dock shows a handle and moves as a `Bar` does, pinned by a test beside
   `useDockDrag.keys.test.tsx`.
 
-- **(P3) [agent] Forge sends `rendered` from inside a frame callback, before the paint** (2026-12-06, found fixing
-  scour 273 `forge.shell.tree` D22): `frame/storySession.tsx` and `frame/index/startIndex.tsx`, the same timing D22
-  fixed in the shell's capture. Closes when both send it after the paint.
-
 - **(P3) [agent] ItemList's cut bars and group heads sit outside its ARIA structure** (ruled 2026-12-06).
   `useListCuts` (`packages/ui/src/components/ItemList/listCuts.tsx`) puts each `CutBar` (a focusable `separator`) and
   `renderGroup` head directly in the `grid`, `listbox`, or `list` container, none of which may own them, so grid or
@@ -714,8 +710,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   chrome colors a host hands a canvas (and a 3D host its own), with the repaint on change. Closes when the kit's
   chrome reads that record, a mode switch repaints it, and Stoat's step drops its `WeakMap`.
 
-- **(P3) [agent] theme: an Auto alias shows a stale value when its target's CSS outgrows the alias's leaf** (2026-12-06, scour `theme.prefs` D22). `themePrefsValues` (`packages/theme/src/prefs/pins.ts`) skips a value its leaf cannot hold, so a dimension alias built as a px number keeps showing `8` after the token it follows is set to `calc(1rem + 2px)`, while the preview uses the calc. The leaf kind comes from the base theme (`tokenLeafKind`). Needs the form to rebuild that row's leaf as text, or a leaf holding a number or CSS text. Closes when such an alias shows the CSS it resolves to.
-- **(P3) [agent] `useNearViewport` misses a clipped element moved by layout** (2026-12-06). `observeNear` (`packages/react/src/useNearViewport.ts`) rechecks an element its tile clips away only on scroll and window resize, so a sibling growing above the tile can push it out of the margin with `near` left true, and the content stays mounted. Scour react.hooks D5. Needs a signal for a layout move that stays cheap across many tiles: `watchElementMove` while clipped, a ResizeObserver on the clipping ancestor, or a slow recheck. Closes when the scour scenario turns `near` false, with a browser test.
 
 ## forge
 
@@ -835,15 +829,6 @@ only story runner in the repo.
   Closes when such a line is recorded here with its server, file, and `fseventsd` state, or on 2026-12-31
   with none, delete it.
 
-- **(P3) [agent] `npm pack` dies with SIGABRT and no output on the fleet's postbuild.** A
-  `test:fleet:postbuild` run of d9f7bb7ba's predecessor 570d272b7 on 2026-10-24 failed
-  `test:smoke:consumer` at `scripts/smoke-consumer-bundle.mjs:271` with `signal: 'SIGABRT'` and empty
-  stdout and stderr; a rerun of the same commit passed every step. Seen again 2026-12-03 in
-  `check:manifests` (`scripts/check-publish-manifests.mjs:50`, `npm pack --dry-run --json`) on node 24.22.3 at
-  `batch/2026-12-03-scour169`, step 13 of 17 though step 6 had run it clean; the gate on the same tree passed
-  next. Two steps that both shell out to `npm pack` is the lead: find what aborts it (concurrent packs sharing npm's
-  cache, a node 24 abort), or retry it once with the signal named.
-
 ---
 
 ## Text & fonts
@@ -957,14 +942,6 @@ these entries are what is left of them.
   diagram package depends on `@weasel-js/editing`, so a viewer of any document with connectors installs the authoring
   side (CLAUDE.md, "Plan for two consumers"); Chapter 51's viewer file holds no connector for this reason. The same
   split as plot's entry above. Closes when the derive-path registry comes from an entry with no editing dependency.
-
-- **(P3) [agent] The vitest module cache keeps an importer built against a re-pointed package link** (2026-11-26).
-  In a worktree whose `node_modules/@msb235/blits` symlink was moved from one blits checkout's `src` to another's,
-  `packages/clock/src/clock.ts` kept loading the old target's modules until `.vitest-cache` was deleted. A test file
-  created after the move loaded the new target, so the stale entry was the importer's, not blits'. Seen with the
-  link pointing at blits' TypeScript source served through a scratch `package.json`. Closes when re-pointing a linked
-  package makes its importers resolve it afresh (`scripts/vitest-resolve-cache-key.ts`), shown by a test that moves a
-  link between runs.
 
 - **(P3) [maintainer] Consider a check that a player's packages never reach authoring ones** (2026-11-25). CLAUDE.md
   ("What gets its own package") says package lines are drawn so a distributable player installs only runtime

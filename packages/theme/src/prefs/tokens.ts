@@ -2,6 +2,8 @@
 
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { enumerateAxisChoices, isByAxis, axisChoiceKey, type AxisDefs, type AxisChoice } from '../axes.ts';
+import { tokensAt } from '../chainTokens.ts';
+import { refTarget } from '../dtcg/resolve.ts';
 import { TOKEN_MANIFEST, type TokenManifestEntry } from '../generated/manifest.ts';
 import { TOKEN_HOOKS, type TokenHook } from '../hooks.ts';
 import { resolveTheme, themeAxes, themeChain } from '../resolveTheme.ts';
@@ -109,6 +111,27 @@ export function tokenTable(theme: Theme): TokenTable {
     rows.push({ name, type: listed.type, group: listed.group, description: listed.description, css, hook });
   }
   return { axes, rows };
+}
+
+/** Every token each token of `theme` follows at some selection, directly or through another, by name. */
+export function tokenTargets(theme: Theme): (name: string) => ReadonlySet<string> {
+  const chain = themeChain(theme);
+  const direct = new Map<string, Set<string>>();
+  for (const selection of enumerateAxisChoices(themeAxes(theme))) {
+    for (const [name, token] of Object.entries(tokensAt(chain, selection))) {
+      const target = refTarget(token.value);
+      if (target === null) continue;
+      const held = direct.get(name);
+      if (held) held.add(target);
+      else direct.set(name, new Set([target]));
+    }
+  }
+  return (name) => {
+    // A set is walked as it grows, so what each target follows in turn is reached too.
+    const reached = new Set(direct.get(name));
+    for (const target of reached) for (const next of direct.get(target) ?? []) reached.add(next);
+    return reached;
+  };
 }
 
 /**
