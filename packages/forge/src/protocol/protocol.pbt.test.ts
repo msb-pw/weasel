@@ -71,12 +71,12 @@ describe('schema descriptions', () => {
     const seen = tally();
     fc.assert(
       fc.property(schema.chain((s) => fc.tuple(fc.constant(s), fc.array(configFor(s), { minLength: 1, maxLength: 3 }))), ([original, configs]) => {
-        if (hasDottedKey(original.nodes as Record<string, unknown>)) {
-          expect(() => describeSchema(original)).toThrow('a key is one path segment');
-          return;
-        }
         const description = describeSchema(original);
         expect(structuredClone(description)).toEqual(description);
+        if (hasDottedKey(original.nodes as Record<string, unknown>)) {
+          expect(() => answerSchema(original, configs[0])).toThrow('a key is one path segment');
+          return;
+        }
         const answered = new Map(configs.map((c) => [c, answerSchema(original, c)]));
         const rebuilt = schemaFromDescription(structuredClone(description), {
           hidden: (path, config) => answered.get(config)?.hidden.includes(path) ?? false,
@@ -174,9 +174,9 @@ describe('channel', () => {
 });
 
 describe('shrunk counterexamples', () => {
-  it('refuses to describe a schema with a key holding a dot, at any depth', () => {
+  it('refuses to answer for a schema with a key holding a dot, at any depth', () => {
     for (const shape of [{ 'a.b': f.boolean(true) }, { a: f.group({ '. ': f.group({}) }) }]) {
-      expect(() => describeSchema(f.schema(shape as never) as unknown as ConfigSchema<unknown>)).toThrow('a key is one path segment');
+      expect(() => answerSchema(f.schema(shape as never) as unknown as ConfigSchema<unknown>, {})).toThrow('a key is one path segment');
     }
   });
 
