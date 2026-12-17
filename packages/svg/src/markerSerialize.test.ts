@@ -122,7 +122,8 @@ describe('a marker key that is not an XML id, unregistered by the time it is rea
     expect(parsed.warnings).toEqual([]);
     expect(parsed.markers?.map((m) => [m.id, m.inset])).toEqual([[key, 2]]);
     const stroke = (parsed.nodes[0] as { stroke?: Record<string, unknown> }).stroke!;
-    expect([stroke.markerStart, stroke.markerEnd]).toEqual([key, { key, size: 3 }]);
+    const drawing = expect.objectContaining({ inset: 2 });
+    expect([stroke.markerStart, stroke.markerEnd]).toEqual([{ key, drawing }, { key, size: 3, drawing }]);
   });
 });
 

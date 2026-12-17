@@ -6,7 +6,7 @@
  * once round each, and their nonzero union gives the silhouette with every
  * self-overlap resolved, so the outline and the drawn stroke cannot disagree.
  */
-import type { Stroke } from '@weasel-js/paint';
+import type { MarkerPaint, Stroke } from '@weasel-js/paint';
 import { DEFAULT_FLATTEN_TOLERANCE, invert, transformPath, type Affine, type Path, type PolygonPath } from '@weasel-js/geom';
 import { pathIntersect, pathSubtract, pathUnion, ringsToPath } from '@weasel-js/geom/booleans';
 import { strokeInsets } from './markerInset';
@@ -15,7 +15,6 @@ import { alignedRibbonStroke } from './alignedRibbonStroke';
 import { ribbonAligns, strokeOutlineRings, widthHasInk } from './tessellate/stroke';
 import type { StrokeMetric } from './tessellate/metric';
 import { markerHeads } from './markerHeads';
-import type { MarkerPaint } from './strokeMarkers';
 
 /** Options for {@link strokeToPath}. */
 export interface StrokeToPathOptions {

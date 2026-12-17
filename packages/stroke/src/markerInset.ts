@@ -9,7 +9,7 @@
  */
 
 import { resolveScreenLength, type MarkerRef, type Stroke } from '@weasel-js/paint';
-import { getMarker } from './strokeMarkers';
+import { markerOf } from './strokeMarkers';
 
 /** The size of one marker unit, in the same world units as `strokeWidth`.
  *  `scale` is the view scale a `{ px }` size resolves against, as a `{ px }`
@@ -19,7 +19,7 @@ export function resolveMarkerSize(ref: MarkerRef, strokeWidth: number, scale = 1
   return resolveScreenLength(ref.size, scale);
 }
 
-/** The registry key a `MarkerRef` names, whether given bare or with a size. */
+/** The key a `MarkerRef` names, whether given bare or with a size. One that carries its own drawing names that. */
 export function markerKeyOf(ref: MarkerRef): string {
   return typeof ref === 'string' ? ref : ref.key;
 }
@@ -31,7 +31,7 @@ export function markerKeyOf(ref: MarkerRef): string {
  */
 export function markerInset(ref: MarkerRef | undefined, strokeWidth: number, scale = 1): number {
   if (ref === undefined) return 0;
-  const entry = getMarker(markerKeyOf(ref));
+  const entry = markerOf(ref);
   if (entry === undefined) return 0;
   return (entry.inset ?? 0) * resolveMarkerSize(ref, strokeWidth, scale);
 }

@@ -32,8 +32,9 @@ export {
 } from './tessellate/metric';
 export type { StrokeMetric, ScreenSpace, StrokeSpaces } from './tessellate/metric';
 
-export { markerRegistry, markerGeneration, registerMarker, getMarker, listMarkers } from './strokeMarkers';
-export type { MarkerCtx, MarkerEntry, MarkerPaint } from './strokeMarkers';
+export { markerRegistry, markerGeneration, registerMarker, getMarker, listMarkers, markerFromDrawing, markerOf } from './strokeMarkers';
+export type { MarkerCtx, MarkerEntry } from './strokeMarkers';
+export type { MarkerPaint } from '@weasel-js/paint';
 export { BUILTIN_MARKERS } from './strokeMarkerShapes';
 export { markerInset, markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
 export { strokeAtScale } from './strokeAtScale';

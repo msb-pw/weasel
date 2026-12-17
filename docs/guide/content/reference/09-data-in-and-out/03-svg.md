@@ -74,7 +74,7 @@ and the same text as the only warning. Everything else that cannot be read becom
 | `documentMeta` | The root's attributes and children in declared namespaces. |
 | `viewBox`, `width`, `height` | The root's, `width` and `height` in user units (absolute CSS units at 96 per inch). |
 | `title` | The text of the root's first `<title>`. |
-| `markers` | A `MarkerEntry` for each document `<marker>` under a key the registry does not know. Nothing draws them until registered. |
+| `markers` | A `MarkerEntry` for each document `<marker>` under a key the registry does not know, for registering to use elsewhere. The strokes that reference it carry it themselves. |
 | `clip`, `animatedShapes`, `animatedTransforms` | The document's animation ([Animation](#animation)). |
 
 How elements are read:
@@ -133,9 +133,9 @@ fetches or decodes it. `preserveAspectRatio` is not modeled: the box is taken li
 warns. A `<g data-weasel-image>` holding a nested `<svg viewBox>` reads back as one image with its `source` and flips.
 
 **Markers.** `url(#id)` naming a registered marker key reads as that key. A `<marker>` written with `wzl:key` and
-`wzl:size` reads back as that sized reference, and `wzl:inset` restores its inset. Any other `<marker>` becomes an
-entry in `ParseResult.markers`, keyed by its id and a hash of what it draws, minted per reference. A reference to a
-marker neither registered nor defined warns and is dropped.
+`wzl:size` reads back as that sized reference, and `wzl:inset` restores its inset. Any other `<marker>` is read
+into the stroke's reference as its `drawing`, keyed by its id and a hash of what it draws, minted per reference. A
+reference to a marker neither registered nor defined warns and is dropped.
 
 ### `svgNodesToKitDrafts`
 
@@ -147,8 +147,8 @@ function svgNodesToKitDrafts<TData = Record<string, unknown>>(
 ```
 
 Lowers the tree to a flat list of drafts, parent before child: each `<g>` a `group` draft, each leaf a `mark` draft
-whose data the kit's built-in path, text, and image painters draw (`SvgKitLeafData`). Handed a whole `ParseResult`,
-it registers the document's markers (`registerMarker`), skipping any already registered.
+whose data the kit's built-in path, text, and image painters draw (`SvgKitLeafData`). A stroke keeps the
+document's own markers in its data, and none is registered.
 
 - **Poses are world boxes** (`SvgDraftPose`: a `Rect` with optional `rotation` and `transform`). A group's is the
   union of its children's, or its clip's box when it has one.

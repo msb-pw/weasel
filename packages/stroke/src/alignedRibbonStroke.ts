@@ -4,7 +4,6 @@
  */
 import { resolveScreenLength, scaleVertexWidth, type MarkerRef, type Stroke, type VertexWidth } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
-import { markerKeyOf } from './markerInset';
 
 /** Compared by reference in the ribbon cache, so the doubled copy is the same
  *  array on every call that passes the same source array. */
@@ -13,8 +12,11 @@ const doubledVertexWidths = createPart(
 );
 
 /** `ref` sized at `width` where it was sized by the stroke's width. */
-const pinned = (ref: MarkerRef | undefined, width: number): MarkerRef | undefined =>
-  ref === undefined || (typeof ref !== 'string' && ref.size !== undefined) ? ref : { key: markerKeyOf(ref), size: width };
+const pinned = (ref: MarkerRef | undefined, width: number): MarkerRef | undefined => {
+  if (ref === undefined) return ref;
+  if (typeof ref === 'string') return { key: ref, size: width };
+  return ref.size === undefined ? { ...ref, size: width } : ref;
+};
 
 /**
  * `stroke` centered and twice as wide, its `{ px }` width read at scale 1: the

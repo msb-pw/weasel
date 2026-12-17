@@ -3,6 +3,7 @@
  * paints these pixels," modeled on SVG's paint-server concept.
  */
 
+import type { MarkerRef } from './markerRef';
 import type { PatternPaint } from './patternPaint';
 import type { ColorSpace } from './colorSpaces';
 import type { VertexWidth } from './vertexWidth';
@@ -85,29 +86,6 @@ export type GradientKind = GradientPaint['kind'];
  * Mirrors the (proposed) SVG `stroke-alignment` property.
  */
 export type StrokeAlign = 'center' | 'inner' | 'outer';
-
-/**
- * The kit's built-in marker vocabulary, open on the string the way
- * `PaintKind` is so a consumer's registered key typechecks.
- */
-export type KitMarkerKey =
-  | 'arrow' | 'arrow-open' | 'arrow-concave' | 'triangle-hollow'
-  | 'diamond' | 'diamond-hollow'
-  | 'circle' | 'square' | 'bar' | 'dot'
-  | 'crow-one' | 'crow-many' | 'crow-zero-one' | 'crow-one-many' | 'crow-zero-many';
-/** A marker shape's key: a built-in {@link KitMarkerKey} or a consumer-registered name. */
-export type MarkerKey = KitMarkerKey | (string & {});
-
-/**
- * A marker on one end (or every interior vertex) of a stroke.
- *
- * `size` is the length of one marker unit, and replaces the stroke width
- * rather than multiplying it: a bare number is world units, however wide the
- * line. Omitted, one unit is the resolved stroke width — SVG's
- * `markerUnits="strokeWidth"`; given, it is `userSpaceOnUse`. A `{ px }` size
- * holds its screen size through a zoom, as a `{ px }` stroke width does.
- */
-export type MarkerRef = MarkerKey | { key: MarkerKey; size?: ScreenLength };
 
 /**
  * A length the author states either in world units (a plain number) or in

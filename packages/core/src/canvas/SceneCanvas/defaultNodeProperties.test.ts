@@ -245,7 +245,7 @@ describe('the stroke leaf\'s markers', () => {
     try {
       const options = (strokeLeaf().children.markerEnd as PrefEnum).options;
       for (const o of options) {
-        if (o.value === 'test-glyphless-marker') expect(o.icon).toBeUndefined();
+        if (o.value === 'test-glyphless-marker' || o.disabled) expect(o.icon).toBeUndefined();
         else expect(o.icon, o.value || 'None').toBe(o.value === '' ? 'core:markerNone' : `core:marker${o.value.replace(/(^|-)([a-z])/g, (_, __, c: string) => c.toUpperCase())}`);
       }
     } finally {
@@ -273,6 +273,15 @@ describe('the stroke leaf\'s markers', () => {
     expect(read('arrow', undefined)).toBe('arrow');
     expect(read({ key: 'arrow', size: 4 }, undefined)).toBe('arrow');
     expect(read(undefined, undefined)).toBe('');
+  });
+
+  it('reads a marker the stroke draws itself as an option nothing else can choose, and leaves it be', () => {
+    const leaf = strokeLeaf().children.markerEnd as PrefEnum;
+    const held = { key: 'arrow', size: 4, drawing: { d: 'M0 0L-2 1L-2 -1Z' } };
+    const value = leaf.encoding!.read(held, undefined)!;
+    expect(leaf.options.find((o) => o.value === value)).toMatchObject({ label: 'Custom', disabled: true });
+    expect(leaf.encoding!.write(value, { markerEnd: held })).toBe(held);
+    expect(leaf.encoding!.write('arrow', { markerEnd: held })).toEqual({ key: 'arrow', size: 4 });
   });
 
   it('writes the empty option as no marker at all', () => {

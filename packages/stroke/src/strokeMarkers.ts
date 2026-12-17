@@ -10,9 +10,9 @@
  * package to consume — the same split `PaintKindEntry` uses.
  */
 
-import type { Paint, MarkerKey, Stroke } from '@weasel-js/paint';
-import type { Path } from '@weasel-js/geom';
-import { createReflectable, type Reflection } from '@weasel-js/registry';
+import type { MarkerDrawing, MarkerKey, MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
+import { pathFromD, worldCoords, type Path } from '@weasel-js/geom';
+import { createPart, createReflectable, type Reflection } from '@weasel-js/registry';
 import { BUILTIN_MARKERS } from './strokeMarkerShapes';
 
 /** What an entry's `path` is given. Entries that ignore it may return a
@@ -27,10 +27,6 @@ export interface MarkerCtx {
    *  Absent, the kit's default flatten tolerance. */
   readonly tolerance?: number;
 }
-
-/** `'line'` means the stroke's own paint — SVG 2's `context-stroke`, as the
- *  default rather than an opt-in. */
-export type MarkerPaint = Paint | 'line' | 'none';
 
 /** A stroke-marker registry entry: a terminator's geometry, paint and inset. */
 export interface MarkerEntry {
@@ -87,6 +83,47 @@ export function registerMarker(entry: MarkerEntry): () => void {
 /** The entry for `key`, or `undefined`. */
 export function getMarker(key: string | undefined): MarkerEntry | undefined {
   return key === undefined ? undefined : MARKERS.get(key);
+}
+
+/** Each drawing's entry, kept as long as the drawing is. */
+const drawnEntries = createPart<MarkerDrawing, Map<MarkerKey, MarkerEntry>>(() => new Map());
+
+/** The entry that draws `drawing`, named `key`. The same one for as long as the drawing lives. */
+export function markerFromDrawing(key: MarkerKey, drawing: MarkerDrawing): MarkerEntry {
+  const byKey = drawnEntries(drawing);
+  let entry = byKey.get(key);
+  if (entry === undefined) byKey.set(key, (entry = drawnEntry(key, drawing)));
+  return entry;
+}
+
+function drawnEntry(id: MarkerKey, { d, fillRule = 'nonzero', fill, outline, inset, orient }: MarkerDrawing): MarkerEntry {
+  const readUnit = () => {
+    const path = pathFromD(d);
+    return { commands: path.commands, coords: worldCoords(path) };
+  };
+  let unit: ReturnType<typeof readUnit> | undefined;
+  return {
+    id,
+    reads: [],
+    path: ({ size }) => {
+      const { commands, coords } = (unit ??= readUnit());
+      const scaled = new Float32Array(coords.length);
+      for (let i = 0; i < coords.length; i++) scaled[i] = coords[i] * size;
+      return { kind: 'polygon', commands, coords: scaled, fillRule };
+    },
+    ...(fill !== undefined ? { fill } : {}),
+    ...(outline !== undefined ? { outline } : {}),
+    ...(inset !== undefined ? { inset } : {}),
+    ...(orient !== undefined ? { orient } : {}),
+  };
+}
+
+/** What `ref` draws: its own drawing where it carries one, else the entry registered under its key, or
+ *  `undefined` for neither. */
+export function markerOf(ref: MarkerRef | undefined): MarkerEntry | undefined {
+  if (ref === undefined) return undefined;
+  if (typeof ref === 'string') return MARKERS.get(ref);
+  return ref.drawing === undefined ? MARKERS.get(ref.key) : markerFromDrawing(ref.key, ref.drawing);
 }
 
 /** Every registered marker, built-ins first, in registration order. */

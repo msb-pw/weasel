@@ -1,10 +1,11 @@
 import { pathToD } from '@weasel-js/geom';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
-import { getMarker, isPatternPaint } from '@weasel-js/core';
-import type { Paint, MarkerRef, Path } from '@weasel-js/core';
+import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
+import type { MarkerEntry, Paint, MarkerRef, Path } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
 import { gradientXml, usesInterpolateAttr } from './gradients';
 import { patternXml } from './patterns';
-import { markerDefOf, markerDefXml, type MarkerDef } from './markerDefs';
+import { markerDefOf, markerDefXml, shortHash, type MarkerDef } from './markerDefs';
 
 function hasNativeSvgForm(paint: Paint): boolean {
   return nativeSvgKind(paint.kind ?? 'solid');
@@ -47,6 +48,8 @@ export class PaintServerRegistry {
   // Marker defs referenced by any stroke, by `<defs>` id in first-use order;
   // `markerDefOf` says what each id is.
   private markers = new Map<string, MarkerDef>();
+  // What each marker key written so far draws, and the reference's drawing where it carried one.
+  private markerKeys = new Map<string, { entry: MarkerEntry; drawing: unknown }>();
   // Whether an element was written with a `wzl:` attribute of its own.
   private privateAttrs = false;
 
@@ -96,12 +99,14 @@ export class PaintServerRegistry {
   }
 
   /** The `<defs>` id for a marker reference, `seated` for a start or end head
-   *  the line was cut back for, whose shaft leaves along `shaft` there. `undefined` when nothing is registered under
-   *  the key, so a caller emits no attribute at all rather than a `url(#…)`
+   *  the line was cut back for, whose shaft leaves along `shaft` there.
+   *  `undefined` when `ref` carries no drawing and nothing is registered under
+   *  its key, so a caller emits no attribute at all rather than a `url(#…)`
    *  pointing at a def that will never be written. */
   markerId(ref: MarkerRef, seated = false, shaft?: number): string | undefined {
-    if (getMarker(typeof ref === 'string' ? ref : ref.key) === undefined) return undefined;
-    const { id: natural, def } = markerDefOf(ref, seated, shaft);
+    const entry = markerOf(ref);
+    if (entry === undefined) return undefined;
+    const { id: natural, def } = markerDefOf(ref, entry, seated, shaft, this.markerKey(ref, entry));
     let id = this.markerRenames.get(natural) ?? `${this.scope}${natural}`;
     if (!this.markers.has(id)) {
       // A def whose id is not its key records the key, so a renamed one still reads back as its marker.
@@ -112,6 +117,22 @@ export class PaintServerRegistry {
       this.markers.set(id, def);
     }
     return id;
+  }
+
+  /** The key `ref`'s def is written under: its own, or one telling it apart from a different marker the
+   *  document already holds under that key, or from a registered one the parser would read in a drawing's place. */
+  private markerKey(ref: MarkerRef, entry: MarkerEntry): string {
+    const own = markerKeyOf(ref);
+    const drawing = typeof ref === 'string' ? undefined : ref.drawing;
+    let key = own;
+    for (let n = 0; ; n++) {
+      const held = this.markerKeys.get(key);
+      if (held && (held.entry === entry || (drawing !== undefined && deepEqual(held.drawing, drawing)))) return key;
+      if (!held && (drawing === undefined || getMarker(key) === undefined)) break;
+      key = `${own}-${shortHash(`${JSON.stringify(drawing ?? null)}${n || ''}`)}`;
+    }
+    this.markerKeys.set(key, { entry, drawing });
+    return key;
   }
 
   /** Mint (or recall) the `<defs>` id for a clip outline. */
@@ -135,13 +156,12 @@ export class PaintServerRegistry {
       parts.push(paintServerXml(this.byPaint.get(paint)!, paint, onWarn));
     }
     for (const [id, def] of this.markers) {
-      const entry = getMarker(def.key);
-      if (!entry) continue;
+      const { entry } = def;
       if (entry.toSvg) {
         if (def.size !== undefined) onWarn?.(`marker "${def.key}" writes its own <marker> def, which cannot carry a reference's size; written at its own size`);
         parts.push(entry.toSvg(id, entry));
       } else {
-        parts.push(markerDefXml(id, entry, def, onWarn));
+        parts.push(markerDefXml(id, def, onWarn));
       }
     }
     for (const path of this.clips) {

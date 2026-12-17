@@ -32,7 +32,8 @@ it.
 A marker is a shape drawn at a stroke's start, end, or interior vertices: an
 arrowhead, a dot, a bar. `registerMarker` adds one under a key, and a `Stroke`
 names it in `markerStart`, `markerMid`, or `markerEnd`. `BUILTIN_MARKERS` lists
-the ones registered from the start.
+the ones registered from the start. A reference can carry its marker as data
+instead (`MarkerDrawing`); `markerOf` answers what either kind draws.
 
 `markerSites` finds where markers sit along a polyline and at what angle.
 `markerHeads` places each registered shape on its site and answers the

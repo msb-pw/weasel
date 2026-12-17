@@ -105,17 +105,6 @@ Owner tags, after the priority (2026-10-26):
 
 ## Paths & booleans
 
-- **(P3) [agent] Imported SVG markers have no lifetime owner** (ruled 2026-12-06). `svgNodesToKitDrafts` registers
-  each custom marker in stroke's process-global `registerMarker` registry (`packages/stroke/src/strokeMarkers.ts`)
-  and drops the disposer, and scenes name markers only by key, so every distinct marker ever imported stays
-  registered. Needs a scene-scoped or reference-counted registration across stroke, core, and svg, deciding what
-  keeps a marker alive for undo history and copies. Scour defect svg.part3 D50. Closes when closing the scenes that
-  use an imported marker releases it, with a test.
-  Design (2026-12-14, from the P3 pass that left it): keep imported markers as data in the scene's document values
-  (`docValues.ts`), saved and undone with the scene, and have the renderer's marker lookups (`markerCommandCache.ts`,
-  `movesWithView.ts`, `retainStamp.ts`) and the SVG export (`paintServers.ts`, `markerDefs.ts`) read the scene before
-  the global registry. Reference counting per scene would need a scene lifetime, which `Scene` does not have.
-
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
   re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact
