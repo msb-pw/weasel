@@ -56,6 +56,7 @@ export { releaseCanvasRenderer } from '../canvas/canvasRenderer';
 export type {
   SceneViewDrawOne, RenderSceneToCanvasArgs, SceneViewLayers, SceneViewCull,
 } from '../canvas/sceneViewRender';
+export type { TiledViewLayers } from '../canvas/sceneViewTiles';
 export type { PaintOverrides } from '../canvas/paintOverrides';
 export { renderSceneToPixels, planPixelRender, createRasterSession, warmRender } from '../canvas/renderSceneToPixels';
 export { checkPixelRenderRect, pixelRenderSize } from '../canvas/pixelRenderRect';

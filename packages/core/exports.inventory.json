@@ -1344,6 +1344,7 @@
     "TilePatternOptions": "type",
     "TilePatternSpec": "type",
     "TileTexture": "type",
+    "TiledViewLayers": "type",
     "TimelineFrame": "type",
     "TimelineFrameProgress": "type",
     "TimelineFramesOptions": "type",
