@@ -225,7 +225,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
         if (boxIndexable(this.exact.get(id)!)) probe.tMax = bestT * (1 + 1e-12) + 1e-12;
       }
     });
-    return best;
+    return best as NodeId | null;
   }
 
   onRay(

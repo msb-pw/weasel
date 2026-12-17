@@ -126,7 +126,7 @@ function hosted(lod: LodOptions = LOD, reduced = false) {
       id: ++id, at: { time: 0 }, ...(reduced ? { reducedMotion: true } : {}),
     });
     dirtied = out.slice(from).some((m) => m.type === 'dirty');
-    return out.findLast((m) => m.type === 'drawn') as Extract<FromWorker, { type: 'drawn' }>;
+    return out.filter((m) => m.type === 'drawn').at(-1) as Extract<FromWorker, { type: 'drawn' }>;
   };
 }
 

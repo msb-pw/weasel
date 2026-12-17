@@ -30,7 +30,7 @@ export function chromeStateFrom(data: unknown): ChromeState | null {
 
 /** Which view is drawing: a declared view's id, or `null` for the surface's and for a caller that passed plain data. */
 export function viewIdFrom(data: unknown): string | null {
-  const id = (data as PartialEnvelope | null | undefined)?.viewId;
+  const id = (data as { viewId?: unknown } | null | undefined)?.viewId;
   return typeof id === 'string' ? id : null;
 }
 
