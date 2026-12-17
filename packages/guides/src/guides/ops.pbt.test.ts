@@ -28,7 +28,9 @@ const seen = tally();
 const now = (m: Model): Guide[] => m.lists[m.at]!;
 const list = (r: Real): readonly Guide[] => r.hook.current.getGuides();
 
-/** Commit `op` as an undo step, and take `next` as the list it leaves. */
+const sameFields = (a: Guide, b: Guide): boolean => a.id === b.id && a.axis === b.axis && Object.is(a.offset, b.offset);
+
+/** Commit `op` as an undo step, and take `next` as the list it leaves; `null` for one that leaves the list as it was. */
 function commit(m: Model, r: Real, op: ReturnType<typeof createAddGuideOp>, next: Guide[] | null): void {
   const depth = r.history.undoDepth();
   act(() => { r.history.apply(op); });
@@ -36,6 +38,7 @@ function commit(m: Model, r: Real, op: ReturnType<typeof createAddGuideOp>, next
     // A no-op pushes no undo step, and leaves what could be redone.
     expect(r.history.undoDepth()).toBe(depth);
   } else {
+    expect(r.history.undoDepth()).toBe(depth + 1);
     m.lists = [...m.lists.slice(0, m.at + 1), next];
     m.at++;
   }
@@ -48,8 +51,9 @@ class Add implements fc.Command<Model, Real> {
   run(m: Model, r: Real): void {
     const cur = now(m);
     const i = cur.findIndex((h) => h.id === this.g.id);
-    let next: Guide[];
-    if (i >= 0) next = cur.map((h, j) => (j === i ? this.g : h));
+    let next: Guide[] | null;
+    if (i >= 0 && sameFields(cur[i]!, this.g)) next = null;
+    else if (i >= 0) next = cur.map((h, j) => (j === i ? this.g : h));
     else {
       next = cur.slice();
       next.splice(this.index === undefined ? cur.length : Math.max(0, Math.min(this.index, cur.length)), 0, this.g);
@@ -57,7 +61,7 @@ class Add implements fc.Command<Model, Real> {
     seen.count(i >= 0 ? 'add over' : 'add');
     commit(m, r, createAddGuideOp(r.hook.current, this.g, this.index), next);
   }
-  toString = () => `add(${JSON.stringify(this.g)}, ${this.index})`;
+  toString = () => `add(${fc.stringify(this.g)}, ${this.index})`;
 }
 
 /** Move a guide: the one standing (`stale` false), or a copy of it at another offset, as a press read it before. */
@@ -71,9 +75,10 @@ class Move implements fc.Command<Model, Real> {
     const to = { ...g, offset: this.to };
     seen.count(cur.length === 0 ? 'move missing' : this.stale ? 'move stale' : 'move');
     const i = cur.findIndex((h) => h.id === to.id);
-    commit(m, r, createReplaceGuideOp(r.hook.current, from, to), i >= 0 ? cur.map((h, j) => (j === i ? to : h)) : [...cur, to]);
+    const still = i >= 0 && sameFields(cur[i]!, to);
+    commit(m, r, createReplaceGuideOp(r.hook.current, from, to), still ? null : i >= 0 ? cur.map((h, j) => (j === i ? to : h)) : [...cur, to]);
   }
-  toString = () => `move(${this.pick}, ${this.to}, ${this.stale ? 'stale' : 'fresh'}, ${this.id})`;
+  toString = () => `move(${this.pick}, ${fc.stringify(this.to)}, ${this.stale ? 'stale' : 'fresh'}, ${this.id})`;
 }
 
 /** Remove a guide: the one standing, a stale copy of it, or one with an id the list does not hold. */
