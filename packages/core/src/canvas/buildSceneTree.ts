@@ -11,6 +11,7 @@ import { splitOverChildren } from './overChildren';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, partsAtRung } from 'core/scene/drawnParts';
 import { ownCopiesOf, type CopyBearing } from './copiesAbove';
 import type { LodWalk } from './lod/lodWalk';
+import type { LodPick } from './lod/lodState';
 
 /** The scene-tree reading surface `buildSceneTree` walks. A `SceneCanvasAdapter` is one. */
 export interface HierarchicalAdapter<TNode, TPose> {
@@ -161,6 +162,15 @@ function pruneFor(
   return prune(viewOf, painting);
 }
 
+/** The children of `node` its rung draws as part of it, less any that has since moved to another parent. */
+function keptOf<TNode extends { id: string }, TPose>(
+  adapter: HierarchicalAdapter<TNode, TPose>, id: string, node: TNode, keeps: NonNullable<LodPick['keeps']>,
+): readonly string[] {
+  const get = (cid: string) => adapter.getNode(cid);
+  return keeps(node as never, adapter.getChildren(id), get as never)
+    .filter((cid) => { const child = get(cid) as { parent?: string | null } | undefined; return child !== undefined && (child.parent ?? id) === id; });
+}
+
 /** How {@link buildSceneTree} walks, each part optional. */
 export interface SceneTreeOptions<TNode, TPose> {
   /** When set, only nodes on this layer paint (others are still walked for
@@ -240,6 +250,7 @@ export function buildSceneTree<
    *  `drawn`, as its paint is, and only where there are children to take them: most nodes walked are leaves. */
   function visitBelow(
     id: string,
+    children: readonly string[],
     node: TNode,
     pose: TPose,
     drawn: TPose,
@@ -247,8 +258,9 @@ export function buildSceneTree<
     ancestorClips: readonly ChainEntry[],
     parentFrame: TPose | null,
     copied: boolean,
+    /** The `pickId` everything below carries in place of its own: what a rung keeps is part of its node. */
+    as: number | undefined,
   ): void {
-    const children = adapter.getChildren(id);
     if (children.length === 0) return;
     const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));
     const ownClip: ChainEntry | null = clip ? { path: clip, layer: node.layer } : null;
@@ -257,15 +269,15 @@ export function buildSceneTree<
     const childFrame = definesFrame(node as never) ? (scrolled ? scrolled(id, pose) : pose) : parentFrame;
     const copies = ownCopiesOf(node as CopyBearing<TPose>, drawn);
     if (copies.length === 0) {
-      for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied);
+      for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied, as);
       return;
     }
 
     // Uncut, or under a copy already, the children as authored draw what a copy draws.
     const alike = copied || (keep === null && culled === undefined);
-    if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false);
+    if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false, as);
     pushCopied(buckets, { copies, layer: node.layer, ownClip, original: alike }, ancestorClips, carry, () => {
-      for (const cid of children) visit(cid, NO_CHAIN, childFrame, true);
+      for (const cid of children) visit(cid, NO_CHAIN, childFrame, true, as);
     });
   }
 
@@ -275,6 +287,7 @@ export function buildSceneTree<
     parentFrame: TPose | null,
     /** Under a copy: the pose is not where it paints, so the cull cannot judge it. */
     copied: boolean,
+    as?: number,
   ): void {
     const node = adapter.getNode(id);
     if (!node) return;
@@ -302,11 +315,14 @@ export function buildSceneTree<
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree
     // shape stable. A node's own clip is its children's, so its own paint, over
     // its children or under them, takes only the clips above it.
-    const pickId = adapter.pickIdOf?.(id);
+    const pickId = as ?? adapter.pickIdOf?.(id);
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
-    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, node, pose, drawn, v, ancestorClips, parentFrame, copied);
+    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, as);
     else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? drawOne(node, drawn, v, pick?.rung), pickId, ancestorClips, node.layer, carry);
+    if (pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0) {
+      visitBelow(id, keptOf(adapter, id, node, pick.keeps), node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId);
+    }
 
     if (bucket && over.length > 0) {
       bucket.push(wrap(over));

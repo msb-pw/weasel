@@ -21,6 +21,13 @@ export interface Rung<TData = unknown, TPose = unknown> {
   /** `'skip'` draws this rung in place of the node's children, which the walk does not visit.
    *  Default `'walk'`. */
   children?: 'walk' | 'skip';
+  /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
+   *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
+   *  snapped to, and where it is drawn the node answers. `get` reads a child; a rung asked every frame names its
+   *  children without reading them all. Default none. */
+  keeps?(
+    node: Node<TData, string, TPose>, children: readonly string[], get: (id: string) => Node<TData, string, TPose> | undefined,
+  ): readonly string[];
 }
 
 /** How far past a threshold the on-screen size must go before the rung changes. */

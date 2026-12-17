@@ -48,7 +48,7 @@ function resolve(rungs: readonly Rung[], sizeOf: Ladder['sizeOf'], h: LodHystere
   const sorted = [...rungs].sort((a, b) => a.fromPx - b.fromPx);
   return {
     from: sorted.map((r, i) => (i === 0 ? 0 : r.fromPx)),
-    picks: sorted.map((r) => ({ rung: r.id, skip: r.children === 'skip' })),
+    picks: sorted.map((r) => ({ rung: r.id, skip: r.children === 'skip', ...(r.keeps ? { keeps: r.keeps } : {}) })),
     sizeOf,
     h: h ?? DEFAULT_HYSTERESIS,
   };

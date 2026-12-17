@@ -101,6 +101,26 @@ describe('a rung that skips children', () => {
     expect(painted(out)).toEqual([{ label: 'g:box', dx: 0 }, { label: 'g:box', dx: 100 }, { label: 'g:box', dx: 200 }]);
   });
 
+  it('draws the children it keeps over itself, in each copy, as part of its node', () => {
+    const nodes: TNode[] = [
+      { id: 'g', layer: 'a', kind: 'group', parent: null, pose: box, copiesFromPose: () => [translate(100, 0)] },
+      { id: 'title', layer: 'a', kind: 'mark', parent: 'g', pose: box },
+      { id: 'leaf', layer: 'a', kind: 'mark', parent: 'g', pose: box },
+      { id: 'moved', layer: 'a', kind: 'mark', parent: null, pose: box },
+    ];
+    const lod: LodWalk<TNode, Pose> = {
+      pick: (node) => (node.id === 'g' ? { rung: 'header', skip: true, keeps: () => ['title', 'moved', 'gone'] } : null), end: () => {},
+    };
+    const ids = new Map(nodes.map((n, i) => [n.id, i + 1]));
+    const adapter = { ...adapterOf(nodes, [{ id: 'a', visible: true }]), pickIdOf: (id: string) => ids.get(id) };
+    const out = buildSceneTree(adapter, drawOne, VIEW, { camera: VIEW, lod });
+    expect(painted(out)).toEqual([
+      { label: 'g:header', dx: 0 }, { label: 'g:header', dx: 100 }, { label: 'title', dx: 0 }, { label: 'title', dx: 100 }, { label: 'moved', dx: 0 },
+    ]);
+    const named = JSON.stringify(out).match(/"pickId":\d+/g);
+    expect(new Set(named)).toEqual(new Set(['"pickId":1', '"pickId":4']));
+  });
+
   it('is not culled by the bounds of the full paint it replaces', () => {
     const nodes: TNode[] = [{ id: 'g', layer: 'a', kind: 'group', parent: null, pose: box }];
     const culled = () => true;

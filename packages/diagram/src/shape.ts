@@ -15,6 +15,8 @@ import {
   registerNodeShape,
   resolveFill,
   resolveStroke,
+  type DrawCommand,
+  type NodePaintCtx,
   type NodeShapeEntry,
   type Path,
   type Stroke,
@@ -27,6 +29,7 @@ import { frameFor, type FrameOptions } from './layoutFrame';
 import { onOutlinesChange } from './outlines/table';
 import { outlineDetail, outlinePath, outlineSolid, type Outline } from './outline';
 import { diagramContainerOf, headerBox, laneOutlineOf } from './containers/trait';
+import { containerLadder } from './containerLadder';
 import { diagramNodeOf, type DiagramNodeReader } from './trait';
 import { sequencePartOf } from './sequence/trait';
 import type { Rect } from '@weasel-js/geom';
@@ -51,41 +54,49 @@ export function diagramShape<TPose>(
   const outlineOf = (node: { id: string; kind: 'mark' | 'group'; data: unknown }) =>
     diagramNodeOf(node, opts.read)?.outline ?? laneOutlineOf(node) ?? sequenceOutlineOf(node);
 
+  /** The outline with everything painted in it but, with `headerOnly`, the rules between the rows it leaves out. */
+  const paint = (
+    node: Parameters<NodeShapeEntry<unknown, TPose>['paint']>[0], pose: TPose, ctx: NodePaintCtx | undefined, headerOnly: boolean,
+  ): DrawCommand[] => {
+    const outline = outlineOf(node);
+    if (outline === undefined) return [];
+    const d = node.data as { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null };
+    const box = frame.box(pose);
+    const declaredFill = resolveFill(d.fill, ctx?.inherited?.fill);
+    const declaredStroke = resolveStroke(d.stroke, ctx?.inherited?.stroke);
+    const fill = declaredFill && commandFill(declaredFill, box);
+    const stroke = declaredStroke && commandStroke(declaredStroke, box);
+    const header = headerBox(box, diagramContainerOf(node)?.header);
+    const divider = header === null || !stroke ? [] : [{ kind: 'path' as const, path: dividerPath(box, header), stroke }];
+    const detailPath = stroke ? outlineDetail(outline, box) : null;
+    const detail = stroke && detailPath ? [{ kind: 'path' as const, path: detailPath, stroke }] : [];
+    const solidPath = declaredStroke ? outlineSolid(outline, box) : null;
+    const solidFill = declaredStroke && solidPath ? commandFill({ paint: declaredStroke.paint }, box) : null;
+    const solid = solidPath && solidFill ? [{ kind: 'path' as const, path: solidPath, fill: solidFill }] : [];
+    const trait = diagramNodeOf(node, opts.read);
+    const rules = stroke && trait !== null && !headerOnly ? bodyRules(trait, box).map((path) => ({ kind: 'path' as const, path, stroke })) : [];
+    const path = outlinePath(outline, box);
+    const bandPaint = (d as { headerFill?: Fill }).headerFill ?? (declaredStroke ? { paint: declaredStroke.paint } : null);
+    const bandFill = trait?.header === undefined || bandPaint === null ? null : commandFill(bandPaint, box);
+    const band = trait?.header === undefined || !bandFill ? [] : [{
+      kind: 'group' as const,
+      clip: path,
+      children: [{ kind: 'path' as const, path: { kind: 'rect' as const, x: box.x, y: box.y, width: box.width, height: Math.min(trait.header.height, box.height) }, fill: bandFill }],
+    }];
+    // A band goes between the fill and the stroke, so the outline is drawn over its edge.
+    const body = band.length === 0
+      ? [{ kind: 'path' as const, path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) }]
+      : [...(fill ? [{ kind: 'path' as const, path, fill }] : []), ...band, ...(stroke ? [{ kind: 'path' as const, path, stroke }] : [])];
+    return [...body, ...solid, ...detail, ...rules, ...divider];
+  };
+
   return {
     id: opts.id ?? 'diagram:outline',
     matches: (node) => outlineOf(node) !== undefined,
-    paint: (node, pose, ctx) => {
-      const outline = outlineOf(node);
-      if (outline === undefined) return [];
-      const d = node.data as { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null };
-      const box = frame.box(pose);
-      const declaredFill = resolveFill(d.fill, ctx?.inherited?.fill);
-      const declaredStroke = resolveStroke(d.stroke, ctx?.inherited?.stroke);
-      const fill = declaredFill && commandFill(declaredFill, box);
-      const stroke = declaredStroke && commandStroke(declaredStroke, box);
-      const header = headerBox(box, diagramContainerOf(node)?.header);
-      const divider = header === null || !stroke ? [] : [{ kind: 'path' as const, path: dividerPath(box, header), stroke }];
-      const detailPath = stroke ? outlineDetail(outline, box) : null;
-      const detail = stroke && detailPath ? [{ kind: 'path' as const, path: detailPath, stroke }] : [];
-      const solidPath = declaredStroke ? outlineSolid(outline, box) : null;
-      const solidFill = declaredStroke && solidPath ? commandFill({ paint: declaredStroke.paint }, box) : null;
-      const solid = solidPath && solidFill ? [{ kind: 'path' as const, path: solidPath, fill: solidFill }] : [];
-      const trait = diagramNodeOf(node, opts.read);
-      const rules = stroke && trait !== null ? bodyRules(trait, box).map((path) => ({ kind: 'path' as const, path, stroke })) : [];
-      const path = outlinePath(outline, box);
-      const bandPaint = (d as { headerFill?: Fill }).headerFill ?? (declaredStroke ? { paint: declaredStroke.paint } : null);
-      const bandFill = trait?.header === undefined || bandPaint === null ? null : commandFill(bandPaint, box);
-      const band = trait?.header === undefined || !bandFill ? [] : [{
-        kind: 'group' as const,
-        clip: path,
-        children: [{ kind: 'path' as const, path: { kind: 'rect' as const, x: box.x, y: box.y, width: box.width, height: Math.min(trait.header.height, box.height) }, fill: bandFill }],
-      }];
-      // A band goes between the fill and the stroke, so the outline is drawn over its edge.
-      const body = band.length === 0
-        ? [{ kind: 'path' as const, path, ...(fill ? { fill } : {}), ...(stroke ? { stroke } : {}) }]
-        : [...(fill ? [{ kind: 'path' as const, path, fill }] : []), ...band, ...(stroke ? [{ kind: 'path' as const, path, stroke }] : [])];
-      return [...body, ...solid, ...detail, ...rules, ...divider];
-    },
+    paint: (node, pose, ctx) => paint(node, pose, ctx, false),
+    ladder: containerLadder<TPose>({
+      header: (node, pose, ctx) => paint(node, pose, ctx, true), box: (pose) => frame.box(pose), trait: (node) => diagramNodeOf(node, opts.read),
+    }),
     // The drawn boundary, so picking and clipping follow the diamond rather
     // than its bounding box.
     silhouette: (node, pose) => {

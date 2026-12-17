@@ -1028,6 +1028,7 @@ none of these has one rung and draws as before.
 |---|---|
 | `kit:text` (text-tools) | `none` below 3 px of font size, `greek` gray bars per line to 6 px, glyphs from there; `{ px }` text stays full |
 | a group under `collapseBelowPx` | its box in place of its subtree, which the walk does not visit |
+| a diagram's container, pool or lane, and a body whose first row is a header | nothing below 4 px of its longest side, its box to 24, its outline with its header and title to 80, what it holds from there; a body with no header row always draws in full, and connectors keep the routes they have |
 
 **Picking a rung.** `buildSceneTree` asks its `LodWalk` for each node it visits, after the visibility
 index admits it and before its painter runs, and hands the rung to `drawOne` as `ctx.rung`. The size is
@@ -1037,6 +1038,9 @@ once the size reaches 1.5 × its threshold, down off rung *i* below 0.67 × its 
 on a threshold does not flicker. A rung that skips children stops the descent, so a collapsed group
 costs one visit however large its subtree: the index prunes what is off screen, this prunes what is
 too small.
+
+A rung that skips children can keep some (`Rung.keeps`), as a container drawn as its header keeps its title: the
+walk visits those alone, at their own rungs, and they are part of the node to a pick, a snap and an id frame.
 
 **State.** Hysteresis needs what each node showed last frame, which differs per view, so a
 `LodState` belongs to the view: `<SceneCanvas>` holds one, its scene layers write it (one map per scene

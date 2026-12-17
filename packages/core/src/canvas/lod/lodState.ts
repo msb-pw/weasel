@@ -1,11 +1,13 @@
 /** What one view drew each node as last frame, which hysteresis and picking both read. */
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { RungId } from './ladder';
+import type { Rung, RungId } from './ladder';
 
 /** The rung a walk chose for a node, and whether it drew in place of the node's children. */
 export interface LodPick {
   readonly rung: RungId;
   readonly skip: boolean;
+  /** Which of the children it skips the rung draws as part of the node: `Rung.keeps`. */
+  readonly keeps?: Rung['keeps'];
 }
 
 /** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
