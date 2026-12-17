@@ -40,10 +40,11 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-16, 22:00):** two agents are running, each in `.worktrees/<branch>`: `p3-snap-screen-reach` (3D snap culling) and
-`p3-svg-marker-lifetime` (imported SVG markers' owner). `main`'s last green tip is batch `2026-12-16u` (`332c4a8233`); batches `s` to `u` landed
-Audio's worklet voice limit, variable-font instances and the plot gesture preview. The `[agent]` count is at 12. Mike had `main` pushed at
-`1e56ee36dd`; later commits are unpushed, and he asks for each push.
+**Now (2026-12-16, late night):** two agents are running, each in `.worktrees/<branch>`: `p3-tiled-views` (Scale's tiled layers, four parts) and
+`p3-pbt-failures` (every property test that fails under `WEASEL_PBT=1`). `main`'s last green tip is batch `2026-12-16w` (`81a7c0ec05`); batches
+`s` to `w` landed Audio's worklet voice limit, variable-font instances, the plot gesture preview, imported markers kept in their strokes, and 3D
+snap culling by screen reach. The `[agent]` count is at 10. Mike had `main` pushed at `1e56ee36dd`; later commits are unpushed, and he asks for
+each push.
 
 The agent brief is `.worktrees/p3-brief.md`, current (it makes agents run `checks:gate` on the fleet before they report; three of the five batches
 first failed on a source check or a recorded list an agent could have run). Add to a brief, per assignment, the speed limit: 5% on a
@@ -74,10 +75,7 @@ changes too: animator `edges` and `playback`, kernel3d `deps` (2), pdf `textUnic
 
 Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
 
-Left as arcs by agents, each still a TODO entry: 3D snap culling by screen distance (`reachWorld` → a screen reach, ~10 sources); the variable-font instance entry (four passes); imported SVG markers' lifetime owner (renderer and tessellator never see a scene, and `MarkerEntry` holds functions).
-
-**Next:** after those two, Scale's two entries (level of detail, tiled layers), two agents at a time, and a job for the property tests that fail
-on `main`: the list above, plus font `registerFont` and `outlineRegistry`, plot `charts` and gitgraph `replay`, editing `sceneHistory`.
+**Next:** Scale's level of detail, once tiled layers lands (both change `<SceneViewCanvas>` and the worker view).
 The other eight wait:
 - on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
   reach, and the mix clock replay;
