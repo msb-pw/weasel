@@ -36,6 +36,9 @@ export interface WireOverride {
   data?: unknown;
 }
 
+/** A node the overrides propose as it crosses, with its place among its siblings; sent whenever `overrides` is. */
+export type WireProposed = WireNode & { index?: number };
+
 /** A container's scroll offset as it crosses. */
 export interface WireScroll {
   id: string;
@@ -82,7 +85,7 @@ export interface FrameInputs {
 export type ToWorker =
   | { type: 'init'; canvas: OffscreenCanvas; width: number; height: number; dpr: number }
   /** `id` comes back on the frame's `drawn`. */
-  | ({ type: 'frame'; id: number; scene?: SceneDelta; overrides?: WireOverride[] } & FrameInputs)
+  | ({ type: 'frame'; id: number; scene?: SceneDelta; overrides?: WireOverride[]; proposed?: WireProposed[] } & FrameInputs)
   | { type: 'snapshot'; id: number }
   /** Answered with a `pong` of the same `id`, to tell a busy worker from a dead one. */
   | { type: 'ping'; id: number }

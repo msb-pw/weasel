@@ -442,16 +442,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   contribution re-attaches (a theme change re-memos `useHudContribution`) stays lit and keeps repeating, since the
   HUD outlives the attachment. Closes when unwatch's doc says which, with a test.
 
-- **(P3) [agent] A plot gesture's preview can't show a mark its proposed layout adds** (2026-12-04). `OngoingHandle`'s
-  `previewIds` and a `TransformFollower`'s `TransformPreviewNode`s name only nodes already in the scene, so a mark a
-  gesture would add appears only at commit; one it drops is shown painting nothing. Since 2026-12-14 a value drag
-  holds its axis (`PlotEditor.hold`), so `plot.editValue` no longer adds tick labels mid-drag; a resize does: a
-  gantt widened from 300 to 900 adds five ticks with their grid lines and labels (measured), which
-  `plotResizeFollower` cannot preview. Needs a core preview surface for nodes a gesture would add (insert's
-  `insertPreview` overlay works around the same gap), adopted by the ghost layer and the transform preview. Scour
-  defect plot.editing D4. Closes when a resize that adds a gantt tick label shows it mid-drag, with a test beside
-  `plotResize.test.ts`.
-
 - **(P3) [maintainer] The loupe can magnify only the canvas, not the window around it** (2026-11-22). Wanted: a
   ring toggle, `Canvas | Window`, where Window magnifies everything in the tab, toolbars, panels and the lens itself
   included. A page can read those pixels only through `getDisplayMedia`; in Chromium, `preferCurrentTab` makes that a

@@ -46,10 +46,11 @@ export function useContentBounds<TPose>(args: {
     }
   }, [adapter]);
   const worldOfStored = adapter.worldOfStored
-    ? (id: string, stored: TPose) => adapter.worldOfStored!(id, stored)
+    ? (id: string, stored: TPose, parent?: string | null) => adapter.worldOfStored!(id, stored, parent)
     : undefined;
-  const { previewBoundsOf } = useInFlightBounds({
+  const { previewBoundsOf, addedBounds } = useInFlightBounds({
     gestureSource, previewPoseExtra: args.previewPoseExtra, boxOf: args.boundsOfPose, committedPoseOf, worldOfStored,
+    composer: adapter,
   });
 
   const committed = useRef<{ scene: unknown; boundsOf: unknown; ownBoundsOf: unknown; paintsOwn: unknown; poseOf: unknown; version: number; camera: string; bounds: Bounds | null } | null>(null);
@@ -74,8 +75,8 @@ export function useContentBounds<TPose>(args: {
       held = { scene, boundsOf, ownBoundsOf, paintsOwn, poseOf: committedPoseOf, version, camera, bounds };
       committed.current = held;
     }
-    return unionAabb([held.bounds, gestureBoundsOf(gestureSource, previewBoundsOf)]);
-  }, [scene, boundsOf, ownBoundsOf, paintsOwn, committedPoseOf, gestureSource, previewBoundsOf, getView]);
+    return unionAabb([held.bounds, gestureBoundsOf(gestureSource, previewBoundsOf, addedBounds)]);
+  }, [scene, boundsOf, ownBoundsOf, paintsOwn, committedPoseOf, gestureSource, previewBoundsOf, addedBounds, getView]);
 }
 
 /** What of the camera a committed box can depend on: its scale always, and where it looks only with a parallax

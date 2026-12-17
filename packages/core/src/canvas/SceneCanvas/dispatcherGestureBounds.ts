@@ -126,7 +126,7 @@ export function createGestureSource(
 
 /**
  * The dispatcher's contribution to a view's overlay-aware lookups: which ids
- * an in-flight handle hides behind a ghost, and the pose it proposes for one.
+ * an in-flight handle draws as a ghost in place of the scene, and the pose it proposes for one.
  */
 export function createDispatcherPreviewSources(
   getDispatcher: () => Dispatcher | null | undefined,
@@ -137,9 +137,12 @@ export function createDispatcherPreviewSources(
   return {
     // Handles that set `previewHidesSource: false` (clone, etc.) opt out —
     // their ghost still paints, but the source stays at its committed home.
+    // A node a gesture would add is published to the scene for its other views,
+    // and is drawn in this one by the ghost alone.
     previewIdsExtra: () => {
       const out: string[] = [];
       for (const handle of getDispatcher()?.inFlight().values() ?? []) {
+        for (const { id } of handle.previewAdds?.() ?? []) out.push(id);
         if (handle.previewHidesSource === false) continue;
         const ids = handle.previewIds?.();
         if (!ids) continue;

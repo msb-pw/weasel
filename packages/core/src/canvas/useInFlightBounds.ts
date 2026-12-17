@@ -1,21 +1,24 @@
 import { useCallback, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
+import type { ProposedNode } from '@weasel-js/routing';
 import type { GestureSource } from './gestureBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { unionAabb } from 'core/geometry/unionBounds';
 
 /**
  * Everything `source`'s in-flight gestures propose, boxed: each node they
- * name, where `previewBoundsOf` puts it, and the content they draw before
- * any node exists. `null` with nothing in flight.
+ * name, where `previewBoundsOf` puts it, each they would add, and the content
+ * they draw before any node exists. `null` with nothing in flight.
  */
 export function gestureBoundsOf(
   source: GestureSource | undefined,
   previewBoundsOf: (id: string) => Bounds | null,
+  addedBounds: () => readonly (Bounds | null)[],
 ): Bounds | null {
   if (!source) return null;
   const parts: (Bounds | null)[] = [];
   for (const id of new Set(source.ids() ?? [])) parts.push(previewBoundsOf(id));
+  for (const b of addedBounds()) parts.push(b);
   for (const b of source.bounds() ?? []) parts.push(b);
   return unionAabb(parts);
 }
@@ -36,12 +39,16 @@ export function useInFlightBounds<TPose>(args: {
   /** Where `id` is drawn if it stores `stored`: a previewed pose is in the
    *  frame the node is stored in, as a published override is. Absent means
    *  stored poses are world. */
-  worldOfStored?: ((id: string, stored: TPose) => TPose) | undefined;
+  worldOfStored?: ((id: string, stored: TPose, parent?: string | null) => TPose) | undefined;
+  /** What folds a child's pose into its parent's, where poses compose. */
+  composer?: { composePose?(parent: TPose, child: TPose): TPose } | undefined;
 }): {
   previewPoseOf: (id: string) => TPose | null;
   previewBoundsOf: (id: string) => Bounds | null;
+  /** The pose box, in world, of each node the gestures would add. */
+  addedBounds: () => readonly (Bounds | null)[];
 } {
-  const { gestureSource, boxOf, committedPoseOf, worldOfStored } = args;
+  const { gestureSource, boxOf, committedPoseOf, worldOfStored, composer } = args;
   const previewPoseExtraRef = useLatest(args.previewPoseExtra);
   const previewPoseOf = useCallback((id: string): TPose | null => {
     const p = previewPoseExtraRef.current?.(id);
@@ -70,5 +77,21 @@ export function useInFlightBounds<TPose>(args: {
     return shown != null ? boxOf(id, shown) : null;
   }, [previewPoseOf, boxOf, isInFlight, committedPoseOf]);
 
-  return { previewPoseOf, previewBoundsOf };
+  const addedBounds = useCallback((): readonly (Bounds | null)[] => {
+    const byId = new Map<string, ProposedNode>();
+    for (const source of gestureSource?.previewSources() ?? []) {
+      // A node the scene holds by now is boxed as itself.
+      for (const p of source.previewAdds?.() ?? []) if (!byId.has(p.id) && committedPoseOf(p.id) == null) byId.set(p.id, p);
+    }
+    // `below` stops a chain of parents that never reaches the scene.
+    const worldOf = (p: ProposedNode, below = byId.size): TPose => {
+      const pose = p.pose as TPose;
+      const parent = p.parent == null ? undefined : byId.get(p.parent);
+      if (parent !== undefined && below > 0) return composer?.composePose ? composer.composePose(worldOf(parent, below - 1), pose) : pose;
+      return worldOfStored ? worldOfStored(p.id, pose, p.parent ?? null) : pose;
+    };
+    return [...byId.values()].map((p) => boxOf(p.id, worldOf(p)));
+  }, [gestureSource, boxOf, committedPoseOf, worldOfStored, composer]);
+
+  return { previewPoseOf, previewBoundsOf, addedBounds };
 }

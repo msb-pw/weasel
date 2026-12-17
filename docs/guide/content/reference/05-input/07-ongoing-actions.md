@@ -49,6 +49,7 @@ the handle is optional.
 | `previewIds` | `() => Iterable<string> | null` | The node ids this gesture displaces. `null` or omitted: no preview. |
 | `previewPose` | `(id) => unknown | null` | The interim pose of one of them, in the frame the node is stored in. |
 | `previewData` | `(id) => unknown | null` | The interim `node.data`, for a gesture that edits data. |
+| `previewAdds` | `() => Iterable<ProposedNode> | null` | The nodes the gesture would add, as it would add them ("Nodes a gesture would add"). |
 | `previewOpaqueIds` | `() => Iterable<string> | null` | The subset of `previewIds` painted at full opacity: a sibling reflowing into place rather than one under the pointer. Honored at subtree roots. |
 | `previewHidesSource` | `boolean` | Default `true`: the ghost replaces the source. `false` leaves the source at its committed pose, as a clone wants. |
 | `overlay` | `() => OngoingOverlay | readonly OngoingOverlay[] | null` | Chrome beside the scene ("Overlays"). |
@@ -58,7 +59,7 @@ the handle is optional.
 Rules that bite:
 
 - **An empty handle declines.** A handle carrying none of `kind`, `cursor`, `onMove`, `onEnd`, `onWheel`,
-  `subscribe`, `overlay`, `previewIds`, `previewPose`, `previewData`, or `previewOpaqueIds` is empty: the
+  `subscribe`, `overlay`, `previewIds`, `previewPose`, `previewData`, `previewAdds`, or `previewOpaqueIds` is empty: the
   dispatcher reads it as "matched but decided at runtime not to handle this" and walks on to the next candidate
   ([§5.6](06-the-dispatcher.md#the-walk)). Return `{}` from `start` for a missing dep, the wrong affordance, or
   the wrong selection. A handle with only `replay`, `params`, `autoPan`, or `previewHidesSource` is empty too.
@@ -98,7 +99,7 @@ A handle that answers `previewIds` has its displaced nodes drawn by `<SceneCanva
 |---|---|
 | The preview ghost layer (`preview-ghost`) | Paints each previewed node, with its previewed descendants, as the scene slot would paint it at `previewPose` or else its effective pose, with `previewData` or else the data it is shown with: the same layers, clips, copies, level of detail, and paint over children. A ghost starts at the node dragged, so a clip or a boolean group above it does not cut it or leave it out. Opaque ids paint at full alpha, the rest at the scene slot's `ghostAlpha` (default `0.85`). Repainted on every dispatcher pump. [§4.5](../04-drawing/05-render-layers-and-slots.md#preview-and-overlay-layers). |
 | The scene layers | Leave out the committed paint of every previewed id of a handle whose `previewHidesSource` is not `false`, so the original does not show through. |
-| `publishPreviews(scene, dispatcher)` | Publishes every in-flight handle's `previewPose` and `previewData` to the scene's overrides through one hold, so what derives from a dragged node (a path effect, text on a path, a second view) follows it. Skips a handle with `previewHidesSource: false`. `<SceneCanvas>` calls it for its dispatcher. [§3.15](../03-the-scene/15-overrides.md#publishing-a-gestures-previews). |
+| `publishPreviews(scene, dispatcher)` | Publishes every in-flight handle's `previewPose`, `previewData`, and `previewAdds` to the scene's overrides through one hold, so what derives from a dragged node (a path effect, text on a path, a second view) follows it. Skips the poses and data of a handle with `previewHidesSource: false`. `<SceneCanvas>` calls it for its dispatcher. [§3.15](../03-the-scene/15-overrides.md#publishing-a-gestures-previews). |
 | `GestureSource.ids()` | Every previewed id, `previewHidesSource: false` included: a clone still proposes content at the drag target. Feeds `CanvasHelpers.getGestureBounds()`. |
 
 - **Answer a pose once.** An action that publishes its own poses to the scene's overrides (move, resize, and
@@ -106,11 +107,28 @@ A handle that answers `previewIds` has its displaced nodes drawn by `<SceneCanva
   pose, where the override put it.
 - **Several handles.** Readers take the first non-null `previewPose` or `previewData` across the in-flight
   handles, in dispatch order.
-- **An id with no node is skipped.** An insert previews before its node exists, so it uses an overlay instead.
+- **An id with no node is skipped.** A node the gesture would add goes in `previewAdds`.
 - `resolvePreviews(sources, scene)` returns the previewing subtrees as `PreviewNode` roots (`id`, `node`, `pose`
-  in world, `data`, `opaque`, `children`); a previewed container whose pose is a frame brings every child it
+  in world, `data`, `opaque`, `added`, `children`); a previewed container whose pose is a frame brings every child it
   carries. `flattenPreviews(roots)` lists them depth first. Both take any `GesturePreviewSource`, the preview half
   of a handle.
+
+### Nodes a gesture would add
+
+`previewAdds` answers `ProposedNode`s: a `Scene.add` spec with its `id`, its pose in its parent's frame and of
+whatever type the scene's poses are. `index` is its place among the parent's children as `Scene.add` reads it, each
+proposed node going in in turn; without one it goes above them all. Its parent may be another proposed node.
+
+- **Where it draws.** In the gesture's own view it is part of the ghost: in its place among its siblings' ghosts,
+  above the rest of the scene as every ghost is. Every other view of the scene, a `<SceneViewCanvas>` and a render
+  worker's included, draws it in its place in the scene at full strength, as it draws the other nodes the gesture
+  changes. A tiled scene layer in another view leaves it out, since a tile outlives the gesture. The preview of a
+  gesture in a `<CanvasView>` is not published, so only that view shows it.
+- **It is not in the scene.** It is never picked, selected, saved, or recorded, and moves no scene version. Only
+  `scene.overrides.proposed()` lists it.
+- **At the commit,** a node the scene holds under its id takes over from it, so a commit that reuses the id never
+  shows it twice. On a cancel it goes with the handle.
+- An `insertPreview` overlay is chrome: the outline of the box being drawn. Use `previewAdds` to show the node itself.
 
 ### `GestureSource`
 

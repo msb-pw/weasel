@@ -53,6 +53,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | The scene's saved form (`scene.toJSON()`) | the first frame, and whenever the layer stack or document values change |
 | Changed nodes, in that saved form; removed ids; the whole preorder when it moved | a frame after the scene's content version moved |
 | Pose overrides, each override's `data` function already applied to the node's stored data | a frame after the overrides notified |
+| The nodes a gesture would add, which the overrides propose, in saved form | with the pose overrides |
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
 | View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |

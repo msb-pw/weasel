@@ -65,8 +65,8 @@ function scenePoseReads<TData, TLayer extends string, TPose>(scene: Scene<TData,
     getPose: reads.getPose,
     definesFrame: reads.definesFrame,
     getWorldPose: (id: string): TPose => (composes ? composeWorldPose(reads, id, compose) : reads.getPose(id)),
-    worldOfStored(id: string, stored: TPose): TPose {
-      const frame = composes ? frameAtOrAbove(reads, reads.getParent(id)) : null;
+    worldOfStored(id: string, stored: TPose, parent: string | null = reads.getParent(id)): TPose {
+      const frame = composes ? frameAtOrAbove(reads, parent) : null;
       return frame === null ? stored : compose(composeChildFrame(reads, frame, compose), stored);
     },
     // Only present when it would do something: the render walk skips the fold
@@ -107,8 +107,9 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
        *  `getPose` unless the scene composes poses. */
       getWorldPose(id: string): TPose;
       /** Where `id` is drawn if it stores `stored`: `stored` folded into the
-       *  child frame of the nearest frame at or above its parent. */
-      worldOfStored(id: string, stored: TPose): TPose;
+       *  child frame of the nearest frame at or above its parent: `parent`
+       *  when given, as for a node the scene does not hold. */
+      worldOfStored(id: string, stored: TPose, parent?: string | null): TPose;
       /** Whether `id`'s pose is a frame its children are expressed in — see
        *  `definesFrame`. */
       definesFrame(id: string): boolean;

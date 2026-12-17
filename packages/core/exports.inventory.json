@@ -940,6 +940,7 @@
     "PreviewNode": "type",
     "PreviewPathsDep": "type",
     "ProgramSource": "type",
+    "ProposedNode": "type",
     "PuckerBloatEffect": "type",
     "PuckerBloatPathOptions": "type",
     "QuantizeRule": "type",

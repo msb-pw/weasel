@@ -325,7 +325,7 @@ back an entry the table dropped when its node went, so a node deleted and
 restored mid-gesture is shown again on the next frame.
 `publishPreviews(scene, dispatcher)`, which `<SceneCanvas>` calls, is one: it shows
 every in-flight handle's `previewPose` and `previewData` (except a
-`previewHidesSource: false` handle's), so whatever derives from a node an anchor
+`previewHidesSource: false` handle's), and the nodes its `previewAdds` would add, so whatever derives from a node an anchor
 drag or a paint scrub is changing follows it each frame, and releases them once the
 handle's `onEnd` has committed. Previewed data is shown as the fields it changes
 from what the node stored when its preview began, laid over what it stores now, so
@@ -646,6 +646,7 @@ interface OngoingHandle {
   previewIds?(): Iterable<string> | null;   // displaced nodes → preview-ghost layer
   previewPose?(id): unknown | null;         // absent: the node's effective pose
   previewData?(id): unknown | null;         // for data-space edits (anchor drag)
+  previewAdds?(): Iterable<ProposedNode> | null;  // nodes the commit would add
   previewHidesSource?: boolean;             // false for clone: original stays put
   overlay?(): OngoingOverlay | readonly OngoingOverlay[] | null;  // non-ghost chrome (marquee rect, lasso polyline)
 }

@@ -1,8 +1,15 @@
+import type { ProposedNode } from '@weasel-js/routing';
 import type { NodeId, PoseHold, PoseOverride, PoseOverrides, ShownOverride } from './types';
 
 /** The table methods a hold writes through. `set` and `clear` need not
  *  notify: the hold's `commit` closes each frame. */
-type HoldTable<TPose, TData> = Pick<PoseOverrides<TPose, TData>, 'set' | 'has' | 'ids' | 'clear' | 'commit'>;
+type HoldTable<TPose, TData> = Pick<PoseOverrides<TPose, TData>, 'set' | 'has' | 'ids' | 'clear' | 'commit'> & {
+  /** Replace what this hold proposes, `NONE_PROPOSED` for nothing; like the rest, without a notice. */
+  propose(nodes: readonly ProposedNode[]): void;
+};
+
+/** A hold or a table with nothing proposed. */
+export const NONE_PROPOSED: readonly ProposedNode[] = Object.freeze([]);
 
 /** Build the {@link PoseHold} a table hands out from `hold()`. `pliesOf`
  *  answers a node's plies, bottom first. */
@@ -13,8 +20,14 @@ export function createPoseHold<TPose, TData = unknown>(
   /** The entry published per id, held by reference so a frame mutates it in place. */
   const held = new Map<NodeId, PoseOverride<TPose, TData>>();
   const seen = new Set<NodeId>();
+  let proposing = false;
+  const propose = (nodes: readonly ProposedNode[]): void => {
+    if (nodes.length === 0 && !proposing) return;
+    proposing = nodes.length > 0;
+    table.propose(nodes);
+  };
 
-  const publish = (frame: Iterable<readonly [NodeId, ShownOverride<TPose, TData>]>): void => {
+  const publish = (frame: Iterable<readonly [NodeId, ShownOverride<TPose, TData>]>, proposed: readonly ProposedNode[] = NONE_PROPOSED): void => {
     seen.clear();
     for (const [id, shown] of frame) {
       seen.add(id);
@@ -35,6 +48,7 @@ export function createPoseHold<TPose, TData = unknown>(
       held.delete(id);
       table.clear(id, entry);
     }
+    propose(proposed);
     table.commit();
   };
 
@@ -58,7 +72,8 @@ export function createPoseHold<TPose, TData = unknown>(
       return out;
     },
     drop() {
-      if (held.size === 0) return;
+      if (held.size === 0 && !proposing) return;
+      propose(NONE_PROPOSED);
       for (const [id, entry] of held) table.clear(id, entry);
       held.clear();
       table.commit();

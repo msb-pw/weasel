@@ -126,9 +126,11 @@ export interface ViewPoseAdapter<TPose> {
   /** Where the node is drawn, when the adapter composes poses. An adapter
    *  without it stores absolute poses, where the two agree. */
   getWorldPose?(id: string): TPose;
-  /** Where `id` is drawn if it stores `stored`. An adapter without it stores
-   *  absolute poses. */
-  worldOfStored?(id: string, stored: TPose): TPose;
+  /** Where `id` is drawn if it stores `stored`, under `parent` when given. An
+   *  adapter without it stores absolute poses. */
+  worldOfStored?(id: string, stored: TPose, parent?: string | null): TPose;
+  /** Folds a child's pose into its parent's world one, when the adapter composes poses. */
+  composePose?(parent: TPose, child: TPose): TPose;
   /** The node an id names, whose `layer` decides whether a view that hides
    *  that layer shows its selection chrome. */
   getNode?(id: string): { layer?: string } | undefined;
@@ -228,11 +230,11 @@ export function useViewHelpers<TPose>(
 
   const effectiveBoundsOf = useMemo(() => boundsOf ?? baseBoundsOf, [boundsOf, baseBoundsOf]);
   const worldOfStored = useMemo(
-    () => (adapter?.worldOfStored ? (id: string, stored: TPose) => adapter.worldOfStored!(id, stored) : undefined),
+    () => (adapter?.worldOfStored ? (id: string, stored: TPose, parent?: string | null) => adapter.worldOfStored!(id, stored, parent) : undefined),
     [adapter],
   );
-  const { previewPoseOf, previewBoundsOf } = useInFlightBounds({
-    gestureSource, previewPoseExtra, boxOf, committedPoseOf, worldOfStored,
+  const { previewPoseOf, previewBoundsOf, addedBounds } = useInFlightBounds({
+    gestureSource, previewPoseExtra, boxOf, committedPoseOf, worldOfStored, composer: adapter,
   });
 
   /**
@@ -274,7 +276,7 @@ export function useViewHelpers<TPose>(
     getEffectiveBounds: boundsWithPreview,
     // The same id sets the ghost layer walks, so this cannot disagree with
     // what the user sees ghosted.
-    getGestureBounds: (): Bounds | null => gestureBoundsOf(gestureSource, previewBoundsOf),
+    getGestureBounds: (): Bounds | null => gestureBoundsOf(gestureSource, previewBoundsOf, addedBounds),
     subscribeGestures: (fn: () => void): (() => void) =>
       gestureSource?.subscribe(fn) ?? noOpUnsubscribe,
     getGestureVersion: (): number => gestureSource?.getVersion() ?? 0,

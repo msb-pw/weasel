@@ -25,4 +25,30 @@ describe('createTransformPreview', () => {
     expect(preview.poses().get('kid' as NodeId)).toBe(held);
     expect(preview.previewData('kid')).toEqual({ shown: true });
   });
+
+  it('hands a node a follower adds to previewAdds alone, until the frame empties', () => {
+    const added = { id: 'new', kind: 'mark', layer: 'main', parent: 'a', pose: { x: 4 }, data: null } as const;
+    const seen: string[][] = [];
+    const follower = (out: readonly (typeof added)[]): TransformFollower => ({
+      preview: (frame) => { seen.push([...frame.keys()]); return out; },
+      finish: (ops) => [...ops],
+    });
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower([added]), follower([])] } as never, scene({ a: { x: 0 } }), () => frame);
+    expect(preview.previewAdds()).toEqual([added]);
+    expect([...preview.previewIds()]).toEqual(['a']);
+    expect([...preview.poses().keys()]).toEqual(['a']);
+    expect(seen).toEqual([['a'], ['a']]);
+    frame.clear();
+    expect(preview.previewAdds()).toEqual([]);
+  });
+
+  it('reads a follower\'s whole node as a change to it where the scene holds it', () => {
+    const kid = { id: 'kid', kind: 'mark', layer: 'main', pose: { x: 4 }, data: null } as const;
+    const follower: TransformFollower = { preview: () => [kid], finish: (ops) => [...ops] };
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+    expect(preview.previewAdds()).toEqual([]);
+    expect(preview.poses().get('kid' as NodeId)).toEqual({ x: 4 });
+  });
 });

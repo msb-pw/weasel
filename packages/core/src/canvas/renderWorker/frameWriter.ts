@@ -5,7 +5,7 @@
 import { resolveDpr } from '../canvasRenderer';
 import type { ToWorker } from './protocol';
 import { createSceneDiff } from './sceneDiff';
-import { wireOverrides, wireScroll } from './sceneMirror';
+import { wireOverrides, wireProposed, wireScroll } from './sceneMirror';
 import type { SceneRenderInputs } from './startSceneRenderWorker';
 import type { AnyScene } from 'core/scene/anyScene';
 
@@ -25,15 +25,18 @@ export interface FrameWriter {
 /** Each node whose alpha differs from what `sent` holds, updating `sent` to match. */
 function alphaChanges(scene: AnyScene, alphaFor: ((id: string) => number) | undefined, sent: Map<string, number>): [string, number][] {
   const out: [string, number][] = [];
-  for (const id of scene.nodes.keys()) {
+  const proposed = new Set(scene.overrides.proposed().map((p) => p.id));
+  const read = (id: string): void => {
     const a = alphaFor ? alphaFor(id) : 1;
-    if ((sent.get(id) ?? 1) === a) continue;
+    if ((sent.get(id) ?? 1) === a) return;
     out.push([id, a]);
     if (a === 1) sent.delete(id);
     else sent.set(id, a);
-  }
+  };
+  for (const id of scene.nodes.keys()) read(id);
+  for (const id of proposed) read(id);
   for (const id of sent.keys()) {
-    if (scene.nodes.has(id as never)) continue;
+    if (scene.nodes.has(id as never) || proposed.has(id)) continue;
     // The worker's entry outlives the node, and would dim a node put back under its id.
     out.push([id, 1]);
     sent.delete(id);
@@ -41,8 +44,9 @@ function alphaChanges(scene: AnyScene, alphaFor: ((id: string) => number) | unde
   return out;
 }
 
-/** Whether the scene holds any pose override. */
+/** Whether the scene holds any pose override, or proposes any node. */
 function overridden(scene: AnyScene): boolean {
+  if (scene.overrides.proposed().length > 0) return true;
   for (const _ of scene.overrides.ids()) return true;
   return false;
 }
@@ -105,6 +109,8 @@ export function createFrameWriter(): FrameWriter {
     if (overridesDirty || delta?.reset || (delta && overridden(scene))) {
       overridesDirty = false;
       msg.overrides = wireOverrides(scene);
+      const proposed = wireProposed(scene);
+      if (proposed.length > 0) msg.proposed = proposed;
     }
     if (scene.scroll.getGeneration() !== scrollAt || delta?.reset) {
       scrollAt = scene.scroll.getGeneration();

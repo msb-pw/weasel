@@ -1,0 +1,62 @@
+/**
+ * The nodes a scene's overrides propose (`PoseOverrides.proposed`), drawn by the walk that paints the scene: each in
+ * its place among its siblings, under their clips and copies. A walk is handed them for one frame and keeps nothing.
+ * They carry no `pickId`, so an id frame passes them by.
+ */
+import { proposedTree, type ProposedTree } from 'core/scene/proposedNodes';
+import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { HierarchicalAdapter, SubtreeCullFor } from './buildSceneTree';
+
+/** What a walk over a scene takes proposed nodes through. */
+export interface ProposedWalk<TNode, TPose> {
+  /** `adapter` with the proposed nodes in it, each at `toPose`'s answer or else its own pose. */
+  over(adapter: HierarchicalAdapter<TNode, TPose>, toPose?: (node: TNode) => TPose): HierarchicalAdapter<TNode, TPose>;
+  /** `prune`, which knows only the scene's nodes, keeping the proposed ones and every container they are in. */
+  keeping(prune: SubtreeCullFor | undefined): SubtreeCullFor | undefined;
+}
+
+/** What `scene` proposes now, for a walk over it; null with nothing proposed, which is nearly always. */
+export function proposedWalkOf<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+): ProposedWalk<Node<TData, TLayer, TPose>, TPose> | null {
+  const proposed = scene.overrides.proposed();
+  const tree = proposed.length === 0 ? null : proposedTree(scene, proposed);
+  return tree === null ? null : walkOver(tree);
+}
+
+function walkOver<TNode extends { pose: TPose }, TPose>(tree: ProposedTree<TNode>): ProposedWalk<TNode, TPose> {
+  return {
+    over: (a, toPose) => ({
+      getLayers: () => a.getLayers(),
+      getNode: (id) => tree.get(id) ?? a.getNode(id),
+      getChildren: (id) => tree.childrenOf(id),
+      getPose: (id) => {
+        const node = tree.get(id);
+        return node === undefined ? a.getPose(id) : toPose ? toPose(node) : node.pose;
+      },
+      ...(a.composePose ? { composePose: a.composePose.bind(a) } : {}),
+      ...(a.childFrame ? { childFrame: a.childFrame.bind(a) } : {}),
+      ...(a.pickIdOf ? { pickIdOf: (id: string) => (tree.get(id) === undefined ? a.pickIdOf!(id) : undefined) } : {}),
+    }),
+    keeping: (prune) => prune && ((viewOf, painting) => {
+      const keep = prune(viewOf, painting);
+      return (parent, children) => {
+        if (parent !== null && tree.get(parent) !== undefined) return children;
+        if (!children.some((id) => tree.get(id) !== undefined || tree.holds(id))) return keep(parent, children);
+        const kept = new Set(keep(parent, children.filter((id) => tree.get(id) === undefined)));
+        return children.filter((id) => kept.has(id) || tree.get(id) !== undefined || tree.holds(id));
+      };
+    }),
+  };
+}
+
+/** `source`'s `get`, answering a proposed node where the scene holds none, for a reader that walks up from one. */
+export function withProposedLookup<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  source: { get(id: NodeId): Node<TData, TLayer, TPose> | undefined },
+): { get(id: NodeId): Node<TData, TLayer, TPose> | undefined } {
+  return {
+    get: (id) => source.get(id)
+      ?? (scene.overrides.proposed().find((p) => p.id === id) as Node<TData, TLayer, TPose> | undefined),
+  };
+}

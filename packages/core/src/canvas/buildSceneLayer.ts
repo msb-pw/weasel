@@ -13,6 +13,7 @@ import { withoutInheritedFrame } from './derivedPath';
 import { composedReads } from './adapterWorldPose';
 import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, partsAtRung, type PartsNode } from 'core/scene/drawnParts';
 import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
+import type { ProposedWalk } from './proposedWalk';
 import type { Rect } from '@weasel-js/geom';
 import { debugSinkFrom } from './drawEnvelope';
 import type { DebugSink } from '../debug/types';
@@ -125,6 +126,8 @@ export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends Sce
   lodState?: LodState;
   /** Where a tiled scene layer's content lies and what each change moved: see `createSceneTileSources`. */
   tileSourceFor?: (layer: string) => { bounds(): TileBox | null; damage: TileDamage };
+  /** The nodes the scene's overrides propose now, or null. A tile bake leaves them out: its tiles outlive them. */
+  proposed?: () => ProposedWalk<TNode, TPose> | null;
   /** Under `cache`, what a scene layer's commands are kept by: see `createSceneLayerStamps`. */
   stampOf?: (layer: string) => readonly unknown[];
 }
@@ -230,13 +233,15 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
         const filteredDrawOne = (obj: TNode, pose: TPose, v: View, rung?: string): DrawCommand[] =>
           (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink));
         // World-space commands; drawLayers wraps in viewToMat3 automatically.
+        const proposed = dims.bake ? null : cfg.proposed?.() ?? null;
+        const prune = prunedIn(dims);
         const tree = buildSceneTree(
-          walked as unknown as Parameters<typeof buildSceneTree>[0],
+          (proposed ? proposed.over(walked, cfg.toPose) : walked) as unknown as Parameters<typeof buildSceneTree>[0],
           filteredDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
           view,
           {
             forLayer: slot?.forLayer, derivedPathOf, culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
-            shapes: cfg.shapes, prune: prunedIn(dims), lod: lodFor(dims),
+            shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
         );
         return finish(postProcess ? postProcess(tree, view, dims) : tree, view, dims);

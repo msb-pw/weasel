@@ -116,7 +116,7 @@ function takeInputs(
     if (delta.reset) alphas.clear();
     step(() => mirror.apply(delta));
   }
-  if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!));
+  if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
   if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
   for (const [id, a] of msg.alpha ?? []) {
     if (a === 1) alphas.delete(id);

@@ -6140,3 +6140,15 @@ Calls the lanes made without a ruling:
   script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
 - 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
   `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.
+
+## Nodes a gesture would add (2026-12-16)
+
+- 2026-12-16 (the builder's call): a gesture shows the nodes it would add through a member of its own,
+  `OngoingHandle.previewAdds`, rather than by `previewIds` naming ids the scene lacks, so every reader of `previewIds`
+  can still look each one up.
+- 2026-12-16 (the builder's call): such a node shows in every view that shows the gesture's other changes. The gesture's own view
+  ghosts it; the rest, detached and worker views included, draw it in place from `scene.overrides.proposed()`. A tiled
+  layer in another view leaves it out, and a gesture in a `<CanvasView>`, which publishes nothing, shows it there alone.
+- 2026-12-16 (the builder's call): `insertPreview` stays an overlay. It is an outline drawn as chrome, with an anchor dot, and a 3D
+  host reads its box as a screen rectangle; showing the node instead would change how every drawn shape previews and
+  ask a consumer's node factory for a node on every frame.

@@ -26,8 +26,8 @@ export interface HierarchicalAdapter<TNode, TPose> {
    *  its scroll offset where the view scrolls it. Absent means the pose itself. */
   childFrame?(id: string, world: TPose): TPose;
   /** The `pickId` a node's paint carries into an id frame — `scenePickIds`
-   *  for a scene. Absent, nodes carry none. */
-  pickIdOf?(id: string): number;
+   *  for a scene. Absent, nodes carry none, as does one it answers undefined for. */
+  pickIdOf?(id: string): number | undefined;
 }
 
 /** The children of `parent` (`null` for the roots) whose subtrees can paint in the view, in their order. */
