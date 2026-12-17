@@ -174,6 +174,23 @@ describe('the level crossfade', () => {
   });
 });
 
+describe('a zoom in and back out under a byte bound', () => {
+  it('bakes no more for fading from level to level', () => {
+    const bakes = (fadeMs: number): number => {
+      let n = 0;
+      const p = new TilePyramid<PlaneTileKey, PlaneTileView, object>({
+        scheme, bytesPerTile: 1, bytesOf: () => 1, maxBytes: 242, release: () => {}, floor: () => [], fadeMs,
+      });
+      for (let i = 0; i <= 300; i++) {
+        const s = 0.5 * 16 ** (1 - Math.abs(1 - i / 150));
+        p.run({ box: [1600 - 640 / s, 1600 - 400 / s, 1600 + 640 / s, 1600 + 400 / s], pxPerUnit: s }, i * 16.7, () => (n++, {}), { ...ALL, tiles: 4 });
+      }
+      return n;
+    };
+    expect(bakes(160)).toBeLessThanOrEqual(bakes(0) * 1.02);
+  });
+});
+
 describe('a tile arriving at a level on screen', () => {
   it('shares its spot with its stand-in while it fades in', () => {
     const p = setup(100);

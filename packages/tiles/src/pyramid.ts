@@ -173,7 +173,10 @@ export class TilePyramid<K, V, P> {
     const { draws, fading, stale } = pictureOf({
       scheme: scheme as TileScheme<K, unknown>, cache: this.cache, onScreen, level, shows, frame, now, fadeMs, upTo, downTo, floorLevel,
     });
-    const workingSet = onScreen.length + ring.length + floor.length;
+    // The tiles of the level the view is leaving are in use too. Left out, they would push those held for the next pan
+    // or zoom past the count bound, to be baked again.
+    const fadingFrom = shows.from === level ? 0 : new Set(draws.filter((d) => scheme.levelOf(d.tile.key) !== level).map((d) => d.tile.id)).size;
+    const workingSet = onScreen.length + ring.length + floor.length + fadingFrom;
     this.cache.trim(frame, workingSet);
     this.bakes.trim(Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT));
     return { level, draws, live: false, baked, pending, fading, stale };
@@ -235,7 +238,12 @@ export class TilePyramid<K, V, P> {
     // Only a missing tile takes room: a stale one rebakes in the place it holds.
     const left = room(missing);
     const before = missing;
-    for (const k of extra) take(k, missing - before < left ? 'either' : 'stale');
+    for (const k of extra) {
+      take(k, missing - before < left ? 'either' : 'stale');
+      // Kept ahead of tiles nothing wants now: evicted, it would only be baked again.
+      const held = this.cache.get(scheme.idOf(k));
+      if (held !== undefined) held.drawnAt = Math.max(held.drawnAt, frame - 1);
+    }
     return { order: out, must, waiting };
   }
 }
