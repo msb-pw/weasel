@@ -56,6 +56,10 @@ export interface Ladder<TData = unknown, TPose = unknown> {
   sizeOf?(node: Node<TData, string, TPose>, pose: TPose): number;
   /** Default {@link DEFAULT_HYSTERESIS}. */
   hysteresis?: LodHysteresis;
+  /** How long a change of rung takes, in milliseconds: the new one fades in over the old, which then fades out from
+   *  under it. Default 0, a change within one frame, as it is under `prefers-reduced-motion` whatever this says. A
+   *  view's `LodOptions.fadeMs` says otherwise for all it draws. */
+  fadeMs?: number;
 }
 
 /**

@@ -15,7 +15,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { Ref } from 'react';
-import { relayRef } from '@weasel-js/react';
+import { prefersReducedMotion, relayRef } from '@weasel-js/react';
 import { viewToMat3 } from '@weasel-js/geom';
 import { useCanvasSurface } from './useCanvasSurface';
 import { cachedCanvasRenderer, type CanvasBackend, type CanvasRendererLease } from './canvasRenderer';
@@ -208,9 +208,10 @@ function PageSceneView<TData, TLayer extends string, TPose>(
       paintBounds,
       dpr,
       camera: props.camera,
-      lod: { state: lodState, ...(lod ? { options: lod } : {}) },
+      lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
       ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),
     });
+    if (lodState.fading?.()) paintAgain();
     if (renderer) {
       host?.endFrame();
       renderer.render(commands, viewToMat3(view));

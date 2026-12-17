@@ -1057,6 +1057,17 @@ page works out, so a pick there agrees with the worker inside the hysteresis ban
 (`buildSceneViewCommands` without one, `renderSceneToPixels`) takes the rung each size reaches, which is
 deterministic for a scale.
 
+**In 3D** the size on screen depends on where a node is: `drawnNodes3d` (kernel3d) measures a world box's longest side by
+`pixelsPerUnitAt`, the focal length over the depth of the box's nearest point, and hands the host's renderer each node
+with its rung. The same `LodState`, on `World3d.lod`, is what its ray picks, marquees and snaps read.
+
+**Fading.** A change of rung is made in one frame unless something says how long it takes: `Ladder.fadeMs` for one kind
+of node, dropped under `prefers-reduced-motion`, or `lod.fadeMs` for everything a view draws, kept under it. The new
+drawing fades in over the old, which then fades out from under it, so an opaque node never shows what is behind it on the
+way; a translucent one is denser at the middle. Both are drawn meanwhile, subtree included. What is hit is the new one
+from the first frame, and what is on its way to nothing is not hit. The view keeps asking for frames while its record is
+`fading()`, and a zoom back turns the fade round where it stands. A tile and an export show the settled rung.
+
 A `<CanvasView>` draws the same layers through its own camera, so it has a record of its own inside the canvas's
 (`LodState.within(viewId)`), and a press, a region select or a snap in it reads that one.
 

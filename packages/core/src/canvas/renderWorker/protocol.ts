@@ -70,6 +70,8 @@ export interface FrameInputs {
   cull?: boolean;
   /** Level of detail for the scene's groups; `null` turns it off. */
   lod?: LodOptions | null;
+  /** Whether the page's reader asks for reduced motion, which a worker cannot ask. */
+  reducedMotion?: boolean;
   /** The scene layers the worker keeps as tiles, by id; `null` tiles none. Sent when they change: of the tiles
    *  themselves nothing crosses but the `dirty` that asks for the frame that bakes more. */
   tiles?: Record<string, WorkerTileOptions> | null;

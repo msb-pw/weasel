@@ -9,6 +9,7 @@ import { wireOverrides, wireProposed, wireScroll } from './sceneMirror';
 import type { SceneRenderInputs } from './startSceneRenderWorker';
 import type { AnyScene } from 'core/scene/anyScene';
 import { defaultTileFadeMs } from 'core/layers/tiles';
+import { prefersReducedMotion } from '@weasel-js/react';
 
 /** A frame message but for its `id`, which the client gives it as it sends it. */
 export type FrameMessage = Omit<Extract<ToWorker, { type: 'frame' }>, 'id'>;
@@ -59,11 +60,13 @@ function overridden(scene: AnyScene): boolean {
 }
 
 export function createFrameWriter(): FrameWriter {
-  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
+  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
   const diff = createSceneDiff();
   let sceneVersion = -1;
   let overridesDirty = true;
   let scrollAt = -1;
+  /** Whether this worker has been told of reduced motion. */
+  let told = false;
   /** The alpha last sent per node, holding only those `alphaFor` dims. */
   const alphas = new Map<string, number>();
   const changed = (key: keyof typeof sent, value: unknown): boolean => {
@@ -133,6 +136,10 @@ export function createFrameWriter(): FrameWriter {
     }
     if (changed('cull', cull === true)) msg.cull = cull === true;
     if (changed('lod', JSON.stringify(lod ?? null))) msg.lod = lod ?? null;
+    const reduced = prefersReducedMotion();
+    // False until told otherwise.
+    if (changed('reducedMotion', reduced) && (reduced || told)) msg.reducedMotion = reduced;
+    told ||= reduced;
     const tiled = tiles ? wireTiles(tiles) : null;
     if (changed('tiles', JSON.stringify(tiled))) msg.tiles = tiled;
     if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;

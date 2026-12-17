@@ -17,6 +17,7 @@ import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
 import { chromeStateFrom, debugSinkFrom, lodStateOf } from './drawEnvelope';
+import { prefersReducedMotion } from '@weasel-js/react';
 import type { DebugSink } from '../debug/types';
 import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
@@ -220,7 +221,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
     const state = dims.bake ? undefined : lodStateOf(cfg.lodState, data);
     return createLodWalk<TNode & LadderNode, TPose>({
       shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod, selected: dims.bake ? undefined : chromeStateFrom(data)?.selection,
-      ...(state ? { state, key: slot?.id ?? 'scene' } : {}),
+      ...(state ? { state, key: slot?.id ?? 'scene', clock: { now: performance.now(), reducedMotion: prefersReducedMotion } } : {}),
     });
   };
   /** One node's paint, wrapped, with its box and origin recorded where a debug sink asks. */
@@ -238,6 +239,8 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   return {
     id: slot?.id ?? 'scene',
     label: slot ? `Scene: ${slot.forLayer}` : 'Scene',
+    // A node between two rungs needs the next frame, which nothing else asks for.
+    ...(cfg.lodState?.subscribe ? { subscribe: cfg.lodState.subscribe } : {}),
     ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, postProcess !== undefined, cfg.lodState) } : {}),
     draw: (data, view, dims) => {
       const debugSink = debugSinkFrom(data);

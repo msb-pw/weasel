@@ -57,6 +57,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
 | View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |
+| Whether the reader asks for reduced motion, which stops a level-of-detail fade | a frame where it changed, and never while it has been off |
 | Which layers are tiled and how (`tiles`, data only), and `tileBudget` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |
 | Animator calls (`play`, `cancel`, `pause`, `setTimeScale`, by id or by key) | the next frame, after its scene changes |
@@ -71,7 +72,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | `drawn` | after each frame, naming it; the page sends no frame while one is in flight |
 | The nodes drawn at a level-of-detail rung that skips their children: those that entered one, with the rung, and those that left | on the `drawn` of a frame that changed them |
 | `pong` | for each ping |
-| `dirty` | an image or glyph landed in the worker, its context came back, or its animator has something running |
+| `dirty` | an image or glyph landed in the worker, its context came back, its animator has something running, or a node is between two level-of-detail rungs |
 | an image request | for an SVG source or a `bitmapSrc` name |
 | a snapshot | on request |
 

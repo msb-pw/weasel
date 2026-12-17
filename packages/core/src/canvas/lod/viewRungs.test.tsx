@@ -16,6 +16,7 @@ import { fakeCanvas, fakeWorker } from '../renderWorker/testing/fakeWorker';
 import { SceneViewCanvas } from '../SceneViewCanvas';
 import { createLodSkips, createLodSkipsDiff, joinLodSkips } from './lodSkips';
 import { createLodState } from './lodState';
+import type { LodOptions } from './lodWalk';
 import { rungsNow } from './rungsNow';
 
 const view = (scale: number, x = 0) => ({ x, y: 0, scale: { x: scale, y: scale } });
@@ -61,6 +62,26 @@ describe('<SceneViewCanvas> level of detail', () => {
     expect([lodState.rungOf('g'), lodState.collapsedAbove([{ id: 'g' }]), lodState.rungOf('n')]).toEqual(['box', 'g', 'none']);
   });
 
+  it('fades a change of rung over frames, then stops drawing', async () => {
+    let drawn = 0;
+    vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementation(() => { drawn++; });
+    const lodState = createLodState();
+    const scene = sceneOf();
+    const at = (scale: number) => <SceneViewCanvas scene={scene} view={view(scale)} width={100} height={100} dpr={1} lod={{ ...LOD, fadeMs: 60 }} lodState={lodState} />;
+    const shown = render(at(8));
+    await frame();
+    shown.rerender(at(1));
+    await frame();
+    expect(lodState.fading!()).toBe(true);
+    for (let i = 0; i < 60 && lodState.fading!(); i++) await frame();
+    expect(lodState.fading!()).toBe(false);
+    await frame();
+    const settled = drawn;
+    await frame();
+    await frame();
+    expect(drawn).toBe(settled);
+  });
+
   it('keeps two views of a scene apart', () => {
     const [a, b] = [createLodState(), createLodState()];
     const scene = sceneOf();
@@ -82,8 +103,11 @@ describe('<SceneViewCanvas> level of detail', () => {
   });
 });
 
+/** Whether the worker asked for another frame while it answered the last. */
+let dirtied = false;
+
 /** A worker host painting `sceneOf()`, with what it answered to each frame. */
-function hosted() {
+function hosted(lod: LodOptions = LOD, reduced = false) {
   vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementation(() => {});
   const canvas = Object.assign(new EventTarget(), { width: 0, height: 0, getContext: () => createGLRecorder().gl }) as unknown as OffscreenCanvas;
   let listener: (e: MessageEvent) => void = () => {};
@@ -96,7 +120,12 @@ function hosted() {
   const writer = createFrameWriter();
   let id = 0;
   return (scale: number, x = 0) => {
-    send({ ...writer.write({ scene: scene as never, view: view(scale, x), width: 100, height: 100, dpr: 1, cull: true, lod: LOD }), id: ++id, at: { time: 0 } });
+    const from = out.length;
+    send({
+      ...writer.write({ scene: scene as never, view: view(scale, x), width: 100, height: 100, dpr: 1, cull: true, lod }),
+      id: ++id, at: { time: 0 }, ...(reduced ? { reducedMotion: true } : {}),
+    });
+    dirtied = out.slice(from).some((m) => m.type === 'dirty');
     return out.findLast((m) => m.type === 'drawn') as Extract<FromWorker, { type: 'drawn' }>;
   };
 }
@@ -110,6 +139,14 @@ describe('a render worker’s level of detail', () => {
     expect(frame(2.64).lod).toBeUndefined();
     expect(frame(8).lod).toEqual({ leave: ['g', 'n'] });
     expect(frame(2.16).lod).toEqual({ enter: [['n', 'none']] });
+  });
+
+  it('asks the page for frames while a change of rung fades, and for none after', () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const frame = hosted({ ...LOD, fadeMs: 100 });
+    const at = (ms: number, scale: number) => { now.mockReturnValue(ms); frame(scale); return dirtied; };
+    expect([at(0, 8), at(10, 1), at(60, 1), at(110, 1), at(120, 1)]).toEqual([false, true, true, false, false]);
+    now.mockRestore();
   });
 
   it('reaches the page with the frame it belongs to', () => {

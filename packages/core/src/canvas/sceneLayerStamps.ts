@@ -86,9 +86,11 @@ export function sceneLayerDeps(
   return (data, view, dims) => {
     // A debug overlay records each node as it is painted, which a kept frame would skip.
     if (debugSinkFrom(data)) return [{}];
+    // So does a node between two rungs, until it settles.
+    const state = lodStateOf(lodState, data);
+    if (state?.fading?.()) return [{}];
     const hidden = hideIds();
     // A container drawn as one item may still show what is selected in it.
-    const state = lodStateOf(lodState, data);
     const folded = state?.skipping !== undefined && [...take(state.skipping(), 1)].length > 0;
     const selected = folded ? chromeStateFrom(data)?.selection.join('\n') ?? '' : '';
     const place = readsPlace || culls(dims) ? [view.x, view.y, dims.width, dims.height] : [];
