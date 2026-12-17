@@ -113,8 +113,10 @@ describe('alignPlaneSource, property', () => {
         const out = [...alignPlaneSource(world).collect(collectOf(probes, r))];
         const boxes = poses.map((p) => aabbOfPose(p));
         for (const [i, q] of probes.entries()) {
+          // The bounds the source is handed, which round where a distance taken from the probe would round otherwise.
+          const { min, max } = ballReach(r).reachBounds(q);
           for (const axis of ['x', 'y', 'z'] as const) {
-            const want = new Set(boxes.flatMap((b) => [b.min[axis], (b.min[axis] + b.max[axis]) / 2, b.max[axis]]).filter((v) => Math.abs(q.at[axis] - v) <= r).map((v) => v + 0));
+            const want = new Set(boxes.flatMap((b) => [b.min[axis], (b.min[axis] + b.max[axis]) / 2, b.max[axis]]).filter((v) => v >= min[axis] && v <= max[axis]).map((v) => v + 0));
             const got = out.filter((c) => c.probe === `p${i}` && c.locus.dirs.every((d) => (d as Vec3)[axis] === 0)).map((c) => (c.locus.at as Vec3)[axis] + 0);
             expect(got.length).toBe(new Set(got).size);
             expect(new Set(got)).toEqual(want);

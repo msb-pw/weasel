@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { BREAK_MANDATORY, NO_BREAK, isHardLineBreak, lineBreakOpportunities } from './lineBreaks';
+import { BREAK_ALLOWED, BREAK_MANDATORY, NO_BREAK, isHardLineBreak, lineBreakOpportunities } from './lineBreaks';
+import { wrapOpportunities } from './wordBreaks';
 import { hangs, wrapLines, type WrappedLine } from './wrapLines';
 import { codePoints, mixedText, oneLineText, runs, segmenterEnds, tally, timeoutFor } from '../../pbt.fixture';
 
@@ -100,6 +101,35 @@ describe('lineBreakOpportunities, property', () => {
   });
 });
 
+describe('wrapOpportunities, property', () => {
+  it('adds to the UAX #14 opportunities only a break at a word boundary between two letters of an unspaced script', () => {
+    const t = tally();
+    const words = new Intl.Segmenter(undefined, { granularity: 'word' });
+    const unspaced = /^[\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+$/u;
+    const word = fc.constantFrom('ไทย', 'ภาษา', 'ພາສາ', 'ລາວ', 'ភាសា', 'ខ្មែរ', 'မြန်မာ', 'ဘာသာ');
+    const text = fc.array(fc.oneof({ weight: 3, arbitrary: word }, { weight: 1, arbitrary: mixedText(2) }), { maxLength: 8 }).map((a) => a.join(''));
+    fc.assert(fc.property(text, (text) => {
+      const cps = codePoints(text);
+      const untailored = lineBreakOpportunities(cps);
+      const tailored = wrapOpportunities(cps);
+      for (let i = 0; i <= cps.length; i++) {
+        if (tailored[i] === untailored[i]) continue;
+        t.count('added');
+        const at = `at ${i} of ${JSON.stringify(text)}`;
+        expect([untailored[i], tailored[i]], at).toEqual([NO_BREAK, BREAK_ALLOWED]);
+        let a = i;
+        let b = i;
+        while (a > 0 && unspaced.test(String.fromCodePoint(cps[a - 1]!))) a--;
+        while (b < cps.length && unspaced.test(String.fromCodePoint(cps[b]!))) b++;
+        expect(a < i && i < b, at).toBe(true);
+        const run = String.fromCodePoint(...cps.slice(a, b));
+        expect([...words.segment(run)].map((s) => a + s.index), at).toContain(i);
+      }
+    }), runs(RUNS));
+    t.atLeast('added', 100);
+  });
+});
+
 describe('wrapLines, property', () => {
   /** Spaces opening a paragraph hang, so the wrap reads them apart from the rest: open on some often. */
   const text = fc.tuple(fc.constantFrom('', '', ' ', '\t ', '\n  '), mixedText(20)).map(([lead, t]) => lead + t);
@@ -129,7 +159,7 @@ describe('wrapLines, property', () => {
     fc.assert(fc.property(input, ({ text, adv, maxWidth }) => {
       const cps = codePoints(text);
       const width = additive(cps, adv);
-      const breaks = lineBreakOpportunities(cps);
+      const breaks = wrapOpportunities(cps);
       const lines = wrapLines(cps, maxWidth, width);
       for (let n = 0; n < lines.length; n++) {
         const l = lines[n]!;

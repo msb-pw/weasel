@@ -180,7 +180,9 @@ export function groundGridSource(opts: GroundGridSourceOptions): SnapSource<Vec3
     if (!Number.isSafeInteger(k)) return [];
     // Each line is its own index times the pitch, so one line has one coordinate from either side.
     const near = k * opts.step;
-    return [near, (c >= near ? k + 1 : k - 1) * opts.step];
+    const next = (c >= near ? k + 1 : k - 1) * opts.step;
+    // A safe index can still step by less than its product's last place. A line past the largest number is no line.
+    return near === next ? [] : [near, next].filter(Number.isFinite);
   };
   return {
     id: 'ground-grid',

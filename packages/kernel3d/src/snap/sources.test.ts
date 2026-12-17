@@ -89,6 +89,18 @@ describe('groundGridSource', () => {
     expect(xsAt(0.26)).toContain(xsAt(0.21)[0]);
   });
 
+  it('offers no line along an axis where the two either side of a probe are one number', () => {
+    const at = { x: 6.964628008374665e70, y: 0, z: 0 };
+    const found = [...groundGridSource({ world: GROUND, step: 1e55 }).collect({ ...q, probes: [{ ...probe, at }] })];
+    expect(found.map((c) => c.locus.at.z)).toEqual([0, 1e55]);
+  });
+
+  it('offers only the near line where the next is past the largest number', () => {
+    const at = { x: 1.2e308, y: 0, z: 0 };
+    const found = [...groundGridSource({ world: GROUND, step: 1e308 }).collect({ ...q, probes: [{ ...probe, at }] })];
+    expect(found.map((c) => c.locus.at.x)).toEqual([1e308, 1.2e308, 1.2e308]);
+  });
+
   it('offers nothing for a step that is zero, negative or not finite', () => {
     for (const step of [0, -1, NaN, Infinity]) {
       expect([...groundGridSource({ world: GROUND, step }).collect(q)]).toEqual([]);
