@@ -40,11 +40,19 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-16, near midnight):** two agents are running, each in `.worktrees/<branch>`: `p3-tiled-views` (Scale's tiled layers, four parts)
-and `p3-pbt-seeds` (nine property tests that fail only on fresh seeds). `main`'s last green tip is batch `2026-12-16x` (`1821550935`); batches
-`s` to `x` landed Audio's worklet voice limit, variable-font instances, the plot gesture preview, imported markers kept in their strokes, 3D
-snap culling by screen reach, and the property tests that failed on the fixed seed. The `[agent]` count is at 10. Mike had `main` pushed at
-`1e56ee36dd`; later commits are unpushed, and he asks for each push.
+**Now (2026-12-17, after midnight):** one agent is running, in `.worktrees/p3-level-of-detail` on the branch of that name: Scale's level of detail,
+six parts, one commit each (four are in: view state, snapping, diagram containers, the plot's summary; left: 3D, the crossfade). `main`'s last
+green tip is batch `2026-12-17b` (`adfb6005d0`). Batches `s` to `17b` landed Audio's worklet voice limit, variable-font instances, the plot
+gesture preview, imported markers kept in their strokes, 3D snap culling by screen reach, tiled layers in every view, and every property test that
+failed, on the fixed seed and on fresh ones. The `[agent]` count is at 9. Mike had `main` pushed at `1e56ee36dd`; later commits are unpushed, and
+he asks for each push. He went to bed on 2026-12-16 saying "just pass the baton as needed".
+
+Level of detail changes how zoomed-out diagrams and charts look. Mike was promised a list of exactly what changes and at what sizes.
+
+Calls from this run a user would notice, all in `docs/unruled.md` and told to Mike, unconfirmed: a 3D move over ground seen edge-on can jump
+several units; an imported marker can't be picked for another stroke in the inspector; a heavy tiled layer stays soft until its last tile lands;
+each tiled view holds up to 256 MiB of its own tiles (actual use unmeasured); a tiled layer on the main canvas is 6% slower averaged over frames
+with the fade (1.5% at the median); 3D snapping is up to 20% slower; an actor's side ports sit at its sides.
 
 The agent brief is `.worktrees/p3-brief.md`, current (it makes agents run `checks:gate` on the fleet before they report; three of the five batches
 first failed on a source check or a recorded list an agent could have run). Add to a brief, per assignment, the speed limit: 5% on a
@@ -77,7 +85,8 @@ count too few cases of some kind; `.worktrees/p3-pbt-failures-fresh*` hold those
 
 Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
 
-**Next:** Scale's level of detail, once tiled layers lands (both change `<SceneViewCanvas>` and the worker view).
+**Next:** merge level of detail through a batch when its agent reports (it was cut before `adfb6005d0`, which exports a type it needs). After it,
+no `[agent]` entry can start without Mike or a blits release.
 The other eight wait:
 - on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
   reach, and the mix clock replay;
