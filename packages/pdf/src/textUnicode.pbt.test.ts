@@ -137,8 +137,9 @@ describe('languages', () => {
           langOf.set(piece.text, piece.lang);
         }
         expect(at).toBe(flat.length);
-        const shared = new Set(list.map((p) => p.lang));
-        const want = docLang ?? (shared.size === 1 ? [...shared][0] : undefined);
+        // One language however its tag is cased, written as the first run spells it.
+        const shared = new Set(list.map((p) => p.lang?.toLowerCase()));
+        const want = docLang ?? (shared.size === 1 ? list[0]!.lang : undefined);
         const catalog = pdf.objects.get((pdf.trailer.Root as Ref).id)!.value as Record<string, Value>;
         expect(catalog.Lang === undefined ? undefined : textOf(catalog.Lang as Str)).toBe(want);
         if (pieces.some((p) => p.lang !== undefined)) seen.count('marked');
