@@ -2,10 +2,10 @@
  * A zoom and pan over a backdrop of 100k nodes through each kind of view of a scene: the main canvas's
  * path, a detached `<SceneViewCanvas>` and a worker-painted one, live and tiled. `ab.mjs` runs it against
  * two versions of core's sources; on one from before detached views could tile, "tiles asked for" is a
- * live view.
+ * live view. `WEASEL_DEV_SOURCE` serves the packages from source, so that core is loaded once.
  *
  *   onto do --kind bench --solo --gui --out tile-views-ab -- node tests/perf/ab.mjs --base <sha> \
- *     --packages core,tiles,parallax --out tile-views-ab -- npx playwright test --config tests/perf/playwright.config.ts tile-views
+ *     --packages core,tiles,parallax --out tile-views-ab -- env WEASEL_DEV_SOURCE=1 npx playwright test --config tests/perf/playwright.config.ts tile-views
  *
  * Writes `{ records }` to `$WEASEL_PERF_OUT`, or to `tests/perf/results/tile-views.json`.
  * `WEASEL_PERF_NODES` and `WEASEL_PERF_ZOOM_FRAMES` size it. This reports; it does not gate.
