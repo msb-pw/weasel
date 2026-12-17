@@ -12,8 +12,9 @@ describe('the demo updates page', () => {
   it('lists every demo, newest change first, and says how it is sorted', () => {
     render(<WhatsNew onSelect={() => {}} />);
     const newest = Math.max(...DEMOS.map((d) => (d.lastModified ? Date.parse(d.lastModified) : 0)));
-    expect(titles()).toHaveLength(DEMOS.length);
-    expect(Date.parse(DEMOS.find((d) => d.title === titles()[0])!.lastModified!)).toBe(newest);
+    const listed = titles();
+    expect(listed).toHaveLength(DEMOS.length);
+    expect(Date.parse(DEMOS.find((d) => d.title === listed[0])!.lastModified!)).toBe(newest);
     expect(header('Last modified')).toHaveAttribute('aria-sort', 'descending');
   });
 
