@@ -22,9 +22,9 @@ const finite = fc.oneof(
 ).map((n) => n + 0);
 
 describe('readCssNumber', () => {
-  it('reads back any finite number printed with any unit', () => {
+  it('reads back any finite number printed with any unit, the unit in lower case', () => {
     fc.assert(fc.property(finite, fc.stringMatching(/^(?:[a-zA-Z]{0,4}|%)$/), fc.constantFrom('', ' ', '  '), (n, unit, pad) => {
-      expect(readCssNumber(`${pad}${n}${unit}${pad}`)).toEqual({ value: n, unit });
+      expect(readCssNumber(`${pad}${n}${unit}${pad}`)).toEqual({ value: n, unit: unit.toLowerCase() });
     }), runs(RUNS));
   });
 
