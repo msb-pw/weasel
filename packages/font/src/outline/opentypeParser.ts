@@ -10,7 +10,8 @@
  * the baseline at the pen position, so no transform is applied here.
  */
 
-import { OUTLINE_PRECISION, type FaceEmbedding, type OutlineFace, type OutlineParser } from './OutlineFace';
+import { OUTLINE_PRECISION, type OutlineFace, type OutlineParser } from './OutlineFace';
+import { embeddingOf, hasTrueTypeOutlines, instanceEmbeddingOf, isCuttable } from './faceEmbedding';
 import {
   checkTableRecords, isDataForkFont, isFontCollection, postScriptNameOf, sfntFromCollection, tableOf, withTablesHidden,
 } from './sfnt';
@@ -88,9 +89,9 @@ type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
 
 /**
  * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it names one of a variable font's named
- * instances. An instance's outlines, advances, GPOS kerning and font-wide metrics follow its coordinates. It offers no
- * embedding, since the font program a document would embed
- * draws the default.
+ * instances. An instance's outlines, advances, GPOS kerning and font-wide metrics follow its coordinates, and its
+ * embedding is the font cut to them. One whose outlines are `CFF2` offers no embedding: the program a document would
+ * embed draws the default instance.
  *
  * `charToGlyphIndex` reports 0 — `.notdef` — for a codepoint the font does
  * not cover. That is a real glyph (the tofu box) and it renders, so report
@@ -112,17 +113,26 @@ function createOutlineFace(
   const ascender = faceMetrics?.ascent ?? font.ascender / upem;
   if (!Number.isFinite(ascender)) throw new Error('the font states no ascent; its hhea and OS/2 tables are missing or damaged');
   const descender = faceMetrics?.descent ?? finiteOr(-font.descender / upem, 0);
+  const glyphIndexOf = (cp: number): number | null => font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
+  const advanceOf = (index: number): number | null => (instance ? instance.advanceOf(index) : advanceWidthOf(font, index));
+  const embedded = {
+    unitsPerEm: upem, tables: font.tables as unknown, ascent: ascender, descent: descender, glyphIndexOf,
+    advanceOfGlyph: (gid: number) => advanceOf(gid) ?? 0,
+  };
+  const embedding = !isSfnt(sfnt) ? null
+    : !instance ? () => embeddingOf(embedded, sfnt)
+      : isCuttable(sfnt, instance) ? () => instanceEmbeddingOf(embedded, sfnt, instance) : null;
   return {
     unitsPerEm: upem,
     ascender,
     ...(faceMetrics ? { faceMetrics } : {}),
     advanceOf(cp: number): number | null {
-      const index = font.charToGlyphIndex(String.fromCodePoint(cp));
+      const index = glyphIndexOf(cp);
       if (!index) return null;
-      const advance = instance ? instance.advanceOf(index) : advanceWidthOf(font, index);
+      const advance = advanceOf(index);
       return advance === null ? null : advance / upem;
     },
-    ...(isSfnt(sfnt) && !instance ? { embedding: () => embeddingOf(font, sfnt, ascender, descender) } : {}),
+    ...(embedding ? { embedding } : {}),
     kernOf(left: number, right: number): number {
       const l = font.charToGlyphIndex(String.fromCodePoint(left));
       const r = font.charToGlyphIndex(String.fromCodePoint(right));
@@ -131,7 +141,7 @@ function createOutlineFace(
       return font.getKerningValue(font.glyphs.get(l), font.glyphs.get(r)) / upem;
     },
     glyphD(cp: number): string | null {
-      const index = font.charToGlyphIndex(String.fromCodePoint(cp));
+      const index = glyphIndexOf(cp);
       if (!index) return null;
       // Unoptimized: opentype.js's optimizer drops a contour's last line when it ends within one *unit* of the
       // start, and at one unit per em that is every last line; a CFF contour, which closes implicitly, loses a vertex.
@@ -198,16 +208,6 @@ function finiteCommand(cmd: Record<string, unknown>): boolean {
   return COORDINATES.every((k) => cmd[k] === undefined || Number.isFinite(cmd[k]));
 }
 
-interface EmbedTables {
-  os2?: { version?: number; fsType?: number; sCapHeight?: number };
-  head?: { xMin: number; yMin: number; xMax: number; yMax: number };
-  post?: { italicAngle?: number };
-}
-
-/** opentype.js draws a font's `glyf` outlines when it has a `glyf` and `loca` pair, and its `CFF `, else its `CFF2`,
- *  otherwise, whatever its signature says. */
-const hasTrueTypeOutlines = (sfnt: ArrayBuffer): boolean => tableOf(sfnt, 'glyf') !== null && tableOf(sfnt, 'loca') !== null;
-
 /** TrueType (`00 01 00 00`, `true`) or CFF (`OTTO`). */
 function isSfnt(bytes: ArrayBuffer): boolean {
   if (bytes.byteLength < 4) return false;
@@ -218,47 +218,6 @@ function isSfnt(bytes: ArrayBuffer): boolean {
 const isWoff2 = (bytes: ArrayBuffer): boolean => bytes.byteLength >= 4 && new DataView(bytes).getUint32(0) === 0x774f4632;
 
 const finiteOr = (n: number | undefined, fallback: number): number => (Number.isFinite(n) ? n! : fallback);
-
-const RESTRICTED = 0x0002;
-const NO_SUBSETTING = 0x0100;
-const BITMAP_ONLY = 0x0200;
-/** Preview & Print, and Editable. */
-const LOOSER_THAN_RESTRICTED = 0x0004 | 0x0008;
-
-/**
- * Does `fsType` let the outlines be embedded? An OS/2 version 0–2 font may set several permission bits, and the least
- * restrictive applies; from version 3 they are exclusive, and a font setting Restricted with another reads as Restricted.
- */
-function outlinesEmbeddable(os2: EmbedTables['os2']): boolean {
-  const fsType = os2?.fsType ?? 0;
-  if (fsType & BITMAP_ONLY) return false;
-  if (!(fsType & RESTRICTED)) return true;
-  return (os2?.version ?? 0) < 3 && (fsType & LOOSER_THAN_RESTRICTED) !== 0;
-}
-
-/** `ascent` and `descent` are the face's in ems, `descent` positive below the baseline: the embedding states the
- *  vertical metrics the face sets text by. */
-function embeddingOf(font: import('opentype.js').Font, sfnt: ArrayBuffer, ascent: number, descent: number): FaceEmbedding {
-  // Typed `any` by the 1.x typings; read through the narrow shape instead.
-  const t = font.tables as EmbedTables;
-  return {
-    sfnt,
-    postScriptName: postScriptNameOf(sfnt) ?? '',
-    unitsPerEm: font.unitsPerEm,
-    outlines: hasTrueTypeOutlines(sfnt) ? 'truetype' : 'cff',
-    embeddable: outlinesEmbeddable(t.os2),
-    subsettable: ((t.os2?.fsType ?? 0) & NO_SUBSETTING) === 0,
-    glyphIndexOf(cp) {
-      return font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
-    },
-    advanceOfGlyph: (gid) => advanceWidthOf((i) => font.glyphs.get(i), gid) ?? 0,
-    ascent: ascent * font.unitsPerEm,
-    descent: -descent * font.unitsPerEm,
-    capHeight: t.os2?.sCapHeight || ascent * font.unitsPerEm,
-    italicAngle: t.post?.italicAngle ?? 0,
-    bbox: [t.head?.xMin ?? 0, t.head?.yMin ?? 0, t.head?.xMax ?? 0, t.head?.yMax ?? 0],
-  };
-}
 
 /**
  * Parse font file bytes into a face. Accepts single fonts and collections
@@ -310,7 +269,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const coordinates = postScriptName !== undefined && tableOf(single, 'fvar')
       ? requireInstanceCoordinates(font, single, postScriptName)
       : null;
-    const instance = coordinates && openInstance(single, coordinates);
+    const instance = coordinates && openInstance(single, coordinates, postScriptName!);
     return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta), single, instance, Path as PathClass);
   };
 }

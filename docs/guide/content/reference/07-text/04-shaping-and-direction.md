@@ -52,7 +52,7 @@ Shaping reaches only text whose face has TrueType or OpenType bytes behind it:
   `registerFontOutlines`. The atlas must be cut from that file, or its advances disagree with the shaper's. A
   cluster the shaping left as its code point's own glyph at the pen still draws from the atlas; the rest (a
   conjunct, a joining form, a placed mark) draws from the shaper's glyphs.
-- **Not shaped**: a face with no outline registration, a named instance of a variable font, a face whose
+- **Not shaped**: a face with no outline registration, a named instance of a variable font with `CFF2` outlines, a face whose
   `OutlineParser` supplies no `embedding()`, and a face whose load failed (a WOFF2 file fails to load at all).
   These lay out unshaped, and no warning says so: the missing-shaper warning fires only when no shaper is
   registered.

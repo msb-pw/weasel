@@ -61,6 +61,6 @@ export function instanceAdvances(
   const delta = hvarAdvanceDelta(sfnt, coords) ?? glyf?.advanceDelta ?? (() => 0);
   return (gid) => {
     const metric = stored?.(gid);
-    return metric ? Math.max(0, metric.advance + Math.round(delta(gid))) : null;
+    return metric ? Math.min(0xffff, Math.max(0, metric.advance + Math.round(delta(gid)))) : null;
   };
 }

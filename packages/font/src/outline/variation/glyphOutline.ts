@@ -6,9 +6,14 @@ import type { GlyfInstance } from './glyfInstance';
 /** How many components one glyph may reach before its composites are damage: ones naming each other nest forever. */
 const MAX_COMPONENTS = 4096;
 
-/** The outline of glyph `gid`, or `null` when it, or a glyph it is built from, cannot be read. */
-export function outlineOf(glyf: GlyfInstance, gid: number): Points | null {
+/** How many points placing them may take: `maxp` counts a glyph's in 16 bits, and nesting copies them a few times. */
+const MAX_POINTS = 1 << 18;
+
+/** The outline of glyph `gid`, or `null` when it, or a glyph it is built from, cannot be read. `spend` hears how many
+ *  points each component placed takes. */
+export function outlineOf(glyf: GlyfInstance, gid: number, spend: (points: number) => void = () => {}): Points | null {
   let left = MAX_COMPONENTS;
+  let points = 0;
   const read = (id: number): Points | null => {
     const glyph = glyf.glyph(id);
     if (!glyph) return null;
@@ -19,6 +24,9 @@ export function outlineOf(glyf: GlyfInstance, gid: number): Points | null {
         if (--left < 0) return null;
         const part = read(component.gid);
         if (!part) return null;
+        const placing = part.xs.length + (component.flags & ARGS_ARE_XY ? 0 : out.reduce((n, p) => n + p.xs.length, 0));
+        spend(placing);
+        if ((points += placing) > MAX_POINTS) return null;
         out.push(placed(part, component, out));
       }
     }
@@ -59,9 +67,10 @@ function joined(parts: readonly Points[]): Points {
 /** The whole-unit box around every point, control points included; zeros for an outline with none. */
 export function boundsOf({ xs, ys }: Points): Bounds {
   if (xs.length === 0) return { xMin: 0, yMin: 0, xMax: 0, yMax: 0 };
-  const of = (values: Float64Array, pick: (a: number, b: number) => number) => Math.round(values.reduce(pick));
-  const [least, most] = [(a: number, b: number) => Math.min(a, b), (a: number, b: number) => Math.max(a, b)];
-  return { xMin: of(xs, least), yMin: of(ys, least), xMax: of(xs, most), yMax: of(ys, most) };
+  // Outward, so a scaled component's fractional points lie inside.
+  const least = (values: Float64Array) => Math.floor(values.reduce((a, b) => Math.min(a, b)));
+  const most = (values: Float64Array) => Math.ceil(values.reduce((a, b) => Math.max(a, b)));
+  return { xMin: least(xs), yMin: least(ys), xMax: most(xs), yMax: most(ys) };
 }
 
 /** The part of opentype.js's `Path` a quadratic outline is drawn with. */

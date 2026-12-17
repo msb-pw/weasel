@@ -252,7 +252,8 @@ negative pulling together; and optionally `embedding()`.
 | `glyphIndexOf(cp)`, `advanceOfGlyph(gid)` | Glyph index (`null` for `.notdef`) and advance in font units. |
 | `ascent`, `descent`, `capHeight`, `italicAngle`, `bbox` | Font units; `descent` negative. |
 
-A named instance of a variable font has no embedding, since the font program draws the default.
+A named instance of a variable font embeds as a static font cut to its coordinates, under its own PostScript name. One
+whose outlines are in `CFF2` has no embedding.
 
 ### Containers
 

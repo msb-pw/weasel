@@ -796,14 +796,6 @@ only story runner in the repo.
   for …" and the overlay's text lays out as nothing. Closes when the overlay sets its text in a face the kit
   registers itself (or registers its own), and step 36's debug-sink test logs no "no metrics" line.
 
-- **(P3) [agent] A variable font's named instance embeds as its default instance.** The default outline
-  parser draws a named instance at its `fvar` coordinates (ruled 2026-12-02, scour defect font.outline.parser D3), its
-  outlines through opentype.js's `gvar`/`CFF2` support, and its advances, GPOS kerning and font-wide metrics
-  (`MVAR`) through `variation/fontInstance.ts`. The face offers no `embedding`, so a PDF draws an instance's text as
-  outlines. `packages/font/src/outline/opentypeParser.ts`. Instance the font to static tables and offer it as the
-  face's `embedding`. Closes when a PDF embeds a named instance's text as that instance, with a test reading the
-  embedded font's coordinates back.
-
 ## Scale
 
 Arcs toward scenes far larger than a screen (2026-11-19, from comparing pezlie's wall, which pans a

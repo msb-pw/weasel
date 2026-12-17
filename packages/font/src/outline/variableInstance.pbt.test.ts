@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { mutate, mutations, runs, tablesOf, timeoutFor } from '../pbt.fixture';
 import { createOpenTypeParser } from './opentypeParser';
+import { openInstance } from './variation/fontInstance';
+import { isCuttable, staticFont } from './variation/staticFont';
 
 const read = (name: string): ArrayBuffer => {
   const buf = readFileSync(resolve(import.meta.dirname, '__fixtures__', name));
@@ -31,7 +33,28 @@ describe('a named instance of a font with a damaged variation table', () => {
           expect(cp === 0x20 || face.glyphD(cp)).toBeTruthy();
           for (const right of CHARS) expect(Number.isFinite(face.kernOf(cp, right))).toBe(true);
         }
+        const { sfnt } = face.embedding!();
+        const cut = await createOpenTypeParser()(sfnt);
+        for (const cp of CHARS) {
+          expect(cut.advanceOf(cp)).toBe(face.advanceOf(cp));
+          expect(cut.glyphD(cp)).toBe(face.glyphD(cp));
+        }
       },
     ), runs(300));
   }, timeoutFor(300, 40));
+
+  it('is cut to a static font whatever bytes the file holds', () => {
+    fc.assert(fc.property(
+      fc.constantFrom(...Object.values(FONTS)), mutations(), fc.option(fc.nat({ max: 30 }), { nil: undefined }), (font, edits, pick) => {
+        // Most runs aim at one table, since the small ones are rarely hit otherwise.
+        const tables = tablesOf(font);
+        const table = pick === undefined ? undefined : tables[pick % tables.length];
+        const bytes = table ? mutate(font, edits, table.offset, table.offset + table.length) : mutate(font, edits);
+        const instance = openInstance(bytes, { wght: 850, wdth: 80 }, 'WeaselFixture-BlackCondensed');
+        if (!isCuttable(bytes, instance)) return;
+        const cut = staticFont(bytes, instance);
+        expect(tablesOf(cut).map((t) => t.tag)).not.toContain('gvar');
+      },
+    ), runs(1000));
+  }, timeoutFor(1000, 20));
 });

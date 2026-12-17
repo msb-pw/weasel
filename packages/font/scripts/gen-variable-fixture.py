@@ -7,7 +7,6 @@ Every shape is made up here, so the fonts carry no one's license. fontTools buil
 Two axes, an `avar` on each, an intermediate master and a corner one give the tables overlapping and intermediate
 regions; `variable-no-hvar.ttf` is the same font without `HVAR`.
 """
-import copy
 import os
 
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, SourceDescriptor
@@ -17,6 +16,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables._g_l_y_f import USE_MY_METRICS
 from fontTools.varLib import build, instancer
+from fontTools.varLib.featureVars import addFeatureVariations
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "outline", "__fixtures__")
 ORDER = [".notdef", "space", "A", "V", "T", "o", "period", "acute", "Aacute", "Tsmall", "Vslanted"]
@@ -175,6 +175,8 @@ def save(font, name):
 
 os.makedirs(OUT, exist_ok=True)
 variable, _, _ = build(designspace())
+# A heavy weight sets its period as the accent, so one feature depends on where the instance stands.
+addFeatureVariations(variable, [([{"wght": (0.5, 1.0)}], {"period": "acute"})])
 save(variable, "variable.ttf")
 PATH = os.path.join(OUT, "variable.ttf")
 for style, wght, wdth in INSTANCES[1:]:

@@ -71,12 +71,13 @@ function readDeltas(table: DataView, c: Cursor, count: number): Float64Array {
  */
 function sumTuples(
   { table, at, base, sharedPeakAt }: TupleData, coords: readonly number[], total: number, dimensions: number,
-  infer: ((deltas: Float64Array[], touched: Uint8Array) => void) | null,
+  infer: ((deltas: Float64Array[], touched: Uint8Array) => void) | null, spend: (deltas: number) => void = () => {},
 ): Float64Array[] {
   const sums = Array.from({ length: dimensions }, () => new Float64Array(total));
   const countField = table.getUint16(at);
   const count = countField & COUNT_MASK;
   if (count * total > MAX_DELTAS) throw new RangeError('more deltas than a glyph varies by');
+  spend(count * total);
   const data: Cursor = { at: base + table.getUint16(at + 2) };
   const shared = countField & SHARED_POINT_NUMBERS ? readPointNumbers(table, data) : null;
   const tupleBytes = coords.length * 2;
@@ -156,7 +157,7 @@ export interface GlyphDeltas { dx: Float64Array; dy: Float64Array }
  * or whose data is damaged, and the reader is `null` for a font whose `gvar` cannot be read.
  */
 export function gvarReader(
-  sfnt: ArrayBuffer, coords: readonly number[],
+  sfnt: ArrayBuffer, coords: readonly number[], spend?: (deltas: number) => void,
 ): ((gid: number, count: number, points: Points | null) => GlyphDeltas | null) | null {
   const gvar = tableOf(sfnt, 'gvar');
   if (!gvar || gvar.byteLength < 20 || gvar.getUint16(0) !== 1 || gvar.getUint16(4) !== coords.length) return null;
@@ -177,7 +178,7 @@ export function gvarReader(
       inferDeltas(deltas[0]!, touched, points.xs, points.ends);
       inferDeltas(deltas[1]!, touched, points.ys, points.ends);
     });
-    const [dx, dy] = sumTuples({ table: gvar, at, base: at, sharedPeakAt }, coords, count + PHANTOM_POINTS, 2, infer);
+    const [dx, dy] = sumTuples({ table: gvar, at, base: at, sharedPeakAt }, coords, count + PHANTOM_POINTS, 2, infer, spend);
     return { dx: dx!, dy: dy! };
   });
 }

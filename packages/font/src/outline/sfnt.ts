@@ -90,6 +90,9 @@ export function checkTableRecords(bytes: ArrayBuffer, tags: readonly string[]): 
   }
 }
 
+/** The tag of each table a single font lists. Throws when its directory is cut short. */
+export const tableTags = (bytes: ArrayBuffer): string[] => readTableDirectory(new DataView(bytes), 0).map((r) => r.tag);
+
 /** `bytes`, a single font, with the tables `tags` names left where they are under a tag nothing reads. */
 export function withTablesHidden(bytes: ArrayBuffer, tags: readonly string[]): ArrayBuffer {
   const records = readTableDirectory(new DataView(bytes), 0);

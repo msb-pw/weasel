@@ -8,6 +8,7 @@ import { type MetricDelta, metricDeltas } from './metricDeltas';
 
 /** Values are in whole font units, and each is the default instance's where the table that varies it is damaged. */
 export interface FontInstance {
+  readonly postScriptName: string;
   /** User units, by axis tag. */
   readonly coordinates: Coordinates;
   /** The same place normalized, one number an axis. */
@@ -22,13 +23,14 @@ export interface FontInstance {
   readonly metrics: readonly MetricDelta[];
 }
 
-/** `sfnt`, a single variable font, at `coordinates`. */
-export function openInstance(sfnt: ArrayBuffer, coordinates: Coordinates): FontInstance {
+/** `sfnt`, a single variable font, at `coordinates`, the place its instance `postScriptName` stands. */
+export function openInstance(sfnt: ArrayBuffer, coordinates: Coordinates, postScriptName: string): FontInstance {
   const normalized = normalizedCoordinates(sfnt, coordinates) ?? [];
   const glyf = glyfInstance(sfnt, normalized);
   const advanceOf = instanceAdvances(sfnt, normalized, glyf);
   const advances = new Map<number, number | null>();
   return {
+    postScriptName,
     coordinates,
     normalized,
     valueDelta: gdefVariationStore(sfnt, normalized),

@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { tablesOf } from '../pbt.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
+import { postScriptNameOf } from './sfnt';
+import { longMetrics } from './variation/advances';
 import { openInstance } from './variation/fontInstance';
 
 const fixture = (name: string): ArrayBuffer => {
@@ -79,9 +81,79 @@ describe.each(INSTANCES)('the %s instance\'s line', (style) => {
   it('has the cut font\'s line gap', () => {
     const variable = fixture('variable.ttf');
     const { wght, wdth } = COORDINATES[style];
-    const gap = openInstance(variable, { wght, wdth }).metrics.find((m) => m.name === 'sTypoLineGap')!;
+    const gap = openInstance(variable, { wght, wdth }, `WeaselFixture-${style}`).metrics.find((m) => m.name === 'sTypoLineGap')!;
     expect(gap.delta).not.toBe(0);
     expect(field(variable, 'OS/2', gap.at) + gap.delta).toBe(field(fixture(`instance-${style}.ttf`), 'OS/2', gap.at));
+  });
+});
+
+/** The first of the fixture's composite glyphs, its last three. */
+const FIRST_COMPOSITE = 8;
+
+/** Each feature of a font's `GSUB` that applies a lookup, with the lookups. */
+function featuresOf(bytes: ArrayBuffer): [string, number[]][] {
+  const { offset, length } = tablesOf(bytes).find((t) => t.tag === 'GSUB')!;
+  const v = new DataView(bytes, offset, length);
+  const list = v.getUint16(6);
+  return Array.from({ length: v.getUint16(list) }, (_, i) => {
+    const at = list + v.getUint16(list + 2 + i * 6 + 4);
+    const tag = String.fromCharCode(...new Uint8Array(bytes, offset + list + 2 + i * 6, 4));
+    return [tag, Array.from({ length: v.getUint16(at + 2) }, (_lookup, k) => v.getUint16(at + 4 + k * 2))] as [string, number[]];
+  }).filter(([, lookups]) => lookups.length > 0);
+}
+
+/** Every table of a font, as hex by tag. */
+const tableHex = (bytes: ArrayBuffer): Record<string, string> => Object.fromEntries(tablesOf(bytes).map((t) =>
+  [t.tag, Array.from(new Uint8Array(bytes, t.offset, t.length), (b) => b.toString(16).padStart(2, '0')).join('')]));
+
+describe.each(INSTANCES)('the font the %s instance embeds', (style) => {
+  const embedded = async (file = 'variable.ttf') => (await named(style, file)).embedding!();
+
+  it.each(['variable.ttf', 'variable-no-hvar.ttf'])('is %s cut to that instance, read back as a static font', async (file) => {
+    const { sfnt } = await embedded(file);
+    const [face, cut] = [await createOpenTypeParser()(sfnt), await instanced(style)];
+    expect(outlinesOf(face)).toEqual(outlinesOf(cut));
+    expect(advancesOf(face)).toEqual(advancesOf(cut));
+    expect(kerningOf(face)).toEqual(kerningOf(cut));
+    expect(face.faceMetrics).toEqual(cut.faceMetrics);
+    expect(postScriptNameOf(sfnt)).toBe(`WeaselFixture-${style}`);
+  });
+
+  it('holds the cut font\'s metrics, control values and line fields, and no variation table', async () => {
+    const { sfnt } = await embedded();
+    const ours = tableHex(sfnt);
+    const theirs = tableHex(fixture(`instance-${style}.ttf`));
+    for (const [tag, header] of [['hmtx', 'hhea'], ['vmtx', 'vhea']] as const) {
+      const [metricOf, cutMetricOf] = [sfnt, fixture(`instance-${style}.ttf`)].map((b) => longMetrics(b, tag, header)!);
+      for (let gid = 0; gid < 11; gid++) {
+        const [metric, cut] = [metricOf!(gid)!, cutMetricOf!(gid)!];
+        expect(metric.advance).toBe(cut.advance);
+        // fontTools takes the box of a composite before it rounds the offsets it writes, so it can be a unit off.
+        expect(Math.abs(metric.bearing - cut.bearing)).toBeLessThanOrEqual(gid < FIRST_COMPOSITE ? 0 : 1);
+      }
+    }
+    for (const tag of ['cmap', 'cvt ', 'post', 'OS/2', 'maxp']) expect([tag, ours[tag]]).toEqual([tag, theirs[tag]]);
+    expect(Object.keys(ours).sort()).toEqual(Object.keys(theirs).filter((tag) => tag !== 'STAT').sort());
+  });
+
+  it('applies the features the cut font does', async () => {
+    const cut = featuresOf(fixture(`instance-${style}.ttf`));
+    expect(featuresOf((await embedded()).sfnt)).toEqual(cut);
+    // The fixture swaps a glyph from halfway up the weight axis on.
+    expect(cut).toEqual(style === 'Bold' || style === 'BlackCondensed' ? [['rvrn', [0]]] : []);
+  });
+
+  it('states the instance\'s own box, heights and advances', async () => {
+    const face = await named(style);
+    const e = face.embedding!();
+    const cut = (await instanced(style)).embedding!();
+    expect(e).toMatchObject({
+      postScriptName: `WeaselFixture-${style}`, outlines: 'truetype', embeddable: true,
+      ascent: cut.ascent, descent: cut.descent, capHeight: cut.capHeight,
+    });
+    e.bbox.forEach((side, i) => expect(Math.abs(side - cut.bbox[i]!)).toBeLessThanOrEqual(1));
+    const gid = e.glyphIndexOf(0xc1)!;
+    expect(e.advanceOfGlyph(gid)).toBe(cut.advanceOfGlyph(gid));
   });
 });
 

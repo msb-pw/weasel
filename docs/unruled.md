@@ -6140,3 +6140,14 @@ Calls the lanes made without a ruling:
   script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
 - 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
   `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.
+
+## Variable font instances, the P3 pass (2026-12-16)
+
+- 2026-12-16 (the builder's call): `MVAR`'s line metrics change `OS/2`'s fields and not `hhea`'s, as the specification and
+  fontTools have it. A font that varies its line but does not set `USE_TYPO_METRICS` keeps one line height at every weight.
+- 2026-12-16 (the builder's call): an instance with `CFF2` outlines still offers no embedding. A PDF embeds no CFF face at
+  all, so cutting one would serve SVG export and shaping alone.
+- 2026-12-16 (the builder's call): giving an instance an embedding also makes it shaped, since a shaper reads the same
+  bytes. The first layout of such a face cuts the font then: 140 ms for SF Pro's 7.9 MB, measured once.
+- 2026-12-16 (the builder's call): a glyph of the variable font that cannot be read is empty in the cut font, where a
+  static face with one is refused by the PDF writer and drawn as outlines.
