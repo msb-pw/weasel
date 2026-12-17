@@ -315,7 +315,9 @@ export function buildSceneTree<
   }
 
   const roots = adapter.getChildren(null);
-  for (const rootId of keep ? keep(null, roots) : roots) visit(rootId, [], null, false);
+  // With every layer it would paint left to the caller, there is nothing to walk for.
+  const paints = leave === undefined || [...buckets.keys()].some((l) => !leave.has(l));
+  if (paints) for (const rootId of keep ? keep(null, roots) : roots) visit(rootId, [], null, false);
   lod?.end();
 
   return layerGroupsOf(layers, forLayer, buckets, planes);

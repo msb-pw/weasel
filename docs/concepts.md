@@ -1132,7 +1132,7 @@ would add (`scene.overrides.proposed()`) is baked into no tile, since tiles outl
 layer is drawn live over the spots it paints in (`TileOptions.over`) while it is proposed.
 
 **Other views.** `<SceneViewCanvas tiles tileBudget>` tiles a detached view's layers the same way: its
-walk leaves them out and puts each one's `drawTiledLayer` in its place. Tiles are textures of one
+walk leaves them out and puts each one, drawn from its tiles as the main canvas draws it, in its place. Tiles are textures of one
 renderer, so every view bakes its own and has its own budget and byte bound, 256 MiB unless
 `tileBudget.bytes` says less; they go with the view's renderer on unmount, and are baked again after a
 lost context comes back. Each view also keeps its own damage feed, a reach tree over the scene. A render worker

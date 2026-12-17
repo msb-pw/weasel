@@ -1,11 +1,11 @@
 /**
  * The tiled layers of a scene view that walks the scene itself, as `<SceneViewCanvas>` and a render
  * worker do. Each is the render layer `<SceneCanvas>` builds for it, drawn from its tiles by the same
- * `drawTiledLayer`, so the two paths share every bake; what is kept here is the view's damage feed.
+ * `drawOneLayer`, so the two paths share how a tile is baked and placed; what is kept here is the view's damage feed.
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { LayerDims } from 'core/layers/dims';
-import { drawTiledLayer, type RenderLayer } from 'core/layers/render';
+import { drawOneLayer, type RenderLayer } from 'core/layers/render';
 import type { TileHost } from 'core/layers/tileHost';
 import type { TileOptions } from 'core/layers/tiles';
 import type { Node, Scene } from 'core/scene/types';
@@ -71,7 +71,7 @@ export function createSceneViewTiles(): SceneViewTiles {
       );
       return {
         ids: new Set(scene.layers.filter((l) => layers.has(sceneLayerKey(l.id))).map((l) => l.id)),
-        draw: (id, view, dims) => drawTiledLayer(layers.get(sceneLayerKey(id))!, undefined, view, dims, host),
+        draw: (id, view, dims) => drawOneLayer(layers.get(sceneLayerKey(id))!, undefined, view, dims, undefined, undefined, host),
       };
     },
     repaint(ids) {

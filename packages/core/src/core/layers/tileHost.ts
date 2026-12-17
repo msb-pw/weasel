@@ -82,6 +82,20 @@ function pyramidIn(layers: Map<string, LayerTiles>, id: string, opts: TileOption
   return l;
 }
 
+/** How far `view` moved since the layer's last frame, which it becomes, or undefined for its first. */
+function moveTo(l: LayerTiles, view: View): [number, number] | undefined {
+  const was = l.last;
+  l.last = { x: view.x, y: view.y, scale: { ...view.scale } };
+  return was ? [view.x - was.x, view.y - was.y] : undefined;
+}
+
+/** Stale what `hit` meets of the tiles `l` holds and of the one it is baking. */
+function takeDamage(l: LayerTiles, hit: ReturnType<TileDamage['since']>, reachPx: TileDamage['reachPx']): void {
+  if (hit === 'all') l.pyramid.dirtyAll();
+  else for (const box of hit) l.pyramid.dirty(box, GUTTER + (reachPx?.(box) ?? 0));
+  if (hit.length > 0) l.bakes.damaged(hit, reachPx);
+}
+
 /** A host baking through `baker`, sharing `budget` across its layers. `drawable` answers a number that moves
  *  when something a bake could not draw, an image still loading say, has become drawable: every tile is then stale. */
 export function createTileHost(
@@ -117,10 +131,7 @@ export function createTileHost(
     const now = drawable();
     if (now !== drawn) {
       drawn = now;
-      for (const l of layers.values()) {
-        l.pyramid.dirtyAll();
-        l.bakes.damaged('all');
-      }
+      for (const l of layers.values()) takeDamage(l, 'all', undefined);
     }
   };
 
@@ -142,16 +153,11 @@ export function createTileHost(
       if (deps !== undefined) l.deps = deps;
       const { pyramid, tilePx } = l;
       const damage = opts.damage && damageOf(opts.damage);
-      const hit = depsMoved || sourceMoved ? 'all' : damage;
-      const reachPx = opts.damage?.reachPx?.bind(opts.damage);
-      if (hit === 'all') pyramid.dirtyAll();
-      else if (hit) for (const box of hit) pyramid.dirty(box, GUTTER + (reachPx?.(box) ?? 0));
-      if (hit && hit.length > 0) l.bakes.damaged(hit, reachPx);
+      takeDamage(l, depsMoved || sourceMoved ? 'all' : damage ?? [], opts.damage?.reachPx?.bind(opts.damage));
 
       const scheme = pyramid.cache.scheme;
       const box = worldBox(view, dims);
-      const motion: [number, number] | undefined = l.last ? [view.x - l.last.x, view.y - l.last.y] : undefined;
-      l.last = { x: view.x, y: view.y, scale: { ...view.scale } };
+      const motion = moveTo(l, view);
       const pxPerUnit = Math.max(Math.abs(view.scale.x), Math.abs(view.scale.y)) * dims.dpr;
       const t0 = clock();
       const ms = Math.max(0, share.ms - (t0 - frameStart));

@@ -3,6 +3,7 @@
  * drawn through a renderer of its own, each worker run handed its layers and the frame's view.
  */
 import { frameTileHost } from '../tileHosts';
+import { onDemand } from '../onDemand';
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import { drawLayers, isLayerVisible, type LayerCommandCache, type LayerDrawSpan, type LayerRetainPolicy, type RenderLayer } from '../../core/layers/render';
 import type { LayerGroup } from '../../core/layers/layerGroup';
@@ -106,7 +107,7 @@ export function paintPageRun(
   memory.frames.set(index, {
     renderer, view: frame.view,
     commands: tiles
-      ? () => drawLayers(layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups) : () => commands,
+      ? onDemand(() => drawLayers(layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups)) : () => commands,
   });
   return tiles?.owesFrame() ?? false;
 }

@@ -8,7 +8,7 @@ import {
   WeaselRenderer, subscribeGlyphReady, subscribeImageReady, viewToMat3,
   type DrawCommand, type FlattenTolerance, type IdBuffer, type ImageMinification, type ShaderProgramHandle,
 } from '@weasel-js/renderer';
-import type { AnyNode } from '../../core/scene/anyScene';
+import type { AnyNode, AnyScene } from '../../core/scene/anyScene';
 import type { View } from '../../core/viewport/view';
 import { CANVAS_CONTEXT_ATTRIBUTES } from '../contextAttributes';
 import { defaultDrawOne, paintBoundsFor } from '../defaultDrawOne';
@@ -17,8 +17,9 @@ import type { SceneViewDrawOne } from '../nodeShapeTypes';
 import type { PaintBoundsFn } from '../paintCull';
 import { registerShaders } from '../registerShaders';
 import { buildSceneViewCommands } from '../sceneViewRender';
-import { createSceneViewTiles, type SceneViewTiles, type TiledViewLayers } from '../sceneViewTiles';
+import { createSceneViewTiles, type SceneViewTiles, type TiledViewLayers, type TiledViewPaint } from '../sceneViewTiles';
 import { frameTileHost, tileHostOf } from '../tileHosts';
+import { onDemand } from '../onDemand';
 import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
 import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
@@ -142,6 +143,26 @@ function takeInputs(
   return errors;
 }
 
+/** Draw `scene` under `view` into `painting`, its tiled layers from tiles. Answers whether those want another frame. */
+function paintScene(
+  painting: Painting, scene: AnyScene, view: View, how: Pick<TiledViewPaint<unknown, string, unknown>, 'drawOne' | 'paintBounds' | 'alphaFor' | 'overrides'>,
+): boolean {
+  const { renderer, size } = painting;
+  const { layers, cull, extraCommands, tiles, tileBudget } = painting.inputs;
+  const lod = painting.inputs.lod ?? undefined;
+  const build = (tiled?: TiledViewLayers) => buildSceneViewCommands(
+    scene, view, how.drawOne, extraCommands ?? undefined, how.alphaFor, layers, how.overrides,
+    cull ? { ...size, paintBounds: how.paintBounds } : undefined, size.dpr, view, lod && { options: lod },
+    tiled && { layers: tiled, size },
+  );
+  const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
+  const commands = build(host && tiles ? painting.tiles.frame(host, tiles, { scene, ...how, ...(lod ? { lod } : {}) }) : undefined);
+  host?.endFrame();
+  renderer.render(commands, viewToMat3(view));
+  painting.last = { commands: host && tiles ? onDemand(() => build()) : () => commands, view };
+  return host?.owesFrame() ?? false;
+}
+
 /** Paint the scene over `port`. {@link serveSceneRender} is this over the worker's own scope.
  *  Several hosts can share a worker, one per port; the function returned stops this one, and
  *  lets go of its renderer. */
@@ -197,26 +218,15 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
 
   const paint = (scene: SceneMirror['scene']): void => {
     if (!painting) return;
-    const { renderer, view, size, inputs } = painting;
+    const { renderer, view, size } = painting;
     if (!scene || !view || renderer.isContextLost()) return;
     // `defaultDrawOne` reads the density it paints at here, as it reads `window`'s on the page.
     (globalThis as { devicePixelRatio?: number }).devicePixelRatio = size.dpr;
-    const dimmed = alphas.size > 0 ? alphaFor : undefined;
-    const build = (layers?: TiledViewLayers) => buildSceneViewCommands(
-      scene, view, drawOne, inputs.extraCommands ?? undefined, dimmed, inputs.layers, animations.animator,
-      inputs.cull ? { ...size, paintBounds } : undefined, size.dpr, view, inputs.lod ? { options: inputs.lod } : undefined,
-      layers && { layers, size },
-    );
-    const host = inputs.tiles
-      ? frameTileHost(renderer, Object.values(inputs.tiles).map((tiles) => ({ tiles })), inputs.tileBudget ?? undefined) : tileHostOf(renderer);
-    const commands = build(host && inputs.tiles ? painting.tiles.frame(host, inputs.tiles, {
-      scene, drawOne: drawOne as never, paintBounds, alphaFor: dimmed, overrides: animations.animator, ...(inputs.lod ? { lod: inputs.lod } : {}),
-    }) : undefined);
-    host?.endFrame();
-    renderer.render(commands, viewToMat3(view));
-    painting.last = { commands: host && inputs.tiles ? () => build() : () => commands, view };
+    const owes = paintScene(painting, scene, view, {
+      drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator,
+    });
     // The page owns the frame loop: ask it for the frame that bakes the rest.
-    if (host?.owesFrame()) dirty();
+    if (owes) dirty();
   };
 
   const receive = (msg: ToWorker): void => {

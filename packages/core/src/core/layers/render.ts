@@ -27,7 +27,6 @@ export interface LayerDrawFailure {
   error: unknown;
 }
 
-/** Default report: name the layer, keep the frame. */
 function reportLayerFailure({ layerId, error }: LayerDrawFailure): void {
   console.error(
     `[weasel] layer "${layerId}" threw while drawing; it painted nothing this frame.`,
@@ -291,9 +290,9 @@ function tilesUnder(tiles: LayerTiles, layerId: string): LayerTiles {
 
 /** A tiled layer's frame, from its tiles, wrapped in the view its plane is seen through: `view`, for a layer with
  *  none. The frame's last tiled layer is followed by the host's `endFrame()`, which is the caller's. */
-export function drawTiledLayer<TData>(
+function drawTiledLayer<TData>(
   layer: RenderLayer<TData>, data: TData, view: View, dims: LayerDims, tiles: LayerTiles,
-  onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
+  onLayerError: (failure: LayerDrawFailure) => void,
 ): DrawCommand[] {
   try {
     const plane = layer.tiles!.plane;
