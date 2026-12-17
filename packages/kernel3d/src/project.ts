@@ -4,7 +4,7 @@
  * space the host's pointer points arrive in.
  */
 
-import { intersectRayPlane, pointOnRay, transformPoint4, type Ray, type Vec3 } from '@weasel-js/geom/3d';
+import { intersectRayPlane, pointOnRay, transformPoint4, type Mat4, type Ray, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraViewProjection, type Camera3d } from './camera';
 import { clipAt, depthSpan, inDepth, ndcToScreen, rayThroughScreenPoint, type Clip, type ScreenRect } from './screen';
 import type { Point } from '@weasel-js/geom';
@@ -68,10 +68,15 @@ export function castOntoPlane(viewport: Viewport3d, point: Point, normal: Vec3, 
  *  the pane has no area, or it projects to nothing finite. A point past the far
  *  plane still projects; `projectDrawn` leaves it out. */
 export function projectPoint(p: Vec3, viewport: Viewport3d): Point | null {
-  if (!(viewport.width > 0 && viewport.height > 0)) return null;
-  const clip = transformPoint4(viewProjectionOf(viewport), p);
+  return projectThrough(p, viewProjectionOf(viewport), rectOf(viewport));
+}
+
+/** `projectPoint` through a view-projection already worked out, for many points under one camera. */
+export function projectThrough(p: Vec3, viewProjection: Mat4, rect: ScreenRect): Point | null {
+  if (!(rect.width > 0 && rect.height > 0)) return null;
+  const clip = transformPoint4(viewProjection, p);
   // GL's near plane is z = -w. A NaN depth, as planes with no depth between them give, draws nowhere.
-  return clip[2] >= -clip[3] ? clipToScreen(clip, rectOf(viewport)) : null;
+  return clip[2] >= -clip[3] ? clipToScreen(clip, rect) : null;
 }
 
 /** Where `p` draws in the viewport when the camera draws it at all: as `projectPoint`, and null past the far plane

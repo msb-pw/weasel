@@ -51,15 +51,6 @@ function current<TData, TLayer extends string>(world: World3d<TData, TLayer>): B
   return cacheOf(world).read([world.scene.getVersion(), world.bounds], () => build(world));
 }
 
-/** Grows a box by a relative epsilon, so rounding between the tree's tests
- *  and the exact ones only ever adds candidates. */
-export function padQuery(box: number[]): number[] {
-  let m = 0;
-  for (const v of box) if (Number.isFinite(v)) m = Math.max(m, Math.abs(v));
-  const e = 1e-9 * (1 + m);
-  return [box[0]! - e, box[1]! - e, box[2]! - e, box[3]! + e, box[4]! + e, box[5]! + e];
-}
-
 /** Whether `box` meets the query box `q` (`[minX, minY, minZ, maxX, maxY, maxZ]`), touching included, as the
  *  index's own box query reads it. */
 function meets({ min, max }: Aabb, q: BoxN): boolean {
@@ -72,7 +63,7 @@ function meets({ min, max }: Aabb, q: BoxN): boolean {
  * Each node's world box, in render order, leaving out `exclude` and
  * everything under it, which a move of `exclude` carries along, and every
  * box that meets none of the boxes in `near`
- * (`[minX, minY, minZ, maxX, maxY, maxZ]`, already padded). A box the index
+ * (`[minX, minY, minZ, maxX, maxY, maxZ]`, rounded outward). A box the index
  * cannot hold (not finite, or inverted) is always kept, and with a NaN in
  * `near`, which no box can be tested against, every box is.
  */

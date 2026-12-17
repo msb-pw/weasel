@@ -71,14 +71,16 @@ export function spacingSnapSource(opts: SpacingSnapSourceOptions = {}): SnapSour
       const probe = q.probes.find((p) => p.role === 'box');
       const measured = opts.getTargets ? measureAll(opts.getTargets()) : fromScene(q);
       if (!box || !probe || !measured) return;
-      const reach = q.reachWorld(q.reachPx);
+      const { min, max } = q.reachBounds(probe);
+      const half = { x: (max.x - min.x) / 2, y: (max.y - min.y) / 2 };
       const seen = new Set<string>();
       const magnification = q.scene && q.ids?.length ? sceneMagnification(q.scene, q.ids.map(asNodeId)) : 1;
       for (const { axis, edge, rate } of movingSides(q)) {
-        const speed = Math.hypot(rate.x, rate.y);
+        // A move in reach lies in an ellipse `half` wide on each axis; this is its extent along `rate`.
+        const reach = Math.hypot(rate.x * half.x, rate.y * half.y);
         for (const o of spacingOffers(box, axis, edge, measured.boxes, measured[axis])) {
           const key = `${axis}:${edge}:${o.delta.toFixed(6)}:${o.size.toFixed(6)}`;
-          if (Math.abs(o.delta) / speed > reach || seen.has(key)) continue;
+          if (Math.abs(o.delta) > reach || seen.has(key)) continue;
           seen.add(key);
           yield {
             probe: probe.id,

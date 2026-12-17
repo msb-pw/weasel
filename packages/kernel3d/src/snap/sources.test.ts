@@ -3,6 +3,7 @@ import { IDENTITY_POSE_COMPOSITION, createScene, type SnapCollect, type SnapMark
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { pose3, type Pose3 } from '../pose3';
+import { ballReach } from './reach.fixture';
 import { alignPlaneSource, groundGridSource } from './sources';
 
 /** A world for a grid source, which reads only its `up`. */
@@ -21,7 +22,7 @@ describe('alignPlaneSource', () => {
     const world = { scene, viewport: () => ({ camera: createCamera({}), width: 800, height: 600 }) };
     const probe = { id: 'box.min', at: { x: -0.48, y: 3, z: 6 }, role: 'box' as const };
     const q: SnapCollect<Vec3> = {
-      gesture: 'move', probes: [probe], delta0: ZERO, exclude: [], reachWorld: () => 0.1, reachPx: 8,
+      gesture: 'move', probes: [probe], delta0: ZERO, exclude: [], ...ballReach(0.1),
     };
     const onMinX = [...alignPlaneSource(world).collect(q)]
       .filter((c) => c.locus.at.x === -0.5 && c.locus.dirs.every((d) => d.x === 0));
@@ -51,7 +52,7 @@ describe('alignPlaneSource over an unbounded box', () => {
     };
     const probe = { id: 'box.min', at: { x: 0.2, y: 0.02, z: 1 }, role: 'box' as const };
     const q: SnapCollect<Vec3> = {
-      gesture: 'move', probes: [probe], delta0: ZERO, exclude: [], reachWorld: () => 0.1, reachPx: 8,
+      gesture: 'move', probes: [probe], delta0: ZERO, exclude: [], ...ballReach(0.1),
     };
     const found = [...alignPlaneSource(world).collect(q)];
     for (const c of found) {
@@ -68,7 +69,7 @@ describe('alignPlaneSource over an unbounded box', () => {
 describe('groundGridSource', () => {
   const probe = { id: 'pointer', at: { x: 0.3, y: 0, z: -1.7 }, role: 'pointer' as const };
   const q: SnapCollect<Vec3> = {
-    gesture: 'point', probes: [probe], delta0: ZERO, exclude: [], reachWorld: () => 0.1, reachPx: 8,
+    gesture: 'point', probes: [probe], delta0: ZERO, exclude: [], ...ballReach(0.1),
   };
 
   it('offers the grid lines either side of a probe on the ground', () => {

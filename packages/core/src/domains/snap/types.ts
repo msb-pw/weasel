@@ -9,6 +9,7 @@ import type { PlaneMap } from 'core/viewport/parallax';
 import type { SnapGeometry, SnapMods } from 'interactions/actions/snapDep';
 import type { OriginProjection } from 'interactions/gestures/shared/originProjection';
 import type { Point } from '@weasel-js/geom';
+import type { SnapReach } from './reach';
 
 /** The positions a target allows: `at` plus any combination of `dirs`. No
  *  dirs is a point, one a line, two a plane. */
@@ -65,7 +66,7 @@ export interface SnapProbeAt<P = Point> {
 }
 
 /** What a session asks a source for, once per frame. */
-export interface SnapCollect<P = Point> {
+export interface SnapCollect<P = Point> extends SnapReach<P> {
   gesture: SnapGesture;
   /** The probes this source matches, where the unsnapped gesture puts them. */
   probes: readonly SnapProbeAt<P>[];
@@ -97,11 +98,6 @@ export interface SnapCollect<P = Point> {
    *  are measured from it. */
   origin?: P;
   also?: SnapGeometry;
-  /** `px` screen pixels as world units: a radius to cull targets by. */
-  reachWorld(px: number): number;
-  /** The reach, in screen px, the session applies to this source: its own
-   *  `reachPx`, else the canvas's. Candidates past it are dropped anyway. */
-  reachPx: number;
   /** Absent in a host with no 2D scene. */
   scene?: Scene<unknown, string, unknown>;
   /** `id`'s own frame: the coordinates its box is laid out in, from its

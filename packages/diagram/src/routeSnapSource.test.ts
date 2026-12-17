@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SnapCollect, SnapMark, SourceCandidate } from '@weasel-js/core';
+import { createSnapReach2d, type SnapCollect, type SnapMark, type SourceCandidate } from '@weasel-js/core';
 import type { Vec2 } from '@weasel-js/core/math';
 import { routeSnapSource } from './routeSnapSource';
 import type { Port } from './types';
@@ -13,8 +13,7 @@ function collect(source: ReturnType<typeof routeSnapSource>, at: Vec2, delta0: V
     probes: [{ id: 'pointer', at, role: 'pointer' }],
     delta0,
     exclude: [],
-    reachPx: source.reachPx!,
-    reachWorld: (px: number) => px,
+    ...createSnapReach2d(source.reachPx!),
   } as SnapCollect;
   return [...source.collect(q)];
 }

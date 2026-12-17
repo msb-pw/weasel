@@ -14,6 +14,7 @@ import { aabbOfPose, type Pose3 } from '../pose3';
 import { projectPoint } from '../project';
 import type { Scene3d, World3d } from '../world';
 import { boxCorner } from './probes3d';
+import { ballReach } from './reach.fixture';
 import { alignPlaneSource, boxSnapSource, groundGridSource } from './sources';
 
 /** A world for a grid source, which reads only its `up`. */
@@ -34,8 +35,8 @@ const signed = fc.tuple(magnitude, fc.boolean(), fc.double({ min: 0, max: 1, noN
 function collectOf(probes: { id: string; at: Vec3; role: 'pointer' }[], reach = Infinity): SnapCollect<Vec3> {
   return {
     gesture: 'point', probes, delta0: { x: 0, y: 0, z: 0 }, exclude: [],
-    reachWorld: (px: number) => px * reach, reachPx: 1,
-  } as unknown as SnapCollect<Vec3>;
+    ...ballReach(reach),
+  };
 }
 
 describe('groundGridSource, property', () => {

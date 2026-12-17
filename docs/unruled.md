@@ -6178,3 +6178,11 @@ Calls the lanes made without a ruling:
   The cost is size: a save repeats a marker's data for each stroke end that uses it.
 - 2026-12-16 (the builder's call): an imported marker no longer joins the marker list in the node inspector, so it can't be picked for
   another stroke there. A stroke that has one shows "Custom", disabled, as a custom dash does.
+
+## Snap reach on screen (2026-12-16)
+
+- 2026-12-16 (the builder's call): `SnapCollect.reachWorld` is gone, replaced by `reachBounds(probe)` and `inReach(probe, target)`. In
+  3D both count only where the gesture's plane or line lets the probe land, so a target drawn within reach but off that plane is not
+  offered. The resolver could never land on one.
+- 2026-12-16 (the builder's call): over ground seen at a grazing angle a 3D move now snaps several units into the view, where a few
+  pixels cover that much. Reach and ranking were already specified in screen px; only the cull had kept it from happening.

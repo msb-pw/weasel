@@ -206,8 +206,8 @@ A source has an `id`, the `roles` it serves, and optionally the `gestures` it an
 `collect` runs once a frame with the probes of its roles, where the unsnapped drag puts them, and yields
 candidates. Three rules keep a source honest:
 
-- **Cull by reach.** `q.reachWorld(q.reachPx)` turns the reach into world units; yield only what could be in reach.
-  The resolver drops the rest anyway, so culling is for cost.
+- **Cull by reach.** `q.inReach(probe, at)` says whether a target is near enough to a probe on screen; yield only
+  what is. The resolver drops the rest anyway, so culling is for cost.
 - **Skip what is excluded.** `q.exclude` holds the nodes being dragged, which offer no targets.
 - **Assume no order.** A source cannot know what else is registered, and cannot win by running first.
 
