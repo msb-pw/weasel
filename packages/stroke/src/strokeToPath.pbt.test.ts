@@ -102,9 +102,10 @@ describe('nearestStrokeEdge, property', () => {
     outside.atLeast(0.5, RUNS.numRuns);
   }, timeoutFor(100, 60));
 
+  // Round caps: past a butt or square end the edge is the cap's, not a distance from the path.
   it('measures a centered stroke of one width as the distance to its path less half the width', () => {
     fc.assert(fc.property(shape, width, eighth(150), eighth(150), ({ pts, closed: c }, w, x, y) => {
-      const hit = nearestStrokeEdge(pathOf(pts, c), { paint: PAINT, width: w }, x, y)!;
+      const hit = nearestStrokeEdge(pathOf(pts, c), { paint: PAINT, width: w, cap: 'round' }, x, y)!;
       const d = polylineDistance({ x, y }, pts, c);
       // The nearest edge, not the nearest segment: a point between two can sit nearer the far one's edge.
       expect(Math.abs(hit.gap)).toBeLessThanOrEqual(Math.abs(d - w / 2) + 1e-9 * (1 + d));
