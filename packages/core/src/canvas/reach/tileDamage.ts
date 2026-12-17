@@ -9,6 +9,8 @@ import type { View } from 'core/viewport/view';
 import { asNodeId, type Node, type Scene } from 'core/scene/types';
 import type { TileDamage } from 'core/layers/tiles';
 import type { PaintBoundsFn } from '../paintCull';
+import type { PaintOverrides } from '../paintOverrides';
+import { createAnimatedPaintChanges } from './animatedPaint';
 import { createReachTree } from './reachTree';
 import { BOX_SOME, type ReachSource } from './reachTypes';
 import { createLayerTags, sceneReachSource } from './sceneVisibility';
@@ -37,12 +39,24 @@ export interface SceneTileSource {
   damage: TileDamage;
 }
 
-/** Per scene layer, the bounds and damage of a tiled scene layer, over one reach tree for the scene. */
+/** The tiled layers of one view of a scene: each scene layer's source, by its id. */
+export interface SceneTileSources {
+  (layer: string): SceneTileSource;
+  /** Report the nodes `ids` as changed: they paint differently though the scene has not changed, as
+   *  under a new alpha. Ids the scene does not hold are passed over. */
+  repaint(ids: Iterable<string>): void;
+}
+
+/**
+ * Per scene layer, the bounds and damage of a tiled scene layer, over one reach tree for the scene.
+ * `paintOverrides` answers the animated paint the view lays over the nodes now, whose changes are damage too.
+ */
 export function createSceneTileSources<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   paintBounds: PaintBoundsFn<Node<TData, TLayer, TPose>, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
-): (layer: string) => SceneTileSource {
+  paintOverrides?: () => PaintOverrides | undefined,
+): SceneTileSources {
   const queues = new Map<string, (Float64Array | 'all')[]>();
   // Layers sharing the last bit take each other's damage.
   const bitOf = createLayerTags(scene.layers);
@@ -53,7 +67,9 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   };
   const reach = withReachPx(sourceAt(BOX_SCALE), sourceAt(FINE_SCALE));
   const reachOfBox = new WeakMap<Float64Array, number>();
-  const tree = createReachTree(reach.source, undefined, (box, id, tags) => {
+  const asked = withAsked(reach.source);
+  const animated = createAnimatedPaintChanges();
+  const tree = createReachTree(asked.source, undefined, (box, id, tags) => {
     // A box with no id is a copying container's whole reach, which reaches as far as any node it holds.
     if (box !== 'all') reachOfBox.set(box, id === undefined ? reach.widest() : reach.of(id));
     for (const [l, q] of queues) if (tags === undefined || (tags & (1 << bitOf(l))) !== 0) enqueue(q, box);
@@ -71,6 +87,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
       },
       damage: {
         since: () => {
+          asked.add(animated(paintOverrides?.(), () => scene.nodes.keys()));
           tree.ensure();
           reach.prune((id) => scene.get(asNodeId(id)) !== undefined);
           const boxes = queue.splice(0);
@@ -82,7 +99,25 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   };
   // One source per layer: a second queue for it would collect damage beside the first, which nothing drains.
   const made = new Map<string, SceneTileSource>();
-  return (layer) => made.get(layer) ?? made.set(layer, sourceFor(layer)).get(layer)!;
+  return Object.assign((layer: string) => made.get(layer) ?? made.set(layer, sourceFor(layer)).get(layer)!, { repaint: asked.add });
+}
+
+/** `source`, its next answer of what changed naming the ids `add` was given since the last one too. */
+function withAsked(source: ReachSource): { source: ReachSource; add(ids: Iterable<string>): void } {
+  const asked = new Set<string>();
+  return {
+    add: (ids) => { for (const id of ids) asked.add(id); },
+    source: {
+      ...source,
+      changesSince: (token) => {
+        const changed = source.changesSince(token);
+        if (asked.size === 0) return changed;
+        const ids = changed.ids === 'unknown' ? changed.ids : new Set<string>([...changed.ids, ...asked]);
+        asked.clear();
+        return { ...changed, ids } as typeof changed;
+      },
+    },
+  };
 }
 
 /**

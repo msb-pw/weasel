@@ -1107,6 +1107,18 @@ while an edit goes on, the layer is drawn live over the tile spots on screen its
 in place of every quad there, when those spots are at most a quarter of the screen's, and it rebakes
 once the damage has held still for a frame.
 
+What the scene's feed does not name is damage too: a node whose `alphaFor` answer moved (asked again
+when it is another function, or when a `redrawOn` source notifies), one an animator paints over, and,
+for every tile, an image, font or node shape that arrives after a bake that needed it. A node a gesture
+would add (`scene.overrides.proposed()`) is baked into no tile, since tiles outlive the gesture: the
+layer is drawn live over the spots it paints in (`TileOptions.over`) while it is proposed.
+
+**Other views.** `<SceneViewCanvas tiles tileBudget>` tiles a detached view's layers the same way: its
+walk leaves them out and puts each one's `drawTiledLayer` in its place. Tiles are textures of one
+renderer, so every view bakes its own and has its own budget and byte bound, 256 MiB unless
+`tileBudget.bytes` says less; they go with the view's renderer on unmount, and are baked again after a
+lost context comes back. Each view also keeps its own damage feed, a reach tree over the scene.
+
 What it costs and buys is in `tests/perf/README.md`, "A tiled backdrop" (2026-11-21).
 
 ## Streaming scenes

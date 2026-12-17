@@ -14,6 +14,7 @@ import { composedReads } from './adapterWorldPose';
 import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, partsAtRung, type PartsNode } from 'core/scene/drawnParts';
 import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
+import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
 import { debugSinkFrom } from './drawEnvelope';
 import type { DebugSink } from '../debug/types';
@@ -126,7 +127,8 @@ export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends Sce
   lodState?: LodState;
   /** Where a tiled scene layer's content lies and what each change moved: see `createSceneTileSources`. */
   tileSourceFor?: (layer: string) => { bounds(): TileBox | null; damage: TileDamage };
-  /** The nodes the scene's overrides propose now, or null. A tile bake leaves them out: its tiles outlive them. */
+  /** The nodes the scene's overrides propose now, or null. A tile bake leaves them out, since its tiles outlive
+   *  them, and a tiled layer is drawn live where they paint. */
   proposed?: () => ProposedWalk<TNode, TPose> | null;
   /** Under `cache`, what a scene layer's commands are kept by: see `createSceneLayerStamps`. */
   stampOf?: (layer: string) => readonly unknown[];
@@ -341,6 +343,7 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
         ...(opts.damage ?? source ? { damage: opts.damage ?? source!.damage } : {}),
+        ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, adapter!, id, hideIds(), view, dims)) } : {}),
       };
     }
     return { key: sceneLayerKey(id), layer };

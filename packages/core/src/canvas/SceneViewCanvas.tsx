@@ -11,17 +11,23 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
   useSyncExternalStore,
 } from 'react';
 import type { Ref } from 'react';
 import { relayRef } from '@weasel-js/react';
+import { viewToMat3 } from '@weasel-js/geom';
 import { useCanvasSurface } from './useCanvasSurface';
-import type { CanvasBackend, CanvasRendererLease } from './canvasRenderer';
+import { cachedCanvasRenderer, type CanvasBackend, type CanvasRendererLease } from './canvasRenderer';
 import { SurfaceCanvas } from './SurfaceCanvas';
 import { useSurfaceSize, type SurfaceSizeProps } from './useSurfaceSize';
 import { sceneViewFrame } from './sceneViewRender';
-import { defaultDrawOne } from './defaultDrawOne';
+import { defaultDrawOne, paintBoundsFor } from './defaultDrawOne';
 import { paintOverrideSources } from './paintOverrides';
+import { createSceneViewTiles } from './sceneViewTiles';
+import { frameTileHost, tileHostOf } from './tileHosts';
+import { useTiledAlphas } from './useTiledAlphas';
+import type { TileBudgetOptions, TileOptions } from '../core/layers/tiles';
 import { subscribeToSources, type RedrawSource } from '../core/layers/render';
 import type { RenderSceneToCanvasArgs, SceneViewDrawOne, SceneViewLayers } from './sceneViewRender';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -93,6 +99,12 @@ export interface PagePaintedView<TData, TLayer extends string, TPose> {
   /** The camera a parallax layer is placed from. Default `view`, as on screen; `null` draws every layer, a
    *  parallax plane included, at its world pose, as an overview of the whole scene does. */
   camera?: View | null;
+  /** Scene layers this view keeps as tile pyramids, by layer id, as `<SceneCanvas tiles>`. The tiles are this
+   *  view's own, baked by its renderer and freed with it: no two canvases share one. */
+  tiles?: Readonly<Partial<Record<TLayer, TileOptions>>>;
+  /** What this view's tiled layers share each frame, as `<SceneCanvas tileBudget>`. Each view of a scene has a
+   *  budget of its own, so a page of many views gives each fewer `bytes`. */
+  tileBudget?: TileBudgetOptions;
   worker?: undefined;
   workerRef?: undefined;
   workerTimeout?: undefined;
@@ -137,8 +149,9 @@ function PageSceneView<TData, TLayer extends string, TPose>(
 ) {
   const {
     scene, drawOne = defaultDrawOne, extraCommands, alphaFor, layerVisibility, layerOrder,
-    animator, className, canvasRef, cull, paintBounds, dpr,
+    animator, className, canvasRef, cull, paintBounds, dpr, tileBudget,
   } = props;
+  const tiles = props.tiles as Readonly<Record<string, TileOptions>> | undefined;
   const view = normalizeView(props.view);
 
   // Subscribe to scene version. The snapshot value isn't used directly —
@@ -153,9 +166,16 @@ function PageSceneView<TData, TLayer extends string, TPose>(
   }, [canvasRef]);
   const { width, height } = useSurfaceSize(props, localRef);
 
-  const paint = (lease: CanvasRendererLease): boolean => {
+  const [viewTiles] = useState(createSceneViewTiles);
+  useTiledAlphas(scene, alphaFor, props.redrawOn, tiles ? viewTiles.repaint : undefined);
+
+  const paint = (lease: CanvasRendererLease, paintAgain: () => void): boolean => {
     const canvas = localRef.current;
     if (!canvas || width === 0 || height === 0) return false;
+    const size = { width, height, dpr };
+    const renderer = tiles ? lease.bind(canvas, size) : null;
+    if (tiles && !renderer) return false;
+    const host = renderer ? frameTileHost(renderer, Object.values(tiles!).map((t) => ({ tiles: t })), tileBudget) : undefined;
     const commands = sceneViewFrame({
       scene,
       view,
@@ -171,8 +191,19 @@ function PageSceneView<TData, TLayer extends string, TPose>(
       paintBounds,
       dpr,
       camera: props.camera,
+      ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator }) } : {}),
     });
-    return lease.paint(canvas, commands, view, { width, height, dpr });
+    if (renderer) {
+      host?.endFrame();
+      renderer.render(commands, viewToMat3(view));
+      if (host?.owesFrame()) paintAgain();
+      return true;
+    }
+    const painted = lease.paint(canvas, commands, view, size);
+    // A view that stopped tiling frees what it held.
+    const bound = painted && cachedCanvasRenderer(canvas);
+    if (bound) tileHostOf(bound)?.endFrame();
+    return painted;
   };
   const { requestRedraw } = useCanvasSurface(paint, {
     target: localRef, onCommit: 'paint', size: { width, height }, dpr, backend: props.backend, redrawOn: props.redrawOn,

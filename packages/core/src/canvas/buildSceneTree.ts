@@ -147,15 +147,16 @@ function planeViewsOf(
   return out;
 }
 
-/** The filter `prune` answers for a walk painting the visible layers, or `forLayer` alone. */
+/** The filter `prune` answers for a walk painting the visible layers but those in `leave`, or `forLayer` alone. */
 function pruneFor(
   prune: SubtreeCullFor,
   layers: readonly { id: string; visible: boolean }[],
   forLayer: string | undefined,
+  leave: ReadonlySet<string> | undefined,
   viewOf: (layer: string) => View,
 ): SubtreeCull {
   const painting = new Set<string>();
-  for (const l of layers) if (l.visible && (forLayer === undefined || l.id === forLayer)) painting.add(l.id);
+  for (const l of layers) if (l.visible && (forLayer === undefined || l.id === forLayer) && !leave?.has(l.id)) painting.add(l.id);
   return prune(viewOf, painting);
 }
 
@@ -164,6 +165,9 @@ export interface SceneTreeOptions<TNode, TPose> {
   /** When set, only nodes on this layer paint (others are still walked for
    *  ancestor clips) and only this layer's group is returned. */
   forLayer?: string;
+  /** Visible layers the caller draws itself: their nodes are walked for the clips they carry and not
+   *  painted, and each one's group comes back empty, in its place. */
+  leave?: ReadonlySet<string>;
   /** The path a container computes from its dependencies' poses: the scene's
    *  lookup, or `adapterDerivedPathOf` for an adapter with no scene. Left out,
    *  a derived container contributes no clip. */
@@ -218,14 +222,14 @@ export function buildSceneTree<
   view: View,
   options: SceneTreeOptions<TNode, TPose> = {},
 ): DrawCommand[] {
-  const { forLayer, derivedPathOf, culled, drawnPose, camera = view, shapes, prune, lod } = options;
+  const { forLayer, leave, derivedPathOf, culled, drawnPose, camera = view, shapes, prune, lod } = options;
   const layers = adapter.getLayers();
   // A hidden layer gets no bucket, and a node with no bucket is not painted.
   const buckets = new Map<string, DrawCommand[]>();
   for (const l of layers) if (l.visible) buckets.set(l.id, []);
   const planes = camera === null ? null : createLayerPlaneLookup(layers, camera);
   const planeViews = planeViewsOf(layers, planes, view, camera);
-  const keep = prune ? pruneFor(prune, layers, forLayer, (layer) => planeViews?.get(layer) ?? view) : null;
+  const keep = prune ? pruneFor(prune, layers, forLayer, leave, (layer) => planeViews?.get(layer) ?? view) : null;
 
   const compose = adapter.composePose?.bind(adapter);
   const scrolled = compose ? adapter.childFrame?.bind(adapter) : undefined;
@@ -282,7 +286,7 @@ export function buildSceneTree<
     const pose = compose && parentFrame !== null ? compose(parentFrame, local) : local;
     // Skip the (potentially expensive) painter for nodes we won't emit; their
     // clip still extends the chain for descendants below.
-    const bucket = forLayer === undefined || node.layer === forLayer ? layerBucket : undefined;
+    const bucket = (forLayer === undefined || node.layer === forLayer) && !(leave !== undefined && leave.has(node.layer)) ? layerBucket : undefined;
     const v = planeViews?.get(node.layer) ?? view;
     // One pose for everything the node draws: its rung, its cull, its paint and its clip.
     const drawn = drawnPose ? drawnPose(node, pose) : pose;

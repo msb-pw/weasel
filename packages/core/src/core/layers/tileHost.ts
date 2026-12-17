@@ -82,12 +82,16 @@ function pyramidIn(layers: Map<string, LayerTiles>, id: string, opts: TileOption
   return l;
 }
 
-/** A host baking through `baker`, sharing `budget` across its layers. */
-export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {}, clock: () => number = () => performance.now()): TileHost {
+/** A host baking through `baker`, sharing `budget` across its layers. `drawable` answers a number that moves
+ *  when something a bake could not draw, an image still loading say, has become drawable: every tile is then stale. */
+export function createTileHost(
+  baker: TileBaker, budget: TileBudgetOptions = {}, clock: () => number = () => performance.now(), drawable: () => number = () => 0,
+): TileHost {
   const layers = new Map<string, LayerTiles>();
   let share = shareOf(budget);
   let generation = baker.generation;
   let frameStart = 0;
+  let drawn = drawable();
   let owes = false;
   let stats: TileHostStats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
   let opened = false;
@@ -109,6 +113,14 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
     if (baker.generation !== generation) {
       generation = baker.generation;
       for (const l of layers.values()) clearLayer(l);
+    }
+    const now = drawable();
+    if (now !== drawn) {
+      drawn = now;
+      for (const l of layers.values()) {
+        l.pyramid.dirtyAll();
+        l.bakes.damaged('all');
+      }
     }
   };
 
@@ -164,14 +176,12 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       }
       // An edit in progress draws live through the spots its stale tiles show in, while they cover little
       // of the screen, in place of their quads, which still show what the edit moved; they rebake once it holds still.
-      const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { ring?: boolean }[] })
-        .wanted({ box, pxPerUnit }, frame.level).filter((w) => !w.ring).length;
-      const out = tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, () => draw(view, dims));
+      const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { key: PlaneTileKey; ring?: boolean }[] })
+        .wanted({ box, pxPerUnit, ring: 0 }, frame.level).map((w) => w.key);
+      const out = tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, opts.over?.(view, dims) ?? [], () => draw(view, dims));
       stats.standIns += out.standIns;
-      if (out.drewLive) {
-        stats.liveDraws++;
-        owes = true;
-      }
+      if (out.drewLive) stats.liveDraws++;
+      if (out.editing) owes = true;
       return out.commands;
     },
     endFrame() {

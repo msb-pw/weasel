@@ -279,10 +279,11 @@ function tiledHere<TData>(layer: RenderLayer<TData>): boolean {
   return false;
 }
 
-/** A tiled layer's frame, from its tiles, wrapped in the view as any world-space layer is. */
-function drawTiledLayer<TData>(
+/** A tiled layer's frame, from its tiles, wrapped in the view as any world-space layer is. The frame's
+ *  last tiled layer is followed by `tiles.endFrame()`, which is the caller's. */
+export function drawTiledLayer<TData>(
   layer: RenderLayer<TData>, data: TData, view: View, dims: LayerDims, tiles: TileHost,
-  onLayerError: (failure: LayerDrawFailure) => void,
+  onLayerError: (failure: LayerDrawFailure) => void = reportLayerFailure,
 ): DrawCommand[] {
   try {
     if (layer.effects && layer.effects.length > 0) return drawLayerOnce(layer, data, view, dims, undefined, onLayerError, false);
