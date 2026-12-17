@@ -58,8 +58,11 @@ function record(name: string, all: number[]): TileViewsRecord {
 
 type Scene = ReturnType<typeof backdrop>['scene'];
 
-/** `drawLayers` through a tile host, as `<SceneCanvas>` paints: CPU and GPU time of each frame. */
-function mainCanvas(scene: Scene, o: TileViewsOptions, views: View[], tiles: object | null): number[] {
+const nextFrame = () => new Promise<void>((r) => { requestAnimationFrame(() => r()); });
+
+/** `drawLayers` through a tile host, as `<SceneCanvas>` paints: CPU and GPU time of each frame, one a screen
+ *  refresh, so that a fade takes as many frames as it would on screen. */
+async function mainCanvas(scene: Scene, o: TileViewsOptions, views: View[], tiles: object | null): Promise<number[]> {
   const canvas = document.createElement('canvas');
   canvas.width = o.width * o.dpr;
   canvas.height = o.height * o.dpr;
@@ -68,13 +71,15 @@ function mainCanvas(scene: Scene, o: TileViewsOptions, views: View[], tiles: obj
   const slot = { drawOne: defaultDrawOne, paintBounds: defaultPaintBounds, cull: true, ...(tiles ? { tiles: { main: tiles } } : {}) };
   const layers = buildSceneLayers(wireSceneSlotToScene(slot as never, scene as never), sceneToAdapter(scene) as never, () => null, () => null).map((l) => l.layer);
   const host = tiles ? createTileHost(renderer.tiles) : undefined;
-  const times = views.map((view) => {
+  const times: number[] = [];
+  for (const view of views) {
+    await nextFrame();
     const t0 = performance.now();
     const cmds = drawLayers(layers, null, {}, undefined, view, { width: o.width, height: o.height, dpr: o.dpr }, new Map(), undefined, undefined, undefined, false, host);
     renderer.render(cmds, viewToMat3(view));
     gl.finish();
-    return performance.now() - t0;
-  });
+    times.push(performance.now() - t0);
+  }
   renderer.dispose();
   return times;
 }
@@ -132,7 +137,7 @@ async function workerView(scene: Scene, o: TileViewsOptions, views: View[], tile
     await done;
     if (client.status.state === 'failed') throw new Error(`the render worker failed: ${JSON.stringify(client.status)}`);
     times.push(performance.now() - t0);
-    await new Promise<void>((r) => { requestAnimationFrame(() => r()); });
+    await nextFrame();
   }
   client.dispose();
   canvas.remove();
@@ -148,9 +153,9 @@ export async function runTileViews(o: TileViewsOptions): Promise<TileViewsRecord
     out.push(r);
     console.log(`tile-views ${name}: p95 ${r.p95.toFixed(2)} ms, ${r.over16} of ${r.times.length} over 16.7`);
   };
-  add('main canvas, live', mainCanvas(scene, o, views, null));
-  add('main canvas, tiled, no fade', mainCanvas(scene, o, views, { fadeMs: 0 }));
-  add('main canvas, tiled', mainCanvas(scene, o, views, {}));
+  add('main canvas, live', await mainCanvas(scene, o, views, null));
+  add('main canvas, tiled, no fade', await mainCanvas(scene, o, views, { fadeMs: 0 }));
+  add('main canvas, tiled', await mainCanvas(scene, o, views, {}));
   add('detached view, live', await detachedView(scene, o, views, null));
   add('detached view, tiles asked for', await detachedView(scene, o, views, {}));
   add('worker view, live', await workerView(scene, o, views, null));
