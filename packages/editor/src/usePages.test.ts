@@ -91,6 +91,25 @@ describe('usePages', () => {
     expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['page-1', 'page-4', 'page-2', 'page-3']);
   });
 
+  it('adds and steps on from a page with no area, which no view shows', () => {
+    const scene = continuous();
+    createPageRun(scene, [{ id: 'page-1', width: 0, height: 0 }]);
+    let view = VIEW;
+    const { result, rerender } = renderHook(() => usePages(scene, view, DIMS, (v: View) => { view = v; }));
+    act(() => result.current.add());
+    rerender();
+    expect(result.current.current).toBeNull();
+    expect(result.current.shown?.id).toBe('page-2');
+    act(() => result.current.goTo('page-1'));
+    rerender();
+    act(() => result.current.add());
+    rerender();
+    expect(pagesOf(scene)!.pages.map((p) => p.id)).toEqual(['page-1', 'page-3', 'page-2']);
+    act(() => result.current.step(1));
+    rerender();
+    expect(result.current.shown?.id).toBe('page-2');
+  });
+
   it('steps from the page last shown while the view sits off every page', () => {
     const scene = continuous();
     let view = VIEW;
