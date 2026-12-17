@@ -6,7 +6,7 @@ import type { MarkerRef, Stroke } from '@weasel-js/paint';
 import { type Path, type PolygonPath, boundsOfPath } from '@weasel-js/geom';
 import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createPart, createWarnOnce } from '@weasel-js/registry';
-import { getMarker, type MarkerEntry } from './strokeMarkers';
+import { markerOf, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
 import { markerSites, type MarkerSite } from './markerSites';
 import { strokeFlattening } from './tessellate/flattening';
@@ -140,10 +140,9 @@ export function markerPlacements(
       for (const site of markerSites(inSpace, want, fromClosed, insets)) {
         const ref: MarkerRef | undefined = refs[site.role];
         if (ref === undefined) continue;
-        const key = markerKeyOf(ref);
-        const entry = getMarker(key);
+        const entry = markerOf(ref);
         if (entry === undefined) {
-          warnUnknownMarker(key);
+          warnUnknownMarker(markerKeyOf(ref));
           continue;
         }
         const size = resolveMarkerSize(ref, strokeWidth);
@@ -239,7 +238,7 @@ export function markerReach(stroke: Stroke): { world: number; px: number } {
   const width = stroke.width ?? 1;
   for (const ref of [stroke.markerStart, stroke.markerMid, stroke.markerEnd]) {
     if (ref === undefined) continue;
-    const entry = getMarker(markerKeyOf(ref));
+    const entry = markerOf(ref);
     if (entry === undefined) continue;
     const size = typeof ref === 'string' || ref.size === undefined ? width : ref.size;
     const unit = unitReach(entry, stroke);

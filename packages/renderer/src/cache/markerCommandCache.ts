@@ -16,13 +16,13 @@
 
 import { mat3, type GlMat3, type Path, type PolygonPath } from '@weasel-js/geom';
 import type { Polyline } from '@weasel-js/geom/tessellate';
-import { strokeTrimKey, type CommandPaint, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
+import { createPart } from '@weasel-js/registry';
+import { strokeTrimKey, type CommandPaint, type MarkerDrawing, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
 import { shapeDrawsFor, type ShapeDraw } from '../markerCommands';
 import {
   markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, type MarkerPlacement,
 } from '@weasel-js/stroke';
-import { getMarker, markerGeneration } from '@weasel-js/stroke';
-import { markerKeyOf } from '@weasel-js/stroke';
+import { markerGeneration, markerOf } from '@weasel-js/stroke';
 import { STROKE_CONFIGS_PER_PATH } from './strokeMeshCache';
 import { screenSpaceKey, widestStrokeWidth, type StrokeSpaces } from '@weasel-js/stroke';
 
@@ -48,14 +48,21 @@ let byValue = new WeakMap<Path, Map<string, Entry>>();
 let byStroke = new WeakMap<Path, WeakMap<CommandStroke, Map<string, Entry>>>();
 let shapesBuilt = 0;
 
-const refKey = (ref: MarkerRef | undefined): string | [string, unknown] | null =>
-  ref === undefined ? null : typeof ref === 'string' ? ref : [ref.key, ref.size ?? null];
+let drawingsSeen = 0;
+/** Tells apart drawings that share a key, as two documents' markers can over one path. */
+const drawingId = createPart<MarkerDrawing, number>(() => ++drawingsSeen);
+
+const refKey = (ref: MarkerRef | undefined): string | unknown[] | null => {
+  if (ref === undefined) return null;
+  if (typeof ref === 'string') return ref;
+  return ref.drawing === undefined ? [ref.key, ref.size ?? null] : [ref.key, ref.size ?? null, drawingId(ref.drawing)];
+};
 
 /** What every head of `stroke` reads, or `null` if any head does not say. */
 function readsKey(stroke: CommandStroke): string | null {
   let key = '';
   for (const ref of [stroke.markerStart, stroke.markerMid, stroke.markerEnd]) {
-    const entry = ref === undefined ? undefined : getMarker(markerKeyOf(ref));
+    const entry = markerOf(ref);
     if (entry === undefined) {
       key += '/';
       continue;

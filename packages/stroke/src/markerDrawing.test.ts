@@ -1,0 +1,51 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import type { MarkerDrawing, Stroke } from '@weasel-js/paint';
+import { boundsOfPath, pathFromD, type PolygonPath } from '@weasel-js/geom';
+import { alignedRibbonStroke } from './alignedRibbonStroke';
+import { markerHeads, markerReach } from './markerHeads';
+import { _resetMarkersForTests, getMarker, markerFromDrawing, markerOf, registerMarker } from './strokeMarkers';
+import { markerInset } from './markerInset';
+import { strokeAtScale } from './strokeAtScale';
+import { strokeToPath } from './strokeToPath';
+
+const TIP: MarkerDrawing = { d: 'M0 0L-2 1L-2 -1Z', inset: 2 };
+const LINE = pathFromD('M0 0L50 0') as PolygonPath;
+const stroke: Stroke = { paint: { color: '#000' }, width: 3, markerEnd: { key: 'tip', drawing: TIP } };
+const headCoords = (s: Stroke) => markerHeads(LINE, s, 3, undefined).flatMap((h) => [...h.path.coords]);
+
+describe('a marker its reference carries', () => {
+  afterEach(() => _resetMarkersForTests());
+
+  it('places, sizes, insets and reaches as a registered marker of the same shape does', () => {
+    const { reads: _r, ...entry } = markerFromDrawing('app-tip', TIP);
+    registerMarker(entry);
+    const named: Stroke = { ...stroke, markerEnd: 'app-tip' };
+    expect(headCoords(stroke)).toEqual(headCoords(named));
+    expect(markerReach(stroke)).toEqual(markerReach(named));
+    expect(markerInset(stroke.markerEnd, 3)).toBe(6);
+    expect(boundsOfPath(strokeToPath(LINE, stroke))).toEqual(boundsOfPath(strokeToPath(LINE, named)));
+  });
+
+  it('wins over the marker registered under its key, and leaves that one registered', () => {
+    const arrow = getMarker('arrow');
+    expect(markerOf({ key: 'arrow', drawing: TIP })).not.toBe(arrow);
+    expect(markerOf({ key: 'arrow', size: 2 })).toBe(arrow);
+    expect(markerOf('arrow')).toBe(arrow);
+    expect(markerOf(undefined)).toBeUndefined();
+  });
+
+  it('keeps one entry for as long as the drawing lives', () => {
+    expect(markerOf({ key: 'tip', size: 4, drawing: TIP })).toBe(markerOf({ key: 'tip', drawing: TIP }));
+  });
+
+  it('comes through the copies a stroke is resolved into', () => {
+    expect(alignedRibbonStroke(stroke).markerEnd).toEqual({ key: 'tip', size: 3, drawing: TIP });
+    expect(strokeAtScale({ ...stroke, markerEnd: { key: 'tip', size: { px: 8 }, drawing: TIP } }, 2).markerEnd)
+      .toEqual({ key: 'tip', size: 4, drawing: TIP });
+  });
+
+  it('fills by its own rule', () => {
+    expect((markerFromDrawing('r', { ...TIP, fillRule: 'evenodd' }).path({ size: 1, stroke }) as PolygonPath).fillRule).toBe('evenodd');
+    expect((markerFromDrawing('r', TIP).path({ size: 1, stroke }) as PolygonPath).fillRule).toBe('nonzero');
+  });
+});

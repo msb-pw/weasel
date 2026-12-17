@@ -9,7 +9,7 @@
  * cannot cut, and for a mid marker, it references the unseated def.
  */
 
-import { getMarker, resolveMarkerSize } from '@weasel-js/core';
+import { markerKeyOf, markerOf, resolveMarkerSize } from '@weasel-js/core';
 import type { MarkerEntry, MarkerPaint, MarkerRef, ScreenLength } from '@weasel-js/core';
 import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
 import { trimNumber } from './transform';
@@ -18,10 +18,11 @@ import { escapeAttr } from '@weasel-js/registry';
 /** The private namespace prefix; `gradients.ts` owns the namespace itself. */
 const WZL = 'wzl';
 
-/** One registered def: the marker it draws, at what size, and whether it is seated. A seated head of a fixed
+/** One def: the marker it draws and the key it is written under, at what size, and whether it is seated. A seated head of a fixed
  *  angle is seated along `shaft`, the direction in radians the cut shaft leaves along. */
 export interface MarkerDef {
   key: string;
+  entry: MarkerEntry;
   size?: ScreenLength;
   seated: boolean;
   shaft?: number;
@@ -36,29 +37,30 @@ export function writesInset(entry: MarkerEntry | undefined): boolean {
 /** Whether a start or end reference to `ref` can be written seated: an entry
  *  with an inset that writes its def through {@link markerDefXml}. */
 export function seats(ref: MarkerRef): boolean {
-  return writesInset(getMarker(typeof ref === 'string' ? ref : ref.key));
+  return writesInset(markerOf(ref));
 }
 
 /**
- * The def `ref` is written as, and its id. An unsized reference's seated id
+ * The def `ref`, which draws `entry`, is written as under `key`, and its id. An unsized reference's seated id
  * is the marker key itself: `parseSvg` reads `url(#key)` back as the key when
  * the registry knows it. A sized one is suffixed with `--s` and its size, and an
  * unseated def of a seating entry with `--tip`, and a seated def of a fixed-angle head with `--a` and the
  * shaft's direction in degrees.
  */
-export function markerDefOf(ref: MarkerRef, seated: boolean, shaft?: number): { id: string; def: MarkerDef } {
-  const key = typeof ref === 'string' ? ref : ref.key;
+export function markerDefOf(
+  ref: MarkerRef, entry: MarkerEntry, seated: boolean, shaft?: number, key: string = markerKeyOf(ref),
+): { id: string; def: MarkerDef } {
   const size = typeof ref === 'string' ? undefined : ref.size;
   const asSeated = seated && seats(ref);
   const base = idOfKey(key);
   const sized = size === undefined ? base : `${base}--s${typeof size === 'number' ? trimNumber(size) : `${trimNumber(size.px)}px`}`;
   // A fixed-angle head is seated off its own axis, along the shaft, so each shaft direction is a def of its own.
-  const angle = asSeated && shaft !== undefined && typeof getMarker(key)?.orient === 'number'
+  const angle = asSeated && shaft !== undefined && typeof entry.orient === 'number'
     ? trimNumber(shaft * RAD_TO_DEG) : undefined;
   const id = !asSeated && seats(ref) ? `${sized}--tip` : angle !== undefined ? `${sized}--a${angle}` : sized;
   return {
     id,
-    def: { key, ...(size === undefined ? {} : { size }), seated: asSeated, ...(angle !== undefined ? { shaft: Number(angle) / RAD_TO_DEG } : {}) },
+    def: { key, entry, ...(size === undefined ? {} : { size }), seated: asSeated, ...(angle !== undefined ? { shaft: Number(angle) / RAD_TO_DEG } : {}) },
   };
 }
 
@@ -87,15 +89,15 @@ function idOfKey(key: string): string {
   return `m--${key.replace(/[^\w.]/g, '_')}--${shortHash(key)}`;
 }
 
-/** The `<marker>` def for an entry with no `toSvg` of its own. Unsized, one
+/** The `<marker>` def for a def whose entry has no `toSvg` of its own. Unsized, one
  *  marker unit is one stroke width, as the kit draws it. A sized reference is
  *  drawn in user space at `resolveMarkerSize`'s reading of its size, and
  *  records its key and size in the private namespace for the parser, as an
  *  unseated def of a seating entry records its key. The inset goes there too,
  *  in marker units either way, and a seated def says it is seated, so the
  *  parser can move its reference point back to the tip. */
-export function markerDefXml(id: string, entry: MarkerEntry, def: MarkerDef, onWarn?: (m: string) => void): string {
-  const { key, size, seated } = def;
+export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) => void): string {
+  const { key, entry, size, seated } = def;
   const unit = size === undefined ? 1 : resolveMarkerSize({ key, size }, 1);
   const path = entry.path({ size: unit, stroke: { paint: { kind: 'solid', color: '#000' } } });
   const d = pathToD(path);

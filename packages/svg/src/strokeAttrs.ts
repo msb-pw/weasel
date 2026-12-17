@@ -144,7 +144,7 @@ function dashAttrs(stroke: { dash?: readonly number[]; dashOffset?: number }): s
   return attrs;
 }
 
-/** `marker-*` attributes for the heads `stroke` names that the marker registry knows. */
+/** `marker-*` attributes for the heads `stroke` carries, or names that the marker registry knows. */
 function markerAttrs(
   stroke: Pick<Stroke, 'markerStart' | 'markerMid' | 'markerEnd'>, registry: PaintServerRegistry, warn: Warn,
   seat?: MarkerSeat,

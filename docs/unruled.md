@@ -6169,3 +6169,12 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): `insertPreview` stays an overlay. It is an outline drawn as chrome, with an anchor dot, and a 3D
   host reads its box as a screen rectangle; showing the node instead would change how every drawn shape previews and
   ask a consumer's node factory for a node on every frame.
+
+## Imported SVG markers (2026-12-16)
+
+- 2026-12-16 (the builder's call): an imported marker is kept in the stroke that uses it (`MarkerRef`'s `drawing`), not in the scene's
+  document values as the TODO entry's design had it. In the document, every reader of a marker would need the scene handed to it
+  (the ribbon's inset, bounds and picking, PDF and SVG export, the render worker), and a paste would have to carry the marker along.
+  The cost is size: a save repeats a marker's data for each stroke end that uses it.
+- 2026-12-16 (the builder's call): an imported marker no longer joins the marker list in the node inspector, so it can't be picked for
+  another stroke there. A stroke that has one shows "Custom", disabled, as a custom dash does.

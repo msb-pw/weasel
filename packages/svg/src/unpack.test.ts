@@ -5,7 +5,6 @@ import { unpackSvgFiles } from './unpackFiles';
 import { parseSvg } from './parse';
 import { RIGID_POSE_COMPOSITION, getMarker, INHERIT, type IngestCtx, type Op } from '@weasel-js/core';
 import { INITIAL_TEXT_FILL } from './readPaint';
-import { _resetMarkersForTests } from '@weasel-js/core/test-seams';
 
 const rectNode = (x: number, y: number, w: number, h: number, extra: Record<string, unknown> = {}): SvgNode => ({
   kind: 'path',
@@ -487,16 +486,16 @@ describe('unpackSvgFiles', () => {
 });
 
 describe('unpackSvgFiles — document markers', () => {
-  it('registers a marker the file defines, under the key its stroke names', async () => {
+  it('gives a stroke the marker the file defines, and registers nothing', async () => {
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
       + '<defs><marker id="head" refX="3" refY="2" orient="auto"><path d="M0 0 L3 2 L0 4 Z"/></marker></defs>'
       + '<path d="M10 10 L90 10" stroke="#000" marker-end="url(#head)"/></svg>';
     const { c, batches } = ctx();
     await unpackSvgFiles([new File([svg], 'a.svg', { type: 'image/svg+xml' })], c);
-    const key = (batches[0].ops[0].data.stroke as { markerEnd: string }).markerEnd;
-    expect(key).toMatch(/^head-/);
-    expect(getMarker(key)).toBeDefined();
-    _resetMarkersForTests();
+    const { markerEnd } = batches[0].ops[0].data.stroke as { markerEnd: { key: string; drawing: unknown } };
+    expect(markerEnd.key).toMatch(/^head-/);
+    expect(markerEnd.drawing).toMatchObject({ fill: { color: '#000000' } });
+    expect(getMarker(markerEnd.key)).toBeUndefined();
   });
 });
 
@@ -552,16 +551,16 @@ describe('svgNodesToKitDrafts — opacity', () => {
 });
 
 describe('svgNodesToKitDrafts — document markers', () => {
-  it('registers the markers of a ParseResult it is handed', () => {
+  it('keeps them in the strokes of a bare node list too', () => {
     const parsed = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
       + '<defs><marker id="tip" refX="3" refY="2" orient="auto"><path d="M0 0 L3 2 L0 4 Z"/></marker></defs>'
       + '<path d="M10 10 L90 10" stroke="#000" marker-end="url(#tip)"/></svg>');
-    const [d] = svgNodesToKitDrafts(parsed, seq());
+    const [d] = svgNodesToKitDrafts(parsed.nodes, seq());
     if (d.kind !== 'mark') throw new Error('expected leaf');
-    const key = (d.data.stroke as { markerEnd: string }).markerEnd;
-    expect(key).toMatch(/^tip-/);
-    expect(getMarker(key)).toBeDefined();
-    _resetMarkersForTests();
+    const { markerEnd } = d.data.stroke as { markerEnd: { key: string; drawing: unknown } };
+    expect(markerEnd.key).toMatch(/^tip-/);
+    expect(markerEnd.drawing).toBeDefined();
+    expect(getMarker(markerEnd.key)).toBeUndefined();
   });
 });
 
