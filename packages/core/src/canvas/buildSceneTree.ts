@@ -163,6 +163,27 @@ function pruneFor(
   return prune(viewOf, painting);
 }
 
+/** `node`'s paint at the rung `pick` chose, or between two. */
+function paintAt<TNode, TPose>(
+  drawOne: (obj: TNode, pose: TPose, view: View, rung?: string) => DrawCommand[], node: TNode, pose: TPose, view: View, pick: LodPick | null,
+): DrawCommand[] {
+  const to = drawOne(node, pose, view, pick?.rung);
+  return pick?.fade === undefined ? to : crossFaded(drawOne(node, pose, view, pick.fade.from.rung), to, pick.fade.t);
+}
+
+/** A node whose change of rung adds or removes what it holds: both drawings, the new over the old. The new one is what is
+ *  hit already, so the old carries `pickId`, the node's own, throughout, or none where the node is going. `visit` draws the
+ *  node at a rung, its pixels named by what it is handed or, for undefined, as they would be. */
+function pushFading(
+  buckets: ReadonlyMap<string, DrawCommand[]>, to: LodPick, { from, t }: NonNullable<LodPick['fade']>, pickId: number | null | undefined,
+  visit: (pickId: number | null | undefined, at: LodPick) => void,
+): void {
+  const gone = to.rung === 'none';
+  const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
+  underAlpha(buckets, old, () => visit(gone ? null : pickId, from));
+  underAlpha(buckets, fresh, () => visit(undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }));
+}
+
 const NO_IDS: readonly string[] = [];
 
 /** The children of `node` its rung draws as part of it, less any that has since moved to another parent. */
@@ -315,16 +336,14 @@ export function buildSceneTree<
     const drawn = drawnPose ? drawnPose(node, pose) : pose;
     const pick = forced ?? ((own & DRAWS_SELF) !== 0 ? lod?.pick(node, drawn, v) ?? null : null);
     if (pick?.fade !== undefined && (pick.skip || pick.fade.from.skip)) {
-      visitFading(id, ancestorClips, parentFrame, copied, as, pick, pick.fade);
-      return;
+      return pushFading(buckets, pick, pick.fade, as === undefined ? adapter.pickIdOf?.(id) : as,
+        (old, at) => visit(id, ancestorClips, parentFrame, copied, old === undefined ? as : old, at));
     }
     const parts = pick === null ? own : partsAtRung(own, pick);
     if (parts === DRAWS_NOTHING) return;
     // The cull bounds the full paint, not a coarser rung's.
     const cullable = !copied && (pick === null || (pick.rung === 'full' && pick.fade === undefined));
-    const paint = () => (pick?.fade === undefined ? drawOne(node, drawn, v, pick?.rung)
-      : crossFaded(drawOne(node, drawn, v, pick.fade.from.rung), drawOne(node, drawn, v, pick.rung), pick.fade.t));
-    const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? paint() : null;
+    const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? paintAt(drawOne, node, drawn, v, pick) : null;
     const { under: self, over } = splitOverChildren(painted ?? []);
 
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree
@@ -334,29 +353,14 @@ export function buildSceneTree<
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
     if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, as);
-    else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? paint(), pickId, ancestorClips, node.layer, carry);
-    if (pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0) {
-      visitBelow(id, keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS), node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null);
-    }
+    else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? paintAt(drawOne, node, drawn, v, pick), pickId, ancestorClips, node.layer, carry);
+    const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
+    if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null);
 
     if (bucket && over.length > 0) {
       bucket.push(wrap(over));
       lod?.paintedOver?.(id, over);
     }
-  }
-
-  /** A node whose change of rung adds or removes what it holds: both drawings, the new over the old. The new one is what
-   *  is hit already, so the old carries the node's own `pickId` throughout, or none where the node is going. */
-  function visitFading(
-    id: string, ancestorClips: readonly ChainEntry[], parentFrame: TPose | null, copied: boolean, as: number | null | undefined,
-    to: LodPick, { from, t }: NonNullable<LodPick['fade']>,
-  ): void {
-    const gone = to.rung === 'none';
-    const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
-    const settled: LodPick = { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) };
-    const oldId = gone ? null : as === undefined ? adapter.pickIdOf?.(id) : as;
-    underAlpha(buckets, old, () => visit(id, ancestorClips, parentFrame, copied, oldId, from));
-    underAlpha(buckets, fresh, () => visit(id, ancestorClips, parentFrame, copied, as, settled));
   }
 
   const roots = adapter.getChildren(null);
