@@ -40,8 +40,9 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-16 night):** nothing is in flight: no agents, jobs, branches or worktrees of this run. `main`'s last green tip is batch `2026-12-16r`
-(`9b00184e73`); only HANDOFF.md commits follow it. Batches `n` to `r` took the count from 53 to 15. Unpushed; push only if Mike asks.
+**Now (2026-12-16, late):** two agents are running, each in `.worktrees/<branch>`: `p3-font-instance` (all four passes of the variable-font
+entry) and `p3-plot-preview` (the plot gesture preview). `main`'s last green tip is batch `2026-12-16s` (`5ebe32e17d`), which landed Audio's
+worklet voice limit; the count is at 14. Mike had `main` pushed at `1e56ee36dd`; later commits are unpushed, and he asks for each push.
 
 The agent brief is `.worktrees/p3-brief.md`, current (it makes agents run `checks:gate` on the fleet before they report; three of the five batches
 first failed on a source check or a recorded list an agent could have run). Add to a brief, per assignment, the speed limit: 5% on a
@@ -74,8 +75,8 @@ Calls agents made unasked this run, for Mike to confirm or reverse: a nested can
 
 Left as arcs by agents, each still a TODO entry: 3D snap culling by screen distance (`reachWorld` → a screen reach, ~10 sources); the variable-font instance entry (four passes); imported SVG markers' lifetime owner (renderer and tessellator never see a scene, and `MarkerEntry` holds functions).
 
-**Next:** of the 15 left, seven can start now, each big enough for an agent of its own: Audio's worklet voice limit; Scale's two entries (level of
-detail, tiled layers); the plot gesture preview; and the three arcs above. Start with Audio and the variable font's first pass.
+**Next:** after those two, four can start now, two agents at a time, each its own: 3D snap culling, imported SVG markers' lifetime owner, and
+Scale's two entries (level of detail, tiled layers).
 The other eight wait:
 - on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
   reach, and the mix clock replay;
