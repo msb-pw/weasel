@@ -121,7 +121,8 @@ async function workerView(scene: Scene, o: TileViewsOptions, views: View[], tile
   const size = { width: o.width, height: o.height, dpr: o.dpr };
   const client = startSceneRenderWorker(worker, canvas, {
     scene: scene as never, view: views[0]!, ...size, cull: true, ...(tiles ? { tiles: { main: tiles } } : {}),
-  } as never, { timeout: Infinity });
+  } as never, { timeout: 60_000 });
+  client.subscribeStatus(() => drawn());
   const times: number[] = [];
   for (const view of views) {
     client.update({ view });
@@ -129,6 +130,7 @@ async function workerView(scene: Scene, o: TileViewsOptions, views: View[], tile
     const t0 = performance.now();
     client.sync();
     await done;
+    if (client.status.state === 'failed') throw new Error(`the render worker failed: ${JSON.stringify(client.status)}`);
     times.push(performance.now() - t0);
     await new Promise<void>((r) => { requestAnimationFrame(() => r()); });
   }

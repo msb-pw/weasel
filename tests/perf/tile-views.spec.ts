@@ -35,6 +35,11 @@ test('a zoom through a main, a detached and a worker view, live and tiled', asyn
   });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   await isolate(page);
+  // An isolated page refuses a worker whose script does not ask for isolation too.
+  await page.route(/sceneRender\.worker\.ts/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'cross-origin-embedder-policy': 'credentialless' } });
+  });
   const url = `/weasel/@fs${resolve(here, 'lib/tileViews.page.ts')}`;
   const open = async () => {
     await page.goto('/weasel/#animation');
