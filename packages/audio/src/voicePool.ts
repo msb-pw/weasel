@@ -32,6 +32,12 @@ export interface VoiceAcquisition {
 export interface VoicePool {
   acquire(record: VoiceRecord): VoiceAcquisition;
   tryAcquire(record: VoiceRecord): VoiceAcquisition | null;
+  /** Take a slot past the limit if need be, stealing nothing: for a voice that
+   *  is already sounding, whatever the pool would have said. */
+  admit(record: VoiceRecord): VoiceAcquisition;
+  /** Take a slot back from the voice the policy picks among those `eligible`
+   *  accepts. Returns its token, or null when there is none. */
+  evict(eligible: (token: number) => boolean): number | null;
   release(slot: number, token: number): void;
   setGain(slot: number, token: number, gain: number): void;
   active(): number;
@@ -70,26 +76,36 @@ export function createVoicePool(opts: VoicePoolOptions): VoicePool {
   let nextSlot = 0;
   let nextToken = 1;
 
-  const victim = (): number => {
+  const victim = (eligible?: (token: number) => boolean): number => {
     let worst = -1;
     let worstScore = Infinity;
     for (const [slot, rec] of live) {
+      if (eligible && !eligible(rec.token)) continue;
       const score = steal === 'quietest' ? rec.gain : rec.startedAt;
       if (worst < 0 || score < worstScore) { worstScore = score; worst = slot; }
     }
     return worst;
   };
 
-  const takeFree = (record: VoiceRecord): VoiceAcquisition | null => {
-    if (live.size >= limit) return null;
+  const admit = (record: VoiceRecord): VoiceAcquisition => {
     const token = nextToken++;
     const slot = free.length > 0 ? free.pop()! : nextSlot++;
     live.set(slot, { ...record, token });
     return { slot, token, stolen: null };
   };
+  const takeFree = (record: VoiceRecord): VoiceAcquisition | null => live.size >= limit ? null : admit(record);
 
   return {
     tryAcquire: takeFree,
+    admit,
+    evict(eligible) {
+      const slot = victim(eligible);
+      if (slot < 0) return null;
+      const { token } = live.get(slot)!;
+      live.delete(slot);
+      free.push(slot);
+      return token;
+    },
     acquire(record) {
       const available = takeFree(record);
       if (available) return available;

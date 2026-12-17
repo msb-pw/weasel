@@ -111,6 +111,73 @@ describe('createVoiceMixer', () => {
     expect(ended.map((e) => e.id)).toEqual([1]);
   });
 
+  it('hands a full bus over on the exact frame the next voice starts', () => {
+    const mixer = createVoiceMixer(RATE, { limit: 1, steal: 'oldest' });
+    const held = { pitch: 440, envelope: { attack: 0 } };
+    mixer.receive(note({ pan: -1, patch: held }), 0);
+    mixer.receive(note({ id: 2, at: 200 / RATE, pan: 1, patch: held }), 0);
+    const { left, right, ended } = run(mixer, 4);
+    expect(left.subarray(190, 200).some((v) => v !== 0)).toBe(true);
+    // Hard right leaves a cosine's rounding on the left.
+    expect(left.subarray(200).every((v) => Math.abs(v) < 1e-6)).toBe(true);
+    expect(right.subarray(201, 210).some((v) => v !== 0)).toBe(true);
+    expect(ended).toEqual([{ id: 1, block: 1 }]);
+  });
+
+  it('cuts no one for a voice that starts on the frame another ends', () => {
+    const mixer = createVoiceMixer(RATE, { limit: 2, steal: 'oldest' });
+    const held = { pitch: 440, envelope: { attack: 0 } };
+    mixer.receive(note({ patch: held }), 0);
+    // 10 ms with no release: frames 0 to 479.
+    mixer.receive(note({ id: 2, patch: { pitch: 440, duration: 10, envelope: { release: 0 } } }), 0);
+    mixer.receive(note({ id: 3, at: 480 / RATE, patch: held }), 0);
+    expect(run(mixer, 8).ended.map((e) => e.id)).toEqual([2]);
+  });
+
+  it('cuts by level under quietest, the earlier begun on a tie', () => {
+    const held = { pitch: 440, envelope: { attack: 0 } };
+    const stolen = (levels: number[]) => {
+      const mixer = createVoiceMixer(RATE, { limit: levels.length, steal: 'quietest' });
+      levels.forEach((level, i) => mixer.receive(note({ id: i + 1, level, patch: held }), 0));
+      mixer.receive(note({ id: 9, at: 300 / RATE, patch: held }), 0);
+      return run(mixer, 4).ended.map((e) => e.id);
+    };
+    expect(stolen([0.5, 0.2, 0.9])).toEqual([2]);
+    expect(stolen([0.5, 0.5, 0.9])).toEqual([1]);
+  });
+
+  it('reports a voice started over slots only node voices hold, and holds the next to it', () => {
+    const mixer = createVoiceMixer(RATE, { limit: 1, steal: 'oldest' });
+    const held = { pitch: 440, envelope: { attack: 0 } };
+    mixer.receive({ kind: 'hold', id: 7, at: 0, until: Infinity }, 0);
+    mixer.receive(note({ patch: held }), 0);
+    mixer.receive(note({ id: 2, at: (BLOCK * 1.5) / RATE, patch: held }), 0);
+    expect(run(mixer, 1).ended).toEqual([]);
+    expect([...mixer.over]).toEqual([1]);
+    expect(run(mixer, 1, BLOCK).ended.map((e) => e.id)).toEqual([1]);
+    expect([...mixer.over]).toEqual([2]);
+    run(mixer, 1, 2 * BLOCK);
+    expect([...mixer.over]).toEqual([]);
+  });
+
+  it('answers kept to a steal for a voice that has started, and takes one for a voice still to come', () => {
+    const mixer = createVoiceMixer(RATE);
+    const held = { pitch: 440, envelope: { attack: 0 } };
+    for (const id of [1, 2]) mixer.receive(note({ id, patch: held }), 0);
+    mixer.receive(note({ id: 3, at: 1, patch: held }), 0);
+    run(mixer, 1);
+    expect(mixer.receive({ kind: 'stop', id: 1, at: 0, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1 });
+    expect(mixer.receive({ kind: 'stop', id: 1, at: 0.5, by: 3 }, BLOCK)).toBeUndefined();
+    expect(run(mixer, 1, BLOCK).ended).toEqual([]);
+  });
+
+  it('renders into arrays it keeps, so a block that ends nothing allocates none', () => {
+    const mixer = createVoiceMixer(RATE);
+    const left = new Float32Array(BLOCK);
+    const right = new Float32Array(BLOCK);
+    expect(mixer.render(left, right, 0)).toBe(mixer.render(left, right, BLOCK));
+  });
+
   it('drops every voice on dispose', () => {
     const mixer = createVoiceMixer(RATE);
     mixer.receive(note(), 0);

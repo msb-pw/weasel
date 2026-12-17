@@ -132,4 +132,20 @@ describe('createVoicePool', () => {
     expect(c.slot).toBe(a.slot);
     expect(d.stolen).toBe(b.token);
   });
+
+  it('admits past the limit, stealing nothing', () => {
+    const pool = createVoicePool({ limit: 1 });
+    pool.acquire({ startedAt: 0, gain: 1 });
+    expect(pool.admit({ startedAt: 1, gain: 1 }).stolen).toBeNull();
+    expect(pool.active()).toBe(2);
+    expect(pool.tryAcquire({ startedAt: 2, gain: 1 })).toBeNull();
+  });
+
+  it('evicts the voice its policy picks among the eligible ones', () => {
+    const pool = createVoicePool({ limit: 3, steal: 'quietest' });
+    const [a, b] = [0.1, 0.4, 0.9].map((gain) => pool.acquire({ startedAt: 0, gain }));
+    expect(pool.evict((token) => token !== a.token)).toBe(b.token);
+    expect(pool.active()).toBe(2);
+    expect(pool.evict(() => false)).toBeNull();
+  });
 });

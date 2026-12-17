@@ -349,15 +349,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Worker timer and books onto `AudioContext.currentTime`, with its own voice pool. Closes when it runs on blits, or
   when CLAUDE.md says audio's clock stands apart and why.
 
-- **(P3) [agent] Enforce the worklet bus voice limit on the audio thread during main-thread stalls** (2026-12-05).
-  Scour audio_4 D11, ruled filed: Real: `synthVoices: 'worklet'` is documented (types.ts) to keep the bus pool and
-  stealing as a node voice does, but the processor starts booked notes on its own clock and only the main-thread
-  scheduler acquires pool slots, so during a stall the bus exceeds `voiceLimit` until the scheduler catches up and
-  steals. Holding the limit on the audio thread means the voice processor (voiceMixer, protocol, the generated
-  voiceProcessor.gen.ts) must enforce per-bus limits and both steal policies itself and reconcile with the main-thread
-  pool. That changes which thread owns slot arbitration, which is bigger than a fix run. Closes when the scour
-  defects' scenarios pass, with tests.
-
 - **(P3) [maintainer] Nobody has listened to the side-scroller's music bed.** `MUSIC_GAIN`
   in `usePlatformerAudio.ts` is set by measurement, to the RMS of the render
   the bed replaced, and `platformerBed.browser.test.ts` holds it there. What is

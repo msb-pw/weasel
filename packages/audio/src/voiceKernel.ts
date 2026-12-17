@@ -33,6 +33,9 @@ export interface VoiceKernel {
   release(): void;
   /** What `setRate` and `setDetune` do to a sounding voice. `detune` is cents. */
   retune(rate: number, detune: number): void;
+  /** Samples left before the voice ends: `Infinity` while it is held, with no
+   *  duration and no `release()`. */
+  remaining(): number;
 }
 
 /** One raw sample, `t` ms into the voice, with its pitch multiplied by `tune`. */
@@ -118,6 +121,17 @@ function createKernel(patch: Shaping, sampleRate: number, source: Source): Voice
     },
     retune(rate, detune) {
       tune = tuning(rate, detune);
+    },
+    remaining() {
+      if (ended) return 0;
+      if (gate === undefined) return Infinity;
+      // The first sample `render` finds past the end, which the division alone can miss by one.
+      const end = gate + env.release;
+      let last = Math.ceil(end / msPerSample);
+      if (!Number.isSafeInteger(last)) return Infinity;
+      while (last > 0 && (last - 1) * msPerSample >= end) last -= 1;
+      while (last * msPerSample < end) last += 1;
+      return Math.max(0, last - n);
     },
   };
 }
