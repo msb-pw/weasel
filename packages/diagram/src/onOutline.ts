@@ -87,6 +87,10 @@ function flattenRings(path: Path): number[][] {
   return rings;
 }
 
+/** How far off a ray a vertex may be and still be on it, as a share of the coordinates' size: a path stores them as
+ *  float32, so two that should meet can miss by a few steps of that. */
+const ON_RAY = 2 ** -22;
+
 /**
  * Where the ray from `center` through `point` last crosses `poly`, or `null`
  * when it never does. `poly` is one closed polyline, or several rings
@@ -94,6 +98,10 @@ function flattenRings(path: Path): number[][] {
  *
  * The *last* crossing rather than the first: a concave outline can be crossed
  * more than once, and the far side is the boundary an edge should attach to.
+ *
+ * A vertex the ray meets to within float32 rounding is a crossing, the end of
+ * an open line included. One at `center` itself is not: the ray starts there,
+ * as from a figure's spine, and an edge would attach to the middle of it.
  */
 export function rayHit(
   poly: readonly number[] | readonly (readonly number[])[],
@@ -104,21 +112,38 @@ export function rayHit(
   const dy = point.y - center.y;
   if (dx === 0 && dy === 0) return null;
   const rings = (poly.length > 0 && typeof poly[0] !== 'number' ? poly : [poly]) as readonly (readonly number[])[];
-  let bestT = -Infinity;
+  const length = Math.hypot(dx, dy);
+  const size = Math.abs(center.x) + Math.abs(center.y);
+  const slack = (x: number, y: number): number => ON_RAY * (size + Math.abs(x) + Math.abs(y));
+  /** Which side of the ray's line a vertex is on, 0 for on it. */
+  const side = (x: number, y: number): number => {
+    const s = (x - center.x) * dy - (y - center.y) * dx;
+    return Math.abs(s) <= slack(x, y) * length ? 0 : s;
+  };
+  let farthest = -Infinity;
+  let hit: { x: number; y: number } | null = null;
+  /** Take a crossing at `t` along the ray by the vertex `x`, `y`, unless it is where the ray starts. One `on` the
+   *  vertex is the vertex, so the answer is on the outline. */
+  const cross = (t: number, x: number, y: number, on: boolean): void => {
+    if (t * length <= slack(x, y) || t <= farthest) return;
+    farthest = t;
+    hit = on ? { x, y } : { x: center.x + dx * t, y: center.y + dy * t };
+  };
   for (const ring of rings) {
     for (let i = 0; i + 3 < ring.length; i += 2) {
       const ax = ring[i]!, ay = ring[i + 1]!;
-      const ex = ring[i + 2]! - ax;
-      const ey = ring[i + 3]! - ay;
-      const denom = dx * ey - dy * ex;
-      if (denom === 0) continue;
-      // t along the ray, u along the segment.
-      const t = ((ax - center.x) * ey - (ay - center.y) * ex) / denom;
-      const u = ((ax - center.x) * dy - (ay - center.y) * dx) / denom;
-      if (t >= 0 && u >= 0 && u <= 1 && t > bestT) bestT = t;
+      const bx = ring[i + 2]!, by = ring[i + 3]!;
+      const sa = side(ax, ay);
+      const sb = side(bx, by);
+      if (sa === 0) cross(((ax - center.x) * dx + (ay - center.y) * dy) / (length * length), ax, ay, true);
+      if (sb === 0) cross(((bx - center.x) * dx + (by - center.y) * dy) / (length * length), bx, by, true);
+      if (!((sa > 0 && sb < 0) || (sa < 0 && sb > 0))) continue;
+      const ex = bx - ax;
+      const ey = by - ay;
+      cross(((ax - center.x) * ey - (ay - center.y) * ex) / (dx * ey - dy * ex || sa - sb), ax, ay, false);
     }
   }
-  return bestT === -Infinity ? null : { x: center.x + dx * bestT, y: center.y + dy * bestT };
+  return hit;
 }
 
 /** The box `rings` span: where an outline is painted, which a figure over a label strip draws in part of its node's
@@ -136,8 +161,8 @@ export function paintedBoundsOf(rings: readonly (readonly number[])[], fallback:
 
 /**
  * Every port moved onto `outline`: its place in `bounds` taken to the same place in the box the outline is
- * painted in, then cast from that box's center. A port the ray misses — one at that center, with no direction to
- * cast along — is left where it was.
+ * painted in, then cast from that box's center. A port the ray misses stays at that place: one at the center, with
+ * no direction to cast along, or one beside a line figure. `portsOf` puts a node's ports in the same places.
  */
 export function portsOnOutline(
   ports: readonly Port[],
@@ -154,6 +179,6 @@ export function portsOnOutline(
       y: painted.y + ((port.point.y - bounds.y) / bounds.height) * painted.height,
     };
     const hit = rayHit(poly, center, at);
-    return hit === null ? port : { ...port, point: hit };
+    return { ...port, point: hit ?? at };
   });
 }

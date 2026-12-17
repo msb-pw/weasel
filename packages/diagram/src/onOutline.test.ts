@@ -53,6 +53,33 @@ describe('outlineRings', () => {
   });
 });
 
+describe('a ray that only just meets the outline', () => {
+  const at = (outline: string, anchor: { u: number; v: number }, box: Bounds) =>
+    portsOf({ id: 'n', kind: 'mark', data: { diagram: { outline, ports: [{ id: 'p', at: anchor }] } } }, box)[0]!.point;
+
+  it('ends at the end of a line it runs to, wherever the box sits', () => {
+    // The north-west corner of a boundary's figure is the top of its wall.
+    for (let y = 0; y < 300; y++) {
+      const p = at('boundary', { u: 0, v: 0 }, { x: 0, y, width: 7, height: 11 });
+      expect(p.x, `${y}`).toBeCloseTo(0.04 * 7, 3);
+    }
+  });
+
+  it('is not stopped by a line it starts on, wherever the box sits', () => {
+    for (let x = 0; x < 100; x++) {
+      const box = { x, y: 2 * x, width: 60, height: 100 };
+      expect(at('actor', { u: 1, v: 0.5 }, box).x - x, `${x}`).toBeCloseTo(51, 3);
+      expect(at('actor', { u: 0, v: 0.5 }, box).x - x, `${x}`).toBeCloseTo(9, 3);
+    }
+  });
+
+  it('puts a port that meets nothing where portsOf does', () => {
+    const box = { x: 0, y: 0, width: 1, height: 2 };
+    const [moved] = portsOnOutline([port(1, 1)], 'user', box);
+    expect(moved!.point).toEqual(at('user', { u: 1, v: 0.5 }, box));
+  });
+});
+
 describe('rayHit', () => {
   const square = [0, 0, 100, 0, 100, 100, 0, 100, 0, 0];
 

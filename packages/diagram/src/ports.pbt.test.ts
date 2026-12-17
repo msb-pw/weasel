@@ -1,12 +1,12 @@
 /**
- * `portsOf` on every built-in outline at any bounds: each port is finite, sits on the outline wherever the outline
- * holds the box's center, faces a unit direction, agrees with `portsOnOutline`, and moves and turns with its node.
+ * `portsOf` on every built-in outline at any bounds: each port is finite, sits on the outline wherever a ring of it
+ * holds the center of the box it is painted in, faces a unit direction, agrees with `portsOnOutline`, and moves and turns with its node.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { polygonContainsPoint } from '@weasel-js/geom';
 import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
-import { outlinePolyline, portsOnOutline } from './onOutline';
+import { outlineRings, paintedBoundsOf, portsOnOutline } from './onOutline';
 import { BPMN_OUTLINES } from './outlines/bpmn';
 import { FIGURE_OUTLINES } from './outlines/figures';
 import { FLOWCHART_OUTLINES } from './outlines/flowchart';
@@ -59,18 +59,23 @@ describe('portsOf', () => {
       const ports = portsOf(nodeOf(outline, anchors), b);
       expect(ports).toHaveLength(anchors.length);
       expect(nonFinite(ports)).toEqual([]);
-      const poly = outlinePolyline(outline, b);
-      const center = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-      const holds = polygonContainsPoint(poly.slice(0, -2), center.x, center.y);
+      const rings = outlineRings(outline, b);
+      const painted = paintedBoundsOf(rings, b);
+      const center = { x: painted.x + painted.width / 2, y: painted.y + painted.height / 2 };
+      const tol = 1e-6 * Math.max(b.width, b.height);
+      const holds = rings.some((ring) => polygonContainsPoint(ring.slice(0, -2), center.x, center.y) && distTo(ring, center) > tol);
       ports.forEach((p, i) => {
         if (p.normal !== null) expect(Math.abs(Math.hypot(p.normal.x, p.normal.y) - 1)).toBeLessThan(1e-12);
         const a = anchors[i]!;
         if (!holds || (a.u === 0.5 && a.v === 0.5)) return;
         seen.count('on');
-        expect(distTo(poly, p.point), `${outline} ${JSON.stringify({ b, a, p })}`).toBeLessThanOrEqual(1e-6 * Math.max(b.width, b.height));
+        expect(Math.min(...rings.map((ring) => distTo(ring, p.point))), `${outline} ${JSON.stringify({ b, a, p })}`).toBeLessThanOrEqual(tol);
       });
-      expect(portsOnOutline(ports.map((p, i) => ({ ...p, point: { x: b.x + anchors[i]!.u * b.width, y: b.y + anchors[i]!.v * b.height } })), outline, b)
-        .map((p) => p.point)).toEqual(ports.map((p) => p.point));
+      // At anchors a whole number of 256ths along whole-number sides, a port's place in the box reads back exactly.
+      const exact = anchors.map(({ u, v }) => ({ u: Math.round(u * 256) / 256, v: Math.round(v * 256) / 256 }));
+      const want = portsOf(nodeOf(outline, exact), b);
+      const boxed = want.map((p, i) => ({ ...p, point: { x: b.x + exact[i]!.u * b.width, y: b.y + exact[i]!.v * b.height } }));
+      expect(portsOnOutline(boxed, outline, b).map((p) => p.point)).toEqual(want.map((p) => p.point));
     }), runs(RUNS));
     seen.atLeast('on', RUNS);
   }, timeoutFor(RUNS, 3));
