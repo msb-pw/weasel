@@ -1,6 +1,7 @@
 /**
- * A tiled layer's frame as draw commands: a quad for each tile draw, and, while an edit goes on, the
- * layer drawn live over the screen spots its edited tiles show in, in place of every quad there.
+ * A tiled layer's frame as draw commands: a quad for each tile draw, those of a spot still fading added
+ * together in a buffer of their own, and, while an edit goes on, the layer drawn live over the screen
+ * spots its edited tiles show in, in place of every quad there.
  */
 import { pathFromD } from '@weasel-js/geom';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
@@ -49,13 +50,32 @@ export function tileCommandsFor(
   const through = edited.size > 0;
   const commands: DrawCommand[] = [];
   let standIns = 0;
+  const passesOver = new Map<string, number>();
+  for (const [i, d] of frame.draws.entries()) {
+    const id = scheme.idOf(spots[i]!);
+    passesOver.set(id, Math.max(passesOver.get(id) ?? 0, d.pass));
+  }
+  const passes: DrawCommand[][] = [];
   frame.draws.forEach((d, i) => {
-    if (through && edited.has(scheme.idOf(spots[i]!))) return;
-    commands.push(quadOf(d, scheme, tilePx));
+    const spot = scheme.idOf(spots[i]!);
+    if (through && edited.has(spot)) return;
+    // A spot with one pass over it has no second share to add to.
+    (d.alpha >= 1 || passesOver.get(spot) === 0 ? commands : (passes[d.pass] ??= [])).push(quadOf(d, scheme, tilePx));
     if (d.tile.id !== scheme.idOf(d.at)) standIns++;
   });
+  const shares = passes.filter((p) => p !== undefined);
+  if (shares.length > 0) commands.push(sumOf(shares));
   if (through) commands.push({ kind: 'group', clip: unionOf([...edited.values()].map((k) => scheme.boundsOf(k))), children: live() });
   return { commands, standIns, drewLive: through, editing };
+}
+
+/** Passes of quads added together, each a share of what it covers: in a buffer of their own, since adding straight to
+ *  the canvas would add to what lies under the layer. The canvas's multiply of each quad's opacity makes it a share. */
+function sumOf([first, ...rest]: readonly DrawCommand[][]): DrawCommand {
+  return {
+    kind: 'group', isolate: true,
+    children: [...first!, ...rest.map((children): DrawCommand => ({ kind: 'group', composite: 'lighter', children }))],
+  };
 }
 
 /** The spot at `level` holding `at`, a spot there or a finer tile drawn inside one. */

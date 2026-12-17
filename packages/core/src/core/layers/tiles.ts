@@ -1,4 +1,5 @@
 /** What marks a canvas layer tiled, and how a tiled layer learns what an edit changed. */
+import { prefersReducedMotion } from '@weasel-js/react';
 import type { TileBox } from '@weasel-js/tiles';
 import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
@@ -26,7 +27,8 @@ export interface TileOptions {
   /** The floor, the level pinned so something can always stand in, holds the layer's whole reach in
    *  at most this many tiles a side, at least 2. Default 2. */
   floorTiles?: number;
-  /** Crossfade length. Default 160. */
+  /** How long a tile fades in over its stand-in, and the whole view from one level to the next, which starts once the
+   *  next level's tiles on screen are in. At 0 nothing fades. Default 160, and 0 under `prefers-reduced-motion`. */
   fadeMs?: number;
   /** Where the layer's content lies, `[x0, y0, x1, y1]` in world units, for the floor: absent or
    *  null, there is no floor, and nothing stands in for a tile until it is baked. */
@@ -72,5 +74,7 @@ export interface TileBudgetOptions {
 
 /** A tile's side in texels, without its gutter, when `TileOptions.tilePx` is unset. */
 export const DEFAULT_TILE_PX = 512;
+/** `TileOptions.fadeMs` when it is unset. */
+export const defaultTileFadeMs = (): number => (prefersReducedMotion() ? 0 : 160);
 /** What a canvas's tiled layers share when `TileBudgetOptions` leaves a field unset: 10 ms and 4 tiles a frame, and 256 MiB of tiles. */
 export const DEFAULT_TILE_BUDGET = { ms: 10, tiles: 4, bytes: 256 * 1024 * 1024 } as const;

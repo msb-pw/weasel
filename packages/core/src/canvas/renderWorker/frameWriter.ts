@@ -8,6 +8,7 @@ import { createSceneDiff } from './sceneDiff';
 import { wireOverrides, wireProposed, wireScroll } from './sceneMirror';
 import type { SceneRenderInputs } from './startSceneRenderWorker';
 import type { AnyScene } from 'core/scene/anyScene';
+import { defaultTileFadeMs } from 'core/layers/tiles';
 
 /** A frame message but for its `id`, which the client gives it as it sends it. */
 export type FrameMessage = Omit<Extract<ToWorker, { type: 'frame' }>, 'id'>;
@@ -42,6 +43,12 @@ function alphaChanges(scene: AnyScene, alphaFor: ((id: string) => number) | unde
     sent.delete(id);
   }
   return out;
+}
+
+/** `tiles` with the fade the page's reader wants: a worker cannot ask for `prefers-reduced-motion`. */
+function wireTiles(tiles: NonNullable<SceneRenderInputs<unknown, string, unknown>['tiles']>): NonNullable<FrameMessage['tiles']> {
+  const fadeMs = defaultTileFadeMs();
+  return Object.fromEntries(Object.entries(tiles).flatMap(([id, t]) => (t ? [[id, { ...t, fadeMs: t.fadeMs ?? fadeMs }]] : [])));
 }
 
 /** Whether the scene holds any pose override, or proposes any node. */
@@ -126,7 +133,8 @@ export function createFrameWriter(): FrameWriter {
     }
     if (changed('cull', cull === true)) msg.cull = cull === true;
     if (changed('lod', JSON.stringify(lod ?? null))) msg.lod = lod ?? null;
-    if (changed('tiles', JSON.stringify(tiles ?? null))) msg.tiles = (tiles as FrameMessage['tiles']) ?? null;
+    const tiled = tiles ? wireTiles(tiles) : null;
+    if (changed('tiles', JSON.stringify(tiled))) msg.tiles = tiled;
     if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
     return msg;

@@ -1068,7 +1068,7 @@ for a scene layer (also `layers={{ scene: { tiles } }}`), or `tiles: TileOptions
 | `tilePx` | 512 | a tile's side in texels; each is baked with a one-texel gutter and sampled inside it, so neighbors meet with no seam |
 | `maxLevel` | none | past it the layer draws live, so a deep zoom stays sharp |
 | `floorTiles` | 2 | the pinned floor holds the layer's `bounds` in at most this many tiles a side |
-| `fadeMs` | 160 | a tile baked after its spot came on screen fades in over its stand-in |
+| `fadeMs` | 160 | how long a tile fades in over its stand-in, and the view from one level to the next; 0 under `prefers-reduced-motion` |
 
 **The parts.** `@weasel-js/tiles` holds the pyramid with no GPU in it: a scheme (the plane's keys are
 `z/x/y`, a tile at level `z` covering `tilePx / 2^z` world units), a cache bounded by count (twice the
@@ -1086,6 +1086,18 @@ ones, then the level a zoom out lands on and a ring past the screen leaning the 
 missing tile is drawn from the nearest held tile up to 8 levels above, sampling its part, with held
 tiles up to 2 levels below drawn over that. When the screen and the floor would break the byte bound,
 the screen drops a level. While anything is wanted or fading, the host asks for another frame.
+
+**A change of level.** The level on screen stays, its tiles resampled, until every tile of the next one
+that was on screen when the zoom asked for it is in; then the whole view fades from one to the other, so
+no part of it turns before another. Tiles a pan uncovers meanwhile are not waited for. A zoom back turns
+the fade round where it stands, and one on to a third level waits for it to finish. A jump past the levels
+stand-ins are searched in (8 up, 2 down) fades tile by tile instead. Once the fade is over, nothing of it
+is left to ask for a frame.
+
+Every fade is a mix: the quads over a point carry shares of it that add up to one (`TileDraw.alpha`,
+`pass`), and the shares are added in a buffer of the layer's own (`isolate`, then `composite: 'lighter'`
+for each pass after the first), so translucent paint neither doubles nor thins on the way. The buffer covers the
+quads still fading and lasts as long as they do; a settled layer draws straight to the canvas.
 
 **A costly tile.** A tile that would pass what the frame has left is baked in parts over several
 frames (`renderer.tiles.begin(size)`: each part draws over a multisampled buffer the bake holds, and

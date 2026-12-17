@@ -38,10 +38,8 @@ describe('TilePyramid finer stand-ins, searched from what is held', () => {
     });
     pyramid.cache.put({ z: 2, x: 0, y: 0 }, 1, 0, 0);
     pyramid.cache.put({ z: 1, x: 0, y: 0 }, 1, 0, 1000);
-    const frame = pyramid.run(view(0.5, 400, 300), 1000, () => null, none);
+    const frame = pyramid.run(view(0.5, 400, 300), 1025, () => null, none);
     expect(frame.level).toBe(0);
-    const ids = drawn(frame.draws);
-    expect(ids).toEqual(expect.arrayContaining(['1/0/0', '2/0/0']));
-    expect(ids.indexOf('2/0/0')).toBeGreaterThan(ids.indexOf('1/0/0'));
+    expect(frame.draws.map((d) => [scheme.idOf(d.tile.key), d.alpha, d.pass])).toEqual([['1/0/0', 0.25, 0], ['2/0/0', 0.75, 1]]);
   });
 });

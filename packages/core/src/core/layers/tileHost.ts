@@ -9,7 +9,7 @@ import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { tileCommandsFor } from './tileQuads';
 import { createTileBakes, GUTTER, type TileBaker, type TileBakes } from './tileSplit';
-import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
+import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, defaultTileFadeMs, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
 
 /** What a frame of a host's tiled layers came to. */
 export interface TileHostStats {
@@ -223,7 +223,7 @@ function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: numb
     scheme, bytesPerTile: size * size * 4,
     get maxBytes() { return maxBytes(); },
     get maxLevel() { return live.opts.maxLevel; },
-    get fadeMs() { return live.opts.fadeMs ?? 160; },
+    get fadeMs() { return live.opts.fadeMs ?? defaultTileFadeMs(); },
     bytesOf: (t) => t.size * t.size * 4,
     release: (t) => baker.release(t),
     floor: () => {

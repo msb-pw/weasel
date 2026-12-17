@@ -7,7 +7,7 @@ import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { SceneCanvas } from './SceneCanvas';
-import type { SceneCanvasApi } from './SceneCanvas/sceneProps';
+import type { SceneCanvasApi } from '@weasel-js/core';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
