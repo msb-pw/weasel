@@ -1139,7 +1139,8 @@ lost context comes back. Each view also keeps its own damage feed, a reach tree 
 (`<SceneViewCanvas worker tiles>`, `<SceneCanvas worker tiles>`) does the same through its renderer and its copy of
 the scene; see `renderWorker/README.md`. A tile's pixels carry no ids, so an id read draws tiled layers live.
 
-What it costs and buys is in `tests/perf/README.md`, "A tiled backdrop" (2026-11-21).
+What it costs and buys is in `tests/perf/README.md`, "A tiled backdrop" (2026-11-21), other views' part
+under "Tiled detached and worker views" (2026-12-16).
 
 ## Streaming scenes
 
