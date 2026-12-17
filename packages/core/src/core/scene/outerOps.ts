@@ -14,8 +14,8 @@ import type { Recorder } from './recorder';
 
 /** What the outer ops need from the scene they are applied to. */
 export interface OuterOpsEnv {
-  /** The scene's own op for a kind it has registered, or `null`. */
-  own(name: string, args: unknown): Op | null;
+  /** The scene's own op for a kind it has registered, or why it cannot be read; `null` for any other. */
+  own(name: string, args: unknown): Op | UnresolvableOp | null;
   /** Where an op the scene does not own finds its factory; `defaultOpRegistry` when unset. */
   opRegistry: OpRegistry | undefined;
   /** The scene's recorder, built after this is. */

@@ -4,8 +4,9 @@
  * from one.
  */
 import type { Op } from 'core/ops/types';
+import type { UnresolvableOp } from '@weasel-js/history';
 import { createReflectable, ExtensionConflictError, type Reflection } from '@weasel-js/registry';
-import { OpMemory, type OpMemoryEnv } from './opMemory';
+import { namesItsNodes, OpMemory, type OpMemoryEnv } from './opMemory';
 import type { RegisteredOp } from './types';
 
 /** What the table asks of the scene when one of its ops runs. */
@@ -50,8 +51,9 @@ export interface OpTable {
    *  one exists is checked here, to fail at the call site. */
   op(kind: string, payload: unknown): Op;
   /** The op a `name` and `args` describe: a registered kind's forward op, or
-   *  its revert under {@link revertName}. `null` for a name nothing here owns. */
-  rebuild(name: string, args: unknown): Op | null;
+   *  its revert under {@link revertName}. `null` for a name nothing here owns, and `'malformed'`
+   *  for an add or a removal whose `args` do not name its nodes. */
+  rebuild(name: string, args: unknown): Op | UnresolvableOp | null;
 }
 
 const REVERT = 'revert:';
@@ -146,9 +148,10 @@ export function createOpTable(env: OpTableEnv): OpTable {
     },
     op: (kind, payload) => op(kind, payload),
     rebuild(name, args) {
-      if (handlers.has(name)) return op(name, args);
-      const kind = name.startsWith(REVERT) ? name.slice(REVERT.length) : null;
-      return kind !== null && handlers.has(kind) ? op(kind, args, false) : null;
+      const forward = handlers.has(name);
+      const kind = forward ? name : name.startsWith(REVERT) ? name.slice(REVERT.length) : null;
+      if (kind === null || !handlers.has(kind)) return null;
+      return namesItsNodes(kind, args) ? op(kind, args, forward) : { unresolved: 'malformed' };
     },
   };
 }

@@ -36,6 +36,15 @@ const NOTHING: SavedMemory = {};
 const idOf = (add: unknown): NodeId => (add as { id: NodeId }).id;
 const takenBy = (removal: unknown): readonly { id: NodeId }[] => (removal as { nodes: readonly { id: NodeId }[] }).nodes;
 
+/** Whether `payload` names the nodes an op of `kind` adds or removes, which its memory reads. One from a saved history
+ *  may not. */
+export function namesItsNodes(kind: string, payload: unknown): boolean {
+  const hasId = (v: unknown): boolean => isPlainObject(v) && typeof v.id === 'string';
+  if (kind === 'kit:add') return hasId(payload);
+  if (kind === 'kit:remove') return isPlainObject(payload) && Array.isArray(payload.nodes) && payload.nodes.every(hasId);
+  return true;
+}
+
 export class OpMemory implements ReplayMemory {
   /** The way the op's last replay ran, forward or not, when that one was skipped. */
   skipped: boolean | undefined = undefined;
