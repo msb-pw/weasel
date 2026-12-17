@@ -109,20 +109,30 @@ describe('JSON substrates — values JSON changes', () => {
   afterEach(() => vi.restoreAllMocks());
 
   for (const h of harnesses.filter((x) => x.json)) {
-    it(`${h.name} stores what JSON keeps of any structured-clone value, warning at most once per key it changes`, async () => {
+    it(`${h.name} stores what JSON keeps of any structured-clone value, warning as each key's value starts to lose data`, async () => {
       const seen = tally();
       await fc.assert(fc.asyncProperty(fc.array(fc.tuple(key, cloneValue), { minLength: 1, maxLength: 5 }), async (writes) => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const adapter = h.make();
-        const warned = new Set<string>();
-        for (const [k, v] of writes) {
-          await adapter.set(k, v);
-          expect(same(await adapter.get(k), JSON.parse(toJson(v)))).toBe(true);
-          if (!isJsonSafe(v)) warned.add(k);
-          seen.count(isJsonSafe(v) ? 'kept' : 'changed');
+        // Restored however the case ends: a failing one would leave its calls on the spy the next reads.
+        try {
+          const adapter = h.make();
+          // The adapter outlives a case and remembers the keys it warned about until each is deleted.
+          for (const [k] of writes) await adapter.delete(k);
+          const losing = new Set<string>();
+          let warnings = 0;
+          for (const [k, v] of writes) {
+            await adapter.set(k, v);
+            expect(same(await adapter.get(k), JSON.parse(toJson(v)))).toBe(true);
+            const kept = isJsonSafe(v);
+            if (!kept && !losing.has(k)) warnings++;
+            if (kept) losing.delete(k);
+            else losing.add(k);
+            expect(warn).toHaveBeenCalledTimes(warnings);
+            seen.count(kept ? 'kept' : 'changed');
+          }
+        } finally {
+          warn.mockRestore();
         }
-        expect(warn.mock.calls.length).toBeLessThanOrEqual(warned.size);
-        warn.mockRestore();
       }), runs(h.runs));
       seen.atLeast('changed', h.runs / 4);
       seen.atLeast('kept', h.runs / 4);
@@ -131,15 +141,34 @@ describe('JSON substrates — values JSON changes', () => {
 });
 
 describe('urlHashAdapter — a fragment it did not write', () => {
-  it('a delete of a key the fragment does not hold leaves the fragment as it was', async () => {
-    await fc.assert(fc.asyncProperty(fc.oneof(fc.webFragments(), fc.constantFrom('section-2', 'e30=', '')), key, async (fragment, k) => {
-      window.history.replaceState(null, '', `#${fragment}`);
-      const before = window.location.hash;
-      fc.pre((await urlHashAdapter.get(k)) === undefined);
-      await urlHashAdapter.delete(k);
-      expect(window.location.hash).toBe(before);
-    }), runs(200));
-  }, timeoutFor(200, 3));
+  it('a delete changes it only to take out a record held before it was written', async () => {
+    const t = tally();
+    // Empty, or an empty record map: a fragment the adapter reads as its own, holding nothing.
+    const ours = ['', 'e30='];
+    await fc.assert(fc.asyncProperty(
+      fc.uniqueArray(key, { maxLength: 3 }), fc.oneof(fc.webFragments(), fc.constantFrom('section-2', ...ours)), key,
+      async (held, fragment, k) => {
+        window.history.replaceState(null, '', '#');
+        // The adapter outlives a case: reading an empty fragment drops the records it held.
+        expect(await urlHashAdapter.list('')).toEqual([]);
+        for (const h of held) await urlHashAdapter.set(h, h);
+        window.history.replaceState(null, '', `#${fragment}`);
+        const before = window.location.hash;
+        fc.pre((await urlHashAdapter.get(k)) === undefined);
+        await urlHashAdapter.delete(k);
+        if (held.includes(k) && !ours.includes(fragment)) {
+          t.count('held');
+          const left = held.filter((h) => h !== k);
+          expect(asMap(await urlHashAdapter.list(''))).toEqual(new Map(left.map((h) => [h, h])));
+        } else {
+          t.count('not held');
+          expect(window.location.hash).toBe(before);
+        }
+      },
+    ), runs(200));
+    t.atLeast('held', 20);
+    t.atLeast('not held', 50);
+  }, timeoutFor(200, 5));
 });
 
 describe('shrunk counterexamples', () => {
