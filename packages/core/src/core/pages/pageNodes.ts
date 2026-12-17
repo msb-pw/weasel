@@ -229,7 +229,7 @@ export function createPageRun<TData, TLayer extends string, TPose>(
   requireValidPages(pages, 'createPageRun');
   if (pageRunOf(scene) !== null) throw new Error('createPageRun: the scene already has a page run; change its pages with setPages');
   const s = asAny(scene);
-  const run = s.mintId();
+  const run = mintRunId(s, pages);
   return s.batch('Add pages', () => {
     for (const spec of pageRunSpecs(run, pages, options.layer ?? insertLayerOf(s)!, options, (page) => freePageId(s, page))) s.add(spec);
     return run;
@@ -240,19 +240,26 @@ export function createPageRun<TData, TLayer extends string, TPose>(
  *  pasteboard, as {@link createPageRun} takes them. */
 export interface InitialPages<TLayer extends string> extends PagesDoc, Omit<CreatePageRunOptions<TLayer>, keyof PageLayoutOptions> {}
 
-/** The nodes of a new page run `run` on `layer`, the run first, then each of `pages` under the id `idOf` gives it. */
-function pageRunSpecs(
+/** A fresh id for a run of `pages` that is none of their ids, which they are to have as nodes. */
+function mintRunId(scene: AnyScene, pages: readonly Page[]): NodeId {
+  const ids = new Set<string>(pages.map((p) => p.id));
+  let run = scene.mintId();
+  for (let tries = pages.length; tries > 0 && ids.has(run); tries--) run = scene.mintId();
+  return run;
+}
+
+/** The nodes of a new page run `run` on `layer`, the run first, then each of `pages` under the id `idOf` gives it,
+ *  asked for only once the node before it has been taken: added as they come, no minted id meets a later page's. */
+function* pageRunSpecs(
   run: NodeId, pages: readonly Page[], layer: string, options: CreatePageRunOptions<string>, idOf: (page: Page) => NodeId,
-): AddNodeSpec<undefined, string, RectPose>[] {
+): Generator<AddNodeSpec<undefined, string, RectPose>> {
   const { pasteboard, layer: _layer, ...layout } = options;
   const poses = pagePoses(pages, layout);
-  return [
-    {
-      id: run, kind: 'group', layer, pose: runPose(pages, layout), data: undefined, pickable: false,
-      layout: PAGE_RUN_LAYOUT, pageRun: runInfo(layout, pasteboard),
-    },
-    ...pages.map((page) => pageNodeSpec(run, layer, page, idOf(page), poses.get(page.id)!)),
-  ];
+  yield {
+    id: run, kind: 'group', layer, pose: runPose(pages, layout), data: undefined, pickable: false,
+    layout: PAGE_RUN_LAYOUT, pageRun: runInfo(layout, pasteboard),
+  };
+  for (const page of pages) yield pageNodeSpec(run, layer, page, idOf(page), poses.get(page.id)!);
 }
 
 /** The nodes `createScene` adds ahead of `initial` for {@link InitialPages}, on a scene that holds nothing yet:
@@ -264,7 +271,7 @@ export function initialPageSpecs<TData, TLayer extends string, TPose>(
   requireValidPages(pages, 'createScene');
   const s = asAny(scene);
   const options = { ...layout, ...(pasteboard !== undefined ? { pasteboard } : {}) };
-  return pageRunSpecs(s.mintId(), pages, layer ?? insertLayerOf(s)!, options, (page) => page.id as NodeId) as never;
+  return [...pageRunSpecs(mintRunId(s, pages), pages, layer ?? insertLayerOf(s)!, options, (page) => page.id as NodeId)] as never;
 }
 
 /** Add `page` as a node at the end of `run`, at `pose` in the run's frame: under the page's id, or a fresh
