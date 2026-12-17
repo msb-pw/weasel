@@ -1,6 +1,7 @@
 /** What marks a canvas layer tiled, and how a tiled layer learns what an edit changed. */
 import { prefersReducedMotion } from '@weasel-js/react';
 import type { TileBox } from '@weasel-js/tiles';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 
@@ -47,6 +48,21 @@ export interface TileOptions {
    *  Null, or a view no transform holds, draws the layer live under `view`, as a layer with no tiles is.
    *  Absent, the layer is in the canvas's world. */
   plane?: (view: View) => View | null;
+}
+
+/** What a tiled layer draws through: see `TileHost.layerFrame`. */
+export interface LayerTiles {
+  layerFrame(
+    layerId: string, opts: TileOptions, view: View, dims: LayerDims,
+    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined,
+  ): DrawCommand[];
+}
+
+/** What a layer's `draw` is handed beside its view. */
+export interface DrawDims extends LayerDims {
+  /** The canvas's tiles, for a layer that draws layers of its own (`RenderLayer.tilesWithin`) to hand to
+   *  `drawOneLayer`. */
+  tiles?: LayerTiles;
 }
 
 /** `TileOptions` as a render worker takes them: the fields that are data. The worker's own copy of the scene says

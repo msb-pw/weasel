@@ -1,7 +1,3 @@
-import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
-import type { TileOptions } from './tiles';
-
 /** Canvas size in CSS pixels. */
 export interface Dims {
   width: number;
@@ -18,15 +14,4 @@ export interface LayerDims extends Dims {
   /** The view handed is the one the layer's own plane is seen through (`TileOptions.plane`): draw in that
    *  plane's world, moving nothing against the camera. A bake's view is too. */
   inPlane?: true;
-  /** The canvas's tiles, for a layer that draws layers of its own (`RenderLayer.tilesWithin`) to hand to
-   *  `drawOneLayer`. */
-  tiles?: LayerTiles;
-}
-
-/** What a tiled layer draws through: see `TileHost.layerFrame`. */
-export interface LayerTiles {
-  layerFrame(
-    layerId: string, opts: TileOptions, view: View, dims: LayerDims,
-    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined,
-  ): DrawCommand[];
 }

@@ -5,12 +5,12 @@ import { groupMembership, wrapGroup, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
 import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './retain';
 import type { RedrawSource } from './redrawSource';
-import type { Dims, LayerDims, LayerTiles } from './dims';
+import type { Dims, LayerDims } from './dims';
 import type { TileHost } from './tileHost';
-import type { TileOptions } from './tiles';
+import type { DrawDims, LayerTiles, TileOptions } from './tiles';
 import { sameList } from '@weasel-js/registry';
 
-export type { Dims, LayerDims, LayerTiles, LayerGroup, LayerRetainPolicy };
+export type { Dims, DrawDims, LayerDims, LayerTiles, LayerGroup, LayerRetainPolicy };
 export { DEFAULT_LAYER_RETAIN };
 export { subscribeToSources, type RedrawSource } from './redrawSource';
 export { isLayerVisible, isLayerPainted, paintedLayers } from './layerVisibility';
@@ -65,7 +65,7 @@ export interface RenderLayer<TData> {
    * Emit a DrawCommand tree, in the coordinates `space` names. A world-space
    * layer must NOT apply the view transform itself.
    */
-  draw: (data: TData, view: View, dims: LayerDims) => DrawCommand[];
+  draw: (data: TData, view: View, dims: DrawDims) => DrawCommand[];
   /**
    * Optional cache key. When present and a `LayerCommandCache` is supplied to
    * `drawLayers`, the layer's previous `DrawCommand[]` is reused as long as
@@ -340,7 +340,7 @@ function drawLayerOnce<TData>(
   layer: RenderLayer<TData>,
   data: TData,
   view: View,
-  dims: LayerDims,
+  dims: DrawDims,
   cache: LayerCommandCache | undefined,
   onLayerError: (failure: LayerDrawFailure) => void,
   retain: LayerRetainPolicy | false,
@@ -376,7 +376,7 @@ function layerCommands<TData>(
   layer: RenderLayer<TData>,
   data: TData,
   view: View,
-  dims: LayerDims,
+  dims: DrawDims,
   cache: LayerCommandCache | undefined,
 ): DrawCommand[] {
   if (!cache || !layer.deps) return layer.draw(data, view, dims);

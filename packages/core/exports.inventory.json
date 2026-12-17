@@ -343,6 +343,7 @@
     "DrawCanvasDraw": "type",
     "DrawCanvasProps": "type",
     "DrawCommand": "type",
+    "DrawDims": "type",
     "DrawnBoundsOptions": "type",
     "DrawnBoundsScene": "type",
     "DrawnBoxes": "type",
