@@ -1,0 +1,74 @@
+{
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/after-1.json": {
+    "size": 10024,
+    "mtime": 1797474280245583329,
+    "inode": 1078005620,
+    "sha256": "de465effb54b62fa098dd867414581759e5dc18f4734a44391871df9d1005f4c"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/after-2.json": {
+    "size": 10016,
+    "mtime": 1797474310995336513,
+    "inode": 1078005621,
+    "sha256": "c166322e3f6385dd71b5b0e265dc38b48caca4a5d016fb5669bdd307c64e5a08"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/after-3.json": {
+    "size": 10014,
+    "mtime": 1797474342340217022,
+    "inode": 1078005622,
+    "sha256": "998e02c1618d10ae3718e763762d6e375e9e85b0bc0483e9aae48084ce73013b"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/after-4.json": {
+    "size": 10017,
+    "mtime": 1797474373032516985,
+    "inode": 1078005623,
+    "sha256": "f5a88d49dd1f85bb157eaa798535824ad8cbbfebc00b88d1b3761ca4a2e8e068"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/after-5.json": {
+    "size": 9999,
+    "mtime": 1797474403707387383,
+    "inode": 1078005624,
+    "sha256": "83925c6643e38b845fdb8e0c948c4fa07545839f5a08d1ea1b8e1e5bfec3d699"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/before-1.json": {
+    "size": 8313,
+    "mtime": 1797474263639806260,
+    "inode": 1078005625,
+    "sha256": "1284f26dad5b2dc93b54b5cd9b9ec5d488d4376855d87b5c8004cb08ee6bf273"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/before-2.json": {
+    "size": 8309,
+    "mtime": 1797474294360010838,
+    "inode": 1078005626,
+    "sha256": "4568f038d44e2b2842c6659edc7beced0f1d18e82ae16352f551b5bb8536a41e"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/before-3.json": {
+    "size": 8312,
+    "mtime": 1797474325714528359,
+    "inode": 1078005627,
+    "sha256": "365234c88f1f7cd97c73344dc74f038b06be797e27ff0af0959fc793497dc899"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/before-4.json": {
+    "size": 8312,
+    "mtime": 1797474356435226709,
+    "inode": 1078005628,
+    "sha256": "f4515a6022f8b395c2c65b0e83cd512ae9704818bc282daadc98db60f02efc21"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/before-5.json": {
+    "size": 8312,
+    "mtime": 1797474387101037929,
+    "inode": 1078005629,
+    "sha256": "eb744afaee773883b8fcf236106ce81ba6a395711a5c20a4bcbdaf3ae4e1be10"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/change.patch": {
+    "size": 80970,
+    "mtime": 1797474248967776767,
+    "inode": 1078000883,
+    "sha256": "84b4545ca9d527502c894763cea4fa40a97e605bf4bb8bc53e978e09d22b4768"
+  },
+  "/Users/mike/src/weasel/.worktrees/p3-plot-preview/tests/perf/recorded/preview-adds-2026-12-16/run.sh": {
+    "size": 708,
+    "mtime": 1797474248967984810,
+    "inode": 1078001354,
+    "sha256": "541a823018ad6f522bb4f85317bcb10909194511f1da46f33b8141198ae529ff"
+  }
+}

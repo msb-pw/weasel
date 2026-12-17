@@ -1043,7 +1043,7 @@ Written up: [Ongoing actions](reference/05-input/07-ongoing-actions.md).
 - **The handle.** `start(ctx)` returns an `OngoingHandle`; the dispatcher pumps `onMove` (and `onWheel`) and
   closes it once with `onEnd(ctx, 'commit' | 'cancel')`; `autoPan`, `cursor()`, `subscribe`, `replay`,
   `params()`; the invoker's `dragThresholdPx`.
-- **Previews.** `previewIds`, `previewPose`, `previewData`, `previewHidesSource`, `previewOpaqueIds`: the
+- **Previews.** `previewIds`, `previewPose`, `previewData`, `previewAdds`, `previewHidesSource`, `previewOpaqueIds`: the
   ghost layer, and `publishPreviews` into overrides so everything that derives from a dragged node follows
   it (`GesturePreviewSource`, `resolvePreviews`); `holdPreview`.
 - **Overlays.** `overlay()`: chrome that displaces nothing (`OngoingOverlay`: marquee, lasso, polyline,

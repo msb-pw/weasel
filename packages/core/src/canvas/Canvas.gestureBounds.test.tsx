@@ -84,6 +84,14 @@ function renderHelpers(props: {
 }
 
 describe('CanvasHelpers.getGestureBounds', () => {
+  it('covers a node the gesture would add, until the canvas holds one of its id', () => {
+    const adding = (nodeId: string) => sourceOf({
+      previewSources: () => [{ previewAdds: () => [{ id: nodeId, kind: 'mark', layer: 'main', pose: { x: 300, y: 5, width: 20, height: 10 }, data: null }] }],
+    });
+    expect(renderHelpers({ gestureSource: adding('new') }).getGestureBounds()).toMatchObject({ x: 300, y: 5, width: 20, height: 10 });
+    expect(renderHelpers({ gestureSource: adding('a') }).getGestureBounds()).toBeNull();
+  });
+
   it('returns null with no gesture in flight', () => {
     const helpers = renderHelpers({});
     expect(helpers.getGestureBounds()).toBeNull();

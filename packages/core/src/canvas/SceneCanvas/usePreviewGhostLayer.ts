@@ -3,7 +3,8 @@
  * poses on top of the committed scene by reusing the scene slot's `drawOne`.
  * Which ids are displaced (`previewIds`) and where (`previewPose`) comes from
  * the drawing view's preview sources on the draw envelope: that view's
- * in-flight handles.
+ * in-flight handles. The nodes a handle would add (`previewAdds`) are ghosts
+ * like any other, each in its place among the siblings ghosted with it.
  *
  * This replaces the per-tool `drawGhost` fold-in — a single SceneCanvas
  * concern instead of every consumer wiring it.

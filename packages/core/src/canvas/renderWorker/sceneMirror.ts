@@ -4,10 +4,12 @@
  */
 import { loadScene } from '../../core/scene/scene';
 import { reconcileSpecs } from '../../core/scene/reconcileSpecs';
-import { specsFromSerialized } from '../../core/scene/serialization';
+import { serializeNode, specsFromSerialized } from '../../core/scene/serialization';
+import { createNodeFnFields } from '../../core/scene/nodeFnFields';
 import { adoptScenePickIds } from '../scenePickIds';
 import type { AddNodeSpec, NodeId, SerializedLayer, SerializedScene } from '../../core/scene/types';
-import type { SceneDelta, WireNode, WireOverride, WireScroll } from './protocol';
+import type { ProposedNode } from '@weasel-js/routing';
+import type { SceneDelta, WireNode, WireOverride, WireProposed, WireScroll } from './protocol';
 import type { AnyScene } from 'core/scene/anyScene';
 
 type AnySpec = AddNodeSpec<unknown, string, unknown>;
@@ -20,7 +22,8 @@ export interface SceneMirror {
   /** The copy, or `null` before the first reset. */
   readonly scene: AnyScene | null;
   apply(delta: SceneDelta): void;
-  setOverrides(entries: readonly WireOverride[]): void;
+  /** Show `entries` and `proposed`, and nothing shown before. */
+  setOverrides(entries: readonly WireOverride[], proposed?: readonly WireProposed[]): void;
   setScroll(entries: readonly WireScroll[]): void;
 }
 
@@ -75,7 +78,7 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
       scene.scroll.clearAll();
       for (const { id, ...offset } of entries) scene.scroll.set(id as NodeId, offset);
     },
-    setOverrides(entries) {
+    setOverrides(entries, proposed = []) {
       if (!scene) return;
       const { overrides } = scene;
       overrides.clearAll();
@@ -89,6 +92,10 @@ export function createSceneMirror(options: SceneMirrorOptions = {}): SceneMirror
           ...(e.shows ? { data: () => shown } : {}),
         });
       }
+      if (proposed.length > 0) {
+        const nodes = specsOf(proposed).map((spec, i) => ({ ...spec, index: proposed[i]!.index }));
+        overrides.hold().show([], nodes as ProposedNode[]);
+      }
     },
   };
 }
@@ -101,6 +108,17 @@ export function wireScroll(scene: AnyScene): WireScroll[] {
     if (offset) out.push({ id, ...offset });
   }
   return out;
+}
+
+/** The nodes a scene's overrides propose now, in the form they cross in. */
+export function wireProposed(scene: AnyScene): WireProposed[] {
+  const proposed = scene.overrides.proposed();
+  if (proposed.length === 0) return [];
+  const fields = createNodeFnFields(scene.registry);
+  return proposed.map(({ index, ...node }) => ({
+    ...serializeNode(node as Parameters<typeof serializeNode<unknown, string, unknown>>[0], fields),
+    ...(index !== undefined ? { index } : {}),
+  }));
 }
 
 /** The pose overrides a scene shows now, in the form they cross in. */

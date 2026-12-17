@@ -6158,3 +6158,14 @@ Calls the lanes made without a ruling:
   bytes. The first layout of such a face cuts the font then: 140 ms for SF Pro's 7.9 MB, measured once.
 - 2026-12-16 (the builder's call): a glyph of the variable font that cannot be read is empty in the cut font, where a
   static face with one is refused by the PDF writer and drawn as outlines.
+## Nodes a gesture would add (2026-12-16)
+
+- 2026-12-16 (the builder's call): a gesture shows the nodes it would add through a member of its own,
+  `OngoingHandle.previewAdds`, rather than by `previewIds` naming ids the scene lacks, so every reader of `previewIds`
+  can still look each one up.
+- 2026-12-16 (the builder's call): such a node shows in every view that shows the gesture's other changes. The gesture's own view
+  ghosts it; the rest, detached and worker views included, draw it in place from `scene.overrides.proposed()`. A tiled
+  layer in another view leaves it out, and a gesture in a `<CanvasView>`, which publishes nothing, shows it there alone.
+- 2026-12-16 (the builder's call): `insertPreview` stays an overlay. It is an outline drawn as chrome, with an anchor dot, and a 3D
+  host reads its box as a screen rectangle; showing the node instead would change how every drawn shape previews and
+  ask a consumer's node factory for a node on every frame.

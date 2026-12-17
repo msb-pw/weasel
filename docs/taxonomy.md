@@ -1212,6 +1212,9 @@ to render in-flight chrome. Two separate surfaces:
   scene-node silhouettes, painted by `usePreviewGhostLayer` through the scene
   slot's own `drawOne`, and published to the scene's overrides by
   `publishPreviews` so what derives from those nodes follows them.
+- `OngoingHandle.previewAdds` → nodes the gesture would add (`ProposedNode`),
+  which the scene never holds: drawn by the same ghost layer, and published as
+  `scene.overrides.proposed()` for the scene's other views.
 
 ### GestureContext / InvocationCtx
 

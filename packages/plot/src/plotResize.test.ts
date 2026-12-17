@@ -1,8 +1,10 @@
-import { createScene, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, flattenPreviews, resolvePreviews, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
 import { resizeAction } from '@weasel-js/editing';
 import { describe, expect, it } from 'vitest';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';
-import { compilePlot } from './plotData';
+import type { GanttData } from './gantt/types';
+import type { PlotMarkData } from './marks/types';
+import { compilePlot, type PlotData } from './plotData';
 import { plotSpecs, type PlotSceneData, type PlotSpec } from './plotScene';
 import { PLOT_THEME } from './theme';
 import type { XyChartData } from './xychart/types';
@@ -12,14 +14,23 @@ const DATA: XyChartData = {
   kind: 'xychart', x: { kind: 'band', categories: ['a', 'b'] }, y: { min: 0, max: 10 }, series: [{ kind: 'bar', values: [4, 6] }],
 };
 
-function setup() {
+/** A gantt whose axis has room for more ticks at 900 wide than at 300. */
+const GANTT: GanttData = {
+  kind: 'gantt', dateFormat: 'YYYY-MM-DD',
+  sections: [{ tasks: [
+    { name: 'A', start: { kind: 'date', date: '2026-01-05' }, end: { kind: 'duration', amount: 6, unit: 'd' } },
+    { name: 'B', start: { kind: 'previous' }, end: { kind: 'duration', amount: 8, unit: 'd' } },
+  ] }],
+};
+
+function setup(data: PlotData = DATA, width = 400) {
   const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-  for (const spec of plotSpecs(DATA, { id: 'p', box: { x: 0, y: 0, width: 400, height: 300 }, measure })) scene.add(spec as PlotSpec);
+  for (const spec of plotSpecs(data, { id: 'p', box: { x: 0, y: 0, width, height: 300 }, measure })) scene.add(spec as PlotSpec);
   const transformFollowers = createPlotEditingContribution({ scene: scene as never, measure }).deps?.transformFollowers?.(() => undefined);
   // A corner handle dragged from the root's corner to `to`: the bottom-right one, or the top-left, which moves the
   // root's origin and so the frame its marks are stored in.
   const corner = (topLeft: boolean) => {
-    const from = topLeft ? { x: 0, y: 0 } : { x: 400, y: 300 };
+    const from = topLeft ? { x: 0, y: 0 } : { x: width, y: 300 };
     const ctx = (to: { x: number; y: number }) => ({
       world: to, screen: to, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
       deps: { operands: { get: () => ['p' as NodeId] }, scene, transformFollowers },
@@ -79,5 +90,37 @@ describe('resizing a plot root', () => {
     expect([...drag.previewIds!()!]).toContain('p/bar:0:1');
     expect(scene.overrides.read('p/bar:0:1' as NodeId)?.pose).toMatchObject({ x: bar.pose.x, width: bar.pose.width });
     drag.onEnd!(ctx({ x: 600, y: 300 }), 'cancel');
+  });
+
+  it('previews the tick labels only the new size draws, in the order the commit leaves them', () => {
+    const { scene, ctx, start } = setup(GANTT, 300);
+    const want = compilePlot(GANTT, { width: 900, height: 300 }, PLOT_THEME, measure);
+    const before = posesOf(scene);
+    const added = want.filter((m) => !before.has(m.key));
+    expect(added.filter((m) => m.data.text !== undefined).length).toBeGreaterThan(0);
+
+    const drag = start();
+    drag.onMove!(ctx({ x: 900, y: 300 }));
+    const shown = flattenPreviews(resolvePreviews([drag], scene)).filter((e) => e.id !== 'p');
+    for (const m of added) {
+      const entry = shown.find((e) => e.id === `p/${m.key}`);
+      expect(entry?.pose, m.key).toMatchObject({ x: m.pose.x, y: m.pose.y, width: m.pose.width, height: m.pose.height });
+      expect((entry?.data as PlotMarkData | undefined)?.plotMark, m.key).toMatchObject({ key: m.key });
+    }
+    const keys = new Set(want.map((m) => `p/${m.key}`));
+    expect(shown.map((e) => e.id as string).filter((id) => keys.has(id))).toEqual([...keys]);
+    // Nothing of it is in the document, and a cancel leaves none of it shown.
+    expect(posesOf(scene)).toEqual(before);
+    drag.onEnd!(ctx({ x: 900, y: 300 }), 'cancel');
+    expect(resolvePreviews([drag], scene)).toEqual([]);
+  });
+
+  it('commits the tick labels it previewed, and previews nothing more', () => {
+    const { scene, ctx, start } = setup(GANTT, 300);
+    const drag = start();
+    drag.onMove!(ctx({ x: 900, y: 300 }));
+    drag.onEnd!(ctx({ x: 900, y: 300 }), 'commit');
+    expect([...posesOf(scene).keys()]).toEqual(compilePlot(GANTT, { width: 900, height: 300 }, PLOT_THEME, measure).map((m) => m.key));
+    expect(resolvePreviews([drag], scene)).toEqual([]);
   });
 });

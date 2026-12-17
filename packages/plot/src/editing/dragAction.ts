@@ -3,7 +3,7 @@
  * claims the press; this action previews every mark the proposed spec
  * redraws, and commits the spec as one edit of the plot's root.
  */
-import type { Action, InvocationCtx, NodeId, OngoingHandle, RectPose, Scene, AnyScene } from '@weasel-js/core';
+import type { Action, InvocationCtx, NodeId, OngoingHandle, ProposedNode, RectPose, Scene, AnyScene } from '@weasel-js/core';
 import type { PlotPoint } from '../marks/types';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';
@@ -100,6 +100,8 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
         let shown = new Map<string, PlotSpec<string>>();
         // The marks the proposed spec no longer draws, each shown with its trait and nothing to paint.
         let dropped = new Map<string, PlotSceneData>();
+        // The marks only the proposed spec draws.
+        let added: ProposedNode[] = [];
         let open = true;
         const scene = ctx.deps.scene as AnyScene;
         // A spec put in the root since the press (new data from the host) outdates the drag, which then commits nothing.
@@ -109,7 +111,7 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           kind: 'plot-drag-value',
           onMove(moveCtx: InvocationCtx): void {
             next = p.propose(p.toPlot(moveCtx.world));
-            ({ shown, dropped } = redrawnMarks(scene, p.rootId, p.redraw(next)));
+            ({ shown, dropped, added } = redrawnMarks(scene, p.rootId, p.redraw(next)));
           },
           previewIds: () => {
             const specs = previewing();
@@ -117,6 +119,7 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           },
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
           previewData: (id) => (previewing() === null ? null : shown.get(id)?.data ?? dropped.get(id) ?? null),
+          previewAdds: () => (previewing() === null ? null : added),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || next === null || !current()) return;

@@ -31,6 +31,7 @@ import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
 import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
+import { proposedWalkOf, withProposedLookup } from './proposedWalk';
 
 export type { SceneViewDrawOne } from './NodeShape';
 
@@ -165,7 +166,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
    *  hysteresis. Without a record each node takes the rung its size reaches. */
   lod?: { options?: LodOptions; state?: LodState },
 ): DrawCommand[] {
-  const shown = shownLookup(scene);
+  const shown = withProposedLookup(scene, shownLookup(scene));
   const derivedOnly = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, drawOne)));
   const derived = withPaintOverrides(overrides, derivedOnly);
   const derivedPathAt = sceneDerivedPathOf(scene);
@@ -190,12 +191,15 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     );
   };
 
-  const hierarchy = sceneAsHierarchy(scene, layers);
+  const stored = sceneAsHierarchy(scene, layers);
+  const proposed = proposedWalkOf(scene);
+  const hierarchy = proposed ? proposed.over(stored) : stored;
 
   const cullRect = cull ? { x: 0, y: 0, width: cull.width, height: cull.height } : undefined;
   const culled = cullRect && cull?.paintBounds
     ? paintMissesView(sceneCullPaintBounds(scene, cull.paintBounds, shown), view, cullRect, tally)
     : undefined;
+  const prune = cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect, undefined, { once: cull.once }) : undefined;
   const tree: DrawCommand[] = buildSceneTree(
     hierarchy as Parameters<typeof buildSceneTree>[0],
     wrappedDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
@@ -206,7 +210,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
       drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
       camera,
       shapes: nodeShapesOf(scene),
-      prune: cullRect && cull?.paintBounds ? sceneSubtreeCull(scene, cull.paintBounds, cullRect, undefined, { once: cull.once }) : undefined,
+      prune: proposed ? proposed.keeping(prune) : prune,
       lod: createLodWalk({
         shapes: nodeShapesOf(scene), dpr, ...(lod?.options ? { options: lod.options } : {}), ...(lod?.state ? { state: lod.state } : {}),
       }),

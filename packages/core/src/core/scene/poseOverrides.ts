@@ -2,9 +2,10 @@ import { createEmitter } from '@weasel-js/registry';
 import { markPoseEdited } from './composeFrame';
 import { dropPoseKeyedMemoSlots } from './nodeMemo';
 import { shownCopyOf } from './nodeAsShown';
-import { createPoseHold } from './poseHold';
+import { createPoseHold, NONE_PROPOSED } from './poseHold';
 import { foldPlies } from './posePlies';
 import { createPlyStacks, plyPath, type CarriedPath } from './plyStacks';
+import type { ProposedNode } from '@weasel-js/routing';
 import type { NodeId, PoseOverride, PoseOverrides } from './types';
 
 /**
@@ -24,6 +25,28 @@ export function createPoseOverrides<TPose, TData = unknown>(
   return createSceneOverrides(getNode, onInvalidate, (emit) => emit());
 }
 
+/** What each hold proposes, in the order the holds began to. */
+function createProposals() {
+  const byHold = new Map<object, readonly ProposedNode[]>();
+  let all = NONE_PROPOSED;
+  return {
+    all: () => all,
+    clear(): void {
+      byHold.clear();
+      all = NONE_PROPOSED;
+    },
+    /** A new hold's way to replace what it proposes. */
+    writer(): (nodes: readonly ProposedNode[]) => void {
+      const hold = {};
+      return (nodes) => {
+        if (nodes.length === 0) byHold.delete(hold);
+        else byHold.set(hold, nodes);
+        all = byHold.size === 0 ? NONE_PROPOSED : [...byHold.values()].flat();
+      };
+    },
+  };
+}
+
 /**
  * {@link createPoseOverrides}, telling its listeners of a change through
  * `whenSettled`: the scene holds the notice until an edit that made it has
@@ -40,6 +63,7 @@ export function createSceneOverrides<TPose, TData = unknown>(
   const fold = foldPlies(plies);
   const listeners = createEmitter();
   let generation = 0;
+  const proposals = createProposals();
 
   /** Per node: the object `read` folds into and returns, the generation it
    *  was last folded at, and the last path it carried. */
@@ -115,7 +139,8 @@ export function createSceneOverrides<TPose, TData = unknown>(
       if (release(id, entry)) published();
     },
     clearAll() {
-      if (plies.size === 0) return;
+      if (plies.size === 0 && proposals.all().length === 0) return;
+      proposals.clear();
       for (const id of plies.keys()) {
         forget(id);
         invalidate(id);
@@ -128,12 +153,16 @@ export function createSceneOverrides<TPose, TData = unknown>(
       published();
     },
     subscribe: listeners.subscribe,
+    proposed: proposals.all,
     getGeneration() {
       return generation;
     },
     // A hold's frame claims and releases without a notice each, and its `commit` gives the one.
     hold: () => createPoseHold(
-      { set: claim, clear: (id, entry) => { release(id, entry); }, has: table.has, ids: table.ids, commit: table.commit },
+      {
+        set: claim, clear: (id, entry) => { release(id, entry); }, has: table.has, ids: table.ids, commit: table.commit,
+        propose: proposals.writer(),
+      },
       (id) => plies.get(id),
     ),
   };

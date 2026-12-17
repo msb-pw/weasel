@@ -1,4 +1,5 @@
 import type { Path } from '@weasel-js/geom';
+import type { ProposedNode } from '@weasel-js/routing';
 import type { NodeId } from './types';
 
 /**
@@ -82,7 +83,7 @@ export interface PoseOverrides<TPose, TData = unknown> {
    *  `set`; given `entry`, only that one, forgetting its place, and nothing
    *  else when it is not installed. */
   clear(id: NodeId, entry?: PoseOverride<TPose, TData>): void;
-  /** {@link PoseOverrides.clear} of every node. */
+  /** {@link PoseOverrides.clear} of every node, and of every proposed one. */
   clearAll(): void;
   /** Publish this frame's in-place mutations: invalidate the painter memo for
    *  every overridden node, then notify subscribers. */
@@ -90,6 +91,11 @@ export interface PoseOverrides<TPose, TData = unknown> {
   /** Notified after every write. The canvas uses this to repaint without a
    *  scene version bump. */
   subscribe(fn: () => void): () => void;
+  /** The nodes writers show that the scene does not hold, such as those a
+   *  gesture would add: see {@link PoseHold.show}. The same array until a write
+   *  changes it. Only what draws a scene reads it, so nothing picks, selects,
+   *  saves or undoes one. */
+  proposed(): readonly ProposedNode[];
   /** Monotonic write counter. A snapshot for observers that poll. */
   getGeneration(): number;
   /** A claim on some nodes' poses for a writer that publishes a whole frame
@@ -113,12 +119,14 @@ export interface PoseHold<TPose, TData = unknown> {
    *  it leaves out shows what the plies under it say. Subscribers are
    *  notified once. */
   set(poses: Iterable<readonly [NodeId, TPose]>): void;
-  /** {@link PoseHold.set} for a frame that shows data as well as poses. */
-  show(frame: Iterable<readonly [NodeId, ShownOverride<TPose, TData>]>): void;
+  /** {@link PoseHold.set} for a frame that shows data as well as poses, and
+   *  nodes the scene does not hold, which it draws where `proposed` puts them
+   *  until a frame leaves them out. */
+  show(frame: Iterable<readonly [NodeId, ShownOverride<TPose, TData>]>, proposed?: readonly ProposedNode[]): void;
   /** The poses other writers are publishing, by id: each node's topmost pose
    *  that is not this hold's. */
   others(): ReadonlyMap<NodeId, TPose>;
-  /** Release every id still held, revealing whatever other writers lay under
+  /** Release every id still held and every node proposed, revealing whatever other writers lay under
    *  it. When the frame is being committed to the document, call this after
    *  the write lands, or the scene answers with the old pose in between. */
   drop(): void;

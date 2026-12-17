@@ -22,10 +22,10 @@ function pair() {
   const writer = createFrameWriter();
   const mirror = createSceneMirror();
   page.overrides.subscribe(() => writer.overridesChanged());
-  const sync = () => {
-    const msg = structuredClone(writer.write({ scene: page as unknown as AnyScene, view: VIEW, width: 10, height: 10, dpr: 1 }));
+  const sync = (alphaFor?: (id: string) => number) => {
+    const msg = structuredClone(writer.write({ scene: page as unknown as AnyScene, view: VIEW, width: 10, height: 10, dpr: 1, alphaFor }));
     if (msg.scene) mirror.apply(msg.scene);
-    if (msg.overrides) mirror.setOverrides(msg.overrides);
+    if (msg.overrides) mirror.setOverrides(msg.overrides, msg.proposed);
     if (msg.scroll) mirror.setScroll(msg.scroll);
     return msg;
   };
@@ -34,6 +34,32 @@ function pair() {
 }
 
 describe('frameWriter', () => {
+  it('carries the nodes a gesture would add, and takes them back when it ends', () => {
+    const { page, sync, copy } = pair();
+    const hold = page.overrides.hold();
+    const node = { id: 'new', kind: 'mark', layer: 'main', parent: 'g', index: 0, pose: { x: 2, y: 0, width: 10, height: 10 }, data: { fill: 'red' } } as const;
+    hold.show([], [node]);
+    sync();
+    expect(copy().overrides.proposed()).toEqual([node]);
+    expect(copy().get(id('new'))).toBeUndefined();
+    hold.drop();
+    sync();
+    expect(copy().overrides.proposed()).toEqual([]);
+  });
+
+  it('keeps a proposed node through a reset, and sends the alpha a page ghosting it gives it', () => {
+    const { page, sync, copy } = pair();
+    page.overrides.hold().show([], [{ id: 'new', kind: 'mark', layer: 'main', pose: { x: 2, y: 0, width: 10, height: 10 }, data: {} }]);
+    const hide = (n: string) => (n === 'new' ? 0 : 1);
+    expect(sync(hide).alpha).toEqual([['new', 0]]);
+    expect(sync(hide).alpha).toBeUndefined();
+    page.setLayerVisible('top', false);
+    expect(sync(hide)).toMatchObject({ scene: { reset: expect.anything() }, alpha: [['new', 0]] });
+    expect(copy().overrides.proposed()).toHaveLength(1);
+    page.overrides.clearAll();
+    expect(sync(hide).alpha).toEqual([['new', 1]]);
+  });
+
   it('keeps scroll offsets and pose overrides through a reset the layer stack caused', () => {
     const { page, sync, copy } = pair();
     page.scroll.set(id('g'), { x: 5, y: -2 });

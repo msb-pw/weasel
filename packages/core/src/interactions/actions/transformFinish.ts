@@ -1,4 +1,4 @@
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, ProposedNode } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
 import type { NodeId } from 'core/scene/types';
 import { commitOps } from './defaultCommitAdapter';
@@ -26,9 +26,11 @@ export interface TransformFollower {
    *  frames no longer holds. Called once per drag, before its first frame. */
   begin?(): void;
   /** The other nodes a drag's frame changes, given the stored pose the frame
-   *  puts each transformed node in: what `finish` would commit for it.
-   *  `data` holds the data the followers before this one previewed, by id. */
-  preview(frame: ReadonlyMap<string, unknown>, data: ReadonlyMap<string, unknown>): readonly TransformPreviewNode[];
+   *  puts each transformed node in, and the nodes it adds, each a
+   *  `ProposedNode` whose id the scene does not hold: what `finish` would
+   *  commit for it. `data` holds the data the followers before this one
+   *  previewed, by id. A follower is shown no node another one adds. */
+  preview(frame: ReadonlyMap<string, unknown>, data: ReadonlyMap<string, unknown>): readonly (TransformPreviewNode | ProposedNode)[];
   /** `ops`, the batch so far, with this follower's ops added after it; null
    *  when it refuses the transform. */
   finish(ops: readonly Op[], label: string): Op[] | null;
@@ -76,9 +78,18 @@ export function createTransformCommit(deps: ActionDeps): ((ops: Op[], label: str
   return (ops, label) => commitTransformOps(deps, ops, label);
 }
 
+/** What the followers preview of one frame: the scene's nodes it changes, by id, and those it adds. */
+interface FollowersPreview {
+  others: ReadonlyMap<string, TransformPreviewNode>;
+  adds: readonly ProposedNode[];
+}
+
+const NOTHING_FOLLOWS: FollowersPreview = { others: new Map(), adds: [] };
+
 /** Every follower's preview of `frame`, each reading the frame with the poses and data the ones before it previewed. */
-function previewFollowers(followers: readonly TransformFollower[], frame: ReadonlyMap<string, unknown>): TransformPreviewNode[] {
+function previewFollowers(followers: readonly TransformFollower[], frame: ReadonlyMap<string, unknown>, inScene: (id: string) => boolean): FollowersPreview {
   const out = new Map<string, TransformPreviewNode>();
+  const adds: ProposedNode[] = [];
   let seen = frame;
   const data = new Map<string, unknown>();
   for (const follower of followers) {
@@ -86,6 +97,10 @@ function previewFollowers(followers: readonly TransformFollower[], frame: Readon
     if (more.length === 0) continue;
     const next = new Map(seen);
     for (const node of more) {
+      if ('layer' in node && !inScene(node.id)) {
+        adds.push(node);
+        continue;
+      }
       const had = out.get(node.id);
       out.set(node.id, node.data === undefined && had?.data !== undefined ? { ...node, data: had.data } : node);
       if (node.data !== undefined) data.set(node.id, node.data);
@@ -93,7 +108,7 @@ function previewFollowers(followers: readonly TransformFollower[], frame: Readon
     }
     seen = next;
   }
-  return [...out.values()];
+  return { others: out, adds };
 }
 
 /** The preview half of a whole-node transform drag: its own previews, and
@@ -109,6 +124,8 @@ export interface TransformPreview {
   previewIds(): Iterable<string>;
   /** The handle's `previewData`: what the followers preview for `id`. */
   previewData(id: string): unknown | null;
+  /** The handle's `previewAdds`: the nodes the followers would add. */
+  previewAdds(): readonly ProposedNode[];
 }
 
 /**
@@ -127,17 +144,17 @@ export function createTransformPreview(
   const followers = deps?.transformFollowers ?? [];
   for (const follower of followers) follower.begin?.();
   let seen: ReadonlyMap<NodeId, unknown> | null = null;
-  let others = new Map<string, TransformPreviewNode>();
+  let following = NOTHING_FOLLOWS;
   let posed: ReadonlyMap<NodeId, unknown> = new Map();
-  const read = () => {
+  const read = (): FollowersPreview => {
     const now = previews();
     if (now !== seen) {
       seen = now;
-      others = followers.length === 0 || now.size === 0
-        ? new Map()
-        : new Map(previewFollowers(followers, now as ReadonlyMap<string, unknown>).map((o) => [o.id, o]));
+      following = followers.length === 0 || now.size === 0
+        ? NOTHING_FOLLOWS
+        : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId) !== undefined);
       let moved: Map<NodeId, unknown> | null = null;
-      for (const [id, node] of others) {
+      for (const [id, node] of following.others) {
         const nid = id as NodeId;
         // A follower's pose for a node the frame poses too wins, as its op lands after the frame's in the commit.
         if (node.pose === now.get(nid) || node.pose === scene.get(nid)?.pose) continue;
@@ -146,7 +163,7 @@ export function createTransformPreview(
       }
       posed = moved ?? now;
     }
-    return others;
+    return following;
   };
   return {
     poses: () => {
@@ -154,11 +171,15 @@ export function createTransformPreview(
       return posed;
     },
     previewIds: () => {
-      const more = read();
+      const more = read().others;
       const own = previews();
       // The close empties the frame in place, so the memo still holds its followers.
       return more.size === 0 || own.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
     },
-    previewData: (id) => read().get(id)?.data ?? null,
+    previewData: (id) => read().others.get(id)?.data ?? null,
+    previewAdds: () => {
+      const { adds } = read();
+      return previews().size === 0 ? NOTHING_FOLLOWS.adds : adds;
+    },
   };
 }

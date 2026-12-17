@@ -3,7 +3,7 @@
  * root's size compiles its marks at the new size, previewed while it runs and
  * committed in the transform's own batch.
  */
-import { writtenBy, type AnyScene, type NodeId, type Op, type TransformFollower, type TransformPreviewNode } from '@weasel-js/core';
+import { writtenBy, type AnyScene, type NodeId, type Op, type TransformFollower, type ProposedNode, type TransformPreviewNode } from '@weasel-js/core';
 import { textMeasure, type PlotMeasure } from '../measure';
 import { compilePlot } from '../plotData';
 import { markSpecs, plotMarkOps, plotRootOf, plotSizeOf, type PlotRootTrait } from '../plotScene';
@@ -23,22 +23,23 @@ function resized(scene: AnyScene, id: string, pose: unknown, data?: unknown): { 
 /**
  * The transform follower that compiles a resized plot's marks at its new size,
  * for the `transformFollowers` dep; `createPlotEditingContribution` installs
- * it. A mark only the new size draws, such as another tick label, appears at
- * the commit.
+ * it. Its preview adds each mark only the new size draws, such as another tick
+ * label.
  */
 export function plotResizeFollower(scene: AnyScene, measure: PlotMeasure = textMeasure): TransformFollower {
   const marksAt = (trait: PlotRootTrait, size: { width: number; height: number }) =>
     compilePlot(trait.data, size, trait.theme, measure);
   return {
     preview(frame, data) {
-      const out: TransformPreviewNode[] = [];
+      const out: (TransformPreviewNode | ProposedNode)[] = [];
       for (const [id, pose] of frame) {
         const r = resized(scene, id, pose, data.get(id));
         if (r === null) continue;
         const layer = scene.get(id as NodeId)!.layer;
-        const { shown, dropped } = redrawnMarks(scene, id, markSpecs(id, layer, marksAt(r.trait, r.size)));
+        const { shown, dropped, added } = redrawnMarks(scene, id, markSpecs(id, layer, marksAt(r.trait, r.size)));
         for (const [mark, spec] of shown) out.push({ id: mark, pose: spec.pose, data: spec.data });
         for (const [mark, nothing] of dropped) out.push({ id: mark, pose: scene.get(mark as NodeId)!.pose, data: nothing });
+        for (const mark of added) out.push(mark);
       }
       return out;
     },
