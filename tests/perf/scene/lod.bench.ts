@@ -149,11 +149,13 @@ function largeDiagram(): BenchScene {
   return core.createScene({ systemLayers: [{ id: 'main' }], registry: withDiagramRegistry(), historyLimit: 50, initial: specs as never }) as unknown as BenchScene;
 }
 
+const measure = (text: string) => ({ width: text.length * 7, height: 14 });
+
 /** A chart of a bar and a line series over `n` categories, 1000 units wide. */
 function chartOf(n: number): BenchScene {
   const values = (k: number) => Array.from({ length: n }, (_, i) => 50 + 40 * Math.sin((i * k) / n));
   const data = { kind: 'xychart', x: { kind: 'range', min: 0, max: n }, series: [{ kind: 'bar', values: values(9) }, { kind: 'line', values: values(14) }] };
-  const measure = (text: string) => ({ width: text.length * 7, height: 14 });
+
   const specs = plot.plotSpecs(data as never, { box: { x: 0, y: 0, width: 1000, height: 400 }, measure });
   (plot as { registerPlotShape?: (o: unknown) => void }).registerPlotShape?.({ measure });
   return core.createScene({ systemLayers: [{ id: 'main' }], historyLimit: 50, initial: specs as never }) as unknown as BenchScene;
