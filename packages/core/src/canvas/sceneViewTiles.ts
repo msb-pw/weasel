@@ -29,6 +29,8 @@ export interface TiledViewPaint<TData, TLayer extends string, TPose> {
   alphaFor?: (id: string) => number;
   overrides?: PaintOverrides;
   lod?: LodOptions;
+  /** The camera parallax layers are placed from, null for none. Absent, the view itself. */
+  camera?: View | null;
 }
 
 /** One frame's tiled layers, for `buildSceneViewCommands` to leave out of its walk and put in their places. */
@@ -54,7 +56,7 @@ export function createSceneViewTiles(): SceneViewTiles {
   let kept: { scene: unknown; paintBounds: unknown; sources: SceneTileSources } | null = null;
   let animated: PaintOverrides | undefined;
   return {
-    frame<TData, TLayer extends string, TPose>(host: TileHost, tiles: Readonly<Record<string, TileOptions>>, { scene, drawOne, paintBounds, alphaFor, overrides, lod }: TiledViewPaint<TData, TLayer, TPose>): TiledViewLayers {
+    frame<TData, TLayer extends string, TPose>(host: TileHost, tiles: Readonly<Record<string, TileOptions>>, { scene, drawOne, paintBounds, alphaFor, overrides, lod, camera }: TiledViewPaint<TData, TLayer, TPose>): TiledViewLayers {
       const bounds = paintBounds ?? defaultPaintBounds;
       animated = overrides;
       if (kept?.scene !== scene || kept.paintBounds !== bounds) {
@@ -63,6 +65,7 @@ export function createSceneViewTiles(): SceneViewTiles {
       // A tile shows a small part of the scene, and so does what is drawn live through its tiles.
       const slot: SceneSlotConfig<Node<TData, TLayer, TPose>, TPose> = { drawOne, tiles, cull: true, ...(paintBounds ? { paintBounds } : {}), ...(lod ? { lod } : {}) };
       const wired = wireSceneSlotToScene(slot, scene, alphaFor, overrides, undefined, kept.sources);
+      if (camera !== undefined) wired.cameraFor = () => camera;
       const layers = new Map<string, RenderLayer<unknown>>(
         buildSceneLayers(wired, sceneToAdapter(scene), undefined, () => null).filter(({ layer }) => layer.tiles).map(({ key, layer }) => [key, layer]),
       );

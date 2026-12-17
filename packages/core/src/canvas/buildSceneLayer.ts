@@ -12,7 +12,7 @@ import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath
 import { withoutInheritedFrame } from './derivedPath';
 import { composedReads } from './adapterWorldPose';
 import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, partsAtRung, type PartsNode } from 'core/scene/drawnParts';
-import { buildSceneTree, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
+import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
@@ -100,7 +100,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
   lod?: LodOptions;
   /** Scene layers kept as tile pyramids, by id: see `TileOptions`. A tiled layer is baked into
    *  tiles at power-of-two scales and drawn from them, its tiles staled by the boxes each edit moves.
-   *  A parallax layer draws live. */
+   *  A parallax layer's are kept in its plane's world, which its view of the camera slides. A layer holding a
+   *  node clipped or copied by a container on another plane draws live: its picture moves with the camera. */
   tiles?: Readonly<Record<string, TileOptions>>;
   /**
    * Keep each scene layer's commands while nothing it paints from changed, so a layer that holds
@@ -126,7 +127,10 @@ export interface WiredSceneSlot<TNode extends { id: string }, TPose> extends Sce
    *  picks rungs afresh, with no hysteresis. */
   lodState?: LodState;
   /** Where a tiled scene layer's content lies and what each change moved: see `createSceneTileSources`. */
-  tileSourceFor?: (layer: string) => { bounds(): TileBox | null; damage: TileDamage };
+  tileSourceFor?: (layer: string) => { bounds(): TileBox | null; damage: TileDamage; crossesPlanes?(): boolean };
+  /** The camera parallax layers are placed from under `view`, or null to draw every layer at its world
+   *  pose. Absent, `view` itself. */
+  cameraFor?: (view: View) => View | null;
   /** The nodes the scene's overrides propose now, or null. A tile bake leaves them out, since its tiles outlive
    *  them, and a tiled layer is drawn live where they paint. */
   proposed?: () => ProposedWalk<TNode, TPose> | null;
@@ -242,6 +246,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           filteredDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
           view,
           {
+            ...(dims.bake || dims.inPlane ? { camera: null } : cfg.cameraFor ? { camera: cfg.cameraFor(view) } : {}),
             forLayer: slot?.forLayer, derivedPathOf, culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
             shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
@@ -330,12 +335,10 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
   if (!sceneLayerIds || sceneLayerIds.length === 0) {
     return [{ key: 'scene', layer: buildSceneLayer(cfg, adapter, boundsOfFn, hideIds) }];
   }
-  const parallax = new Set(adapter!.getLayers().filter((l) => l.parallax).map((l) => l.id));
   return sceneLayerIds.map((id) => {
     const layer = buildSceneLayer(cfg, adapter, boundsOfFn, hideIds, { id: sceneLayerKey(id), forLayer: id });
     const opts = getOwn(cfg.tiles, id);
-    // A plane moves against the camera's world, which tiles are kept in.
-    if (opts && !parallax.has(id)) {
+    if (opts) {
       const source = cfg.tileSourceFor?.(id);
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile.
       delete layer.deps;
@@ -344,6 +347,12 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
         ...(opts.damage ?? source ? { damage: opts.damage ?? source!.damage } : {}),
         ...(opts.over ?? cfg.proposed ? { over: opts.over ?? ((view, dims) => proposedBoxes(cfg, adapter!, id, hideIds(), view, dims)) } : {}),
+        plane: opts.plane ?? ((view) => {
+          const camera = cfg.cameraFor ? cfg.cameraFor(view) : view;
+          const shown = adapter!.getLayers();
+          if (camera === null || !shown.some((l) => l.parallax)) return view;
+          return source?.crossesPlanes?.() ? null : viewOfPlane(view, camera, shown.find((l) => l.id === id)?.parallax);
+        }),
       };
     }
     return { key: sceneLayerKey(id), layer };

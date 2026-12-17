@@ -39,6 +39,12 @@ export interface TileOptions {
    *  the boxes, in world units, or `'all'`. The layer is drawn live in place of the tiles there, every
    *  frame that answers any. `view` and `dims` are the frame's. */
   over?: (view: View, dims: LayerDims) => 'all' | readonly TileBox[];
+  /** The view the layer's own plane is seen through when the canvas's is `view`, for a layer that moves
+   *  against the camera: its tiles are kept in that plane's world, so a pan slides them. The layer's
+   *  `draw`, `bounds`, `damage` and `over` are then in that world, its `draw` told so by `dims.inPlane`.
+   *  Null, or a view no transform holds, draws the layer live under `view`, as a layer with no tiles is.
+   *  Absent, the layer is in the canvas's world. */
+  plane?: (view: View) => View | null;
 }
 
 /** `TileOptions` as a render worker takes them: the fields that are data. The worker's own copy of the scene says
@@ -47,6 +53,7 @@ export interface WorkerTileOptions extends Pick<TileOptions, 'tilePx' | 'maxLeve
   bounds?: undefined;
   damage?: undefined;
   over?: undefined;
+  plane?: undefined;
 }
 
 /** What a canvas's tiled layers share: the frame budget and the GPU bound. */

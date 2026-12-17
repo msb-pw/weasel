@@ -1061,8 +1061,7 @@ at the cost of a 1 to 2× resample. A tiled layer is never retained.
 
 **Opting in.** It is a view's choice, not the document's: `<SceneCanvas tiles={{ backdrop: {} }}>`
 for a scene layer (also `layers={{ scene: { tiles } }}`), or `tiles: TileOptions` on a consumer
-`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects`, and a parallax scene layer,
-draw live.
+`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects` draws live.
 
 | `TileOptions` | Default | |
 |---|---|---|
@@ -1097,6 +1096,13 @@ texel's cost a level coarser; with none, its first part is a sixteenth of the ti
 part-baked tile, or another tile coming first, starts it over. A bake prunes its walk by the
 visibility index's tree at a coarser zoom when one is kept, rather than building one for its own
 octave: wider boxes prune less but never wrongly, and a bake is drawn once.
+
+**Planes.** A layer that moves against the camera keeps its tiles in its own plane's world
+(`TileOptions.plane`: the view that plane is seen through), so a pan slides them and a zoom picks their
+level by the plane's own scale. A parallax scene layer does, and so does a tiled source of
+`createParallaxLayer`, which asks for the canvas's tiles with `RenderLayer.tilesWithin` and hands
+`dims.tiles` to `drawOneLayer`. A layer holding a node clipped or copied by a container on another
+plane draws live: what cuts the node moves against it, so no picture of it outlasts a camera.
 
 **Edits.** A scene layer's tiles are staled by damage: a reach tree of the host's own reports each
 named node's own box before and after a change (boxing paint at 1/16 scale, so a `{ px }` stroke is

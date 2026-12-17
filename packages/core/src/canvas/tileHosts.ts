@@ -13,13 +13,13 @@ export function tileHostOf(renderer: WeaselRenderer): TileHost | undefined {
 
 const NO_BUDGET: TileBudgetOptions = {};
 
-/** The tile host a frame of `layers` draws through, sharing `budget`: made the first time one of them is tiled, and
+/** The tile host a frame of `layers` draws through, sharing `budget`: made the first time one of them is tiled or draws one that is, and
  *  kept after, so the frame that stops tiling a layer frees its tiles. */
 export function frameTileHost(
-  renderer: WeaselRenderer, layers: readonly { tiles?: unknown }[], budget: TileBudgetOptions = NO_BUDGET,
+  renderer: WeaselRenderer, layers: readonly { tiles?: unknown; tilesWithin?: boolean }[], budget: TileBudgetOptions = NO_BUDGET,
 ): TileHost | undefined {
   let host = hosts.get(renderer);
-  if (host === undefined && layers.some((l) => l.tiles !== undefined)) hosts.set(renderer, host = createTileHost(renderer.tiles, budget, undefined, lateContentGeneration));
+  if (host === undefined && layers.some((l) => l.tiles !== undefined || l.tilesWithin)) hosts.set(renderer, host = createTileHost(renderer.tiles, budget, undefined, lateContentGeneration));
   host?.setBudget(budget);
   return host;
 }

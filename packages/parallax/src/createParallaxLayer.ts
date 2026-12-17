@@ -33,6 +33,9 @@ export interface CreateParallaxLayerOptions<TData> {
  * that should be clickable belongs on a scene layer carrying `parallax`
  * instead, which `<SceneCanvas>` renders and picks through the same view.
  *
+ * A source with `tiles` is kept as a tile pyramid in the plane's world: a pan slides
+ * its tiles rather than staling them. Its `deps` and `damage` say when it changed.
+ *
  * A plane so deep, or zoomed so far, that its view has no finite transform
  * is infinitely far away: its world sources draw nothing.
  *
@@ -51,6 +54,8 @@ export function createParallaxLayer<TData>(
     id,
     label,
     space: 'screen',
+    // Read live: a gated source stops being tiled while it is hidden.
+    get tilesWithin() { return source.some((layer) => layer.tiles !== undefined); },
     subscribe: isParallaxSource(parallax)
       ? (listener) => {
         const offSources = fromSources(listener);
@@ -61,7 +66,7 @@ export function createParallaxLayer<TData>(
     draw: (data, outer, dims) => {
       const inner = deriveParallaxView(getOuterView?.() ?? outer, read());
       const far = !reachable(inner);
-      return source.flatMap((layer) => (far && (layer.space ?? 'world') === 'world' ? [] : drawOneLayer(layer, data, inner, dims)));
+      return source.flatMap((layer) => (far && (layer.space ?? 'world') === 'world' ? [] : drawOneLayer(layer, data, inner, dims, undefined, undefined, dims.tiles)));
     },
   };
 }

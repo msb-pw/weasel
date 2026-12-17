@@ -196,7 +196,7 @@ function PageSceneView<TData, TLayer extends string, TPose>(
       paintBounds,
       dpr,
       camera: props.camera,
-      ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator }) } : {}),
+      ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera }) } : {}),
     });
     if (renderer) {
       host?.endFrame();

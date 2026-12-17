@@ -11,6 +11,7 @@ import type { TileDamage } from 'core/layers/tiles';
 import type { PaintBoundsFn } from '../paintCull';
 import type { PaintOverrides } from '../paintOverrides';
 import { createAnimatedPaintChanges } from './animatedPaint';
+import { createPlaneCrossings, type PlaneCrossings } from './planeCrossings';
 import { createReachTree } from './reachTree';
 import { BOX_SOME, type ReachSource } from './reachTypes';
 import { createLayerTags, sceneReachSource } from './sceneVisibility';
@@ -37,6 +38,9 @@ export interface SceneTileSource {
   /** The world box the layer's nodes reach, or null for none. */
   bounds(): TileBox | null;
   damage: TileDamage;
+  /** Whether a node of the layer is clipped or copied by a container on another parallax plane, so that its
+   *  picture changes as the camera moves and the layer has to be drawn live. */
+  crossesPlanes?(): boolean;
 }
 
 /** The tiled layers of one view of a scene: each scene layer's source, by its id. */
@@ -67,7 +71,8 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   };
   const reach = withReachPx(sourceAt(BOX_SCALE), sourceAt(FINE_SCALE));
   const reachOfBox = new WeakMap<Float64Array, number>();
-  const asked = withAsked(reach.source);
+  const crossings = createPlaneCrossings(scene);
+  const asked = withAsked(withCrossings(reach.source, crossings));
   const animated = createAnimatedPaintChanges();
   const tree = createReachTree(asked.source, undefined, (box, id, tags) => {
     // A box with no id is a copying container's whole reach, which reaches as far as any node it holds.
@@ -95,11 +100,32 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
         },
         reachPx,
       },
+      crossesPlanes: () => {
+        tree.ensure();
+        return crossings.on(layer);
+      },
     };
   };
   // One source per layer: a second queue for it would collect damage beside the first, which nothing drains.
   const made = new Map<string, SceneTileSource>();
   return Object.assign((layer: string) => made.get(layer) ?? made.set(layer, sourceFor(layer)).get(layer)!, { repaint: asked.add });
+}
+
+/** `source`, telling `crossings` of each node the tree boxes. */
+function withCrossings(source: ReachSource, crossings: PlaneCrossings): ReachSource {
+  return {
+    ...source,
+    changesSince: (token) => {
+      const changed = source.changesSince(token);
+      // A layer's parallax changing names no node, so every node is boxed again after it.
+      if (changed.ids === 'unknown') crossings.layersMoved();
+      return changed;
+    },
+    ownBox: (id, out, at) => {
+      crossings.check(id);
+      return source.ownBox(id, out, at);
+    },
+  };
 }
 
 /** `source`, its next answer of what changed naming the ids `add` was given since the last one too. */
