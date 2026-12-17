@@ -28,12 +28,12 @@ function targetIds(scene: AnyScene, exclude: readonly string[], filter?: TargetF
  *  none from a host that measures no boxes. */
 export function targetBoxes(q: SnapCollect, scene: AnyScene, filter?: TargetFilter): Bounds[] {
   const drawn = q.drawnBox;
-  return drawn ? targetIds(scene, q.exclude, filter).flatMap((id) => drawn(id) ?? []) : [];
+  return drawn ? targetIds(scene, q.exclude, filter).flatMap((id) => (q.drawnAs?.(id) === null ? [] : drawn(id) ?? [])) : [];
 }
 
 /**
  * `derive` over the query's target boxes, kept while the scene's version, the
- * excluded ids and the session's `drawnBox` stand still: a drag asks every
+ * excluded ids, what the view draws and the session's `drawnBox` stand still: a drag asks every
  * frame, and nothing it reads changes until it commits. Each session measures
  * its boxes through a `drawnBox` of its own, at the zoom and stroke setting it
  * began with, so a later gesture never reuses boxes an earlier one measured.
@@ -41,7 +41,7 @@ export function targetBoxes(q: SnapCollect, scene: AnyScene, filter?: TargetFilt
 export function cachedPerScene<T>(
   derive: (boxes: readonly Bounds[]) => T, filter?: TargetFilter,
 ): (q: SnapCollect) => T | null {
-  let key: { scene: AnyScene; version: number; exclude: string; drawnBox: SnapCollect['drawnBox'] } | null = null;
+  let key: { scene: AnyScene; version: number; exclude: string; drawnBox: SnapCollect['drawnBox']; drawn: number | undefined } | null = null;
   let value: T | null = null;
   return (q) => {
     const scene = q.scene;
@@ -49,9 +49,9 @@ export function cachedPerScene<T>(
     const version = scene.getVersion();
     const exclude = q.exclude.join('\n');
     if (key === null || key.scene !== scene || key.version !== version || key.exclude !== exclude
-      || key.drawnBox !== q.drawnBox) {
+      || key.drawnBox !== q.drawnBox || !Object.is(key.drawn, q.drawnGeneration)) {
       value = derive(targetBoxes(q, scene, filter));
-      key = { scene, version, exclude, drawnBox: q.drawnBox };
+      key = { scene, version, exclude, drawnBox: q.drawnBox, drawn: q.drawnGeneration };
     }
     return value;
   };

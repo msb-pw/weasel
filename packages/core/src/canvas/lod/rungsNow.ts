@@ -70,6 +70,7 @@ export function rungsNow<TData, TLayer extends string, TPose>(
   return {
     rungOf: (id) => pickOf(id)?.rung,
     skips: (id) => pickOf(id)?.skip === true,
+    ...(drew ? { generation: () => drew.generation() } : {}),
     collapsedAbove(ancestors) {
       for (let i = ancestors.length - 1; i >= 0; i--) if (pickOf(ancestors[i]!.id)?.skip === true) return ancestors[i]!.id;
       return null;

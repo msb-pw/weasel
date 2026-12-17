@@ -1048,10 +1048,14 @@ page works out, so a pick there agrees with the worker inside the hysteresis ban
 (`buildSceneViewCommands` without one, `renderSceneToPixels`) takes the rung each size reaches, which is
 deterministic for a scale.
 
+A `<CanvasView>` draws the same layers through its own camera, so it has a record of its own inside the canvas's
+(`LodState.within(viewId)`), and a press, a region select or a snap in it reads that one.
+
 **What is drawn is what is hit.** The pick walk (`PickSource.lod`) passes over a node drawn at `none`
 and any node inside a subtree drawn as one rung, and takes the collapsed group as one item even for a
 query that leaves groups out. The GPU id pass needs nothing: a collapsed group's box is painted inside
-its own `pickId` wrapper. The scene, the selection and the layers panel are not views and ignore all of
+its own `pickId` wrapper. Snapping asks the gesture's view each frame: a node it does not draw offers no edges, gaps,
+angles or anchors, and one drawn as its box offers the box alone (`SnapCollect.drawnAs`). The scene, the selection and the layers panel are not views and ignore all of
 this.
 
 What it costs and buys is in `tests/perf/README.md`, "Level of detail" (2026-11-21).

@@ -14,7 +14,7 @@ import type { Node, Scene } from 'core/scene/types';
 import type { ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
-import { paintCtxFor, type SceneSlotConfig, type WiredSceneSlot } from './buildSceneLayer';
+import { lodStateOf, paintCtxFor, type SceneSlotConfig, type WiredSceneSlot } from './buildSceneLayer';
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { composedCopies, contentUnderCopies, type CopyLevel } from './copiesAbove';
 import { scenePaintedPoseOf } from './derivedPath';
@@ -71,12 +71,13 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
 ): GhostCtx<Node<TData, TLayer, TPose>, TPose> {
   const gate = chromeStateFrom(data);
   const shapes = nodeShapesOf(scene);
+  const state = lodStateOf(slot.lodState, data);
   return {
     // With no gate the scene's own list says what is drawn.
     layers: gate === null ? scene.layers : scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) })),
     shapes, view, dpr,
     paintCtx: paintCtxFor(shapes),
-    lod: createLodWalk({ shapes, dpr, options: slot.lod, state: slot.lodState && lastRungs(slot.lodState, scene.layers) }),
+    lod: createLodWalk({ shapes, dpr, options: slot.lod, state: state && lastRungs(state, scene.layers) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
     containersOf,
   };

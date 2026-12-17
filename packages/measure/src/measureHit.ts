@@ -61,7 +61,7 @@ export function measureEndSource(opts: MeasureEndSourceOptions = {}): SnapSource
       const skip = new Set(q.exclude);
       for (const node of nodesAsShown(q.scene.overrides, q.scene.renderOrderNodes())) {
         const ends = measureEndsOf(node);
-        if (!ends || skip.has(node.id) || gates.hidden(node.id)) continue;
+        if (!ends || skip.has(node.id) || gates.hidden(node.id) || q.drawnAs?.(node.id) === null) continue;
         for (const end of [ends.start, ends.end]) {
           const at = { x: end.x, y: end.y };
           for (const p of q.probes) {

@@ -16,7 +16,7 @@ import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCull
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
-import { debugSinkFrom } from './drawEnvelope';
+import { debugSinkFrom, viewIdFrom } from './drawEnvelope';
 import type { DebugSink } from '../debug/types';
 import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
@@ -215,11 +215,13 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
     ? cfg.subtreeCull({ x: 0, y: 0, width: dims.width, height: dims.height }, dims.bake ? { coarser: true } : undefined)
     : undefined;
   const ctxIn = paintCtxFor(cfg.shapes);
-  const lodFor = (dims: LayerDims) => createLodWalk<TNode & LadderNode, TPose>({
-    shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod,
+  const lodFor = (data: unknown, dims: LayerDims) => {
     // A tile bake is no frame of this view's: it picks rungs afresh and records none.
-    ...(cfg.lodState && !dims.bake ? { state: cfg.lodState, key: slot?.id ?? 'scene' } : {}),
-  });
+    const state = dims.bake ? undefined : lodStateOf(cfg.lodState, data);
+    return createLodWalk<TNode & LadderNode, TPose>({
+      shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod, ...(state ? { state, key: slot?.id ?? 'scene' } : {}),
+    });
+  };
   /** One node's paint, wrapped, with its box and origin recorded where a debug sink asks. */
   const paintOne = (obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null): DrawCommand[] => {
     const cmds = drawOne(obj, pose, v, ctxIn(v, dims.dpr, rung));
@@ -248,7 +250,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           {
             ...(dims.bake || dims.inPlane ? { camera: null } : cfg.cameraFor ? { camera: cfg.cameraFor(view) } : {}),
             forLayer: slot?.forLayer, derivedPathOf, culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
-            shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(dims),
+            shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
         );
         return finish(postProcess ? postProcess(tree, view, dims) : tree, view, dims);
@@ -256,7 +258,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       // `cfg.objects`: the caller's own list, which has no scene layers to split by.
       const children: DrawCommand[] = [];
       const culled = culledIn(view, dims);
-      const lod = lodFor(dims);
+      const lod = lodFor(data, dims);
       for (const obj of cfg.objects ?? []) {
         const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts(obj as PartsNode, true);
         if ((parts & DRAWS_SELF) === 0) continue;
@@ -273,6 +275,12 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       return finish(postProcess ? postProcess(children, view, dims) : children, view, dims);
     },
   };
+}
+
+/** The record of the view drawing `data`'s frame: `state` for the surface's own, one inside it for a declared view's. */
+export function lodStateOf(state: LodState | undefined, data: unknown): LodState | undefined {
+  const viewId = viewIdFrom(data);
+  return viewId === null ? state : state?.within?.(viewId);
 }
 
 /** `a` with `getPose` answering `toPose`, every other call forwarded to `a` itself, so a class

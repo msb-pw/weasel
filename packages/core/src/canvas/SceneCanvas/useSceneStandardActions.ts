@@ -39,6 +39,7 @@ import type { BridgeAdapter, SceneCanvasProps } from './props';
 import { useActionsPropResolver } from './useActionsPropResolver';
 import { useActionTunings, useBindingOverrides } from './useActionTunings';
 import { useOptionalViewRegistry } from '../viewRegistry';
+import type { LodDrawn } from '../lod/lodState';
 import { useViewportActions, viewportZoomOption, VIEWPORT_ACTION_IDS } from './useViewportActions';
 
 /** The `<SceneCanvas>` props the standard actions and their deps read. */
@@ -83,7 +84,11 @@ export interface SceneStandardActionsInputs {
    *  outside this subtree) can read the same `editingId` the dep does. */
   editAnchorsExternalState: import('../deps/editAnchors').EditAnchorsStateSource;
   /** The snap sources a session asks: the prop's and the presets', then the registry's. */
-  snap: { sources: readonly SnapSource[]; registry: SnapSourceRegistry | null; store: SnapOutcomeStore };
+  snap: {
+    sources: readonly SnapSource[]; registry: SnapSourceRegistry | null; store: SnapOutcomeStore;
+    /** What a view draws each node as. */
+    lod: (viewId: string | null) => LodDrawn | undefined;
+  };
   /** The canvas element ref, so `useIngestionDepSource` can compute the
    *  visible world rect from the client rect + current view. */
   canvasRef: React.RefObject<HTMLElement | null>;
@@ -190,6 +195,7 @@ export function useSceneStandardActions(inputs: SceneStandardActionsInputs): voi
         boundsIncludeStroke: depRegistry.get('boundsIncludeStroke'), drawnBoxes: depRegistry.get('drawnBoxes'),
       }),
       sources: snap.sources,
+      lod: snap.lod,
       ...(snap.registry ? { registry: snap.registry } : {}),
       ...(props.snap?.reachPx !== undefined ? { reachPx: props.snap.reachPx } : {}),
       ...(props.snap?.enabled !== undefined ? { enabled: props.snap.enabled } : {}),

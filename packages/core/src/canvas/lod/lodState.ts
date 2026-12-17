@@ -30,6 +30,11 @@ export interface LodState {
   generation?(): number;
   /** Every node drawn at a rung that skips its children, `'none'` included, with that rung. */
   skipping?(): Iterable<readonly [id: string, rung: RungId]>;
+  /** The record of a view declared on this one's canvas (a `<CanvasView>`), made when first asked for: it draws the
+   *  same layers through a camera of its own. Absent, such a view draws with no record. */
+  within?(viewId: string): LodState;
+  /** Drop the records {@link LodState.within} made for every view not in `viewIds`. */
+  keepWithin?(viewIds: Iterable<string>): void;
   /** Start a walk under `key` (one per scene layer the view paints): the previous walk's picks
    *  stay readable as `prev` until `end`. */
   begin(key: string): LodWalkRecord;
@@ -53,6 +58,7 @@ export interface LodWalkRecord {
 export function createLodState(): LodState {
   const walks = new Map<string, Map<string, LodPick>>();
   const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
+  const inner = new Map<string, LodState>();
   let generation = 0;
   const find = (id: string): LodPick | undefined => {
     for (const m of walks.values()) {
@@ -92,6 +98,16 @@ export function createLodState(): LodState {
     keep(keys) {
       const kept = new Set(keys);
       for (const held of [walks, overs]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation++;
+      for (const s of inner.values()) s.keep(kept);
+    },
+    within(viewId) {
+      let s = inner.get(viewId);
+      if (s === undefined) inner.set(viewId, s = createLodState());
+      return s;
+    },
+    keepWithin(viewIds) {
+      const kept = new Set(viewIds);
+      for (const id of [...inner.keys()]) if (!kept.has(id)) inner.delete(id);
     },
     begin(key) {
       const before = walks.get(key);

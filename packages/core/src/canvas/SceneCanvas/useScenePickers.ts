@@ -99,8 +99,9 @@ export interface UseScenePickersArgs<TData, TLayer extends string, TPose> {
   /** The surface's id frames, which `geometry.picking: 'pixels'` reads. Where
    *  they cannot be read at once (WebGPU), the pick walks the shapes instead. */
   readIds?: () => CanvasExtensionApi['readIdsSync'] | null;
-  /** What this canvas draws each node as now, so a click lands on what the user sees. Asked per pick. */
-  lod?: () => ScenePickSourceOptions<TPose>['lod'];
+  /** What the view `viewId` names, this canvas's own for none, draws each node as now, so a click lands on what the
+   *  user sees. Asked per pick. */
+  lod?: (viewId?: string | null) => ScenePickSourceOptions<TPose>['lod'];
   /** `<SceneCanvas selectTool>`, whose `move` the `move` preset's bindings carry. */
   selectTool?: { move?: MoveOptions<TPose> };
 }

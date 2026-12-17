@@ -169,6 +169,7 @@ What `collect` is handed (`SnapCollect`):
 | `reachPx` | the reach that applies to this source, in screen px |
 | `reachBounds(probe)` | a box (`{ min, max }`) holding everywhere the probe can land within reach, for querying an index or testing a line or plane across an axis |
 | `inReach(probe, target)` | whether a target, a point or a box, is where the probe could land within reach |
+| `drawnAs(id)`, `drawnGeneration` | the level-of-detail rung the gesture's view draws a node at: `'full'`, `'box'` for its pose box in place of its geometry, `null` for one not drawn; and a number that moves when an answer may have. Absent with no level of detail |
 | `scene` | the scene, absent in a host with none |
 | `frameOf(id)` | a node's own frame, the turned coordinates its box is laid out in, as `toWorld` / `toLocal`; undefined for a node with no box |
 | `plane` | the parallax plane the probes are in; a target the camera draws (a grid, a guide) is carried into it |
@@ -180,6 +181,10 @@ Rules a source follows:
   anything out of reach anyway; culling is for cost. Both may take in a little more than the reach
   and never less. Ask them of the locus, not of geometry it was derived from: they answer for where
   the gesture can carry the probe, which in 3D is a plane or a line.
+- **Offer only what is drawn.** A node `q.drawnAs?.(id) === null` is at a `'none'` rung or folded into a container
+  drawn as one item, so nothing of it is on screen to land on; one at `'box'` still has its box's edges, not its
+  path's anchors. This is apart from reach. A source that keeps its targets between frames keys them on
+  `drawnGeneration` beside the scene's version, since a zoom mid-drag moves it.
 - **Never assume an order.** A source does not know what else is registered and cannot win by
   running first.
 - **Curves are re-solved each frame.** A target that depends on the probe (nearest on a stroke, a

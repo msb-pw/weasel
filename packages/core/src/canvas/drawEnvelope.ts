@@ -27,6 +27,12 @@ export function chromeStateFrom(data: unknown): ChromeState | null {
   return thunk(data, 'getChromeState')?.() ?? null;
 }
 
+/** Which view is drawing: a declared view's id, or `null` for the surface's and for a caller that passed plain data. */
+export function viewIdFrom(data: unknown): string | null {
+  const id = (data as PartialEnvelope | null | undefined)?.viewId;
+  return typeof id === 'string' ? id : null;
+}
+
 /** Where this view shows `id` this frame, in-flight preview included, or
  *  `undefined` when the caller passed plain data or the id is unknown. */
 export function effectivePoseFrom(data: unknown, id: string): unknown {
