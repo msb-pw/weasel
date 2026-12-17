@@ -17,8 +17,8 @@ import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
 import { gposPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
-import { normalizedCoordinates } from './variation/coordinates';
-import { gdefVariationStore } from './variation/itemVariationStore';
+import type { Coordinates } from './variation/coordinates';
+import { type FontInstance, openInstance } from './variation/fontInstance';
 
 type OpenType = typeof import('opentype.js');
 type OpenTypeFont = import('opentype.js').Font;
@@ -75,19 +75,16 @@ function assertSameFont(parsed: OpenTypeFont, sfnt: ArrayBuffer): void {
   }
 }
 
-/** A variable font's axis coordinates, by axis tag. */
-type Coordinates = Record<string, number>;
-
 /** opentype.js 2's variation support, which its 1.x typings lack. */
 interface Variation {
-  getTransform(glyph: OpenTypeGlyph, coords: Coordinates): OpenTypeGlyph;
+  getTransform(glyph: OpenTypeGlyph, coords: Record<string, number>): OpenTypeGlyph;
 }
 
 type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
 
 /**
  * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it names one of a variable font's named
- * instances. An instance's outlines, advances (from `HVAR`) and GPOS kerning follow its coordinates; its vertical
+ * instances. An instance's outlines, advances and GPOS kerning follow its coordinates; its vertical
  * metrics are the default instance's, and it offers no embedding, since the font program a document would embed
  * draws the default.
  *
@@ -96,12 +93,12 @@ type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
  * the miss instead and let the caller's fallback ladder run.
  */
 function createOutlineFace(
-  font: OpenTypeFont, gpos: PairKerning | null, sfnt: ArrayBuffer, instance: Coordinates | null,
+  font: OpenTypeFont, gpos: PairKerning | null, sfnt: ArrayBuffer, instance: FontInstance | null,
 ): OutlineFace {
   const variation = (font as OpenTypeFont & { variation?: Variation }).variation;
   // Copied per call: opentype.js pads the tags of the coordinates it is handed in place.
   const glyphAt = (index: number): OpenTypeGlyph => (instance && variation
-    ? variation.getTransform(font.glyphs.get(index), { ...instance })
+    ? variation.getTransform(font.glyphs.get(index), { ...instance.coordinates })
     : font.glyphs.get(index));
   const upem = font.unitsPerEm;
   if (!(Number.isFinite(upem) && upem > 0)) {
@@ -120,7 +117,7 @@ function createOutlineFace(
     advanceOf(cp: number): number | null {
       const index = font.charToGlyphIndex(String.fromCodePoint(cp));
       if (!index) return null;
-      const advance = advanceWidthOf(glyphAt, index);
+      const advance = instance ? instance.advanceOf(index) : advanceWidthOf(glyphAt, index);
       return advance === null ? null : advance / upem;
     },
     ...(isSfnt(sfnt) && !instance ? { embedding: () => embeddingOf(font, sfnt, ascender, descender) } : {}),
@@ -276,12 +273,11 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const cmap = tableOf(single, 'cmap');
     if (cmap) checkCmap(cmap);
     const font = parse(single);
-    const instance = postScriptName !== undefined && tableOf(single, 'fvar')
+    const coordinates = postScriptName !== undefined && tableOf(single, 'fvar')
       ? requireInstanceCoordinates(font, single, postScriptName)
       : null;
-    const coords = instance && normalizedCoordinates(single, instance);
-    const kerning = gposPairKerning(single, coords && gdefVariationStore(single, coords));
-    return createOutlineFace(font, kerning, single, instance);
+    const instance = coordinates && openInstance(single, coordinates);
+    return createOutlineFace(font, gposPairKerning(single, instance?.valueDelta), single, instance);
   };
 }
 

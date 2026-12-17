@@ -25,6 +25,8 @@ const named = (style: string, file = 'variable.ttf'): Promise<OutlineFace> =>
 const units = (keys: readonly string[], of: (key: string) => number): Record<string, number> =>
   Object.fromEntries(keys.map((k) => [k, Math.round(of(k) * 1e6) / 1e3]));
 
+const advancesOf = (face: OutlineFace) => units(CHARS, (c) => face.advanceOf(c.codePointAt(0)!)!);
+
 const PAIRS = CHARS.flatMap((l) => CHARS.map((r) => l + r));
 const kerningOf = (face: OutlineFace) =>
   units(PAIRS, (pair) => face.kernOf(pair.codePointAt(0)!, pair.codePointAt(pair.length - 1)!));
@@ -35,6 +37,12 @@ describe.each(INSTANCES)('the %s instance', (style) => {
     expect(kerningOf(face)).toEqual(kerningOf(cut));
     // By glyph, by class, and a pair the default instance does not kern at all.
     for (const pair of ['AV', 'To', 'AT']) expect(kerningOf(face)[pair]).not.toBe(kerningOf(standard)[pair]);
+  });
+
+  it.each(['variable.ttf', 'variable-no-hvar.ttf'])('advances each glyph of %s as the cut font does', async (file) => {
+    const [face, cut, standard] = [await named(style, file), await instanced(style), await named('Regular', file)];
+    expect(advancesOf(face)).toEqual(advancesOf(cut));
+    for (const c of ['A', ' ', 'Á']) expect(advancesOf(face)[c]).not.toBe(advancesOf(standard)[c]);
   });
 });
 

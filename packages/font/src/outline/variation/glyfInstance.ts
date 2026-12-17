@@ -1,0 +1,80 @@
+/** A variable TrueType font's glyphs at one instance: their points, components and metrics with `gvar`'s deltas in. */
+
+import { ARGS_ARE_XY, type Bounds, type Glyph, readGlyphs, USE_MY_METRICS } from './glyf';
+import { gvarReader } from './tupleVariations';
+
+/** How far each side of a glyph's metrics moves, in whole font units. */
+export interface PhantomDeltas { left: number; right: number; top: number; bottom: number }
+
+export interface GlyfInstance {
+  count: number;
+  /** The glyph at the instance, coordinates in whole font units; the default instance's when its deltas are damaged,
+   *  and `null` when its own record is. */
+  glyph(gid: number): Glyph | null;
+  /** The bounds the default instance's record states, which `hmtx` and `vmtx` place the phantom points from. */
+  defaultBounds(gid: number): Bounds;
+  phantoms(gid: number): PhantomDeltas;
+  advanceDelta(gid: number): number;
+}
+
+const STILL: PhantomDeltas = { left: 0, right: 0, top: 0, bottom: 0 };
+
+/** How deep composites may nest before one is damage: a glyph whose components name it would nest forever. */
+const MAX_DEPTH = 16;
+
+/** The instance of `sfnt` at normalized `coords`, or `null` when its outlines are not in `glyf` or no `gvar` that can
+ *  be read varies them. */
+export function glyfInstance(sfnt: ArrayBuffer, coords: readonly number[]): GlyfInstance | null {
+  const glyphs = readGlyphs(sfnt);
+  const deltasOf = gvarReader(sfnt, coords);
+  if (!glyphs || !deltasOf) return null;
+
+  const varied = (gid: number): { glyph: Glyph | null; phantoms: PhantomDeltas | null } => {
+    const glyph = glyphs.read(gid);
+    const points = glyph?.kind === 'simple' ? glyph.points : null;
+    const count = points ? points.xs.length : glyph?.kind === 'composite' ? glyph.components.length : 0;
+    const deltas = glyph && deltasOf(gid, count, points);
+    if (!deltas) return { glyph, phantoms: null };
+    const { dx, dy } = deltas;
+    const whole = (values: Float64Array, i: number) => Math.round(values[count + i]!);
+    return {
+      glyph: moved(glyph, dx, dy),
+      phantoms: { left: whole(dx, 0), right: whole(dx, 1), top: whole(dy, 2), bottom: whole(dy, 3) },
+    };
+  };
+
+  const phantomsOf = (gid: number, depth: number): PhantomDeltas => {
+    const { glyph, phantoms } = varied(gid);
+    if (phantoms) return phantoms;
+    // A composite with no deltas of its own still moves with the component it takes its metrics from.
+    const lender = glyph?.kind === 'composite' && glyph.components.findLast((c) => c.flags & USE_MY_METRICS);
+    return lender && depth < MAX_DEPTH ? phantomsOf(lender.gid, depth + 1) : STILL;
+  };
+
+  return {
+    count: glyphs.count,
+    glyph: (gid) => varied(gid).glyph,
+    defaultBounds: glyphs.boundsOf,
+    phantoms: (gid) => phantomsOf(gid, 0),
+    advanceDelta: (gid) => {
+      const { left, right } = phantomsOf(gid, 0);
+      return right - left;
+    },
+  };
+}
+
+/** `glyph` with a delta added to each point, or to each component placed by an offset. */
+function moved(glyph: Glyph, dx: Float64Array, dy: Float64Array): Glyph {
+  if (glyph.kind === 'empty') return glyph;
+  if (glyph.kind === 'simple') {
+    const { xs, ys, on, ends } = glyph.points;
+    const add = (values: Float64Array, deltas: Float64Array) => values.map((v, i) => Math.round(v + deltas[i]!));
+    return { ...glyph, points: { xs: add(xs, dx), ys: add(ys, dy), on, ends } };
+  }
+  return {
+    ...glyph,
+    components: glyph.components.map((c, i) => (c.flags & ARGS_ARE_XY
+      ? { ...c, args: [Math.round(c.args[0] + dx[i]!), Math.round(c.args[1] + dy[i]!)] }
+      : c)),
+  };
+}

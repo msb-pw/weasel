@@ -1,0 +1,66 @@
+/** How far an instance's glyphs move the pen: `hmtx` with `HVAR`'s deltas, or the ones `gvar` keeps on phantom points. */
+
+import { tableOf } from '../sfnt';
+import type { GlyfInstance } from './glyfInstance';
+import { inRange } from './inRange';
+import { itemVariationStore } from './itemVariationStore';
+
+/** A glyph's advance and left side bearing (`hmtx`), or advance height and top side bearing (`vmtx`). */
+export interface LongMetric { advance: number; bearing: number }
+
+/** Each glyph's metric from `hmtx` or `vmtx`, whose header (`hhea` or `vhea`) counts the full ones; `null` for a glyph
+ *  the table does not reach, and in place of the reader for a font without the pair. */
+export function longMetrics(
+  sfnt: ArrayBuffer, tag: 'hmtx' | 'vmtx', headerTag: 'hhea' | 'vhea',
+): ((gid: number) => LongMetric | null) | null {
+  const table = tableOf(sfnt, tag);
+  const header = tableOf(sfnt, headerTag);
+  if (!table || !header || header.byteLength < 36) return null;
+  const full = header.getUint16(34);
+  return (gid) => inRange(() => (gid < full
+    ? { advance: table.getUint16(gid * 4), bearing: table.getInt16(gid * 4 + 2) }
+    : { advance: table.getUint16((full - 1) * 4), bearing: table.getInt16(full * 4 + (gid - full) * 2) }));
+}
+
+/** The `HVAR` delta of each glyph's advance, or `null` for a font whose `HVAR` is absent or cannot be read. */
+function hvarAdvanceDelta(sfnt: ArrayBuffer, coords: readonly number[]): ((gid: number) => number) | null {
+  const hvar = tableOf(sfnt, 'HVAR');
+  return hvar && inRange(() => {
+    if (hvar.getUint16(0) !== 1) return null;
+    const deltaOf = itemVariationStore(hvar, hvar.getUint32(4), coords);
+    if (!deltaOf) return null;
+    const map = hvar.getUint32(8);
+    return (gid: number) => inRange(() => {
+      const [outer, inner] = map === 0 ? [0, gid] : deltaSetIndexes(hvar, map, gid);
+      return deltaOf(outer, inner);
+    }) ?? 0;
+  });
+}
+
+/** The delta set the DeltaSetIndexMap at `at` gives `index`, its last entry standing for every index past it. */
+function deltaSetIndexes(table: DataView, at: number, index: number): [outer: number, inner: number] {
+  const [count, data] = table.getUint8(at) === 0 ? [table.getUint16(at + 2), at + 4] : [table.getUint32(at + 2), at + 6];
+  if (count === 0) return [0, index];
+  const format = table.getUint8(at + 1);
+  const size = ((format >> 4) & 3) + 1;
+  const entryAt = data + Math.min(index, count - 1) * size;
+  let entry = 0;
+  for (let i = 0; i < size; i++) entry = entry * 256 + table.getUint8(entryAt + i);
+  const inner = 2 ** ((format & 15) + 1);
+  return [Math.floor(entry / inner), entry % inner];
+}
+
+/**
+ * Each glyph's advance at normalized `coords`, in whole font units: from `HVAR`, else from the phantom points of the
+ * font's `glyf` outlines, else as stored. `null` for a glyph `hmtx` does not reach.
+ */
+export function instanceAdvances(
+  sfnt: ArrayBuffer, coords: readonly number[], glyf: GlyfInstance | null,
+): (gid: number) => number | null {
+  const stored = longMetrics(sfnt, 'hmtx', 'hhea');
+  const delta = hvarAdvanceDelta(sfnt, coords) ?? glyf?.advanceDelta ?? (() => 0);
+  return (gid) => {
+    const metric = stored?.(gid);
+    return metric ? Math.max(0, metric.advance + Math.round(delta(gid))) : null;
+  };
+}
