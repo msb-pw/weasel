@@ -255,7 +255,8 @@ function pairKerning(
     let applied = false;
     for (const subtables of lookups) {
       for (const sub of subtables) {
-        const value = readablePairValue(v, sub, left, right, deltaOf);
+        // A subtable whose offsets run past the end of the font applies to no pair.
+        const value = inRange(() => pairValue(v, sub, left, right, deltaOf));
         if (value !== null) { total += value; applied = true; break; }
       }
     }
@@ -297,7 +298,7 @@ function valueSize(format: number): number {
 /** XAdvance of the ValueRecord at `at`, or 0 when the format carries none, with the instance's delta to it. `parent`
  *  is the table the record's device offsets count from. */
 function xAdvance(v: DataView, at: number, format: number, parent: number, deltaOf: ValueDelta | null): number {
-  const value = format & 0x4 ? v.getInt16(at + valueSize(format & 0x3)) : 0;
+  const value = format & 0x4 ? v.getInt16(at + (format & 0x1 ? 2 : 0) + (format & 0x2 ? 2 : 0)) : 0;
   return deltaOf && format & 0x40 ? value + deviceDelta(v, at + valueSize(format & 0x3f), parent, deltaOf) : value;
 }
 
@@ -309,13 +310,6 @@ function deviceDelta(v: DataView, at: number, parent: number, deltaOf: ValueDelt
     if (device === 0 || v.getUint16(parent + device + 4) !== 0x8000) return 0;
     return Math.round(deltaOf(v.getUint16(parent + device), v.getUint16(parent + device + 2)));
   }) ?? 0;
-}
-
-/** `pairValue`, with a subtable whose offsets run past the end of the font applying to no pair. */
-function readablePairValue(
-  v: DataView, sub: number, left: number, right: number, deltaOf: ValueDelta | null,
-): number | null {
-  return inRange(() => pairValue(v, sub, left, right, deltaOf));
 }
 
 /** The subtable's adjustment for this pair, or `null` when it does not apply. */
