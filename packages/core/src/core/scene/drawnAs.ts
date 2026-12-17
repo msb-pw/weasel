@@ -1,12 +1,11 @@
 /** How a view draws one node, asked by what offers it to a pointer: a snap source, an affordance. */
-import type { AnyScene } from 'core/scene/anyScene';
-import type { NodeId } from 'core/scene/types';
-import type { RungId } from './ladder';
-import type { LodDrawn } from './lodState';
+import type { AnyScene } from './anyScene';
+import type { NodeId } from './types';
+import type { DrawnRungs, RungId } from './nodeLod';
 
 /** `(id) => the rung` a view that drew `drawn` of `scene` shows it at: `'full'` for a node with one rung, or `null` for
  *  one it does not draw, at `'none'` or inside a container drawn as one item. Everything is in full with no record. */
-export function drawnAsIn(scene: AnyScene, drawn: LodDrawn | undefined): (id: string) => RungId | null {
+export function drawnAsIn(scene: AnyScene, drawn: DrawnRungs | undefined): (id: string) => RungId | null {
   if (!drawn) return () => 'full';
   return (id) => {
     const rung = drawn.rungOf(id) ?? 'full';

@@ -5,6 +5,7 @@
  */
 import { defaultNodeShapes, nodeShapesOf, type DrawCommand, type KeepReads, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
 import { mat3 } from '@weasel-js/geom';
+import { createPart } from '@weasel-js/registry';
 import { textMeasure, type PlotMeasure } from './measure';
 import type { PlotData } from './plotData';
 import { plotMarkOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
@@ -40,19 +41,19 @@ function spacingOf(data: PlotData, size: { width: number; height: number }): num
   return n === 0 ? Infinity : (data.orientation === 'horizontal' ? size.height : size.width) / n;
 }
 
-interface Summary { trait: PlotRootTrait; bin: number; width: number; height: number; commands: DrawCommand[] }
+interface Summary { bin: number; width: number; height: number; commands: DrawCommand[] }
 
 /** Each view's summaries, at most {@link KEPT_SIZES} for a plot, the last drawn first. They go with the view or the plot. */
 function createSummaryCache(): (view: object, trait: PlotRootTrait, bin: number, size: { width: number; height: number }, make: () => DrawCommand[]) => DrawCommand[] {
-  const views = new WeakMap<object, WeakMap<object, Summary[]>>();
+  const plotsOf = createPart((_view: object) => createPart((_trait: object): Summary[] => []));
   return (view, trait, bin, { width, height }, make) => {
-    let plots = views.get(view);
-    if (!plots) views.set(view, plots = new WeakMap());
-    const kept = plots.get(trait) ?? [];
-    const found = kept.find((s) => s.bin === bin && s.width === width && s.height === height)
-      ?? { trait, bin, width, height, commands: make() };
-    if (kept[0] !== found) plots.set(trait, [found, ...kept.filter((s) => s !== found)].slice(0, KEPT_SIZES));
-    return found.commands;
+    const kept = plotsOf(view)(trait);
+    const at = kept.findIndex((s) => s.bin === bin && s.width === width && s.height === height);
+    if (at !== 0) {
+      kept.unshift(at > 0 ? kept.splice(at, 1)[0]! : { bin, width, height, commands: make() });
+      kept.length = Math.min(kept.length, KEPT_SIZES);
+    }
+    return kept[0]!.commands;
   };
 }
 
@@ -111,9 +112,7 @@ export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, 
  * come and go on its own; two measures for every scene at once throw.
  */
 export function registerPlotShape({ scene, measure = textMeasure }: RegisterPlotShapeOptions = {}): () => void {
-  let entry = SHAPES.get(measure);
-  if (!entry) SHAPES.set(measure, entry = plotShape({ measure }));
-  return (scene ? nodeShapesOf(scene) : defaultNodeShapes).register(entry, { priority: 'high' });
+  return (scene ? nodeShapesOf(scene) : defaultNodeShapes).register(shapeFor(measure), { priority: 'high' });
 }
 
-const SHAPES = new WeakMap<PlotMeasure, NodeShapeEntry<unknown, RectPose>>();
+const shapeFor = createPart((measure: PlotMeasure) => plotShape({ measure }));

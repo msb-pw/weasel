@@ -19,7 +19,7 @@ import { useOptionalViewRegistry } from '../viewRegistry';
 import { useViewLayerGate } from '../useViewLayerGate';
 import { createLodState, type LodDrawn } from '../lod/lodState';
 import { rungsNow } from '../lod/rungsNow';
-import { drawnAsIn } from '../lod/drawnAs';
+import { drawnAsIn } from 'core/scene/drawnAs';
 import { resolveDpr } from '../canvasRenderer';
 import type { WorkerLod } from './useSceneWorkerSurface';
 import type { PickingView } from 'core/adapters/types';

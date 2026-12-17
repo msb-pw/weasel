@@ -15,7 +15,7 @@ import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
 import { resizedBox, resizeSides, resizeSubject, type ResizeSubject } from './resizeBox';
 import { pxPerUnit, screenOf } from './screen';
 import { snapDetail } from './detail';
-import type { LodDrawn } from 'canvas/lod/lodState';
+import type { DrawnRungs } from 'core/scene/nodeLod';
 import type { SnapCollect, SnapFrame, SnapMark, SnapProbeAt, SnapSource } from './types';
 
 /** The canvas's reach when neither a source nor the kit settings name one. */
@@ -46,7 +46,7 @@ export interface Session2dInputs {
   frameOf?: (id: string) => SnapFrame | undefined;
   store: SnapOutcomeStore;
   /** What the gesture's view draws each node as, read each frame. */
-  lod?: () => LodDrawn | undefined;
+  lod?: () => DrawnRungs | undefined;
   /** Nodes that offer no targets. Default `req.ids`. */
   exclude?: readonly string[];
   /** Where each frame's candidates are recorded, cleared at `end`. */

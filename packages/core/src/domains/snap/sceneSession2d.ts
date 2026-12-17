@@ -16,7 +16,7 @@ import { pxPerUnit } from './screen';
 import { createSession2d, DEFAULT_SNAP_PX } from './session2d';
 import type { SnapAnchors, SnapGesture, SnapSource } from './types';
 import type { AnyScene } from 'core/scene/anyScene';
-import type { LodDrawn } from 'canvas/lod/lodState';
+import type { DrawnRungs } from 'core/scene/nodeLod';
 
 /** What a session over a scene runs on: its subject's probes and boxes come
  *  from `scene`, measured through `boxes`. */
@@ -41,7 +41,7 @@ export interface SceneSessionInputs {
   /** Where each frame's candidates are recorded. */
   debug?: DebugSink;
   /** What the gesture's view draws each node as, read each frame. */
-  lod?: () => LodDrawn | undefined;
+  lod?: () => DrawnRungs | undefined;
 }
 
 /** A 2D session whose probes are the subject's, read from the scene at press. */
@@ -135,7 +135,7 @@ export interface SnapSession2dOptions {
    *  are in. Default: they are in `view`'s own world. */
   plane?: PlaneMap | null;
   /** What `view` draws each node as. Default: everything in full. */
-  lod?: LodDrawn;
+  lod?: DrawnRungs;
 }
 
 /**

@@ -78,7 +78,8 @@ export type { LodSkips } from '../canvas/lod/lodSkips';
 export { createLodWalk, poseSizeOf } from '../canvas/lod/lodWalk';
 export type { LodWalk, LodClock, LodOptions, LadderNode } from '../canvas/lod/lodWalk';
 export { paintLodBox, LOD_BOX_FILL } from '../canvas/lod/lodBox';
-export { drawnAsIn } from '../canvas/lod/drawnAs';
+export { drawnAsIn } from '../core/scene/drawnAs';
+export type { DrawnRungs } from '../core/scene/nodeLod';
 // What of a node is drawn, for a host that walks the scene itself.
 export { drawnParts, partsAtRung, DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF } from '../core/scene/drawnParts';
 export type { DrawnParts, PartsNode } from '../core/scene/drawnParts';
