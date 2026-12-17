@@ -121,12 +121,17 @@ export function worldCursorPx(
   return worldRadius > 0 && scale > 0 ? Math.max(1, px) : px;
 }
 
+/** The size in CSS px below which a glyph's line weight stops growing against it: its lines cover the whole box by
+ *  then, and a width that went on growing would pass the largest number. */
+const LEAST_WEIGHTED_PX = 2 ** -10;
+
 /**
  * The `lineWidthScale` that keeps a glyph's line weight at chrome weight while
  * its geometry scales — what a world-sized glyph wants, and a glyph with a
  * `radius` at any size. Any other fixed-size glyph must not have it: there,
- * weight scaling is what makes the painted tier match the baked one.
+ * weight scaling is what makes the painted tier match the baked one. Finite at any size: under a thousandth of a
+ * CSS px, where a line covers the glyph, it grows no further.
  */
 export function chromeLineWidthScale(glyph: CursorGlyph, size: number): number {
-  return glyph.box / size;
+  return glyph.box / Math.max(size, LEAST_WEIGHTED_PX);
 }
