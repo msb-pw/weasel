@@ -222,6 +222,12 @@ export interface AudioEngineOptions {
    * call, so a voice played ahead of a stall still starts on time. Its handle,
    * bus pool, stealing, pan and position behave as a node voice's do.
    *
+   * The processor holds the bus's `voiceLimit` through a stall too, stealing by
+   * the same policy as each booked voice starts. It counts the bus's node
+   * voices but cannot stop one, so it steals among its own; where node voices
+   * fill the bus, one voice sounds past the limit until the main thread runs
+   * again and stops a node voice for it.
+   *
    * The processor loads from a `blob:` URL, which a CSP must allow under
    * `script-src`. Until it has loaded — `unlock()` waits for it — and on a
    * context with no `audioWorklet`, synth voices play on nodes.

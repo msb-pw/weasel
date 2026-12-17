@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { createAudioEngine, type AudioEngine } from '@weasel-js/audio';
+import { bandPower, powerSpectrum } from '@weasel-js/audio/testing/spectrum';
 import type { AudioEngineOptions } from '../types';
 
 // A real, running AudioContext, and a main thread blocked for most of a bar of
@@ -60,7 +61,7 @@ function block(ms: number): void {
 /** An engine on a running context whose master output is recorded from
  *  inside a worklet: `record(from)` resolves with `RECORD` seconds of it,
  *  starting at context time `from`. */
-async function recordedEngine(synthVoices: AudioEngineOptions['synthVoices']) {
+async function recordedEngine(synthVoices: AudioEngineOptions['synthVoices'], voiceLimit?: number) {
   await userEvent.click(document.body);
   const ctx = new AudioContext({ sampleRate: RATE });
   contexts.push(ctx);
@@ -77,7 +78,7 @@ async function recordedEngine(synthVoices: AudioEngineOptions['synthVoices']) {
   Object.defineProperty(ctx, 'destination', { value: recorder });
 
   const late: number[] = [];
-  const engine = createAudioEngine({ context: ctx, synthVoices, onLate: (ms) => late.push(ms) });
+  const engine = createAudioEngine({ context: ctx, synthVoices, voiceLimit, onLate: (ms) => late.push(ms) });
   engines.push(engine);
   await engine.unlock();
   // A clock that is not moving would pass nothing; wait until it does.
@@ -184,4 +185,25 @@ it('releases, rather than cuts, a worklet voice released inside the stall that s
   expect(after + Math.round(0.02 * RATE)).toBeLessThan(samples.length);
   expect(level(after)).toBeGreaterThan(0.3 * held);
   expect(dropped).toEqual([]);
+}, 20_000);
+
+it('keeps a bus to its voice limit as held notes start through a blocked main thread', async () => {
+  const { ctx, engine, record } = await recordedEngine('worklet', 1);
+  const from = ctx.currentTime + 0.1;
+  const recording = record(from);
+  const pitches = [400, 1000, 2500];
+  const voices = pitches.map((pitch, k) =>
+    engine.playNote({ pitch, gain: 0.3, when: (from + LEAD + k * 0.25) * 1000 }));
+  block(BLOCK_MS);
+  const samples = await recording;
+  for (const k of pitches.keys()) {
+    const at = Math.round((LEAD + k * 0.25 + 0.05) * RATE);
+    const spectrum = powerSpectrum(samples.subarray(at, at + Math.round(0.15 * RATE)), RATE);
+    const power = pitches.map((hz) => bandPower(spectrum, hz - 60, hz + 60));
+    for (const other of pitches.keys()) {
+      if (other !== k) expect(power[k], `note ${k} over note ${other}`).toBeGreaterThan(100 * power[other]);
+    }
+  }
+  await expect.poll(() => voices.map((v) => v.isPlaying())).toEqual([false, false, true]);
+  expect(engine.activeVoices()).toBe(1);
 }, 20_000);

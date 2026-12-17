@@ -74,7 +74,10 @@ describe('voice kernels', () => {
           const t = i * (1000 / sr);
           if (gate === undefined || t < gate) gate = t;
         }
-        if (!k.render(out, i, i + 1)) break;
+        const left = k.remaining();
+        const sounded = k.render(out, i, i + 1);
+        expect(left > 0).toBe(sounded);
+        if (!sounded) break;
         alive += 1;
       }
       for (const x of out) expect(Number.isFinite(x)).toBe(true);

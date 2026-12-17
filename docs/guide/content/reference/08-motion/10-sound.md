@@ -284,7 +284,9 @@ code that checks a patch before it is used.
 With `synthVoices: 'nodes'`, the default, a voice's oscillator, buffer, filter, and gain nodes are built when the
 scheduler fires, so a main-thread stall past the lookahead starts it late. With `'worklet'`, a voice is posted at
 the call to an `AudioWorkletProcessor`, one per bus, which renders it, so a voice played ahead of a stall starts on
-time; handle, pool, stealing, pan, and position behave the same. The processor loads from a `blob:` URL, which a
+time; handle, pool, stealing, pan, and position behave the same. The processor holds the bus's `voiceLimit` through
+a stall, stealing by `steal` as each booked voice starts. It counts node voices but cannot stop one: where they fill
+the bus, one voice sounds past the limit until the main thread runs again and stops a node voice. The processor loads from a `blob:` URL, which a
 CSP must allow under `script-src`. Until it has loaded, on a context with no `audioWorklet`, and after a failed
 load (one console warning), synth voices play on nodes. `unlock()` waits for the load.
 
@@ -529,7 +531,7 @@ In `packages/audio`: `package.json`, `README.md`, `tsup.config.ts`, and in `src/
 `spatialize.ts`, `patternPlayer.ts`, `patternLoad.ts`, `score.ts`, `scoreBar.ts`, `scoreMood.ts`, `inserts.ts`,
 `insertSlot.ts`, `effects.ts`, `biquad.ts`, `impulse.ts`, `patchCheck.ts`, `analyser.ts`, `streamStarter.ts`;
 `worklet/workletVoices.ts`, `worklet/protocol.ts`, `worklet/loadVoiceProcessor.ts`, and the doc comments of
-`worklet/voiceProcessor.ts` and `worklet/voiceMixer.ts`; `graph/types.ts`, `graph/errors.ts`,
+`worklet/voiceProcessor.ts`, `worklet/voiceMixer.ts`, and `worklet/voiceGuard.ts`; `graph/types.ts`, `graph/errors.ts`,
 `graph/createAudioGraph.ts`, `graph/sources.ts`, `graph/processors.ts`, and the doc comments of the rest of
 `graph/`; and `testing/engineHarness.ts` and `testing/renderEngine.ts` (2026-12-13).
 

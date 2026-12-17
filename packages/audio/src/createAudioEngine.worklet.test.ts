@@ -50,6 +50,7 @@ describe("synthVoices: 'worklet'", () => {
     engine.playNote({ pitch: 'A4', when: 500, gain: 0.5, pan: -0.25, duration: 100, onDone: () => {} });
     expect(ctx._oscillators).toHaveLength(0);
     expect(node().name).toBe('weasel-voices');
+    expect(node().processorOptions).toEqual({ limit: 32, steal: 'oldest' });
     expect(node().posted).toEqual([{
       kind: 'note', id: 1, at: 0.5, level: 0.5, pan: -0.25, rate: 1, detune: 0,
       patch: { pitch: 'A4', wave: undefined, envelope: undefined, glide: undefined, filter: undefined, duration: 100 },
@@ -87,7 +88,7 @@ describe("synthVoices: 'worklet'", () => {
     expect(posted('stop')).toEqual([]);
     await run(75);
     expect(engine.activeVoices()).toBe(1);
-    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: 0.2 }]);
+    expect(posted('stop')).toEqual([{ kind: 'stop', id: 1, at: 0.2, by: 2 }]);
     expect(first.isPlaying()).toBe(true);
   });
 

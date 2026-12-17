@@ -247,3 +247,25 @@ describe('a kernel voice gain', () => {
     expect(() => createNoteKernel({ pitch: 'A4', gain }, 48000)).toThrow(RangeError);
   });
 });
+
+describe('remaining', () => {
+  const left = (duration: number | undefined, release: number) =>
+    createNoteKernel({ pitch: 'A4', duration, envelope: { release } }, RATE);
+
+  it('counts down the samples to the end of the release', () => {
+    const voice = left(10, 5);
+    expect(voice.remaining()).toBe(ms(15));
+    voice.render(new Float32Array(100));
+    expect(voice.remaining()).toBe(ms(15) - 100);
+    voice.render(new Float32Array(ms(15)));
+    expect(voice.remaining()).toBe(0);
+  });
+
+  it('is endless for a held voice until it is released', () => {
+    const voice = left(undefined, 5);
+    expect(voice.remaining()).toBe(Infinity);
+    voice.render(new Float32Array(100));
+    voice.release();
+    expect(voice.remaining()).toBe(ms(5));
+  });
+});

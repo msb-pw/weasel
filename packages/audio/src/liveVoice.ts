@@ -8,7 +8,18 @@ import type { VoiceOut } from './voiceChains';
  *  steal victim up under the wrong name and silently never tear it down. */
 export interface Slots {
   pool: VoicePool;
+  /** The pool's limit. */
+  limit: number;
   byToken: Map<number, LiveVoice>;
+  /** Set while the bus has a voice processor, which holds the same limit and
+   *  has to know which slots node voices hold. */
+  watch?: SlotWatch;
+}
+
+/** Told when a node voice takes a slot, when the end it expects moves, and when it gives the slot up. */
+export interface SlotWatch {
+  hold(voice: LiveVoice): void;
+  free(voice: LiveVoice): void;
 }
 
 /** What `play` and `playNote` share apart from the node they make. */
@@ -19,6 +30,9 @@ export type VoiceOptions = Omit<PlayOptions, 'loop'>;
 export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'disconnect'> & {
   /** Whether a booked worklet voice has already finished on the audio thread. */
   readonly ended?: boolean;
+  /** `stop(when)`, for voice `by` to take its place: a worklet voice plays on
+   *  if its processor has already made room for that one. */
+  cede?(when: number, by: number): void;
 };
 
 /** Several sources stopped together, as one: the first carries `onended`. */
@@ -58,6 +72,8 @@ export interface Booking {
 export interface LiveVoice {
   id: number;
   slots: Slots;
+  /** Rendered by a voice processor, rather than on nodes. */
+  readonly remote: boolean;
   /** Null until the scheduler fires it: a voice booked seconds out must not
    *  hold a slot, and must not be an eviction candidate, while silent. */
   slot: number | null;
@@ -83,6 +99,8 @@ export interface LiveVoice {
   catchUp: (() => void) | null;
   /** When it sounds, engine ms. */
   when: number;
+  /** When a started voice will have ended, engine ms; `Infinity` while that is not known. */
+  until: number;
   baseGain: number;
   spatialGain: number;
   pan: number;

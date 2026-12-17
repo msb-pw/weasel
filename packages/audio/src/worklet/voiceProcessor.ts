@@ -3,26 +3,28 @@
  * which cannot import the package, so `scripts/gen-worklet.mjs` bundles this
  * file and what it imports into `voiceProcessor.gen.ts` as source text.
  */
-import type { FromProcessor, ToProcessor } from './protocol';
+import type { FromProcessor, ToProcessor, VoiceProcessorOptions } from './protocol';
 import { VOICE_PROCESSOR } from './protocol';
-import { createVoiceMixer } from './voiceMixer';
+import { createVoiceMixer, type VoiceMixer } from './voiceMixer';
 
 declare const sampleRate: number;
 declare const currentFrame: number;
 declare class AudioWorkletProcessor {
   readonly port: MessagePort;
 }
-declare function registerProcessor(name: string, processor: new () => AudioWorkletProcessor): void;
+declare function registerProcessor(name: string, processor: new (options: { processorOptions: VoiceProcessorOptions }) => AudioWorkletProcessor): void;
 
 class VoiceProcessor extends AudioWorkletProcessor {
-  private readonly mixer = createVoiceMixer(sampleRate);
+  private readonly mixer: VoiceMixer;
   private disposed = false;
 
-  constructor() {
+  constructor(options: { processorOptions?: VoiceProcessorOptions }) {
     super();
+    this.mixer = createVoiceMixer(sampleRate, options.processorOptions);
     this.port.onmessage = (e: MessageEvent<ToProcessor>) => {
       if (e.data.kind === 'dispose') this.disposed = true;
-      this.mixer.receive(e.data, currentFrame);
+      const answer = this.mixer.receive(e.data, currentFrame);
+      if (answer) this.port.postMessage(answer);
     };
   }
 
@@ -32,6 +34,8 @@ class VoiceProcessor extends AudioWorkletProcessor {
     for (const id of this.mixer.render(left, right ?? new Float32Array(left.length), currentFrame)) {
       this.port.postMessage({ kind: 'ended', id } satisfies FromProcessor);
     }
+    // After the ends, so the engine counts what is left.
+    for (const id of this.mixer.over) this.port.postMessage({ kind: 'over', id } satisfies FromProcessor);
     return true;
   }
 }

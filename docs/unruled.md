@@ -6140,3 +6140,11 @@ Calls the lanes made without a ruling:
   script run, a case change past ASCII, an emoji made by a variation selector) is laid out by the first pick that misses it.
 - 2026-12-16 (the builder's call): a node whose pose box stands wholly in a region or a culled view is painted without asking its
   `paintBounds`, so a command such a node draws far outside its box is kept where it used to be dropped.
+
+## Voice limit on the audio thread (2026-12-16)
+
+- 2026-12-16 (the builder's call): the engine's pool still picks the voice to steal whenever the main thread runs ahead of a start.
+  The voice processor picks only for a start the main thread missed, and the pool then takes its answer. Making the processor the
+  one arbiter would have cost the steals of node voices their sample-exact handoff.
+- 2026-12-16 (the builder's call): in a stall, a worklet note on a bus full of node voices still starts, one past the limit, since
+  nothing on the audio thread can stop a node. The other way was to drop the note.
