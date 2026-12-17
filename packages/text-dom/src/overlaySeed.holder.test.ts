@@ -48,3 +48,9 @@ describe('a caret holder after a lone CR', () => {
     expect(holder.trim(domToRuns(overlay))).toEqual([{ text: 'a\r' }]);
   });
 });
+
+it('seeds an element an earlier edit left a caret holder in as it seeds a new one', () => {
+  const { overlay } = seeded('a');
+  const holder = seedOverlay(overlay, '\r\n', [{ text: '\r\n' }, { text: '', bold: true }], DEFAULT_TEXT_STYLE);
+  expect(holder.trim(domToRuns(overlay))).toEqual([{ text: '\r\n' }]);
+});
