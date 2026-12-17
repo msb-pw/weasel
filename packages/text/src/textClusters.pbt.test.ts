@@ -58,7 +58,9 @@ describe('textClusters, property', () => {
       expect(cs[0]!.x).toBeCloseTo(line.x0, 6);
       // The line's ink starts at the box's edge. The spaces closing a right-to-left paragraph hang off its left.
       const closing = /[ \t]*$/.exec(first)![0].length;
-      const hung = withBidi && paragraphLevel(analyze([...first].map((c) => c.codePointAt(0)!))) === 1 ? closing : 0;
+      // Its direction is its bidi paragraph's, which runs on past a vertical tab, a form feed, or a line separator.
+      const paragraph = text.split(/[\n\r\u0085\u2029]/u)[0]!;
+      const hung = withBidi && paragraphLevel(analyze([...paragraph].map((c) => c.codePointAt(0)!))) === 1 ? closing : 0;
       expect(line.x0 + cs.slice(0, hung).reduce((w, c) => w + c.advance, 0)).toBeCloseTo(0, 6);
       for (let i = 0; i < cs.length; i++) {
         const c = cs[i]!;
