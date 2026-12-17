@@ -115,8 +115,22 @@ function check(m: Model, r: Real): void {
   expect(readSelectionOffsets(r.overlay)).toEqual(m.sel);
 }
 
-const stopAt = (m: Model, k: number): number => {
-  const stops = codePointStops(textOfUnits(m.units));
+/** The offsets strictly inside text shown as other text, where no caret goes. */
+function hiddenStops(overlay: HTMLElement): Set<number> {
+  const out = new Set<number>();
+  let at = 0;
+  const walk = (node: Node): void => {
+    if (node instanceof Element && node.hasAttribute('data-shows')) for (let k = 1; k < sourceLength(node); k++) out.add(at + k);
+    else if (node.nodeType !== Node.TEXT_NODE) { node.childNodes.forEach(walk); return; }
+    at += sourceLength(node);
+  };
+  walk(overlay);
+  return out;
+}
+
+const stopAt = (m: Model, r: Real, k: number): number => {
+  const hidden = hiddenStops(r.overlay);
+  const stops = codePointStops(textOfUnits(m.units)).filter((at) => !hidden.has(at));
   return stops[k % stops.length]!;
 };
 
@@ -124,7 +138,7 @@ class Select implements fc.AsyncCommand<Model, Real> {
   constructor(readonly a: number, readonly b: number) {}
   check(): boolean { return true; }
   async run(m: Model, r: Real): Promise<void> {
-    const [start, end] = [stopAt(m, this.a), stopAt(m, this.b)].sort((x, y) => x - y) as [number, number];
+    const [start, end] = [stopAt(m, r, this.a), stopAt(m, r, this.b)].sort((x, y) => x - y) as [number, number];
     const keeps = start === end && m.sel.start === start && m.sel.end === start;
     if (start === end) await placeCaretAndSettle(r.overlay, start);
     else await selectCharsAndSettle(r.overlay, start, end);
@@ -136,6 +150,15 @@ class Select implements fc.AsyncCommand<Model, Real> {
   toString(): string { return `select(${this.a}, ${this.b})`; }
 }
 
+/** How many characters of source `node` holds. A `data-shows` stand-in holds its source in its first child, and then
+ *  the other text the canvas draws for it. */
+function sourceLength(node: Node): number {
+  if (node.nodeType === Node.TEXT_NODE) return (node as Text).data.length;
+  const kids = [...node.childNodes];
+  const read = (node as Element).hasAttribute('data-shows') ? kids.slice(0, 1) : kids;
+  return read.reduce((n, kid) => n + sourceLength(kid), 0);
+}
+
 /** A caret between two run spans, or before the first, as a click can leave one: an element position in the overlay. */
 class CaretBetween implements fc.AsyncCommand<Model, Real> {
   constructor(readonly k: number) {}
@@ -143,7 +166,8 @@ class CaretBetween implements fc.AsyncCommand<Model, Real> {
   async run(m: Model, r: Real): Promise<void> {
     const kids = [...r.overlay.childNodes];
     const index = this.k % (kids.length + 1);
-    const at = kids.slice(0, index).reduce((n, kid) => n + (kid.textContent ?? '').length, 0);
+    const at = kids.slice(0, index).reduce((n, kid) => n + sourceLength(kid), 0);
+    if (r.overlay.querySelector('[data-shows]')) t.count('caret between, text shown as other');
     await act(async () => {
       window.getSelection()!.collapse(r.overlay, index);
       await new Promise((resolve) => setTimeout(resolve, 0));
