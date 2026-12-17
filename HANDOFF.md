@@ -40,11 +40,11 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-16, late night):** two agents are running, each in `.worktrees/<branch>`: `p3-tiled-views` (Scale's tiled layers, four parts) and
-`p3-pbt-failures` (every property test that fails under `WEASEL_PBT=1`). `main`'s last green tip is batch `2026-12-16w` (`81a7c0ec05`); batches
-`s` to `w` landed Audio's worklet voice limit, variable-font instances, the plot gesture preview, imported markers kept in their strokes, and 3D
-snap culling by screen reach. The `[agent]` count is at 10. Mike had `main` pushed at `1e56ee36dd`; later commits are unpushed, and he asks for
-each push.
+**Now (2026-12-16, near midnight):** two agents are running, each in `.worktrees/<branch>`: `p3-tiled-views` (Scale's tiled layers, four parts)
+and `p3-pbt-seeds` (nine property tests that fail only on fresh seeds). `main`'s last green tip is batch `2026-12-16x` (`1821550935`); batches
+`s` to `x` landed Audio's worklet voice limit, variable-font instances, the plot gesture preview, imported markers kept in their strokes, 3D
+snap culling by screen reach, and the property tests that failed on the fixed seed. The `[agent]` count is at 10. Mike had `main` pushed at
+`1e56ee36dd`; later commits are unpushed, and he asks for each push.
 
 The agent brief is `.worktrees/p3-brief.md`, current (it makes agents run `checks:gate` on the fleet before they report; three of the five batches
 first failed on a source check or a recorded list an agent could have run). Add to a brief, per assignment, the speed limit: 5% on a
@@ -69,9 +69,11 @@ by a second.
 Not seen in a browser: labkit's `labStale` toast (the plugin and the toast were tested apart). `npm pack`'s SIGABRT never reproduced in 17,500
 runs; it now prints the crash stack and retries once.
 
-**Property tests that fail on `main`** (`WEASEL_PBT=1`; ordinary runs skip them), as agents reported, each said to fail before this run's
-changes too: animator `edges` and `playback`, kernel3d `deps` (2), pdf `textUnicode`, stroke `strokeToPath`, text `runs.grammar` (2), diagram
-`ports` (2). Not filed; a good first job for an idle agent.
+**Property tests:** all 551 files pass with `WEASEL_PBT=1`, which replays one fixed seed. About 20 tests fail on fresh seeds only because they
+count too few cases of some kind; `.worktrees/p3-pbt-failures-fresh*` hold those runs.
+
+**For blits, not filed there:** 1.11.0 ends a voice that is reversed at its start and then stopped before a frame. Animator works around it
+(`f2c480ee59`); the fix belongs in blits.
 
 Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
 
