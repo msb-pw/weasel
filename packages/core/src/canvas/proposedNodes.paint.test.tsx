@@ -79,7 +79,7 @@ function sceneOf() {
       scene: xsIn(result.current.layers.flatMap((l) => l.draw(undefined, VIEW, DIMS) as DrawCommand[])),
       ghost: xsIn(result.current.ghost.draw({ getPreviewSources: () => [...flying.values()] }, VIEW, DIMS) as DrawCommand[]),
     }),
-    second: (bake: boolean) => xsIn(second.current.layers!.layers.flatMap(({ layer }) => layer.draw(undefined, VIEW, { ...DIMS, bake }) as DrawCommand[])),
+    second: (bake: boolean) => xsIn(second.current.layers!.layers.flatMap(({ layer }) => layer.draw(undefined, VIEW, { ...DIMS, ...(bake ? { bake } : {}) }) as DrawCommand[])),
     /** Another view of the scene, as `<SceneViewCanvas>` and a render worker draw it. */
     other: (cull = false) => buildSceneViewCommands(
       scene, VIEW, drawOne as never, undefined, undefined, undefined, undefined,

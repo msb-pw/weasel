@@ -3,6 +3,7 @@ import { resizeAction } from '@weasel-js/editing';
 import { describe, expect, it } from 'vitest';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';
 import type { GanttData } from './gantt/types';
+import type { PlotMarkData } from './marks/types';
 import { compilePlot, type PlotData } from './plotData';
 import { plotSpecs, type PlotSceneData, type PlotSpec } from './plotScene';
 import { PLOT_THEME } from './theme';
@@ -104,7 +105,7 @@ describe('resizing a plot root', () => {
     for (const m of added) {
       const entry = shown.find((e) => e.id === `p/${m.key}`);
       expect(entry?.pose, m.key).toMatchObject({ x: m.pose.x, y: m.pose.y, width: m.pose.width, height: m.pose.height });
-      expect(entry?.data.plotMark, m.key).toMatchObject({ key: m.key });
+      expect((entry?.data as PlotMarkData | undefined)?.plotMark, m.key).toMatchObject({ key: m.key });
     }
     const keys = new Set(want.map((m) => `p/${m.key}`));
     expect(shown.map((e) => e.id as string).filter((id) => keys.has(id))).toEqual([...keys]);

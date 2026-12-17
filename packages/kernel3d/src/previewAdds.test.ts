@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolvePreviews } from '@weasel-js/core';
 import type { OngoingHandle } from '@weasel-js/routing';
-import { pose3 } from '@weasel-js/geom/3d';
+import { pose3 } from './pose3';
 import { createFramedTestScene } from './testScene';
 
 describe('a node a gesture would add to a 3D scene', () => {
