@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': patch
+'@weasel-js/svg': major
 ---
 
 An imported SVG marker lasts as long as the strokes that use it, and still draws after a save and reload.
@@ -8,4 +8,4 @@ An imported SVG marker lasts as long as the strokes that use it, and still draws
 reference where it gave a bare key. To use an imported marker on other strokes by key, register the entry `parseSvg`
 lists in `markers`.
 
-<!-- entry: fix data behavior -->
+<!-- entry: fix data breaking behavior -->
