@@ -173,6 +173,9 @@ describe('urlHashAdapter — a fragment it did not write', () => {
 
 describe('shrunk counterexamples', () => {
   it('a delete of an absent key leaves an anchor fragment alone', async () => {
+    // Reading an empty fragment drops the records an earlier case left the adapter holding.
+    window.history.replaceState(null, '', '#');
+    await urlHashAdapter.list('');
     window.history.replaceState(null, '', '#section-2');
     await urlHashAdapter.delete('a');
     expect(window.location.hash).toBe('#section-2');
