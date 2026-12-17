@@ -2,6 +2,7 @@
  * The scene's tree with the nodes a gesture would add laid into it, for what draws a scene or a gesture's preview.
  * The scene itself never holds them, so every other reader passes them by.
  */
+import { createPart } from '@weasel-js/registry';
 import type { ProposedNode } from '@weasel-js/routing';
 import type { Node, NodeId, Scene } from './types';
 
@@ -20,17 +21,8 @@ export interface ProposedTree<TNode> {
 /** What laying proposed nodes over a scene reads of it. */
 type TreeSource<TData, TLayer extends string, TPose> = Pick<Scene<TData, TLayer, TPose>, 'get' | 'childrenOf' | 'roots'>;
 
-/** The node each proposal draws as, kept with the proposal so a painter's memo hits while it stays the same object. */
-const made = new WeakMap<ProposedNode, object>();
-
-function nodeOf<TNode>(p: ProposedNode): TNode {
-  let node = made.get(p);
-  if (node === undefined) {
-    const { index: _index, ...fields } = p;
-    made.set(p, node = { ...fields, parent: p.parent ?? null });
-  }
-  return node as TNode;
-}
+/** The node a proposal draws as, kept with the proposal so a painter's memo hits while it stays the same object. */
+const nodeOf = createPart(({ index: _index, ...fields }: ProposedNode): object => ({ ...fields, parent: fields.parent ?? null }));
 
 /**
  * `proposed` laid over `scene`, or null when none of it shows. A proposal is left out when the scene holds a node of
@@ -50,7 +42,7 @@ export function proposedTree<TData, TLayer extends string, TPose>(
     const parent = p.parent ?? null;
     if (nodes.has(p.id) || inScene(p.id) !== undefined) continue;
     if (parent !== null && !ids.has(parent) && inScene(parent) === undefined) continue;
-    nodes.set(p.id, nodeOf(p));
+    nodes.set(p.id, nodeOf(p) as N);
     const beside = under.get(parent);
     if (beside) beside.push(p);
     else under.set(parent, [p]);
