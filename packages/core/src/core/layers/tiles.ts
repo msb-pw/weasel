@@ -41,6 +41,14 @@ export interface TileOptions {
   over?: (view: View, dims: LayerDims) => 'all' | readonly TileBox[];
 }
 
+/** `TileOptions` as a render worker takes them: the fields that are data. The worker's own copy of the scene says
+ *  where a layer's content lies and what changed. */
+export interface WorkerTileOptions extends Pick<TileOptions, 'tilePx' | 'maxLevel' | 'floorTiles' | 'fadeMs'> {
+  bounds?: undefined;
+  damage?: undefined;
+  over?: undefined;
+}
+
 /** What a canvas's tiled layers share: the frame budget and the GPU bound. */
 export interface TileBudgetOptions {
   /** Milliseconds a frame may spend baking, shared by every tiled layer: the first bake of a frame runs

@@ -14,6 +14,7 @@ import { useRedrawOn } from '../useRedrawOn';
 import type { RedrawSource } from '../../core/layers/redrawSource';
 import { useSurfaceSize, type SurfaceSizeProps } from '../useSurfaceSize';
 import type { SceneViewLayers } from '../sceneViewRender';
+import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';
 import type { FollowedClock, SceneRenderInputs } from './startSceneRenderWorker';
 import { holdRenderWorker, type AnyRenderWorker } from './liveClients';
 import { createStatusRelay, type StatusRelay } from './statusRelay';
@@ -46,6 +47,8 @@ export interface WorkerSceneViewProps<TData, TLayer extends string, TPose> exten
   /** See `<SceneViewCanvas redrawOn>`: a notification sends the worker the alphas that changed. */
   redrawOn?: readonly RedrawSource[];
   clock?: FollowedClock;
+  tiles?: Readonly<Partial<Record<TLayer, WorkerTileOptions>>>;
+  tileBudget?: TileBudgetOptions;
   cull?: boolean;
   className?: string;
   canvasRef?: Ref<HTMLCanvasElement>;
@@ -113,6 +116,7 @@ function WorkerSceneSurface(props: WorkerSceneViewProps<unknown, string, unknown
   const loop = useFrameLoop(() => (width > 0 && height > 0 && clientRef.current?.sync()) || false, { target: localRef });
   const inputs: SceneRenderInputs<unknown, string, unknown> = {
     scene, view, width, height, dpr, layerVisibility, layerOrder, cull, extraCommands, alphaFor, clock,
+    tiles: props.tiles, tileBudget: props.tileBudget,
   };
   useSceneRenderWorker(localRef, { worker: props.worker, timeout: props.workerTimeout }, inputs, loop.requestRedraw, held);
   // The frame writer reads the ambient ratio, but only on a frame something else asked for.

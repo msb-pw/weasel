@@ -17,6 +17,8 @@ import type { SceneViewDrawOne } from '../nodeShapeTypes';
 import type { PaintBoundsFn } from '../paintCull';
 import { registerShaders } from '../registerShaders';
 import { buildSceneViewCommands } from '../sceneViewRender';
+import { createSceneViewTiles, type SceneViewTiles, type TiledViewLayers } from '../sceneViewTiles';
+import { frameTileHost, tileHostOf } from '../tileHosts';
 import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
 import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
@@ -60,10 +62,11 @@ interface Painting {
   canvas: OffscreenCanvas;
   /** `null` until the first frame names one. */
   view: View | null;
-  /** What the last frame drew, for an id read of it. */
-  last: { commands: DrawCommand[]; view: View } | null;
+  /** The last frame as an id read draws it: with no layer from tiles, whose pixels carry no ids. */
+  last: { commands: () => DrawCommand[]; view: View } | null;
+  tiles: SceneViewTiles;
   size: { width: number; height: number; dpr: number };
-  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod'>> & { extraCommands: FrameInputs['extraCommands'] };
+  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'tiles' | 'tileBudget'>> & { extraCommands: FrameInputs['extraCommands'] };
 }
 
 function openRenderer(
@@ -98,7 +101,8 @@ function openPainting(
   post({ type: 'ready' });
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null,
-    inputs: { layers: {}, cull: false, lod: null, extraCommands: undefined },
+    tiles: createSceneViewTiles(),
+    inputs: { layers: {}, cull: false, lod: null, tiles: null, tileBudget: null, extraCommands: undefined },
   };
 }
 
@@ -122,10 +126,13 @@ function takeInputs(
     if (a === 1) alphas.delete(id);
     else alphas.set(id, a);
   }
+  if (msg.alpha) painting.tiles.repaint(msg.alpha.map(([id]) => id));
   if (msg.view) painting.view = msg.view;
   if (msg.layers) painting.inputs.layers = msg.layers;
   if (msg.cull !== undefined) painting.inputs.cull = msg.cull;
   if (msg.lod !== undefined) painting.inputs.lod = msg.lod;
+  if (msg.tiles !== undefined) painting.inputs.tiles = msg.tiles;
+  if (msg.tileBudget !== undefined) painting.inputs.tileBudget = msg.tileBudget;
   if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
   if (msg.size) {
     const size = msg.size;
@@ -194,12 +201,22 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     if (!scene || !view || renderer.isContextLost()) return;
     // `defaultDrawOne` reads the density it paints at here, as it reads `window`'s on the page.
     (globalThis as { devicePixelRatio?: number }).devicePixelRatio = size.dpr;
-    const commands = buildSceneViewCommands(
-      scene, view, drawOne, inputs.extraCommands ?? undefined, alphas.size > 0 ? alphaFor : undefined, inputs.layers, animations.animator,
+    const dimmed = alphas.size > 0 ? alphaFor : undefined;
+    const build = (layers?: TiledViewLayers) => buildSceneViewCommands(
+      scene, view, drawOne, inputs.extraCommands ?? undefined, dimmed, inputs.layers, animations.animator,
       inputs.cull ? { ...size, paintBounds } : undefined, size.dpr, view, inputs.lod ? { options: inputs.lod } : undefined,
+      layers && { layers, size },
     );
+    const host = inputs.tiles
+      ? frameTileHost(renderer, Object.values(inputs.tiles).map((tiles) => ({ tiles })), inputs.tileBudget ?? undefined) : tileHostOf(renderer);
+    const commands = build(host && inputs.tiles ? painting.tiles.frame(host, inputs.tiles, {
+      scene, drawOne: drawOne as never, paintBounds, alphaFor: dimmed, overrides: animations.animator, ...(inputs.lod ? { lod: inputs.lod } : {}),
+    }) : undefined);
+    host?.endFrame();
     renderer.render(commands, viewToMat3(view));
-    painting.last = { commands, view };
+    painting.last = { commands: host && inputs.tiles ? () => build() : () => commands, view };
+    // The page owns the frame loop: ask it for the frame that bakes the rest.
+    if (host?.owesFrame()) dirty();
   };
 
   const receive = (msg: ToWorker): void => {
@@ -255,7 +272,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
 function readIds(painting: Painting | null, msg: Extract<ToWorker, { type: 'readIds' }>): IdBuffer | null {
   const last = painting?.last;
   if (!painting || !last || painting.renderer.isContextLost()) return null;
-  return painting.renderer.renderIds(last.commands, viewToMat3(last.view), {
+  return painting.renderer.renderIds(last.commands(), viewToMat3(last.view), {
     rect: msg.rect, minAlpha: msg.minAlpha, ...(msg.exclude ? { exclude: new Set(msg.exclude) } : {}),
   });
 }

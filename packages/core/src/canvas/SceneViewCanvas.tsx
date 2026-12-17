@@ -27,7 +27,7 @@ import { paintOverrideSources } from './paintOverrides';
 import { createSceneViewTiles } from './sceneViewTiles';
 import { frameTileHost, tileHostOf } from './tileHosts';
 import { useTiledAlphas } from './useTiledAlphas';
-import type { TileBudgetOptions, TileOptions } from '../core/layers/tiles';
+import type { TileBudgetOptions, TileOptions, WorkerTileOptions } from '../core/layers/tiles';
 import { subscribeToSources, type RedrawSource } from '../core/layers/render';
 import type { RenderSceneToCanvasArgs, SceneViewDrawOne, SceneViewLayers } from './sceneViewRender';
 import type { DrawCommand } from '@weasel-js/renderer';
@@ -113,7 +113,12 @@ export interface PagePaintedView<TData, TLayer extends string, TPose> {
 
 /** A worker paints the view into this canvas, handed to it with `transferControlToOffscreen`:
  *  the page sends it only what changed in the scene. */
-export interface WorkerPaintedView {
+export interface WorkerPaintedView<TLayer extends string = string> {
+  /** Scene layers the worker keeps as tile pyramids, by layer id, baked by its own renderer a few a frame. Data
+   *  only: its copy of the scene says where they reach and what changed. */
+  tiles?: Readonly<Partial<Record<TLayer, WorkerTileOptions>>>;
+  /** What those layers share each frame, as `<SceneCanvas tileBudget>`. */
+  tileBudget?: TileBudgetOptions;
   /** Start the worker, whose module calls `serveSceneRender` from `@weasel-js/core/render-worker`
    *  — `() => new Worker(new URL('./render.worker.ts', import.meta.url), { type: 'module' })`.
    *  Called once per mount; the worker is stopped on unmount. A function cannot cross to a
@@ -142,7 +147,7 @@ export interface WorkerPaintedView {
 
 /** Props for `<SceneViewCanvas>`. */
 export type SceneViewCanvasProps<TData, TLayer extends string, TPose> = SceneViewCanvasCommon<TData, TLayer, TPose>
-  & (PagePaintedView<TData, TLayer, TPose> | WorkerPaintedView);
+  & (PagePaintedView<TData, TLayer, TPose> | WorkerPaintedView<TLayer>);
 
 function PageSceneView<TData, TLayer extends string, TPose>(
   props: SceneViewCanvasCommon<TData, TLayer, TPose> & PagePaintedView<TData, TLayer, TPose>,

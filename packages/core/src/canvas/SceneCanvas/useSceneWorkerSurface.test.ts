@@ -24,6 +24,14 @@ describe('what a worker frame reads of a scene canvas', () => {
     expect(Object.hasOwn(read({}), 'lod')).toBe(true);
   });
 
+  it("carries the canvas's tiled layers over the slot's own, and its tile budget", () => {
+    const read = (tiles?: Record<string, { tilePx?: number }>, tileBudget?: { ms: number }) => workerInputs({
+      scene, alphaFor: undefined, sceneSlot: { tiles: { a: { tilePx: 128 }, b: {} } }, clock: undefined, previewIds: () => null, tiles, tileBudget,
+    });
+    expect(read({ a: { tilePx: 256 } }, { ms: 4 })).toMatchObject({ tiles: { a: { tilePx: 256 }, b: {} }, tileBudget: { ms: 4 } });
+    expect(read().tiles).toEqual({ a: { tilePx: 128 }, b: {} });
+  });
+
   it('sends no alpha function while nothing dims a node', () => {
     const inputs = workerInputs({ scene, alphaFor: undefined, sceneSlot: undefined, clock: undefined, previewIds: () => null });
     expect(inputs.alphaFor).toBeUndefined();

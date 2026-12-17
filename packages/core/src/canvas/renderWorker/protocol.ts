@@ -8,6 +8,7 @@ import type { View } from '../../core/viewport/view';
 import type { IdBuffer, ImageRasterSize } from '@weasel-js/renderer';
 import type { Rect } from '@weasel-js/geom';
 import type { LodOptions } from '../lod/lodWalk';
+import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';
 
 /** A node as it crosses: its saved form, function fields as registry keys. */
 export type WireNode = SerializedNode<unknown, string, unknown>;
@@ -69,6 +70,10 @@ export interface FrameInputs {
   cull?: boolean;
   /** Level of detail for the scene's groups; `null` turns it off. */
   lod?: LodOptions | null;
+  /** The scene layers the worker keeps as tiles, by id; `null` tiles none. Sent when they change: of the tiles
+   *  themselves nothing crosses but the `dirty` that asks for the frame that bakes more. */
+  tiles?: Record<string, WorkerTileOptions> | null;
+  tileBudget?: TileBudgetOptions | null;
   /** `null` clears them. */
   extraCommands?: DrawCommand[] | null;
   /** Every scrolled container, whenever any scroll changed. */

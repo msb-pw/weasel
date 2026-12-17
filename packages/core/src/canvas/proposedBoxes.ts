@@ -26,7 +26,7 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
   if (proposed === null) return [];
   const ctxIn = paintCtxFor(cfg.shapes);
   const drawOne = (obj: TNode, pose: TPose, v: View): DrawCommand[] =>
-    (proposed.has(obj.id) && !hidden?.has(obj.id) ? cfg.drawOne(obj, pose, v, ctxIn(v, dims.dpr, undefined)) : []);
+    (proposed.has(obj.id) && !hidden?.has(obj.id) && cfg.alphaFor?.(obj.id) !== 0 ? cfg.drawOne(obj, pose, v, ctxIn(v, dims.dpr, undefined)) : []);
   const [group] = buildSceneTree(
     proposed.over(adapter, cfg.toPose) as unknown as Parameters<typeof buildSceneTree>[0],
     drawOne as unknown as Parameters<typeof buildSceneTree>[1],

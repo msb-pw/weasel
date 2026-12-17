@@ -57,6 +57,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
 | View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |
+| Which layers are tiled and how (`tiles`, data only), and `tileBudget` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |
 | Animator calls (`play`, `cancel`, `pause`, `setTimeScale`, by id or by key) | the next frame, after its scene changes |
 | The frame's time: the page's frame time, or the `clock`'s position and rate | every frame |
@@ -152,6 +153,17 @@ cleanup releases it a task later and the setup in between takes it back. A canva
 that task, as a hidden `<Activity>` or a re-suspended boundary keeps it, is spent: shown again,
 the component mounts a new canvas and starts a new worker.
 
+## Tiled layers
+
+`tiles` names scene layers the worker keeps as tile pyramids (`docs/concepts.md`, "Tiled layers"). It bakes them
+through its own renderer, inside the frames the page asks for, under the same budget a page canvas has (10 ms and 4
+tiles a frame, the worker's own for its canvas), so a frame is never held up for more than that and a tile costing more
+is baked in parts. What changed comes from the worker's copy of the scene, whose edits, overrides and alphas arrive
+with the frame that shows them. Nothing crosses about a tile: while any is wanted, the worker answers `dirty`, as for
+an image that landed, and the page's loop sends the next frame. A hidden page sends none, so nothing is baked unseen.
+
+An id read draws the last frame's layers live, since a tile's pixels carry no ids.
+
 ## Failure and recovery
 
 Every request the page makes of the worker — a frame, a snapshot, an id read — waits at most the
@@ -218,7 +230,8 @@ with `worker` required in its branch: ruled over an optional `worker` (2026-11-0
 | `paintInto`, `inputElement` | a type error: a transferred canvas cannot be a tile of a shared buffer |
 | `geometry.picking: 'pixels'` | works, by walking the shapes: `readIdsSync` answers `null` |
 | `backend` | a type error: the worker's canvas and the page's beside it paint with WebGL 2 |
-| `layers.scene` with `drawOne`, `toPose`, `objects`, `postProcess`, `paintBounds` and the other functions | a type error: the worker module's `drawOne` paints; `cull`, `lod` and `ghostAlpha` cross |
+| `layers.scene` with `drawOne`, `toPose`, `objects`, `postProcess`, `paintBounds` and the other functions | a type error: the worker module's `drawOne` paints; `cull`, `lod`, `tiles` and `ghostAlpha` cross |
+| `tiles`, `tileBudget` | work: the worker bakes its scene layers (see "Tiled layers"); a page layer's `tiles` are its own run's. `bounds`, `damage` and `over` are a type error, being functions |
 | `layers.scene` as a pre-built layer, or `null` | works: the page paints it, and no worker starts |
 | `alphaFor`, `layerVisibility`, `layerOrder` | work: alphas cross as they change, the run's layers as its `layerOrder` |
 | `shaders`, `flattenTolerance`, `imageMinification`, `retain`, `debug` | apply to the page's canvases; the worker's renderer takes its own from `serveSceneRender` |

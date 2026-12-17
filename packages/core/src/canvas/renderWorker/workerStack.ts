@@ -54,8 +54,8 @@ export interface StackFrame {
   tileBudget?: TileBudgetOptions;
 }
 
-/** What each page canvas drew last, for an id read of it. */
-export type PageFrames = Map<number, { renderer: WeaselRenderer; commands: DrawCommand[]; view: View }>;
+/** What each page canvas drew last, for an id read of it: with no layer from tiles, whose pixels carry no ids. */
+export type PageFrames = Map<number, { renderer: WeaselRenderer; commands: () => DrawCommand[]; view: View }>;
 
 /** What a stack keeps across its frames. */
 export interface StackMemory {
@@ -87,21 +87,28 @@ export function groupsFor(
 
 const onlyIds = (layers: readonly RenderLayer<unknown>[], ids: ReadonlySet<string>) => layers.filter((l) => ids.has(l.id));
 
-/** Draw one page run into `renderer`, and record it in `memory.frames` under `index`. */
+/** Draw one page run into `renderer`, and record it in `memory.frames` under `index`. Answers whether its tiled
+ *  layers want another frame. */
 export function paintPageRun(
   renderer: WeaselRenderer, run: LayerRun, index: number, frame: StackFrame, memory: StackMemory,
-): void {
+): boolean {
   const ids = new Set(run.ids);
   const spans: LayerDrawSpan[] | undefined = frame.timed ? [] : undefined;
   const layers = onlyIds(frame.layers, ids);
+  const order = frame.order?.filter((id) => ids.has(id));
+  const groups = groupsFor(frame.groups, ids, frame.paints, memory.warnedGroups);
+  const tiles = frameTileHost(renderer, layers, frame.tileBudget);
   const commands = drawLayers(
-    layers, frame.helpers, frame.visibility,
-    frame.order?.filter((id) => ids.has(id)), frame.view, frame.dims, frame.cache, undefined,
-    groupsFor(frame.groups, ids, frame.paints, memory.warnedGroups), spans, frame.retain, frameTileHost(renderer, layers, frame.tileBudget),
+    layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, frame.cache, undefined, groups, spans, frame.retain, tiles,
   );
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
-  memory.frames.set(index, { renderer, commands, view: frame.view });
+  memory.frames.set(index, {
+    renderer, view: frame.view,
+    commands: tiles
+      ? () => drawLayers(layers, frame.helpers, frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups) : () => commands,
+  });
+  return tiles?.owesFrame() ?? false;
 }
 
 /** Hand one worker run its frame and ask for it. Each of its layers shows as the page would show
@@ -140,7 +147,7 @@ export async function readStackIds(
     if (s.by === 'worker') return s.client ? s.client.readIds(rect, options) : null;
     const last = frames.get(i);
     if (!last || last.renderer.isContextLost()) return null;
-    return last.renderer.renderIds(last.commands, viewToMat3(last.view), {
+    return last.renderer.renderIds(last.commands(), viewToMat3(last.view), {
       rect, minAlpha: options?.minAlpha, exclude: options?.exclude,
     });
   });

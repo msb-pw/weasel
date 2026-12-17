@@ -89,7 +89,8 @@ export function useCanvasPaint(
   const { inputsRef, viewRef, gateRef, helpersRef } = frame;
   const layerCacheRef = useRef<LayerCommandCache>(new Map());
   const snapRef = useRef(new ViewSnap());
-  const lastFrameRef = useRef<{ renderer: WeaselRenderer; commands: DrawCommand[]; view: View } | null>(null);
+  /** The last frame as an id read draws it: no layer from tiles, whose pixels carry no ids. */
+  const lastFrameRef = useRef<{ renderer: WeaselRenderer; commands: () => DrawCommand[]; view: View } | null>(null);
 
   const paint = useCallback((): boolean => {
     const c = paintTargetRef.current ?? ownCanvasRef.current;
@@ -136,13 +137,15 @@ export function useCanvasPaint(
     }
     const spans = debugFrame?.time();
     const tiles = frameTileHost(renderer, paintLayers, tileBudget);
+    const helpers = helpersRef.current;
+    const dims = { width: w, height: h, dpr };
     const commands = drawLayers(
       paintLayers,
-      helpersRef.current,
+      helpers,
       vis ?? NO_LAYER_VISIBILITY,
       order,
       view,
-      { width: w, height: h, dpr },
+      dims,
       layerCacheRef.current,
       undefined,
       groups,
@@ -152,7 +155,10 @@ export function useCanvasPaint(
     );
     renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
     if (tiles?.owesFrame()) requestRedraw();
-    lastFrameRef.current = { renderer, commands, view };
+    lastFrameRef.current = {
+      renderer, view,
+      commands: tiles ? () => drawLayers(paintLayers, helpers, vis ?? NO_LAYER_VISIBILITY, order, view, dims, undefined, undefined, groups) : () => commands,
+    };
     const stats = renderer.lastFrameStats();
     if (spans) debugFrame?.end([{ spans, render: stats }]);
     markPainted();
@@ -176,8 +182,8 @@ export function useCanvasPaint(
       const last = lastFrameRef.current;
       return last && !last.renderer.isContextLost() ? last : null;
     };
-    const args = (last: { commands: DrawCommand[]; view: View }, rect: Rect, options?: CanvasIdReadOptions) =>
-      [last.commands, viewToMat3(last.view), { rect, minAlpha: options?.minAlpha, exclude: options?.exclude }] as const;
+    const args = (last: { commands: () => DrawCommand[]; view: View }, rect: Rect, options?: CanvasIdReadOptions) =>
+      [last.commands(), viewToMat3(last.view), { rect, minAlpha: options?.minAlpha, exclude: options?.exclude }] as const;
     return {
       readIds: (rect, options) => {
         const last = live();
