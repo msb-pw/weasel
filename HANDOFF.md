@@ -40,14 +40,29 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-17, after midnight):** one agent is running, in `.worktrees/p3-level-of-detail` on the branch of that name: Scale's level of detail,
-six parts, one commit each (four are in: view state, snapping, diagram containers, the plot's summary; left: 3D, the crossfade). `main`'s last
-green tip is batch `2026-12-17b` (`adfb6005d0`). Batches `s` to `17b` landed Audio's worklet voice limit, variable-font instances, the plot
-gesture preview, imported markers kept in their strokes, 3D snap culling by screen reach, tiled layers in every view, and every property test that
-failed, on the fixed seed and on fresh ones. The `[agent]` count is at 9. Mike had `main` pushed at `1e56ee36dd`; later commits are unpushed, and
-he asks for each push. He went to bed on 2026-12-16 saying "just pass the baton as needed".
+**Now (2026-12-17, about 01:30):** nothing is running: no agents, no fleet jobs. One batch is built and waits for a green run:
+`batch/2026-12-17c` in `.worktrees/batch-17c`, holding `p3-level-of-detail` (its worktree is there too) and two test fixes made on the batch
+branch. It is the last of the seven `[agent]` entries that could start (Mike, 2026-12-16 evening: "do the ready-to-start work"). `main`'s last
+green tip is `adfb6005d0`. The `[agent]` count is at 9 on `main`, 8 once the batch lands. Mike had `main` pushed at `1e56ee36dd`; later commits
+are unpushed, and he asks for each push. He went to bed saying "i'm going to bed. just pass the baton as needed".
 
-Level of detail changes how zoomed-out diagrams and charts look. Mike was promised a list of exactly what changes and at what sizes.
+The batch's two runs so far each failed on something level of detail didn't cause, both fixed on the branch:
+- draw's Playwright suite: its dev server restarted mid-test on late file events after a fleet sync. All four Playwright suites now set
+  `WEASEL_UNWATCHED=1`. Draw's suite then passed twice alone.
+- `packages/forge/src/vite/gitRefs.test.ts`: closing a real file watcher blocked past the 10 s hook timeout. The silenced test opens none now; it
+  passes here. The rest of that full-suite preflight passed (55,458 tests and 3,639 browser tests).
+The exported-types check passed for the packages level of detail touches.
+
+To finish: from `.worktrees/batch-17c` run `../p3-batch.sh adfb6005d0 /Users/mike/src/weasel/.worktrees/batch-17c.log` in the background. Commit
+nothing to `main` meanwhile, or it can't fast-forward. Green: `git merge --ff-only batch/2026-12-17c` on `main`, remove both worktrees and both
+branches, `inflight drop batch/2026-12-17c`, and update this section.
+
+**Tell Mike in the morning, about level of detail** (sizes are device pixels; he has seen this list once, before bed or after):
+- Diagram containers with a header row, pools and lanes draw only their header under 80 px on the longest side, a filled box under 24, nothing under
+  4. On a 1x display a small one can show only its header at 100% zoom.
+- An xychart with values closer than 2 px apart draws each bin as a low-to-high band with its mean, which can happen at 100% zoom. A press then
+  selects the chart, and its drag handles are off. Other chart kinds are unchanged, and no saved document changes with zoom.
+- A 200-value chart drawn in full is about 8% slower (0.014 ms), over his 5%; accepted by the controller for its size.
 
 Calls from this run a user would notice, all in `docs/unruled.md` and told to Mike, unconfirmed: a 3D move over ground seen edge-on can jump
 several units; an imported marker can't be picked for another stroke in the inspector; a heavy tiled layer stays soft until its last tile lands;
@@ -85,8 +100,7 @@ count too few cases of some kind; `.worktrees/p3-pbt-failures-fresh*` hold those
 
 Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
 
-**Next:** merge level of detail through a batch when its agent reports (it was cut before `adfb6005d0`, which exports a type it needs). After it,
-no `[agent]` entry can start without Mike or a blits release.
+**Next:** land the batch above. After it, no `[agent]` entry can start without Mike or a blits release.
 The other eight wait:
 - on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
   reach, and the mix clock replay;
