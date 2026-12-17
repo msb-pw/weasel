@@ -48,7 +48,10 @@ export interface OutlineFace {
   kernOf(left: number, right: number): number;
   /** The face's raw material for embedding it whole in another format (a PDF).
    *  Optional: a custom parser that has no sfnt behind it omits it. The
-   *  built-in one embeds a WOFF file as the sfnt it wraps. */
+   *  built-in one embeds a WOFF file as the sfnt it wraps, and a named instance
+   *  of a variable font as a static font cut to it; an instance with `CFF2`
+   *  outlines has none. Cutting a large font takes tens of milliseconds and is
+   *  done again at each call. */
   embedding?(): FaceEmbedding;
 }
 

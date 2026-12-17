@@ -21,21 +21,25 @@ const PAIR_MEMO_LIMIT = 4096;
 /** Kerning between two glyph ids, in font units; negative pulls them together. */
 export type PairKerning = (left: number, right: number) => number;
 
+/** The change a variable font's instance makes to a value, by its delta set's two indexes in GDEF's item variation store. */
+export type ValueDelta = (outer: number, inner: number) => number;
+
 /**
  * Read the `kern` feature's pair lookups from a single-font sfnt (not a
- * collection). `null` when the font has no GPOS table, no `kern` feature, no
+ * collection), at the instance `deltaOf` reads GDEF's variation store for, or
+ * the default one without it. `null` when the font has no GPOS table, no `kern` feature, no
  * pair lookup under one, or lists naming more lookups than its size allows — the caller then falls back to the legacy `kern` table.
  */
-export function gposPairKerning(bytes: ArrayBuffer): PairKerning | null {
+export function gposPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null = null): PairKerning | null {
   try {
-    return readPairKerning(bytes);
+    return readPairKerning(bytes, deltaOf);
   } catch (err) {
     if (err instanceof OverBudget) return null;
     throw err;
   }
 }
 
-function readPairKerning(bytes: ArrayBuffer): PairKerning | null {
+function readPairKerning(bytes: ArrayBuffer, deltaOf: ValueDelta | null): PairKerning | null {
   const v = new DataView(bytes);
   // A WOFF's tables are compressed; opentype.js reads those, this does not.
   const version = v.byteLength >= 12 ? tag(v, 0) : '';
@@ -88,7 +92,7 @@ function readPairKerning(bytes: ArrayBuffer): PairKerning | null {
     const key = left * 0x10000 + right;
     const hit = memo.get(key);
     if (hit !== undefined) return hit;
-    const total = pairKerning(v, lookupSets, left, right);
+    const total = pairKerning(v, lookupSets, left, right, deltaOf);
     // A face lives as long as its registration, and its pairs number up to its glyph count squared.
     if (memo.size >= PAIR_MEMO_LIMIT) memo.clear();
     memo.set(key, total);
@@ -243,13 +247,16 @@ function pairSubtables(
 }
 
 /** The pair's kerning under the first lookup set that kerns it: each of its lookups' first applying subtable, summed. */
-function pairKerning(v: DataView, lookupSets: readonly (readonly number[][])[], left: number, right: number): number {
+function pairKerning(
+  v: DataView, lookupSets: readonly (readonly number[][])[], left: number, right: number, deltaOf: ValueDelta | null,
+): number {
   for (const lookups of lookupSets) {
     let total = 0;
     let applied = false;
     for (const subtables of lookups) {
       for (const sub of subtables) {
-        const value = readablePairValue(v, sub, left, right);
+        // A subtable whose offsets run past the end of the font applies to no pair.
+        const value = inRange(() => pairValue(v, sub, left, right, deltaOf));
         if (value !== null) { total += value; applied = true; break; }
       }
     }
@@ -288,19 +295,27 @@ function valueSize(format: number): number {
   return n * 2;
 }
 
-/** XAdvance of the ValueRecord at `at`, or 0 when the format carries none. */
-function xAdvance(v: DataView, at: number, format: number): number {
-  if (!(format & 0x4)) return 0;
-  return v.getInt16(at + (format & 0x1 ? 2 : 0) + (format & 0x2 ? 2 : 0));
+/** XAdvance of the ValueRecord at `at`, or 0 when the format carries none, with the instance's delta to it. `parent`
+ *  is the table the record's device offsets count from. */
+function xAdvance(v: DataView, at: number, format: number, parent: number, deltaOf: ValueDelta | null): number {
+  const value = format & 0x4 ? v.getInt16(at + (format & 0x1 ? 2 : 0) + (format & 0x2 ? 2 : 0)) : 0;
+  return deltaOf && format & 0x40 ? value + deviceDelta(v, at + valueSize(format & 0x3f), parent, deltaOf) : value;
 }
 
-/** `pairValue`, with a subtable whose offsets run past the end of the font applying to no pair. */
-function readablePairValue(v: DataView, sub: number, left: number, right: number): number | null {
-  return inRange(() => pairValue(v, sub, left, right));
+/** The whole-unit delta of the VariationIndex table the offset at `at` names, counted from `parent`; 0 for a null
+ *  offset, a hinting Device table, or one that cannot be read. */
+function deviceDelta(v: DataView, at: number, parent: number, deltaOf: ValueDelta): number {
+  return inRange(() => {
+    const device = v.getUint16(at);
+    if (device === 0 || v.getUint16(parent + device + 4) !== 0x8000) return 0;
+    return Math.round(deltaOf(v.getUint16(parent + device), v.getUint16(parent + device + 2)));
+  }) ?? 0;
 }
 
 /** The subtable's adjustment for this pair, or `null` when it does not apply. */
-function pairValue(v: DataView, sub: number, left: number, right: number): number | null {
+function pairValue(
+  v: DataView, sub: number, left: number, right: number, deltaOf: ValueDelta | null,
+): number | null {
   const format = v.getUint16(sub);
   const covIndex = coverageIndex(v, sub + v.getUint16(sub + 2), left);
   if (covIndex < 0) return null;
@@ -317,7 +332,7 @@ function pairValue(v: DataView, sub: number, left: number, right: number): numbe
       const mid = (lo + hi) >> 1;
       const rec = pairSet + 2 + mid * recordSize;
       const second = v.getUint16(rec);
-      if (second === right) return xAdvance(v, rec + 2, vf1);
+      if (second === right) return xAdvance(v, rec + 2, vf1, pairSet, deltaOf);
       if (second < right) lo = mid + 1; else hi = mid - 1;
     }
     return null;
@@ -329,7 +344,7 @@ function pairValue(v: DataView, sub: number, left: number, right: number): numbe
     const class2Count = v.getUint16(sub + 14);
     if (class1 >= class1Count || class2 >= class2Count) return null;
     const rec = sub + 16 + (class1 * class2Count + class2) * (recordSize - 2);
-    return xAdvance(v, rec, vf1);
+    return xAdvance(v, rec, vf1, sub, deltaOf);
   }
   return null;
 }
