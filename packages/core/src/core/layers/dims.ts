@@ -11,4 +11,7 @@ export interface LayerDims extends Dims {
   /** Drawn for a tile of a tiled layer, not for a view: nothing that belongs to a view (its level of
    *  detail record, its hover) should be read or written. */
   bake?: true;
+  /** The view handed is the one the layer's own plane is seen through (`TileOptions.plane`): draw in that
+   *  plane's world, moving nothing against the camera. A bake's view is too. */
+  inPlane?: true;
 }

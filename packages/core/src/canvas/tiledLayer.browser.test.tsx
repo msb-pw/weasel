@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createElement, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { SceneCanvas, createScene, readCanvasPixels, tileHostOf, type SceneCanvasApi } from '@weasel-js/core';
+import { SceneCanvas, SceneViewCanvas, createScene, readCanvasPixels, tileHostOf, type SceneCanvasApi } from '@weasel-js/core';
 import type { RectPose } from 'core/scene/composePose';
 import { cachedCanvasRenderer } from './canvasRenderer';
 
@@ -48,6 +48,37 @@ async function mount(tiled: boolean) {
   for (let i = 0; i < 30; i++) await frame();
   return api.current!.surface!;
 }
+
+/** A detached view of the same scene, its layer tiled or not. */
+async function mountView(tiled: boolean) {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  roots.push({ root, host });
+  flushSync(() => root.render(createElement(SceneViewCanvas, {
+    scene: sceneOf(), width: W, height: H, dpr: 1, view: { x: 0, y: 0, scale: { x: 0.83, y: 0.83 } },
+    ...(tiled ? { tiles: { main: { tilePx: TILE, fadeMs: 0 } } } : {}),
+  } as never)));
+  for (let i = 0; i < 10; i++) await frame();
+  return host.querySelector('canvas')!;
+}
+
+describe('a tiled layer of a detached view on a real canvas', () => {
+  it('shows what the live view shows', async () => {
+    const live = await mountView(false);
+    const tiled = await mountView(true);
+    const a = (await readCanvasPixels(live, { x: 0, y: 0, width: W, height: H }))!;
+    expect(a.some((v) => v > 0)).toBe(true);
+    await expect.poll(async () => {
+      await frame();
+      const b = (await readCanvasPixels(tiled, { x: 0, y: 0, width: W, height: H }))!;
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) sum += Math.abs(a[i]! - b[i]!);
+      return sum / a.length;
+    }, { timeout: 20_000, interval: 50 }).toBeLessThan(6);
+    expect(tileHostOf(cachedCanvasRenderer(tiled)!)!.stats().held).toBeGreaterThan(0);
+  });
+});
 
 describe('a tiled scene layer on a real canvas', () => {
   it('shows what the live layer shows, and the renderer holds the bytes of the tiles the host holds', async () => {

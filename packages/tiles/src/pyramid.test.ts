@@ -328,7 +328,8 @@ describe('TilePyramid fade over finer stand-ins', () => {
       scheme, bytesOf: () => 1, release: () => {}, floor: () => planeFloor(scheme, TILE, BOUNDS), fadeMs: 100,
     });
     for (let f = 0; f < 20; f++) pyramid.run(view(0, 0, 2, 400, 300), f * 1000, () => ({}), { ...budget, tiles: 100 });
-    const frame = pyramid.run(view(0, 0, 0.5, 400, 300), 20_000, () => ({}), { ...budget, tiles: 100 });
+    pyramid.run(view(0, 0, 0.5, 400, 300), 20_000, () => ({}), { ...budget, tiles: 100 });
+    const frame = pyramid.run(view(0, 0, 0.5, 400, 300), 20_050, () => ({}), { ...budget, tiles: 100 });
     expect(frame.level).toBe(0);
     expect(frame.draws.some((d) => d.tile.key.z === 0 && d.alpha < 1)).toBe(true);
     expect(frame.draws.some((d) => d.tile.key.z === 2)).toBe(true);
@@ -395,7 +396,7 @@ describe('TilePyramid coarser stand-ins', () => {
     expect(frame.level).toBe(0);
     const spot = scheme.idOf({ z: 0, x: 0, y: 0 });
     const under = frame.draws.filter((d) => scheme.idOf(d.at) === spot).map((d) => [d.tile.key.z, d.alpha]);
-    expect(under).toEqual([[-2, 1], [-1, expect.closeTo(0.1)]]);
+    expect(under).toEqual([[-2, expect.closeTo(0.9)], [-1, expect.closeTo(0.1)]]);
     expect(frame.fading).toBe(true);
   });
 });

@@ -6191,3 +6191,16 @@ Calls the lanes made without a ruling:
 
 - 2026-12-16 (the builder's call): an actor's or user's east and west ports sit at the sides of its painted box, level with its middle,
   not on its spine. Rounding used to pick between the two by where the node was; on the spine, both ports land on one point.
+## Tiled layers in other views (2026-12-16)
+
+- 2026-12-16 (the builder's call): a tiled layer in another view now shows a node a gesture would add, drawn live over
+  the spots it paints in, where the section above has it left out. It is still in no tile.
+- 2026-12-16 (the builder's call): every view bakes its own tiles and has its own budget, 256 MiB by default, since a tile
+  is a texture of one renderer. A page of many tiled views lowers each one's `tileBudget.bytes` itself.
+- 2026-12-16 (the builder's call): a change of level keeps the old level on screen until every tile of the next that was on screen
+  is in, then fades the whole view. A costly layer zoomed into therefore stays soft until its last tile lands, where it
+  used to sharpen from the center outward with a seam between the two levels.
+- 2026-12-16 (the builder's call): an unset `fadeMs` is 0 under `prefers-reduced-motion`, for a tile's own fade and the level's
+  alike, as the kit's other default durations are.
+- 2026-12-16 (the builder's call): a layer with a node clipped or copied by a container on another parallax plane draws live
+  rather than baking the cut as one camera saw it.

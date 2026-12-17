@@ -13,6 +13,10 @@ export interface ProposedWalk<TNode, TPose> {
   over(adapter: HierarchicalAdapter<TNode, TPose>, toPose?: (node: TNode) => TPose): HierarchicalAdapter<TNode, TPose>;
   /** `prune`, which knows only the scene's nodes, keeping the proposed ones and every container they are in. */
   keeping(prune: SubtreeCullFor | undefined): SubtreeCullFor | undefined;
+  /** A walk of the proposed nodes and the containers they are in alone. */
+  readonly only: SubtreeCullFor;
+  /** Whether `id` is a proposed node the walk draws. */
+  has(id: string): boolean;
 }
 
 /** What `scene` proposes now, for a walk over it; null with nothing proposed, which is nearly always. */
@@ -38,6 +42,8 @@ function walkOver<TNode extends { pose: TPose }, TPose>(tree: ProposedTree<TNode
       ...(a.childFrame ? { childFrame: a.childFrame.bind(a) } : {}),
       ...(a.pickIdOf ? { pickIdOf: (id: string) => (tree.get(id) === undefined ? a.pickIdOf!(id) : undefined) } : {}),
     }),
+    only: () => (_parent, children) => children.filter((id) => tree.get(id) !== undefined || tree.holds(id)),
+    has: (id) => tree.get(id) !== undefined,
     keeping: (prune) => prune && ((viewOf, painting) => {
       const keep = prune(viewOf, painting);
       return (parent, children) => {

@@ -5,6 +5,7 @@
 import type { FollowedClock } from '../renderWorker/startSceneRenderWorker';
 import type { CustomLayerEntry } from '../layerSlots';
 import type { LodOptions } from '../lod/lodWalk';
+import type { WorkerTileOptions } from 'core/layers/tiles';
 
 /** The page paints the scene layers. */
 export interface PagePaintedScene {
@@ -19,6 +20,8 @@ export interface WorkerSceneSlot {
   cull?: boolean;
   /** Level-of-detail options, sent to the worker's scene walk. */
   lod?: LodOptions;
+  /** Scene layers the worker keeps as tile pyramids, as `<SceneCanvas tiles>`. */
+  tiles?: Readonly<Record<string, WorkerTileOptions>>;
   ghostAlpha?: number;
   objects?: undefined;
   toPose?: undefined;
@@ -54,6 +57,8 @@ export interface WorkerPaintedScene {
   workerTimeout?: number;
   /** A page clock the worker's animator follows: its pause, rate and seeks reach the animations. */
   clock?: FollowedClock;
+  /** Data only in worker mode: the worker's copy of the scene says where a layer reaches and what changed. */
+  tiles?: Readonly<Record<string, WorkerTileOptions | undefined>>;
   /** Not in worker mode: animations run in the worker (`ref.worker.animator`). */
   animator?: undefined;
   /** Not in worker mode: a worker canvas cannot be a tile of a shared buffer. */

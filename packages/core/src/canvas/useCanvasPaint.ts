@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useInsertionEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useInsertionEffect, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { viewToMat3, type DrawCommand, type WeaselRenderer } from '@weasel-js/renderer';
+import { viewToMat3 } from '@weasel-js/renderer';
 import type { IdReaders } from './useCanvasHandle';
 import type { View } from 'core/viewport/view';
 import {
   DEFAULT_LAYER_RETAIN, drawLayers, type LayerCommandCache, type LayerRetainPolicy, type RenderLayer,
 } from 'core/layers/render';
 import type { CanvasDebugSink } from '../debug/types';
-import type { CanvasIdReadOptions } from './canvasExtension';
 import { beginDebugFrame } from '../debug/useDebugSink';
 import type { TimedRun } from '../debug/frameStats';
 import { resolveDpr, type CanvasRendererLease } from './canvasRenderer';
@@ -17,7 +16,8 @@ import { NO_LAYER_VISIBILITY, type LayerGate } from './useExtraLayers';
 import { ViewSnap } from './viewSnap';
 import type { WorkerStack } from './renderWorker/useWorkerStack';
 import type { CanvasWorkerSurface } from './renderWorker/workerStack';
-import type { Rect } from '@weasel-js/geom';
+import { onDemand } from './onDemand';
+import { useIdReaders, type IdFrame } from './useIdReaders';
 import { frameTileHost } from './tileHosts';
 
 /** What a frame's paint reads that a React render owns. */
@@ -89,7 +89,7 @@ export function useCanvasPaint(
   const { inputsRef, viewRef, gateRef, helpersRef } = frame;
   const layerCacheRef = useRef<LayerCommandCache>(new Map());
   const snapRef = useRef(new ViewSnap());
-  const lastFrameRef = useRef<{ renderer: WeaselRenderer; commands: DrawCommand[]; view: View } | null>(null);
+  const lastFrameRef = useRef<IdFrame | null>(null);
 
   const paint = useCallback((): boolean => {
     const c = paintTargetRef.current ?? ownCanvasRef.current;
@@ -136,13 +136,15 @@ export function useCanvasPaint(
     }
     const spans = debugFrame?.time();
     const tiles = frameTileHost(renderer, paintLayers, tileBudget);
+    const helpers = helpersRef.current;
+    const dims = { width: w, height: h, dpr };
     const commands = drawLayers(
       paintLayers,
-      helpersRef.current,
+      helpers,
       vis ?? NO_LAYER_VISIBILITY,
       order,
       view,
-      { width: w, height: h, dpr },
+      dims,
       layerCacheRef.current,
       undefined,
       groups,
@@ -152,7 +154,10 @@ export function useCanvasPaint(
     );
     renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
     if (tiles?.owesFrame()) requestRedraw();
-    lastFrameRef.current = { renderer, commands, view };
+    lastFrameRef.current = {
+      renderer, view,
+      commands: tiles ? onDemand(() => drawLayers(paintLayers, helpers, vis ?? NO_LAYER_VISIBILITY, order, view, dims, undefined, undefined, groups)) : () => commands,
+    };
     const stats = renderer.lastFrameStats();
     if (spans) debugFrame?.end([{ spans, render: stats }]);
     markPainted();
@@ -171,26 +176,5 @@ export function useCanvasPaint(
     };
   }, []);
 
-  const readers = useMemo<IdReaders>(() => {
-    const live = () => {
-      const last = lastFrameRef.current;
-      return last && !last.renderer.isContextLost() ? last : null;
-    };
-    const args = (last: { commands: DrawCommand[]; view: View }, rect: Rect, options?: CanvasIdReadOptions) =>
-      [last.commands, viewToMat3(last.view), { rect, minAlpha: options?.minAlpha, exclude: options?.exclude }] as const;
-    return {
-      readIds: (rect, options) => {
-        const last = live();
-        return last ? last.renderer.renderIdsAsync(...args(last, rect, options)) : Promise.resolve(null);
-      },
-      readIdsSync: (rect, options) => {
-        const last = live();
-        if (!last) return null;
-        return last.renderer.backend === 'webgpu' ? null : last.renderer.renderIds(...args(last, rect, options));
-      },
-    };
-  }, []);
-  useInsertionEffect(() => {
-    readIdsRef.current = readers;
-  });
+  useIdReaders(lastFrameRef, readIdsRef);
 }

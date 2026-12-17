@@ -1061,15 +1061,14 @@ at the cost of a 1 to 2× resample. A tiled layer is never retained.
 
 **Opting in.** It is a view's choice, not the document's: `<SceneCanvas tiles={{ backdrop: {} }}>`
 for a scene layer (also `layers={{ scene: { tiles } }}`), or `tiles: TileOptions` on a consumer
-`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects`, and a parallax scene layer,
-draw live.
+`RenderLayer`. A screen-space layer cannot tile and draws live with a warning; a layer with `effects` draws live.
 
 | `TileOptions` | Default | |
 |---|---|---|
 | `tilePx` | 512 | a tile's side in texels; each is baked with a one-texel gutter and sampled inside it, so neighbors meet with no seam |
 | `maxLevel` | none | past it the layer draws live, so a deep zoom stays sharp |
 | `floorTiles` | 2 | the pinned floor holds the layer's `bounds` in at most this many tiles a side |
-| `fadeMs` | 160 | a tile baked after its spot came on screen fades in over its stand-in |
+| `fadeMs` | 160 | how long a tile fades in over its stand-in, and the view from one level to the next; 0 under `prefers-reduced-motion` |
 
 **The parts.** `@weasel-js/tiles` holds the pyramid with no GPU in it: a scheme (the plane's keys are
 `z/x/y`, a tile at level `z` covering `tilePx / 2^z` world units), a cache bounded by count (twice the
@@ -1088,6 +1087,18 @@ missing tile is drawn from the nearest held tile up to 8 levels above, sampling 
 tiles up to 2 levels below drawn over that. When the screen and the floor would break the byte bound,
 the screen drops a level. While anything is wanted or fading, the host asks for another frame.
 
+**A change of level.** The level on screen stays, its tiles resampled, until every tile of the next one
+that was on screen when the zoom asked for it is in; then the whole view fades from one to the other, so
+no part of it turns before another. Tiles a pan uncovers meanwhile are not waited for. A zoom back turns
+the fade round where it stands, and one on to a third level waits for it to finish. A jump past the levels
+stand-ins are searched in (8 up, 2 down) fades tile by tile instead. Once the fade is over, nothing of it
+is left to ask for a frame.
+
+Every fade is a mix: the quads over a point carry shares of it that add up to one (`TileDraw.alpha`,
+`pass`), and the shares are added in a buffer of the layer's own (`isolate`, then `composite: 'lighter'`
+for each pass after the first), so translucent paint neither doubles nor thins on the way. The buffer covers the
+quads still fading and lasts as long as they do; a settled layer draws straight to the canvas.
+
 **A costly tile.** A tile that would pass what the frame has left is baked in parts over several
 frames (`renderer.tiles.begin(size)`: each part draws over a multisampled buffer the bake holds, and
 `finish` keeps the whole), its stand-in drawn until then. Each part is a square of the tile, culled and
@@ -1098,6 +1109,13 @@ part-baked tile, or another tile coming first, starts it over. A bake prunes its
 visibility index's tree at a coarser zoom when one is kept, rather than building one for its own
 octave: wider boxes prune less but never wrongly, and a bake is drawn once.
 
+**Planes.** A layer that moves against the camera keeps its tiles in its own plane's world
+(`TileOptions.plane`: the view that plane is seen through), so a pan slides them and a zoom picks their
+level by the plane's own scale. A parallax scene layer does, and so does a tiled source of
+`createParallaxLayer`, which asks for the canvas's tiles with `RenderLayer.tilesWithin` and hands
+`dims.tiles` to `drawOneLayer`. A layer holding a node clipped or copied by a container on another
+plane draws live: what cuts the node moves against it, so no picture of it outlasts a camera.
+
 **Edits.** A scene layer's tiles are staled by damage: a reach tree of the host's own reports each
 named node's own box before and after a change (boxing paint at 1/16 scale, so a `{ px }` stroke is
 boxed as wide as it can draw), and every held tile those boxes meet, padded by a texel at its level,
@@ -1107,7 +1125,22 @@ while an edit goes on, the layer is drawn live over the tile spots on screen its
 in place of every quad there, when those spots are at most a quarter of the screen's, and it rebakes
 once the damage has held still for a frame.
 
-What it costs and buys is in `tests/perf/README.md`, "A tiled backdrop" (2026-11-21).
+What the scene's feed does not name is damage too: a node whose `alphaFor` answer moved (asked again
+when it is another function, or when a `redrawOn` source notifies), one an animator paints over, and,
+for every tile, an image, font or node shape that arrives after a bake that needed it. A node a gesture
+would add (`scene.overrides.proposed()`) is baked into no tile, since tiles outlive the gesture: the
+layer is drawn live over the spots it paints in (`TileOptions.over`) while it is proposed.
+
+**Other views.** `<SceneViewCanvas tiles tileBudget>` tiles a detached view's layers the same way: its
+walk leaves them out and puts each one, drawn from its tiles as the main canvas draws it, in its place. Tiles are textures of one
+renderer, so every view bakes its own and has its own budget and byte bound, 256 MiB unless
+`tileBudget.bytes` says less; they go with the view's renderer on unmount, and are baked again after a
+lost context comes back. Each view also keeps its own damage feed, a reach tree over the scene. A render worker
+(`<SceneViewCanvas worker tiles>`, `<SceneCanvas worker tiles>`) does the same through its renderer and its copy of
+the scene; see `renderWorker/README.md`. A tile's pixels carry no ids, so an id read draws tiled layers live.
+
+What it costs and buys is in `tests/perf/README.md`, "A tiled backdrop" (2026-11-21), other views' part
+under "Tiled detached and worker views" (2026-12-16).
 
 ## Streaming scenes
 

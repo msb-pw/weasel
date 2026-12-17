@@ -1,5 +1,9 @@
 /** What marks a canvas layer tiled, and how a tiled layer learns what an edit changed. */
+import { prefersReducedMotion } from '@weasel-js/react';
 import type { TileBox } from '@weasel-js/tiles';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from 'core/viewport/view';
+import type { LayerDims } from './dims';
 
 /** Where a tiled layer's content changed since the host last asked. A canvas reads a feed once a
  *  frame and hands its boxes to every tiled layer given it, so two canvases need a feed each. */
@@ -24,7 +28,8 @@ export interface TileOptions {
   /** The floor, the level pinned so something can always stand in, holds the layer's whole reach in
    *  at most this many tiles a side, at least 2. Default 2. */
   floorTiles?: number;
-  /** Crossfade length. Default 160. */
+  /** How long a tile fades in over its stand-in, and the whole view from one level to the next, which starts once the
+   *  next level's tiles on screen are in. At 0 nothing fades. Default 160, and 0 under `prefers-reduced-motion`. */
   fadeMs?: number;
   /** Where the layer's content lies, `[x0, y0, x1, y1]` in world units, for the floor: absent or
    *  null, there is no floor, and nothing stands in for a tile until it is baked. */
@@ -33,6 +38,40 @@ export interface TileOptions {
    *  them, and a layer with neither is taken to be still. Another object here than the last frame's
    *  stales every tile too, as for another scene. */
   damage?: TileDamage;
+  /** Where the layer shows, for now, something no bake of it holds, such as a node a gesture would add:
+   *  the boxes, in world units, or `'all'`. The layer is drawn live in place of the tiles there, every
+   *  frame that answers any. `view` and `dims` are the frame's. */
+  over?: (view: View, dims: LayerDims) => 'all' | readonly TileBox[];
+  /** The view the layer's own plane is seen through when the canvas's is `view`, for a layer that moves
+   *  against the camera: its tiles are kept in that plane's world, so a pan slides them. The layer's
+   *  `draw`, `bounds`, `damage` and `over` are then in that world, its `draw` told so by `dims.inPlane`.
+   *  Null, or a view no transform holds, draws the layer live under `view`, as a layer with no tiles is.
+   *  Absent, the layer is in the canvas's world. */
+  plane?: (view: View) => View | null;
+}
+
+/** What a tiled layer draws through: see `TileHost.layerFrame`. */
+export interface LayerTiles {
+  layerFrame(
+    layerId: string, opts: TileOptions, view: View, dims: LayerDims,
+    draw: (view: View, dims: LayerDims) => DrawCommand[], deps: readonly unknown[] | undefined,
+  ): DrawCommand[];
+}
+
+/** What a layer's `draw` is handed beside its view. */
+export interface DrawDims extends LayerDims {
+  /** The canvas's tiles, for a layer that draws layers of its own (`RenderLayer.tilesWithin`) to hand to
+   *  `drawOneLayer`. */
+  tiles?: LayerTiles;
+}
+
+/** `TileOptions` as a render worker takes them: the fields that are data. The worker's own copy of the scene says
+ *  where a layer's content lies and what changed. */
+export interface WorkerTileOptions extends Pick<TileOptions, 'tilePx' | 'maxLevel' | 'floorTiles' | 'fadeMs'> {
+  bounds?: undefined;
+  damage?: undefined;
+  over?: undefined;
+  plane?: undefined;
 }
 
 /** What a canvas's tiled layers share: the frame budget and the GPU bound. */
@@ -51,5 +90,7 @@ export interface TileBudgetOptions {
 
 /** A tile's side in texels, without its gutter, when `TileOptions.tilePx` is unset. */
 export const DEFAULT_TILE_PX = 512;
+/** `TileOptions.fadeMs` when it is unset. */
+export const defaultTileFadeMs = (): number => (prefersReducedMotion() ? 0 : 160);
 /** What a canvas's tiled layers share when `TileBudgetOptions` leaves a field unset: 10 ms and 4 tiles a frame, and 256 MiB of tiles. */
 export const DEFAULT_TILE_BUDGET = { ms: 10, tiles: 4, bytes: 256 * 1024 * 1024 } as const;

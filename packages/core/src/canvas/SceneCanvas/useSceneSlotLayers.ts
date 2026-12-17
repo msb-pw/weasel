@@ -15,6 +15,8 @@ import { isCustomEntry, type LayersMap, type SceneSlotLayers } from '../layerSlo
 import { wireSceneSlotToScene } from '../sceneSlotWiring';
 import { createSceneTileSources } from '../reach/tileDamage';
 import { defaultPaintBounds } from '../defaultDrawOne';
+import { useTiledAlphas } from '../useTiledAlphas';
+import type { RedrawSource } from 'core/layers/render';
 import { useSceneLayersKey } from '../useSceneLayersKey';
 import type { LodState } from '../lod/lodState';
 import type { TileOptions } from 'core/layers/tiles';
@@ -38,6 +40,8 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   lodState?: LodState;
   /** `<SceneCanvas tiles>`, laid over the slot's own. */
   tiles?: Readonly<Record<string, TileOptions>>;
+  /** Where what `alphaFor` consults changes: `<SceneCanvas redrawOn>`. */
+  redrawOn?: readonly RedrawSource[];
 }): {
   /** The scene-wired config, for whatever else paints with its `drawOne`. */
   config: SceneSlot<TData, TLayer, TPose>;
@@ -52,10 +56,12 @@ export function useSceneSlotLayers<TData, TLayer extends string, TPose>(args: {
   const toPose = own?.toPose;
   // Kept apart from the wiring so a new `alphaFor` or override does not box the whole scene again.
   const tiled = own?.tiles !== undefined || tiles !== undefined;
+  const latestOverrides = useLatest(paintOverrides);
   const tileSources = useMemo(
-    () => (tiled ? createSceneTileSources(scene, paintBounds, toPose) : undefined),
-    [tiled, scene, paintBounds, toPose],
+    () => (tiled ? createSceneTileSources(scene, paintBounds, toPose, () => latestOverrides.current) : undefined),
+    [tiled, scene, paintBounds, toPose, latestOverrides],
   );
+  useTiledAlphas(scene, alphaFor, args.redrawOn, tileSources?.repaint);
 
   const config = useMemo(() => {
     if (!own) return slot;

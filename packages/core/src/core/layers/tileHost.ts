@@ -9,7 +9,7 @@ import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 import { tileCommandsFor } from './tileQuads';
 import { createTileBakes, GUTTER, type TileBaker, type TileBakes } from './tileSplit';
-import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
+import { DEFAULT_TILE_BUDGET, DEFAULT_TILE_PX, defaultTileFadeMs, type TileBudgetOptions, type TileDamage, type TileOptions } from './tiles';
 
 /** What a frame of a host's tiled layers came to. */
 export interface TileHostStats {
@@ -82,12 +82,30 @@ function pyramidIn(layers: Map<string, LayerTiles>, id: string, opts: TileOption
   return l;
 }
 
-/** A host baking through `baker`, sharing `budget` across its layers. */
-export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {}, clock: () => number = () => performance.now()): TileHost {
+/** How far `view` moved since the layer's last frame, which it becomes, or undefined for its first. */
+function moveTo(l: LayerTiles, view: View): [number, number] | undefined {
+  const was = l.last;
+  l.last = { x: view.x, y: view.y, scale: { ...view.scale } };
+  return was ? [view.x - was.x, view.y - was.y] : undefined;
+}
+
+/** Stale what `hit` meets of the tiles `l` holds and of the one it is baking. */
+function takeDamage(l: LayerTiles, hit: ReturnType<TileDamage['since']>, reachPx: TileDamage['reachPx']): void {
+  if (hit === 'all') l.pyramid.dirtyAll();
+  else for (const box of hit) l.pyramid.dirty(box, GUTTER + (reachPx?.(box) ?? 0));
+  if (hit.length > 0) l.bakes.damaged(hit, reachPx);
+}
+
+/** A host baking through `baker`, sharing `budget` across its layers. `drawable` answers a number that moves
+ *  when something a bake could not draw, an image still loading say, has become drawable: every tile is then stale. */
+export function createTileHost(
+  baker: TileBaker, budget: TileBudgetOptions = {}, clock: () => number = () => performance.now(), drawable: () => number = () => 0,
+): TileHost {
   const layers = new Map<string, LayerTiles>();
   let share = shareOf(budget);
   let generation = baker.generation;
   let frameStart = 0;
+  let drawn = drawable();
   let owes = false;
   let stats: TileHostStats = { baked: 0, bakeMs: 0, standIns: 0, liveDraws: 0, held: 0, bytes: 0 };
   let opened = false;
@@ -110,6 +128,11 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       generation = baker.generation;
       for (const l of layers.values()) clearLayer(l);
     }
+    const now = drawable();
+    if (now !== drawn) {
+      drawn = now;
+      for (const l of layers.values()) takeDamage(l, 'all', undefined);
+    }
   };
 
   // Each tiled layer may hold an equal part of the canvas's bytes, past which it keeps only floor and on-screen tiles.
@@ -130,16 +153,11 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       if (deps !== undefined) l.deps = deps;
       const { pyramid, tilePx } = l;
       const damage = opts.damage && damageOf(opts.damage);
-      const hit = depsMoved || sourceMoved ? 'all' : damage;
-      const reachPx = opts.damage?.reachPx?.bind(opts.damage);
-      if (hit === 'all') pyramid.dirtyAll();
-      else if (hit) for (const box of hit) pyramid.dirty(box, GUTTER + (reachPx?.(box) ?? 0));
-      if (hit && hit.length > 0) l.bakes.damaged(hit, reachPx);
+      takeDamage(l, depsMoved || sourceMoved ? 'all' : damage ?? [], opts.damage?.reachPx?.bind(opts.damage));
 
       const scheme = pyramid.cache.scheme;
       const box = worldBox(view, dims);
-      const motion: [number, number] | undefined = l.last ? [view.x - l.last.x, view.y - l.last.y] : undefined;
-      l.last = { x: view.x, y: view.y, scale: { ...view.scale } };
+      const motion = moveTo(l, view);
       const pxPerUnit = Math.max(Math.abs(view.scale.x), Math.abs(view.scale.y)) * dims.dpr;
       const t0 = clock();
       const ms = Math.max(0, share.ms - (t0 - frameStart));
@@ -164,14 +182,12 @@ export function createTileHost(baker: TileBaker, budget: TileBudgetOptions = {},
       }
       // An edit in progress draws live through the spots its stale tiles show in, while they cover little
       // of the screen, in place of their quads, which still show what the edit moved; they rebake once it holds still.
-      const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { ring?: boolean }[] })
-        .wanted({ box, pxPerUnit }, frame.level).filter((w) => !w.ring).length;
-      const out = tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, () => draw(view, dims));
+      const onScreen = (scheme as typeof scheme & { wanted(v: PlaneTileView, z: number): readonly { key: PlaneTileKey; ring?: boolean }[] })
+        .wanted({ box, pxPerUnit, ring: 0 }, frame.level).map((w) => w.key);
+      const out = tileCommandsFor(frame, scheme, tilePx, pyramid.frame - 1, onScreen, opts.over?.(view, dims) ?? [], () => draw(view, dims));
       stats.standIns += out.standIns;
-      if (out.drewLive) {
-        stats.liveDraws++;
-        owes = true;
-      }
+      if (out.drewLive) stats.liveDraws++;
+      if (out.editing) owes = true;
       return out.commands;
     },
     endFrame() {
@@ -213,7 +229,7 @@ function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: numb
     scheme, bytesPerTile: size * size * 4,
     get maxBytes() { return maxBytes(); },
     get maxLevel() { return live.opts.maxLevel; },
-    get fadeMs() { return live.opts.fadeMs ?? 160; },
+    get fadeMs() { return live.opts.fadeMs ?? defaultTileFadeMs(); },
     bytesOf: (t) => t.size * t.size * 4,
     release: (t) => baker.release(t),
     floor: () => {

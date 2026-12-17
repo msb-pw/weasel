@@ -870,6 +870,38 @@ average of 16) and after (`56938f09`), medians in ms:
 
 Within −7% to +4% either way, which is this node's noise: nothing measurable. Those runs are beside it.
 
+### Tiled detached and worker views
+
+`tile-views.spec.ts` takes the same kind of path, 300 frames of zoom to 16× and back and 100 of pan over 100k rects at
+1280 × 800, dpr 2, one step a screen refresh, through the main canvas's `drawLayers`, a `<SceneViewCanvas>` and a
+worker-painted view, each live (culled) and with `tiles`. The main and detached times end in a `gl.finish`; a worker's
+runs from the page sending a frame to hearing it was drawn, so it leaves the GPU out. `ab.mjs` ran it on msb-uai on 2026-12-16,
+before detached and worker views could tile (`6899a4e0`, where they ignore `tiles`) and after, five runs a side by
+turns. Each figure is the median of the runs' medians, then the middle run's 95th percentile and its frames over
+16.7 ms, of 400:
+
+    onto do --kind bench --solo --gui --out tile-views-ab -- env WEASEL_DEV_SOURCE=1 node tests/perf/ab.mjs --base <sha> --packages core,tiles,parallax --out tile-views-ab -- npx playwright test --config tests/perf/playwright.config.ts tile-views
+
+| view | before (ms) | p95 | over 16.7 | after (ms) | p95 | over 16.7 | median |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| detached, `tiles` asked for | 9.235 | 73.1 | 119 | 4.645 | 11.1 | 5 | −49.7% |
+| worker, `tiles` asked for | 11.970 | 74.2 | 126 | 10.455 | 12.4 | 7 | −12.7% |
+| detached, live | 9.210 | 72.8 | 120 | 9.290 | 71.4 | 125 | +0.9% |
+| worker, live | 11.050 | 75.2 | 131 | 10.860 | 81.0 | 124 | −1.7% |
+| main canvas, live | 8.590 | 65.8 | 112 | 8.825 | 66.2 | 113 | +2.7% |
+| main canvas, tiled, `fadeMs: 0` | 3.925 | 10.5 | 1 | 3.505 | 10.7 | 1 | −10.7% |
+| main canvas, tiled | 4.245 | 10.5 | 0 | 4.310 | 10.9 | 1 | +1.5% |
+
+The gain is in the frames that were slow: averaged over all frames a tiled detached view went from 20.3 ms to 5.9, a worker view
+from 23.2 to 9.3. The rows with nothing to gain moved within the spread of their own runs (the tiled main canvas's medians
+range over 1.1 to 1.8 ms a side). Averaged over all frames the main canvas's tiled layer rose 6.0% with its fade, 4.60 ms to
+4.88, against 1.9% without: a frame in a fade adds two levels' quads in a buffer, and a settled one does not.
+Building an untiled view's commands (`visibility.bench.ts`, small and closing cases, same node and commits, five runs a
+side) moved −3.0% to +1.8%. The raw runs are in `recorded/tile-views-2026-12-16/`.
+
+A view holds at most its `tileBudget.bytes` of tiles, 256 MiB unless set, beside its own reach tree of the scene; the
+bench does not measure either.
+
 ## A streamed scene
 
 `scene/stream.bench.ts` pans 400 frames across an endless world of 36-node cells at 1280 × 800, each

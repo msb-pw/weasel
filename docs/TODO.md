@@ -777,12 +777,6 @@ these entries are what is left of them.
   do); `<SceneViewCanvas>` and the worker view
   holding a `LodState` of their own (both draw statelessly now), the worker posting the ids whose rung
   enters or leaves a skipping one. Closes when each of those has shipped with a test.
-- **(P3) [agent] Tiled layers in detached and worker views.** Tile pyramids landed on 2026-11-21
-  (`docs/concepts.md`, "Tiled layers"): `<SceneCanvas tiles>`, `RenderLayer.tiles` and the page-painted
-  layers of a worker canvas. Left: `<SceneViewCanvas tiles>` (it paints through `sceneViewFrame`, not
-  `drawLayers`); the render worker's scene layers, which bake there through the worker's renderer; a
-  parallax layer tiled through its plane's view; a whole-view crossfade when the shown level changes
-  (each tile fades in on its own now). Closes when each has shipped with a test.
 - **(P3) [human] Does a repeat null from a pyramid's `bake` do work?** `TilePyramid.run` counts every null
   answer against `budget.tiles` (`packages/tiles/src/pyramid.ts`, `run`), so an async baker that answers null
   until its worker finishes bakes only `tiles` keys at a time (scour tiles D7). Core's `tileSplit` baker does

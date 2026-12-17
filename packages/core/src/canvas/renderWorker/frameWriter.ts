@@ -8,6 +8,7 @@ import { createSceneDiff } from './sceneDiff';
 import { wireOverrides, wireProposed, wireScroll } from './sceneMirror';
 import type { SceneRenderInputs } from './startSceneRenderWorker';
 import type { AnyScene } from 'core/scene/anyScene';
+import { defaultTileFadeMs } from 'core/layers/tiles';
 
 /** A frame message but for its `id`, which the client gives it as it sends it. */
 export type FrameMessage = Omit<Extract<ToWorker, { type: 'frame' }>, 'id'>;
@@ -44,6 +45,12 @@ function alphaChanges(scene: AnyScene, alphaFor: ((id: string) => number) | unde
   return out;
 }
 
+/** `tiles` with the fade the page's reader wants: a worker cannot ask for `prefers-reduced-motion`. */
+function wireTiles(tiles: NonNullable<SceneRenderInputs<unknown, string, unknown>['tiles']>): NonNullable<FrameMessage['tiles']> {
+  const fadeMs = defaultTileFadeMs();
+  return Object.fromEntries(Object.entries(tiles).flatMap(([id, t]) => (t ? [[id, { ...t, fadeMs: t.fadeMs ?? fadeMs }]] : [])));
+}
+
 /** Whether the scene holds any pose override, or proposes any node. */
 function overridden(scene: AnyScene): boolean {
   if (scene.overrides.proposed().length > 0) return true;
@@ -52,7 +59,7 @@ function overridden(scene: AnyScene): boolean {
 }
 
 export function createFrameWriter(): FrameWriter {
-  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'extra' | 'size', unknown>> = {};
+  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
   const diff = createSceneDiff();
   let sceneVersion = -1;
   let overridesDirty = true;
@@ -91,7 +98,7 @@ export function createFrameWriter(): FrameWriter {
     },
   };
   function compose(inputs: SceneRenderInputs<unknown, string, unknown>): FrameMessage {
-    const { view, width, height, layerVisibility, layerOrder, cull, lod, extraCommands } = inputs;
+    const { view, width, height, layerVisibility, layerOrder, cull, lod, tiles, tileBudget, extraCommands } = inputs;
     const scene = inputs.scene as AnyScene;
     const msg: FrameMessage = { type: 'frame' };
     const version = scene.getContentVersion();
@@ -126,6 +133,9 @@ export function createFrameWriter(): FrameWriter {
     }
     if (changed('cull', cull === true)) msg.cull = cull === true;
     if (changed('lod', JSON.stringify(lod ?? null))) msg.lod = lod ?? null;
+    const tiled = tiles ? wireTiles(tiles) : null;
+    if (changed('tiles', JSON.stringify(tiled))) msg.tiles = tiled;
+    if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
     return msg;
   }
