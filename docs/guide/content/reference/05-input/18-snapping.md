@@ -203,6 +203,8 @@ offered is dropped.
 | `reachPx` | The reach that applies to this source, in screen px. |
 | `reachBounds(probe)` | A `SnapExtent` (`{ min, max }`) holding everywhere the probe can land within reach: to query an index with, or to test a line or plane against. Sides may be infinite, and `min` is past `max` when nothing is in reach. |
 | `inReach(probe, target)` | Whether a target, a point or a `SnapExtent`, is where the probe could land within reach. |
+| `drawnAs(id)` | The level-of-detail rung the gesture's view draws a node at: `'box'` for its pose box in place of its geometry, `null` for one not drawn. Absent with no level of detail. |
+| `drawnGeneration` | Moves when an answer of `drawnAs` may have. |
 | `scene` | Absent in a host with no 2D scene. |
 | `frameOf(id)` | A node's own frame (`SnapFrame`, `toWorld` and `toLocal`); undefined for a node with no box. |
 | `plane` | The parallax plane the probes are in; a target the camera draws is carried into it. |
@@ -223,6 +225,8 @@ Rules a source follows:
 - **Cull by reach.** Yield only what `q.inReach` or `q.reachBounds` takes in. The resolver drops the rest anyway;
   culling is for cost. Ask them of the locus itself, not of geometry it was derived from: in 3D they hold a probe to
   the plane or line the gesture moves it on. Both may take in a little more than the reach, never less.
+- **Offer only what is drawn.** Skip a node `q.drawnAs?.(id) === null`, and key targets kept between frames on
+  `drawnGeneration` too.
 - **Assume no order.** A source does not know what else is registered and cannot win by running first.
 - **Re-solve curves each frame.** A target that depends on the probe (nearest on a stroke, a tangent) is a point
   locus for the probe's current position.

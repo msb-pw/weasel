@@ -40,7 +40,7 @@ const hasLod = typeof (core as { createLodState?: unknown }).createLodState === 
 const records: Record<string, unknown>[] = [];
 const fmt = (v: number) => v.toFixed(3).padStart(9);
 const median = (xs: readonly number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN;
-const TOTAL = 21;
+const TOTAL = 22;
 let step = 0;
 
 function report(name: string, times: readonly number[], extra: Record<string, unknown> = {}): void {
@@ -200,6 +200,10 @@ it('level of detail: frame cost with and without ladders', () => {
   report('diagram: 1000 containers at 39 px', atScale(diagram, 0.15, 1800, 900, 60), { n: 22_000 });
   report('diagram: 20 containers at 260 px', atScale(diagram, 1, 1280, 800), { n: 22_000 });
   report('chart: 40k values at 0.05 px', atScale(chartOf(20_000), 1, 1000, 400, 60), { n: 40_000 });
+  // A zoom crossing a bin size each frame: past the two kept, each bins every value again.
+  const dense = VIEWS.main!(chartOf(20_000), 1000, 400);
+  const octave = (i: number): View => { const s = 2 ** -(i % 4); return { x: 0, y: 0, scale: { x: s, y: s } }; };
+  report('chart: 40k values, a new bin size each frame', viewFrames(dense, octave, 60), { n: 40_000 });
   report('chart: 200 values at 10 px', atScale(chartOf(100), 1, 1000, 400), { n: 200 });
   report('chart: 4k values at 0.5 px', atScale(chartOf(2000), 1, 1000, 400), { n: 4000 });
   const file = OUT.endsWith('.json') ? OUT : join(OUT, `lod-${Date.now()}.json`);

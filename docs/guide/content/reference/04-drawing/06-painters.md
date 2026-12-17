@@ -58,6 +58,7 @@ callback draws a main canvas and a detached view alike.
 | `scale` | the walk | `meanScale(view.scale)`: what a `{ px }` length resolves against. Absent is 1. |
 | `shapes` | the scene | The registry to resolve painters through, `nodeShapesOf(scene)`. Absent, `defaultNodeShapes`. |
 | `rung` | the level-of-detail walk | The representation chosen for the node, when it has more than one. Absent is `'full'`. |
+| `viewKey` | the level-of-detail walk | One object per view, beside `rung`, to keep a summary by. Absent for a tile or an export. |
 | `derivedPath` | the scene | The node's derived path, already where it is drawn. **Absent** for a node that derives from nothing; `null` for one that derives and has nothing to draw. |
 | `inherited` | the scene | What the node's `'inherit'` fill and stroke resolve to. Absent for a node that inherits nothing. |
 | `vertexColors(channel, base)` | `PaintOverrides` | Animated per-anchor colors: given the colors a painter would paint on `channel`, those to paint instead. Absent when nothing animates the node. |
@@ -78,7 +79,7 @@ function defaultDrawOne<TData, TLayer extends string, TPose>(
 ```
 
 1. **Find the painter**: `findNodeShape(node, ctx?.shapes)`. A group is claimed by none: its `fill`, `stroke`,
-   `path`, and `shape` are its children's.
+   `path`, and `shape` are its children's. Only the rungs of a ladder a painter matching it declares are its own.
 2. **Pick the rung.** `'box'` returns `paintLodBox`; `'none'` returns `[]`; a rung the painter's ladder names with
    a `paint` of its own returns that. Any other rung, `'full'` included, falls through.
 3. **Paint.** The painter's `paint`; with none, a group paints its box (`GroupBoxData`) and anything else paints
@@ -249,6 +250,7 @@ passes it as `ctx.rung`; the walk itself is [§4.12](12-large-scenes.md).
 | `rungs` | required | `Rung`s by ascending `fromPx`. The first is shown from 0 whatever it says. |
 | `sizeOf(node, pose)` | the pose box's longest side | World length measured against `fromPx`. `Infinity` keeps the finest rung. |
 | `hysteresis` | `DEFAULT_HYSTERESIS`, `{ up: 1.5, down: 0.67 }` | Moving up to a rung waits for `fromPx × up`; moving down off one waits for `fromPx × down`. |
+| `fadeMs` | 0 | How long a change of rung takes, in milliseconds; 0 under `prefers-reduced-motion`. |
 
 | `Rung` field | Default | Meaning |
 |---|---|---|
@@ -256,6 +258,7 @@ passes it as `ctx.rung`; the walk itself is [§4.12](12-large-scenes.md).
 | `fromPx` | required | Shown from this many device pixels up to the next rung's. |
 | `paint(node, pose, ctx?)` | the painter's `paint` | What this rung draws. |
 | `children` | `'walk'` | `'skip'` draws this rung in place of the node's children, which are not visited. |
+| `keeps(node, children, { get, selected })` | none | Under `'skip'`, the children drawn all the same, over this rung and as part of the node: a title, or a selected mark. |
 
 - **Every node also has `BUILT_IN_RUNGS`**: `'full'` (the painter's `paint`), `'box'`, and `'none'`; the last two
   skip children. `'box'` is `paintLodBox(node, pose, inherited?)`: one filled rect over the pose box, in a group's

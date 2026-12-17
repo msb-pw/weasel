@@ -349,15 +349,15 @@ empty list opts out: every hit is `kind: 'unknown'`, and no `kind:` target can m
 
 ## Level of detail and picking
 
-A pick on the canvas's own view reads its `LodState`, so a click lands on what was drawn: a node drawn at rung
+A pick reads the `LodState` of the view it is made in, the canvas's own or a `<CanvasView>`'s, so a click lands on what was drawn: a node drawn at rung
 `'none'` cannot be hit, and a group drawn as one rung that skips its children is **one item**, answering for every
 node inside it, even to a query that leaves groups out. The marquee and the lasso read the same answer, so they take
-such a group as a click does. A pick or region select in another view reads no level of detail and tests every node
-in full, as `hitTestRect` and `hitTestLassoPolygon` do when their options carry no `lod`.
+such a group as a click does. A pick or region select through a view the canvas does not draw reads no level of detail and
+tests every node in full, as `hitTestRect` and `hitTestLassoPolygon` do when their options carry no `lod`.
 
-Under `<SceneCanvas worker>` the page has no record of what the worker drew, so each pick works the rungs out from the
-camera, the density, and the slot's `lod`. The worker keeps no last frame either, so both choose the same rung. What
-a container paints over its children is then taken to be the kit's own label. Rungs and `LodState` are
+Under `<SceneCanvas worker>` the record is the worker's. It tells the page which nodes it drew at a rung that skips
+their children, so a pick agrees with it there; the page works the other rungs out from the camera, the density, and the
+slot's `lod`, and all of them before the worker's first frame. What a container paints over its children is then taken to be the kit's own label. Rungs and `LodState` are
 [§4.12](../04-drawing/12-large-scenes.md#level-of-detail).
 
 ## `PickHud` { .react }
