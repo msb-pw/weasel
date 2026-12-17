@@ -17,6 +17,8 @@ import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
 import { gposPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
+import { normalizedCoordinates } from './variation/coordinates';
+import { gdefVariationStore } from './variation/itemVariationStore';
 
 type OpenType = typeof import('opentype.js');
 type OpenTypeFont = import('opentype.js').Font;
@@ -85,7 +87,7 @@ type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
 
 /**
  * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it names one of a variable font's named
- * instances. An instance's outlines and advances (from `HVAR`) follow its coordinates; its kerning and vertical
+ * instances. An instance's outlines, advances (from `HVAR`) and GPOS kerning follow its coordinates; its vertical
  * metrics are the default instance's, and it offers no embedding, since the font program a document would embed
  * draws the default.
  *
@@ -277,7 +279,9 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const instance = postScriptName !== undefined && tableOf(single, 'fvar')
       ? requireInstanceCoordinates(font, single, postScriptName)
       : null;
-    return createOutlineFace(font, gposPairKerning(single), single, instance);
+    const coords = instance && normalizedCoordinates(single, instance);
+    const kerning = gposPairKerning(single, coords && gdefVariationStore(single, coords));
+    return createOutlineFace(font, kerning, single, instance);
   };
 }
 

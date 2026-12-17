@@ -1,0 +1,64 @@
+/**
+ * A named instance of a variable font, held to the static font fontTools' `varLib.instancer` cuts at its coordinates.
+ * `packages/font/scripts/gen-variable-fixture.py` writes both, so no expected value here comes from this package.
+ */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { tablesOf } from '../pbt.fixture';
+import { createOpenTypeParser } from './opentypeParser';
+import type { OutlineFace } from './OutlineFace';
+
+const fixture = (name: string): ArrayBuffer => {
+  const buf = readFileSync(resolve(import.meta.dirname, '__fixtures__', name));
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+};
+
+const INSTANCES = ['Bold', 'ThinNarrow', 'BlackCondensed', 'LightWide'] as const;
+const CHARS = [...' AVTo.´Á\u1d1b/'];
+
+const instanced = (style: string): Promise<OutlineFace> => createOpenTypeParser()(fixture(`instance-${style}.ttf`));
+const named = (style: string, file = 'variable.ttf'): Promise<OutlineFace> =>
+  createOpenTypeParser(`WeaselFixture-${style}`)(fixture(file));
+
+/** What `of` answers for each key, in whole font units. */
+const units = (keys: readonly string[], of: (key: string) => number): Record<string, number> =>
+  Object.fromEntries(keys.map((k) => [k, Math.round(of(k) * 1e6) / 1e3]));
+
+const PAIRS = CHARS.flatMap((l) => CHARS.map((r) => l + r));
+const kerningOf = (face: OutlineFace) =>
+  units(PAIRS, (pair) => face.kernOf(pair.codePointAt(0)!, pair.codePointAt(pair.length - 1)!));
+
+describe.each(INSTANCES)('the %s instance', (style) => {
+  it('kerns each pair as the font cut at its coordinates does', async () => {
+    const [face, cut, standard] = [await named(style), await instanced(style), await named('Regular')];
+    expect(kerningOf(face)).toEqual(kerningOf(cut));
+    // By glyph, by class, and a pair the default instance does not kern at all.
+    for (const pair of ['AV', 'To', 'AT']) expect(kerningOf(face)[pair]).not.toBe(kerningOf(standard)[pair]);
+  });
+});
+
+/** The variable font with the bytes of table `tag` edited by `edit`. */
+function damaged(tag: string, edit: (table: DataView) => void, file = 'variable.ttf'): ArrayBuffer {
+  const bytes = fixture(file);
+  const at = tablesOf(bytes).find((t) => t.tag === tag)!;
+  edit(new DataView(bytes, at.offset, at.length));
+  return bytes;
+}
+
+describe('an instance whose variation tables are damaged', () => {
+  const bold = (bytes: ArrayBuffer) => createOpenTypeParser('WeaselFixture-Bold')(bytes);
+
+  it('kerns as the default instance when GDEF\'s variation store lies past the table', async () => {
+    const face = await bold(damaged('GDEF', (t) => t.setUint32(14, 0xffffff00)));
+    expect(kerningOf(face)).toEqual(kerningOf(await named('Regular')));
+  });
+
+  it('kerns as the default instance when the store states another number of axes', async () => {
+    const face = await bold(damaged('GDEF', (t) => {
+      const store = t.getUint32(14);
+      t.setUint16(store + t.getUint32(store + 2), 3);
+    }));
+    expect(kerningOf(face)).toEqual(kerningOf(await named('Regular')));
+  });
+});
