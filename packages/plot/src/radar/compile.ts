@@ -1,6 +1,6 @@
 /** A radar compiled to its scales and marks. */
 import type { PlotHold } from '../hold';
-import { maxOf } from '@weasel-js/geom';
+import { lerp, maxOf } from '@weasel-js/geom';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
 import { legendCellAt, legendGridFor } from '../legendGrid';
 import { circleArea, clipPolygon, clipPolyline } from '../marks/clip';
@@ -83,7 +83,7 @@ function graticule(data: RadarData, scale: PolarScale, theme: PlotTheme, measure
   const { center } = scale;
   const marks: PlotMark[] = [];
   for (let k = 1; k <= rings; k++) {
-    const v = d0 + ((d1 - d0) * k) / rings;
+    const v = lerp(d0, d1, k / rings);
     const r = scale.radiusAt(v);
     const points: PlotPoint[] = data.graticule === 'polygon' && n >= 3
       ? Array.from({ length: n + 1 }, (_, i) => scale.point(i % n, v))
