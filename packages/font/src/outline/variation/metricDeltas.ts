@@ -54,10 +54,8 @@ export function withMetricDeltas<T extends object>(
   fields: T | undefined, table: MetricTable, deltas: readonly MetricDelta[],
 ): T | undefined {
   if (!fields) return fields;
-  const out: Record<string, unknown> = { ...fields };
-  for (const d of deltas) {
-    const value = out[d.name];
-    if (d.table === table && typeof value === 'number') out[d.name] = value + d.delta;
-  }
-  return out as T;
+  const changes = new Map(deltas.filter((d) => d.table === table).map((d) => [d.name, d.delta]));
+  if (changes.size === 0) return fields;
+  return Object.fromEntries(Object.entries(fields).map(([name, value]: [string, unknown]) =>
+    [name, typeof value === 'number' ? value + (changes.get(name) ?? 0) : value])) as T;
 }

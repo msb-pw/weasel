@@ -3,6 +3,7 @@
  * `avar`, the form every variation table states its regions in.
  */
 
+import { getOwn } from '@weasel-js/registry';
 import { tableOf } from '../sfnt';
 import { tagAt } from '../tag';
 import { inRange } from './inRange';
@@ -71,7 +72,7 @@ export function normalizedCoordinates(sfnt: ArrayBuffer, coordinates: Coordinate
   const avar = tableOf(sfnt, 'avar');
   const maps = avar && readSegmentMaps(avar, axes.length);
   return axes.map(({ tag, min, standard, max }, i) => {
-    const asked = coordinates[tag];
+    const asked = getOwn(coordinates, tag);
     if (asked === undefined || !Number.isFinite(asked) || min > standard || standard > max) return 0;
     const v = Math.min(max, Math.max(min, asked));
     const side = v < standard ? standard - min : max - standard;

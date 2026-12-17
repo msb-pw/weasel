@@ -26,8 +26,8 @@ const COORDINATES = {
 const INSTANCES = ['Bold', 'ThinNarrow', 'BlackCondensed', 'LightWide'] as const;
 const CHARS = [...' AVTo.´Á\u1d1b/'];
 
-const instanced = (style: string): Promise<OutlineFace> => createOpenTypeParser()(fixture(`instance-${style}.ttf`));
-const named = (style: string, file = 'variable.ttf'): Promise<OutlineFace> =>
+const instanced = async (style: string): Promise<OutlineFace> => createOpenTypeParser()(fixture(`instance-${style}.ttf`));
+const named = async (style: string, file = 'variable.ttf'): Promise<OutlineFace> =>
   createOpenTypeParser(`WeaselFixture-${style}`)(fixture(file));
 
 /** What `of` answers for each key, in whole font units. */
