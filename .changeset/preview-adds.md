@@ -18,6 +18,6 @@ start: () => ({
 
 A `TransformFollower`'s `preview` may return them beside the nodes it changes, and `resolvePreviews` answers them marked
 `added`. A writer with a hold of its own passes them to `hold.show(frame, proposed)`, and `scene.overrides.proposed()` lists
-what is shown. A hand-written `PoseOverrides` needs a `proposed()`.
+what is shown.
 
 <!-- entry: rank=5 new api -->
