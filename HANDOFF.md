@@ -48,9 +48,11 @@ first failed on a source check or a recorded list an agent could have run). Add 
 case the change doesn't help. The batch run is `.worktrees/p3-batch.sh <last green sha> <log>`, from the batch worktree. Delete
 batch logs by name; `p3-lines3d-*.log` in `.worktrees/` are the kernel3d line pass's raw bench runs, kept.
 
+**Ruled (2026-12-16 night):** asked about `@weasel-js/stroke`'s breaking `clipRibbon`/`clipWindow` change before a release, Mike answered
+"minor". Read as: the change stands, and the next release is versioned with `--bump minor`. Its changeset stays `major`, as the honest level.
+He has not asked for the release itself yet.
+
 **Asked Mike, unanswered:**
-- `@weasel-js/stroke`'s `clipRibbon` and `clipWindow` changed shape, a `major` changeset. He was told it would merge unless he objected, and it is
-  on `main`, unreleased. Silence is not a yes: raise it again before a release.
 - How should a clock learn that its mix changed? (its own `[human]` entry) It blocks the mix clock replay entry.
 - Rebuilding the pick index over overflowing labels already drawn costs 8.2% more (16.3 → 17.6 ms at 10,000), over the 5% limit the
   controller set. Accepted by the controller because the first pick after it is as much faster.
