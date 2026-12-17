@@ -47,11 +47,11 @@ export function routeSnapSource(opts: RouteSnapSourceOptions): SnapSource {
     roles: ['pointer'],
     gestures: ['point'],
     *collect(q): Iterable<SourceCandidate> {
-      const reach = q.reachWorld(q.reachPx);
       for (const p of q.probes) {
+        const { min, max } = q.reachBounds(p);
         for (const t of targets) {
           for (const axis of t.axes) {
-            if (Math.abs(p.at[axis] - t.at[axis]) > reach) continue;
+            if (!(t.at[axis] >= min[axis] && t.at[axis] <= max[axis])) continue;
             yield {
               probe: p.id,
               locus: { at: { ...p.at, [axis]: t.at[axis] }, dirs: [ALONG[axis]] },

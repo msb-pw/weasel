@@ -29,12 +29,12 @@ export function guideSnapSource(opts: GuideSnapSourceOptions): SnapSource {
     *collect(q) {
       const guides = getGuides();
       if (guides.length === 0) return;
-      const reach = q.reachWorld(q.reachPx);
       for (const p of q.probes) {
+        const { min: { x: left, y: top }, max: { x: right, y: bottom } } = q.reachBounds(p);
         for (const g of guides) {
           if (q.exclude.includes(g.id)) continue;
           const offset = guideOffsetOn(g, q.plane ?? null);
-          if (Math.abs(p.at[g.axis] - offset) > reach) continue;
+          if (g.axis === 'x' ? !(offset <= right && offset >= left) : !(offset <= bottom && offset >= top)) continue;
           yield { probe: p.id, locus: axisLine(g.axis, offset, p.at) };
         }
       }

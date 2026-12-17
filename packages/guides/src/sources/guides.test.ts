@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Guide } from '../guides/types';
 import { gridSnapSource } from './grid';
 import { guideSnapSource } from './guides';
+import { createSnapReach2d } from '@weasel-js/core';
 import { drive, expectNear, moveBy, sceneOf } from './testing/session';
 
 const X100: Guide[] = [{ id: 'g', axis: 'x', offset: 100 }];
@@ -86,7 +87,7 @@ describe('guideSnapSource', () => {
 
   it('offers nothing for a guide the gesture excludes: the one being moved', () => {
     const source = guideSnapSource({ getGuides: () => [{ id: 'g', axis: 'x', offset: 100 }, { id: 'h', axis: 'x', offset: 102 }] });
-    const q = { probes: [{ id: 'p', at: { x: 101, y: 0 } }], reachWorld: (px: number) => px, reachPx: 8, exclude: ['g'] };
+    const q = { probes: [{ id: 'p', at: { x: 101, y: 0 } }], ...createSnapReach2d(8), exclude: ['g'] };
     const offered = [...source.collect(q as never)].map((c) => (c as { locus: unknown }).locus);
     expect(offered).toHaveLength(1);
   });

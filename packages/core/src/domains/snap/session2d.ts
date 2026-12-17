@@ -10,6 +10,7 @@ import { inputFlat } from './inputSubspace';
 import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate } from './gather';
 import { recordSnapCandidates } from './debugCandidates';
 import { markFromPlane } from './marks';
+import { createSnapReach2d } from './reach';
 import { createSnapOutcomeStore, type SnapOutcomeStore } from './outcomeStore';
 import { resizedBox, resizeSides, resizeSubject, type ResizeSubject } from './resizeBox';
 import { pxPerUnit, screenOf } from './screen';
@@ -127,13 +128,11 @@ function collectAll(
   fixed: FixedCollect & Pick<SnapCollect, 'box' | 'sides' | 'boxAt'>, { delta0, view, plane }: Frame, reachPx: number,
 ): GatheredCandidate<Point>[] {
   const per = pxPerUnit(view, plane);
-  const scale = Math.min(per.x, per.y);
   const probes = probesAtPress.map((q) => ({ ...q, at: { x: q.at.x + delta0.x, y: q.at.y + delta0.y } }));
   return gatherSnapCandidates(sources, probes, (_source, offered, sourceReach) => ({
     ...fixed, probes: offered, delta0,
     ...(plane ? { plane } : {}),
-    reachWorld: (px) => px / scale,
-    reachPx: sourceReach,
+    ...createSnapReach2d(sourceReach, per),
   }), { toVec: (p) => [p.x, p.y], reachPx, ...(fixed.origin ? { origin: fixed.origin } : {}) });
 }
 

@@ -138,7 +138,8 @@ const margin: SnapSource = {
   roles: ['origin', 'pointer'],
   *collect(q) {
     for (const p of q.probes) {
-      if (Math.abs(p.at.x - 300) > q.reachWorld(q.reachPx)) continue;
+      const { min, max } = q.reachBounds(p);
+      if (300 < min.x || 300 > max.x) continue;
       yield {
         probe: p.id,
         locus: { at: { x: 300, y: p.at.y }, dirs: [{ x: 0, y: 1 }] },
@@ -165,16 +166,20 @@ What `collect` is handed (`SnapCollect`):
 | `exclude`, `include` | nodes that offer nothing (the subject and its subtree); nodes that alone offer targets |
 | `origin` | where the geometry being drawn starts: a line's first end, the pen's previous anchor |
 | `also` | geometry the gesture brings that is in no node: the still parts of a path being edited |
-| `reachPx`, `reachWorld(px)` | the reach that applies to this source, and screen px as world units, to cull by |
+| `reachPx` | the reach that applies to this source, in screen px |
+| `reachBounds(probe)` | a box (`{ min, max }`) holding everywhere the probe can land within reach, for querying an index or testing a line or plane across an axis |
+| `inReach(probe, target)` | whether a target, a point or a box, is where the probe could land within reach |
 | `scene` | the scene, absent in a host with none |
 | `frameOf(id)` | a node's own frame, the turned coordinates its box is laid out in, as `toWorld` / `toLocal`; undefined for a node with no box |
 | `plane` | the parallax plane the probes are in; a target the camera draws (a grid, a guide) is carried into it |
 
 Rules a source follows:
 
-- **Cull by reach.** Yield only what could be in reach (`q.reachWorld(q.reachPx)`), so a scene
+- **Cull by reach.** Yield only what could be in reach (`q.inReach`, `q.reachBounds`), so a scene
   with thousands of nodes does not hand the resolver thousands of candidates. The resolver drops
-  anything out of reach anyway; culling is for cost.
+  anything out of reach anyway; culling is for cost. Both may take in a little more than the reach
+  and never less. Ask them of the locus, not of geometry it was derived from: they answer for where
+  the gesture can carry the probe, which in 3D is a plane or a line.
 - **Never assume an order.** A source does not know what else is registered and cannot win by
   running first.
 - **Curves are re-solved each frame.** A target that depends on the probe (nearest on a stroke, a
@@ -256,9 +261,15 @@ sharing an id throw, as on a canvas:
   `projectSnapMarks(marks, viewport)` turns the store's `Vec3` marks into screen lines and points
   for the host to draw.
 
+Reach in 3D is a cone about each probe's ray (a cylinder under a parallel projection), cut by the
+plane or line the gesture moves on. There is no world distance that stands for it: over ground seen
+at a grazing angle, 8 px runs several units into the view, so a target that far off along it snaps
+and one as far off across it does not. Where the ground runs to its horizon within reach of a
+probe, `reachBounds` is infinite and only `inReach` culls.
+
 A host with no scene at all, such as a bare camera, takes `createPointerSnapSession`. Any other host
 with neither `<SceneCanvas>` nor kernel3d builds its session from `gatherSnapCandidates`
-(asks the sources), `resolveHolding` (runs `resolveSnap` again without members that do not hold),
+(asks the sources, each with the reach `createSnapReach2d` gives a 2D view), `resolveHolding` (runs `resolveSnap` again without members that do not hold),
 and `resolvedSnapMarks` (the marks of what the result met).
 
 ## Decisions

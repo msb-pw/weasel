@@ -17,7 +17,6 @@ import {
 } from '@weasel-js/core';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
-import { padQuery } from './snap/boxIndex';
 import { boxIndexable, inWorld, worldBoxes, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
@@ -51,6 +50,15 @@ export function screenBoxOf<TData, TLayer extends string>(
   const box = node && worldBoxes(world, 'shown')(node);
   const vp = inWorld(world, viewport);
   return box ? projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp)) : null;
+}
+
+/** Grows a box by a relative epsilon, so rounding between the tree's tests
+ *  and the exact ones only ever adds candidates. */
+function padBox(box: number[]): number[] {
+  let m = 0;
+  for (const v of box) if (Number.isFinite(v)) m = Math.max(m, Math.abs(v));
+  const e = 1e-9 * (1 + m);
+  return [box[0]! - e, box[1]! - e, box[2]! - e, box[3]! + e, box[4]! + e, box[5]! + e];
 }
 
 /** Widens each side plane, in NDC, past the rounding between it and the exact screen test. */
@@ -121,7 +129,7 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
         this.exact.set(id, b);
         if (b === null) return BOX_NONE;
         if (!boxIndexable(b)) return BOX_ALL;
-        out.set(padQuery([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]), at);
+        out.set(padBox([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]), at);
         return BOX_SOME;
       },
       tagsOf: () => EVERY,

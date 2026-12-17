@@ -1,7 +1,8 @@
-import { findPathSnap, findPathSnaps, PATH_SNAP_KINDS, type PathSnapKind } from '@weasel-js/geom';
+import { findPathSnap, findPathSnaps, PATH_SNAP_KINDS, type PathSnapKind, type Point } from '@weasel-js/geom';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
 import { DEFAULT_SNAP_PX } from 'domains/snap/session2d';
+import type { SnapExtent } from 'domains/snap/reach';
 import type { SnapSource } from 'domains/snap/types';
 import { PATH_SNAP_LABELS } from './glyphs';
 import { sceneSnapIndex } from './sceneIndex';
@@ -32,14 +33,13 @@ export function pathSnapSource(opts: PathSnapSourceOptions = {}): SnapSource {
       if (!q.scene) return;
       const { ids, index } = sceneSnapIndex(q.scene, q.also);
       const exclude = new Set(q.exclude);
-      const radius = q.reachWorld(opts.reachPx ?? q.reachPx);
       const skip = (i: number) => {
         const id = ids[i];
         if (id === null) return false;
         return exclude.has(id);
       };
       for (const p of q.probes) {
-        const hits = findPathSnaps(index, p.at, { radius, kinds, skip, ...(q.origin ? { origin: q.origin } : {}) });
+        const hits = findPathSnaps(index, p.at, { ...reachAbout(q.reachBounds(p)), kinds, skip, ...(q.origin ? { origin: q.origin } : {}) });
         for (const h of hits) {
           const at = { x: h.x, y: h.y };
           yield {
@@ -51,6 +51,16 @@ export function pathSnapSource(opts: PathSnapSourceOptions = {}): SnapSource {
       }
     },
   };
+}
+
+/** `reach` as a path query: its wider half as the radius, and the other axis stretched to match where the view scales
+ *  the two apart. */
+function reachAbout({ min, max }: SnapExtent): { radius: number; scale?: Point } {
+  const x = (max.x - min.x) / 2;
+  const y = (max.y - min.y) / 2;
+  const radius = Math.max(x, y);
+  // The two differ in rounding alone under a uniform view.
+  return radius === Infinity || Math.min(x, y) >= radius * (1 - 1e-6) ? { radius } : { radius, scale: { x: radius / x, y: radius / y } };
 }
 
 /** The point of the nodes `ids`' own geometry nearest `press`, within

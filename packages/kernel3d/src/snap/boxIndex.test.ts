@@ -9,7 +9,8 @@ import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { aabbOfPose, pose3, type Pose3 } from '../pose3';
 import { boxIndexable, type Node3d, type World3d } from '../world';
-import { padQuery, snapBoxIndexBuildCount, snapBoxes } from './boxIndex';
+import { snapBoxIndexBuildCount, snapBoxes } from './boxIndex';
+import { ballReach } from './reach.fixture';
 import { alignPlaneSource, boxSnapSource } from './sources';
 
 type Data = { odd?: 'nan' | 'inverted' | 'flat' };
@@ -73,7 +74,7 @@ function queries(seed: number, ids: readonly NodeId[]): SnapCollect<Vec3>[] {
     out.push({
       gesture: 'move', probes, delta0: { x: 0, y: 0, z: 0 },
       exclude: i % 4 === 0 ? [ids[Math.floor(r() * ids.length)]!, ids[0]!] : [],
-      reachWorld: () => reach, reachPx: 8,
+      ...ballReach(reach),
     });
   }
   return out;
@@ -100,7 +101,7 @@ describe('snap sources through the box index', () => {
   }
 
   it('answers a query the same before its key is indexed as after', () => {
-    for (const near of [[], [padQuery([0, 0, 0, 1, 1, 1])]]) {
+    for (const near of [[], [[0, 0, 0, 1, 1, 1]]]) {
       const w = world(11);
       const first = snapBoxes(w, [], near);
       expect(snapBoxes(w, [], near)).toEqual(first);

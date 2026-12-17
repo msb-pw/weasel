@@ -166,6 +166,8 @@ export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnap
 export type { GatherSnapOptions, GatheredCandidate, SnapCandidateMark } from '../domains/snap/gather';
 export { createSnapOutcomeStore } from '../domains/snap/outcomeStore';
 export type { SnapOutcomeStore } from '../domains/snap/outcomeStore';
+export { createSnapReach2d } from '../domains/snap/reach';
+export type { SnapExtent, SnapReach } from '../domains/snap/reach';
 export type { SnapReadoutDep } from '../domains/snap/readoutDep';
 export { SNAP_ANGLE_STEP, SNAP_AXIS_STEP, SNAP_ROLES, SNAP_ROLE_MODS, snapMods } from '../domains/snap/roles';
 export { DEFAULT_SNAP_PX, createBareSnapSession } from '../domains/snap/session2d';
