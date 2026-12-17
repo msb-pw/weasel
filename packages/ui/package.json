@@ -86,8 +86,8 @@
     "@weasel-js/ui-input": "2.1.0",
     "@weasel-js/ui-logic": "2.1.0",
     "prism-react-renderer": "^2.4.1",
-    "react-aria": "3.53.1",
-    "react-aria-components": "1.22.1",
+    "react-aria": "3.54.0",
+    "react-aria-components": "1.23.0",
     "windease": "^2.5.0"
   },
   "peerDependencies": {

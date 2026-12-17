@@ -213,14 +213,7 @@ export interface AnnotationStorage {
 
 /** The annotation tools a lab's rail can carry. */
 export type AnnotationToolId =
-  | 'pointer'
-  | 'select'
-  | 'stroke'
-  | 'line'
-  | 'arrow'
-  | 'rect'
-  | 'ellipse'
-  | 'text';
+  'pointer' | 'select' | 'stroke' | 'line' | 'arrow' | 'rect' | 'ellipse' | 'text';
 
 /** Whether a selection can stand in several of a trial's targets at once.
  *  `'exclusive'` clears every other target when a mark is selected in one;

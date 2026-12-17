@@ -149,7 +149,7 @@ describe('the SVG writer does what its tables say with', () => {
 
   it('a paint, and a paint server', () => {
     const filled = (fill: SvgPaint) => write([{ ...path, fill }]);
-    expect(sweepCoverage({ base: RED, samples: { color: { changes: ['#00ff00'] }, opacity: FADE }, table: PAINT_COVERAGE.solid, write: (p) => filled({ ...p, kind: 'solid' }) })).toEqual([]);
+    expect(sweepCoverage<Omit<Extract<SvgPaint, { kind: 'solid' }>, 'kind'>>({ base: RED, samples: { color: { changes: ['#00ff00'] }, opacity: FADE }, table: PAINT_COVERAGE.solid, write: (p) => filled({ ...p, kind: 'solid' }) })).toEqual([]);
     const AT = { changes: [{ x: 3, y: 4 }] };
     const ramp = {
       stops: { changes: [[{ offset: 0, color: '#00ff00' }]] }, units: { changes: ['bounds'], same: ['world', 'local', 'screen'] }, interpolate: { changes: ['oklab', 'oklch'], same: ['rgb'] }, opacity: FADE,

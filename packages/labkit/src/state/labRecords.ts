@@ -63,8 +63,7 @@ export function valueRecord(trialId: string | null, name: string): string {
 
 /** What a record name addresses, or null for a name no lab writes. */
 export type RecordName =
-  | { kind: 'meta' | 'layout' | 'undock' | 'value' }
-  | { kind: 'trial' | 'save'; id: string };
+  { kind: 'meta' | 'layout' | 'undock' | 'value' } | { kind: 'trial' | 'save'; id: string };
 
 export function parseRecordName(name: string): RecordName | null {
   const parts = name.split(':');

@@ -11,12 +11,12 @@ import {
  *  `@weasel-js/storage` existed kept its records. */
 export const labIndexedDbAdapter: StorageAdapter = createIndexedDbAdapter({ database: 'labkit' });
 
+const fallback = createDefaultStorage(labIndexedDbAdapter, 'IndexedDB');
 /** What a lab given only a `storageKey` persists to: IndexedDB, or
  *  localStorage — with a warning — where IndexedDB will not open. */
-export const { defaultStorage, resetDefaultStorage } = createDefaultStorage(
-  labIndexedDbAdapter,
-  'IndexedDB',
-);
+export const defaultStorage: () => Promise<StorageAdapter> = fallback.defaultStorage;
+/** Forget the storage {@link defaultStorage} settled on, so the next call opens afresh (tests only). */
+export const resetDefaultStorage: () => void = fallback.resetDefaultStorage;
 
 interface Shared {
   opening: Promise<OwnedRecordCache>;

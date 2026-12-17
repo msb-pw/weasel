@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@weasel-js/registry": "*",
-    "earcut": "3.2.4",
+    "earcut": "3.2.5",
     "polygon-clipping": "^0.15.7"
   },
   "scripts": {

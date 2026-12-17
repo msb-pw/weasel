@@ -63,11 +63,18 @@ const stubs: Plugin = {
   enforce: 'pre',
   resolveId: (id) => (id.startsWith('@weasel-js/') ? `\0stub:${id}.js` : undefined),
   load: (id) =>
-    // The side effects keep vite 8.3's bundler from dropping the shell as dead code.
+    // The side effects, which keep what they are given, stop the bundler from dropping the shell or its options as dead code.
     id.startsWith('\0stub:')
-      ? 'export const mountWorkshop = () => { globalThis.mounted = true; return { setIndex() {} }; };\nexport const followEdits = () => ({ importers() {}, dependencies() {} });\nexport const mountFrame = () => { globalThis.mounted = true; };\n'
+      ? 'export const mountWorkshop = (options) => { globalThis.mounted = options; return { setIndex() {} }; };\nexport const followEdits = () => ({ importers() {}, dependencies() {} });\nexport const mountFrame = (options) => { globalThis.mounted = options; };\n'
       : undefined,
 };
+
+/** A virtual module's source as `server` loads it. */
+async function loadSource(server: ViteDevServer, name: string): Promise<string> {
+  const loaded = await server.pluginContainer.load(`\0virtual:forge/${name}`);
+  if (!loaded) throw new Error(`nothing loads virtual:forge/${name}`);
+  return typeof loaded === 'string' ? loaded : loaded.code;
+}
 
 /** The importers module as the page asks for it. */
 const IMPORTERS_URL = '/@id/__x00__virtual:forge/importers.js';
@@ -122,7 +129,7 @@ describe('forge vite plugin', () => {
     return res.status === 200 ? res.text() : null;
   };
 
-  const entry = async (name: string) => (await server.pluginContainer.load(`\0virtual:forge/${name}`)) as string;
+  const entry = (name: string) => loadSource(server, name);
 
   it('mounts the frame with its own stylesheet', async () => {
     const code = await entry('frame-entry.js');
@@ -478,7 +485,7 @@ describe('forge vite plugin, with a config module per realm', () => {
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
-  const entry = async (name: string) => (await server.pluginContainer.load(`\0virtual:forge/${name}`)) as string;
+  const entry = (name: string) => loadSource(server, name);
   const loadDefault = async (id: string) => ((await server.ssrLoadModule(id)) as { default: unknown }).default;
 
   it('serves each config module as its own virtual module', async () => {
