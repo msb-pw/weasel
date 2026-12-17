@@ -4,6 +4,30 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: working towards a release (2026-12-17)
+
+Mike's words (2026-12-17, evening): "push. anything in flight that we should wrap up? i want to start working towards a release. update
+all of our deps". He has not asked for the release itself.
+
+**Done and on `main`:** blits 2.0.0 (pushed) and the dependency update (`558ec601ea`, `f6bf2ff034`). `f6bf2ff034` is `main`'s last green
+tip: full batch, browser project, gate and post-build. What is unpushed: `git log --oneline @{u}..HEAD`. The push he asked for went out
+before the update landed, so pushing the rest needs his word. Another session's vite security commit (`cf0e2c8e39`,
+GHSA-p4f5-76q4-ffq7) is among the unpushed; push it together with `f6bf2ff034`, whose prebundle fix its rolldown 1.5 needs for the
+browser tests to start.
+
+**Held back on purpose:** `typescript` 6.0 (CLAUDE.md), `@types/node` 24 (the Node in use), `fast-check` 4.11 (5 makes `assert` always async;
+its `docs/TODO.md` entry says what the move takes), and `jsdom` 31.2.0 (vitest 5.1.2 cannot read a Blob's bytes in 31.3.0, which
+`PdfDemo.test.tsx` catches; try again on the next vitest).
+
+**The main checkout's `node_modules` is older than its lockfile.** `npm install` there rebuilds every package across several cores for about a
+minute and a half; Mike was asked whether to run it and has not answered.
+
+**Trap when updating vitest:** npm refuses the bump (ERESOLVE) while the lockfile holds the `@vitest/*` family at the old version, since they
+peer on each other exactly. Drop the `vitest` and `@vitest/*` entries from `package-lock.json`, then install.
+
+**Next:** go through the calls waiting on Mike, listed in the sections below (q-1296 first), then the release when he asks for it. His ruling of
+2026-12-16 is `--bump minor`; `blits-2-peer.md` has since joined the `major` changesets, and he has been told.
+
 ## Landed, calls not yet acknowledged: the architecture specs from the skulkr defects (2026-12-16)
 
 All four specs (`docs/superpowers/specs/2026-12-15-*-design.md`: `drawn-walk`, `edit-session`, `format-coverage`, `ownership-tokens`) are
@@ -41,9 +65,9 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
 **Now (2026-12-17, after the batch run):** nothing is running and nothing is waiting to merge. `batch/2026-12-17c` (level of detail) ran green at
-`3603ff037d`, and `main` was fast-forwarded to it, so that is `main`'s last green tip. All seven `[agent]` entries that could start on
-2026-12-16 are done: `docs/TODO.md` went from 117 open entries to 110, and from 15 `[agent]` ones to 8. `main` is unpushed past
-`1e56ee36dd`; Mike asks for each push. No release is asked for.
+`3603ff037d`, and `main` was fast-forwarded to it. All seven `[agent]` entries that could start on
+2026-12-16 are done: `docs/TODO.md` went from 117 open entries to 110, and from 15 `[agent]` ones to 8. Mike asks for
+each push.
 
 **Tell Mike in the morning, about level of detail** (sizes are device pixels; he has seen this list once, before bed or after):
 - Diagram containers with a header row, pools and lanes draw only their header under 80 px on the longest side, a filled box under 24, nothing under
@@ -122,7 +146,6 @@ template was `/private/tmp/claude-501/s/289117499807/scratchpad/brief-common.md`
   group says its start and end twice (a parameter row and the timing summary); filed in blits' `docs/TODO.md`.
 - weasel moved to blits 2.0.0 on 2026-12-17 (`5a7157fe96`, pushed): `face` is live and its skips are gone. blits'
   `e3e7dc017` overrides weasel's blits peer until a weasel release with `^2.0.0` is out; drop it then.
-- weasel `main` and blits `main` are both unpushed; `git log --oneline @{u}..HEAD` in each says how far.
 
 ## Landed: the kind editor (2026-12-16, batch/2026-12-16e)
 
