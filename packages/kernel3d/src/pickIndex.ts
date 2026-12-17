@@ -12,8 +12,8 @@ import { rectsOverlap } from '@weasel-js/geom';
 import { intersectRayAabb, type Aabb, type Ray } from '@weasel-js/geom/3d';
 import type { HalfSpace } from '@weasel-js/geom/nd';
 import {
-  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, passesPickGates, scenePickSource,
-  type ReachRay, type ReachSource, type ReachTree,
+  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, drawnAsIn, passesPickGates, scenePickSource,
+  type LodState, type ReachRay, type ReachSource, type ReachTree,
 } from '@weasel-js/core';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
@@ -25,19 +25,30 @@ type LayerGate = (layer: string) => boolean;
 /**
  * Every query passes over what core's pick walk does before its shape test (`passesPickGates`): a node hidden by its
  * own flag, an ancestor's, or its layer, one not `pickable`, one faded to nothing, one locked, and one on a layer
- * `layerIsPainted`, the asking view's layer gate, says it does not draw.
+ * `layerIsPainted`, the asking view's layer gate, says it does not draw. With `lod`, what the asking view drew each
+ * node as, one it did not draw is passed over too, and a container it drew as one item is hit by the box of all it holds.
  */
 export interface WorldPickIndex {
   /** The nearest node the ray enters no further along it than `maxT`; a tie on
    *  distance goes to the first in render order. */
   nearestOnRay(
-    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate,
+    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState,
   ): NodeId | null;
   /** Every node the ray enters no further along it than `maxT`, back to front: the nearest last, and of a tie on
    *  distance, the first in render order last. */
-  onRay(ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate): NodeId[];
+  onRay(ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState): NodeId[];
   /** The nodes whose projected box overlaps `rect`, in render order. */
-  inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate): NodeId[];
+  inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[];
+  /** The world box of a node and everything under it, or null when nothing there occupies any, or a box is not finite. */
+  reachOf(id: string): Aabb | null;
+}
+
+/** What a query takes from how a view drew the world. */
+interface AsDrawn {
+  /** Whether the view drew `id` at all, and as itself rather than as part of a container or as one item. */
+  itself(id: string): boolean;
+  /** Each container it drew as one item, with the box of all it holds. */
+  readonly folded: readonly (readonly [id: NodeId, box: Aabb])[];
 }
 
 /** The screen box a node covers, or null when it projects to nothing visible. */
@@ -148,6 +159,33 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     return (node) => passesPickGates(src, node as never);
   }
 
+  reachOf(id: string): Aabb | null {
+    const b = this.tree.reachOf(id);
+    return b === null || b === 'all' ? null : { min: { x: b[0]!, y: b[1]!, z: b[2]! }, max: { x: b[3]!, y: b[4]!, z: b[5]! } };
+  }
+
+  /** How a view that drew `lod` shows the world, or null for one that draws everything as itself. */
+  private asDrawn(lod: LodState | undefined): AsDrawn | null {
+    if (!lod || lod.size() === 0) return null;
+    const drawnAs = drawnAsIn(this.world.scene as never, lod);
+    const folded: [NodeId, Aabb][] = [];
+    for (const [id, rung] of lod.skipping?.() ?? []) {
+      const box = rung === 'none' ? null : this.reachOf(id);
+      if (box !== null) folded.push([id as NodeId, box]);
+    }
+    return { itself: (id) => !lod.skips(id) && drawnAs(id) !== null, folded };
+  }
+
+  /** The containers drawn as one item a pick may answer with. */
+  private *foldedHits(
+    drawn: AsDrawn | null, excluded: ReadonlySet<NodeId> | null, admits: (node: Node3d<TData, TLayer>) => boolean,
+  ): Iterable<readonly [NodeId, Aabb]> {
+    for (const entry of drawn?.folded ?? []) {
+      const node = this.world.scene.get(entry[0]);
+      if (node && !excluded?.has(entry[0]) && admits(node)) yield entry;
+    }
+  }
+
   /** Where the ray enters the node `id`, or null when it misses it or a pick may not answer with it. */
   private entry(
     id: string, ray: Ray, excluded: ReadonlySet<NodeId> | null, admits: (node: Node3d<TData, TLayer>) => boolean,
@@ -159,15 +197,24 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
   }
 
   nearestOnRay(
-    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate,
+    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate, lod?: LodState,
   ): NodeId | null {
     const admits = this.admitsFor(layerIsPainted);
+    const drawn = this.asDrawn(lod);
     const probe = rayProbe(ray, maxT);
     let best: string | null = null;
     let bestRank = Infinity;
     let bestT = Infinity;
+    for (const [id, box] of this.foldedHits(drawn, excluded, admits)) {
+      const t = intersectRayAabb(ray, box);
+      const rank = this.rankOf(id);
+      if (t === null || t > maxT || t > bestT || (t === bestT && rank >= bestRank)) continue;
+      best = id;
+      bestT = t;
+      bestRank = rank;
+    }
     this.tree.collect({ wanted: EVERY, regions: [{ ray: probe }] }, (id) => {
-      const t = this.entry(id, ray, excluded, admits);
+      const t = drawn?.itself(id) === false ? null : this.entry(id, ray, excluded, admits);
       if (t === null || t > maxT || t > bestT) return;
       const rank = this.rankOf(id);
       if (t < bestT || rank < bestRank) {
@@ -181,33 +228,44 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     return best;
   }
 
-  onRay(ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate): NodeId[] {
+  onRay(
+    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate, lod?: LodState,
+  ): NodeId[] {
     const admits = this.admitsFor(layerIsPainted);
+    const drawn = this.asDrawn(lod);
     const hits: { id: NodeId; t: number; rank: number }[] = [];
+    for (const [id, box] of this.foldedHits(drawn, excluded, admits)) {
+      const t = intersectRayAabb(ray, box);
+      if (t !== null && t <= maxT) hits.push({ id, t, rank: this.rankOf(id) });
+    }
     this.tree.collect({ wanted: EVERY, regions: [{ ray: rayProbe(ray, maxT) }] }, (id) => {
-      const t = this.entry(id, ray, excluded, admits);
+      const t = drawn?.itself(id) === false ? null : this.entry(id, ray, excluded, admits);
       if (t !== null && t <= maxT) hits.push({ id: id as NodeId, t, rank: this.rankOf(id) });
     });
     hits.sort((a, b) => b.t - a.t || b.rank - a.rank);
     return hits.map((h) => h.id);
   }
 
-  inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate): NodeId[] {
+  inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[] {
+    const drawn = this.asDrawn(lod);
     const found: string[] = [];
     this.tree.collect({ wanted: EVERY, regions: [{ planes: sidePlanes(vp, rect) }] }, (id) => {
-      found.push(id);
+      if (drawn?.itself(id) !== false) found.push(id);
     });
     const m = viewProjectionOf(vp);
     const pane = rectOf(vp);
     const admits = this.admitsFor(layerIsPainted);
     const hits: { id: NodeId; rank: number }[] = [];
+    const meet = (id: NodeId, box: Aabb): void => {
+      const screen = projectAabbToScreen(box, m, pane);
+      if (screen && rectsOverlap(screen, rect)) hits.push({ id, rank: this.rankOf(id) });
+    };
     for (const id of found) {
       const node = this.world.scene.get(id as NodeId);
       const box = this.exact.get(id);
-      if (!node || !box || !admits(node)) continue;
-      const screen = projectAabbToScreen(box, m, pane);
-      if (screen && rectsOverlap(screen, rect)) hits.push({ id: id as NodeId, rank: this.rankOf(id) });
+      if (node && box && admits(node)) meet(id as NodeId, box);
     }
+    for (const [id, box] of this.foldedHits(drawn, null, admits)) meet(id, box);
     hits.sort((a, b) => a.rank - b.rank);
     return hits.map((h) => h.id);
   }

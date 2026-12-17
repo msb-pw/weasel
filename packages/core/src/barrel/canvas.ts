@@ -78,6 +78,10 @@ export type { LodSkips } from '../canvas/lod/lodSkips';
 export { createLodWalk, poseSizeOf } from '../canvas/lod/lodWalk';
 export type { LodWalk, LodOptions, LadderNode } from '../canvas/lod/lodWalk';
 export { paintLodBox, LOD_BOX_FILL } from '../canvas/lod/lodBox';
+export { drawnAsIn } from '../canvas/lod/drawnAs';
+// What of a node is drawn, for a host that walks the scene itself.
+export { drawnParts, partsAtRung, DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF } from '../core/scene/drawnParts';
+export type { DrawnParts, PartsNode } from '../core/scene/drawnParts';
 // A node kind's outline as paths, and the generation its geometry moves on.
 export { NodeOutlineError, contentKeysOf, findNodeOutline, sceneNodeOutline, geometryGenerationOf } from '../canvas/nodeOutline';
 export type { NodeOutline, NodeOutlineCtx, PaintedPath } from '../canvas/nodeOutline';

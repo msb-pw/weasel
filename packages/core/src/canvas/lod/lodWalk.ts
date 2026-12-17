@@ -12,8 +12,9 @@ import type { LodPick, LodState } from './lodState';
 
 /** What a walk asks of level of detail for each node it visits. */
 export interface LodWalk<TNode, TPose> {
-  /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. */
-  pick(node: TNode, pose: TPose, view: View): LodPick | null;
+  /** The rung `node` shows at `pose` under `view`, or null for a node that only ever draws in full. A walk made with
+   *  a `pixelsPerUnitAt` of its own takes no view. */
+  pick(node: TNode, pose: TPose, view?: View): LodPick | null;
   /** `id` painted `commands` over its children, for the view's record. */
   paintedOver?(id: string, commands: readonly DrawCommand[]): void;
   /** What is selected in the view walked, for a rung that keeps a selected child. */
@@ -122,6 +123,11 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   key?: string;
   options?: LodOptions;
   selected?: readonly string[];
+  /** The world length of a node whose ladder says none, for a pose that is no 2D one. Default {@link poseSizeOf}. */
+  sizeOf?: (node: TNode, pose: TPose) => number;
+  /** Device pixels per world unit where a node is drawn, for a view in which that depends on where it is, as it does
+   *  under perspective. Default the 2D view's, the same everywhere. */
+  pixelsPerUnitAt?: (node: TNode, pose: TPose) => number;
 }): LodWalk<TNode, TPose> {
   const { shapes, dpr, state, options } = args;
   const collapse = options?.collapseBelowPx;
@@ -141,8 +147,9 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
         : ladder !== undefined ? ladderRungs(ladder)
         : group ? collapsed : null;
       if (r === null || r.picks.length === 0 || (r.picks.length === 1 && r.picks[0]!.rung === 'full')) return null;
-      if (view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
-      const world = r.sizeOf ? r.sizeOf(node as never, pose) : poseSizeOf(pose);
+      if (args.pixelsPerUnitAt) pxPerUnit = args.pixelsPerUnitAt(node, pose);
+      else if (view && view !== lastView) { lastView = view; pxPerUnit = pixelScaleAt(view, dpr); }
+      const world = r.sizeOf ? r.sizeOf(node as never, pose) : args.sizeOf ? args.sizeOf(node, pose) : poseSizeOf(pose);
       const before = rec?.prev(node.id);
       const prev = before === undefined ? -1 : prevIndexIn(r.picks, before);
       // Infinity keeps the finest rung even where a zero scale would make its size NaN.

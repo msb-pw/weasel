@@ -2,7 +2,7 @@
  *  viewport it is seen through, and how wide each node is. */
 
 import { nodeAsShown, type Scene, type SceneNode } from '@weasel-js/core/engine';
-import { worldPoses, type PoseReading } from '@weasel-js/core';
+import { worldPoses, type LodState, type PoseReading } from '@weasel-js/core';
 import { type NodeId } from '@weasel-js/routing';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { aabbOfPose, type Pose3 } from './pose3';
@@ -42,6 +42,18 @@ export interface World3d<TData, TLayer extends string> {
   /** The axis gestures resolve against, and the one every camera seen through `viewport` orbits about and keeps
    *  upright on screen. Default `+y`. */
   up?: Vec3;
+  /** What the surface's view last drew each node as, and within it each `<CanvasView>`'s: `createLodState()`, kept as
+   *  long as the world is. `drawnNodes3d` writes it; picks, marquees and snaps read it, so what is drawn is what is
+   *  hit: a node it left out takes no hit, and a container drawn as one item takes the hits on its box. Absent,
+   *  everything is drawn in full. */
+  lod?: LodState;
+}
+
+/** The record of the view `viewId` looks through in `world`. */
+export function lodStateOf<TData, TLayer extends string>(
+  world: Pick<World3d<TData, TLayer>, 'lod'>, viewId: string | null | undefined,
+): LodState | undefined {
+  return viewId == null ? world.lod : world.lod?.within?.(viewId);
 }
 
 export const DEFAULT_UP: Vec3 = { x: 0, y: 1, z: 0 };
