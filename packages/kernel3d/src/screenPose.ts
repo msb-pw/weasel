@@ -149,13 +149,15 @@ function extentsCovering(width: number, height: number, basis: { right: Vec3; up
   const [p, q] = along(basis.right, p0) >= along(basis.right, q0) ? [p0, q0] : [q0, p0];
   // Extents a = s², b = (ρs)², and their mean ρs²: each side is s² times a quadratic in ρ, so their ratio fixes ρ.
   const span = (v: Vec3, rho: number) => along(v, p) + along(v, d) * rho + along(v, q) * rho * rho;
+  const [acrossQ, upQ] = [height * along(basis.right, q), width * along(basis.up, q)];
   const rho = positiveRoot(
-    height * along(basis.right, q) - width * along(basis.up, q),
+    // A difference down to rounding is none.
+    Math.abs(acrossQ - upQ) <= 1e-12 * (acrossQ + upQ) ? 0 : acrossQ - upQ,
     height * along(basis.right, d) - width * along(basis.up, d),
     height * along(basis.right, p) - width * along(basis.up, p),
   );
   const out = { x: 0, y: 0, z: 0 };
-  if (rho === null || !(span(basis.right, rho) > 0)) {
+  if (rho === null || !(span(basis.right, rho) > 0) || !Number.isFinite(rho * rho)) {
     // As large as it can be while its outline stays inside the rectangle.
     const across = (v: Vec3) => along(v, p) * width + along(v, q) * height + along(v, d) * Math.sqrt(width * height);
     const fit = Math.min(width / across(basis.right), height / across(basis.up));
@@ -174,19 +176,11 @@ function extentsCovering(width: number, height: number, basis: { right: Vec3; up
 
 /** The root of `a ρ² + b ρ + c` that is zero or more, the smaller when both are; `null` when neither is. */
 function positiveRoot(a: number, b: number, c: number): number | null {
-  const scale = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
-  if (!(scale > 0)) return null;
-  if (Math.abs(a) <= 1e-12 * scale) {
-    const r = -c / b;
-    return Number.isFinite(r) && r >= 0 ? r : null;
-  }
   const disc = b * b - 4 * a * c;
   if (!(disc >= 0)) return null;
-  const sq = Math.sqrt(disc);
-  // The form that does not cancel, and its partner by Vieta.
-  const r1 = (-b - Math.sign(b || 1) * sq) / (2 * a);
-  const r2 = r1 !== 0 ? c / (a * r1) : -b / a;
-  const roots = [r1, r2].filter((r) => Number.isFinite(r) && r >= 0);
+  // The form that does not cancel, and its partner by Vieta: `-c / b`, where `a` is 0 and the other is infinite.
+  const q = -(b + Math.sign(b || 1) * Math.sqrt(disc)) / 2;
+  const roots = [q / a, c / q].filter((r) => Number.isFinite(r) && r >= 0);
   return roots.length > 0 ? Math.min(...roots) : null;
 }
 
