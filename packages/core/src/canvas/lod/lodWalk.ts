@@ -16,6 +16,8 @@ export interface LodWalk<TNode, TPose> {
   pick(node: TNode, pose: TPose, view: View): LodPick | null;
   /** `id` painted `commands` over its children, for the view's record. */
   paintedOver?(id: string, commands: readonly DrawCommand[]): void;
+  /** What is selected in the view walked, for a rung that keeps a selected child. */
+  readonly selected?: readonly string[];
   /** The walk is over: what it chose becomes the view's last frame. */
   end(): void;
 }
@@ -119,6 +121,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   state?: LodState;
   key?: string;
   options?: LodOptions;
+  selected?: readonly string[];
 }): LodWalk<TNode, TPose> {
   const { shapes, dpr, state, options } = args;
   const collapse = options?.collapseBelowPx;
@@ -128,6 +131,7 @@ export function createLodWalk<TNode extends LadderNode, TPose>(args: {
   let lastView: View | undefined;
   let pxPerUnit = 0;
   return {
+    ...(args.selected ? { selected: args.selected } : {}),
     pick(node, pose, view) {
       const own = node.lod;
       const group = node.kind === 'group';

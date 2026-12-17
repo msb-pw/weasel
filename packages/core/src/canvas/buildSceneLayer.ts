@@ -16,7 +16,7 @@ import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCull
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
-import { debugSinkFrom, viewIdFrom } from './drawEnvelope';
+import { chromeStateFrom, debugSinkFrom, lodStateOf } from './drawEnvelope';
 import type { DebugSink } from '../debug/types';
 import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
@@ -219,12 +219,17 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
     // A tile bake is no frame of this view's: it picks rungs afresh and records none.
     const state = dims.bake ? undefined : lodStateOf(cfg.lodState, data);
     return createLodWalk<TNode & LadderNode, TPose>({
-      shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod, ...(state ? { state, key: slot?.id ?? 'scene' } : {}),
+      shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod, selected: dims.bake ? undefined : chromeStateFrom(data)?.selection,
+      ...(state ? { state, key: slot?.id ?? 'scene' } : {}),
     });
   };
   /** One node's paint, wrapped, with its box and origin recorded where a debug sink asks. */
-  const paintOne = (obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null): DrawCommand[] => {
-    const cmds = drawOne(obj, pose, v, ctxIn(v, dims.dpr, rung));
+  const paintOne = (
+    obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null, data: unknown,
+  ): DrawCommand[] => {
+    const ctx = ctxIn(v, dims.dpr, rung);
+    const viewKey = rung === undefined || dims.bake ? undefined : lodStateOf(cfg.lodState, data);
+    const cmds = drawOne(obj, pose, v, viewKey ? { ...ctx, viewKey } : ctx);
     if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
     return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
   };
@@ -233,13 +238,13 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   return {
     id: slot?.id ?? 'scene',
     label: slot ? `Scene: ${slot.forLayer}` : 'Scene',
-    ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, postProcess !== undefined) } : {}),
+    ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, postProcess !== undefined, cfg.lodState) } : {}),
     draw: (data, view, dims) => {
       const debugSink = debugSinkFrom(data);
       const hidden = hideIds();
       if (walked && cfg.objects === undefined) {
         const filteredDrawOne = (obj: TNode, pose: TPose, v: View, rung?: string): DrawCommand[] =>
-          (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink));
+          (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink, data));
         // World-space commands; drawLayers wraps in viewToMat3 automatically.
         const proposed = dims.bake ? null : cfg.proposed?.() ?? null;
         const prune = prunedIn(dims);
@@ -268,19 +273,13 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
         if (partsAtRung(parts, pick) === DRAWS_NOTHING) continue;
         // The cull bounds the full paint, not a coarser rung's.
         if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
-        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink)) children.push(cmd);
+        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink, data)) children.push(cmd);
       }
       lod.end();
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
       return finish(postProcess ? postProcess(children, view, dims) : children, view, dims);
     },
   };
-}
-
-/** The record of the view drawing `data`'s frame: `state` for the surface's own, one inside it for a declared view's. */
-export function lodStateOf(state: LodState | undefined, data: unknown): LodState | undefined {
-  const viewId = viewIdFrom(data);
-  return viewId === null ? state : state?.within?.(viewId);
 }
 
 /** `a` with `getPose` answering `toPose`, every other call forwarded to `a` itself, so a class

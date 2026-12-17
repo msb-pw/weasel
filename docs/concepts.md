@@ -1029,6 +1029,7 @@ none of these has one rung and draws as before.
 | `kit:text` (text-tools) | `none` below 3 px of font size, `greek` gray bars per line to 6 px, glyphs from there; `{ px }` text stays full |
 | a group under `collapseBelowPx` | its box in place of its subtree, which the walk does not visit |
 | a diagram's container, pool or lane, and a body whose first row is a header | nothing below 4 px of its longest side, its box to 24, its outline with its header and title to 80, what it holds from there; a body with no header row always draws in full, and connectors keep the routes they have |
+| an xychart's root (`registerPlotShape`, which `PlotView` calls) | while its values stand closer than 2 px, a summary in place of their marks: values binned along the category axis, each bin a band from its least to its greatest (a bar's from its baseline) and their mean, drawn solid (bars) or as a line. The title, the axes and a selected mark stay; a press lands on the chart and its handles are off. Other kinds of chart draw every mark |
 
 **Picking a rung.** `buildSceneTree` asks its `LodWalk` for each node it visits, after the visibility
 index admits it and before its painter runs, and hands the rung to `drawOne` as `ctx.rung`. The size is
@@ -1040,7 +1041,11 @@ costs one visit however large its subtree: the index prunes what is off screen, 
 too small.
 
 A rung that skips children can keep some (`Rung.keeps`), as a container drawn as its header keeps its title: the
-walk visits those alone, at their own rungs, and they are part of the node to a pick, a snap and an id frame.
+walk visits those alone, at their own rungs, and they are part of the node to a pick, a snap and an id frame. It is
+told what is selected in the view. A rung that works something out for its node keeps it by `ctx.viewKey`, the view's own
+object: the plot's summary keeps two bin sizes per plot and view, each a power of two in the plot's units.
+
+An affordance asks `ChromeState.drawnNow()` before offering a node: it answers `null` for one the view does not draw.
 
 **State.** Hysteresis needs what each node showed last frame, which differs per view, so a
 `LodState` belongs to the view: `<SceneCanvas>` holds one, its scene layers write it (one map per scene

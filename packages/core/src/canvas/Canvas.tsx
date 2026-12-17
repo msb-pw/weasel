@@ -111,6 +111,7 @@ function CanvasInner<TPose>(
     selection: () => props.selection?.current ?? NO_SELECTION,
     getIsVisible: () => gateRef.current.getIsVisible?.() ?? alwaysVisible,
     layerIsPainted: useViewLayerGate(layerVisibility, layerOrder, () => layers),
+    drawnNow: props.drawnNow && (() => props.drawnNow!(null)),
   });
   const helpersForLayers: CanvasHelpers<TPose> = { ...viewHelpers, getDebug: () => debugSink, viewId: null };
 

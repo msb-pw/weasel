@@ -1,0 +1,119 @@
+/**
+ * What a plot's root draws in place of its marks when they stand too close on screen to tell apart: a summary of the
+ * values they draw, binned in the plot's own frame, between the axes it keeps. The choice is the view's, by size.
+ * Nothing is written to the scene, and no mark is visited to draw it.
+ */
+import { defaultNodeShapes, nodeShapesOf, type DrawCommand, type KeepReads, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { mat3 } from '@weasel-js/geom';
+import { textMeasure, type PlotMeasure } from './measure';
+import type { PlotData } from './plotData';
+import { plotMarkOf, plotRootOf, plotSizeOf, type PlotRootTrait } from './plotScene';
+import { xyLength } from './xychart/compile';
+import { xySummary } from './xychart/summary';
+
+/** A plot's marks are drawn as a summary while neighbors stand closer than this many device pixels. */
+export const PLOT_AGGREGATE_BELOW_PX = 2;
+/** The least a bin covers on screen, in device pixels; what it covers is the next power of two up in the plot's units. */
+const BIN_PX = 2;
+/** The bin sizes kept for one plot in one view: the one drawn, and the one a zoom across a boundary comes back to. */
+const KEPT_SIZES = 2;
+
+/** Options for {@link plotShape} and {@link registerPlotShape}. */
+export interface PlotShapeOptions {
+  /** What the plot's marks were laid out with, so the summary stands between the same axes. Default {@link textMeasure}. */
+  measure?: PlotMeasure;
+}
+
+/** Options for {@link registerPlotShape}. */
+export interface RegisterPlotShapeOptions extends PlotShapeOptions {
+  /** The one scene whose plots it draws, ahead of one registered for every scene. Default every scene. */
+  scene?: object;
+}
+
+type Root = { data: unknown; pose: unknown };
+
+/** How far apart neighboring values of `data` stand in a box of `size`, or `Infinity` for a kind whose marks each say
+ *  something of their own (a slice, a task, a commit), which no summary stands for. */
+function spacingOf(data: PlotData, size: { width: number; height: number }): number {
+  if (data.kind !== 'xychart') return Infinity;
+  const n = xyLength(data);
+  return n === 0 ? Infinity : (data.orientation === 'horizontal' ? size.height : size.width) / n;
+}
+
+interface Summary { trait: PlotRootTrait; bin: number; width: number; height: number; commands: DrawCommand[] }
+
+/** Each view's summaries, at most {@link KEPT_SIZES} for a plot, the last drawn first. They go with the view or the plot. */
+function createSummaryCache(): (view: object, trait: PlotRootTrait, bin: number, size: { width: number; height: number }, make: () => DrawCommand[]) => DrawCommand[] {
+  const views = new WeakMap<object, WeakMap<object, Summary[]>>();
+  return (view, trait, bin, { width, height }, make) => {
+    let plots = views.get(view);
+    if (!plots) views.set(view, plots = new WeakMap());
+    const kept = plots.get(trait) ?? [];
+    const found = kept.find((s) => s.bin === bin && s.width === width && s.height === height)
+      ?? { trait, bin, width, height, commands: make() };
+    if (kept[0] !== found) plots.set(trait, [found, ...kept.filter((s) => s !== found)].slice(0, KEPT_SIZES));
+    return found.commands;
+  };
+}
+
+const isSeriesMark = (node: { data: unknown } | undefined): boolean => typeof plotMarkOf(node)?.datum?.series === 'number';
+
+/** The children a summary is drawn among: the title and axes ahead of the series' marks, what was added past them, and
+ *  any mark that is selected. Walks in from each end, so it reads none of the marks between. */
+function keptChildren(node: { id: string }, children: readonly string[], { get, selected }: KeepReads<unknown, RectPose>): readonly string[] {
+  let head = 0;
+  while (head < children.length && !isSeriesMark(get(children[head]!))) head++;
+  let tail = children.length;
+  while (tail > head && !isSeriesMark(get(children[tail - 1]!))) tail--;
+  const marks = selected.filter((id) => { const n = get(id); return n?.parent === node.id && isSeriesMark(n); });
+  return [...children.slice(0, head), ...marks, ...children.slice(tail)];
+}
+
+/** The painter of a plot's root: nothing of its own in full, and a summary of its marks from a distance. */
+export function plotShape(opts: PlotShapeOptions = {}): NodeShapeEntry<unknown, RectPose> {
+  const measure = opts.measure ?? textMeasure;
+  const summaries = createSummaryCache();
+  /** Stands for every render that is no view's frame. */
+  const noView = {};
+  return {
+    id: 'plot:root',
+    matches: (node) => plotRootOf(node) !== null,
+    paint: () => [],
+    ladder: {
+      rungs: [
+        {
+          id: 'aggregate', fromPx: 0, children: 'skip', keeps: keptChildren,
+          paint: (node, pose, ctx) => {
+            const trait = plotRootOf(node as Root);
+            if (trait === null || trait.data.kind !== 'xychart') return [];
+            const data = trait.data;
+            const bin = 2 ** Math.ceil(Math.log2(BIN_PX / (ctx?.pixelScale || 1)));
+            if (!(bin > 0 && Number.isFinite(bin))) return [];
+            const size = plotSizeOf({ pose });
+            const commands = summaries(ctx?.viewKey ?? noView, trait, bin, size, () => xySummary(data, size, trait.theme, measure, bin));
+            return [{ kind: 'group', transform: mat3.translated(mat3.identity(), pose.x, pose.y), children: commands }];
+          },
+        },
+        { id: 'full', fromPx: PLOT_AGGREGATE_BELOW_PX },
+      ],
+      sizeOf: (node, pose) => {
+        const trait = plotRootOf(node as Root);
+        return trait === null ? Infinity : spacingOf(trait.data, plotSizeOf({ pose }));
+      },
+    },
+  };
+}
+
+/**
+ * Register {@link plotShape}, so a plot whose values stand closer than {@link PLOT_AGGREGATE_BELOW_PX} device pixels draws
+ * as a summary of them. Returns the disposer. `PlotView` registers it; a host drawing `plotSpecs` on a canvas of its own
+ * calls it once, and without it every mark is drawn at any zoom. Calls with one `measure` share a painter, so each may
+ * come and go on its own; two measures for every scene at once throw.
+ */
+export function registerPlotShape({ scene, measure = textMeasure }: RegisterPlotShapeOptions = {}): () => void {
+  let entry = SHAPES.get(measure);
+  if (!entry) SHAPES.set(measure, entry = plotShape({ measure }));
+  return (scene ? nodeShapesOf(scene) : defaultNodeShapes).register(entry, { priority: 'high' });
+}
+
+const SHAPES = new WeakMap<PlotMeasure, NodeShapeEntry<unknown, RectPose>>();

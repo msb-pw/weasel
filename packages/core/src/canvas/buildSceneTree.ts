@@ -162,13 +162,19 @@ function pruneFor(
   return prune(viewOf, painting);
 }
 
+const NO_IDS: readonly string[] = [];
+
 /** The children of `node` its rung draws as part of it, less any that has since moved to another parent. */
 function keptOf<TNode extends { id: string }, TPose>(
   adapter: HierarchicalAdapter<TNode, TPose>, id: string, node: TNode, keeps: NonNullable<LodPick['keeps']>,
+  selected: readonly string[],
 ): readonly string[] {
   const get = (cid: string) => adapter.getNode(cid);
-  return keeps(node as never, adapter.getChildren(id), get as never)
-    .filter((cid) => { const child = get(cid) as { parent?: string | null } | undefined; return child !== undefined && (child.parent ?? id) === id; });
+  return keeps(node as never, adapter.getChildren(id), { get: get as never, selected })
+    .filter((cid) => {
+      const child = get(cid) as { parent?: string | null } | undefined;
+      return child !== undefined && (child.parent === undefined || child.parent === id);
+    });
 }
 
 /** How {@link buildSceneTree} walks, each part optional. */
@@ -321,7 +327,7 @@ export function buildSceneTree<
     if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, as);
     else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? drawOne(node, drawn, v, pick?.rung), pickId, ancestorClips, node.layer, carry);
     if (pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0) {
-      visitBelow(id, keptOf(adapter, id, node, pick.keeps), node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId);
+      visitBelow(id, keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS), node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId);
     }
 
     if (bucket && over.length > 0) {

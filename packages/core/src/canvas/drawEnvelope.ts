@@ -10,6 +10,7 @@ import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import type { GesturePreviewSource } from './gestureBounds';
 import type { DebugSink } from '../debug/types';
+import type { LodState } from './lod/lodState';
 import type { CanvasSurfaceHelpers, CanvasViewHelpers } from './useViewHelpers';
 
 type PartialEnvelope = Partial<CanvasViewHelpers<unknown>>;
@@ -31,6 +32,12 @@ export function chromeStateFrom(data: unknown): ChromeState | null {
 export function viewIdFrom(data: unknown): string | null {
   const id = (data as PartialEnvelope | null | undefined)?.viewId;
   return typeof id === 'string' ? id : null;
+}
+
+/** The level-of-detail record of the view drawing: `state`, the surface's own, or the one in it for a declared view. */
+export function lodStateOf(state: LodState | undefined, data: unknown): LodState | undefined {
+  const viewId = viewIdFrom(data);
+  return viewId === null ? state : state?.within?.(viewId);
 }
 
 /** Where this view shows `id` this frame, in-flight preview included, or

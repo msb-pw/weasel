@@ -6,7 +6,8 @@
 import { markerGeneration } from '@weasel-js/stroke';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { LayerDims, RenderLayer } from 'core/layers/render';
-import { debugSinkFrom } from './drawEnvelope';
+import { chromeStateFrom, debugSinkFrom, lodStateOf } from './drawEnvelope';
+import type { LodState } from './lod/lodState';
 import type { PaintOverrides } from './paintOverrides';
 
 /** A stamp that equals no other, for a layer whose paint cannot be keyed this frame. */
@@ -62,6 +63,13 @@ export function createSceneLayerStamps<TData, TLayer extends string, TPose>(
   };
 }
 
+function* take<T>(from: Iterable<T>, n: number): Iterable<T> {
+  for (const x of from) {
+    if (n-- <= 0) return;
+    yield x;
+  }
+}
+
 /** Which built layer the cache entry under an id came from: a slot rebuilt with other functions keys anew. */
 let built = 0;
 
@@ -72,14 +80,18 @@ let built = 0;
  */
 export function sceneLayerDeps(
   stampOf: (layer: string) => readonly unknown[], layer: string, hideIds: () => Set<string> | null,
-  culls: (dims: LayerDims) => boolean, readsPlace: boolean,
+  culls: (dims: LayerDims) => boolean, readsPlace: boolean, lodState?: LodState,
 ): NonNullable<RenderLayer<unknown>['deps']> {
   const own = ++built;
   return (data, view, dims) => {
     // A debug overlay records each node as it is painted, which a kept frame would skip.
     if (debugSinkFrom(data)) return [{}];
     const hidden = hideIds();
+    // A container drawn as one item may still show what is selected in it.
+    const state = lodStateOf(lodState, data);
+    const folded = state?.skipping !== undefined && [...take(state.skipping(), 1)].length > 0;
+    const selected = folded ? chromeStateFrom(data)?.selection.join('\n') ?? '' : '';
     const place = readsPlace || culls(dims) ? [view.x, view.y, dims.width, dims.height] : [];
-    return [own, ...stampOf(layer), hidden ? [...hidden].sort().join('\n') : '', view.scale.x, view.scale.y, dims.dpr, ...place];
+    return [own, ...stampOf(layer), hidden ? [...hidden].sort().join('\n') : '', selected, view.scale.x, view.scale.y, dims.dpr, ...place];
   };
 }

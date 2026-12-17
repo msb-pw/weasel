@@ -163,6 +163,8 @@ export interface UseViewHelpersOptions<TPose> {
   /** Whether a scene layer reaches the screen in this view. Absent means
    *  every layer the scene shows does. */
   layerIsPainted?: ((layerId: string) => boolean) | undefined;
+  /** See `ChromeState.drawnNow`. */
+  drawnNow?: ChromeState['drawnNow'];
 }
 
 /** What {@link useViewHelpers} returns: the view's helpers. */
@@ -187,6 +189,8 @@ export function useViewHelpers<TPose>(
     adapter, geometry, boundsOf, boundsOfPose, nodes, getScale, selection, gestureSource,
     previewPoseExtra, getIsVisible, layerIsPainted,
   } = opts;
+  const drawnNowRef = useLatest(opts.drawnNow);
+  const readsDrawn = opts.drawnNow !== undefined;
   const getScaleRef = useLatest(getScale);
   const poseBoxOf = useCallback((id: string, pose: TPose): Bounds => {
     if (!nodes) return framedBounds(pose, geometry);
@@ -264,9 +268,10 @@ export function useViewHelpers<TPose>(
         return geometry.supportsRotation(pose);
       },
       ...(layerIsPainted ? { layerIsPainted } : {}),
+      ...(readsDrawn ? { drawnNow: () => drawnNowRef.current?.() ?? (() => 'full') } : {}),
       ...(adapter?.getNode ? { layerOf: (id: string) => adapter.getNode?.(id)?.layer } : {}),
     }),
-    [selectionRef, boundsWithPreview, geometry, committedPoseOf, layerIsPainted, adapter],
+    [selectionRef, boundsWithPreview, geometry, committedPoseOf, layerIsPainted, adapter, readsDrawn, drawnNowRef],
   );
 
   const helpers: CanvasViewHelpers<TPose> = {

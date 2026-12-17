@@ -59,6 +59,10 @@ export interface NodePaintCtx {
    *  more than one. Absent is `'full'`. `defaultDrawOne` draws `'box'` and `'none'` itself and hands
    *  a painter's own rung to that rung's `paint`. */
   rung?: RungId;
+  /** Stands for the view the paint is for, the same object every frame of it: what a rung that keeps a summary of its
+   *  node keys it by, so each view's is its own. Handed to a rung of a painter's own; absent for a render that is no
+   *  view's frame, as an export's or a tile's. */
+  viewKey?: object;
 }
 
 /**

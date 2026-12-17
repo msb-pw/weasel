@@ -71,7 +71,7 @@ export type {
 } from '../canvas/NodeShape';
 // Level of detail: a node's representation chosen by its size on screen.
 export { rungIndexAt, BUILT_IN_RUNGS, DEFAULT_HYSTERESIS } from '../canvas/lod/ladder';
-export type { Ladder, Rung, RungId, NodeLod, LodHysteresis } from '../canvas/lod/ladder';
+export type { KeepReads, Ladder, Rung, RungId, NodeLod, LodHysteresis } from '../canvas/lod/ladder';
 export { createLodState } from '../canvas/lod/lodState';
 export type { LodState, LodDrawn, LodPick, LodWalkRecord } from '../canvas/lod/lodState';
 export type { LodSkips } from '../canvas/lod/lodSkips';

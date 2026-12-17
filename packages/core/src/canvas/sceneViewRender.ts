@@ -190,7 +190,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     const overrideAlpha = scene.overrides.read(node.id as NodeId)?.alpha ?? 1;
     const ctx = pixelScaleCtx(v, dpr);
     return wrapNodeOutput(
-      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung }),
+      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: lod.state } : {}) }),
       pose,
       (alphaFor ? alphaFor(node.id) : 1) * overrideAlpha,
     );

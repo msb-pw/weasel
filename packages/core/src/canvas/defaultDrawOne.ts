@@ -45,9 +45,10 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
   const rung = ctx?.rung;
   if (rung !== undefined && rung !== 'full') {
     if (rung === 'box') return paintLodBox(node, pose, ctx?.inherited);
-    const own = painter?.ladder?.rungs.find((r) => r.id === rung);
+    // A group paints itself, but its ladder is the one its own kind's painter declares.
+    const own = (painter ?? findNodeShape(node, ctx?.shapes))?.ladder?.rungs.find((r) => r.id === rung);
     if (rung === 'none') return [];
-    if (own?.paint) return own.paint(node, pose, paintCtx);
+    if (own?.paint) return own.paint(node, pose, paintCtx) as DrawCommand[];
   }
   const primary = painter ? painter.paint(node, pose, paintCtx) : node.kind === 'group' ? paintGroupBox(node, pose) : [];
 

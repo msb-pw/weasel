@@ -19,6 +19,7 @@ import { useOptionalViewRegistry } from '../viewRegistry';
 import { useViewLayerGate } from '../useViewLayerGate';
 import { createLodState, type LodDrawn } from '../lod/lodState';
 import { rungsNow } from '../lod/rungsNow';
+import { drawnAsIn } from '../lod/drawnAs';
 import { resolveDpr } from '../canvasRenderer';
 import type { WorkerLod } from './useSceneWorkerSurface';
 import type { PickingView } from 'core/adapters/types';
@@ -104,6 +105,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     if (inner) return lodNow(inner.id);
     return asksOwnView(view, viewRef.current) ? lodNow() : undefined;
   }, [lodNow, viewRef, surfaceViewRegistry]);
+  const drawnNow = useCallback((viewId: string | null) => drawnAsIn(scene as never, lodNow(viewId)), [scene, lodNow]);
   // Stable, so the pickers keyed on it are not rebuilt every render.
   const getView = useCallback(() => viewRef.current, [viewRef]);
   const selectTool = useScenePickers({
@@ -140,7 +142,7 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     /** What `view` draws each node as, for a region select in it; undefined for a view this canvas does not draw. */
     lodFor,
     /** What the view `viewId` names draws each node as, the canvas's own for none. */
-    lodNow,
+    lodNow, drawnNow,
     /** The composed paint alpha, only when the consumer fades anything. */
     alphaOf: alphaFor ? composedAlphaFor : undefined,
   };

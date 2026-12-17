@@ -1,0 +1,175 @@
+/** A chart whose values stand too close to tell apart: what its summary shows, what is kept beside it, and what it costs. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  asNodeId, buildSceneViewCommands, createLodState, createScene, defaultDrawOne, findNodeShape, pickWalk, scenePickSource, type DrawCommand, type LodState, type RectPose,
+} from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
+import { plotSpecs, replacePlotData, type PlotSceneData } from './plotScene';
+import { PLOT_AGGREGATE_BELOW_PX, registerPlotShape } from './plotShape';
+import type { PlotMeasure } from './measure';
+import { binXySeries } from './xychart/bins';
+import { compileXyChart } from './xychart/compile';
+import { PLOT_THEME } from './theme';
+import type { XyChartData } from './xychart/types';
+
+const measure: PlotMeasure = (text, font) => ({ width: text.length * font.fontSize * 0.6, height: font.fontSize * 1.2 });
+const N = 4000;
+const SIZE = { width: 1000, height: 400 };
+const wave = (i: number) => 50 + 40 * Math.sin(i / 200);
+
+/** A line and a bar series of `N` values each, with one spike far over the rest. */
+const chart = (over: Partial<XyChartData> = {}): XyChartData => ({
+  kind: 'xychart', title: 'Load', x: { kind: 'range', min: 0, max: N },
+  series: [
+    { kind: 'bar', name: 'a', values: Array.from({ length: N }, (_, i) => wave(i)) },
+    { kind: 'line', name: 'b', values: Array.from({ length: N }, (_, i) => (i === 1234 ? 300 : wave(i + 100))) },
+  ],
+  ...over,
+} as XyChartData);
+
+let dispose = () => {};
+beforeEach(() => { dispose = registerPlotShape({ measure }); });
+afterEach(() => { dispose(); });
+
+function sceneOf(data: XyChartData) {
+  const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  for (const spec of plotSpecs(data, { box: { x: 100, y: 50, ...SIZE }, measure })) scene.add(spec as never);
+  return scene;
+}
+
+interface Drawn { painted: string[]; commands: DrawCommand[]; summary: DrawCommand[] }
+
+function draw(scene: ReturnType<typeof sceneOf>, scale: number, state?: LodState): Drawn {
+  const painted: string[] = [];
+  let summary: DrawCommand[] = [];
+  const view = { x: 0, y: 0, scale: { x: scale, y: scale } };
+  const commands = buildSceneViewCommands(scene, view, ((node: { id: string }, pose: RectPose, v: never, ctx: { rung?: string }) => {
+    painted.push(node.id);
+    const out = defaultDrawOne(node as never, pose, v, ctx as never);
+    if (node.id === 'plot') summary = out;
+    return out;
+  }) as never, undefined, undefined, undefined, undefined, undefined, 1, view, state ? { state } : undefined);
+  return { painted, commands, summary };
+}
+
+/** The boxes of every path in `cmds`, in the plot's coordinates. */
+const boxesIn = (cmds: readonly DrawCommand[]) =>
+  (cmds[0] as Extract<DrawCommand, { kind: 'group' }>).children.map((c) => boundsOfPath((c as { path: Path }).path));
+
+describe('a plot’s aggregate rung', () => {
+  it('shows below 2 device pixels a value, and every mark from there', () => {
+    const scene = sceneOf(chart());
+    // 1000 units over 4000 values: a quarter of a unit each.
+    const at = (px: number) => draw(scene, px * 4);
+    expect(at(PLOT_AGGREGATE_BELOW_PX * 0.9).painted.filter((id) => /plot\/(bar|line|point):/.test(id))).toEqual([]);
+    expect(at(PLOT_AGGREGATE_BELOW_PX).painted.length).toBeGreaterThan(2 * N);
+  });
+
+  it('keeps the title and the axes', () => {
+    const scene = sceneOf(chart());
+    const { painted } = draw(scene, 1);
+    const marks = scene.childrenOf(asNodeId('plot')).filter((id) => !/plot\/(bar|line|point):/.test(id));
+    expect(painted.filter((id) => id !== 'plot')).toEqual(marks);
+    expect(marks.length).toBeGreaterThan(10);
+  });
+
+  it('reaches every value its marks do, the spike included, and stands where they stand', () => {
+    const { layout } = compileXyChart(chart(), SIZE, PLOT_THEME, measure);
+    const boxes = boxesIn(draw(sceneOf(chart()), 1).summary);
+    const top = Math.min(...boxes.map((b) => b.y));
+    expect(top).toBeCloseTo(layout.value.position(300), 1);
+    for (const b of boxes) {
+      expect(b.x).toBeGreaterThanOrEqual(layout.plot.x - 2);
+      expect(b.x + b.width).toBeLessThanOrEqual(layout.plot.x + layout.plot.width + 2);
+      expect(b.y + b.height).toBeLessThanOrEqual(layout.plot.y + layout.plot.height + 0.01);
+    }
+  });
+
+  it('leaves a chart of few values, and one whose marks each say something of their own, alone', () => {
+    const few = sceneOf(chart({ series: [{ kind: 'bar', name: 'a', values: [1, 2, 3] }] as never }));
+    expect(draw(few, 0.5).painted).toContain('plot/bar:0:1');
+    const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    for (const spec of plotSpecs({ kind: 'pie', slices: [{ label: 'a', value: 1 }, { label: 'b', value: 2 }] } as never, { box: { x: 0, y: 0, ...SIZE }, measure })) scene.add(spec as never);
+    expect(draw(scene, 0.001).painted.length).toBeGreaterThan(2);
+  });
+
+  it('draws a selected mark over the summary', () => {
+    const scene = sceneOf(chart());
+    const root = scene.get(asNodeId('plot'))!;
+    const get = (id: string) => scene.get(asNodeId(id));
+    const rung = registered(root).ladder!.rungs[0]!;
+    const kept = rung.keeps!(root as never, root.children!, { get: get as never, selected: ['plot/point:1:1234', 'elsewhere'] });
+    expect(kept).toContain('plot/point:1:1234');
+    expect(kept).not.toContain('plot/point:1:1235');
+  });
+
+  it('writes nothing to the scene', () => {
+    const scene = sceneOf(chart());
+    const before = JSON.stringify(scene.toJSON());
+    const state = createLodState();
+    for (const s of [1, 10, 0.01, 1]) draw(scene, s, state);
+    expect(JSON.stringify(scene.toJSON())).toBe(before);
+  });
+
+  it('is picked as the chart, and its hidden marks not at all', () => {
+    const scene = sceneOf(chart());
+    const state = createLodState();
+    draw(scene, 1, state);
+    const q = { hits: () => true, clipAdmits: () => true };
+    expect(pickWalk(scenePickSource(scene as never, { lod: state }), q as never)).toEqual(['plot']);
+  });
+});
+
+/** The painter the scene resolves for its plot root. */
+function registered(root: object) {
+  const found = findNodeShape(root as never);
+  if (!found) throw new Error('no painter');
+  return found;
+}
+
+describe('the summary’s cache', () => {
+  it('bins again only when the power-of-two bin size moves, and keeps two sizes a view', () => {
+    const data = chart();
+    const position = vi.spyOn(Math, 'floor');
+    const scene = sceneOf(data);
+    const state = createLodState();
+    const binned = (scale: number) => { position.mockClear(); draw(scene, scale, state); return position.mock.calls.length > N; };
+    expect(binned(1)).toBe(true);
+    expect(binned(1)).toBe(false);
+    // 2 px is 2 units at 1 and 1.6 at 1.25: both round up to 2.
+    expect(binned(1.25)).toBe(false);
+    expect(binned(0.9)).toBe(true);
+    expect(binned(1)).toBe(false);
+    expect(binned(0.4)).toBe(true);
+    expect(binned(0.9)).toBe(true);
+    position.mockRestore();
+  });
+
+  it('is each view’s own, and starts over on new data', () => {
+    const scene = sceneOf(chart());
+    const [a, b] = [createLodState(), createLodState()];
+    const first = draw(scene, 1, a).summary[0] as { children: unknown };
+    expect((draw(scene, 1, a).summary[0] as { children: unknown }).children).toBe(first.children);
+    expect((draw(scene, 1, b).summary[0] as { children: unknown }).children).not.toBe(first.children);
+    replacePlotData(scene, 'plot', chart({ title: 'Other' }), { measure });
+    expect((draw(scene, 1, a).summary[0] as { children: unknown }).children).not.toBe(first.children);
+  });
+});
+
+describe('binXySeries', () => {
+  it('counts every finite value once, and keeps each bin’s least, greatest and mean', () => {
+    const bins = binXySeries([1, 5, NaN, 3, 10, Infinity, -2], [0.5, 1.5, 2, 2.5, 8.1, 8.2, 8.9], 4);
+    expect([...bins.start]).toEqual([0, 8]);
+    expect([...bins.count]).toEqual([3, 2]);
+    expect([...bins.min]).toEqual([1, -2]);
+    expect([...bins.max]).toEqual([5, 10]);
+    expect(bins.mean[0]).toBeCloseTo(3, 12);
+    expect(bins.mean[1]).toBeCloseTo(4, 12);
+  });
+
+  it('bins a chart laid out backward, and an empty one', () => {
+    expect([...binXySeries([1, 2, 3], [9, 5, 1], 4).start]).toEqual([0, 4, 8]);
+    expect(binXySeries([], [], 4).start).toHaveLength(0);
+    expect(binXySeries([NaN], [1], 4).start).toHaveLength(0);
+  });
+});

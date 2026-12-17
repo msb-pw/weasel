@@ -1,10 +1,11 @@
 import { SceneCanvas, WeaselProvider, useLatest, useScene, type Paint, type RectPose } from '@weasel-js/core';
-import { useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { createTextPreset } from '@weasel-js/text-tools';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';
 import { usePlotTextEdit } from './editing/textEdit';
 import { textMeasure, type PlotMeasure } from './measure';
 import type { PlotData } from './plotData';
+import { registerPlotShape } from './plotShape';
 import { plotSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from './plotScene';
 import { usePlotPropsSync } from './plotViewSync';
 import type { PlotTheme } from './theme';
@@ -54,6 +55,7 @@ function Inner({ data, onChange, width, height, theme, measure, background, clas
 
   // Read through a ref, so a measure passed inline does not rebuild the editing, and re-register it, on every render.
   const latestMeasure = useLatest(measure);
+  useEffect(() => registerPlotShape({ scene, ...(measure ? { measure } : {}) }), [scene, measure]);
   const editing = useMemo(() => createPlotEditingContribution({
     scene: scene as never, measure: (text, font) => (latestMeasure.current ?? textMeasure)(text, font),
   }), [scene, latestMeasure]);

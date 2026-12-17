@@ -161,7 +161,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         // The gesture surface behind `helpersRef.getGestureBounds()` /
         // `subscribeGestures()` — Canvas has no dispatcher of its own.
         gestureSource={gestureSource}
-        previewPoseExtra={previewPoseExtra}
+        previewPoseExtra={previewPoseExtra} drawnNow={picking.drawnNow}
         {...(debug !== undefined ? { debug: canvasDebug(debug) } : {})}
         contentVersion={scene.getVersion} layerVisibility={props.layerVisibility} layerOrder={props.layerOrder}
         viewState={viewState} redrawOn={redrawOn} worker={workerSurface}

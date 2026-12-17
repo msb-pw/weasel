@@ -36,7 +36,7 @@ export function containerLadder<TPose>(reads: {
       {
         id: 'header', fromPx: CONTAINER_LADDER_PX.header, children: 'skip', paint: reads.header,
         // A region can hold thousands, so its title is asked for by name.
-        keeps: (node, children, get) => (isRegion(node) ? [titleIdOf(node.id)] : children.filter((id) => isHeaderText(get(id)))),
+        keeps: (node, children, { get }) => (isRegion(node) ? [titleIdOf(node.id)] : children.filter((id) => isHeaderText(get(id)))),
       },
       { id: 'full', fromPx: CONTAINER_LADDER_PX.full },
     ],
