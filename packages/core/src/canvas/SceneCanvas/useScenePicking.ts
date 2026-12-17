@@ -90,9 +90,10 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     if (!worker) return lodState;
     return rungsNow(scene, {
       view: viewRef.current, dpr: resolveDpr(worker.dpr),
+      drew: canvasApiRef.current?.worker?.lodSkips?.() ?? null,
       ...(worker.options ? { options: worker.options } : {}), ...(viewLayerGate ? { layerIsPainted: viewLayerGate } : {}),
     });
-  }, [workerLodRef, lodState, scene, viewRef, viewLayerGate]);
+  }, [workerLodRef, canvasApiRef, lodState, scene, viewRef, viewLayerGate]);
   const lodFor = useCallback((view?: PickingView) => (
     asksOwnView(view, viewRef.current, surfaceViewRegistry?.list() ?? []) ? lodNow() : undefined
   ), [lodNow, viewRef, surfaceViewRegistry]);

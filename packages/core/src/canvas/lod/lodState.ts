@@ -8,6 +8,9 @@ export interface LodPick {
   readonly skip: boolean;
 }
 
+/** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
+export type LodDrawn = Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver' | 'generation'>;
+
 /** A view's level-of-detail record: one map per walk key, replaced whole by each walk. */
 export interface LodState {
   /** The rung this view drew `id` at in its last frame, or undefined for a node it did not visit
@@ -22,6 +25,11 @@ export interface LodState {
   paintedOver?(id: string): readonly DrawCommand[] | undefined;
   /** How many rungs are held: at most what the walks of the last frame visited. */
   size(): number;
+  /** Moves whenever a walk ends having chosen other than the last one did, so what is derived from the record can be
+   *  kept while it stands still. */
+  generation?(): number;
+  /** Every node drawn at a rung that skips its children, `'none'` included, with that rung. */
+  skipping?(): Iterable<readonly [id: string, rung: RungId]>;
   /** Start a walk under `key` (one per scene layer the view paints): the previous walk's picks
    *  stay readable as `prev` until `end`. */
   begin(key: string): LodWalkRecord;
@@ -45,6 +53,7 @@ export interface LodWalkRecord {
 export function createLodState(): LodState {
   const walks = new Map<string, Map<string, LodPick>>();
   const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
+  let generation = 0;
   const find = (id: string): LodPick | undefined => {
     for (const m of walks.values()) {
       const p = m.get(id);
@@ -76,19 +85,29 @@ export function createLodState(): LodState {
       for (const m of walks.values()) n += m.size;
       return n;
     },
+    generation: () => generation,
+    *skipping() {
+      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip) yield [id, pick.rung];
+    },
     keep(keys) {
       const kept = new Set(keys);
-      for (const held of [walks, overs]) for (const key of [...held.keys()]) if (!kept.has(key)) held.delete(key);
+      for (const held of [walks, overs]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation++;
     },
     begin(key) {
       const before = walks.get(key);
       const next = new Map<string, LodPick>();
       let over: Map<string, readonly DrawCommand[]> | null = null;
+      let moved = false;
       return {
         prev: (id) => before?.get(id),
-        record: (id, pick) => { next.set(id, pick); },
+        record: (id, pick) => {
+          const was = before?.get(id);
+          if (was !== pick && (was?.rung !== pick.rung || was.skip !== pick.skip)) moved = true;
+          next.set(id, pick);
+        },
         recordOver: (id, commands) => { (over ??= new Map()).set(id, commands); },
         end: () => {
+          if (moved || next.size !== (before?.size ?? 0)) generation++;
           if (over === null) overs.delete(key);
           else overs.set(key, over);
           if (next.size === 0) walks.delete(key);

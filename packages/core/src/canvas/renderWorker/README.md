@@ -69,6 +69,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 |---|---|
 | `ready` | once it holds the canvas and a context on it |
 | `drawn` | after each frame, naming it; the page sends no frame while one is in flight |
+| The nodes drawn at a level-of-detail rung that skips their children: those that entered one, with the rung, and those that left | on the `drawn` of a frame that changed them |
 | `pong` | for each ping |
 | `dirty` | an image or glyph landed in the worker, its context came back, or its animator has something running |
 | an image request | for an SVG source or a `bitmapSrc` name |

@@ -73,7 +73,8 @@ export type {
 export { rungIndexAt, BUILT_IN_RUNGS, DEFAULT_HYSTERESIS } from '../canvas/lod/ladder';
 export type { Ladder, Rung, RungId, NodeLod, LodHysteresis } from '../canvas/lod/ladder';
 export { createLodState } from '../canvas/lod/lodState';
-export type { LodState, LodPick, LodWalkRecord } from '../canvas/lod/lodState';
+export type { LodState, LodDrawn, LodPick, LodWalkRecord } from '../canvas/lod/lodState';
+export type { LodSkips } from '../canvas/lod/lodSkips';
 export { createLodWalk, poseSizeOf } from '../canvas/lod/lodWalk';
 export type { LodWalk, LodOptions, LadderNode } from '../canvas/lod/lodWalk';
 export { paintLodBox, LOD_BOX_FILL } from '../canvas/lod/lodBox';

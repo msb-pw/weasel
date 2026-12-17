@@ -19,6 +19,8 @@ import { registerShaders } from '../registerShaders';
 import { buildSceneViewCommands } from '../sceneViewRender';
 import { createSceneViewTiles, type SceneViewTiles, type TiledViewLayers, type TiledViewPaint } from '../sceneViewTiles';
 import { frameTileHost, tileHostOf } from '../tileHosts';
+import { createLodState, type LodState } from '../lod/lodState';
+import { createLodSkipsDiff } from '../lod/lodSkips';
 import { onDemand } from '../onDemand';
 import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
@@ -66,6 +68,8 @@ interface Painting {
   /** The last frame as an id read draws it: with no layer from tiles, whose pixels carry no ids. */
   last: { commands: () => DrawCommand[]; view: View } | null;
   tiles: SceneViewTiles;
+  /** What this view drew each node as last frame. */
+  lodState: LodState;
   size: { width: number; height: number; dpr: number };
   inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'tiles' | 'tileBudget'>> & { extraCommands: FrameInputs['extraCommands'] };
 }
@@ -102,7 +106,7 @@ function openPainting(
   post({ type: 'ready' });
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null,
-    tiles: createSceneViewTiles(),
+    tiles: createSceneViewTiles(), lodState: createLodState(),
     inputs: { layers: {}, cull: false, lod: null, tiles: null, tileBudget: null, extraCommands: undefined },
   };
 }
@@ -152,7 +156,7 @@ function paintScene(
   const lod = painting.inputs.lod ?? undefined;
   const build = (tiled?: TiledViewLayers) => buildSceneViewCommands(
     scene, view, how.drawOne, extraCommands ?? undefined, how.alphaFor, layers, how.overrides,
-    cull ? { ...size, paintBounds: how.paintBounds } : undefined, size.dpr, view, lod && { options: lod },
+    cull ? { ...size, paintBounds: how.paintBounds } : undefined, size.dpr, view, { state: painting.lodState, ...(lod ? { options: lod } : {}) },
     tiled && { layers: tiled, size },
   );
   const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
@@ -188,6 +192,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   let refusedRetried = false;
   /** Animator calls that arrived before the scene loaded, run once it has. */
   const held: AnimationOp[] = [];
+  const skips = createLodSkipsDiff();
 
   /** Take in what `msg` carries and paint it. `false` when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
@@ -235,7 +240,11 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         painting = openPainting(msg, options, post, dirty);
         return;
       case 'frame':
-        post(frame(msg) ? { type: 'drawn', id: msg.id } : { type: 'drawn', id: msg.id, lost: true });
+        {
+          const landed = frame(msg);
+          const lod = painting ? skips.next(painting.lodState) : undefined;
+          post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
+        }
         return;
       case 'ping':
         post({ type: 'pong', id: msg.id });
