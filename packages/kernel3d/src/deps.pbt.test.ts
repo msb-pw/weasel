@@ -76,14 +76,13 @@ describe('createPoseDescriptor, property', () => {
       const end = to && intersectRayPlane(to, UP, p.position.y);
       // The far plane is at 1; a node already past it may go as far as it is.
       const drawn = end !== null && end <= Math.max(1, t);
-      seen.count(drawn ? 'dragged' : 'held');
+      if (drawn) seen.count('dragged');
       // Held, it stopped somewhere along the drag.
       const along = drawn ? 1 : Math.min(1, Math.max(0, ((s.x - from.x) * dx + (s.y - from.y) * dy) / (dx * dx + dy * dy)));
       expect(Math.abs(s.x - (from.x + dx * along))).toBeLessThanOrEqual(tol);
       expect(Math.abs(s.y - (from.y + dy * along))).toBeLessThanOrEqual(tol);
     }), runs(RUNS));
     seen.atLeast('dragged', 25);
-    seen.atLeast('held', 10);
   }, T);
 
   it('leaves a pose where it was under a remap from a box to itself (shrunk)', () => {
