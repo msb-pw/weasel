@@ -77,4 +77,14 @@ describe('poseFromBounds', () => {
       expect(Math.abs(back.height / bounds.height - 1)).toBeLessThan(0.12);
     }
   });
+
+  it('covers a sliver of a rectangle under a view all but square to the axes, with finite extents', () => {
+    const vp: Viewport3d = { camera: createCamera({ distance: 0.5, fov: 0.2, pitch: 5.5626846462707855e-297 }), width: 1491, height: 20 };
+    const sliver = { x: 0.05000000000000007 * 1491, y: 1, width: (0.05000000000000008 - 0.05000000000000007) * 1491, height: 0.1770431698712676 };
+    const { scale } = poseFromBounds(vp, sliver, pose3({ x: 0, y: 0, z: 0 }));
+    const tall = poseFromBounds(vp, { ...sliver, width: 1 }, pose3({ x: 0, y: 0, z: 0 })).scale.y;
+    expect(scale.y / tall).toBeCloseTo(1, 6);
+    expect(scale.x).toBeLessThan(1e-12);
+    expect(Number.isFinite(scale.z)).toBe(true);
+  });
 });

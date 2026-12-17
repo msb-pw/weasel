@@ -43,13 +43,6 @@ export function seedOverlay(
   runs: readonly StyledRun[] | undefined,
   base: OverlayRunBase,
 ): CaretHolder {
-  const styled = runs !== undefined && runs.length > 0;
-  if (styled) runsToDom(runs, overlay, base);
-  else if (base.fontVariantCaps === 'small-caps') runsToDom([{ text }], overlay, base);
-  // Not `innerText`, which turns each newline into a `<br>` the caret
-  // walkers cannot count and U+2028 into a space.
-  else appendOverlayText(overlay, text);
-
   let ownBreak = false;
   /** The text whose trailing break is the node's own: an edit that comes back to it has the break back. */
   let ownText: string | null = null;
@@ -58,7 +51,14 @@ export function seedOverlay(
     ownText = ownBreak ? shown : null;
     markHolder(overlay, !ownBreak);
   };
+  const styled = runs !== undefined && runs.length > 0;
+  // Before the write, which reads whether the text ends in a holder: an element an earlier edit used may say it does.
   own(styled ? runsToPlainText(runs) : text);
+  if (styled) runsToDom(runs, overlay, base);
+  else if (base.fontVariantCaps === 'small-caps') runsToDom([{ text }], overlay, base);
+  // Not `innerText`, which turns each newline into a `<br>` the caret
+  // walkers cannot count and U+2028 into a space.
+  else appendOverlayText(overlay, text);
   return {
     edited(el) {
       const shown = runsToPlainText(domToRuns(el));

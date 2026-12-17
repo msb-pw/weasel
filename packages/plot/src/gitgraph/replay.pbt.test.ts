@@ -1,13 +1,15 @@
 /**
  * A git graph's replay against what a history must be: commits in sequence under unique ids, each parent made
  * before it, the first its branch's head at the time; every commit on one branch's list, in order; the main branch
- * first, the rest by order then by creation. Then the replay of a prefix is a prefix of the replay, and a commit
- * given no id never fails for one another commit holds.
+ * first, the rest by order then by creation. Then the replay of a prefix is a prefix of the replay, but for the
+ * ids it makes up, which stay clear of any a later command gives; and a commit given no id never fails for one another
+ * commit holds.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { gitData, runs, tally, timeoutFor } from '../pbt.fixture';
 import { replayGitGraph } from './replay';
+import type { GitCommit } from './replay';
 import type { GitCommand, GitGraphData } from './types';
 
 const RUNS = 400;
@@ -21,6 +23,17 @@ const forked: fc.Arbitrary<GitGraphData> = gitData.map((d) => ({
   commands: [{ kind: 'commit' }, { kind: 'branch', name: 'dev' }, { kind: 'commit' }, { kind: 'checkout', name: 'main' }, ...d.commands] as GitCommand[],
 }));
 const anyGit = fc.oneof(gitData, withAutoIds, forked);
+
+/** `commits` with each id the replay made up named for the command that made it. */
+function byCommand(data: GitGraphData, commits: readonly GitCommit[]): GitCommit[] {
+  const names = new Map(commits.map((c) => {
+    const cmd = data.commands[c.command]!;
+    const given = cmd.kind === 'commit' || cmd.kind === 'merge' ? cmd.id : undefined;
+    if (given !== undefined) expect(c.id).toBe(given);
+    return [c.id, given ?? `made by ${c.command}`];
+  }));
+  return commits.map((c) => ({ ...c, id: names.get(c.id)!, parents: c.parents.map((p) => names.get(p)!) }));
+}
 
 describe('replayGitGraph', () => {
   it('replays a history whose every commit follows its branch\'s head, on one branch, in order', () => {
@@ -65,11 +78,13 @@ describe('replayGitGraph', () => {
       const whole = replayGitGraph(data);
       const k = data.commands.length === 0 ? 0 : cut % (data.commands.length + 1);
       const part = replayGitGraph({ ...data, commands: data.commands.slice(0, k) });
-      expect(whole.commits.slice(0, part.commits.length)).toEqual(part.commits);
+      expect(byCommand(data, whole.commits).slice(0, part.commits.length)).toEqual(byCommand(data, part.commits));
+      const given = data.commands.slice(k).some((c) => (c.kind === 'commit' || c.kind === 'merge') && c.id?.startsWith('#'));
+      if (!given) expect(whole.commits.slice(0, part.commits.length)).toEqual(part.commits);
       if (whole.error !== undefined) {
         const upTo = replayGitGraph({ ...data, commands: data.commands.slice(0, whole.error.command) });
         expect(upTo.error).toBeUndefined();
-        expect(upTo.commits).toEqual(whole.commits);
+        expect(byCommand(data, upTo.commits)).toEqual(byCommand(data, whole.commits));
       }
     }), runs(RUNS));
   }, timeoutFor(RUNS, 1));

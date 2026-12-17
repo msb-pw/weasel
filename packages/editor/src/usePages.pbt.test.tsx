@@ -46,8 +46,8 @@ function check(m: Model, r: Real): void {
   expect(shape(r.pages().placed)).toEqual(shape(m.pages));
   expect([r.scene.historyIndex(), r.scene.canRedo()]).toEqual([m.undo.length, m.redo.length > 0]);
   const now = r.pages().current;
+  // One deleted stays the last one it was on, for an undo to bring back.
   if (now !== null) m.held = now;
-  else if (!m.pages.some((p) => p.id === m.held)) m.held = null;
 }
 
 /** After going to `id`, the view is on it, when its fit fills at least half the workspace, so no other page can

@@ -1,17 +1,18 @@
 /**
  * The 3D pose descriptor: a screen drag carries the point under a node's anchor with the pointer on the node's own
- * level, at its height; an identity remap changes nothing and any remap keeps the depth; and a screen box read back
- * as a pose sits at its template's depth and covers that box.
+ * level, at its height, as far as the camera draws that level; an identity remap changes nothing and any remap keeps the depth; and a screen box read back
+ * as a pose sits at its template's depth, its outline across the view plane there that box, or inside one too thin for any
+ * outline to be.
  */
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
-import { dot, intersectRayPlane, normalize, pointOnRay, sub, add, type Vec3 } from '@weasel-js/geom/3d';
-import { cameraEye, createCamera } from './camera';
+import { dot, intersectRayPlane, len, normalize, pointOnRay, sub, add, type Vec3 } from '@weasel-js/geom/3d';
+import { cameraBasis, cameraEye, createCamera } from './camera';
 import { createPoseDescriptor } from './deps';
 import { isFinite3, maxDiff3, pose, runs, tally, timeoutFor, v3, viewport } from './pbt.fixture';
 import type { Pose3 } from './pose3';
-import { projectPoint, rayAt, type Viewport3d } from './project';
+import { castOntoPlane, projectPoint, rayAt, type Viewport3d } from './project';
 import type { World3d } from './world';
 
 const RUNS = 300;
@@ -26,12 +27,33 @@ function worldOf(vp: Viewport3d): World3d<object, 'solids'> {
 const forward = (vp: Viewport3d): Vec3 => normalize(sub(vp.camera.target, cameraEye(vp.camera)));
 const depthOf = (vp: Viewport3d, p: Vec3): number => dot(sub(p, cameraEye(vp.camera)), forward(vp));
 
+const AXES = ['x', 'y', 'z'] as const;
+/** How far a box of `extents` reaches across the direction `v`. */
+const spanOf = (extents: Vec3, v: Vec3): number => AXES.reduce((n, a) => n + extents[a] * Math.abs(v[a]), 0);
+
+/**
+ * Whether some box of `1`, `r²` and, down the axis `forward` lies most along, `r` has the proportions `w` by `h`
+ * across `right` and `up`, found by trying every size of `r`: between one too wide and one too tall there is one.
+ */
+function someBoxHasShape(w: number, h: number, { right, up, forward }: { right: Vec3; up: Vec3; forward: Vec3 }): boolean {
+  const d = AXES.reduce((m, a) => (Math.abs(forward[a]) > Math.abs(forward[m]) ? a : m), AXES[0]);
+  const [p, q] = AXES.filter((a) => a !== d) as ['x' | 'y' | 'z', 'x' | 'y' | 'z'];
+  const signs = new Set<number>();
+  for (let k = -60; k <= 60; k++) {
+    const r = 10 ** (k / 4);
+    const box = { [p]: 1, [q]: r * r, [d]: r } as unknown as Vec3;
+    const [wide, tall] = [h * spanOf(box, right), w * spanOf(box, up)];
+    if (Math.abs(wide - tall) > 1e-9 * (wide + tall)) signs.add(Math.sign(wide - tall));
+  }
+  return signs.size === 2;
+}
+
 /** A pose standing in front of the camera, near its target. */
 const posed = fc.tuple(viewport, pose(), v3(5)).map(([vp, p, off]) => ({ vp, p: { ...p, position: add(vp.camera.target, off) } }));
 const d = fc.double({ min: -300, max: 300, noNaN: true });
 
 describe('createPoseDescriptor, property', () => {
-  it('drags the point under the anchor with the pointer on the node\'s level, keeping its height', () => {
+  it('drags the point under the anchor with the pointer on the node\'s level as far as it is drawn, keeping its height', () => {
     const seen = tally();
     fc.assert(fc.property(posed, d, d, ({ vp, p }, dx, dy) => {
       const desc = createPoseDescriptor(worldOf(vp));
@@ -49,10 +71,16 @@ describe('createPoseDescriptor, property', () => {
       const moved = add(pointOnRay(ray, t), sub(out.position, p.position));
       const s = projectPoint(moved, vp);
       if (!s) return;
-      seen.count('dragged');
       const tol = 1e-5 * (1 + vp.width + vp.height + Math.abs(dx) + Math.abs(dy));
-      expect(Math.abs(s.x - (from.x + dx))).toBeLessThanOrEqual(tol);
-      expect(Math.abs(s.y - (from.y + dy))).toBeLessThanOrEqual(tol);
+      const to = rayAt(vp, { x: from.x + dx, y: from.y + dy });
+      const end = to && intersectRayPlane(to, UP, p.position.y);
+      // The far plane is at 1; a node already past it may go as far as it is.
+      const drawn = end !== null && end <= Math.max(1, t);
+      if (drawn) seen.count('dragged');
+      // Held, it stopped somewhere along the drag.
+      const along = drawn ? 1 : Math.min(1, Math.max(0, ((s.x - from.x) * dx + (s.y - from.y) * dy) / (dx * dx + dy * dy)));
+      expect(Math.abs(s.x - (from.x + dx * along))).toBeLessThanOrEqual(tol);
+      expect(Math.abs(s.y - (from.y + dy * along))).toBeLessThanOrEqual(tol);
     }), runs(RUNS));
     seen.atLeast('dragged', 25);
   }, T);
@@ -74,11 +102,14 @@ describe('createPoseDescriptor, property', () => {
       const out = desc.remapBounds!(p, src, dst);
       expect(isFinite3(out.position) && isFinite3(out.scale)).toBe(true);
       const depth = depthOf(vp, p.position);
-      expect(Math.abs(depthOf(vp, out.position) - depth)).toBeLessThanOrEqual(1e-9 * (1 + Math.abs(depth) + Math.abs(out.position.x) + Math.abs(out.position.y) + Math.abs(out.position.z)));
+      // Scaling about the box's center multiplies the rounding in how far that is from the position.
+      const { position: at, scale: by } = p;
+      const rounding = 4 * Number.EPSILON * (Math.hypot(at.x, at.y, at.z) + Math.hypot(by.x, by.y, by.z)) * Math.abs(out.scale.x / by.x);
+      expect(Math.abs(depthOf(vp, out.position) - depth)).toBeLessThanOrEqual(rounding + 1e-9 * (1 + Math.abs(depth) + Math.abs(out.position.x) + Math.abs(out.position.y) + Math.abs(out.position.z)));
     }), runs(RUNS));
   }, T);
 
-  it('reads a screen box as a pose at its template\'s depth whose box covers it', () => {
+  it('reads a screen box as a pose at its template\'s depth whose outline there is the box, or fits in one no outline can be', () => {
     const seen = tally();
     const frac = fc.double({ min: 0.05, max: 0.95, noNaN: true });
     fc.assert(fc.property(posed, frac, frac, frac, frac, ({ vp, p }, a, b, c, e) => {
@@ -96,15 +127,27 @@ describe('createPoseDescriptor, property', () => {
       expect(isFinite3(out.position) && isFinite3(out.scale)).toBe(true);
       const depth = depthOf(vp, p.position);
       expect(Math.abs(depthOf(vp, out.position) - depth)).toBeLessThanOrEqual(1e-9 * (1 + depth + Math.abs(out.position.x) + Math.abs(out.position.y) + Math.abs(out.position.z)));
-      const back = desc.getBounds(out);
-      const nearSide = depth - Math.max(out.scale.x, out.scale.y, out.scale.z);
-      if (nearSide <= vp.camera.near) return;
-      seen.count('covered');
       const tol = 1e-6 * (1 + vp.width + vp.height + Math.abs(ox) + Math.abs(oy));
-      expect(back.x).toBeLessThanOrEqual(bounds.x + tol);
-      expect(back.y).toBeLessThanOrEqual(bounds.y + tol);
-      expect(back.x + back.width).toBeGreaterThanOrEqual(bounds.x + bounds.width - tol);
-      expect(back.y + back.height).toBeGreaterThanOrEqual(bounds.y + bounds.height - tol);
+      const middle = projectPoint(out.position, vp)!;
+      expect(Math.abs(middle.x - (bounds.x + bounds.width / 2))).toBeLessThanOrEqual(tol);
+      expect(Math.abs(middle.y - (bounds.y + bounds.height / 2))).toBeLessThanOrEqual(tol);
+      const basis = cameraBasis(vp.camera);
+      const corner = (x: number, y: number): Vec3 => castOntoPlane(vp, { x, y }, basis.forward, dot(basis.forward, p.position))!;
+      const at = corner(bounds.x, bounds.y);
+      const w = len(sub(corner(bounds.x + bounds.width, bounds.y), at));
+      const h = len(sub(corner(bounds.x, bounds.y + bounds.height), at));
+      const [across, down] = [spanOf(out.scale, basis.right), spanOf(out.scale, basis.up)];
+      const slack = 1e-6 * (w + h);
+      if (!someBoxHasShape(w, h, basis)) {
+        seen.count('fitted');
+        expect(across).toBeLessThanOrEqual(w + slack);
+        expect(down).toBeLessThanOrEqual(h + slack);
+        expect(Math.min(Math.abs(across - w), Math.abs(down - h))).toBeLessThanOrEqual(slack);
+        return;
+      }
+      expect(Math.abs(across - w)).toBeLessThanOrEqual(slack);
+      expect(Math.abs(down - h)).toBeLessThanOrEqual(slack);
+      seen.count('covered');
     }), runs(RUNS));
     seen.atLeast('read', 100);
     seen.atLeast('covered', 50);

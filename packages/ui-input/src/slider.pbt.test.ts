@@ -85,17 +85,18 @@ describe('sliderKey', () => {
     t.atLeast('ordered', RUNS / 8);
   }, timeoutFor(RUNS, 2));
 
-  it('with stops, moves by whole stops, or to a bound', () => {
+  it('with stops, moves by whole stops, and stays where none lies the way the key points', () => {
     const t = tally();
     fc.assert(fc.property(
       fc.uniqueArray(fc.integer({ min: 0, max: 100 }), { minLength: 1, maxLength: 8 }).map((s) => s.sort((a, b) => a - b)),
       fc.integer({ min: 0, max: 100 }), fc.constantFrom(...KEYS.slice(0, 6)), fc.boolean(),
       (stops, from, key, shift) => {
         const v = sliderKey(key, shift, { thumbs: [{ value: from }], index: 0, min: 0, max: 100, stops })!;
-        expect(stops.includes(v)).toBe(true);
         const up = key === 'ArrowUp' || key === 'PageUp' || key === 'ArrowRight';
         const count = key.startsWith('Page') || shift ? 10 : 1;
-        expect(v).toBe(stepStops(stops, from, up ? 1 : -1, count));
+        const ahead = up ? stops.filter((s) => s > from) : stops.filter((s) => s < from).reverse();
+        expect(v).toBe(ahead.length === 0 ? from : ahead[Math.min(count, ahead.length) - 1]);
+        expect(stepStops(stops, from, up ? 1 : -1, count)).toBe(v);
         t.count(v === from ? 'stayed' : 'moved');
       },
     ), runs(RUNS));

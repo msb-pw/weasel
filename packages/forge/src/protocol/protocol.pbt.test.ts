@@ -17,6 +17,12 @@ function setOwn(target: Record<string, unknown>, k: string, value: unknown): voi
   Object.defineProperty(target, k, { value, enumerable: true, writable: true, configurable: true });
 }
 
+/** Whether some key of `nodes`, or of a group in it, holds a dot, which no config path can name. */
+const hasDottedKey = (nodes: Record<string, unknown>): boolean => Object.keys(nodes).some((k) => {
+  const { children } = nodes[k] as { children?: Record<string, unknown> };
+  return k.includes('.') || (children !== undefined && hasDottedKey(children));
+});
+
 /** A predicate on a config that reads it as data, so the original and the rebuilt schema can be asked alike. */
 const predicate = fc.integer({ min: 0, max: 3 }).map((salt) => (config: Record<string, unknown>) => (JSON.stringify(config).length + salt) % 3 !== 0);
 
@@ -67,6 +73,10 @@ describe('schema descriptions', () => {
       fc.property(schema.chain((s) => fc.tuple(fc.constant(s), fc.array(configFor(s), { minLength: 1, maxLength: 3 }))), ([original, configs]) => {
         const description = describeSchema(original);
         expect(structuredClone(description)).toEqual(description);
+        if (hasDottedKey(original.nodes as Record<string, unknown>)) {
+          expect(() => answerSchema(original, configs[0])).toThrow('a key is one path segment');
+          return;
+        }
         const answered = new Map(configs.map((c) => [c, answerSchema(original, c)]));
         const rebuilt = schemaFromDescription(structuredClone(description), {
           hidden: (path, config) => answered.get(config)?.hidden.includes(path) ?? false,
@@ -164,6 +174,12 @@ describe('channel', () => {
 });
 
 describe('shrunk counterexamples', () => {
+  it('refuses to answer for a schema with a key holding a dot, at any depth', () => {
+    for (const shape of [{ 'a.b': f.boolean(true) }, { a: f.group({ '. ': f.group({}) }) }]) {
+      expect(() => answerSchema(f.schema(shape as never) as unknown as ConfigSchema<unknown>, {})).toThrow('a key is one path segment');
+    }
+  });
+
   it('describes and rebuilds a group keyed `__proto__` as an own entry', () => {
     const shape: Record<string, ConfigEntry> = {};
     setOwn(shape, '__proto__', f.group({}).section('Look'));

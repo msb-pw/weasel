@@ -6186,3 +6186,8 @@ Calls the lanes made without a ruling:
   offered. The resolver could never land on one.
 - 2026-12-16 (the builder's call): over ground seen at a grazing angle a 3D move now snaps several units into the view, where a few
   pixels cover that much. Reach and ranking were already specified in screen px; only the cull had kept it from happening.
+
+## Ports beside a line figure (2026-12-16)
+
+- 2026-12-16 (the builder's call): an actor's or user's east and west ports sit at the sides of its painted box, level with its middle,
+  not on its spine. Rounding used to pick between the two by where the node was; on the spine, both ports land on one point.

@@ -29,7 +29,8 @@ const keyOf = (family: string, v: { weight: number; style: FontStyle }) => JSON.
 const flush = () => new Promise<void>((r) => setTimeout(r, 0));
 
 let held: (() => void)[] = [];
-/** Faces a `loadFontOutlines` call still waits on: it goes on to load whatever replaced the registration it began. */
+/** Faces a `loadFontOutlines` call still waits on: it goes on at once to load whatever replaced the registration it
+ *  began, and gives up where that was removed. */
 let chasing = new Set<string>();
 let ids = 0;
 
@@ -79,7 +80,13 @@ class Register extends Step {
     const id = ++ids;
     if (m.get(this.key)?.status === 'loading') r.t.count('replaced in flight');
     registerFontOutlines(this.family, this.variant, source(this.good, id), { parser });
-    m.set(this.key, { status: 'idle', good: this.good, id });
+    const slot: Slot = { status: 'idle', good: this.good, id };
+    m.set(this.key, slot);
+    check(m);
+    if (!chasing.has(this.key)) return;
+    await flush();
+    slot.status = 'loading';
+    r.t.count('chased');
     check(m);
   }
 }
@@ -89,6 +96,7 @@ class Unregister extends Step {
     unregisterFontOutlines(this.family, this.variant);
     m.delete(this.key);
     check(m);
+    if (chasing.delete(this.key)) await flush();
   }
 }
 
@@ -121,11 +129,7 @@ class Settle implements fc.AsyncCommand<Model, Real> {
     now.forEach((go) => go());
     await flush();
     for (const slot of m.values()) if (slot.status === 'loading') slot.status = slot.good ? 'ready' : 'failed';
-    for (const key of chasing) {
-      const slot = m.get(key);
-      if (slot?.status === 'idle') slot.status = 'loading';
-      else chasing.delete(key);
-    }
+    chasing.clear();
     check(m);
   }
   toString = () => 'settle';
@@ -159,5 +163,6 @@ describe('outline registry, stateful', () => {
     }), runs(RUNS));
     t.atLeast('glyph', 40);
     t.atLeast('replaced in flight', 20);
+    t.atLeast('chased', 10);
   }, timeoutFor(RUNS, 20));
 });

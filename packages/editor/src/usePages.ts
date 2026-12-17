@@ -36,7 +36,7 @@ export interface DocPages {
   placed: readonly PlacedPage[];
   /** The page the view shows most of, or `null` between pages. */
   current: string | null;
-  /** The current page, else the last one that was while the view is between pages, else the first. */
+  /** The current page, else the last one that was, or was gone to with no area to show, else the first. */
   shown: PlacedPage | null;
   goTo(id: string): void;
   /** Go to the page after the one the view is on or was last on (`1`), or the one before it (`-1`). A view never
@@ -74,13 +74,15 @@ function removalAllowed(scene: AnyScene, removal: ReturnType<typeof pageRemoval>
 }
 
 /** The page the view is on or was last on, held while it sits between pages: `null` until the view has been on
- *  one. `shown` falls back from it to the first page. */
-function useShown(placed: readonly PlacedPage[], current: string | null): { held: PlacedPage | null; shown: PlacedPage | null } {
+ *  one. `shown` falls back from it to the first page. `visit` holds a page gone to that no view can show. */
+function useShown(
+  placed: readonly PlacedPage[], current: string | null,
+): { held: PlacedPage | null; shown: PlacedPage | null; visit: (id: string) => void } {
   const [last, setLast] = useState<string | null>(null);
   if (current !== null && current !== last) setLast(current);
   const id = current ?? last;
   const held = placed.find((p) => p.id === id) ?? null;
-  return { held, shown: held ?? placed[0] ?? null };
+  return { held, shown: held ?? placed[0] ?? null, visit: setLast };
 }
 
 /**
@@ -100,13 +102,16 @@ export function usePages<TData, TLayer extends string, TPose>(
   const scene = sceneIn as unknown as AnyScene;
   const placed = usePlacedPages(scene);
   const current = dims.width > 0 && dims.height > 0 ? pageInView(placed, view, dims)?.id ?? null : null;
-  const { held, shown } = useShown(placed, current);
+  const { held, shown, visit } = useShown(placed, current);
   const latest = useLatest({ view, dims, setView, held });
   const result = useMemo<DocPages>(() => {
     const show = (page: PlacedPage | null | undefined) => {
       const { view: v, dims: d, setView: set } = latest.current;
       if (!page || d.width <= 0 || d.height <= 0) return;
-      sendView(set, fitViewToPage(page, d, v, { padding }) ?? HOME_VIEW);
+      const to = fitViewToPage(page, d, v, { padding }) ?? HOME_VIEW;
+      // A page with no area never shows, so going to it is what makes it the last one the view was on.
+      if (pageInView([page], to, d) === null) visit(page.id);
+      sendView(set, to);
     };
     const goTo = (id: string) => show(placedPagesOf(scene).find((p) => p.id === id));
     return {
@@ -146,7 +151,7 @@ export function usePages<TData, TLayer extends string, TPose>(
       rename: (id, name) => renamePage(scene, id, name),
       resize: (id, size) => resizePage(scene, id, size),
     };
-  }, [scene, placed, current, shown, latest, padding, firstWidth, firstHeight]);
+  }, [scene, placed, current, shown, visit, latest, padding, firstWidth, firstHeight]);
   usePageSettle(result, view, dims, setView, { paging: options.paging ?? 'continuous', padding });
   return result;
 }

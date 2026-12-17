@@ -85,7 +85,8 @@ export function runsToDom(
     const span = docOf(parent).createElement('span');
     span.setAttribute('data-run', '');
     const next = source.charCodeAt(before.length + run.text.length);
-    const holds = before.length + run.text.length > source.length;
+    // An empty run after the holder's holds nothing of it.
+    const holds = run.text !== '' && before.length + run.text.length > source.length;
     const text = holds ? run.text.slice(0, -1) : run.text;
     const face = resolveRunFace(run, base);
     if ((run.fontVariantCaps ?? base.fontVariantCaps) === 'small-caps'
