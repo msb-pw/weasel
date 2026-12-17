@@ -50,6 +50,8 @@ const IDENTITY = [0, 0, 0, 1];
 export function createRewinds<V extends Rewindable>(peers?: RewindPeers<V>): Rewinds<V> {
   const backward = new Set<V>();
   const back = new Set<V>();
+  /** Turned backward since the last frame, then held still: blits takes one at its start out all the same. */
+  const turned = new Set<V>();
   /** Rotation block `i` of what `v`'s slot shows from the voices cued after `v`, composed in cue order. */
   const after = (v: V, i: number): number[] => {
     const q = IDENTITY.slice();
@@ -74,11 +76,17 @@ export function createRewinds<V extends Rewindable>(peers?: RewindPeers<V>): Rew
   return {
     rate(v, rate) {
       // One back at its start has left blits' mix; forward, the codec cues it again at its start.
-      if (rate < 0) backward.add(v);
-      else backward.delete(v);
+      if (rate < 0) {
+        backward.add(v);
+        return;
+      }
+      if (backward.delete(v) && rate === 0) turned.add(v);
+      else if (rate > 0) turned.delete(v);
     },
     frame() {
       for (const v of backward) if (v.handle?.state === 'done') back.add(v);
+      for (const v of turned) if (v.handle?.state === 'done') back.add(v);
+      turned.clear();
       // Latest cued first, so each rotation goes back among the ones cued after it, restored or not.
       for (const v of [...back].sort((a, b) => cueOf(b) - cueOf(a))) {
         const { cols, at, lane } = v.slot;
@@ -96,6 +104,7 @@ export function createRewinds<V extends Rewindable>(peers?: RewindPeers<V>): Rew
     waiting: () => [...back].filter((v) => !backward.has(v)),
     remove(v) {
       backward.delete(v);
+      turned.delete(v);
       back.delete(v);
     },
   };

@@ -39,7 +39,8 @@ describe('animator edges, property', () => {
         expect(Number.isFinite(v)).toBe(true);
         if (at >= ms || ms <= 0) { expect(v).toBe(to); expect(done).toBe(1); t.count('ended'); continue; }
         expect(done).toBe(0);
-        const share = at / ms;
+        // An endless tween runs as the longest there is, and still never ends.
+        const share = at / Math.min(ms, Number.MAX_VALUE);
         expect(Math.abs(v - (from + (to - from) * share))).toBeLessThanOrEqual(1e-6 * Math.max(1, Math.abs(to - from)));
         if (ms < 1) t.count('sub-ms midway');
       }

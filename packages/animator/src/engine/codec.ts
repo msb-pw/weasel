@@ -1,5 +1,5 @@
 import {
-  cueQueued, endVoice, joinPath, joinSpring, joinTween, motionOf, ownOf, playAt, queuedStart, recueSpring, springMotion, type Voice,
+  cueQueued, endVoice, joinPath, joinSpring, joinTween, motionOf, ownOf, playAt, queuedStart, recueSpring, restart, springMotion, type Voice,
 } from './codecVoice';
 import { createLanes, type LaneColumns, type LanePlace, type Reader, type Slot } from './lanes';
 import { createParks } from './parks';
@@ -174,14 +174,19 @@ export function createCodec(
     if (v.clock !== undefined) v.cuedAt = clocks.read(v.clock);
   };
 
-  /** Cues spring `v`, played back past its start, afresh from its first frame once its clock runs
-   *  forward to where it was cued, as far in as the clock has passed that; one whose clock passes
+  /** Cues `v`, played back past its start, afresh from its first frame once its clock runs forward: a tween or a path
+   *  at once, as its clock stood still at its start, and a spring once its clock gets to where it was cued, as far in as the clock has passed that; one whose clock passes
    *  there partway through the next `dtMs` starts there. */
   const replay = (v: Voice, dtMs: number): void => {
-    if (v.kind !== 'spring' || v.clock === undefined || v.cuedAt === undefined) return;
+    if (v.clock === undefined) return;
     const now = clocks.read(v.clock);
     const rate = clocks.rateOf(v.clock);
     if (now === undefined || !(rate > 0)) return;
+    if (v.kind !== 'spring') {
+      clocks.recue(v, () => restart(rewinds, v, rate, fault));
+      return;
+    }
+    if (v.cuedAt === undefined) return;
     const over = now - v.cuedAt;
     const wait = -over / rate;
     if (wait > 0) {
