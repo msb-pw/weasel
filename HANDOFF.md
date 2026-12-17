@@ -40,22 +40,10 @@ Mike's words (2026-12-14): "do the agent P2s, then start on the P3s". The number
 
 Mike's words (2026-12-15 evening): "push, then do any agent-level todos we can". Pushes since are his call: `git log --oneline @{u}..HEAD` shows what is unpushed.
 
-**Now (2026-12-17, about 01:30):** nothing is running: no agents, no fleet jobs. One batch is built and waits for a green run:
-`batch/2026-12-17c` in `.worktrees/batch-17c`, holding `p3-level-of-detail` (its worktree is there too) and two test fixes made on the batch
-branch. It is the last of the seven `[agent]` entries that could start (Mike, 2026-12-16 evening: "do the ready-to-start work"). `main`'s last
-green tip is `adfb6005d0`. The `[agent]` count is at 9 on `main`, 8 once the batch lands. Mike had `main` pushed at `1e56ee36dd`; later commits
-are unpushed, and he asks for each push. He went to bed saying "i'm going to bed. just pass the baton as needed".
-
-The batch's two runs so far each failed on something level of detail didn't cause, both fixed on the branch:
-- draw's Playwright suite: its dev server restarted mid-test on late file events after a fleet sync. All four Playwright suites now set
-  `WEASEL_UNWATCHED=1`. Draw's suite then passed twice alone.
-- `packages/forge/src/vite/gitRefs.test.ts`: closing a real file watcher blocked past the 10 s hook timeout. The silenced test opens none now; it
-  passes here. The rest of that full-suite preflight passed (55,458 tests and 3,639 browser tests).
-The exported-types check passed for the packages level of detail touches.
-
-To finish: from `.worktrees/batch-17c` run `../p3-batch.sh adfb6005d0 /Users/mike/src/weasel/.worktrees/batch-17c.log` in the background. Commit
-nothing to `main` meanwhile, or it can't fast-forward. Green: `git merge --ff-only batch/2026-12-17c` on `main`, remove both worktrees and both
-branches, `inflight drop batch/2026-12-17c`, and update this section.
+**Now (2026-12-17, after the batch run):** nothing is running and nothing is waiting to merge. `batch/2026-12-17c` (level of detail) ran green at
+`3603ff037d`, and `main` was fast-forwarded to it, so that is `main`'s last green tip. All seven `[agent]` entries that could start on
+2026-12-16 are done: `docs/TODO.md` went from 117 open entries to 110, and from 15 `[agent]` ones to 8. `main` is unpushed past
+`1e56ee36dd`; Mike asks for each push. No release is asked for.
 
 **Tell Mike in the morning, about level of detail** (sizes are device pixels; he has seen this list once, before bed or after):
 - Diagram containers with a header row, pools and lanes draw only their header under 80 px on the longest side, a filled box under 24, nothing under
@@ -100,8 +88,7 @@ count too few cases of some kind; `.worktrees/p3-pbt-failures-fresh*` hold those
 
 Calls agents made unasked this run, for Mike to confirm or reverse: a nested canvas ranks its own deps from 0 (reverses 7677c3d077, 2026-11-25); a binding on a named handle outranks one on the node kind under it, in every package; a request's `viewId` still wins over a snap dep's pinned one (the entry asked the opposite); a gitgraph pick of a removed commit is renamed `#n (removed)` (`docs/unruled.md`); a pill Badge in a link drops the underline and no longer wraps (f868a3056c); a centered titlebar title centers on the strip through a container style query (bfcb781bf6). kernel3d's line layout change is a `major` changeset.
 
-**Next:** land the batch above. After it, no `[agent]` entry can start without Mike or a blits release.
-The other eight wait:
+**Next:** no `[agent]` entry can start without Mike or a blits release. The eight left wait:
 - on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
   reach, and the mix clock replay;
 - on blits, then a blits release: `ClockFrames` with a mix (needs a way to copy a running transport), `rotate="auto"` with backward
