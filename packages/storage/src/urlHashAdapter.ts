@@ -53,7 +53,8 @@ function writeHashMap(map: Map<string, string>, key: string): void {
   // An absolute URL: a relative one resolves against a `<base>` element, which can name another path or origin.
   const url = new URL(window.location.href);
   url.hash = map.size === 0 ? '' : encodeUrlHash(JSON.stringify(Object.fromEntries(map)));
-  window.history.replaceState(window.history.state, '', url.href);
+  // With no record left to write, a fragment that holds something else, an anchor say, stays as it is.
+  if (map.size > 0 || parseHashMap() !== null) window.history.replaceState(window.history.state, '', url.href);
   lastRecords = new Map(map);
   // Only our own key: the fragment may hold a change made elsewhere whose `hashchange` has yet to arrive.
   const raw = map.get(key);
