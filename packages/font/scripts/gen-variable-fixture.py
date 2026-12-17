@@ -7,6 +7,8 @@ Every shape is made up here, so the fonts carry no one's license. fontTools buil
 Two axes, an `avar` on each, an intermediate master and a corner one give the tables overlapping and intermediate
 regions; `variable-no-hvar.ttf` is the same font without `HVAR`.
 """
+import io
+import json
 import os
 
 from fontTools.designspaceLib import AxisDescriptor, DesignSpaceDocument, InstanceDescriptor, SourceDescriptor
@@ -15,7 +17,9 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables._g_l_y_f import USE_MY_METRICS
-from fontTools.varLib import build, instancer
+from fontTools.pens.recordingPen import RecordingPen
+from fontTools.pens.t2CharStringPen import T2CharStringPen
+from fontTools.varLib import build, instancer, mutator
 from fontTools.varLib.featureVars import addFeatureVariations
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "outline", "__fixtures__")
@@ -141,7 +145,40 @@ def master(name, spec):
     return fb.font
 
 
-def designspace():
+def cff_master(name, spec):
+    """The two letters of a master whose outlines are in CFF, so the variable font's are in CFF2."""
+    stem, width, kern = spec["stem"], spec["width"], spec["kern"]
+    fb = FontBuilder(1000, isTTF=False)
+    order = [".notdef", "A", "V"]
+    fb.setupGlyphOrder(order)
+    fb.setupCharacterMap({0x41: "A", 0x56: "V"})
+    shapes = {".notdef": [(50, 0), (50, 700), (450, 700)], "A": [(17, 0), (width // 2, 700), (width - 17, 0), (17 + stem, stem)],
+              "V": [(17, 700), (17 + stem, 640), (width - 17, 700), (width // 2, 0)]}
+    strings = {}
+    for g in order:
+        pen = T2CharStringPen(width, None)
+        pen.moveTo(shapes[g][0])
+        for p in shapes[g][1:]:
+            pen.lineTo(p)
+        pen.closePath()
+        strings[g] = pen.getCharString()
+    # opentype.js reads no charstring of a font whose private dictionary is empty.
+    fb.setupCFF("WeaselFixtureCFF-Regular", {}, strings, {"BlueValues": [-12, 0, 700, 712], "StdHW": stem})
+    fb.setupHorizontalMetrics({g: (width, 17) for g in order})
+    fb.setupHorizontalHeader(ascent=930, descent=-240)
+    fb.setupNameTable({"familyName": "Weasel Fixture CFF", "styleName": "Regular", "psName": "WeaselFixtureCFF-Regular"}, mac=False)
+    fb.setupOS2(version=4, sTypoAscender=910, sTypoDescender=-230)
+    fb.setupPost(keepGlyphNames=False)
+    addOpenTypeFeaturesFromString(fb.font, f"languagesystem latn dflt; feature kern {{ pos A V {-53 + kern}; }} kern;")
+    fb.font["head"].created = fb.font["head"].modified = 3800000000
+    # varLib merges the private dictionary as read from a file.
+    written = io.BytesIO()
+    fb.font.recalcTimestamp = False
+    fb.font.save(written)
+    return TTFont(written)
+
+
+def designspace(master=master, family="WeaselFixture"):
     doc = DesignSpaceDocument()
     for tag, name, lo, default, hi, knots in (
         ("wght", "Weight", 100, 400, 900, [(100, 100), (250, 310), (400, 400), (700, 760), (900, 900)]),
@@ -159,7 +196,7 @@ def designspace():
     for style, wght, wdth in INSTANCES:
         inst = InstanceDescriptor()
         inst.familyName, inst.styleName = "Weasel Fixture", style
-        inst.postScriptFontName = "WeaselFixture-" + style.replace(" ", "")
+        inst.postScriptFontName = family + "-" + style.replace(" ", "")
         inst.userLocation = {"Weight": wght, "Width": wdth}
         inst.location = {"Weight": doc.axes[0].map_forward(wght), "Width": doc.axes[1].map_forward(wdth)}
         doc.addInstance(inst)
@@ -185,3 +222,18 @@ for style, wght, wdth in INSTANCES[1:]:
 plain = TTFont(PATH)
 del plain["HVAR"]
 save(plain, "variable-no-hvar.ttf")
+
+cff, _, _ = build(designspace(cff_master, "WeaselFixtureCFF"))
+save(cff, "variable-cff2.otf")
+# instancer cuts no CFF2 font; mutator, which it replaced, does. opentype.js draws no CFF2 font without a variation
+# store, so what the cut font holds is written out rather than the font.
+cut = mutator.instantiateVariableFont(TTFont(os.path.join(OUT, "variable-cff2.otf")), {"wght": 850, "wdth": 80})
+glyphs = {}
+for g, c in (("A", "A"), ("V", "V")):
+    pen = RecordingPen()
+    cut.getGlyphSet()[cut.getBestCmap()[ord(c)]].draw(pen)
+    glyphs[c] = {"advance": cut["hmtx"][cut.getBestCmap()[ord(c)]][0], "points": [list(p) for _, args in pen.value for p in args]}
+pair = cut["GPOS"].table.LookupList.Lookup[0].SubTable[0].PairSet[0].PairValueRecord[0]
+with open(os.path.join(OUT, "instance-cff2-BlackCondensed.json"), "w") as out:
+    json.dump({"glyphs": glyphs, "kernAV": pair.Value1.XAdvance}, out, indent=1)
+    out.write("\n")

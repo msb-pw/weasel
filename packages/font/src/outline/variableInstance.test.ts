@@ -4,9 +4,10 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import * as opentype from 'opentype.js';
 import { describe, expect, it } from 'vitest';
 import { tablesOf } from '../pbt.fixture';
-import { createOpenTypeParser } from './opentypeParser';
+import { createOpenTypeParser, openTypeModuleOf } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
 import { postScriptNameOf } from './sfnt';
 import { longMetrics } from './variation/advances';
@@ -24,6 +25,8 @@ const COORDINATES = {
   LightWide: { wght: 250, wdth: 117 },
 };
 const INSTANCES = ['Bold', 'ThinNarrow', 'BlackCondensed', 'LightWide'] as const;
+const code = (c: string): number => c.codePointAt(0)!;
+const numbersOf = (d: string): number[] => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
 const CHARS = [...' AVTo.´Á\u1d1b/'];
 
 const instanced = async (style: string): Promise<OutlineFace> => createOpenTypeParser()(fixture(`instance-${style}.ttf`));
@@ -154,6 +157,34 @@ describe.each(INSTANCES)('the font the %s instance embeds', (style) => {
     e.bbox.forEach((side, i) => expect(Math.abs(side - cut.bbox[i]!)).toBeLessThanOrEqual(1));
     const gid = e.glyphIndexOf(0xc1)!;
     expect(e.advanceOfGlyph(gid)).toBe(cut.advanceOfGlyph(gid));
+  });
+});
+
+describe('an instance of a font with CFF2 outlines', () => {
+  const face = (parsed?: Parameters<typeof createOpenTypeParser>[1], style = 'BlackCondensed') =>
+    createOpenTypeParser(`WeaselFixtureCFF-${style}`, parsed)(fixture('variable-cff2.otf'));
+
+  it('is drawn, spaced and kerned as the cut font, and has no embedding', async () => {
+    const ours = await face();
+    const cut = JSON.parse(readFileSync(resolve(import.meta.dirname, '__fixtures__/instance-cff2-BlackCondensed.json'), 'utf8')) as {
+      glyphs: Record<string, { advance: number; points: [number, number][] }>; kernAV: number;
+    };
+    for (const [c, { advance, points }] of Object.entries(cut.glyphs)) {
+      expect(ours.advanceOf(code(c))! * 1000).toBeCloseTo(advance, 6);
+      const drawn = numbersOf(ours.glyphD(code(c))!).map((n, i) => (i % 2 ? -n : n) * 1000);
+      // opentype.js blends a charstring's steps unrounded, where the cut font's are whole.
+      points.flat().forEach((n, i) => expect(Math.abs(drawn[i]! - n)).toBeLessThanOrEqual(2));
+    }
+    expect(ours.kernOf(code('A'), code('V')) * 1000).toBeCloseTo(cut.kernAV, 6);
+    expect(ours.embedding).toBeUndefined();
+  });
+
+  it('leaves no trace on another face of the same parsed font', async () => {
+    const parsed = openTypeModuleOf(opentype).parse(fixture('variable-cff2.otf'));
+    const standard = await face(parsed, 'Regular');
+    const before = standard.advanceOf(code('A'));
+    expect((await face(parsed)).glyphD(code('A'))).toBeTruthy();
+    expect(standard.advanceOf(code('A'))).toBe(before);
   });
 });
 

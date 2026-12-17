@@ -191,6 +191,8 @@ function instancePath(font: OpenTypeFont, index: number, { glyf, coordinates }: 
   const glyph = font.glyphs.get(index);
   const { variation } = font as OpenTypeFont & { variation?: Variation };
   if (!variation) return emPath(glyph);
+  // opentype.js blends a glyph only once it has read its charstring, and draws the default instance before that.
+  void glyph.path;
   // Where the font has an `HVAR`, opentype.js writes the instance's metrics onto the glyph, which other faces share.
   const { advanceWidth, leftSideBearing } = glyph;
   try {
