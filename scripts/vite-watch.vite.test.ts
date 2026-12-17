@@ -3,7 +3,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, type Plugin, type ViteDevServer } from 'vite';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { devWatch, unwatched } from './vite-watch.ts';
 
 // `a.js` waits on the gate mid-evaluation, then imports `b.js` through the runner, as forge's frame config does.
@@ -32,6 +32,7 @@ describe('a one-shot server loading through a dev config', () => {
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     open();
     delete gate.viteWatchGate;
     await server?.close();
@@ -68,5 +69,12 @@ describe('a one-shot server loading through a dev config', () => {
     const load = server.ssrLoadModule('/a.js');
     open();
     expect((await load).b).toBe(1);
+  });
+
+  it('watches nothing under devWatch alone when WEASEL_UNWATCHED is set, as the Playwright suites set it', async () => {
+    vi.stubEnv('WEASEL_UNWATCHED', '1');
+    server = await serve([devWatch()]);
+    expect(server.config.server.watch).toBeNull();
+    expect(server.watcher.getWatched()).toEqual({});
   });
 });

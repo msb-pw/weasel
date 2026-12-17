@@ -14,6 +14,9 @@ import { settledWatch } from '../packages/forge/src/vite/watchSettle.ts';
  * `scripts/watch-settle.mjs` reproduces the change chokidar drops without it.
  *
  * An edit the OS never reports is served anyway, by `watchRecovery` from `@weasel-js/forge/vite`.
+ *
+ * `WEASEL_UNWATCHED=1` turns watching off (`unwatched`). The Playwright suites set it for their servers: on a fleet
+ * node the files `onto` has just synced are reported seconds late, and each re-bundle restarts the server under a test.
  */
 export function devWatch(): Plugin[] {
   const ignored = resolve(import.meta.dirname, '..', '.claude') + '/**';
@@ -24,12 +27,13 @@ export function devWatch(): Plugin[] {
       config: () => ({ server: { watch: { ignored: [ignored], ...settle } } }),
     },
     watchRecovery(),
+    ...(process.env.WEASEL_UNWATCHED ? [unwatched()] : []),
   ];
 }
 
 /**
- * Turns the file watcher off, for a server that only loads modules through a dev config and exits
- * (`check:forge-stories`). Watched, a file another process writes can restart it (`prebundleWorkspace` re-bundles on a
+ * Turns the file watcher off, for a server no edit should reach: one that only loads modules through a dev config and
+ * exits (`check:forge-stories`), or one a test suite drives. Watched, a file another process writes can restart it (`prebundleWorkspace` re-bundles on a
  * package edit), and a module evaluating through the closed server's runner then fails its next import with
  * `transport was disconnected, cannot call "fetchModule"`. An inline `server.watch: null` cannot do this: vite's
  * config merge skips a null, so `devWatch`'s options win. A config hook that runs last sets it.
