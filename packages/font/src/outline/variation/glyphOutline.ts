@@ -1,0 +1,89 @@
+/** A glyph's whole outline at an instance, its components placed, and the path that draws it. */
+
+import { ARGS_ARE_XY, type Bounds, type Component, type Points } from './glyf';
+import type { GlyfInstance } from './glyfInstance';
+
+/** How many components one glyph may reach before its composites are damage: ones naming each other nest forever. */
+const MAX_COMPONENTS = 4096;
+
+/** The outline of glyph `gid`, or `null` when it, or a glyph it is built from, cannot be read. */
+export function outlineOf(glyf: GlyfInstance, gid: number): Points | null {
+  let left = MAX_COMPONENTS;
+  const read = (id: number): Points | null => {
+    const glyph = glyf.glyph(id);
+    if (!glyph) return null;
+    if (glyph.kind === 'simple') return glyph.points;
+    const out: Points[] = [];
+    if (glyph.kind === 'composite') {
+      for (const component of glyph.components) {
+        if (--left < 0) return null;
+        const part = read(component.gid);
+        if (!part) return null;
+        out.push(placed(part, component, out));
+      }
+    }
+    return joined(out);
+  };
+  return read(gid);
+}
+
+/** `part` through a component's matrix and offset, or moved so the two points it names meet, one of them in `before`. */
+function placed(part: Points, { flags, args, matrix }: Component, before: readonly Points[]): Points {
+  const [xx, xy, yx, yy] = matrix.map((m) => m / 16384) as Component['matrix'];
+  const xs = part.xs.map((x, i) => x * xx + part.ys[i]! * yx);
+  const ys = part.ys.map((y, i) => part.xs[i]! * xy + y * yy);
+  let [dx, dy] = args;
+  if (!(flags & ARGS_ARE_XY)) {
+    const parent = joined(before);
+    dx = (parent.xs[args[0]] ?? 0) - (xs[args[1]] ?? 0);
+    dy = (parent.ys[args[0]] ?? 0) - (ys[args[1]] ?? 0);
+  }
+  return { xs: xs.map((x) => x + dx), ys: ys.map((y) => y + dy), on: part.on, ends: part.ends };
+}
+
+function joined(parts: readonly Points[]): Points {
+  if (parts.length === 1) return parts[0]!;
+  const count = parts.reduce((n, p) => n + p.xs.length, 0);
+  const out: Points = { xs: new Float64Array(count), ys: new Float64Array(count), on: new Uint8Array(count), ends: [] };
+  let at = 0;
+  for (const p of parts) {
+    out.xs.set(p.xs, at);
+    out.ys.set(p.ys, at);
+    out.on.set(p.on, at);
+    for (const end of p.ends) out.ends.push(end + at);
+    at += p.xs.length;
+  }
+  return out;
+}
+
+/** The whole-unit box around every point, control points included; zeros for an outline with none. */
+export function boundsOf({ xs, ys }: Points): Bounds {
+  if (xs.length === 0) return { xMin: 0, yMin: 0, xMax: 0, yMax: 0 };
+  const of = (values: Float64Array, pick: (a: number, b: number) => number) => Math.round(values.reduce(pick));
+  const [least, most] = [(a: number, b: number) => Math.min(a, b), (a: number, b: number) => Math.max(a, b)];
+  return { xMin: of(xs, least), yMin: of(ys, least), xMax: of(xs, most), yMax: of(ys, most) };
+}
+
+/** The part of opentype.js's `Path` a quadratic outline is drawn with. */
+export interface PathSink {
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  quadraticCurveTo(cx: number, cy: number, x: number, y: number): void;
+}
+
+/** Draws `points` into `path`, scaled and y down, each contour from its last point round to it again, as opentype.js
+ *  draws one. */
+export function drawOutline({ xs, ys, on, ends }: Points, scale: number, path: PathSink): void {
+  const at = (i: number): [number, number] => [xs[i]! * scale, -ys[i]! * scale];
+  const between = (i: number, j: number): [number, number] => [(xs[i]! + xs[j]!) * 0.5 * scale, -(ys[i]! + ys[j]!) * 0.5 * scale];
+  let first = 0;
+  for (const last of ends) {
+    path.moveTo(...(on[last] ? at(last) : on[first] ? at(first) : between(last, first)));
+    for (let i = first; i <= last; i++) {
+      const next = i === last ? first : i + 1;
+      if (on[i]) path.lineTo(...at(i));
+      else path.quadraticCurveTo(...at(i), ...(on[next] ? at(next) : between(i, next)));
+    }
+    first = last + 1;
+  }
+}

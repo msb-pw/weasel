@@ -90,6 +90,16 @@ export function checkTableRecords(bytes: ArrayBuffer, tags: readonly string[]): 
   }
 }
 
+/** `bytes`, a single font, with the tables `tags` names left where they are under a tag nothing reads. */
+export function withTablesHidden(bytes: ArrayBuffer, tags: readonly string[]): ArrayBuffer {
+  const records = readTableDirectory(new DataView(bytes), 0);
+  if (!records.some((r) => tags.includes(r.tag))) return bytes;
+  const out = bytes.slice(0);
+  const view = new DataView(out);
+  records.forEach((r, i) => { if (tags.includes(r.tag)) view.setUint32(SFNT_HEADER_BYTES + i * TABLE_RECORD_BYTES, 0); });
+  return out;
+}
+
 /** The PostScript name of a single font, or `null` when it carries none or its `name` table cannot be read. */
 export function postScriptNameOf(bytes: ArrayBuffer): string | null {
   return memberName(new DataView(bytes), 0);

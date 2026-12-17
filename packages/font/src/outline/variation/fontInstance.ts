@@ -14,7 +14,7 @@ export interface FontInstance {
   readonly normalized: readonly number[];
   /** Reads GDEF's variation store, which GPOS values vary through; `null` in a font without one. */
   readonly valueDelta: DeltaOf | null;
-  /** `null` for a font whose outlines are not in `glyf`, or do not vary. */
+  /** `null` for a font whose outlines are not in `glyf`. */
   readonly glyf: GlyfInstance | null;
   /** `null` for a glyph past the last one `hmtx` covers. */
   advanceOf(gid: number): number | null;

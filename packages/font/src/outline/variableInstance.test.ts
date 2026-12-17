@@ -53,6 +53,16 @@ describe.each(INSTANCES)('the %s instance', (style) => {
   });
 });
 
+const outlinesOf = (face: OutlineFace) => Object.fromEntries(CHARS.map((c) => [c, face.glyphD(c.codePointAt(0)!)]));
+
+describe.each(INSTANCES)('the %s instance\'s glyphs', (style) => {
+  it('are drawn as the cut font\'s are, composites included', async () => {
+    const [face, cut, standard] = [await named(style), await instanced(style), await named('Regular')];
+    expect(outlinesOf(face)).toEqual(outlinesOf(cut));
+    for (const c of ['A', 'o', 'Á', '/']) expect(outlinesOf(face)[c]).not.toBe(outlinesOf(standard)[c]);
+  });
+});
+
 /** A 16-bit field of a font's table. */
 const field = (bytes: ArrayBuffer, tag: string, at: number): number =>
   new DataView(bytes).getInt16(tablesOf(bytes).find((t) => t.tag === tag)!.offset + at);
@@ -94,6 +104,23 @@ describe('an instance whose variation tables are damaged', () => {
   it('sets its line as the default instance when MVAR\'s variation store lies past the table', async () => {
     const face = await bold(damaged('MVAR', (t) => t.setUint16(10, 0xfff0)));
     expect(face.faceMetrics).toEqual((await named('Regular')).faceMetrics);
+  });
+
+  it('draws and spaces as the default instance when gvar is cut short and HVAR is gone', async () => {
+    const face = await bold(damaged('gvar', (t) => t.setUint32(16, 0xffffff00), 'variable-no-hvar.ttf'));
+    const standard = await named('Regular');
+    expect(outlinesOf(face)).toEqual(outlinesOf(standard));
+    expect(advancesOf(face)).toEqual(advancesOf(standard));
+  });
+
+  it('spaces by gvar when HVAR cannot be read', async () => {
+    const face = await bold(damaged('HVAR', (t) => t.setUint32(4, 0xffffff00)));
+    expect(advancesOf(face)).toEqual(advancesOf(await named('Bold')));
+  });
+
+  it('loads, its axes unbent, when avar counts the wrong number of them', async () => {
+    const face = await bold(damaged('avar', (t) => t.setUint16(6, 9)));
+    expect(advancesOf(face).A).toBeGreaterThan(advancesOf(await named('Regular')).A!);
   });
 
   it('kerns as the default instance when the store states another number of axes', async () => {

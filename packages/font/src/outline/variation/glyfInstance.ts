@@ -22,18 +22,18 @@ const STILL: PhantomDeltas = { left: 0, right: 0, top: 0, bottom: 0 };
 /** How deep composites may nest before one is damage: a glyph whose components name it would nest forever. */
 const MAX_DEPTH = 16;
 
-/** The instance of `sfnt` at normalized `coords`, or `null` when its outlines are not in `glyf` or no `gvar` that can
- *  be read varies them. */
+/** The instance of `sfnt` at normalized `coords`, or `null` when its outlines are not in `glyf`. Without a `gvar` that
+ *  can be read its glyphs are the default instance's. */
 export function glyfInstance(sfnt: ArrayBuffer, coords: readonly number[]): GlyfInstance | null {
   const glyphs = readGlyphs(sfnt);
   const deltasOf = gvarReader(sfnt, coords);
-  if (!glyphs || !deltasOf) return null;
+  if (!glyphs) return null;
 
   const varied = (gid: number): { glyph: Glyph | null; phantoms: PhantomDeltas | null } => {
     const glyph = glyphs.read(gid);
     const points = glyph?.kind === 'simple' ? glyph.points : null;
     const count = points ? points.xs.length : glyph?.kind === 'composite' ? glyph.components.length : 0;
-    const deltas = glyph && deltasOf(gid, count, points);
+    const deltas = glyph && deltasOf?.(gid, count, points);
     if (!deltas) return { glyph, phantoms: null };
     const { dx, dy } = deltas;
     const whole = (values: Float64Array, i: number) => Math.round(values[count + i]!);
