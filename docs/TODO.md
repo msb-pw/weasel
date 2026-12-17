@@ -798,14 +798,11 @@ only story runner in the repo.
 
 - **(P3) [agent] A variable font's named instance embeds as its default instance.** The default outline
   parser draws a named instance at its `fvar` coordinates (ruled 2026-12-02, scour defect font.outline.parser D3), its
-  outlines through opentype.js's `gvar`/`CFF2` support, and its advances (`HVAR`, else `gvar`'s phantom points) and
-  GPOS kerning through `variation/fontInstance.ts`. The vertical metrics (`MVAR`) stay at the default instance. The face offers no `embedding`, so a PDF
-  draws an instance's text as outlines; embedding it needs the font instanced to its coordinates first.
-  `packages/font/src/outline/opentypeParser.ts`. Two parts, each its own pass, in this order (2026-12-15):
-  1. Vertical metrics from `MVAR`. Closes when ascender, descender and line gap of an instance match its
-     instanced copy, with a test.
-  2. Embedding: instance the font to static tables and offer it as the face's `embedding`. Closes when a PDF
-     embeds a named instance's text as that instance, with a test reading the embedded font's coordinates back.
+  outlines through opentype.js's `gvar`/`CFF2` support, and its advances, GPOS kerning and font-wide metrics
+  (`MVAR`) through `variation/fontInstance.ts`. The face offers no `embedding`, so a PDF draws an instance's text as
+  outlines. `packages/font/src/outline/opentypeParser.ts`. Instance the font to static tables and offer it as the
+  face's `embedding`. Closes when a PDF embeds a named instance's text as that instance, with a test reading the
+  embedded font's coordinates back.
 
 ## Scale
 

@@ -8,12 +8,19 @@ import { describe, expect, it } from 'vitest';
 import { tablesOf } from '../pbt.fixture';
 import { createOpenTypeParser } from './opentypeParser';
 import type { OutlineFace } from './OutlineFace';
+import { openInstance } from './variation/fontInstance';
 
 const fixture = (name: string): ArrayBuffer => {
   const buf = readFileSync(resolve(import.meta.dirname, '__fixtures__', name));
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
 };
 
+const COORDINATES = {
+  Bold: { wght: 700, wdth: 100 },
+  ThinNarrow: { wght: 100, wdth: 75 },
+  BlackCondensed: { wght: 850, wdth: 80 },
+  LightWide: { wght: 250, wdth: 117 },
+};
 const INSTANCES = ['Bold', 'ThinNarrow', 'BlackCondensed', 'LightWide'] as const;
 const CHARS = [...' AVTo.´Á\u1d1b/'];
 
@@ -46,6 +53,28 @@ describe.each(INSTANCES)('the %s instance', (style) => {
   });
 });
 
+/** A 16-bit field of a font's table. */
+const field = (bytes: ArrayBuffer, tag: string, at: number): number =>
+  new DataView(bytes).getInt16(tablesOf(bytes).find((t) => t.tag === tag)!.offset + at);
+
+describe.each(INSTANCES)('the %s instance\'s line', (style) => {
+  it('is as tall, and its rules, scripts and letters as high, as the cut font\'s', async () => {
+    const [face, cut, standard] = [await named(style), await instanced(style), await named('Regular')];
+    expect(face.ascender).toBe(cut.ascender);
+    expect(face.faceMetrics).toEqual(cut.faceMetrics);
+    expect(face.ascender).not.toBe(standard.ascender);
+    expect(face.faceMetrics!.descent).not.toBe(standard.faceMetrics!.descent);
+  });
+
+  it('has the cut font\'s line gap', () => {
+    const variable = fixture('variable.ttf');
+    const { wght, wdth } = COORDINATES[style];
+    const gap = openInstance(variable, { wght, wdth }).metrics.find((m) => m.name === 'sTypoLineGap')!;
+    expect(gap.delta).not.toBe(0);
+    expect(field(variable, 'OS/2', gap.at) + gap.delta).toBe(field(fixture(`instance-${style}.ttf`), 'OS/2', gap.at));
+  });
+});
+
 /** The variable font with the bytes of table `tag` edited by `edit`. */
 function damaged(tag: string, edit: (table: DataView) => void, file = 'variable.ttf'): ArrayBuffer {
   const bytes = fixture(file);
@@ -60,6 +89,11 @@ describe('an instance whose variation tables are damaged', () => {
   it('kerns as the default instance when GDEF\'s variation store lies past the table', async () => {
     const face = await bold(damaged('GDEF', (t) => t.setUint32(14, 0xffffff00)));
     expect(kerningOf(face)).toEqual(kerningOf(await named('Regular')));
+  });
+
+  it('sets its line as the default instance when MVAR\'s variation store lies past the table', async () => {
+    const face = await bold(damaged('MVAR', (t) => t.setUint16(10, 0xfff0)));
+    expect(face.faceMetrics).toEqual((await named('Regular')).faceMetrics);
   });
 
   it('kerns as the default instance when the store states another number of axes', async () => {

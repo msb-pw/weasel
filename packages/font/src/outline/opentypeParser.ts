@@ -19,6 +19,7 @@ import { gposPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
 import type { Coordinates } from './variation/coordinates';
 import { type FontInstance, openInstance } from './variation/fontInstance';
+import { withMetricDeltas } from './variation/metricDeltas';
 
 type OpenType = typeof import('opentype.js');
 type OpenTypeFont = import('opentype.js').Font;
@@ -84,8 +85,8 @@ type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
 
 /**
  * Wrap a parsed opentype.js font, drawn at `instance`'s coordinates when it names one of a variable font's named
- * instances. An instance's outlines, advances and GPOS kerning follow its coordinates; its vertical
- * metrics are the default instance's, and it offers no embedding, since the font program a document would embed
+ * instances. An instance's outlines, advances, GPOS kerning and font-wide metrics follow its coordinates. It offers no
+ * embedding, since the font program a document would embed
  * draws the default.
  *
  * `charToGlyphIndex` reports 0 — `.notdef` — for a codepoint the font does
@@ -106,7 +107,10 @@ function createOutlineFace(
   }
   // Typed `any` by the 1.x typings; read through the narrow shape instead.
   const { hhea, post, os2 } = font.tables as Pick<FaceMetricTables, 'hhea' | 'post' | 'os2'>;
-  const faceMetrics = faceMetricsFromTables({ unitsPerEm: upem, hhea, post, os2 });
+  const deltas = instance?.metrics ?? [];
+  const faceMetrics = faceMetricsFromTables({
+    unitsPerEm: upem, hhea, post: withMetricDeltas(post, 'post', deltas), os2: withMetricDeltas(os2, 'OS/2', deltas),
+  });
   const ascender = faceMetrics?.ascent ?? font.ascender / upem;
   if (!Number.isFinite(ascender)) throw new Error('the font states no ascent; its hhea and OS/2 tables are missing or damaged');
   const descender = faceMetrics?.descent ?? finiteOr(-font.descender / upem, 0);
