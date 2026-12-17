@@ -5,12 +5,9 @@
  * animator's timeline is seeked to the same time.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { bindClip, createHostedAnimator, createTarget, sampleTrack, type ClipBinder, type Target } from '@weasel-js/animator';
+import { bindClip, createHostedAnimator, createTarget, type ClipBinder, type Target } from '@weasel-js/animator';
 import { boundsOfPath, createScene, worldPoseOf, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from './index';
-
-/** Whether the blits under animator turns a track by its keys `face`. */
-const blitsFaces = sampleTrack({ kind: 'sampled', keys: [{ t: 0, value: [0, 0, 0] }, { t: 1, value: [0, 1, 0] }], face: {} }, 0.5)?.[2] !== 0;
 
 const doc = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">${body}</svg>`;
 
@@ -306,10 +303,9 @@ describe('imported SMIL against Chromium', () => {
       </rect>`, ['a', 'b', 'c'], [250, 700, 1300, 1999, 2600], 0.25);
   });
 
-  // A turn swings each rect's center about the point it moves to, so the centers compare the angle too. blits 1.11.0
-  // has no keys face, so this waits for the blits release that carries it. Chromium turns by `auto` and
-  // `auto-reverse` only: it leaves a fixed `rotate="30"` unturned (measured 2026-12-14), so that is not compared.
-  it.skipIf(!blitsFaces)('turns an element to face along its path, backward, and at its keyPoints', () => {
+  // A turn swings each rect's center about the point it moves to, so the centers compare the angle too. Chromium
+  // turns by `auto` and `auto-reverse` only: it leaves a fixed `rotate="30"` unturned (measured 2026-12-14), so that is not compared.
+  it('turns an element to face along its path, backward, and at its keyPoints', () => {
     compareCenters(`
       <rect id="a" x="0" y="0" width="10" height="10">
         <animateMotion path="M0 0 L60 0 C60 30 90 30 90 0 Q120 -30 150 0" rotate="auto" dur="2s" fill="freeze"/>

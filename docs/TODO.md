@@ -289,21 +289,13 @@ reported to the caller, never dropped silently.
 **A timing or curve capability lands in blits first (2026-11-25).** blits (`@msb235/blits`, `~/src/blits`) is
 the innermost kernel and animator runs on it; weasel's share of each entry below is carrying the capability in
 `Clip` and binding it to the scene, never a parallel implementation in animator. Each names the blits entry it
-waits on; weasel runs against the local blits checkout until a blits release carries it.
+waits on.
 
 **Imported tracks bind through one general node-data target in core (2026-11-25)**: a `Target` over any field of
 a scene node's data, shown through the same hold mechanism as the pose target with no ops per frame, rather than a
 registry per property. Trim keeps its paint-context registry: measured 2026-11-25, a trim shown through node data
 builds a frame's commands 2.2× slower at 100 and 1,000 nodes (`tests/perf/scene/trim-data-ply.bench.ts`). An animated `transform` moves each shape's pose by the change from the transform the
 import baked, and animated geometry attributes are re-lowered each sample (`svgClipBinder`, built 2026-11-25).
-
-- **(P2) [maintainer] `@weasel-js/animator`'s track `face` needs a blits release past 1.11.0** (2026-12-14). It hands
-  blits' keys `face` option (`~/src/blits`, ee9c78605, 2026-12-11) through, which 1.11.0 lacks and ignores, so an
-  imported `rotate="auto"` plays unturned against the published blits. The branch that added it runs against blits'
-  checkout through an alpo link (`.alpo.local.json`, gitignored, so neither another checkout nor a fleet run made
-  from a commit has it). Closes when a blits release carries `face` and animator's `@msb235/blits` peer range and
-  every package's exact devDependency pin move to it (`alpo bump blits`), and the `blitsFaces` skips in
-  `sampleTrack.face.test.ts` and `smilChromium.browser.test.ts` come out with that face test passing on the fleet.
 
 - **(P3) [agent] An imported `rotate="auto"` faces the way the keys travel where its `keyPoints` run back along the
   path or jump** (2026-12-14). SMIL turns the target to the path's own direction there (Chromium:
