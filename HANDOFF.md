@@ -91,7 +91,7 @@ Calls agents made unasked this run, for Mike to confirm or reverse: a nested can
 **Next:** no `[agent]` entry can start without Mike or a blits release. The eight left wait:
 - on Mike: ItemList's ARIA (his go-ahead to use axe), plaque text contrast, ink on a translucent tint, a disabled radio's keyboard
   reach, and the mix clock replay;
-- on blits, then a blits release: `ClockFrames` with a mix (needs a way to copy a running transport), `rotate="auto"` with backward
+- on blits (2.0.0 carries none of these): `ClockFrames` with a mix (needs a way to copy a running transport), `rotate="auto"` with backward
   `keyPoints`, and position tracks' spatial tangents.
 
 **Decisions and loose ends:**
@@ -120,8 +120,8 @@ template was `/private/tmp/claude-501/s/289117499807/scratchpad/brief-common.md`
 **Decisions and loose ends from this run:**
 - blits: `main` took weasel 2.1.0 and `flow-box-rows` (unpushed). Waiting on Mike: in the playground's Both view a
   group says its start and end twice (a parameter row and the timing summary); filed in blits' `docs/TODO.md`.
-- svg's `rotate="auto"` import uses blits' `face`, which no blits release carries yet; weasel's pin stays on
-  1.11.0 with an alpo link, and its tests skip where `face` is absent. A P2 entry says the pin moves then.
+- weasel moved to blits 2.0.0 on 2026-12-17 (`5a7157fe96`, pushed): `face` is live and its skips are gone. blits'
+  `e3e7dc017` overrides weasel's blits peer until a weasel release with `^2.0.0` is out; drop it then.
 - weasel `main` and blits `main` are both unpushed; `git log --oneline @{u}..HEAD` in each says how far.
 
 ## Landed: the kind editor (2026-12-16, batch/2026-12-16e)
