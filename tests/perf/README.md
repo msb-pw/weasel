@@ -1169,3 +1169,22 @@ the *ratio* between rows and the *shape* of a curve against its axis — that
 tessellation is linear in curve count, that a layout cache hit is three orders
 of magnitude cheaper than a miss. A regression shows up as a changed ratio, not
 a changed number.
+
+## A snap frame
+
+`scene/snap.bench.ts` times one frame of a snap session, gathering and resolving, through `ab.mjs` with
+`--packages core,kernel3d,guides,measure,diagram`. Before and after sources culled by reach on screen rather than by a world
+radius, medians of five runs a side on msb-uai, 2026-12-16, the runs in `tests/perf/recorded/snap-2026-12-16/`. "Steep" looks
+down at 0.6 rad and "low" at 0.1:
+
+| case | before (ms) | after (ms) |
+|---|---:|---:|
+| 2D point, 5,000 rects | 2.957 | 2.964 |
+| 2D point, 2,000 guides, all out of reach | 0.042 | 0.035 |
+| 3D move, 50 boxes in a lattice: steep / low | 3.04 / 1.81 | 3.65 / 1.82 |
+| 3D move, 10,000 boxes in a lattice: steep / low | 14.9 / 14.7 | 15.4 / 17.3 |
+| 3D move, 10,000 boxes scattered: steep / low | 77.1 / 72.6 | 74.9 / 79.2 |
+| 3D point, 10,000 boxes scattered: steep / low | 25.9 / 25.2 | 26.2 / 27.4 |
+
+Every other 2D case, a move or a point over 10 to 5,000 rects, read within 5%. A 3D frame that costs more weighs targets deeper in
+the view, which the world radius left out.
