@@ -825,6 +825,42 @@ The scenes with no ladders read 7–13% faster after, in one run each side; noth
 them faster, so that is the node's noise, and the per-node cost the rung check adds is below it. The runs
 are in `tests/perf/recorded/lod-2026-11-21/`.
 
+### Every view, a large diagram and a dense chart
+
+The bench also draws the scenes with no ladders as each kind of view draws them, with a record of its own, then a diagram
+of 1000 containers holding ten boxes each and a chart of a bar and a line series. `ab.mjs` ran it on teitou (Apple M5 Max)
+on 2026-12-17, before every view kept a record and before diagrams and charts had ladders (`12600662a6`) and after, ten runs a
+side by turns, 400 frames a case (60 for the large diagram and charts):
+
+    onto do --kind bench --solo --out lod-ab -- env WEASEL_DEV_SOURCE=1 LOD_FRAMES=400 node tests/perf/ab.mjs --runs 10 --base <sha> --packages core,diagram,plot --out lod-ab -- npx vitest run --config tests/perf/vitest.scene-bench.config.ts tests/perf/scene/lod.bench.ts
+
+Medians are of the runs' medians, means of their means, in ms of building commands, no GL:
+
+| case | median before | after | | mean before | after | |
+|---|---:|---:|---:|---:|---:|---:|
+| main view, no ladders, 1k | 0.508 | 0.528 | +4.0% | 0.522 | 0.532 | +2.1% |
+| main view, no ladders, 10k | 5.366 | 5.412 | +0.9% | 5.573 | 5.581 | +0.1% |
+| main view, no ladders, 100k, 1% on screen | 1.117 | 1.092 | −2.2% | 1.153 | 1.132 | −1.9% |
+| detached view, no ladders, 1k | 0.450 | 0.454 | +0.8% | 0.469 | 0.463 | −1.4% |
+| detached view, no ladders, 10k | 4.751 | 4.727 | −0.5% | 4.940 | 5.007 | +1.4% |
+| detached view, no ladders, 100k, 1% on screen | 1.111 | 1.067 | −4.0% | 1.115 | 1.127 | +1.0% |
+| worker view, no ladders, 1k | 0.483 | 0.482 | −0.2% | 0.499 | 0.505 | +1.3% |
+| worker view, no ladders, 10k | 5.010 | 5.145 | +2.7% | 5.456 | 5.325 | −2.4% |
+| worker view, no ladders, 100k, 1% on screen | 1.532 | 1.483 | −3.2% | 1.536 | 1.528 | −0.5% |
+| 1000 containers at 8 px, drawn as boxes | 37.240 | 0.820 | −97.8% | 36.675 | 0.831 | −97.7% |
+| 1000 containers at 39 px, drawn as headers | 37.366 | 3.561 | −90.5% | 36.620 | 3.698 | −89.9% |
+| 20 of those containers at 260 px, in full | 28.542 | 29.832 | +4.5% | 28.765 | 30.013 | +4.3% |
+| a chart of 40k values, 0.05 px each | 41.839 | 0.072 | −99.8% | 42.371 | 0.085 | −99.8% |
+| a chart of 4k values, 0.5 px each | 3.080 | 0.048 | −98.5% | 3.587 | 0.054 | −98.5% |
+| a chart of 200 values, in full | 0.163 | 0.177 | +8.3% | 0.163 | 0.181 | +11.1% |
+
+A kind with a ladder pays for it where it draws in full: each node looks its painter up once more to size it, 0.014 ms on
+the small chart here and up to 0.045 in the shorter run below. The chart's figures are for bins already made. A zoom that
+crosses a bin size makes them again: with a new size every frame the 40k chart took a median of 2.075 ms against 37.958
+(means 2.114 and 37.946), five runs a side, in `recorded/lod-2026-12-17-rebin/`. That case in
+`recorded/lod-2026-12-17/`, 74.029 against 109.858, cycled four zooms where the visibility index keeps three, so it times
+rebuilding the index on both sides. A fade draws both rungs while it lasts; the bench does not time one, nor memory.
+
 ## A tiled backdrop
 
 `tile-zoom.spec.ts` zooms a 1280 × 800 canvas at dpr 2 over 100k rect nodes in one scene layer, from

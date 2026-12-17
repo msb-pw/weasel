@@ -72,7 +72,7 @@ export interface SceneCanvasInputProps {
   selection: SelectionApi;
   descriptor: PoseDescriptor<unknown>;
   picking: Pick<
-    Picking, 'pickEvery' | 'pickBest' | 'boundsOf' | 'planeOfNode' | 'kindOfNode' | 'doubleClickNames' | 'viewLayerGate' | 'alphaOf' | 'enteredGroup' | 'reachable' | 'selectRange'
+    Picking, 'pickEvery' | 'pickBest' | 'boundsOf' | 'planeOfNode' | 'kindOfNode' | 'doubleClickNames' | 'viewLayerGate' | 'lodNow' | 'alphaOf' | 'enteredGroup' | 'reachable' | 'selectRange'
   > & { adapter: BridgeAdapter };
   /** The node a hit resolves to, for the `onClick` / `onDoubleClick` observers. */
   nodeAtPointRef: MutableRefObject<BestHitPicker | undefined>;
@@ -154,7 +154,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
     viewAnimation: p.camera.viewAnimation, contentBounds, editAnchorsExternalState: p.pathEdit.state,
     canvasRef: canvas.elementRef, canvasApiRef: canvas.apiRef, ingestionClipboard: p.ingestionClipboard,
     ingestionHandlers: p.ingestionHandlers,
-    snap: { sources: [...(props.snap?.sources ?? []), ...p.snapSources], registry: snapRegistry, store: p.snapStore },
+    snap: { sources: [...(props.snap?.sources ?? []), ...p.snapSources], registry: snapRegistry, store: p.snapStore, lod: picking.lodNow },
   });
   useSceneColorAt({
     sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,

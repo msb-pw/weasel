@@ -4,7 +4,7 @@ import type { ChromeCaps } from 'domains/chrome-caps/useChromeCaps';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { SurfaceViewInputs } from '../viewInputs';
 
-type Picking = Pick<SurfaceViewInputs, 'boundsOf' | 'planeOfNode' | 'pickEvery' | 'pickBest' | 'kindOfNode' | 'doubleClickNames'>
+type Picking = Pick<SurfaceViewInputs, 'boundsOf' | 'planeOfNode' | 'pickEvery' | 'pickBest' | 'kindOfNode' | 'doubleClickNames' | 'drawnNow'>
   & { adapter: unknown; boundsOfPose: unknown };
 
 /**
@@ -21,7 +21,7 @@ export function useSurfaceViewInputs(args: {
   selectionChrome: SurfaceViewInputs['selectionChrome'];
 }): SurfaceViewInputs {
   const { picking, descriptor, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome } = args;
-  const { adapter, boundsOf, boundsOfPose, planeOfNode, pickEvery, pickBest, kindOfNode, doubleClickNames } = picking;
+  const { adapter, boundsOf, boundsOfPose, planeOfNode, pickEvery, pickBest, kindOfNode, doubleClickNames, drawnNow } = picking;
   return useMemo<SurfaceViewInputs>(() => ({
     adapter: adapter as { getPose(id: string): unknown },
     geometry: descriptor,
@@ -32,11 +32,12 @@ export function useSurfaceViewInputs(args: {
     pickBest,
     kindOfNode,
     doubleClickNames,
+    ...(drawnNow ? { drawnNow } : {}),
     chromeCaps,
     selectionApi: selection,
     rotationBadge,
     resizeHandles,
     ...(selectionChrome ? { selectionChrome } : {}),
   }), [adapter, descriptor, boundsOf, boundsOfPose, planeOfNode,
-       pickEvery, pickBest, kindOfNode, doubleClickNames, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome]);
+       pickEvery, pickBest, kindOfNode, doubleClickNames, drawnNow, chromeCaps, selection, rotationBadge, resizeHandles, selectionChrome]);
 }

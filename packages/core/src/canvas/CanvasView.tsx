@@ -160,6 +160,7 @@ export function CanvasView(props: CanvasViewProps): null {
     ...own,
     selection: () => selectionNow().current,
     layerIsPainted,
+    drawnNow: inputs?.drawnNow && (() => inputs.drawnNow!(id)),
     getIsVisible: () => inputsRef.current?.chromeCaps?.isVisible(ruleInputs()) ?? ALWAYS_VISIBLE,
   });
   const helpersRef = useLatest(helpers);

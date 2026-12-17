@@ -11,6 +11,8 @@ import { splitOverChildren } from './overChildren';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF, DRAWS_STAND_IN, drawnParts, partsAtRung } from 'core/scene/drawnParts';
 import { ownCopiesOf, type CopyBearing } from './copiesAbove';
 import type { LodWalk } from './lod/lodWalk';
+import type { LodPick } from './lod/lodState';
+import { crossFaded, fadeShares, underAlpha } from './lod/fade';
 
 /** The scene-tree reading surface `buildSceneTree` walks. A `SceneCanvasAdapter` is one. */
 export interface HierarchicalAdapter<TNode, TPose> {
@@ -161,6 +163,42 @@ function pruneFor(
   return prune(viewOf, painting);
 }
 
+/** `node`'s paint at the rung `pick` chose, or between two. */
+function paintAt<TNode, TPose>(
+  drawOne: (obj: TNode, pose: TPose, view: View, rung?: string) => DrawCommand[], node: TNode, pose: TPose, view: View, pick: LodPick | null,
+): DrawCommand[] {
+  const to = drawOne(node, pose, view, pick?.rung);
+  return pick?.fade === undefined ? to : crossFaded(drawOne(node, pose, view, pick.fade.from.rung), to, pick.fade.t);
+}
+
+/** A node whose change of rung adds or removes what it holds: both drawings, the new over the old. The new one is what is
+ *  hit already, so the old carries `pickId`, the node's own, throughout, or none where the node is going. `visit` draws the
+ *  node at a rung, its pixels named by what it is handed or, for undefined, as they would be. */
+function pushFading(
+  buckets: ReadonlyMap<string, DrawCommand[]>, to: LodPick, { from, t }: NonNullable<LodPick['fade']>, pickId: number | null | undefined,
+  visit: (pickId: number | null | undefined, at: LodPick) => void,
+): void {
+  const gone = to.rung === 'none';
+  const { old, fresh } = fadeShares(from.rung === 'none', gone, t);
+  underAlpha(buckets, old, () => visit(gone ? null : pickId, from));
+  underAlpha(buckets, fresh, () => visit(undefined, { rung: to.rung, skip: to.skip, ...(to.keeps ? { keeps: to.keeps } : {}) }));
+}
+
+const NO_IDS: readonly string[] = [];
+
+/** The children of `node` its rung draws as part of it, less any that has since moved to another parent. */
+function keptOf<TNode extends { id: string }, TPose>(
+  adapter: HierarchicalAdapter<TNode, TPose>, id: string, node: TNode, keeps: NonNullable<LodPick['keeps']>,
+  selected: readonly string[],
+): readonly string[] {
+  const get = (cid: string) => adapter.getNode(cid);
+  return keeps(node as never, adapter.getChildren(id), { get: get as never, selected })
+    .filter((cid) => {
+      const child = get(cid) as { parent?: string | null } | undefined;
+      return child !== undefined && (child.parent === undefined || child.parent === id);
+    });
+}
+
 /** How {@link buildSceneTree} walks, each part optional. */
 export interface SceneTreeOptions<TNode, TPose> {
   /** When set, only nodes on this layer paint (others are still walked for
@@ -240,6 +278,7 @@ export function buildSceneTree<
    *  `drawn`, as its paint is, and only where there are children to take them: most nodes walked are leaves. */
   function visitBelow(
     id: string,
+    children: readonly string[],
     node: TNode,
     pose: TPose,
     drawn: TPose,
@@ -247,8 +286,9 @@ export function buildSceneTree<
     ancestorClips: readonly ChainEntry[],
     parentFrame: TPose | null,
     copied: boolean,
+    /** The `pickId` everything below carries in place of its own, null for none: what a rung keeps is part of its node. */
+    as: number | null | undefined,
   ): void {
-    const children = adapter.getChildren(id);
     if (children.length === 0) return;
     const clip = ownClipOf(node as ClipBearing<TPose>, drawn, () => derivedPathOf?.(node, drawn), shapes, meanScale(v.scale));
     const ownClip: ChainEntry | null = clip ? { path: clip, layer: node.layer } : null;
@@ -257,15 +297,15 @@ export function buildSceneTree<
     const childFrame = definesFrame(node as never) ? (scrolled ? scrolled(id, pose) : pose) : parentFrame;
     const copies = ownCopiesOf(node as CopyBearing<TPose>, drawn);
     if (copies.length === 0) {
-      for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied);
+      for (const cid of keep && !copied ? keep(id, children) : children) visit(cid, ownClips, childFrame, copied, as);
       return;
     }
 
     // Uncut, or under a copy already, the children as authored draw what a copy draws.
     const alike = copied || (keep === null && culled === undefined);
-    if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false);
+    if (!alike) for (const cid of keep ? keep(id, children) : children) visit(cid, ownClips, childFrame, false, as);
     pushCopied(buckets, { copies, layer: node.layer, ownClip, original: alike }, ancestorClips, carry, () => {
-      for (const cid of children) visit(cid, NO_CHAIN, childFrame, true);
+      for (const cid of children) visit(cid, NO_CHAIN, childFrame, true, as);
     });
   }
 
@@ -275,6 +315,9 @@ export function buildSceneTree<
     parentFrame: TPose | null,
     /** Under a copy: the pose is not where it paints, so the cull cannot judge it. */
     copied: boolean,
+    as?: number | null,
+    /** The rung to draw it at, for one of the two drawn while it changes. Absent, `lod` picks. */
+    forced?: LodPick,
   ): void {
     const node = adapter.getNode(id);
     if (!node) return;
@@ -291,22 +334,28 @@ export function buildSceneTree<
     const v = planeViews?.get(node.layer) ?? view;
     // One pose for everything the node draws: its rung, its cull, its paint and its clip.
     const drawn = drawnPose ? drawnPose(node, pose) : pose;
-    const pick = (own & DRAWS_SELF) !== 0 ? lod?.pick(node, drawn, v) ?? null : null;
+    const pick = forced ?? ((own & DRAWS_SELF) !== 0 ? lod?.pick(node, drawn, v) ?? null : null);
+    if (pick?.fade !== undefined && (pick.skip || pick.fade.from.skip)) {
+      return pushFading(buckets, pick, pick.fade, as === undefined ? adapter.pickIdOf?.(id) : as,
+        (old, at) => visit(id, ancestorClips, parentFrame, copied, old === undefined ? as : old, at));
+    }
     const parts = pick === null ? own : partsAtRung(own, pick);
     if (parts === DRAWS_NOTHING) return;
     // The cull bounds the full paint, not a coarser rung's.
-    const cullable = !copied && (pick === null || pick.rung === 'full');
-    const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? drawOne(node, drawn, v, pick?.rung) : null;
+    const cullable = !copied && (pick === null || (pick.rung === 'full' && pick.fade === undefined));
+    const painted = bucket && !(cullable && culled?.(node, drawn, v)) ? paintAt(drawOne, node, drawn, v, pick) : null;
     const { under: self, over } = splitOverChildren(painted ?? []);
 
     // Every node walked emits a wrapper group even with empty paint, keeping the per-node tree
     // shape stable. A node's own clip is its children's, so its own paint, over
     // its children or under them, takes only the clips above it.
-    const pickId = adapter.pickIdOf?.(id);
+    const pickId = as === null ? undefined : as ?? adapter.pickIdOf?.(id);
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
-    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, node, pose, drawn, v, ancestorClips, parentFrame, copied);
-    else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? drawOne(node, drawn, v, pick?.rung), pickId, ancestorClips, node.layer, carry);
+    if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, as);
+    else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? paintAt(drawOne, node, drawn, v, pick), pickId, ancestorClips, node.layer, carry);
+    const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
+    if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null);
 
     if (bucket && over.length > 0) {
       bucket.push(wrap(over));

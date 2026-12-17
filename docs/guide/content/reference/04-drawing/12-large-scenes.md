@@ -135,8 +135,10 @@ A walk picks one **rung** per node per frame by its size on screen and hands it 
 ```ts
 function createLodWalk<TNode extends LadderNode, TPose>(args: {
   shapes?: NodeShapes; dpr: number; state?: LodState; key?: string; options?: LodOptions;
+  selected?: readonly string[]; clock?: LodClock;
+  sizeOf?: (node: TNode, pose: TPose) => number; pixelsPerUnitAt?: (node: TNode, pose: TPose) => number;
 }): LodWalk<TNode, TPose>;
-// LodWalk: pick(node, pose, view): LodPick | null; end(): void
+// LodWalk: pick(node, pose, view?): LodPick | null; end(): void
 ```
 
 **Which rungs a node has**, first that applies:
@@ -151,11 +153,16 @@ A node with none of these, or whose only rung is `'full'`, gets `null` and draws
 **Its size** is the ladder's `sizeOf(node, pose)`, else `poseSizeOf(pose)` (the longest side of a rect pose or a
 path's box, `Infinity` for any other pose), times the view's device pixels per world unit. A size of `Infinity`
 or NaN takes the finest rung. The rung is then `rungIndexAt` from the rung the node showed last under the same
-walk key, which gives hysteresis; with no record, the highest rung the size reaches.
+walk key, which gives hysteresis; with no record, the highest rung the size reaches. A host whose size on screen
+depends on where a node is passes `sizeOf` and `pixelsPerUnitAt` and no view; kernel3d's `drawnNodes3d` does.
+
+**A change of rung** is made in one frame, or with `state` and a `clock` (`{ now, reducedMotion() }`) over `fadeMs`: the
+pick then carries `fade` (`{ from, t }`), both drawings are drawn, and the state is `fading()` until it settles.
 
 | `LodOptions` | Default | Meaning |
 |---|---|---|
 | `collapseBelowPx` | off | Every group with neither a `lod` of its own nor a ladder from its painter draws `'none'` below 2 device pixels (or below this value, if smaller), `'box'` up to this many, and `'full'`, its children walked, from here up. The default hysteresis applies. |
+| `fadeMs` | each ladder's own | How long every change of rung takes in this view, in milliseconds, kept under `prefers-reduced-motion`. 0 makes each in one frame. |
 
 `collapseBelowPx` is set on the scene slot's `lod` (`<SceneCanvas layers={{ scene: { lod: … } }}>`), crosses to a
 render worker as its `lod` input, and is `buildSceneViewCommands`' `lod.options`. A node's `lod` is set with
@@ -165,7 +172,8 @@ whose `fromPx` is a number other than NaN; an infinite threshold is a rung never
 ### `LodState`
 
 `createLodState()` makes one view's record of what it drew each node as last frame, which hysteresis and
-picking both read. `<SceneCanvas>` makes one per canvas.
+picking both read. `<SceneCanvas>` makes one per canvas, and within it one per `<CanvasView>`; `<SceneViewCanvas>`
+makes one, or writes its `lodState` prop; a render worker keeps its own.
 
 | `LodState` | Meaning |
 |---|---|
@@ -174,11 +182,15 @@ picking both read. `<SceneCanvas>` makes one per canvas.
 | `collapsedAbove(ancestors)` | The outermost of `ancestors` (innermost first) drawn at a skipping rung, or `null`. |
 | `paintedOver?(id)` | What `id` painted over its children last frame (`overChildren`), or `undefined`. |
 | `size()` | Rungs held: at most what the last frame's walks visited. |
+| `generation?()` | Moves when a walk ends having chosen otherwise than the last. |
+| `skipping?()` | Each node drawn at a skipping rung, with the rung. |
+| `fading?()`, `subscribe?(fn)` | Whether a change of rung is under way, and a call as each walk ends with one. |
+| `within?(viewId)`, `keepWithin?(viewIds)` | The record of a view declared on this one's canvas, and dropping those of views gone. |
 | `begin(key)` | Start a walk under `key`, one per scene layer painted; answers a `LodWalkRecord` (`prev(id)`, `record(id, pick)`, `recordOver?(id, commands)`, `end()`), and `end` replaces the key's record whole. |
 | `keep(keys)` | Drop the record of every walk key not in `keys`, as when a scene layer stops being painted. |
 
-A walk with no `state` picks each rung afresh, with no hysteresis. That is what a tile bake, an export, and a
-render worker do: a bake is no frame of the view's, so it records nothing.
+A walk with no `state` picks each rung afresh, with no hysteresis. That is what a tile bake and an export do: a bake
+is no frame of the view's, so it records nothing.
 
 ### What is drawn is what is hit
 
@@ -187,9 +199,12 @@ A pick on a `<SceneCanvas>` reads the canvas's `LodState`:
 - **A node drawn at `'none'` cannot be hit.**
 - **A node inside a subtree drawn as one skipping rung cannot be hit;** the group drawn as that rung answers for
   it, as one candidate even to a query that leaves groups out, so the marquee and the lasso take it as one item.
-- **A canvas a render worker paints has no record on the page,** so each pick works out the rungs the worker chooses.
-- **Only for the canvas's own view.** A pick asking through another view (another scale or offset, its own
-  `alphaOf` or layer gate, or a registered view id) reads no level of detail.
+- **A canvas a render worker paints** has its record in the worker, which posts the nodes whose rung enters or leaves
+  one that skips children with the frame that changed them. The page works the other rungs out.
+- **Each view reads its own.** A pick in a `<CanvasView>` reads that view's record. One asking through a view the canvas
+  does not draw (another scale or offset, or its own `alphaOf` or layer gate) reads no level of detail.
+- **Snapping** asks `SnapCollect.drawnAs` ([§5.18](../05-input/18-snapping.md)), and an affordance
+  `ChromeState.drawnNow()`.
 
 ## Tiled layers
 

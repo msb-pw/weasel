@@ -18,7 +18,7 @@ import { paintCtxFor, type SceneSlotConfig, type WiredSceneSlot } from './buildS
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { composedCopies, contentUnderCopies, type CopyLevel } from './copiesAbove';
 import { scenePaintedPoseOf } from './derivedPath';
-import { chromeStateFrom } from './drawEnvelope';
+import { chromeStateFrom, lodStateOf } from './drawEnvelope';
 import { createLodWalk, type LadderNode, type LodWalk } from './lod/lodWalk';
 import type { LodPick, LodState, LodWalkRecord } from './lod/lodState';
 import { nodeShapesOf, type NodeShapes } from './nodeShapeRegistry';
@@ -71,12 +71,13 @@ export function sceneGhostCtx<TData, TLayer extends string, TPose>(
 ): GhostCtx<Node<TData, TLayer, TPose>, TPose> {
   const gate = chromeStateFrom(data);
   const shapes = nodeShapesOf(scene);
+  const state = lodStateOf(slot.lodState, data);
   return {
     // With no gate the scene's own list says what is drawn.
     layers: gate === null ? scene.layers : scene.layers.map((l) => ({ ...l, visible: l.visible && paintsLayer(gate, l.id) })),
     shapes, view, dpr,
     paintCtx: paintCtxFor(shapes),
-    lod: createLodWalk({ shapes, dpr, options: slot.lod, state: slot.lodState && lastRungs(slot.lodState, scene.layers) }),
+    lod: createLodWalk({ shapes, dpr, options: slot.lod, state: state && lastRungs(state, scene.layers) }),
     shown: (node) => nodeAsShown(scene.overrides, node),
     containersOf,
   };

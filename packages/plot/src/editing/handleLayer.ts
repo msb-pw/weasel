@@ -8,6 +8,7 @@ import {
   worldPoses,
   type Affordance,
   type AffordanceRegion,
+  type ChromeState,
   type RectPose,
   type RenderLayer,
   type AnyScene,
@@ -100,7 +101,8 @@ interface PlacedHandle {
   plotBox?: PlotBox;
 }
 
-function* placedHandles(scene: AnyScene, frame: PlotFrame): Iterable<PlacedHandle> {
+/** `drawn` is how the asking view draws each node: a mark it does not draw, in a plot shown as a summary, has no handle. */
+function* placedHandles(scene: AnyScene, frame: PlotFrame, drawn?: (id: string) => string | null): Iterable<PlacedHandle> {
   const toWorld = plotToWorld(scene, frame);
   for (const rootId of plotRootsIn(scene)) {
     const root = scene.get(rootId);
@@ -108,6 +110,8 @@ function* placedHandles(scene: AnyScene, frame: PlotFrame): Iterable<PlacedHandl
     const editor = trait && plotEditorOf(trait.data);
     if (trait === null || editor === null || scene.isLocked(rootId) || scene.isHidden(rootId)) continue;
     const out = toWorld(rootId);
+    const first = scene.childrenOf(rootId)[0];
+    if (first !== undefined && drawn?.(first) === null) continue;
     for (const id of scene.childrenOf(rootId)) {
       const node = scene.get(id);
       const mark = plotMarkOf(node);
@@ -157,7 +161,7 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
     bind: () => ({ initialScratch: { rootId, markId, at, ...(part !== undefined ? { part } : {}) } satisfies PlotHandleScratch }),
   });
   const regions = (): AffordanceRegion[] => [...plotHandles(scene, frame)].map(regionOf);
-  const regionsAt = (wx: number, wy: number, view: View): AffordanceRegion[] => {
+  const regionsAt = (state: ChromeState, wx: number, wy: number, view: View): AffordanceRegion[] => {
     const { toPlot } = createPlotFrame(scene, frame);
     const pressIn = new Map<string, PlotPoint>();
     const pressInPlot = (rootId: string) => {
@@ -170,14 +174,14 @@ export function createPlotHandleAffordance(scene: AnyScene, frame: PlotFrame = {
     };
     const holds = regionHolds(wx, wy, view);
     const under: AffordanceRegion[] = [];
-    for (const { handle, plotBox } of placedHandles(scene, frame)) {
+    for (const { handle, plotBox } of placedHandles(scene, frame, state.drawnNow?.())) {
       const region = regionOf(handle);
       if (plotBox !== undefined ? holds(region) && inBox(plotBox, pressInPlot(handle.rootId)) : holds(region)) under.push(region);
     }
     const points = under.filter((r) => r.shape.kind === 'point');
     return points.length > 0 ? points : under;
   };
-  return { id: PLOT_HANDLE_LAYER_ID, regions, regionsAt: (_state, wx, wy, view) => regionsAt(wx, wy, view) };
+  return { id: PLOT_HANDLE_LAYER_ID, regions, regionsAt };
 }
 
 /** The handle layer, for a contribution's `layers` (as `createPlotEditingContribution` carries it) or `registerLayer`,

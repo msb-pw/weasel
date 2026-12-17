@@ -5,6 +5,7 @@ import { resolveSnap, type SnapCandidate } from '@weasel-js/geom/nd';
 import type { SnapMods } from 'interactions/actions/snapDep';
 import { distinct, markFromPlane } from './marks';
 import { screenOf } from './screen';
+import { snapDetail } from './detail';
 import { stepAngles } from './stepAngles';
 import type { Session2dInputs } from './session2d';
 import type { AngleCollect, SnapMark, SnapMarks, SnapSource } from './types';
@@ -78,6 +79,7 @@ function collectAngles(
     mods,
     ...(req.also ? { also: req.also } : {}),
     ...(inputs.scene ? { scene: inputs.scene } : {}),
+    ...snapDetail(inputs),
     ...(inputs.rotationOf ? { rotationOf: inputs.rotationOf } : {}),
   };
   // Runs across sources and their yields: an earlier source, then an earlier

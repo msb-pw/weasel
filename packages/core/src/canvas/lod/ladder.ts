@@ -21,6 +21,19 @@ export interface Rung<TData = unknown, TPose = unknown> {
   /** `'skip'` draws this rung in place of the node's children, which the walk does not visit.
    *  Default `'walk'`. */
   children?: 'walk' | 'skip';
+  /** Under `'skip'`: which of the node's children this rung draws all the same, over its `paint`, as a container
+   *  drawn as its header keeps its title. Each draws at its own rung and is part of the node: it cannot be picked or
+   *  snapped to, and where it is drawn the node answers. Asked every frame, so one with many children names them
+   *  without reading them all. Default none. */
+  keeps?(node: Node<TData, string, TPose>, children: readonly string[], reads: KeepReads<TData, TPose>): readonly string[];
+}
+
+/** What a rung deciding which children to keep can ask. */
+export interface KeepReads<TData = unknown, TPose = unknown> {
+  /** A child, or undefined for an id the scene does not hold. */
+  get(id: string): Node<TData, string, TPose> | undefined;
+  /** What is selected in the view drawing it: empty for a view with no selection, and for a render that is no view. */
+  readonly selected: readonly string[];
 }
 
 /** How far past a threshold the on-screen size must go before the rung changes. */
@@ -43,6 +56,10 @@ export interface Ladder<TData = unknown, TPose = unknown> {
   sizeOf?(node: Node<TData, string, TPose>, pose: TPose): number;
   /** Default {@link DEFAULT_HYSTERESIS}. */
   hysteresis?: LodHysteresis;
+  /** How long a change of rung takes, in milliseconds: the new one fades in over the old, which then fades out from
+   *  under it. Default 0, a change within one frame, as it is under `prefers-reduced-motion` whatever this says. A
+   *  view's `LodOptions.fadeMs` says otherwise for all it draws. */
+  fadeMs?: number;
 }
 
 /**

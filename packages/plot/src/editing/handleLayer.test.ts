@@ -55,6 +55,17 @@ describe('a plot in a scrolled container', () => {
   });
 });
 
+describe('a plot drawn as a summary', () => {
+  it('has no handle to grab, its marks not being drawn', () => {
+    const scene = scrolledPlot();
+    const { at } = [...plotHandles(scene as never)][0]!;
+    const { regionsAt } = createPlotHandleAffordance(scene as never);
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const held = (drawnAs: string | null) => regionsAt!({ drawnNow: () => () => drawnAs } as never, at.x, at.y, view).length;
+    expect([held('full'), held(null)]).toEqual([1, 0]);
+  });
+});
+
 describe('plotHandles', () => {
   it('gives a hidden or locked mark no handle, though its root shows', () => {
     const scene = createScene<PlotSceneData, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });

@@ -36,7 +36,10 @@ export function pathSnapSource(opts: PathSnapSourceOptions = {}): SnapSource {
       const skip = (i: number) => {
         const id = ids[i];
         if (id === null) return false;
-        return exclude.has(id);
+        if (exclude.has(id)) return true;
+        // Drawn as its box, or not at all, it shows none of its path.
+        const rung = q.drawnAs?.(id);
+        return rung === null || rung === 'box';
       };
       for (const p of q.probes) {
         const hits = findPathSnaps(index, p.at, { ...reachAbout(q.reachBounds(p)), kinds, skip, ...(q.origin ? { origin: q.origin } : {}) });

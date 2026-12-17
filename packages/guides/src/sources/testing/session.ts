@@ -10,6 +10,7 @@ import {
   type SnapOutcome,
   type SnapSource,
   type AnyScene,
+  type LodDrawn,
 } from '@weasel-js/core';
 import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
 import type { Point } from '@weasel-js/geom';
@@ -48,6 +49,8 @@ interface DriveOptions {
   originProjection?: OriginProjection<unknown>;
   /** Each node's snap anchors, in its box frame. */
   anchors?: (id: string) => readonly Point[] | null;
+  /** What the view draws each node as. */
+  lod?: LodDrawn;
 }
 
 /** A snap session over `opts.scene`, as a host without `<SceneCanvas>` runs one. */
@@ -66,6 +69,7 @@ export function drive(opts: DriveOptions) {
     ...(opts.plane ? { plane: opts.plane } : {}),
     ...(opts.originProjection ? { originProjection: opts.originProjection } : {}),
     ...(opts.anchors ? { anchors: opts.anchors } : {}),
+    ...(opts.lod ? { lod: opts.lod } : {}),
   });
   return { session, at: (p: Point, mods: SnapMods = FREE): SnapOutcome => session.at(p, mods) };
 }

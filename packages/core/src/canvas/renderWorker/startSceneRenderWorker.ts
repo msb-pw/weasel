@@ -22,6 +22,7 @@ import { workerAnimator, type WorkerAnimator } from './workerAnimator';
 import { answerImage } from './workerImages';
 import type { Rect } from '@weasel-js/geom';
 import type { LodOptions } from '../lod/lodWalk';
+import { createLodSkips, type LodSkips } from '../lod/lodSkips';
 import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';
 
 /** What the worker's animator follows of a page clock: a `ClockHandle` from `@weasel-js/clock`. */
@@ -82,6 +83,8 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   /** What the canvas shows now. `null` when it shows nothing yet, or there is no answer, as for
    *  `readIds`. */
   snapshot(): Promise<ImageBitmap | null>;
+  /** Which nodes the worker's last frame drew at a rung that skips their children, or `null` before its first. */
+  lodSkips?(): LodSkips | null;
   /** How the worker stands. A failed worker is terminated already, and paints nothing more. */
   readonly status: RenderWorkerStatus;
   /** Hear when `status` changes. Returns an unsubscribe. */
@@ -166,6 +169,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const frames = createFrameWriter();
   const due = createEmitter();
   let stopped = false;
+  let skips: ReturnType<typeof createLodSkips> | null = null;
   const warnOnce = onceEach();
   const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
   const overdue = () => health.overdue();
@@ -205,6 +209,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     if (msg.type === 'snapshot') snapshots.settle(msg.id, msg.bitmap);
     if (stopped) return;
     if (msg.type === 'drawn') {
+      (skips ??= createLodSkips()).apply(msg.lod);
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
       if (msg.lost && frameAcks.waits(msg.id)) frames.lost();
@@ -264,6 +269,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       if (stopped) return Promise.resolve(null);
       return snapshots.ask((id) => post({ type: 'snapshot', id }));
     },
+    lodSkips: () => skips,
     get status() { return health.status; },
     subscribeStatus: health.subscribe,
     dispose() {

@@ -13,12 +13,12 @@ export function rotationSnapSource(): SnapSource {
   const nodeAngles = (q: AngleCollect): readonly number[] => {
     const { scene, rotationOf } = q;
     if (!scene || !rotationOf) return [];
-    const key = [scene, scene.getVersion(), scene.overrides?.getGeneration(), rotationOf, q.exclude];
-    if (cached && key.every((k, i) => k === cached!.key[i])) return cached.angles;
+    const key = [scene, scene.getVersion(), scene.overrides?.getGeneration(), rotationOf, q.exclude, q.drawnGeneration];
+    if (cached && key.every((k, i) => Object.is(k, cached!.key[i]))) return cached.angles;
     const exclude = new Set(q.exclude);
     const angles: number[] = [];
     for (const id of scene.nodes.keys()) {
-      if (exclude.has(id) || scene.isHidden(id as NodeId)) continue;
+      if (exclude.has(id) || scene.isHidden(id as NodeId) || q.drawnAs?.(id) === null) continue;
       const angle = rotationOf(id);
       if (angle !== undefined && Number.isFinite(angle)) angles.push(angle);
     }

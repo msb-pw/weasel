@@ -57,6 +57,7 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | Scroll offsets, all of them | a frame after any changed |
 | Alphas from `alphaFor`, the changed ones | a frame where one changed |
 | View, size and density, layer visibility and order, `cull`, `lod` | a frame where one changed |
+| Whether the reader asks for reduced motion, which stops a level-of-detail fade | a frame where it changed, and never while it has been off |
 | Which layers are tiled and how (`tiles`, data only), and `tileBudget` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |
 | Animator calls (`play`, `cancel`, `pause`, `setTimeScale`, by id or by key) | the next frame, after its scene changes |
@@ -69,8 +70,9 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 |---|---|
 | `ready` | once it holds the canvas and a context on it |
 | `drawn` | after each frame, naming it; the page sends no frame while one is in flight |
+| The nodes drawn at a level-of-detail rung that skips their children: those that entered one, with the rung, and those that left | on the `drawn` of a frame that changed them |
 | `pong` | for each ping |
-| `dirty` | an image or glyph landed in the worker, its context came back, or its animator has something running |
+| `dirty` | an image or glyph landed in the worker, its context came back, its animator has something running, or a node is between two level-of-detail rungs |
 | an image request | for an SVG source or a `bitmapSrc` name |
 | a snapshot | on request |
 
@@ -215,7 +217,7 @@ alpha 0, the way the page leaves its committed paint out, and the page paints it
 the worker's last frame through `WeaselRenderer.renderIds` there, and give each pixel the id of the
 highest canvas that painted one. The worker numbers nodes as the page's `scenePickIds(scene)` does,
 since each scene delta carries the page's numbers for the nodes it introduces, so
-`scenePickIds(scene).nodeOf(await ref.pickAt(x, y))` names the node on either side. `readIdsSync` answers `null` in worker mode rather than answer from
+`scenePickIds(scene).idOfPickId(await ref.pickAt(x, y))` names the node on either side. `readIdsSync` answers `null` in worker mode rather than answer from
 part of the stack, as it does on a WebGPU canvas, so `geometry.picking: 'pixels'` walks the shapes
 instead. Caching a whole id frame per frame would cost an id render every frame to save a round trip
 a pick rarely needs, so the reads stay on demand.

@@ -77,6 +77,9 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
       const viewAlpha = view?.alphaOf ?? alphaOf;
       const viewLayers = view?.layerIsPainted ?? layerIsPainted;
       const camera = cameraOf(asked);
+      // A view reads what it drew itself: this canvas's own, or one declared on it.
+      const inner = view?.viewId != null && viewRegistry?.get(view.viewId) ? view.viewId : null;
+      const rungs = inner !== null || (own && askedOwnView(view, own, viewRegistry)) ? lod?.(inner) : undefined;
       // No `getPose`: the scene's painted poses are the adapter's world poses
       // (`useScenePickers.index.test.tsx`), and they let the index serve the walk.
       const src = scenePickSource<TData, TLayer, TPose>(scene, {
@@ -84,8 +87,7 @@ export function usePointPick<TData, TLayer extends string, TPose>(args: {
         ...(viewAlpha ? { alphaOf: viewAlpha } : {}),
         ...(viewLayers ? { layerIsPainted: viewLayers } : {}),
         ...(camera ? { camera } : {}),
-        // The rungs drawn are this canvas's own; another view's pick reads its own drawing.
-        ...(lod && own && askedOwnView(view, own, viewRegistry) ? { lod: lod() } : {}),
+        ...(rungs ? { lod: rungs } : {}),
       });
       const pointQuery = scenePointQuery<TPose>(d as PoseDescriptor<unknown>, shapePicking, pickTolerancePx);
       return pickWalk<TPose>(src, pointQuery(world.x, world.y, asked?.scale ?? { x: 1, y: 1 }));

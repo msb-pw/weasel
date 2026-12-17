@@ -16,7 +16,8 @@ import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCull
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
-import { debugSinkFrom } from './drawEnvelope';
+import { chromeStateFrom, debugSinkFrom, lodStateOf } from './drawEnvelope';
+import { prefersReducedMotion } from '@weasel-js/react';
 import type { DebugSink } from '../debug/types';
 import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
@@ -215,14 +216,21 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
     ? cfg.subtreeCull({ x: 0, y: 0, width: dims.width, height: dims.height }, dims.bake ? { coarser: true } : undefined)
     : undefined;
   const ctxIn = paintCtxFor(cfg.shapes);
-  const lodFor = (dims: LayerDims) => createLodWalk<TNode & LadderNode, TPose>({
-    shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod,
+  const lodFor = (data: unknown, dims: LayerDims) => {
     // A tile bake is no frame of this view's: it picks rungs afresh and records none.
-    ...(cfg.lodState && !dims.bake ? { state: cfg.lodState, key: slot?.id ?? 'scene' } : {}),
-  });
+    const state = dims.bake ? undefined : lodStateOf(cfg.lodState, data);
+    return createLodWalk<TNode & LadderNode, TPose>({
+      shapes: cfg.shapes, dpr: dims.dpr, options: cfg.lod, selected: dims.bake ? undefined : chromeStateFrom(data)?.selection,
+      ...(state ? { state, key: slot?.id ?? 'scene', clock: { now: performance.now(), reducedMotion: prefersReducedMotion } } : {}),
+    });
+  };
   /** One node's paint, wrapped, with its box and origin recorded where a debug sink asks. */
-  const paintOne = (obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null): DrawCommand[] => {
-    const cmds = drawOne(obj, pose, v, ctxIn(v, dims.dpr, rung));
+  const paintOne = (
+    obj: TNode, pose: TPose, v: View, dims: LayerDims, rung: string | undefined, debugSink: DebugSink | null, data: unknown,
+  ): DrawCommand[] => {
+    const ctx = ctxIn(v, dims.dpr, rung);
+    const viewKey = rung === undefined || dims.bake ? undefined : lodStateOf(cfg.lodState, data);
+    const cmds = drawOne(obj, pose, v, viewKey ? { ...ctx, viewKey } : ctx);
     if (debugSink) recordDebug(debugSink, obj.id, pose, boundsOfFn ? boundsOfFn(obj.id) : null);
     return wrapNodeOutput(cmds, pose, cfg.alphaFor ? cfg.alphaFor(obj.id) : 1);
   };
@@ -231,13 +239,15 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   return {
     id: slot?.id ?? 'scene',
     label: slot ? `Scene: ${slot.forLayer}` : 'Scene',
-    ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, postProcess !== undefined) } : {}),
+    // A node between two rungs needs the next frame, which nothing else asks for.
+    ...(cfg.lodState?.subscribe ? { subscribe: cfg.lodState.subscribe } : {}),
+    ...(slot && stampOf && walked && cfg.objects === undefined ? { deps: sceneLayerDeps(stampOf, slot.forLayer, hideIds, culls, postProcess !== undefined, cfg.lodState) } : {}),
     draw: (data, view, dims) => {
       const debugSink = debugSinkFrom(data);
       const hidden = hideIds();
       if (walked && cfg.objects === undefined) {
         const filteredDrawOne = (obj: TNode, pose: TPose, v: View, rung?: string): DrawCommand[] =>
-          (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink));
+          (hidden && hidden.has(obj.id) ? [] : paintOne(obj, pose, v, dims, rung, debugSink, data));
         // World-space commands; drawLayers wraps in viewToMat3 automatically.
         const proposed = dims.bake ? null : cfg.proposed?.() ?? null;
         const prune = prunedIn(dims);
@@ -248,7 +258,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           {
             ...(dims.bake || dims.inPlane ? { camera: null } : cfg.cameraFor ? { camera: cfg.cameraFor(view) } : {}),
             forLayer: slot?.forLayer, derivedPathOf, culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
-            shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(dims),
+            shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
         );
         return finish(postProcess ? postProcess(tree, view, dims) : tree, view, dims);
@@ -256,7 +266,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       // `cfg.objects`: the caller's own list, which has no scene layers to split by.
       const children: DrawCommand[] = [];
       const culled = culledIn(view, dims);
-      const lod = lodFor(dims);
+      const lod = lodFor(data, dims);
       for (const obj of cfg.objects ?? []) {
         const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts(obj as PartsNode, true);
         if ((parts & DRAWS_SELF) === 0) continue;
@@ -266,7 +276,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
         if (partsAtRung(parts, pick) === DRAWS_NOTHING) continue;
         // The cull bounds the full paint, not a coarser rung's.
         if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
-        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink)) children.push(cmd);
+        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink, data)) children.push(cmd);
       }
       lod.end();
       // World-space commands; drawLayers wraps in viewToMat3 automatically.

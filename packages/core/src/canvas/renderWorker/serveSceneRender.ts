@@ -19,6 +19,8 @@ import { registerShaders } from '../registerShaders';
 import { buildSceneViewCommands } from '../sceneViewRender';
 import { createSceneViewTiles, type SceneViewTiles, type TiledViewLayers, type TiledViewPaint } from '../sceneViewTiles';
 import { frameTileHost, tileHostOf } from '../tileHosts';
+import { createLodState, type LodState } from '../lod/lodState';
+import { createLodSkipsDiff } from '../lod/lodSkips';
 import { onDemand } from '../onDemand';
 import type { AnimationOp, FrameInputs, FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
@@ -66,8 +68,10 @@ interface Painting {
   /** The last frame as an id read draws it: with no layer from tiles, whose pixels carry no ids. */
   last: { commands: () => DrawCommand[]; view: View } | null;
   tiles: SceneViewTiles;
+  /** What this view drew each node as last frame. */
+  lodState: LodState;
   size: { width: number; height: number; dpr: number };
-  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'tiles' | 'tileBudget'>> & { extraCommands: FrameInputs['extraCommands'] };
+  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget'>> & { extraCommands: FrameInputs['extraCommands'] };
 }
 
 function openRenderer(
@@ -102,8 +106,8 @@ function openPainting(
   post({ type: 'ready' });
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null,
-    tiles: createSceneViewTiles(),
-    inputs: { layers: {}, cull: false, lod: null, tiles: null, tileBudget: null, extraCommands: undefined },
+    tiles: createSceneViewTiles(), lodState: createLodState(),
+    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, extraCommands: undefined },
   };
 }
 
@@ -132,6 +136,7 @@ function takeInputs(
   if (msg.layers) painting.inputs.layers = msg.layers;
   if (msg.cull !== undefined) painting.inputs.cull = msg.cull;
   if (msg.lod !== undefined) painting.inputs.lod = msg.lod;
+  if (msg.reducedMotion !== undefined) painting.inputs.reducedMotion = msg.reducedMotion;
   if (msg.tiles !== undefined) painting.inputs.tiles = msg.tiles;
   if (msg.tileBudget !== undefined) painting.inputs.tileBudget = msg.tileBudget;
   if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
@@ -143,16 +148,19 @@ function takeInputs(
   return errors;
 }
 
-/** Draw `scene` under `view` into `painting`, its tiled layers from tiles. Answers whether those want another frame. */
+/** Draw `scene` under `view` into `painting`, its tiled layers from tiles. Answers whether those, or a change of rung under
+ *  way, want another frame. */
 function paintScene(
   painting: Painting, scene: AnyScene, view: View, how: Pick<TiledViewPaint<unknown, string, unknown>, 'drawOne' | 'paintBounds' | 'alphaFor' | 'overrides'>,
 ): boolean {
   const { renderer, size } = painting;
   const { layers, cull, extraCommands, tiles, tileBudget } = painting.inputs;
   const lod = painting.inputs.lod ?? undefined;
+  const now = performance.now();
   const build = (tiled?: TiledViewLayers) => buildSceneViewCommands(
     scene, view, how.drawOne, extraCommands ?? undefined, how.alphaFor, layers, how.overrides,
-    cull ? { ...size, paintBounds: how.paintBounds } : undefined, size.dpr, view, lod && { options: lod },
+    cull ? { ...size, paintBounds: how.paintBounds } : undefined, size.dpr, view,
+    { state: painting.lodState, clock: { now, reducedMotion: () => painting.inputs.reducedMotion }, ...(lod ? { options: lod } : {}) },
     tiled && { layers: tiled, size },
   );
   const host = tiles ? frameTileHost(renderer, Object.values(tiles).map((t) => ({ tiles: t })), tileBudget ?? undefined) : tileHostOf(renderer);
@@ -160,7 +168,7 @@ function paintScene(
   host?.endFrame();
   renderer.render(commands, viewToMat3(view));
   painting.last = { commands: host && tiles ? onDemand(() => build()) : () => commands, view };
-  return host?.owesFrame() ?? false;
+  return (host?.owesFrame() ?? false) || painting.lodState.fading!();
 }
 
 /** Paint the scene over `port`. {@link serveSceneRender} is this over the worker's own scope.
@@ -188,6 +196,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   let refusedRetried = false;
   /** Animator calls that arrived before the scene loaded, run once it has. */
   const held: AnimationOp[] = [];
+  const skips = createLodSkipsDiff();
 
   /** Take in what `msg` carries and paint it. `false` when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
@@ -225,7 +234,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     const owes = paintScene(painting, scene, view, {
       drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator,
     });
-    // The page owns the frame loop: ask it for the frame that bakes the rest.
+    // The page owns the frame loop: ask it for the frame that bakes the rest, or fades on.
     if (owes) dirty();
   };
 
@@ -235,7 +244,11 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         painting = openPainting(msg, options, post, dirty);
         return;
       case 'frame':
-        post(frame(msg) ? { type: 'drawn', id: msg.id } : { type: 'drawn', id: msg.id, lost: true });
+        {
+          const landed = frame(msg);
+          const lod = painting ? skips.next(painting.lodState) : undefined;
+          post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
+        }
         return;
       case 'ping':
         post({ type: 'pong', id: msg.id });

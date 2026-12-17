@@ -15,7 +15,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { Ref } from 'react';
-import { relayRef } from '@weasel-js/react';
+import { prefersReducedMotion, relayRef } from '@weasel-js/react';
 import { viewToMat3 } from '@weasel-js/geom';
 import { useCanvasSurface } from './useCanvasSurface';
 import { cachedCanvasRenderer, type CanvasBackend, type CanvasRendererLease } from './canvasRenderer';
@@ -25,6 +25,8 @@ import { sceneViewFrame } from './sceneViewRender';
 import { defaultDrawOne, paintBoundsFor } from './defaultDrawOne';
 import { paintOverrideSources } from './paintOverrides';
 import { createSceneViewTiles } from './sceneViewTiles';
+import { createLodState, type LodState } from './lod/lodState';
+import type { LodOptions } from './lod/lodWalk';
 import { frameTileHost, tileHostOf } from './tileHosts';
 import { useTiledAlphas } from './useTiledAlphas';
 import type { TileBudgetOptions, TileOptions, WorkerTileOptions } from '../core/layers/tiles';
@@ -66,6 +68,9 @@ export interface SceneViewCanvasCommon<TData, TLayer extends string, TPose> exte
    *  `cull`. Off by default; worth it when the view shows a small part of a
    *  large scene. */
   cull?: boolean;
+  /** Level of detail for the scene's groups, as a `<SceneCanvas>` scene slot's `lod`. Painters with a `ladder`, and
+   *  nodes with a `lod`, switch by their size in this view whether or not it is set. */
+  lod?: LodOptions;
   /** Device-pixel ratio. Defaults to `window.devicePixelRatio`, read per paint. */
   dpr?: number;
   /** Optional CSS class for the `<canvas>`. Its size is `width` × `height`
@@ -105,6 +110,9 @@ export interface PagePaintedView<TData, TLayer extends string, TPose> {
   /** What this view's tiled layers share each frame, as `<SceneCanvas tileBudget>`. Each view of a scene has a
    *  budget of its own, so a page of many views gives each fewer `bytes`. */
   tileBudget?: TileBudgetOptions;
+  /** The record this view writes of what it drew each node as, for a pick over it (`scenePickSource`'s `lod`) to
+   *  agree with. Give each view one of its own. Default one it keeps to itself. */
+  lodState?: LodState;
   worker?: undefined;
   workerRef?: undefined;
   workerTimeout?: undefined;
@@ -143,6 +151,8 @@ export interface WorkerPaintedView<TLayer extends string = string> {
   backend?: undefined;
   /** A worker places parallax layers from `view`. */
   camera?: undefined;
+  /** The worker keeps the record: `workerRef`'s `lodSkips` reads it. */
+  lodState?: undefined;
 }
 
 /** Props for `<SceneViewCanvas>`. */
@@ -154,7 +164,7 @@ function PageSceneView<TData, TLayer extends string, TPose>(
 ) {
   const {
     scene, drawOne = defaultDrawOne, extraCommands, alphaFor, layerVisibility, layerOrder,
-    animator, className, canvasRef, cull, paintBounds, dpr, tileBudget,
+    animator, className, canvasRef, cull, paintBounds, dpr, tileBudget, lod,
   } = props;
   const tiles = props.tiles as Readonly<Record<string, TileOptions>> | undefined;
   const view = normalizeView(props.view);
@@ -172,6 +182,8 @@ function PageSceneView<TData, TLayer extends string, TPose>(
   const { width, height } = useSurfaceSize(props, localRef);
 
   const [viewTiles] = useState(createSceneViewTiles);
+  const [ownLodState] = useState(createLodState);
+  const lodState = props.lodState ?? ownLodState;
   useTiledAlphas(scene, alphaFor, props.redrawOn, tiles ? viewTiles.repaint : undefined);
 
   const paint = (lease: CanvasRendererLease, paintAgain: () => void): boolean => {
@@ -196,8 +208,10 @@ function PageSceneView<TData, TLayer extends string, TPose>(
       paintBounds,
       dpr,
       camera: props.camera,
-      ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera }) } : {}),
+      lod: { state: lodState, clock: { now: performance.now(), reducedMotion: prefersReducedMotion }, ...(lod ? { options: lod } : {}) },
+      ...(host ? { tiled: viewTiles.frame(host, tiles!, { scene, drawOne, paintBounds: paintBounds ?? paintBoundsFor(drawOne), alphaFor, overrides: animator, camera: props.camera, ...(lod ? { lod } : {}) }) } : {}),
     });
+    if (lodState.fading?.()) paintAgain();
     if (renderer) {
       host?.endFrame();
       renderer.render(commands, viewToMat3(view));

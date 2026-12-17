@@ -51,6 +51,22 @@ function current<TData, TLayer extends string>(world: World3d<TData, TLayer>): B
   return cacheOf(world).read([world.scene.getVersion(), world.bounds], () => build(world));
 }
 
+const excludedSets = createPart((_exclude: readonly string[]): { scene: unknown; version: number; ids: Set<string> } =>
+  ({ scene: null, version: -1, ids: new Set() }));
+
+/** `exclude` and everything under it, kept while the scene stands and a gesture hands the same list each frame: what a
+ *  view drew folded can be most of the scene. */
+function excludedOf<TData, TLayer extends string>(world: World3d<TData, TLayer>, exclude: readonly string[]): ReadonlySet<string> {
+  const held = excludedSets(exclude);
+  const version = world.scene.getVersion();
+  if (held.scene !== world.scene || held.version !== version) {
+    held.scene = world.scene;
+    held.version = version;
+    held.ids = withDescendants(world.scene, exclude);
+  }
+  return held.ids;
+}
+
 /** Whether `box` meets the query box `q` (`[minX, minY, minZ, maxX, maxY, maxZ]`), touching included, as the
  *  index's own box query reads it. */
 function meets({ min, max }: Aabb, q: BoxN): boolean {
@@ -72,7 +88,7 @@ export function snapBoxes<TData, TLayer extends string>(
   exclude: readonly string[],
   near: readonly BoxN[],
 ): Aabb[] {
-  const excluded = withDescendants(world.scene, exclude);
+  const excluded = excludedOf(world, exclude);
   const testable = near.every((b) => Array.prototype.every.call(b, (v: number) => !Number.isNaN(v)));
   const index = testable ? current(world) : null;
   if (index === null) {

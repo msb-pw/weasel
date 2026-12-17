@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { asNodeId, type Scene } from 'core/scene/types';
 import { useLatest } from '@weasel-js/react';
@@ -15,14 +15,14 @@ import type { SceneCanvasProps } from './props';
 import { useBestHit } from './useBestHit';
 import type { NodeKinds } from './useNodeKinds';
 import { useScenePickers, type UseScenePickersArgs } from './useScenePickers';
-import { useOptionalViewRegistry, type ViewRegistration } from '../viewRegistry';
+import { useOptionalViewRegistry } from '../viewRegistry';
 import { useViewLayerGate } from '../useViewLayerGate';
-import { createLodState } from '../lod/lodState';
+import { createLodState, type LodDrawn } from '../lod/lodState';
 import { rungsNow } from '../lod/rungsNow';
+import { drawnAsIn } from 'core/scene/drawnAs';
 import { resolveDpr } from '../canvasRenderer';
 import type { WorkerLod } from './useSceneWorkerSurface';
 import type { PickingView } from 'core/adapters/types';
-import type { PickSource } from '../pickWalk';
 
 type PickingProps<TData, TLayer extends string, TPose> = Pick<
   SceneCanvasProps<TData, TLayer, TPose>,
@@ -85,17 +85,27 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
 
   // What this canvas drew each node as last frame: its scene layers write it, its picking reads it.
   const [lodState] = useState(createLodState);
-  const lodNow = useCallback((): NonNullable<PickSource<TPose>['lod']> => {
+  useEffect(() => surfaceViewRegistry?.subscribe(() => {
+    lodState.keepWithin?.(surfaceViewRegistry.list().map((r) => r.id));
+  }), [surfaceViewRegistry, lodState]);
+  // A declared view's layers are the page's to draw whoever paints the canvas's own.
+  const lodNow = useCallback((viewId?: string | null): LodDrawn | undefined => {
+    if (viewId != null && surfaceViewRegistry?.get(viewId)) return lodState.within?.(viewId);
     const worker = workerLodRef.current;
     if (!worker) return lodState;
     return rungsNow(scene, {
       view: viewRef.current, dpr: resolveDpr(worker.dpr),
+      drew: canvasApiRef.current?.worker?.lodSkips?.() ?? null,
       ...(worker.options ? { options: worker.options } : {}), ...(viewLayerGate ? { layerIsPainted: viewLayerGate } : {}),
     });
-  }, [workerLodRef, lodState, scene, viewRef, viewLayerGate]);
-  const lodFor = useCallback((view?: PickingView) => (
-    asksOwnView(view, viewRef.current, surfaceViewRegistry?.list() ?? []) ? lodNow() : undefined
-  ), [lodNow, viewRef, surfaceViewRegistry]);
+  }, [workerLodRef, canvasApiRef, lodState, scene, viewRef, viewLayerGate, surfaceViewRegistry]);
+  const lodFor = useCallback((view?: PickingView) => {
+    const declared = surfaceViewRegistry?.list() ?? [];
+    const inner = view && declared.find((r) => r.id === view.viewId || r.target.deps?.().view === view);
+    if (inner) return lodNow(inner.id);
+    return asksOwnView(view, viewRef.current) ? lodNow() : undefined;
+  }, [lodNow, viewRef, surfaceViewRegistry]);
+  const drawnNow = useCallback((viewId: string | null) => drawnAsIn(scene as never, lodNow(viewId)), [scene, lodNow]);
   // Stable, so the pickers keyed on it are not rebuilt every render.
   const getView = useCallback(() => viewRef.current, [viewRef]);
   const selectTool = useScenePickers({
@@ -129,18 +139,18 @@ export function useScenePicking<TData, TLayer extends string, TPose>(args: {
     ...selectTool, adapter, kindOfNode, lodState, doubleClickNames, getNodeAtPoint, viewLayerGate, enteredGroup,
     /** What a press or a region select can reach. */
     reachable,
-    /** What `view` draws each node as, for a region select in it; undefined for a view that is not this canvas's own. */
+    /** What `view` draws each node as, for a region select in it; undefined for a view this canvas does not draw. */
     lodFor,
+    /** What the view `viewId` names draws each node as, the canvas's own for none. */
+    lodNow, drawnNow,
     /** The composed paint alpha, only when the consumer fades anything. */
     alphaOf: alphaFor ? composedAlphaFor : undefined,
   };
 }
 
-/** Whether a region select in `view` is in the surface's own: its camera, and not one of the views declared on it. */
-function asksOwnView(view: PickingView | undefined, own: View, declared: readonly ViewRegistration[]): boolean {
+/** Whether a region select in `view`, which is none declared on the surface, is in the surface's own: it has its camera. */
+function asksOwnView(view: PickingView | undefined, own: View): boolean {
   if (!view) return true;
-  if (view.viewId != null && declared.some((r) => r.id === view.viewId)) return false;
-  if (declared.some((r) => r.target.deps?.().view === view)) return false;
   const at = view.get?.();
   return at === undefined || (at.x === own.x && at.y === own.y && at.scale.x === own.scale.x && at.scale.y === own.scale.y);
 }

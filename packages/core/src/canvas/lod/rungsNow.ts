@@ -1,6 +1,6 @@
 /**
- * The rungs a view of a scene would draw now, for a pick on a canvas a render worker paints: the page keeps no record
- * of what the worker drew. The worker walks with no record either, so both take the rung each node's size reaches.
+ * The rungs a view of a scene draws now, for a pick on a canvas a render worker paints. The worker keeps the view's
+ * record and tells the page which nodes it drew at a rung that skips children; the rest is worked out here.
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { deriveParallaxView } from 'core/viewport/parallax';
@@ -16,20 +16,25 @@ import { nodeShapesOf } from '../nodeShapeRegistry';
 import { splitOverChildren } from '../overChildren';
 import { pixelScaleCtx } from '../pixelScale';
 import { wrapNodeOutput } from '../wrapNodeOutput';
-import type { LodPick, LodState } from './lodState';
+import type { LodDrawn, LodPick } from './lodState';
 import { createLodWalk, type LodOptions } from './lodWalk';
+import type { LodSkips } from './lodSkips';
+
+/** A node drawn in full, for one the worker did not say it collapsed. */
+const FULL: LodPick = { rung: 'full', skip: false };
 
 /**
- * What `view` would draw each node of `scene` as, at `dpr` device pixels per CSS pixel with no last frame to hold a
- * rung. `layerIsPainted` is the view's gate over the scene's own layer flags. It reads the scene as it stands, so build
+ * What `view` draws each node of `scene` as, at `dpr` device pixels per CSS pixel. `drew` is what the view's painter
+ * said of its last frame, which settles every rung that skips children; with none yet, each node takes the rung its size
+ * reaches. `layerIsPainted` is the view's gate over the scene's own layer flags. It reads the scene as it stands, so build
  * one per pick. What a container paints over its children is taken to be the kit's own label: a worker module's
  * `drawOne` is out of the page's reach.
  */
 export function rungsNow<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
-  at: { view: View; dpr: number; options?: LodOptions; layerIsPainted?: (layer: string) => boolean },
-): Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver'> {
-  const { view, dpr, options, layerIsPainted } = at;
+  at: { view: View; dpr: number; options?: LodOptions; layerIsPainted?: (layer: string) => boolean; drew?: LodSkips | null },
+): LodDrawn {
+  const { view, dpr, options, layerIsPainted, drew } = at;
   const shapes = nodeShapesOf(scene);
   const walk = createLodWalk({ shapes, dpr, ...(options ? { options } : {}) });
   const hidden = hiddenLayerIds(scene);
@@ -51,14 +56,21 @@ export function rungsNow<TData, TLayer extends string, TPose>(
   const pickOf = (id: string): LodPick | null => {
     let pick = picks.get(id);
     if (pick === undefined) {
-      const d = drawn(id);
-      picks.set(id, pick = d && walk.pick(d.node, d.pose, d.view));
+      const said = drew?.rungOf(id);
+      if (said !== undefined) pick = { rung: said, skip: true };
+      else {
+        const d = drawn(id);
+        pick = d && walk.pick(d.node, d.pose, d.view);
+        if (drew && pick?.skip === true) pick = FULL;
+      }
+      picks.set(id, pick);
     }
     return pick;
   };
   return {
     rungOf: (id) => pickOf(id)?.rung,
     skips: (id) => pickOf(id)?.skip === true,
+    ...(drew ? { generation: () => drew.generation() } : {}),
     collapsedAbove(ancestors) {
       for (let i = ancestors.length - 1; i >= 0; i--) if (pickOf(ancestors[i]!.id)?.skip === true) return ancestors[i]!.id;
       return null;

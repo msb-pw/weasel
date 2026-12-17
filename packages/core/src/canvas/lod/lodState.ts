@@ -1,12 +1,26 @@
 /** What one view drew each node as last frame, which hysteresis and picking both read. */
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { RungId } from './ladder';
+import type { Rung, RungId } from './ladder';
 
 /** The rung a walk chose for a node, and whether it drew in place of the node's children. */
 export interface LodPick {
   readonly rung: RungId;
   readonly skip: boolean;
+  /** Which of the children it skips the rung draws as part of the node: `Rung.keeps`. */
+  readonly keeps?: Rung['keeps'];
+  /** The rung it is fading from, and how far along the change is, from 0 to 1. Absent once it has settled. */
+  readonly fade?: { readonly from: LodPick; readonly t: number };
 }
+
+/** A change of rung still under way: what the node showed before, and when the change began, by the walk's clock. */
+export interface LodFade {
+  readonly from: LodPick;
+  readonly since: number;
+}
+
+/** What a view last drew each node as: what its picking and its snapping read, so what is drawn is what is hit. */
+export type LodDrawn = Pick<LodState, 'rungOf' | 'skips' | 'collapsedAbove' | 'paintedOver' | 'generation'>;
 
 /** A view's level-of-detail record: one map per walk key, replaced whole by each walk. */
 export interface LodState {
@@ -22,6 +36,21 @@ export interface LodState {
   paintedOver?(id: string): readonly DrawCommand[] | undefined;
   /** How many rungs are held: at most what the walks of the last frame visited. */
   size(): number;
+  /** Moves whenever a walk ends having chosen other than the last one did, so what is derived from the record can be
+   *  kept while it stands still. */
+  generation?(): number;
+  /** Every node drawn at a rung that skips its children, `'none'` included, with that rung. */
+  skipping?(): Iterable<readonly [id: string, rung: RungId]>;
+  /** Whether some node was between two rungs in its last walk, so the view owes another frame. */
+  fading?(): boolean;
+  /** Hear, as each walk ends, that some node is still between two rungs, here or in a view within. Returns an
+   *  unsubscribe. */
+  subscribe?(fn: () => void): () => void;
+  /** The record of a view declared on this one's canvas (a `<CanvasView>`), made when first asked for: it draws the
+   *  same layers through a camera of its own. Absent, such a view draws with no record. */
+  within?(viewId: string): LodState;
+  /** Drop the records {@link LodState.within} made for every view not in `viewIds`. */
+  keepWithin?(viewIds: Iterable<string>): void;
   /** Start a walk under `key` (one per scene layer the view paints): the previous walk's picks
    *  stay readable as `prev` until `end`. */
   begin(key: string): LodWalkRecord;
@@ -37,14 +66,26 @@ export interface LodWalkRecord {
   record(id: string, pick: LodPick): void;
   /** `id` painted `commands` over its children. */
   recordOver?(id: string, commands: readonly DrawCommand[]): void;
+  /** The change of rung `id` was in the middle of as the previous walk under the same key ended. */
+  fadeOf?(id: string): LodFade | undefined;
+  /** `id` is in the middle of `fade`. A record without this changes every rung within a frame. */
+  recordFade?(id: string, fade: LodFade): void;
   /** Replace the key's map with this walk's, dropping every node it did not visit. */
   end(): void;
 }
 
 /** A view's record of the rung each node showed in its last walk, per walk key, for hysteresis. */
 export function createLodState(): LodState {
+  return lodStateWith(createEmitter());
+}
+
+/** A record whose fades are told to `owed`, which the views within it share. */
+function lodStateWith(owed: Emitter): LodState {
   const walks = new Map<string, Map<string, LodPick>>();
+  const fades = new Map<string, Map<string, LodFade>>();
   const overs = new Map<string, Map<string, readonly DrawCommand[]>>();
+  const inner = new Map<string, LodState>();
+  let generation = 0;
   const find = (id: string): LodPick | undefined => {
     for (const m of walks.values()) {
       const p = m.get(id);
@@ -76,23 +117,52 @@ export function createLodState(): LodState {
       for (const m of walks.values()) n += m.size;
       return n;
     },
+    generation: () => generation,
+    fading: () => fades.size > 0,
+    subscribe: owed.subscribe,
+    *skipping() {
+      for (const m of walks.values()) for (const [id, pick] of m) if (pick.skip) yield [id, pick.rung];
+    },
     keep(keys) {
       const kept = new Set(keys);
-      for (const held of [walks, overs]) for (const key of [...held.keys()]) if (!kept.has(key)) held.delete(key);
+      for (const held of [walks, overs, fades]) for (const key of [...held.keys()]) if (!kept.has(key) && held.delete(key)) generation++;
+      for (const s of inner.values()) s.keep(kept);
+    },
+    within(viewId) {
+      let s = inner.get(viewId);
+      if (s === undefined) inner.set(viewId, s = lodStateWith(owed));
+      return s;
+    },
+    keepWithin(viewIds) {
+      const kept = new Set(viewIds);
+      for (const id of [...inner.keys()]) if (!kept.has(id)) inner.delete(id);
     },
     begin(key) {
       const before = walks.get(key);
       const next = new Map<string, LodPick>();
       let over: Map<string, readonly DrawCommand[]> | null = null;
+      let moved = false;
+      const fadesBefore = fades.get(key);
+      let fading: Map<string, LodFade> | null = null;
       return {
+        fadeOf: (id) => fadesBefore?.get(id),
+        recordFade: (id, fade) => { (fading ??= new Map()).set(id, fade); },
         prev: (id) => before?.get(id),
-        record: (id, pick) => { next.set(id, pick); },
+        record: (id, pick) => {
+          const was = before?.get(id);
+          if (was !== pick && (was?.rung !== pick.rung || was.skip !== pick.skip)) moved = true;
+          next.set(id, pick);
+        },
         recordOver: (id, commands) => { (over ??= new Map()).set(id, commands); },
         end: () => {
+          if (moved || next.size !== (before?.size ?? 0)) generation++;
+          if (fading === null) fades.delete(key);
+          else fades.set(key, fading);
           if (over === null) overs.delete(key);
           else overs.set(key, over);
           if (next.size === 0) walks.delete(key);
           else walks.set(key, next);
+          if (fading !== null) owed.emit();
         },
       };
     },

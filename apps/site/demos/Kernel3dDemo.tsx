@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { byteHex, solid } from '@weasel-js/paint';
-import { IDENTITY_POSE_COMPOSITION, type CanvasSize, type DrawCommand, polygonFromPoints, polylineFromPoints, type RenderLayer, SceneCanvas, useLatest, useScene, WeaselProvider } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, asNodeId, createLodState, type CanvasSize, type DrawCommand, polygonFromPoints, polylineFromPoints, type RenderLayer, SceneCanvas, useLatest, useScene, WeaselProvider } from '@weasel-js/core';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { lerp, RAD_TO_DEG, wrapAngle } from '@weasel-js/geom';
 import { dot, multiply, quatFromAxisAngle, sub, transformPoint4, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
 import {
   cameraEye, createCameraRigContribution, cameraViewProjection, createCamera, createCameraDep, createPickNearest, createPoseDescriptor,
-  ndcToScreen, pose3, poseMatrix, useOrbitTool, worldPoseOf,
-  type Camera3d, type Pose3, type Scene3d, type Viewport3d,
+  drawnNodes3d, ndcToScreen, pose3, poseMatrix, useOrbitTool, withAabb,
+  type Camera3d, type Pose3, type Viewport3d, type World3d,
 } from '@weasel-js/kernel3d';
 import styles from './Kernel3dDemo.module.css';
 import { decimal, qty } from '@weasel-js/quantity';
@@ -28,6 +28,19 @@ const SOLIDS = [
   solidAt(pose3({ x: 0, y: 0.7, z: 0 }, { x: 1.4, y: 1.4, z: 1.4 },
     quatFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 5)), [79, 157, 224]),
   solidAt(pose3({ x: 2.2, y: 0.75, z: -1 }, { x: 1, y: 1.5, z: 1 }), [111, 191, 115]),
+];
+
+const BRICK: Solid['rgb'] = [214, 176, 92];
+/** Eight bricks in a group, which draws as the one box around them once that box is under 90 px across. */
+const PILE = [
+  {
+    id: asNodeId('pile'), kind: 'group' as const, layer: 'solids' as const, pose: pose3({ x: 0, y: 0, z: 2.5 }), data: { rgb: BRICK },
+    lod: [{ as: 'box', fromPx: 0 }, { as: 'full', fromPx: 90 }],
+  },
+  ...Array.from({ length: 8 }, (_, i) => ({
+    ...solidAt(pose3({ x: (i & 1) - 0.5, y: 0.2 + (i >> 2) * 0.5, z: 2.5 + ((i >> 1) & 1) * 0.5 }, { x: 0.8, y: 0.4, z: 0.4 }), BRICK),
+    parent: asNodeId('pile'),
+  })),
 ];
 
 /** Corner `i` of the unit cube: bit 0 is x, bit 1 is y, bit 2 is z. */
@@ -85,7 +98,7 @@ export function groundGrid(vp: Mat4, size: CanvasSize): DrawCommand[] {
  * renderer: each box's corners through the camera, back faces dropped, boxes
  * painted far to near. Everything else on the page is the kit's own.
  */
-function solidsLayer(camera: Camera3d, scene: Scene3d<Solid, 'solids'>): RenderLayer<unknown> {
+function solidsLayer(camera: Camera3d, world: World3d<Solid, 'solids'>): RenderLayer<unknown> {
   const eye = cameraEye(camera);
   const distance = (p: Pose3) => dot(sub(p.position, eye), sub(p.position, eye));
   return {
@@ -95,9 +108,10 @@ function solidsLayer(camera: Camera3d, scene: Scene3d<Solid, 'solids'>): RenderL
     draw: (_data, _view, size) => {
       const vp = cameraViewProjection(camera, size.width / size.height);
       const out = groundGrid(vp, size);
-      const far = scene.renderOrderNodes()
-        .filter((n) => n.kind === 'mark')
-        .map((n) => ({ pose: worldPoseOf(scene, n.id)!, data: n.data }))
+      // What each node draws as at its size: a group as its box from afar, and nothing of its own near.
+      const far = drawnNodes3d(world, { dpr: size.dpr })
+        .filter((d) => d.node.kind === 'mark' || d.rung === 'box')
+        .map((d) => ({ pose: d.rung === 'box' ? withAabb(d.pose, d.box!) : d.pose, data: d.node.data }))
         .sort((a, b) => distance(b.pose) - distance(a.pose));
       for (const { pose, data } of far) {
         const model = poseMatrix(pose);
@@ -129,14 +143,14 @@ function solidsLayer(camera: Camera3d, scene: Scene3d<Solid, 'solids'>): RenderL
 const deg = (r: number) => qty(wrapAngle(r, 'sign') * RAD_TO_DEG, decimal({ places: 1, grouping: false })).text.padStart(6, '\u2007');
 
 /**
- * Three boxes on a `<SceneCanvas>` whose scene holds `Pose3`s. The kit's own
+ * Three boxes and a pile of bricks on a `<SceneCanvas>` whose scene holds `Pose3`s. The kit's own
  * select tool, marquee and selection outline run unchanged: the kernel's
  * `poseDescriptor` answers every bounds question with the box's projected
  * screen rectangle, and its `pickEvery` casts a ray. The view stays at
  * identity, so the kit's world point is the canvas pixel a ray starts from.
  */
 export function Kernel3dDemo() {
-  const scene = useScene<Solid, 'solids', Pose3>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }], initial: SOLIDS });
+  const scene = useScene<Solid, 'solids', Pose3>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'solids' }], initial: [...SOLIDS, ...PILE] });
   const [camera, setCamera] = useState(() =>
     createCamera({ distance: 11, pitch: 0.45, yaw: 0.6, target: { x: 0, y: 0.5, z: 0 } }));
   const cameraRef = useLatest(camera);
@@ -145,6 +159,7 @@ export function Kernel3dDemo() {
   const world = useMemo(() => ({
     scene,
     viewport: (): Viewport3d => ({ camera: cameraRef.current, ...size.current }),
+    lod: createLodState(),
   }), [cameraRef, scene]);
   const poseDescriptor = useMemo(() => createPoseDescriptor(world), [world]);
   const pickEvery = useMemo(() => createPickNearest(world), [world]);
@@ -152,7 +167,7 @@ export function Kernel3dDemo() {
   const rig = useMemo(() => createCameraRigContribution(createCameraDep(world, { set: setCamera })), [world]);
   const orbit = useOrbitTool();
 
-  const layer = useMemo(() => solidsLayer(camera, scene), [camera, scene]);
+  const layer = useMemo(() => solidsLayer(camera, world), [camera, world]);
 
   return (
     <WeaselProvider>

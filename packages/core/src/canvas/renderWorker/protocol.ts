@@ -70,6 +70,8 @@ export interface FrameInputs {
   cull?: boolean;
   /** Level of detail for the scene's groups; `null` turns it off. */
   lod?: LodOptions | null;
+  /** Whether the page's reader asks for reduced motion, which a worker cannot ask. */
+  reducedMotion?: boolean;
   /** The scene layers the worker keeps as tiles, by id; `null` tiles none. Sent when they change: of the tiles
    *  themselves nothing crosses but the `dirty` that asks for the frame that bakes more. */
   tiles?: Record<string, WorkerTileOptions> | null;
@@ -99,12 +101,19 @@ export type ToWorker =
   /** The ids the last frame painted over `rect`, CSS pixels from the canvas's top-left. */
   | { type: 'readIds'; id: number; rect: Rect; minAlpha?: number; exclude?: number[] };
 
+/** Which nodes the worker's view draws at a rung that skips their children, against its last frame: each that
+ *  entered one, or moved between two, with its rung, and each that left. */
+export interface LodSkipsDelta {
+  enter?: [id: string, rung: string][];
+  leave?: string[];
+}
+
 export type FromWorker =
   /** The worker took the canvas and can paint. */
   | { type: 'ready' }
   /** Frame `id` landed, or failed to paint. `lost`: some of what it carried failed to land, so
-   *  the page sends everything next. */
-  | { type: 'drawn'; id: number; lost?: true }
+   *  the page sends everything next. `lod` is present when the collapsed nodes moved. */
+  | { type: 'drawn'; id: number; lost?: true; lod?: LodSkipsDelta }
   | { type: 'pong'; id: number }
   /** Something the worker owns changed its pixels: an image or glyph landed, or a lost context
    *  came back. The page schedules a frame. */

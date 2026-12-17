@@ -12,6 +12,7 @@ import { leaseCanvasRenderer, type CanvasRendererLease } from '../canvasRenderer
 import { layerRuns, runsKey, type LayerRun } from './layerRuns';
 import { holdRenderWorker, type AnyRenderWorker } from './liveClients';
 import { createStatusRelay } from './statusRelay';
+import { joinLodSkips } from '../lod/lodSkips';
 import type { WorkerAnimationHandle, WorkerAnimator } from './workerAnimator';
 import {
   paintPageRun, paintWorkerRun, readStackIds, snapshotStack,
@@ -194,6 +195,7 @@ export function useWorkerStack(
           const { width, height } = frameRef.current.dims();
           return snapshotStack(surfaces(), width, height);
         },
+        lodSkips: () => joinLodSkips([...clients.current.values()].map((c) => c.lodSkips?.() ?? null)),
         get status() { return relay.status(); },
         subscribeStatus: relay.subscribe,
         restart: () => setGeneration((g) => g + 1),

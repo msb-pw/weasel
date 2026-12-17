@@ -1028,6 +1028,8 @@ none of these has one rung and draws as before.
 |---|---|
 | `kit:text` (text-tools) | `none` below 3 px of font size, `greek` gray bars per line to 6 px, glyphs from there; `{ px }` text stays full |
 | a group under `collapseBelowPx` | its box in place of its subtree, which the walk does not visit |
+| a diagram's container, pool or lane, and a body whose first row is a header | nothing below 4 px of its longest side, its box to 24, its outline with its header and title to 80, what it holds from there; a body with no header row always draws in full, and connectors keep the routes they have |
+| an xychart's root (`registerPlotShape`, which `PlotView` calls) | while its values stand closer than 2 px, a summary in place of their marks: values binned along the category axis, each bin a band from its least to its greatest (a bar's from its baseline) and their mean, drawn solid (bars) or as a line. The title, the axes and a selected mark stay; a press lands on the chart and its handles are off. Other kinds of chart draw every mark |
 
 **Picking a rung.** `buildSceneTree` asks its `LodWalk` for each node it visits, after the visibility
 index admits it and before its painter runs, and hands the rung to `drawOne` as `ctx.rung`. The size is
@@ -1038,16 +1040,42 @@ on a threshold does not flicker. A rung that skips children stops the descent, s
 costs one visit however large its subtree: the index prunes what is off screen, this prunes what is
 too small.
 
+A rung that skips children can keep some (`Rung.keeps`), as a container drawn as its header keeps its title: the
+walk visits those alone, at their own rungs, and they are part of the node to a pick, a snap and an id frame. It is
+told what is selected in the view. A rung that works something out for its node keeps it by `ctx.viewKey`, the view's own
+object: the plot's summary keeps two bin sizes per plot and view, each a power of two in the plot's units.
+
+An affordance asks `ChromeState.drawnNow()` before offering a node: it answers `null` for one the view does not draw.
+
 **State.** Hysteresis needs what each node showed last frame, which differs per view, so a
 `LodState` belongs to the view: `<SceneCanvas>` holds one, its scene layers write it (one map per scene
 layer, replaced whole by each walk, so it holds at most what the last frame visited) and its point pick,
-marquee and lasso read it. Where a render worker paints the canvas, `rungsNow` works the rungs out on the page. A render with no state (`buildSceneViewCommands` without one, `renderSceneToPixels`) takes
-the rung each size reaches, which is deterministic for a scale.
+marquee and lasso read it. `<SceneViewCanvas lod>` holds one too, or writes the `lodState` it is given, for a pick
+over that view. A render worker keeps its view's, and sends the page the nodes whose rung enters or leaves one that
+skips children, with the frame that changed them (`workerRef`'s `lodSkips()`); `rungsNow` lays those over the sizes the
+page works out, so a pick there agrees with the worker inside the hysteresis band too. A render with no state
+(`buildSceneViewCommands` without one, `renderSceneToPixels`) takes the rung each size reaches, which is
+deterministic for a scale.
+
+**In 3D** the size on screen depends on where a node is: `drawnNodes3d` (kernel3d) measures a world box's longest side by
+`pixelsPerUnitAt`, the focal length over the depth of the box's nearest point, and hands the host's renderer each node
+with its rung. The same `LodState`, on `World3d.lod`, is what its ray picks, marquees and snaps read.
+
+**Fading.** A change of rung is made in one frame unless something says how long it takes: `Ladder.fadeMs` for one kind
+of node, dropped under `prefers-reduced-motion`, or `lod.fadeMs` for everything a view draws, kept under it. The new
+drawing fades in over the old, which then fades out from under it, so an opaque node never shows what is behind it on the
+way; a translucent one is denser at the middle. Both are drawn meanwhile, subtree included. What is hit is the new one
+from the first frame, and what is on its way to nothing is not hit. The view keeps asking for frames while its record is
+`fading()`, and a zoom back turns the fade round where it stands. A tile and an export show the settled rung.
+
+A `<CanvasView>` draws the same layers through its own camera, so it has a record of its own inside the canvas's
+(`LodState.within(viewId)`), and a press, a region select or a snap in it reads that one.
 
 **What is drawn is what is hit.** The pick walk (`PickSource.lod`) passes over a node drawn at `none`
 and any node inside a subtree drawn as one rung, and takes the collapsed group as one item even for a
 query that leaves groups out. The GPU id pass needs nothing: a collapsed group's box is painted inside
-its own `pickId` wrapper. The scene, the selection and the layers panel are not views and ignore all of
+its own `pickId` wrapper. Snapping asks the gesture's view each frame: a node it does not draw offers no edges, gaps,
+angles or anchors, and one drawn as its box offers the box alone (`SnapCollect.drawnAs`). The scene, the selection and the layers panel are not views and ignore all of
 this.
 
 What it costs and buys is in `tests/perf/README.md`, "Level of detail" (2026-11-21).

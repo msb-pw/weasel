@@ -98,6 +98,15 @@ function categoryAxis(data: XyChartData, range: [number, number]): Omit<XyScales
 export function compileXyChart(
   data: XyChartData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
 ): { marks: PlotMark[]; layout: XyLayout } {
+  const { marks, layout } = xyFrame(data, size, theme, measure, hold);
+  appendMarks(marks, seriesMarks(data, layout, theme));
+  return { marks, layout };
+}
+
+/** An xychart's title and axes, and where they leave its series. */
+export function xyFrame(
+  data: XyChartData, size: { width: number; height: number }, theme: PlotTheme, measure: PlotMeasure, hold?: PlotHold,
+): { marks: PlotMark[]; layout: XyLayout } {
   const vertical = data.orientation !== 'horizontal';
   const { marks, top } = chartTitle(data.title, size.width, theme, measure);
   const base = { theme, measure, at: 0 };
@@ -117,9 +126,12 @@ export function compileXyChart(
   appendMarks(marks, axisMarks({ ...base, ...valueTitle, key: 'axis:value', scale: value, side: vertical ? 'left' : 'bottom', at: vertical ? left : foot, gridTo: vertical ? right : top }));
   appendMarks(marks, axisMarks({ ...base, ...categoryTitle, key: 'axis:category', scale: category as Scale<unknown>, side: vertical ? 'bottom' : 'left', at: vertical ? foot : left }));
 
-  const layout: XyLayout = { orientation: vertical ? 'vertical' : 'horizontal', plot, value, slots, slotWidth };
-  appendMarks(marks, seriesMarks(data, layout, theme));
-  return { marks, layout };
+  return { marks, layout: { orientation: vertical ? 'vertical' : 'horizontal', plot, value, slots, slotWidth } };
+}
+
+/** Where a bar rises from on the value axis: zero, or the end of the domain nearest it. */
+export function xyBaseline({ domain: [d0, d1] }: Pick<LinearScale, 'domain'>): number {
+  return Math.min(Math.max(0, Math.min(d0, d1)), Math.max(d0, d1));
 }
 
 /** The bars, lines and points of every series, in series order. */
@@ -134,7 +146,7 @@ function seriesMarks(data: XyChartData, layout: XyLayout, theme: PlotTheme): Plo
   const at = (along: number, v: number) => (vertical ? { x: along, y: value.position(v) } : { x: value.position(v), y: along });
   const [d0, d1] = value.domain;
   const inside = (v: number) => v >= Math.min(d0, d1) && v <= Math.max(d0, d1);
-  const baseline = value.position(Math.min(Math.max(0, Math.min(d0, d1)), Math.max(d0, d1)));
+  const baseline = value.position(xyBaseline(value));
   let barCount = 0;
   const barSlot = data.series.map((s) => (s.kind === 'bar' ? barCount++ : -1));
   const barWidth = slotWidth / Math.max(1, barCount);

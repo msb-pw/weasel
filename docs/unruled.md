@@ -6204,3 +6204,22 @@ Calls the lanes made without a ruling:
   alike, as the kit's other default durations are.
 - 2026-12-16 (the builder's call): a layer with a node clipped or copied by a container on another parallax plane draws live
   rather than baking the cut as one camera saw it.
+
+## Level of detail past text and picking (2026-12-17)
+
+- 2026-12-17 (the builder's call): "diagram containers" covers containers, pools, lanes, and a body whose first row is a header, since
+  that is what `collapsed` folds. A body with no header row always draws in full, and so does a cluster's box, whose members are not
+  its children. A headed body under 80 device pixels on its longest side now shows its header alone, at 100% zoom on a 1x display too.
+- 2026-12-17 (the builder's call): connectors keep their routes and go on drawing when what they join folds, as the 2026-11-19 design
+  had it, so a folded container's inner connectors draw over it.
+- 2026-12-17 (the builder's call): only an xychart draws as a summary. Every other kind's marks each say something of their own. A bin
+  shows least, greatest and mean rather than a count, so a spike stays in sight. Axes and grid lines draw over the summary, where they
+  draw under the marks, so that what a user added to the chart stays on top.
+- 2026-12-17 (the builder's call): a chart with more than about one value per two device pixels is a summary at 100% zoom, which is how
+  it opens. Its drag handles are off there.
+- 2026-12-17 (the builder's call): `registerPlotShape` is opt-in for a host with a canvas of its own, as `registerDiagramShape` is.
+  `PlotView` and WeaselChart call it.
+- 2026-12-17 (the builder's call): a ladder's `fadeMs` defaults to 0, as the design had it, so nothing fades unless asked. The two
+  drawings are laid over each other rather than mixed in a buffer, since a buffer for each fading node costs more than the fade is
+  worth; a translucent node is denser halfway through.
+- 2026-12-17 (the builder's call): in 3D a folded container's own box is no snap target, only its contents' absence is honored.

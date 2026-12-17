@@ -79,6 +79,18 @@ One thing does not:
 - **`ViewApi` has no orientation**, so an orbit camera cannot travel through
   the kit's `view`. The kernel declares a `camera3d` dep of its own.
 
+## Level of detail
+
+`drawnNodes3d(world, { dpr })` answers what to draw: each node with its world pose and the rung its size on screen
+reaches, from `node.lod`, a painter's ladder or `collapseBelowPx`. A node is measured by its world box's longest side,
+where the camera sees the box nearest (`pixelsPerUnitAt`). A container at `'box'` comes with the box of all it holds,
+which the renderer draws in place of it, and a node at `'none'` is left out.
+
+Put `lod: createLodState()` on the world and keep it there. The walk records what it drew, so a rung holds through a
+camera parked on a threshold, and every dep reads it: a press or a marquee on a folded container's box takes the
+container, and what is folded away offers no snap. Its own box is not a snap target. A change of rung is made in one
+frame; the renderer is yours, so a fade is too.
+
 ## The camera's actions
 
 `camera.orbit` turns the `camera3d` dep on a drag, `camera.pan` slides its
