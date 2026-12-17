@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { createHash } from 'node:crypto';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
-import { APP_SOURCES, workspaceEntries } from './lib/packageEntries.mjs';
+import { APP_SOURCES, TESTING, workspaceEntries } from './lib/packageEntries.mjs';
 import { isPathImport, pathImportsIn, reachByPath, resolvePath } from './vite-prebundle-reach.ts';
 import { sourcedStarsNamed } from './vite-prebundle-stars.ts';
 
@@ -95,10 +95,11 @@ export function sourcePackages(ws: Workspace, sourceDirs: readonly string[]): Se
   return source;
 }
 
-/** Each workspace specifier's source file, a `*` entry expanded to every directory it matches. */
+/** Each workspace specifier's source file, a `*` entry expanded to every directory it matches, and the test helpers
+ *  `vite-aliases.ts` makes importable without an `exports` entry. */
 export function entryFiles(repoRoot: string): Map<string, string> {
   const out = new Map<string, string>();
-  for (const { dir, entries } of workspaceEntries(repoRoot)) {
+  for (const { dir, name: pkg, entries } of workspaceEntries(repoRoot)) {
     for (const { specifier, source } of entries) {
       if (!source) continue;
       const [head, tail] = source.split('*');
@@ -108,6 +109,11 @@ export function entryFiles(repoRoot: string): Map<string, string> {
       for (const name of readdirSync(holder)) {
         if (existsSync(join(holder, name + tail))) out.set(specifier.replace('*', name), join(holder, name + tail));
       }
+    }
+    const testing = join(dir, 'src', TESTING);
+    if (!existsSync(testing)) continue;
+    for (const file of filesUnder([testing], (f) => SOURCE_FILE.test(f))) {
+      out.set(`${pkg}/${TESTING}/${relative(testing, file).replace(SOURCE_FILE, '')}`, file);
     }
   }
   return out;

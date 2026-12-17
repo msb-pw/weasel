@@ -162,6 +162,16 @@ describe('namesSourced', () => {
       '@weasel-js/kit/components/A',
     ]);
   });
+
+  it('names a test helper served from source, which no `exports` lists', () => {
+    file('repo/packages/kit/src/testing/wrap.tsx', 'export const wrap = 1;');
+    file('repo/packages/kit/src/testing/deep/hold.ts', 'export const hold = 1;');
+    const sourced = new Set(['wrap.tsx', 'deep/hold.ts'].map((f) => join(tree, 'repo/packages/kit/src/testing', f)));
+    const named = namesSourced(entryFiles(join(tree, 'repo')), sourced);
+    expect(['@weasel-js/kit/testing/wrap', '@weasel-js/kit/testing/deep/hold', '@weasel-js/kit/testing/other'].filter(named)).toEqual([
+      '@weasel-js/kit/testing/wrap', '@weasel-js/kit/testing/deep/hold',
+    ]);
+  });
 });
 
 describe('storyServing', () => {
