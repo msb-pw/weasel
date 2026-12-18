@@ -3,16 +3,13 @@
 import {
   type Path,
   type PolygonPath,
-  PATH_L,
-  PATH_M,
-  PATH_Z,
   getMarker,
   resolveMarkerSize,
   type MarkerDrawing,
   type MarkerEntry,
   type MarkerRef,
 } from '@weasel-js/core';
-import { joinPaths, pathToD, worldCoords, type Rect } from '@weasel-js/geom';
+import { asPolygonPath, joinPaths, pathToD, worldCoords } from '@weasel-js/geom';
 import { markerFromDrawing } from '@weasel-js/stroke';
 import { deepEqual } from '@weasel-js/registry';
 import type { Matrix, SvgNode, ScreenLength } from './types';
@@ -163,17 +160,6 @@ function markerInsetAttr(el: Element): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-function asPolygon(path: Path): PolygonPath {
-  if (path.kind === 'polygon') return path;
-  const { x, y, width: w, height: h } = path as Rect;
-  return {
-    kind: 'polygon',
-    commands: new Uint8Array([PATH_M, PATH_L, PATH_L, PATH_L, PATH_Z]),
-    coords: new Float32Array([x, y, x + w, y, x + w, y + h, x, y + h]),
-    fillRule: 'nonzero',
-  };
-}
-
 /**
  * One `<marker>` as a drawing, and the key naming it, for a reference in `role` from a stroke
  * `strokeWidth` wide.
@@ -246,7 +232,7 @@ function drawnMarkerFrom(
       if (tag === 'g') collect(child, cm, cs, ca);
       else if (SUPPORTED_LEAF_TAGS.has(tag)) {
         const path = lowerLeaf(child, tag, cm, onWarn);
-        if (path) parts.push({ path: asPolygon(path), style: cs, m: cm, alpha: ca });
+        if (path) parts.push({ path: asPolygonPath(path), style: cs, m: cm, alpha: ca });
       } else if (!IGNORED_TAGS.has(tag)) {
         onWarn(`<marker id="${id}"> child <${child.tagName}> is not supported; skipped`);
       }

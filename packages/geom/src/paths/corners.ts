@@ -204,9 +204,9 @@ function expand(path: PolygonPath): ResolvedCorners {
   // The contours are in the path's own space; the expansion is stored measured from its origin again.
   if (path.origin) e.b.setOrigin(path.origin.x, path.origin.y);
   for (const c of contours) emitContour(e, c, contourCuts(path, c));
-  const { commands, coords } = e.b.build();
+  const { commands, coords, origin } = e.b.build();
   return {
-    path: { ...withoutCorners(path), commands, coords },
+    path: { ...withoutCorners(path), commands, coords, ...(origin ? { origin } : {}) },
     anchorSources: Uint32Array.from(e.sources),
   };
 }

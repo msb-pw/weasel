@@ -29,7 +29,7 @@ export interface LineMarkOptions {
 export function lineMark(opts: LineMarkOptions): PlotMark {
   const [first, ...rest] = opts.points;
   if (first === undefined) throw new Error(`lineMark "${opts.key}": no points`);
-  const path = new PathBuilder().autoOrigin().moveTo(first.x, first.y);
+  const path = new PathBuilder().moveTo(first.x, first.y);
   for (const p of rest.length ? rest : [first]) path.lineTo(p.x, p.y);
   const stroke: SolidStroke = {
     paint: { color: opts.color }, width: opts.width ?? 2, join: 'round', cap: 'round', ...(opts.dash ? { dash: opts.dash } : {}),
@@ -77,7 +77,7 @@ export function areaMark(opts: AreaMarkOptions): PlotMark {
   if (opts.top.length === 0) throw new Error(`areaMark "${opts.key}": no points`);
   const bottom = opts.bottom ?? (opts.baseline !== undefined ? opts.top.map((p) => ({ x: p.x, y: opts.baseline! })) : []);
   const ring = [...opts.top, ...[...bottom].reverse()];
-  const path = new PathBuilder().autoOrigin().moveTo(ring[0].x, ring[0].y);
+  const path = new PathBuilder().moveTo(ring[0].x, ring[0].y);
   for (const point of ring.slice(1)) path.lineTo(point.x, point.y);
   return pathMark(opts.key, path.close().build(), {
     plotMark: traitOf('area', opts.datum), fill: { paint: { color: opts.color, opacity: opts.opacity ?? 0.35 } },

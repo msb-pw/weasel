@@ -251,8 +251,8 @@ function write(contours: readonly Rebuilt[], result: PolygonPath): { path: Polyg
     });
     if (closed) b.close();
   });
-  const { commands, coords } = b.build();
-  const built: PolygonPath = { ...withoutCorners(result), commands, coords };
+  const { commands, coords, origin } = b.build();
+  const built: PolygonPath = { ...withoutCorners(result), commands, coords, ...(origin ? { origin } : {}) };
   const flat = flatAnchorIndices(built);
   const corners: (CornerSpec | null)[] = [];
   const placed: Placed[] = [];

@@ -1,8 +1,6 @@
 import {
+  PathBuilder,
   pathThroughPoseFrame,
-  PATH_L,
-  PATH_M,
-  PATH_Z,
   type PolygonPath,
   type Rect,
   unionRects,
@@ -321,18 +319,9 @@ function strokedLinesBox(pose: RectPose, lines: readonly Rect[], reach: { x: num
  * which they do the moment `lineHeight` drops below 1.
  */
 export function rectsToPath(rects: readonly Rect[]): PolygonPath {
-  const commands = new Uint8Array(rects.length * 6);
-  const coords = new Float32Array(rects.length * 10);
-  let ci = 0;
-  let cmd = 0;
-  for (const r of rects) {
-    const { x, y, width: w, height: h } = r;
-    commands[cmd++] = PATH_M; coords[ci++] = x; coords[ci++] = y;
-    commands[cmd++] = PATH_L; coords[ci++] = x + w; coords[ci++] = y;
-    commands[cmd++] = PATH_L; coords[ci++] = x + w; coords[ci++] = y + h;
-    commands[cmd++] = PATH_L; coords[ci++] = x; coords[ci++] = y + h;
-    commands[cmd++] = PATH_L; coords[ci++] = x; coords[ci++] = y;
-    commands[cmd++] = PATH_Z;
+  const b = new PathBuilder();
+  for (const { x, y, width: w, height: h } of rects) {
+    b.moveTo(x, y).lineTo(x + w, y).lineTo(x + w, y + h).lineTo(x, y + h).lineTo(x, y).close();
   }
-  return { kind: 'polygon', commands, coords, fillRule: 'nonzero' };
+  return b.build();
 }

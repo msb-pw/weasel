@@ -21,7 +21,7 @@ type Place = (along: number, across: number) => readonly [number, number];
 
 /** The outline of steps `width` wide from `low` to `high`, the ones that touch as one region. */
 function stepsPath(starts: ArrayLike<number>, width: number, low: (i: number) => number, high: (i: number) => number, pitch: number, at: Place): Path {
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   const touching = width >= pitch;
   let from = 0;
   while (from < starts.length) {
@@ -46,7 +46,7 @@ function stepsPath(starts: ArrayLike<number>, width: number, low: (i: number) =>
 }
 
 function meanPath(bins: XyBins, across: (v: number) => number, at: Place): Path {
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   for (let i = 0; i < bins.start.length; i++) {
     const [x, y] = at(bins.start[i]! + bins.size / 2, across(bins.mean[i]!));
     if (i === 0) b.moveTo(x, y);

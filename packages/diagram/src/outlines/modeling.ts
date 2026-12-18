@@ -24,7 +24,7 @@ const component: OutlineDef = {
     const left = x + w - margin - iw;
     const top = y + margin;
     const tabs = [top + 2 * s, top + ih - 2 * s - th];
-    const b = new PathBuilder().autoOrigin()
+    const b = new PathBuilder()
       .moveTo(left, tabs[0]!).lineTo(left, top).lineTo(left + iw, top)
       .lineTo(left + iw, top + ih).lineTo(left, top + ih).lineTo(left, tabs[1]! + th)
       .moveTo(left, tabs[0]! + th).lineTo(left, tabs[1]!);

@@ -66,7 +66,7 @@ export function polygonPathFrom(commands: ArrayLike<number>, world: ArrayLike<nu
 
 /**
  * How far from 0 a coordinate may sit before a producer that picks its own
- * origin (`PathBuilder.autoOrigin`, `transformPath`'s `autoOrigin`) gives the
+ * origin (`PathBuilder.build`, `transformPath`'s `autoOrigin`) gives the
  * path one: 2^14. Past it a float32 coordinate's step is 1/512 world unit or
  * coarser, so its rounding reaches 1/16 px at 64x zoom; inside it, paths in a
  * document near 0 stay as they always were.

@@ -61,7 +61,7 @@ function moveSeg(s: Seg, f: (p: Pt) => Pt): Seg {
 
 /** The path the subpaths draw, built straight from the builder with SVG's reflection and H/V rules. */
 function expected(subs: readonly Sub[]): PolygonPath {
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   let cur: Pt = [0, 0];
   let start: Pt = [0, 0];
   for (const sub of subs) {
