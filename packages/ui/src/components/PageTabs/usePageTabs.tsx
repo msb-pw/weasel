@@ -67,7 +67,7 @@ export function usePageTabs<P extends PageTabItem>(
   const listRef = useRef<HTMLDivElement | null>(null);
   usePanelNamed(listRef, props.panelId);
 
-  const onPress = useCallback((id: string) => {
+  const onPress = (id: string) => {
     const prev = lastPress.current;
     const now = performance.now();
     const { x, y } = pressPoint.current;
@@ -79,7 +79,7 @@ export function usePageTabs<P extends PageTabItem>(
     }
     if (selectedByPress.current !== id) onSelect(id);
     selectedByPress.current = null;
-  }, [onRename, onSelect, doubleMs, doublePx]);
+  };
 
   const items = pages.map((p, i) => ({ id: p.id, label: labelOf(p, i) }));
   // A drag a hold cut into is spent: lifting the hold before the release must not resume it.
