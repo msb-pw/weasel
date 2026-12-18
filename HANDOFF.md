@@ -4,6 +4,53 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: the scour optimizations (2026-12-17, evening)
+
+Mike's words, 2026-12-17: "let's look at the newly filed scour optimization todos"; "start the two and explain NaN" (the origin default and
+the held controls); "do whatever you think is right on NaN"; "do the two P3s after the batch merges", then "actually do them now in the same
+batch". The latest, opening the session that wrote this: "Finish weasel's scour-optimization batch: land the held-controls work, then test and
+merge batch/2026-12-17", with "Local runs stay off this machine: checks go to the fleet" and "Do not push without Mike's word."
+The number this moves: `grep -c '^- \*\*(P' docs/TODO.md`, 116 on `main` before it, 111 when all five entries are gone.
+
+**Three branches, none on `main` yet** (worktrees under `.worktrees/`):
+- `batch/2026-12-17` (`batch-2026-12-17`): holds `scour/auto-origin` and `scour/conditions-and-keys` (which brings `scour/finite-policy`), with four
+  TODO entries removed.
+- `scour/hold-gate` (`hold-gate`): the held-controls entry, all written and committed, the fifth TODO entry removed there. Not merged into the batch.
+- `deps/audit-2026-12-17` (`deps-audit`): dependency updates from the session "Scour optimization todos", which asked for it to land in this batch.
+  Only `package.json` and the lockfile. Not merged. It makes the batch run a full one.
+
+**Where the checks stand.** Logs are in `/private/tmp/claude-501/s/384091905293/scratchpad/`; `onto jobs` shows what is still running.
+- `scour/hold-gate`: nothing has passed. The first job stopped in the package build on one type error in `heldCallbacks.ts`, and the first fix did not
+  clear it; the recheck of `41b36e01ef` is `hold-check3.log`, ending `check-rc=`. `check.sh <log>` there reruns it: typecheck, eslint, biome, changesets, the ui and labkit control tests, and four
+  browser folders, `typecheck:packages` for ui and labkit, and `check:size`.
+- The batch: `batch-check.log` (typecheck, lint, its changed test files, `pathOrigin.browser.test.ts`). It is the first run of the fixes for the
+  earlier red run: an unused import, and three origin tests (`pathsEdit`, `pathOriginReaders`, `draw.pathOrigin`). By reading, those three were faults in the
+  tests (two meant a path with no origin and now ask for one, one compared a `RectPath` without its `kind`). That earlier run's
+  `typecheck:packages` also failed and nobody has confirmed why.
+- The dependency branch: `deps-docs.log` (`npm run build:api`). The session "Dependabot PRs across personal repos" reports that the same
+  `typedoc → minimatch ^11` override crashed typedoc in blits (`mini.matchOne is not a function`). If it crashes here, drop that override before merging.
+  Also check whether the new Playwright needs a Chromium the nodes lack.
+- `job.sh <worktree> <log> <expect> '<command>'` in the same folder runs any command in a worktree on the fleet.
+
+**Next:** get `scour/hold-gate` green; merge it, the dependency branch and `main` into the batch; run `npm run test:fleet -- HEAD --since f6bf2ff034`
+from the batch worktree (the last green `main`) and fix every failure; then `npm run test:batch` once; green, fast-forward `main`, remove the worktrees and
+branches (auto-origin, batch-2026-12-17, conditions-and-keys, finite-policy, hold-gate, deps-audit), settle kouhai t-1315
+#two-p3-scour-entries, retire this section, and report with the net TODO count. Pushing needs Mike's word. Tell "Dependabot PRs across personal repos"
+(SendMessage) when the dependency branch is on local `main`; it was told not to push.
+
+**Rulings and calls:**
+- NaN, delegated by Mike: a `number` is finite. Check only where outside data enters (`isFiniteNumber`, `finiteOr`); `Infinity` only where a field's
+  doc says so; no branded type. Written in `docs/conventions.md`.
+- The pref-conditions entry: the panel disabled a group's own switch when its function `enableIf` failed, the rail spared it. The rail's
+  answer was kept, so the switch stays live.
+- The binding-reader entry was mostly done before it was filed. devtools' `ActionTable` still words its own specs, and was left as it is.
+- Held controls: an edit is refused at its start, but a cancel ending one already begun is delivered, with the preview that restores the old value sent just
+  before it. The rules are in the hold section of `docs/conventions.md` on that branch. `FillStrokeSwatch` gained a public `onCancel(slot)`.
+  A text field held mid-typing now puts its preview back. Disabled marks show `not-allowed`, read-only ones `default`.
+
+**Traps:** something holds a worktree's `index.lock` for a moment after files change; retry, and check the commit landed before starting a fleet run.
+The worktrees have no `node_modules`. Another session ("Review-added TODO items") shares the main checkout: stage by path and confirm the branch.
+
 ## In flight: working towards a release (2026-12-17)
 
 Mike's words (2026-12-17, evening): "push. anything in flight that we should wrap up? i want to start working towards a release. update
