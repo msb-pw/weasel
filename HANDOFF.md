@@ -4,6 +4,45 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## In flight: the scour optimizations (2026-12-17, evening)
+
+Mike's words: "let's look at the newly filed scour optimization todos"; "start the two and explain NaN" (the two are the origin default and
+the held controls); "do whatever you think is right on NaN"; "do the two P3s after the batch merges", then "actually do them now in the same
+batch". The number this moves: `grep -c '^- \*\*(P' docs/TODO.md`, 116 on `main` before it, 111 when all five entries are gone.
+
+**The batch is `batch/2026-12-17`** in `.worktrees/batch-2026-12-17`. Merged into it: `scour/auto-origin` (`PathBuilder` picks an origin by
+default, `autoOrigin()` is gone), and `scour/conditions-and-keys`, which is built on `scour/finite-policy` and so brings it too
+(`finiteOr` in registry, labkit's `withEnableFunctions`, forge naming Ctrl keys). Their four TODO entries are removed there.
+
+**Left: the held-controls entry, on `scour/hold-gate`** in `.worktrees/hold-gate`. An agent of the last session was building it and was told to
+commit what it had, as WIP if unfinished. Its report is at the end of this section if it arrived. Review that branch before merging it; nobody has.
+The brief: the hold wraps the callbacks that change a value once, in shared places; an edit is refused at its start, but a cancel ending an edit already
+begun is still delivered; disabled and read-only stay different; one shared `[data-held]` stylesheet; `holdCases.fixtures.tsx` asserts on callbacks;
+a test for each of the five defects the entry names (ListEditor, MatrixCell, CycleButton, BarMenu, handleOverlay.module.css); a changeset; the entry removed.
+
+**What has been run.** Only `scour/auto-origin` at `9517d9df6a`, on the fleet. Browser project: 434 files passed and 1 failed,
+`pathOrigin.browser.test.ts`, whose control case relied on no origin being the default. Gate: `typecheck` failed on an unused `Path` import in
+`packages/svg/src/readMarkers.ts`. Both are fixed on the batch and neither fix has been run. The rest of that run (onto job `8ca74285`, studio) had not finished.
+`scour/finite-policy` and `scour/conditions-and-keys` have had no tests, typecheck or lint at all, apart from biome on labkit's config folder.
+
+**Next:** finish and merge `scour/hold-gate`; merge `main` into the batch (this handoff is a commit on `main`); run
+`npm run test:fleet -- HEAD --since f6bf2ff034` from the batch worktree (`f6bf2ff034` is the last green `main`) and fix every failure; then
+`npm run test:batch` once; green, fast-forward `main`, remove the five worktrees and branches, settle kouhai t-1315
+#two-p3-scour-entries, and report with the net TODO count. Pushing needs Mike's word.
+
+**Rulings and calls:**
+- NaN, delegated to the last session by Mike: a `number` is finite. Check only where outside data enters (`isFiniteNumber`, `finiteOr`); code that can
+  make a NaN from finite input guards itself; `Infinity` only where a field's doc says so; no branded type. Written in `docs/conventions.md`.
+- The pref-conditions entry: the panel disabled a group's own switch when its function `enableIf` failed, the rail spared it. The rail's
+  answer was kept, so the switch stays live. It takes a data condition and a function on one group to see it, which the builder never makes
+  (the last `enableIf` wins); the test sets the function by hand.
+- The binding-reader entry was mostly done before it was filed: all of it already goes through `keySpecShortcuts`, `describeGesture` and
+  `keyLegendFromKey`. Draw's `ActionsWidget` no longer exists. devtools' `ActionTable` still words its own specs, with forbidden and
+  optional modifiers the others do not show; it was left as it is.
+
+**Traps:** something holds a worktree's `index.lock` for a moment after files change; retry, and check the commit landed before starting a fleet run.
+The worktrees have no `node_modules`, so checks go to the fleet.
+
 ## In flight: working towards a release (2026-12-17)
 
 Mike's words (2026-12-17, evening): "push. anything in flight that we should wrap up? i want to start working towards a release. update
