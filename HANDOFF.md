@@ -15,7 +15,7 @@ default, `autoOrigin()` is gone), and `scour/conditions-and-keys`, which is buil
 (`finiteOr` in registry, labkit's `withEnableFunctions`, forge naming Ctrl keys). Their four TODO entries are removed there.
 
 **Left: the held-controls entry, on `scour/hold-gate`** in `.worktrees/hold-gate`. An agent of the last session was building it and was told to
-commit what it had, as WIP if unfinished. Its report is at the end of this section if it arrived. Review that branch before merging it; nobody has.
+commit what it had, as WIP if unfinished. It committed a WIP (`edc03eb648`) about a third of the way through, with nothing run; its report ends this section. Nobody has reviewed the branch.
 The brief: the hold wraps the callbacks that change a value once, in shared places; an edit is refused at its start, but a cancel ending an edit already
 begun is still delivered; disabled and read-only stay different; one shared `[data-held]` stylesheet; `holdCases.fixtures.tsx` asserts on callbacks;
 a test for each of the five defects the entry names (ListEditor, MatrixCell, CycleButton, BarMenu, handleOverlay.module.css); a changeset; the entry removed.
@@ -42,6 +42,33 @@ a test for each of the five defects the entry names (ListEditor, MatrixCell, Cyc
 
 **Traps:** something holds a worktree's `index.lock` for a moment after files change; retry, and check the commit landed before starting a fleet run.
 The worktrees have no `node_modules`, so checks go to the fleet.
+
+**The held-controls agent's report** (its claims, unchecked; paths are under `packages/ui/src` unless said):
+- **Design:** `components/Disabled/heldCallbacks.ts`. `useHeldCallbacks(access)` returns `callbacks(props, { looks, free })`; `useControlHold` and
+  `useNativeHold` return it as `callbacks`, and `useSliderHold` passes it on. Call it once per hold per render. Every `on[A-Z]…` function prop is refused
+  while held; `looks` are refused only while disabled (selection, expansion); `free` always pass. State is read at call time and set in an insertion effect,
+  before the layout effects that cancel an open edit; wrapped functions keep their identity.
+- **Held mid-edit:** `onCancel` always passes. The preview restoring the old value is stored and sent just before the cancel; with no cancel callback it goes
+  straight through. A held commit of a previewed edit ends it as a cancel. `refuses` and `gate()` stay only where input would move a draft, uncontrolled
+  state or focus, capture a pointer, call `preventDefault`, or open something.
+- **Converted:** Slider, BandEditor, CurveEditor, GradientHandles with handleOverlay, MeshEditor, MeshHandles, DataGrid, Tree, ItemList, LayerList (add,
+  visibility, lock), SwatchGrid, SwatchRings (`heldApply` deleted), FillStrokeSwatch (gained a public `onCancel(slot)`, which needs its own changeset),
+  PatternPicker, PageTabs, Timeline, Transport.
+- **Left, with `useHeldCallbacks(access)`:** Jog (`onSeek` free); ListEditor (drop the check in `set`, keep those in `insert` and `remove`, which move focus);
+  EffectList (`onSelectionChange` is a look, keep the check in `remove`); BarMenu and MenuBar (replace the `ignore` swap, keep `onChange` defined so rows
+  still show); CurveField, TokenPanel, ResetControl and PropertyRow's pin toggle (no plan yet).
+- **Left, with `hold.callbacks`:** Checkbox (keep the uncontrolled-state check), `Properties/fieldControls.tsx` (checkbox, StringControl), the readout in
+  `NumberControls.tsx`, TokenControl's ColorInput, EasingPicker, TokenField, ColorField, InlineRange, UnitField.
+- **Left, labkit `MatrixCell.tsx`:** gate `setConfig` once at the top, then drop the `writable` checks on unpin and switch.
+- **Bug found, not fixed:** `useTextDraft.ts`, held mid-typing, drops the draft without sending `onInput(began)` and `onCancel()`, so the consumer keeps the
+  preview. Needs a fix, a test and a changeset.
+- **The five defects** are all marked fixed and already had scenario tests (`ListEditor.access`, `ControlMatrix.cells`, `CycleButton`, `BarMenu`,
+  `GradientHandles.held.browser`); it did not confirm the BarMenu one clicks the disabled trigger. It added no tests.
+- **Not started:** a test for `heldCallbacks.ts`; `holdCases.fixtures.tsx` and its nine users; the shared `[data-held]` stylesheet (`DataGrid.test.tsx`
+  asserts on its own stylesheet's text); changesets; the holds section of `docs/conventions.md`; removing the TODO entry.
+- **Likely trouble:** the conversions were scripted and never compiled, so typecheck first (generic props in BandEditor, Tree, DataGrid).
+  `FillStrokeSwatch.test.tsx` near line 245 expects one `onInput` once held and may now get a second that restores the paint. Timeline's
+  `onSelectionChange` is `free`, so it relies on the lanes' own checks while disabled.
 
 ## In flight: working towards a release (2026-12-17)
 
