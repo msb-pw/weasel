@@ -1,7 +1,8 @@
 import type { BaseModule } from './types';
 import { MAX_SAMPLES, polygonSampler } from './polygonSampler';
 import { DEG_TO_RAD, lerp } from '@weasel-js/geom';
-import { clampParam, finiteOr, repeatCount, withDefaults } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
+import { clampParam, repeatCount, withDefaults } from '../shapes/params';
 
 /**
  * 8-fold-symmetric polar shape. The whole silhouette is defined by a single curve r(s)

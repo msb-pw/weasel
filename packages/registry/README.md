@@ -60,6 +60,8 @@ cursors.get('pen'); // 'crosshair'
   that hold for objects from another realm.
 - `isFiniteNumber(value)` — whether `value` is a finite number, as a type guard
   that `Number.isFinite` is not.
+- `finiteOr(value, fallback)` — `value` when it is a finite number, else
+  `fallback`, for a value read from outside.
 - `deepEqual(a, b, { undefinedAsAbsent })` — structural equality over arrays
   and plain objects; anything else equals only itself.
 - `sameList(a, b, same)` — equal elements in the same order.

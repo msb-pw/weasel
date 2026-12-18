@@ -1,4 +1,5 @@
 import type { ContainerBounds } from '@weasel-js/core';
+import { finiteOr } from '@weasel-js/registry';
 
 /** One place a child's center goes. */
 export interface Slot {
@@ -18,9 +19,6 @@ export interface Slot {
  */
 export type Arrangement = (bounds: ContainerBounds, count: number) => Slot[];
 
-/** `count`, or none when it is not finite, so no arrangement lays out slots without end. */
-const finiteCount = (count: number): number => (Number.isFinite(count) ? count : 0);
-
 /** Options for `rowSlots`. */
 export interface RowSlotsOptions {
   /** The axis the row runs along. Default `'x'`. */
@@ -34,7 +32,7 @@ export interface RowSlotsOptions {
 export function rowSlots(opts: RowSlotsOptions = {}): Arrangement {
   const alongX = opts.axis !== 'y';
   return (bounds, asked) => {
-    const count = finiteCount(asked);
+    const count = finiteOr(asked, 0);
     const length = alongX ? bounds.width : bounds.height;
     const pitch = opts.pitch ?? length / Math.max(count, 1);
     const first = length / 2 - (pitch * (count - 1)) / 2;
@@ -66,7 +64,7 @@ export function gridSlots(opts: GridSlotsOptions): Arrangement {
   const cols = Math.floor(opts.cols);
   const least = Math.floor(opts.rows ?? 1);
   return (bounds, asked) => {
-    const count = finiteCount(asked);
+    const count = finiteOr(asked, 0);
     if (!(cols >= 1 && cols < Infinity)) return [];
     const rows = Math.max(least >= 1 && least < Infinity ? least : 1, Math.ceil(count / cols));
     const cw = bounds.width / cols;
@@ -109,7 +107,7 @@ export function ringSlots(opts: RingSlotsOptions = {}): Arrangement {
   const inset = opts.inset ?? 0;
   const closed = Math.abs(sweep) >= Math.PI * 2;
   return (bounds, asked) => {
-    const count = finiteCount(asked);
+    const count = finiteOr(asked, 0);
     const rx = Math.max(0, bounds.width / 2 - inset);
     const ry = Math.max(0, bounds.height / 2 - inset);
     const steps = closed ? count : Math.max(count - 1, 1);

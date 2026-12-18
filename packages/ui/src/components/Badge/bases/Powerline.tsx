@@ -1,5 +1,6 @@
 import { resolveEdge, type EdgeCap, type EdgePoint } from './edgeProfiles';
-import { finiteOr, withDefaults } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
+import { withDefaults } from '../shapes/params';
 import type { BaseModule, BaseSampler } from './types';
 import { polygonSampler } from './polygonSampler';
 import { maxOf, trimNumber } from '@weasel-js/geom';

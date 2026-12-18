@@ -1,5 +1,5 @@
 import type { EffectModule } from '../bases/types';
-import { finiteOr } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
 import { bumpRadius, nearestBump } from './bumps';
 import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 

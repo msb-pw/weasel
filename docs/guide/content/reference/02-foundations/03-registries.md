@@ -161,6 +161,7 @@ key order and drops keys holding `undefined`.
 | `hasOwnKey(table, key)` | `key in table` counting only own keys, narrowing `key` to them. |
 | `setOwn(record, key, value)` | Assigns as an own property. A plain assignment to `__proto__` would change the prototype instead. |
 | `isFiniteNumber(value)` | `Number.isFinite` as a type guard. |
+| `finiteOr(value, fallback)` | `value` when it is a finite number, else `fallback`. |
 
 ### `MIXED`
 

@@ -1,5 +1,6 @@
 import type { BaseModule } from './types';
-import { clampParam, finiteOr, repeatCount, withDefaults } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
+import { clampParam, repeatCount, withDefaults } from '../shapes/params';
 import { MAX_SAMPLES, polygonSampler } from './polygonSampler';
 import { DEG_TO_RAD, wrapPositive } from '@weasel-js/geom';
 

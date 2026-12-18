@@ -37,15 +37,6 @@ sampled by hand, each cause confirmed in the code), past the four specs of 2026-
 coverage, ownership tokens). Nearly all are fixed, one site at a time; what each entry names is the structure that keeps
 producing them. A third of the rows have no cause, so filter on claims too.
 
-- **(P2) [maintainer] [scour] One policy for NaN and Infinity.** 387 defects (3.5%), 21 open, across geom, ui,
-  quantity, audio, animator, core, and svg (d-f32bb9f335 geom `markers.ts`, d-8fcea2fdbc animator `offsetPhysics.ts`,
-  d-033d1f6dee core `useDecayLoop.ts`, d-4bf929c22a kernel3d `camera.ts`). About 690 hand-written `isFinite` checks in
-  415 files, about 20 finite helpers (`finiteOr` is defined twice, beside `finiteFrame`, `checkFinite`, `assertFinite`,
-  and `registry/isFiniteNumber`), and 210 lines of one-case rulings in `docs/unruled.md`, so sibling functions disagree
-  on whether to throw, clamp, or default. Change: a conventions rule that a `number` is finite by contract and checked
-  only where untrusted input enters (parsers, prefs, URLs), one shared helper module, and a branded `Finite` where a
-  value crosses a public API. Extends the reviewer ruling of 2026-12-08 to narrow types. Filter: `NaN`, non-finite,
-  `Infinity`, finite.
 - **(P2) [agent] [scour] Refuse a held or read-only control's edits once, where its callbacks are called.** About 110
   (1.0%), 5 open (d-d7590e8a2a `ListEditor.tsx`, d-1cb27a881f `MatrixCell.tsx`, d-f011334f2a `CycleButton.tsx`,
   d-8458c0c162 `BarMenu.tsx`, d-802b4cbb6d `handleOverlay.module.css`). `useControlHold` gives each control a
@@ -64,9 +55,12 @@ producing them. A third of the rows have no cause, so filter on claims too.
   (d-4b5ed9e139, d-2c970d252d, d-cc91b88d47, d-991a5300aa). Shortcut text is built separately by `describeKeymap`,
   `describeShortcuts`, forge's `describeBinding`, devtools' `keyName`, apps/draw's `ActionsWidget`, and
   `keyLegendFromCode` beside `keyLegendFromKey`.
-- **(P3) [recheck] [scour] Pref conditions evaluated by one walker.** 221, 1 open (d-01fdf6ce92, d-f5af00248f,
-  d-d3fc92f981): `applyPrefConditions` and `prefStatusAt` disagreed on `showIf`, `enableIf`, and aliases.
-  `labkit/config/visible.ts` already defers to `prefStatusAt`; check whether any other walker is left, then close.
+- **(P3) [agent] [scour] labkit folds a panel's function conditions in two ways.** 221 defects, all fixed, came from
+  pref conditions being walked more than once. The data conditions now share `prefStatusUnder`, but conditions written
+  as functions are added by `statusAt` in `labkit/config/visible.ts` and again by `withFunctions` in
+  `railConditions.ts`. By reading, not yet by test: where a group has both a data `enableIf` that reads one of its own
+  leaves and a failing function `enableIf`, the first disables that leaf and the second spares it. Closes when one
+  function answers both and a test holds that case.
 
 ## Tools & gestures
 

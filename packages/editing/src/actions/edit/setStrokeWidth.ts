@@ -1,6 +1,7 @@
 import type { Action, ActionParamsOf } from '@weasel-js/routing';
 import type { Stroke, VertexWidth, VertexWidthSides } from '@weasel-js/paint';
-import { createPaintAction, finiteOr } from './createPaintAction';
+import { finiteOr } from '@weasel-js/registry';
+import { createPaintAction } from './createPaintAction';
 import { solidStroke, DEFAULT_STROKE_COLOR } from '@weasel-js/paint';
 
 /** `setStrokeWidth`'s gesture state: what it writes, each part only when given. */

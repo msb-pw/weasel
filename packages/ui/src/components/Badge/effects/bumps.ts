@@ -1,5 +1,6 @@
 import { wrapPositive } from '@weasel-js/geom';
-import { clampParam, finiteOr } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
+import { clampParam } from '../shapes/params';
 /** The bump of an evenly spaced run around a closed outline that lies nearest a sample. */
 export interface NearestBump {
   /** Which bump, in `[0, count)`: the same bump on both sides of the outline's start. */

@@ -1,5 +1,6 @@
 import type { EffectModule } from '../bases/types';
-import { clampParam, finiteOr } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
+import { clampParam } from '../shapes/params';
 import { bumpWobble, nearestBump } from './bumps';
 import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
