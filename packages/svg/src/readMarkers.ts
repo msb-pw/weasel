@@ -1,7 +1,6 @@
 /** Ingesting `<marker>` defs the kit has no entry for. */
 
 import {
-  type Path,
   type PolygonPath,
   getMarker,
   resolveMarkerSize,
