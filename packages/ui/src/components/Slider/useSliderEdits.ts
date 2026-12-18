@@ -10,10 +10,11 @@ export function useSliderEdits<T extends Thumb, P extends SliderProps<T>>(given:
   edits: ControlEdits<readonly T[]>;
 } {
   const hold = useSliderHold(given);
-  const { onInput, onChange, onCancel } = given;
+  const held = hold.callbacks(given);
+  const { onInput, onChange, onCancel } = held;
   // Every list the edits send is one they built, so the caller is handed an array of its own.
   const { shown: thumbs, edits } = useControlEdits<readonly T[]>(
     given.thumbs, { onInput, onChange, onCancel } as EditCallbacks<readonly T[]>, { refuses: hold.refuses },
   );
-  return { props: { ...given, thumbs }, hold, edits };
+  return { props: { ...held, thumbs }, hold, edits };
 }

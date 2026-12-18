@@ -46,10 +46,13 @@ const readsBackward = (tab: Element): boolean => inlineDirection(tab) === 'rtl';
 export function usePageTabs<P extends PageTabItem>(
   props: PageTabsProps<P>, line?: ReorderLine, backward: (tab: Element) => boolean = readsBackward,
 ): PageTabsParts {
-  const { pages, current, onSelect, onTabContextMenu } = props;
+  const { pages, current } = props;
   const hold = useControlHold(props, { readonlyRole: false });
-  const onRename = hold.refuses ? undefined : props.onRename;
-  const onMove = hold.refuses ? undefined : props.onMove;
+  // Tabs move between views, which no hold stops.
+  const { onSelect, onTabContextMenu, onAdd, ...edits } = hold.callbacks(props, { free: ['onSelect', 'onTabContextMenu'] });
+  // Without them a held tab opens no rename field and leaves its press to what is around it.
+  const onRename = hold.refuses ? undefined : edits.onRename;
+  const onMove = hold.refuses ? undefined : edits.onMove;
   const { labelOf } = props;
   const [editing, setEditing] = useState<string | null>(null);
   // A hold ends a rename under way, as does its page leaving; lifting the hold or the page returning must not reopen it.
@@ -157,7 +160,7 @@ export function usePageTabs<P extends PageTabItem>(
     add: {
       ...hold.button(true),
       'aria-describedby': hold.focus['aria-describedby'],
-      onClick: () => { if (!hold.refuses) props.onAdd?.(); },
+      onClick: () => onAdd?.(),
     },
     ghost: ghost && listRef.current
       ? (

@@ -3,7 +3,6 @@ import { tileKey, type LastRow } from '@weasel-js/ui-input';
 import { ownMatches } from '@weasel-js/gestures';
 import { inlineDirection } from '../../useRovingTabIndex';
 import { useRecordRecentColor } from '../RecentColors/RecentColorsProvider';
-import type { ControlHold } from '../Disabled/controlHold';
 import { describedBy, useHoldReason } from '../Disabled/HoldReason';
 import { composeHandler, type DataAttributes } from '../../nativeProps';
 import type { SwatchGridOption } from './SwatchGrid';
@@ -64,11 +63,6 @@ export function useSwatchApply(onSelect: SwatchSelect, onAltSelect?: SwatchSelec
     if (o.value !== null) record(o.value);
   };
   return { onSelect: recorded(onSelect), onAltSelect: onAltSelect && recorded(onAltSelect) };
-}
-
-/** `apply`, or, held, applies that apply nothing. */
-export function heldApply(apply: SwatchApply, hold: ControlHold): SwatchApply {
-  return { onSelect: hold.gate(apply.onSelect), onAltSelect: hold.gate(apply.onAltSelect) };
 }
 
 const GRID_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);

@@ -114,8 +114,10 @@ export const loopsAgain = (loop: boolean | number): boolean => loop === true || 
  *  appear only with theirs. It reads left to right in a right-to-left
  *  locale too, as playback controls do. */
 export function Transport(props: TransportProps): ReactElement {
-  const { playing, loop, rate, playhead, duration, onPlayingChange, onLoopChange, onRateChange, onSeek, onReverseChange } = props;
+  const { playing, loop, rate, playhead, duration } = props;
   const hold = useControlHold(props, { readonlyRole: false });
+  // The scrub bar is a slider held with the transport, which puts a scrub a hold cuts off back through `onSeek`.
+  const { onPlayingChange, onLoopChange, onRateChange, onSeek, onReverseChange } = hold.callbacks(props, { looks: ['onPlayingChange'], free: ['onSeek'] });
   const why = hold.focus['aria-describedby'];
   const reverse = props.reverse ?? false;
   const start = props.start ?? 0;
@@ -131,7 +133,7 @@ export function Transport(props: TransportProps): ReactElement {
         aria-label={playing ? 'Pause' : 'Play'}
         aria-describedby={why}
         {...hold.button(false)}
-        onClick={() => { if (!hold.disabled) onPlayingChange(!playing); }}
+        onClick={() => onPlayingChange(!playing)}
       >
         {playing ? <Icon name={icon('pause')} size={16} /> : <Icon name={icon('play')} size={16} />}
       </button>
@@ -145,7 +147,7 @@ export function Transport(props: TransportProps): ReactElement {
           aria-describedby={why}
           className={s.transportButton}
           {...hold.button(true)}
-          onClick={() => { if (!hold.refuses) onReverseChange(!reverse); }}
+          onClick={() => onReverseChange(!reverse)}
         >
           <Icon name={icon('play')} size={16} className={s.backward} />
         </button>
@@ -159,7 +161,7 @@ export function Transport(props: TransportProps): ReactElement {
         aria-describedby={why}
         className={s.transportButton}
         {...hold.button(true)}
-        onClick={() => { if (!hold.refuses) onLoopChange(!looping); }}
+        onClick={() => onLoopChange(!looping)}
       >
         ⟲
       </button>

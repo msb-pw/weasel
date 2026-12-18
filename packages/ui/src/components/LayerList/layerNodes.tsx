@@ -90,6 +90,7 @@ function VisibilityCheck({ item, items, onChange }: {
   onChange: NonNullable<LayerListProps['onVisibilityChange']>;
 }) {
   const hold = useNativeHold({});
+  const report = hold.callbacks({ onChange }).onChange;
   return hold.wrap(
     <input
       className={s.check}
@@ -97,10 +98,9 @@ function VisibilityCheck({ item, items, onChange }: {
       checked={item.visible !== false}
       {...hold.attrs}
       onChange={(e) => {
-        if (hold.refuses) return;
         // A checkbox's change comes from its click, so the event carries the click's modifiers.
         const alt = (e.nativeEvent as MouseEvent).altKey === true;
-        onChange(alt ? soloLayer(items, item.id, 'visible') : { [item.id]: e.target.checked });
+        report(alt ? soloLayer(items, item.id, 'visible') : { [item.id]: e.target.checked });
       }}
       aria-label={`Show ${item.label}`}
     />,

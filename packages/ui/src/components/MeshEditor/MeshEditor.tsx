@@ -6,6 +6,7 @@ import { asPaint } from '@weasel-js/paint-kinds';
 import { ColorField } from '../ColorField';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { heldState } from '../Disabled/controlHold';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { pressedRangeIn } from '../InlineRange/pressedRanges';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { paintPreviewCss, type ColorSpace, type Paint } from '@weasel-js/paint';
@@ -103,13 +104,13 @@ export interface MeshEditorProps extends HoldProps {
  */
 export function MeshEditor(props: MeshEditorProps): ReactElement {
   const { spaceSwitch = true, className } = props;
-  const { onInput, onChange } = props;
   const access = useControlAccess(props);
+  const { onInput, onChange, onCancel } = useHeldCallbacks(access)(props);
   // A commit-only caller sees the corner's draft in its patch's swatch too.
   const { shown: value, edits } = useControlEdits<MeshGradientPaint>(props.value, {
     onInput: onInput && ((next) => onInput(asPaint(next))),
     onChange: (next) => onChange(asPaint(next)),
-    onCancel: props.onCancel,
+    onCancel,
   }, { refuses: access.state !== 'enabled' });
   const space = value.interpolate ?? 'rgb';
   const root = useRef<HTMLDivElement>(null);

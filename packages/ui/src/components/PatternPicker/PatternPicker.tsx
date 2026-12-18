@@ -139,7 +139,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
   const { value, color, className, readImage = readImageFile, kinds } = props;
   const offers = (kind: PaintKind): boolean => kinds === undefined || kinds.includes(kind);
   const hold = useControlHold(props);
-  const onChange = hold.gate(props.onChange);
+  const onChange = hold.callbacks({ onChange: props.onChange }).onChange;
   // A `texture` paint names no tile, so the picker shows none selected and
   // replaces it wholesale on the next click.
   const tile = isTilePaint(value) ? value : null;
@@ -149,7 +149,7 @@ export function PatternPicker(props: PatternPickerProps): ReactElement {
   const fileInput = useRef<HTMLInputElement>(null);
   // Which file read may still commit: a later pick, of a file or a tile, or unmounting retires it.
   const reading = useLatestOnly();
-  // A read finishes renders later: it commits the value and the gated onChange it finds then.
+  // A read finishes renders later: it commits the value and calls the onChange it finds then.
   const latest = useRef({ value, onChange });
   useEffect(() => { latest.current = { value, onChange }; });
 

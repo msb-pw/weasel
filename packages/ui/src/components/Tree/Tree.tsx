@@ -73,15 +73,20 @@ export const Tree = forwardRef(function Tree(
   {
     nodes, empty, className,
     'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy,
-    expandedIds, defaultExpandedIds, onExpandedChange, foldBy = 'twisty', pressFolds = true, hang = false, guides = false,
-    selectionMode = 'none', selectionFollowsFocus = false, selectedIds, defaultSelectedIds, onSelectionChange,
-    onAction, onRowKeyDown, onRowContextMenu,
-    onMove: move, onCopy, onLink, canDrop, onDragOutside, onDropOutside, ghost = true, renderGhost, externalDrag, dropRef,
-    disabled: off, disabledReason, readOnly, readOnlyReason,
+    expandedIds, defaultExpandedIds, foldBy = 'twisty', pressFolds = true, hang = false, guides = false,
+    selectionMode = 'none', selectionFollowsFocus = false, selectedIds, defaultSelectedIds, canDrop, ghost = true, renderGhost, externalDrag, dropRef,
+    disabled: off, disabledReason, readOnly, readOnlyReason, ...given
   }: TreeProps,
   ref: Ref<HTMLElement>,
 ) {
   const hold = useControlHold({ disabled: off, disabledReason, readOnly, readOnlyReason }, { readonlyRole: false });
+  const {
+    onExpandedChange, onSelectionChange, onAction, onRowKeyDown, onRowContextMenu, onMove: move, onCopy, onLink, onDragOutside, onDropOutside,
+  } = hold.callbacks(given, {
+    looks: ['onExpandedChange', 'onSelectionChange', 'onAction', 'onRowKeyDown'],
+    // A drag a hold ends still tells whoever it was over that it left.
+    free: ['onRowContextMenu', 'onDragOutside'],
+  });
   const { expanded, toggle, expand, foldAll } = useTreeFold(expandedIds, defaultExpandedIds, onExpandedChange, hold.disabled);
   const rowTip = useRowTip();
   const baseId = useId();

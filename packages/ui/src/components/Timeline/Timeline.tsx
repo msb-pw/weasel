@@ -86,13 +86,18 @@ export interface TimelineProps extends HoldProps {
 /** A keyframe editor for a set of tracks: a ruler to scrub and zoom on, a
  *  lane per track, and a transport. Every edit comes back through `onChange`
  *  as a new track array; Delete or Backspace removes the selected key. */
-export function Timeline(props: TimelineProps): ReactElement {
+export function Timeline(given: TimelineProps): ReactElement {
+  const hold = useControlHold(given, { readonlyRole: false });
+  const props = hold.callbacks(given, {
+    looks: ['onWindowChange', 'onModeChange'],
+    // A selection whose track changed from outside is reported gone, held or not; the lanes refuse a press's.
+    free: ['onSelectionChange'],
+  });
   const { tracks, duration, playhead, onSeek, renderKeyEditor, label, className } = props;
 
   const labelId = useId();
   const named = shows(label);
   const labelledBy = props['aria-labelledby'] ?? (named && !props['aria-label'] ? labelId : undefined);
-  const hold = useControlHold(props, { readonlyRole: false });
   const extent = useMemo(() => rulerExtent(tracks, duration), [tracks, duration]);
   const { win, bounds, setWindow } = useTimeWindow(props.window, extent, props.onWindowChange);
   const { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, preview } = useKeyAndSegment(props.selection, tracks, props.onSelectionChange);

@@ -98,11 +98,13 @@ const SORTED_REFUSAL = 'Clear the sort to reorder rows';
  */
 export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) {
   const {
-    rows, columns, defaultSort, onReorder, rowLabel, empty = '—', className,
-    rowClassName, renderDetail, rowExpandable, expandedIds, defaultExpandedIds, onExpandedChange, groupOf, groupHeader,
+    rows, columns, defaultSort, rowLabel, empty = '—', className,
+    rowClassName, renderDetail, rowExpandable, expandedIds, defaultExpandedIds, groupOf, groupHeader,
   } = props;
   const hold = useControlHold(props, { readonlyRole: false });
-  const onRowClick = hold.disabled ? undefined : props.onRowClick;
+  const { onReorder, onExpandedChange, ...calls } = hold.callbacks(props, { looks: ['onRowClick', 'onExpandedChange'] });
+  // Without it a disabled row leaves its keys to the page.
+  const onRowClick = hold.disabled ? undefined : calls.onRowClick;
   const activates = !!props.onRowClick;
   const [sortState, setSort] = useState<SortState>(defaultSort ?? null);
   const sort = sortIn(sortState, columns);
@@ -130,8 +132,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const drag = useReorderDragList({
     items: shownRows.map((r) => ({ id: r.id, label: '' })),
     selectedIds: [],
-    // Read at release, so a grid held while a drag was under way moves nothing.
-    onReorder: (ids, target) => { if (!hold.held) onReorder?.(ids, target); },
+    onReorder: (ids, target) => onReorder?.(ids, target),
     rowSelector: ':not([data-detail-of], [data-group])',
   });
   const dragEnabled = !!onReorder;

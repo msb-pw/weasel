@@ -115,11 +115,12 @@ function keepData<T>(_at: number, from: T): T {
  * | click a band | select it |
  * | `←` `→` on a focused seam | move it by one step; `shift` for ten |
  */
-export function BandEditor<T, F extends Quantity = number>(props: BandEditorProps<T, F>): ReactElement {
+export function BandEditor<T, F extends Quantity = number>(given: BandEditorProps<T, F>): ReactElement {
+  // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
+  const hold = useControlHold(given, { readonlyRole: false });
+  const props = hold.callbacks(given, { looks: ['onSelectionChange'] });
   const { value: tagged, display = SEAM_DISPLAY, min, max, limits, scale, ticks, renderBand, bandLabel, label, className } = props;
   const { selectedIndex, onSelectionChange } = useBandSelection(props);
-  // The bands are buttons, which take no aria-readonly; the range ends add it for their slider role.
-  const hold = useControlHold(props, { readonlyRole: false });
   const snap = props.snap ?? true;
   const splitBand = props.splitBand ?? keepData;
 

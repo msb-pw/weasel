@@ -53,10 +53,11 @@ export interface MeshHandlesProps extends HoldProps {
 export function MeshHandles(props: MeshHandlesProps): ReactElement {
   const { toScreen, toLocal, width, height, className } = props;
   const hold = useControlHold(ownHold(props), { readonlyRole: false });
+  const { onInput, onChange, onCancel } = hold.callbacks(props);
   const { shown: value, edits } = useControlEdits<MeshGradientPaint>(props.value, {
-    onInput: props.onInput && ((next) => props.onInput!(asPaint(next))),
-    onChange: (next) => props.onChange(asPaint(next)),
-    onCancel: props.onCancel,
+    onInput: onInput && ((next) => onInput(asPaint(next))),
+    onChange: (next) => onChange(asPaint(next)),
+    onCancel,
   }, { refuses: hold.refuses });
   const drags = useOverlayDrags();
   const { edges, arms } = meshGuides(value);
