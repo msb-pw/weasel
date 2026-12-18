@@ -23,10 +23,50 @@ Owner tags, after the priority (2026-10-26):
 - **[maintainer]** — needs the maintainer: a look, name, feel or saved-output change he reserved,
   hands-on tuning, a ruling he made to revisit, or hardware or an account only he has
 - **[recheck]** — unsure which; the next pass settles it, asking if it has to
+- **[scour]**, beside an owner tag — a scour optimization: a structural change that the skulkr defect data says
+  would end a recurring cluster of defects, with the count to re-read once the areas have delved the changed code
 - **[waiting]** — nothing to do until something outside happens: a second sighting, CI history, a
   consumer's own run, a backend no node has
 
 ---
+
+## Scour optimizations from the defect read of 2026-12-17
+
+A second read of the scour defects (11,015 undismissed, by keyword over each defect's cause and claim, precision
+sampled by hand, each cause confirmed in the code), past the four specs of 2026-12-15 (drawn walk, edit session, format
+coverage, ownership tokens). Nearly all are fixed, one site at a time; what each entry names is the structure that keeps
+producing them. A third of the rows have no cause, so filter on claims too.
+
+- **(P2) [maintainer] [scour] One policy for NaN and Infinity.** 387 defects (3.5%), 21 open, across geom, ui,
+  quantity, audio, animator, core, and svg (d-f32bb9f335 geom `markers.ts`, d-8fcea2fdbc animator `offsetPhysics.ts`,
+  d-033d1f6dee core `useDecayLoop.ts`, d-4bf929c22a kernel3d `camera.ts`). About 690 hand-written `isFinite` checks in
+  415 files, about 20 finite helpers (`finiteOr` is defined twice, beside `finiteFrame`, `checkFinite`, `assertFinite`,
+  and `registry/isFiniteNumber`), and 210 lines of one-case rulings in `docs/unruled.md`, so sibling functions disagree
+  on whether to throw, clamp, or default. Change: a conventions rule that a `number` is finite by contract and checked
+  only where untrusted input enters (parsers, prefs, URLs), one shared helper module, and a branded `Finite` where a
+  value crosses a public API. Extends the reviewer ruling of 2026-12-08 to narrow types. Filter: `NaN`, non-finite,
+  `Infinity`, finite.
+- **(P2) [agent] [scour] Refuse a held or read-only control's edits once, where its callbacks are called.** About 110
+  (1.0%), 5 open (d-d7590e8a2a `ListEditor.tsx`, d-1cb27a881f `MatrixCell.tsx`, d-f011334f2a `CycleButton.tsx`,
+  d-8458c0c162 `BarMenu.tsx`, d-802b4cbb6d `handleOverlay.module.css`). `useControlHold` gives each control a
+  `gate(live)` to wrap around each path that changes its value; ui has about 88 hand-written `refuses` checks against
+  14 `gate(` calls, and `holdCases.fixtures` lists paths by hand, so a keyboard, portal, or alt-click path nobody
+  listed gets through, as does a stylesheet with no `[data-held]` rule. Change: the hold wraps `onInput`, `onChange`,
+  and `onCancel` once, one shared `[data-held]` stylesheet covers cursors and hover, and the test checks callbacks
+  rather than a list of paths. About 20 overlap the edit-session spec's "disabled mid-edit" row.
+- **(P2) [agent] [scour] Make an automatic origin the default for Float32 paths.** 82 (0.7%), 4 open (d-dee0a85be7
+  diagram `outlines/figures.ts`, d-dd66defd83 geom `bezierCubic.ts`, d-35d65cb307 geom `anchors.ts`, d-ce2b3514ad
+  animator `resolveSkeleton.ts`). `PathBuilder` stores world coordinates in a `Float32Array` with no origin unless the
+  caller adds `.autoOrigin()`; many of the 66 `new PathBuilder(` calls don't (`diagram/src/edge.ts` `stubsPath`).
+  Change: `build()` sets an automatic origin unless told not to, and other Float32 world buffers (the skeleton
+  matrices) do the same.
+- **(P3) [agent] [scour] One reader that turns a binding into its parts for display.** 69 (0.6%), mostly low
+  (d-4b5ed9e139, d-2c970d252d, d-cc91b88d47, d-991a5300aa). Shortcut text is built separately by `describeKeymap`,
+  `describeShortcuts`, forge's `describeBinding`, devtools' `keyName`, apps/draw's `ActionsWidget`, and
+  `keyLegendFromCode` beside `keyLegendFromKey`.
+- **(P3) [recheck] [scour] Pref conditions evaluated by one walker.** 221, 1 open (d-01fdf6ce92, d-f5af00248f,
+  d-d3fc92f981): `applyPrefConditions` and `prefStatusAt` disagreed on `showIf`, `enableIf`, and aliases.
+  `labkit/config/visible.ts` already defers to `prefStatusAt`; check whether any other walker is left, then close.
 
 ## Tools & gestures
 
