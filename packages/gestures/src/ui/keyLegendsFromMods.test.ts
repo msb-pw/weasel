@@ -74,7 +74,7 @@ describe('keyLegendsFromMods — legend override', () => {
   it('honors legend: "symbol" off macOS with the ISO/IEC 9995-7 symbols', () => {
     for (const platform of ['windows', 'linux'] as const) {
       expect(keyLegendsFromMods(['mod', 'ctrl', 'alt', 'shift', 'meta'].map((name) => ({ name: name as ModifierKey })), { platform, legend: 'symbol' }))
-        .toEqual(['⎈', '⎈', '⎇', '⇧', '⊞'].map((label) => ({ label, modifier: true })));
+        .toEqual(['⎈', '⎈', '⎇', '⇧', '⊞'].map((label) => ({ label, modifier: true, ...(label === '⊞' && platform === 'linux' && { name: 'Super' }) })));
       expect(['Escape', 'Enter', 'Tab', 'Space', 'Backspace', 'Delete', 'ContextMenu'].map((k) => keyLegendFromKey(k, { platform, legend: 'symbol' }).label))
         .toEqual(['⎋', '↵', '⇥', '␣', '⟵', '⌦', '▤']);
     }
