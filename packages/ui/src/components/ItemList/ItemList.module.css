@@ -33,12 +33,12 @@
   color: var(--wzl-fg);
   background: transparent;
   border-radius: var(--wzl-radius-sm);
-  cursor: default;
+  cursor: var(--_held-cursor, default);
   overflow: hidden;
   white-space: nowrap;
 }
 
-.row:hover {
+.row:hover:not(:where([data-held='disabled'] *)) {
   background: var(--wzl-surface-hover);
 }
 
@@ -143,5 +143,4 @@
 
 .list[data-held='disabled'] .row {
   color: var(--wzl-fg-subtle);
-  cursor: not-allowed;
 }

@@ -46,14 +46,6 @@ producing them. A third of the rows have no cause, so filter on claims too.
   only where untrusted input enters (parsers, prefs, URLs), one shared helper module, and a branded `Finite` where a
   value crosses a public API. Extends the reviewer ruling of 2026-12-08 to narrow types. Filter: `NaN`, non-finite,
   `Infinity`, finite.
-- **(P2) [agent] [scour] Refuse a held or read-only control's edits once, where its callbacks are called.** About 110
-  (1.0%), 5 open (d-d7590e8a2a `ListEditor.tsx`, d-1cb27a881f `MatrixCell.tsx`, d-f011334f2a `CycleButton.tsx`,
-  d-8458c0c162 `BarMenu.tsx`, d-802b4cbb6d `handleOverlay.module.css`). `useControlHold` gives each control a
-  `gate(live)` to wrap around each path that changes its value; ui has about 88 hand-written `refuses` checks against
-  14 `gate(` calls, and `holdCases.fixtures` lists paths by hand, so a keyboard, portal, or alt-click path nobody
-  listed gets through, as does a stylesheet with no `[data-held]` rule. Change: the hold wraps `onInput`, `onChange`,
-  and `onCancel` once, one shared `[data-held]` stylesheet covers cursors and hover, and the test checks callbacks
-  rather than a list of paths. About 20 overlap the edit-session spec's "disabled mid-edit" row.
 - **(P2) [agent] [scour] Make an automatic origin the default for Float32 paths.** 82 (0.7%), 4 open (d-dee0a85be7
   diagram `outlines/figures.ts`, d-dd66defd83 geom `bezierCubic.ts`, d-35d65cb307 geom `anchors.ts`, d-ce2b3514ad
   animator `resolveSkeleton.ts`). `PathBuilder` stores world coordinates in a `Float32Array` with no origin unless the

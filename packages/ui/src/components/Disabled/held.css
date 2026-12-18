@@ -1,0 +1,11 @@
+/* What a held control shows the pointer. A mark that edits takes its cursor as `var(--_held-cursor, grab)`, so a held
+ * control's marks invite nothing without a rule of its own; what still works while held (a fold, a tab) keeps a plain
+ * one. A hover that offers an edit leaves held marks out with `:not(:where([data-held] *))`. `heldStyles.test.ts` holds every drag cursor to this. */
+[data-held='readOnly'] {
+  --_held-cursor: default;
+}
+
+[data-held='disabled'] {
+  --_held-cursor: not-allowed;
+  cursor: not-allowed;
+}

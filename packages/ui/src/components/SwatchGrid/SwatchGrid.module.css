@@ -19,7 +19,7 @@
     linear-gradient(var(--swatch), var(--swatch)),
     var(--wzl-checker-layer);
   background-clip: padding-box;
-  cursor: pointer;
+  cursor: var(--_held-cursor, pointer);
 }
 
 /* Out of flow, so a glyph never sizes its swatch. */
@@ -36,7 +36,7 @@
   pointer-events: none;
 }
 
-.swatch:hover {
+.swatch:hover:not(:where([data-held] *)) {
   border-color: var(--wzl-fg-muted);
 }
 
@@ -102,19 +102,8 @@
   white-space: nowrap;
 }
 
-/* A held palette's swatches apply nothing, so they neither invite a click nor answer the pointer. */
-[data-held='readOnly'] .swatch {
-  cursor: default;
-}
-
 /* Composed with the fade a swatch laid along a ring takes as it slides off an end. */
 .swatch[aria-disabled] {
   opacity: calc(0.5 * var(--along-shown, 1));
   filter: var(--wzl-disabled-filter);
-  cursor: not-allowed;
-}
-
-.swatch[aria-disabled]:hover:not([aria-current], [aria-pressed='true']),
-[data-held='readOnly'] .swatch:hover:not([aria-current], [aria-pressed='true']) {
-  border-color: var(--wzl-border);
 }

@@ -48,6 +48,17 @@ describe('useTextDraft', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('gives a previewing caller back the text it began from as a hold begins', () => {
+    const calls: unknown[] = [];
+    const { result, rerender } = renderHook(({ held }) => useTextDraft({
+      value: 'a', held, onChange: (next) => calls.push(['change', next]), onInput: (next) => calls.push(['input', next]), onCancel: () => calls.push('cancel'),
+    }), { initialProps: { held: false } });
+    act(() => result.current.type('ab'));
+    rerender({ held: true });
+    act(() => result.current.settle());
+    expect(calls).toEqual([['input', 'ab'], ['input', 'a'], 'cancel']);
+  });
+
   it('drops a draft and commits nothing once the field is held', () => {
     const onChange = vi.fn();
     const { result, rerender } = renderHook(({ held }) => useTextDraft({ value: 'a', onChange, held }), { initialProps: { held: false } });

@@ -77,7 +77,7 @@ export function MatrixCell({
   summary,
   siblings,
   custom = false,
-  setConfig,
+  setConfig: given,
   onOpen,
 }: {
   path: string;
@@ -100,6 +100,12 @@ export function MatrixCell({
   onOpen: (el: HTMLElement) => void;
 }) {
   const valueId = useId();
+  const { access, hold } = useCellHold(leaf, disabled);
+  const writable = access.state === 'enabled';
+  // Every write the cell makes goes through here, so a held cell makes none.
+  const setConfig = (at: string, next: unknown): void => {
+    if (writable) given(at, next);
+  };
   const shown = fieldValue(leaf, value);
   const write = (next: unknown): void => setConfig(path, next);
   const choices = useFieldChoices();
@@ -111,17 +117,15 @@ export function MatrixCell({
       )
     : null;
   const label = hint ? `${name}, ${hint}` : name;
-  const { access, hold } = useCellHold(leaf, disabled);
   const readOnly = access.state === 'readOnly';
   const held = access.state === 'disabled';
-  const writable = access.state === 'enabled';
 
   // Option/Alt-click hands a pinned cell back to the fallback, and does nothing
   // else on any cell — it must not also flip or open what it lands on.
   const unpinned = (e: MouseEvent): boolean => {
     if (!e.altKey) return false;
     e.preventDefault();
-    if (canUnpin && writable) setConfig(path, AUTO);
+    if (canUnpin) setConfig(path, AUTO);
     return true;
   };
 
@@ -140,7 +144,7 @@ export function MatrixCell({
       readOnly,
       hold,
       onClick: (e) => {
-        if (!unpinned(e) && writable) field.onChange(!on);
+        if (!unpinned(e)) field.onChange(!on);
       },
     });
   } else if (inline && field?.kind === 'color') {

@@ -4,6 +4,7 @@ import { Focusable } from '../Tooltip/Focusable';
 import { DisclosureRow } from '../Disclosure';
 import { holdScope, useControlAccess, type HoldProps } from '../Disabled';
 import { Unheld } from '../Disabled/Disabled';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { Tooltip, TooltipTrigger } from '../Tooltip';
 import { itemsOf, rowRuns } from './items';
 import { familyStepName, Reset, shortName, stepLabels, tipOf } from './parts';
@@ -309,11 +310,7 @@ function HeldTokenPanel({
   }, [tokens]);
   const access = useControlAccess();
   const held = access.state !== 'enabled';
-  const change = useCallback<OnChange>((name, value) => { if (!held) onChange(name, value); }, [held, onChange]);
-  const scaleChange = useMemo(
-    () => onScaleChange && ((group: string, scale: TokenScale) => { if (!held) onScaleChange(group, scale); }),
-    [held, onScaleChange],
-  );
+  const edits = useHeldCallbacks(access)({ onChange, onScaleChange });
   // Not stopped by a hold: a slider held mid-drag still puts its previews back.
   const drag = useMemo<ScaleDragCallbacks>(() => ({ onInput, onScaleInput, onCancel }), [onInput, onScaleInput, onCancel]);
 
@@ -338,8 +335,8 @@ function HeldTokenPanel({
             scales={scales}
             byGroup={byGroup}
             prefix={namePrefix}
-            onChange={change}
-            onScaleChange={scaleChange}
+            onChange={edits.onChange}
+            onScaleChange={edits.onScaleChange}
             drag={drag}
           />
         );

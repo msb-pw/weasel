@@ -75,6 +75,7 @@ function BooleanControl(p: PropertyBooleanFieldProps) {
   const box = useRef<HTMLInputElement>(null);
   const named = useFieldControl({ id: p.id, 'aria-label': p.name });
   const hold = useNativeHold({ ...p, 'aria-describedby': named['aria-describedby'] });
+  const report = hold.callbacks({ onChange: p.onChange, onClear: p.onClear });
   const text = useNameText(p.name);
   const row = usePropertyRow();
   useEffect(() => {
@@ -120,10 +121,9 @@ function BooleanControl(p: PropertyBooleanFieldProps) {
         onChange={(e) => {
           // A click clears `indeterminate`, and the effect only puts it back if something renders.
           e.target.indeterminate = marked;
-          if (hold.refuses) return;
           // Off steps back to not set where the field may hold neither.
-          if (clearable && !p.mixed && !unset && !on) p.onClear!();
-          else p.onChange(e.target.checked);
+          if (clearable && !p.mixed && !unset && !on) report.onClear!();
+          else report.onChange(e.target.checked);
         }}
       />)}
     </Dimmed>
@@ -132,7 +132,10 @@ function BooleanControl(p: PropertyBooleanFieldProps) {
 
 const noInput = (): void => {};
 
-function StringControl(p: PropertyStringFieldProps) {
+function StringControl(given: PropertyStringFieldProps) {
+  const named = useFieldControl({ id: given.id, 'aria-label': given.name });
+  const hold = useNativeHold({ ...given, 'aria-describedby': named['aria-describedby'] });
+  const p = { ...given, ...hold.callbacks({ onInput: given.onInput, onChange: given.onChange, onCancel: given.onCancel }) };
   const value = p.mixed || p.unset ? '' : (p.value ?? '');
   const placeholder = p.placeholder ?? (p.unset ? '—' : undefined);
   const waits = p.onInput !== undefined && (p.inputWaitMs ?? 0) > 0;
@@ -140,8 +143,6 @@ function StringControl(p: PropertyStringFieldProps) {
   // Text still waiting goes out before what ends the edit, as the edit protocol orders them.
   const flushed = <A extends unknown[]>(then: ((...args: A) => void) | undefined) =>
     waits && then ? (...args: A) => { input.flush(); then(...args); } : then;
-  const named = useFieldControl({ id: p.id, 'aria-label': p.name });
-  const hold = useNativeHold({ ...p, 'aria-describedby': named['aria-describedby'] });
   const typed = useTextDraft({ ...p, value, held: hold.refuses, onInput: waits ? input.type : p.onInput, onCancel: flushed(p.onCancel), onChange: flushed(p.onChange)! });
   const edit = waits
     ? {

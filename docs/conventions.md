@@ -354,7 +354,13 @@ A kit component's props use the DOM's and React Aria's names where one exists
   everything inside it, an inner `false` adds nothing, the nearest reason
   wins, and disabled beats read-only. A control held with no reason is
   natively disabled; one held for a reason stays focusable, refuses changes,
-  and says why in its tooltip and description. Tabs and disclosures move
+  and says why in its tooltip and description. A control calls its callbacks
+  through its hold (`callbacks` from `useControlHold` or `useNativeHold`, or
+  `useHeldCallbacks`), which refuses every `on…` prop not named as a look or
+  as free, and still ends an edit the hold cuts off with its cancel; a check of
+  its own is only for an input that would move focus, a draft or uncontrolled
+  state. A mark that offers an edit takes its cursor as
+  `var(--_held-cursor, grab)`, from `Disabled/held.css`. Tabs and disclosures move
   between views, so they read no scope.
 - **Controlled pairs**: a held value `x` reports through `onXChange`
   (`collapsedIds`/`onCollapsedChange`, `window`/`onWindowChange`). A selection

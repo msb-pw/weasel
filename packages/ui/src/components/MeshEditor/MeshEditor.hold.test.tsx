@@ -21,6 +21,6 @@ describeHold('MeshEditor', (mount, own) => {
       }),
       'space switch': () => unlessDisabled(screen.getByRole('radio', { name: 'OKLab' }), (el) => fireEvent.click(el)),
     },
-    changed: () => onChange.mock.calls.length + onInput.mock.calls.length > 0,
+    calls: { onChange, onInput },
   };
 }, { ariaHeld: false });

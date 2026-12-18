@@ -39,7 +39,7 @@ describeHold('CurveEditor', (mount, own) => {
     targets: () => [svg(), ...anchors()],
     described: () => [svg()],
     paths: curvePaths,
-    changed: () => onInput.mock.calls.length + onChange.mock.calls.length > 0,
+    calls: { onInput, onChange },
   };
 }, { ariaHeld: false });
 
@@ -55,7 +55,7 @@ describeHold('LayeredCurveEditor', (mount, own) => {
     targets: () => [svg(), ...anchors()],
     described: () => [svg()],
     paths: curvePaths,
-    changed: () => onChange.mock.calls.length > 0,
+    calls: { onChange },
   };
 }, { ariaHeld: false });
 

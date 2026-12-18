@@ -168,7 +168,7 @@ function UnitFieldBody({
   placeholder,
   mixed = false,
   steppers,
-  hold: { attrs: held, refuses: disabled, access },
+  hold: { attrs: held, refuses: disabled, access, callbacks },
   settleWhenIdle,
   stepperSide = 'start',
   ghost,
@@ -191,7 +191,7 @@ function UnitFieldBody({
     disabled,
     mixed,
     settleWhenIdle,
-    callbacks: { onChange, onInput, onCancel, onOffset, onClear },
+    callbacks: callbacks({ onChange, onInput, onCancel, onOffset, onClear }),
   });
 
   useImperativeHandle(settleRef, () => typing.settle);

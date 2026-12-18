@@ -33,6 +33,6 @@ describeHold('GradientHandles', (mount, own) => {
         fireEvent.pointerUp(end(), { clientX: 80, clientY: 30, pointerId: 1 });
       },
     },
-    changed: () => onChange.mock.calls.length + onInput.mock.calls.length > 0,
+    calls: { onChange, onInput },
   };
 }, { readonlyRole: false });

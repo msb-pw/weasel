@@ -90,7 +90,7 @@ export const InlineRange = forwardRef(function InlineRange(
   const field = useFieldControl({ id: own.id, 'aria-label': own['aria-label'], 'aria-labelledby': own['aria-labelledby'], 'aria-describedby': own['aria-describedby'] });
   const hold = useNativeHold({ disabled, disabledReason, readOnly, readOnlyReason, 'aria-describedby': field['aria-describedby'] });
   const thumb = (v: number) => thumbValue(v, min, max, own.step);
-  const edit = useRangeEdit(given, { onValueInput, onValueChange, onValueCancel }, hold.refuses, thumb, unset);
+  const edit = useRangeEdit(given, hold.callbacks({ onValueInput, onValueChange, onValueCancel }), hold.refuses, thumb, unset);
   const merged = useMemo(() => mergeRefs(edit.ref, ref), [edit.ref, ref]);
   const value = edit.shown;
   const named = { ...own, onChange: own.onChange ?? NOOP, ...field };

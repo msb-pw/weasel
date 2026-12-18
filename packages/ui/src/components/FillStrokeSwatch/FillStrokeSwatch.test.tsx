@@ -242,8 +242,8 @@ describe('<FillStrokeSwatch> held', () => {
     }
   });
 
-  it('closes an open editor and passes on none of its edits once held', () => {
-    const props: FillStrokeSwatchProps = { fill: RED, stroke: BLUE, target: 'fill', onTargetChange: vi.fn(), onInput: vi.fn(), onChange: vi.fn() };
+  it('closes an open editor once held, giving back the paint its edit began from', () => {
+    const props: FillStrokeSwatchProps = { fill: RED, stroke: BLUE, target: 'fill', onTargetChange: vi.fn(), onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
     const { rerender } = renderWithIcons(<FillStrokeSwatch {...props} />);
     const input = solidInput(open('Fill'));
     fireEvent.input(input, { target: { value: '#00ff00' } });
@@ -252,7 +252,9 @@ describe('<FillStrokeSwatch> held', () => {
     fireEvent.input(input, { target: { value: '#ffff00' } });
     fireEvent.blur(input);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(props.onInput).toHaveBeenCalledTimes(1);
+    expect(props.onInput).toHaveBeenCalledTimes(2);
+    expect(props.onInput).toHaveBeenLastCalledWith('fill', RED);
+    expect(props.onCancel).toHaveBeenCalledExactlyOnceWith('fill');
     expect(props.onChange).not.toHaveBeenCalled();
     rerender(<FillStrokeSwatch {...props} />);
     expect(screen.queryByRole('dialog')).toBeNull();
