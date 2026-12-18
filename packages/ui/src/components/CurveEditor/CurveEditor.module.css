@@ -62,7 +62,7 @@
 /* Caller-set locked anchors share the gray pinned fill but signal
  * "not interactive at all" via the not-allowed cursor. */
 .anchor:where(.locked) {
-  cursor: not-allowed;
+  cursor: var(--_held-cursor, not-allowed);
 }
 
 /* Endpoint vertices render as diamonds (rotated squares) instead of
