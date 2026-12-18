@@ -67,6 +67,12 @@ describe('describeBinding', () => {
     expect(word({ kind: 'keyHeld', key: 'Space' })).toMatch(/^Hold /);
   });
 
+  it('names a key bound with Ctrl as such, which no chip draws', () => {
+    const word = (spec: unknown) => describeBinding(spec as GestureSpec);
+    expect(word({ kind: 'key', key: '1', mods: { ctrl: true } })).toBe('Ctrl-1');
+    expect(word({ kind: 'keyHeld', key: '1', mods: { ctrl: true } })).toBe('Hold Ctrl-1');
+  });
+
   it('words a pointer gesture with the modifiers it needs and the direction it takes', () => {
     const word = (spec: unknown) => describeBinding(spec as GestureSpec);
     expect(word({ kind: 'click', mods: { shift: true } })).toBe('Shift-click');

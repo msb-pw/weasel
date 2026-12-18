@@ -139,13 +139,13 @@ function isClipValue(v: unknown, typedArrays: boolean, open = new Set<object>())
 }
 
 /** `n`, refused where it is not finite: JSON writes that as `null`, which `bindClip` refuses. */
-function finiteOr(n: number, problem: string): number {
+function finiteOrThrow(n: number, problem: string): number {
   if (!Number.isFinite(n)) throw new Error(`toClip: ${problem.replace('#', String(n))}, which JSON cannot hold.`);
   return n;
 }
 
 /** `n`, written `null` where it is `Infinity`, as JSON writes it and `bindClip` reads it back; refused where otherwise not finite. */
-const endlessOr = (n: number, problem: string): number | null => (n === Infinity ? null : finiteOr(n, problem));
+const endlessOr = (n: number, problem: string): number | null => (n === Infinity ? null : finiteOrThrow(n, problem));
 
 /** The first number in `value`, at any depth, that JSON would write as `null`. */
 function nonFiniteIn(value: unknown): number | undefined {
@@ -160,7 +160,7 @@ function nonFiniteIn(value: unknown): number | undefined {
 
 /** A loop count as a clip holds it: an endless count is written as `true`, the same policy. */
 const loopOr = (loop: boolean | number | undefined, problem: string) =>
-  loop === Infinity ? true : typeof loop === 'number' ? finiteOr(loop, problem) : loop;
+  loop === Infinity ? true : typeof loop === 'number' ? finiteOrThrow(loop, problem) : loop;
 
 function easingOf(spec: KeyEasing | undefined, where: string): ClipKey['easing'] {
   if (spec === undefined || typeof spec === 'string') return spec;
@@ -196,15 +196,15 @@ function sampledToClip(track: SampledTrack<any>, where: string): ClipSampledTrac
     target: track.targetName,
     keys: track.keys.map((k) => {
       if (!isClipValue(k.value, true)) throw new Error(`toClip: ${where} holds a value JSON cannot round-trip, at t = ${k.t}.`);
-      return defined<ClipKey>({ t: finiteOr(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where), handles: handlesOf(k.handles, where, k.t) });
+      return defined<ClipKey>({ t: finiteOrThrow(k.t, `${where} has a key at t = #`), value: tagTypedArrays(k.value) as ClipValue, easing: easingOf(k.easing, where), handles: handlesOf(k.handles, where, k.t) });
     }),
     interpolate: track.interpolateName,
     weight: typeof track.weight === 'function' ? track.weightName
-      : track.weight === undefined ? undefined : finiteOr(track.weight, `${where} has a weight of #`),
+      : track.weight === undefined ? undefined : finiteOrThrow(track.weight, `${where} has a weight of #`),
     axes: track.axes && ([...track.axes] as ClipSampledTrack['axes']),
     composite: track.composite,
     pace: track.pace,
-    face: track.face && defined<TrackFace>({ offset: track.face.offset === undefined ? undefined : finiteOr(track.face.offset, `${where} faces with an offset of #`) }),
+    face: track.face && defined<TrackFace>({ offset: track.face.offset === undefined ? undefined : finiteOrThrow(track.face.offset, `${where} faces with an offset of #`) }),
   });
 }
 
@@ -226,12 +226,12 @@ function retimingToClip(track: TimelineTrack, where: string): Pick<ClipTimelineT
   const bad = nonFiniteIn(remap?.curve);
   if (bad !== undefined) throw new Error(`toClip: ${where} remaps its clock along a curve holding ${bad}, which JSON cannot hold.`);
   return {
-    rate: rate === undefined ? undefined : finiteOr(rate, `${where} plays at a rate of #`),
+    rate: rate === undefined ? undefined : finiteOrThrow(rate, `${where} plays at a rate of #`),
     loop: loopOr(loop, `${where} loops # times`),
     remap: remap && defined<ClipRemap>({
       ...remapCopy(remap),
-      window: remap.window && [finiteOr(remap.window[0], `${where}'s remap window opens at #`), finiteOr(remap.window[1], `${where}'s remap window closes at #`)],
-      length: remap.length === undefined ? undefined : finiteOr(remap.length, `${where}'s remap lasts #`),
+      window: remap.window && [finiteOrThrow(remap.window[0], `${where}'s remap window opens at #`), finiteOrThrow(remap.window[1], `${where}'s remap window closes at #`)],
+      length: remap.length === undefined ? undefined : finiteOrThrow(remap.length, `${where}'s remap lasts #`),
     }),
   };
 }
@@ -242,8 +242,8 @@ function trackToClip(track: Track, index: number): ClipTrack {
     if (track.shown && track.shownName === undefined) throw new Error(`toClip: ${where} has a shown target and no shownName.`);
     const { window } = track;
     return defined<ClipTimelineTrack>({
-      kind: 'timeline', label: track.label, at: finiteOr(track.at, `${where} is at #`), timeline: timelineToClip(track.timeline, `${where}'s`),
-      window: window && [finiteOr(window[0], `${where}'s window opens at #`), endlessOr(window[1], `${where}'s window closes at #`)],
+      kind: 'timeline', label: track.label, at: finiteOrThrow(track.at, `${where} is at #`), timeline: timelineToClip(track.timeline, `${where}'s`),
+      window: window && [finiteOrThrow(window[0], `${where}'s window opens at #`), endlessOr(window[1], `${where}'s window closes at #`)],
       shown: track.shownName,
       ...retimingToClip(track, where),
     });
@@ -255,7 +255,7 @@ function trackToClip(track: Track, index: number): ClipTrack {
     events: track.events.map((e) => {
       if (e.name === undefined) throw new Error(`toClip: ${where} has an event with no name, at t = ${e.t}.`);
       if (e.data !== undefined && !isClipValue(e.data, false)) throw new Error(`toClip: ${where} carries data JSON cannot round-trip, at t = ${e.t}.`);
-      return defined({ t: finiteOr(e.t, `${where} has an event at t = #`), name: e.name, data: e.data as ClipValue | undefined });
+      return defined({ t: finiteOrThrow(e.t, `${where} has an event at t = #`), name: e.name, data: e.data as ClipValue | undefined });
     }),
   });
 }
@@ -283,8 +283,8 @@ export function toClip(timeline: Omit<BoundClip, 'tracks'> & { readonly tracks: 
   const { ranges } = timeline;
   const loop = loopOr(timeline.loop, 'the timeline loops # times');
   for (const [name, [a, b]] of Object.entries(ranges ?? {})) {
-    finiteOr(a, `the range "${name}" starts at #`);
-    finiteOr(b, `the range "${name}" ends at #`);
+    finiteOrThrow(a, `the range "${name}" starts at #`);
+    finiteOrThrow(b, `the range "${name}" ends at #`);
   }
   return defined<Clip>({ version: 1, ...timelineToClip(timeline, "the timeline's"), loop, ranges: rangesCopy(ranges) });
 }

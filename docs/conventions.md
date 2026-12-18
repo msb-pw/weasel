@@ -137,6 +137,26 @@ A bounds function given nothing to bound returns `null` (`boundsOfCoords`,
 `unionRects`, `boundsOfPaths`, `aabbOfPoints`); one given a path that draws
 nothing returns a zero-size box.
 
+## A `number` is finite
+
+A parameter or field typed `number` holds a finite number. Passing `NaN` or an
+infinity is the caller's mistake, and the function given one need not notice.
+
+- **Check where a value enters weasel**: a parser, stored prefs, a URL, a text
+  field, a message from another frame. Refuse it there or read it as a default,
+  with `isFiniteNumber` or `finiteOr` (`@weasel-js/registry`). Code past that
+  point does not check again.
+- **Arithmetic that makes one from finite input guards itself**: a division by
+  a width of 0, a product that overflows. The guard goes where the bad value
+  arises, not where it does harm.
+- **A field that takes `Infinity` says so in its doc**, with what it means: a
+  run that never ends, a cache with no limit. No other field takes it.
+- **No branded finite type.** Every `+` and `*` answers a plain `number`, so
+  geometry would be casts throughout, and a cast checks nothing.
+
+Checks from before this rule (2026-12-17) stay until their code is next
+changed. A disagreement between two of them over `NaN` is not a defect.
+
 ## An action's tunable values are its params
 
 Every number an action's result turns on (a tolerance, a strength, a count, a

@@ -2,7 +2,7 @@ import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
 import { commitOps, paintInheritors } from '@weasel-js/core/engine';
-import { deepEqual, isFiniteNumber } from '@weasel-js/registry';
+import { deepEqual } from '@weasel-js/registry';
 import * as coreOps from '@weasel-js/core/ops';
 import { asNodeId, operandContent, requiresContent, withoutPageStructure } from '@weasel-js/core';
 import { anyLocked } from '../lockedWrites';
@@ -42,9 +42,6 @@ export interface PaintActionSpec<TState, TValue, K extends string, P> {
    *  `NotApplicable` while no operand passes. Omitted, every node can change. */
   writable?(prev: TValue | null | undefined): boolean;
 }
-
-/** `v` when it is a finite number, else `fallback`: how a paint action reads a numeric param. */
-export const finiteOr = <T>(v: unknown, fallback: T): number | T => (isFiniteNumber(v) ? v : fallback);
 
 /** Whether `merge` handed back the value it was given, or one equal to it: nothing to write. */
 const unchanged = (prev: unknown, next: unknown): boolean =>

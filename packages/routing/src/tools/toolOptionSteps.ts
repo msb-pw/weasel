@@ -4,7 +4,7 @@
  * Shift+wheel moves the size.
  */
 import type { PrefNumber } from '@weasel-js/prefs-schema';
-import { getOwn, isFiniteNumber } from '@weasel-js/registry';
+import { getOwn, finiteOr } from '@weasel-js/registry';
 import { createWheelSteps } from './wheelSteps';
 import type { KeySpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../interactions/actions/action';
@@ -85,8 +85,6 @@ export {
   WHEEL_STEP_PX as WHEEL_SIZE_STEP_PX, WHEEL_MAX_STEPS as WHEEL_SIZE_MAX_STEPS, WHEEL_BURST_MS as WHEEL_SIZE_BURST_MS,
 } from './wheelSteps';
 
-const finite = (v: unknown): number => (isFiniteNumber(v) ? v : 0);
-
 /**
  * The size, stepped by the wheel ({@link createWheelSteps}): up grows it, down shrinks it. Reads `deltaX` when
  * `deltaY` is 0, because macOS turns a Shift+wheel into a horizontal one.
@@ -106,8 +104,8 @@ function wheelSizeAction(toolId: string, toolLabel: string, options: ToolOptions
       timing: 'immediate',
       run: (deps, params) => {
         const values = deps.toolOptionValues;
-        const dy = finite(params?.deltaY);
-        const d = dy !== 0 ? dy : finite(params?.deltaX);
+        const dy = finiteOr(params?.deltaY, 0);
+        const d = dy !== 0 ? dy : finiteOr(params?.deltaX, 0);
         if (!values) return;
         const steps = wheelSteps(values, d);
         const dir: 1 | -1 = steps > 0 ? -1 : 1;

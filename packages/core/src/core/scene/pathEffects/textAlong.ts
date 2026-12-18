@@ -6,6 +6,7 @@ import {
   DEG_TO_RAD, boundsOfPath, clamp01, multiply, pathShape, placeAlongRun, rotate, runLength, trackRun, transformPath, translate,
   type Affine, type Path, type RunAlign, type RunPlace, type TrackSide, wrapPositive,
 } from '@weasel-js/geom';
+import { finiteOr } from '@weasel-js/registry';
 import type { DerivedPart } from '../derivedParts';
 import type { EffectItem, EffectSource, PathEffectOptions } from './source';
 import { bandParts, type LaidItem } from './textAlongBands';
@@ -119,4 +120,3 @@ function itemFrame(place: RunPlace, length: number, lift: number): Affine {
 
 /** `clamp01`, with `NaN` read as 0. */
 const unit = (v: number): number => clamp01(v) || 0;
-const finiteOr = (v: number | undefined, d: number): number => (v !== undefined && Number.isFinite(v) ? v : d);

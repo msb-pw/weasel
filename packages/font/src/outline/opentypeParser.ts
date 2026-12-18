@@ -10,6 +10,7 @@
  * the baseline at the pen position, so no transform is applied here.
  */
 
+import { finiteOr } from '@weasel-js/registry';
 import { OUTLINE_PRECISION, type OutlineFace, type OutlineParser } from './OutlineFace';
 import { embeddingOf, hasTrueTypeOutlines, instanceEmbeddingOf, isCuttable } from './faceEmbedding';
 import {
@@ -218,8 +219,6 @@ function isSfnt(bytes: ArrayBuffer): boolean {
 }
 
 const isWoff2 = (bytes: ArrayBuffer): boolean => bytes.byteLength >= 4 && new DataView(bytes).getUint32(0) === 0x774f4632;
-
-const finiteOr = (n: number | undefined, fallback: number): number => (Number.isFinite(n) ? n! : fallback);
 
 /**
  * Parse font file bytes into a face. Accepts single fonts and collections

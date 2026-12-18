@@ -1,6 +1,7 @@
 import type { EffectModule } from '../bases/types';
 import { wrapPositive } from '@weasel-js/geom';
-import { clampParam, finiteOr } from '../shapes/params';
+import { finiteOr } from '@weasel-js/registry';
+import { clampParam } from '../shapes/params';
 import { rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
 /** What an effect of type `perforations` takes as `params`. */
