@@ -21,8 +21,7 @@ const VIEW = viewToMat3({ x: WORLD_X + LEFT - 10 / ZOOM, y: 0, scale: { x: ZOOM,
 
 /** 12.8 px wide from screen x 10, taller than the canvas. */
 function bar(fillRule: 'nonzero' | 'evenodd', origin: boolean): PolygonPath {
-  const b = new PathBuilder().setFillRule(fillRule);
-  if (origin) b.setOrigin(WORLD_X, 0);
+  const b = new PathBuilder().setFillRule(fillRule).setOrigin(origin ? WORLD_X : 0, 0);
   return b.moveTo(WORLD_X + LEFT, 0).lineTo(WORLD_X + LEFT + 0.2, 0)
     .lineTo(WORLD_X + LEFT + 0.2, 1).lineTo(WORLD_X + LEFT, 1).close().build();
 }

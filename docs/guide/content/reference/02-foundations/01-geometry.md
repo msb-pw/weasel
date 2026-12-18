@@ -138,9 +138,8 @@ coordinate offset, and the pen position before it. Returning `false` stops the w
 | `curveTo(x1, y1, x2, y2, x, y)`, `quadTo(x1, y1, x, y)` | A cubic or a quadratic, control points first. |
 | `close()` | A `Z`. A drawing command after it first writes an `M` at the closed subpath's start. |
 | `setFillRule(rule)`, `setOpenFill(rule)` | The fill rule (default `'nonzero'`), and the path's own `openFill` (unset, the engine default). |
-| `setOrigin(x, y)` | Measures the coordinates from `(x, y)`. Points are still given in the path's own space. |
-| `autoOrigin()` | At `build`, picks an origin if none was set and the coordinates pass `ORIGIN_THRESHOLD`. |
-| `build()` | The `PolygonPath`. Every other method returns the builder. |
+| `setOrigin(x, y)` | Measures the coordinates from `(x, y)`. Points are still given in the path's own space. `(0, 0)` asks for no origin. |
+| `build()` | The `PolygonPath`, measured from an origin it picks if none was set and the coordinates pass `ORIGIN_THRESHOLD`. Every other method returns the builder. |
 | `PathBuilder.fromPath(path)`, `PathBuilder.like(path)` | A builder seeded with a path's commands and settings; and an empty one with `path`'s fill rules. |
 
 | Constructor | Builds |

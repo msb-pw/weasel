@@ -46,7 +46,7 @@ export function pathFromD(
   d: string,
   onWarn?: (message: string) => void,
 ): ReturnType<PathBuilder['build']> {
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   const head = strayPathDataHead(d);
   if (head !== undefined) {
     onWarn?.(`path data does not begin with a moveto ("${head}" comes first); nothing is drawn`);

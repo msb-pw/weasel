@@ -6,7 +6,7 @@
  *
  * Also exposes `rectPath` / `polygonFromPoints` shortcuts for the common
  * cases. `rectPath` returns the lighter `RectPath` subtype, not a polygon;
- * the others measure a shape far from 0 from an origin, as `autoOrigin` does.
+ * the others measure a shape far from 0 from an origin, as every built path is.
  */
 
 import { rectToContour, type Rect } from '../box';
@@ -15,7 +15,13 @@ import type { Path, PathFillRule, PathOpenFill, PolygonPath, RectPath } from '..
 import type { CornerSpec } from './cornerSpec';
 import { originFor } from './pathOrigin';
 
-/** Fluent builder for `PolygonPath`; hides the `Uint8Array`/`Float32Array` encoding behind move/line/curve/close calls. */
+/**
+ * Fluent builder for `PolygonPath`; hides the `Uint8Array`/`Float32Array` encoding behind move/line/curve/close calls.
+ *
+ * Points are given in the path's own space. One that reaches `ORIGIN_THRESHOLD` from 0 is built with the `origin`
+ * `originFor` picks, its coords stored as offsets from it, so read them through `worldCoords` or `pathPoint`.
+ * `setOrigin` names another, and `setOrigin(0, 0)` asks for none.
+ */
 export class PathBuilder {
   private cmds: number[] = [];
   private xs: number[] = [];
@@ -23,8 +29,7 @@ export class PathBuilder {
   private openFill: PathOpenFill | undefined;
   private corners: readonly (CornerSpec | null)[] | undefined;
   private origin: { x: number; y: number } | undefined;
-  private auto = false;
-  /** `setOrigin` was called, even with (0, 0), so `autoOrigin` picks none. */
+  /** `setOrigin` was called, even with (0, 0), so `build` picks none. */
   private originSet = false;
   /** The open subpath's start, in the path's own space. */
   private startX = 0;
@@ -59,9 +64,9 @@ export class PathBuilder {
   }
 
   /** A builder for a new path made from `like`'s geometry, as an effect writes one: `like`'s fill rule and
-   *  open-fill rule (a rect's are the defaults), measured from an origin of its own ({@link autoOrigin}). */
+   *  open-fill rule (a rect's are the defaults), measured from an origin of its own (`build` picks). */
   static like(like: Path): PathBuilder {
-    const b = new PathBuilder().autoOrigin();
+    const b = new PathBuilder();
     if (like.kind === 'polygon') b.setFillRule(like.fillRule).setOpenFill(like.openFill);
     return b;
   }
@@ -71,22 +76,12 @@ export class PathBuilder {
    * `origin`: every point given before or after this call is still in the
    * path's own space, and is stored as its offset from the origin, taken in
    * doubles. Far from 0, an origin beside the shape is what keeps its
-   * coordinates' fractions.
+   * coordinates' fractions. `(0, 0)` stores the points as given, with no origin.
    */
   setOrigin(x: number, y: number): this {
     ({ cmds: this.cmds, xs: this.xs, corners: this.corners } = rebased(this.stored(), this.origin, x, y));
     this.origin = x === 0 && y === 0 ? undefined : { x, y };
     this.originSet = true;
-    return this;
-  }
-
-  /**
-   * At `build`, if no origin was set, measure the coords from the one
-   * `originFor` picks for them: none while they stay within
-   * `ORIGIN_THRESHOLD` of 0. For a producer whose points may land far out.
-   */
-  autoOrigin(): this {
-    this.auto = true;
     return this;
   }
 
@@ -160,7 +155,7 @@ export class PathBuilder {
 
   build(): PolygonPath {
     let { cmds, xs, corners, origin } = this;
-    if (this.auto && !this.originSet && !origin) {
+    if (!this.originSet && !origin) {
       // Picked per build and never stored, so later points get their own pick.
       const o = originFor(xs);
       if (o) {
@@ -212,7 +207,7 @@ export function rectPath(x: number, y: number, width: number, height: number): R
 export function asPolygonPath(path: Path): PolygonPath {
   if (path.kind === 'polygon') return path;
   const c = rectToContour(path.x, path.y, path.width, path.height);
-  const b = new PathBuilder().autoOrigin().moveTo(c[0], c[1]);
+  const b = new PathBuilder().moveTo(c[0], c[1]);
   for (let i = 2; i < c.length; i += 2) b.lineTo(c[i], c[i + 1]);
   return b.close().setFillRule('nonzero').build();
 }
@@ -223,7 +218,7 @@ export function asPolygonPath(path: Path): PolygonPath {
 export function polylineFromPoints(
   points: readonly { x: number; y: number }[],
 ): PolygonPath | RectPath {
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   const first = points[0];
   if (!first) return b.build();
   b.moveTo(first.x, first.y);
@@ -247,7 +242,7 @@ export function polygonFromPoints(
       fillRule: opts.fillRule ?? 'nonzero',
     };
   }
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   if (opts.fillRule) b.setFillRule(opts.fillRule);
   b.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) b.lineTo(points[i].x, points[i].y);
@@ -269,7 +264,7 @@ export function ellipsePath(
   const ry = bounds.height / 2;
   const ox = rx * ELLIPSE_KAPPA;
   const oy = ry * ELLIPSE_KAPPA;
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   b.moveTo(cx + rx, cy);
   b.curveTo(cx + rx, cy + oy, cx + ox, cy + ry, cx, cy + ry);
   b.curveTo(cx - ox, cy + ry, cx - rx, cy + oy, cx - rx, cy);
@@ -289,7 +284,7 @@ export function regularPolygonPath(
   rotation = 0,
 ): PolygonPath {
   requireCount('regularPolygonPath', 'sides', sides, 3);
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   for (let i = 0; i < sides; i++) {
     const a = rotation + (i / sides) * Math.PI * 2;
     const x = center.x + radius * Math.cos(a);
@@ -311,7 +306,7 @@ export function starPath(
   rotation = 0,
 ): PolygonPath {
   requireCount('starPath', 'points', points, 2);
-  const b = new PathBuilder().autoOrigin();
+  const b = new PathBuilder();
   const n = points * 2;
   for (let i = 0; i < n; i++) {
     const a = rotation + (i / n) * Math.PI * 2;
@@ -338,7 +333,7 @@ export function linePath(
   a: { x: number; y: number },
   b: { x: number; y: number },
 ): PolygonPath {
-  const pb = new PathBuilder().autoOrigin();
+  const pb = new PathBuilder();
   pb.moveTo(a.x, a.y);
   pb.lineTo(b.x, b.y);
   return pb.build();

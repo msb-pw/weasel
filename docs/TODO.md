@@ -54,12 +54,6 @@ producing them. A third of the rows have no cause, so filter on claims too.
   listed gets through, as does a stylesheet with no `[data-held]` rule. Change: the hold wraps `onInput`, `onChange`,
   and `onCancel` once, one shared `[data-held]` stylesheet covers cursors and hover, and the test checks callbacks
   rather than a list of paths. About 20 overlap the edit-session spec's "disabled mid-edit" row.
-- **(P2) [agent] [scour] Make an automatic origin the default for Float32 paths.** 82 (0.7%), 4 open (d-dee0a85be7
-  diagram `outlines/figures.ts`, d-dd66defd83 geom `bezierCubic.ts`, d-35d65cb307 geom `anchors.ts`, d-ce2b3514ad
-  animator `resolveSkeleton.ts`). `PathBuilder` stores world coordinates in a `Float32Array` with no origin unless the
-  caller adds `.autoOrigin()`; many of the 66 `new PathBuilder(` calls don't (`diagram/src/edge.ts` `stubsPath`).
-  Change: `build()` sets an automatic origin unless told not to, and other Float32 world buffers (the skeleton
-  matrices) do the same.
 - **(P3) [agent] [scour] One reader that turns a binding into its parts for display.** 69 (0.6%), mostly low
   (d-4b5ed9e139, d-2c970d252d, d-cc91b88d47, d-991a5300aa). Shortcut text is built separately by `describeKeymap`,
   `describeShortcuts`, forge's `describeBinding`, devtools' `keyName`, apps/draw's `ActionsWidget`, and
