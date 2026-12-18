@@ -253,8 +253,8 @@ describe('<FillStrokeSwatch> held', () => {
     fireEvent.blur(input);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(props.onInput).toHaveBeenCalledTimes(2);
-    // The editor writes an opaque color without its alpha.
-    expect(props.onInput).toHaveBeenLastCalledWith('fill', { kind: 'solid', color: '#ff0000' });
+    // The editor writes a solid as its color alone, and an opaque one without its alpha.
+    expect(props.onInput).toHaveBeenLastCalledWith('fill', { color: '#ff0000' });
     expect(props.onCancel).toHaveBeenCalledExactlyOnceWith('fill');
     expect(props.onChange).not.toHaveBeenCalled();
     rerender(<FillStrokeSwatch {...props} />);
