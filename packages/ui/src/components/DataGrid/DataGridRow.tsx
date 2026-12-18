@@ -108,7 +108,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
                 open={isExpanded}
                 disabled={hold.disabled}
                 aria-describedby={hold.focus['aria-describedby']}
-                onOpenChange={() => { if (!hold.disabled) detail.onToggle(); }}
+                onOpenChange={detail.onToggle}
                 label={isExpanded ? 'Hide details' : 'Show details'}
                 aria-controls={hasDetail ? detail.id : undefined}
               />

@@ -12,10 +12,10 @@ import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
 import { useRun } from '../Run';
 import { PopFace, popIconAttr } from './popFace';
-import { useDisabled, useReadOnly } from '../Disabled';
+import { useControlAccess, useDisabled } from '../Disabled';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import s from './Bar.module.css';
 
-const ignore = (): void => {};
 
 /** Where a bar's menu reads and writes the values its rows show: the bar's own. */
 export interface BarMenuSources {
@@ -55,8 +55,8 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const lead = useMenuLeast(trigger.button, orientation === 'vertical');
 
   const off = useDisabled().disabled;
-  // Read-only rows still show their values, which leaving `onChange` out would drop from the menu.
-  const write = useReadOnly().readOnly && onChange ? ignore : onChange;
+  // Refused rather than left out, which would drop the rows' values from the menu.
+  const write = useHeldCallbacks(useControlAccess())({ onChange }).onChange;
 
   // `defaultOpen` holds until the menu has opened once or the reader has touched it.
   const pending = useRef(defaultOpen === true);

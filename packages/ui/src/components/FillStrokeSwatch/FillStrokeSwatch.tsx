@@ -23,6 +23,8 @@ export interface FillStrokeSwatchProps extends OverlayPortalProps, HoldProps {
    *  applied when it differs from the editor's, and the recent colors record
    *  its color instead. */
   onChange: (slot: PaintSlot, paint: Paint | null) => Paint | null | void;
+  /** An edit in a chip's paint editor ended with nothing to keep, after `onInput` got its starting paint back. */
+  onCancel?: (slot: PaintSlot) => void;
   /** Toggle a slot between no paint and a paint. Given, it adds the None
    *  button (acting on `target`) and shift-click on a chip. */
   onToggleNone?: (slot: PaintSlot) => void;
@@ -46,16 +48,17 @@ function Chip(props: {
   onTargetChange: (slot: PaintSlot) => void;
   onInput?: (slot: PaintSlot, paint: Paint | null) => void;
   onChange: (slot: PaintSlot, paint: Paint | null) => Paint | null | void;
+  onCancel?: (slot: PaintSlot) => void;
   onToggleNone?: (slot: PaintSlot) => void;
-  /** The swatch's hold, as the trigger's attributes and what it refuses. */
-  held: { attrs: ButtonHoldAttrs & { 'aria-describedby'?: string }; refuses: boolean; disabled: boolean };
+  /** The swatch's hold, as the trigger's attributes and whether its editor may open. */
+  held: { attrs: ButtonHoldAttrs & { 'aria-describedby'?: string }; refuses: boolean };
 }): ReactElement {
   const { slot, paint, targeted, held } = props;
   const trigger = useRef<HTMLButtonElement>(null);
   // A pointer press focuses the chip before it clicks it: what the focus reported, the click does not repeat.
   const press = useRef<'none' | 'down' | 'reported'>('none');
   const [open, setOpen] = useState(false);
-  // Held, an open editor shuts, and drops what it was still to report.
+  // Held, an open editor shuts, which cancels its edit.
   if (open && held.refuses) setOpen(false);
   const { anchor, provide, ready } = useOverlayPortal(props.portalContainer);
   const none = paint === null;
@@ -83,22 +86,19 @@ function Chip(props: {
         {...held.attrs}
         onPointerDown={() => { press.current = 'down'; }}
         onFocus={() => {
-          if (held.disabled) return;
           props.onTargetChange(slot);
           if (press.current === 'down') press.current = 'reported';
         }}
         onClick={(e) => {
           const reported = e.detail > 0 && press.current === 'reported';
           press.current = 'none';
-          if (held.disabled) return;
           if (!reported) props.onTargetChange(slot);
-          if (held.refuses) return;
           // Shift-click is the none toggle, and leaves the editor shut.
           if (e.shiftKey && props.onToggleNone) {
             props.onToggleNone(slot);
             return;
           }
-          setOpen(true);
+          if (!held.refuses) setOpen(true);
         }}
       />
       {ready && provide(
@@ -108,8 +108,9 @@ function Chip(props: {
           onOpenChange={setOpen}
           value={paint}
           aria-label={SLOT_LABEL[slot]}
-          onInput={(next) => { if (!held.refuses) props.onInput?.(slot, next); }}
-          onChange={(next) => (held.refuses ? undefined : props.onChange(slot, next))}
+          onInput={(next) => props.onInput?.(slot, next)}
+          onChange={(next) => props.onChange(slot, next)}
+          onCancel={() => props.onCancel?.(slot)}
         />,
       )}
     </span>
@@ -130,19 +131,20 @@ function Chip(props: {
  */
 export function FillStrokeSwatch(props: FillStrokeSwatchProps): ReactElement {
   const {
-    fill, stroke, target, onTargetChange, onInput, onChange,
-    onToggleNone, onSwap, onReset, shortcuts, className, portalContainer,
+    fill, stroke, target, shortcuts, className, portalContainer,
     disabled, disabledReason, readOnly, readOnlyReason,
   } = props;
   const hold = useControlHold({ disabled, disabledReason, readOnly, readOnlyReason }, { readonlyRole: false });
+  const {
+    onTargetChange, onInput, onChange, onCancel, onToggleNone, onSwap, onReset,
+  } = hold.callbacks(props, { looks: ['onTargetChange'] });
   const held = {
     // Read-only still takes the press that picks the target, so only disabled marks the trigger.
     attrs: { ...hold.button(false), 'aria-describedby': hold.focus['aria-describedby'] },
     refuses: hold.refuses,
-    disabled: hold.disabled,
   };
   const targetPaint = target === 'fill' ? fill : stroke;
-  const chip = { onTargetChange, onInput, onChange, onToggleNone, portalContainer, held };
+  const chip = { onTargetChange, onInput, onChange, onCancel, onToggleNone, portalContainer, held };
   const anyButton = onToggleNone || onSwap || onReset;
   // Read-only refuses Swap and Default as it does the None toggle, which follows it by being pressed.
   const readOnlyButton = hold.access.state === 'readOnly'
@@ -166,19 +168,19 @@ export function FillStrokeSwatch(props: FillStrokeSwatchProps): ReactElement {
               variant="ghost"
               size="sm"
               pressed={targetPaint === null}
-              onClick={hold.gate(() => onToggleNone(target))}
+              onClick={() => onToggleNone(target)}
               shortcut={shortcuts?.none}
             >
               None
             </Button>
           )}
           {onSwap && (
-            <Button variant="ghost" size="sm" {...readOnlyButton} onClick={hold.gate(onSwap)} shortcut={shortcuts?.swap}>
+            <Button variant="ghost" size="sm" {...readOnlyButton} onClick={onSwap} shortcut={shortcuts?.swap}>
               Swap
             </Button>
           )}
           {onReset && (
-            <Button variant="ghost" size="sm" {...readOnlyButton} onClick={hold.gate(onReset)} shortcut={shortcuts?.reset}>
+            <Button variant="ghost" size="sm" {...readOnlyButton} onClick={onReset} shortcut={shortcuts?.reset}>
               Default
             </Button>
           )}

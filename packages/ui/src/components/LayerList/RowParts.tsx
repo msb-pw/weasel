@@ -81,8 +81,8 @@ function RenameField({ item, props, close }: { item: LayerListItem; props: Layer
 
 /** The lock toggle on a layer that is not fixed, when the list has `onLockChange`. */
 export function LockToggle({ item, props }: { item: LayerListItem; props: LayerListProps }) {
-  const { onLockChange } = props;
   const hold = useNativeHold({}, { readonlyRole: false });
+  const { onLockChange } = hold.callbacks({ onLockChange: props.onLockChange });
   if (!onLockChange) return null;
   if (item.fixed) return <span className={s.lockToggle} />;
   const locked = item.locked === true;
@@ -93,9 +93,7 @@ export function LockToggle({ item, props }: { item: LayerListItem; props: LayerL
       aria-label={`Lock ${item.label}`}
       aria-pressed={locked}
       {...hold.attrs}
-      onClick={(e) => {
-        if (!hold.refuses) onLockChange(e.altKey ? soloLayer(props.items, item.id, 'locked') : { [item.id]: !locked });
-      }}
+      onClick={(e) => onLockChange(e.altKey ? soloLayer(props.items, item.id, 'locked') : { [item.id]: !locked })}
     >
       <Icon name={icon(locked ? 'lock' : 'unlock')} size={12} />
     </button>,

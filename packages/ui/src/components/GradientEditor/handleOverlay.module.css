@@ -22,20 +22,14 @@
   fill: #ffffff;
   stroke: #222222;
   stroke-width: 2;
-  cursor: grab;
+  cursor: var(--_held-cursor, grab);
   pointer-events: auto;
   /* A finger's drag on a handle moves it, never the page under it. */
   touch-action: none;
 }
 
 .handle:active {
-  cursor: grabbing;
-}
-
-/* A held overlay's handles move nothing, so they must not look draggable. */
-.overlay[data-held] .handle,
-.overlay[data-held] .handle:active {
-  cursor: default;
+  cursor: var(--_held-cursor, grabbing);
 }
 
 .handle:focus-visible {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, type Mock } from 'vitest';
 import { act, cleanup, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../../testing/withIcons';
 import type { ReactElement, ReactNode } from 'react';
@@ -13,8 +13,11 @@ export interface HeldMount {
   /** Every input path that would change the value, by name: drags, key steps, presses, context-menu edits. Unheld,
    *  each one alone changes it. */
   paths: Record<string, () => void>;
-  /** Whether any input reached the control's callbacks. */
-  changed(): boolean;
+  /** Every callback the control was given that reports a change. Unheld, the paths between them reach each one; held,
+   *  none is called, whatever path led there. */
+  calls: Record<string, Mock>;
+  /** What else a change writes, such as a store. */
+  wrote?(): boolean;
 }
 
 /** A control under test: it hands `mount` the control with `own`, its own hold props, spread on. */
@@ -33,8 +36,13 @@ function run(subject: HoldSubject, wrap: (node: ReactNode) => ReactNode, own: Ho
 
 const bare = (n: ReactNode) => n;
 
-function tryAll(m: HeldMount): void {
+const called = (m: HeldMount): string[] => Object.keys(m.calls).filter((name) => m.calls[name]!.mock.calls.length > 0);
+
+/** Tries every path, and expects none of the control's callbacks to have heard. */
+function expectRefused(m: HeldMount): void {
   for (const path of Object.values(m.paths)) path();
+  expect(called(m)).toEqual([]);
+  expect(m.wrote?.() ?? false).toBe(false);
 }
 
 /**
@@ -57,25 +65,27 @@ export function describeHold(
       for (const t of first.targets()) expect(t.hasAttribute('aria-disabled')).toBe(false);
       const names = Object.keys(first.paths);
       expect(names.length).toBeGreaterThan(0);
+      const reached = new Set<string>();
       for (const name of names) {
         cleanup();
         const m = run(subject, bare);
         m.paths[name]!();
-        expect(m.changed(), `the ${name} path changed nothing`).toBe(true);
+        const heard = called(m);
+        expect(heard.length > 0 || m.wrote?.() === true, `the ${name} path changed nothing`).toBe(true);
+        for (const callback of heard) reached.add(callback);
       }
+      expect([...reached].sort(), 'a callback no path reaches').toEqual(Object.keys(first.calls).sort());
     });
 
     it('disabled with no reason refuses its input and leaves the tab order', () => {
       const m = run(subject, bare, { disabled: true });
-      tryAll(m);
-      expect(m.changed()).toBe(false);
+      expectRefused(m);
       for (const t of m.targets()) expect(reachable(t)).toBe(false);
     });
 
     it('disabled for a reason refuses its input, stays reachable, and says why', () => {
       const m = run(subject, bare, { disabled: true, disabledReason: 'Nothing selected' });
-      tryAll(m);
-      expect(m.changed()).toBe(false);
+      expectRefused(m);
       if (ariaHeld) for (const t of m.targets()) expect(t.getAttribute('aria-disabled')).toBe('true');
       expect(m.targets().some(reachable)).toBe(true);
       const described = m.described?.() ?? m.targets();
@@ -86,8 +96,7 @@ export function describeHold(
 
     it('read-only refuses its input, stays reachable, and says why', () => {
       const m = run(subject, (n) => <ReadOnly reason="Shared">{n}</ReadOnly>);
-      tryAll(m);
-      expect(m.changed()).toBe(false);
+      expectRefused(m);
       expect(m.targets().some(reachable)).toBe(true);
       if (!readonlyRole) for (const t of m.targets()) expect(t.hasAttribute('aria-readonly')).toBe(false);
       else if (ariaHeld) for (const t of m.targets()) expect(t.getAttribute('aria-readonly')).toBe('true');
@@ -96,8 +105,7 @@ export function describeHold(
 
     it('nested scopes hold it, the nearest reason wins, and disabled={false} adds nothing', () => {
       const m = run(subject, (n) => <Disabled reason="Locked"><Disabled reason="Busy">{n}</Disabled></Disabled>, { disabled: false });
-      tryAll(m);
-      expect(m.changed()).toBe(false);
+      expectRefused(m);
       for (const t of m.described?.() ?? m.targets()) expect(t).toHaveAccessibleDescription('Busy');
     });
   });

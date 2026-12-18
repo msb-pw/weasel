@@ -41,7 +41,7 @@ export function EasingPicker(props: EasingPickerProps): ReactElement {
   const { value } = props;
   const hold = useNativeHold(props);
   const convertHold = useNativeHold(props, { readonlyRole: false, changes: true });
-  const onChange = (next: EasingSpec | undefined) => { if (!hold.refuses) props.onChange(next); };
+  const { onChange } = hold.callbacks({ onChange: props.onChange });
   const row = usePropertyRow();
   const shown = props.label ?? (row ? false : 'Easing');
   const name = shown !== false ? shown : typeof row?.label === 'string' && row.label !== '' ? row.label : 'Easing';

@@ -286,8 +286,9 @@ interface EditableReadoutProps {
  * cancels on Escape, and steps like the track beside it. Clicks are stopped so
  * a wrapping <label> doesn't forward focus to the slider thumb.
  */
-function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, onChange, pressed, onCancel, onClear }: EditableReadoutProps) {
+function EditableReadout({ named, value, min, max, step, reach, settle, toTrack, stops = [], display, format, unit, accepts, disabled, disabledReason, pressed, ...reports }: EditableReadoutProps) {
   const hold = useNativeHold({ disabled, disabledReason, 'aria-describedby': named['aria-describedby'] });
+  const { onChange, onCancel, onClear } = hold.callbacks(reports);
   const locale = { locale: useFieldLocale() };
   const text = (n: number) => (format ? nodeText(format(n)) : qty(n, display, locale).text);
   const read = reader(accepts, display, locale.locale);

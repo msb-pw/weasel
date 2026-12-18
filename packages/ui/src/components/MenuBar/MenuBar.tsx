@@ -7,7 +7,8 @@ import type { PrefGroup } from '@weasel-js/prefs';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { barReader } from '../PrefsBar/barValues';
 import { useBarMenuResolver } from '../Bar/BarMenu';
-import { useDisabled, useReadOnly } from '../Disabled';
+import { useControlAccess, useDisabled } from '../Disabled';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { barMenuRoot } from '../Bar/barMenuRoot';
 import { OpenPanels } from '../Menu/ContextMenuHost';
 import { menuUnder } from '../Menu/menuUnder';
@@ -49,7 +50,6 @@ type MenuTitle = Extract<Title, { kind: 'menu' }>;
  *  tracking the pointer with nothing drawn. */
 interface Opened { key: string; menu: OpenMenu | null; release: boolean }
 export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
-const ignore = (): void => {};
 
 /**
  * A bar of menus across the top of an app: a title per menu group, each opening its group as the context menu's
@@ -62,7 +62,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const menus = titles.filter((t): t is MenuTitle => t.kind === 'menu');
   // A Disabled scope disables every title, as a failing `enableIf` does one; a ReadOnly one opens rows that write nothing.
   const disabled = useDisabled().disabled ? new Set(menus.map((m) => m.key)) : shown.disabled;
-  const write = useReadOnly().readOnly && onChange ? ignore : onChange;
+  const write = useHeldCallbacks(useControlAccess())({ onChange }).onChange;
   const resolve = useBarMenuResolver();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const bar = useRef<HTMLDivElement>(null);

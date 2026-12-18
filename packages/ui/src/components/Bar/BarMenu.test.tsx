@@ -118,5 +118,18 @@ describe('BarMenu', () => {
     act(() => { fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Grid' })); });
     expect(changes).toEqual([]);
   });
+
+  it('changes nothing from a menu open as its bar turns read-only', async () => {
+    const VIEW: PrefGroup = {
+      name: 'View', description: '', as: 'menu',
+      children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: false } },
+    };
+    const changes: string[] = [];
+    const bar = (held: boolean) => <ReadOnly when={held}><BarMenu label="View" schema={VIEW} values={() => false} onChange={(path) => { changes.push(path); }} defaultOpen /></ReadOnly>;
+    const { rerender } = await renderSettled(bar(false));
+    act(() => { rerender(bar(true)); });
+    act(() => { fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Grid' })); });
+    expect(changes).toEqual([]);
+  });
 });
 

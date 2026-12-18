@@ -43,7 +43,7 @@ const subject = (targets: () => HTMLElement[], described: () => HTMLElement[]): 
       'l key': () => fireEvent.keyDown(bodies()[1]!, { key: 'l' }),
       'x key': () => fireEvent.keyDown(bodies()[1]!, { key: 'x' }),
     },
-    changed: () => Object.values(calls).some((f) => f.mock.calls.length > 0),
+    calls,
   };
 };
 

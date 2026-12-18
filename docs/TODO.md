@@ -30,22 +30,6 @@ Owner tags, after the priority (2026-10-26):
 
 ---
 
-## Scour optimizations from the defect read of 2026-12-17
-
-A second read of the scour defects (11,015 undismissed, by keyword over each defect's cause and claim, precision
-sampled by hand, each cause confirmed in the code), past the four specs of 2026-12-15 (drawn walk, edit session, format
-coverage, ownership tokens). Nearly all are fixed, one site at a time; what each entry names is the structure that keeps
-producing them. A third of the rows have no cause, so filter on claims too.
-
-- **(P2) [agent] [scour] Refuse a held or read-only control's edits once, where its callbacks are called.** About 110
-  (1.0%), 5 open (d-d7590e8a2a `ListEditor.tsx`, d-1cb27a881f `MatrixCell.tsx`, d-f011334f2a `CycleButton.tsx`,
-  d-8458c0c162 `BarMenu.tsx`, d-802b4cbb6d `handleOverlay.module.css`). `useControlHold` gives each control a
-  `gate(live)` to wrap around each path that changes its value; ui has about 88 hand-written `refuses` checks against
-  14 `gate(` calls, and `holdCases.fixtures` lists paths by hand, so a keyboard, portal, or alt-click path nobody
-  listed gets through, as does a stylesheet with no `[data-held]` rule. Change: the hold wraps `onInput`, `onChange`,
-  and `onCancel` once, one shared `[data-held]` stylesheet covers cursors and hover, and the test checks callbacks
-  rather than a list of paths. About 20 overlap the edit-session spec's "disabled mid-edit" row.
-
 ## Tools & gestures
 
 - **(P1) [maintainer] Give capability nouns a source instead of a hand-written list** (2026-12-13). Tags are

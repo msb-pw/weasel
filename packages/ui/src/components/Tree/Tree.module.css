@@ -85,7 +85,7 @@
   overflow: hidden;
 }
 
-.row:hover {
+.row:hover:not(:where([data-held='disabled'] *)) {
   background: var(--wzl-surface-hover);
 }
 

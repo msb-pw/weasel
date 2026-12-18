@@ -8,6 +8,7 @@ import { useReorderDragList } from '../../useReorderDragList';
 import { useRemovedRowFocus } from '../../useRemovedRowFocus';
 import { useTintColorCss } from '../appearance';
 import { holdScope, type HoldProps, useControlAccess } from '../Disabled';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { EffectCard } from './EffectCard';
 import s from './EffectList.module.css';
 
@@ -82,20 +83,18 @@ function useRefocusMoved(items: readonly unknown[]): (el: HTMLElement) => void {
 export function EffectList<T extends EffectListItem>({
   items,
   kinds,
-  onChange,
   selected = null,
-  onSelectionChange,
   renderBody,
   renderHeaderEnd,
   renamable = true,
-  onDuplicate,
   removable = true,
   'aria-label': ariaLabel,
   className,
-  ...hold
+  ...own
 }: EffectListProps<T>) {
-  const access = useControlAccess(hold);
+  const access = useControlAccess(own);
   const held = access.state !== 'enabled';
+  const { onChange, onSelectionChange, onDuplicate } = useHeldCallbacks(access)(own, { looks: ['onSelectionChange'] });
   const tintCss = useTintColorCss();
   const reorderItems = useMemo(() => items.map((it) => ({ id: it.id, label: it.name })), [items]);
   const kindList = useMemo(() => Object.values(kinds), [kinds]);
@@ -104,12 +103,9 @@ export function EffectList<T extends EffectListItem>({
     selectedIds: [],
     onReorder: ([id], to) => {
       const from = items.findIndex((it) => it.id === id);
-      if (!held && from >= 0) onChange(moveItems(items, [from], to));
+      if (from >= 0) onChange(moveItems(items, [from], to));
     },
-    // A press can start before the list is disabled and end after.
-    onPress: (id) => {
-      if (access.state !== 'disabled') onSelectionChange?.(selected === id ? null : id);
-    },
+    onPress: (id) => onSelectionChange?.(selected === id ? null : id),
   });
   const { targetIndex, draggedIds } = drag.state;
   // A card removed with focus in it hands focus to the remove button of the card that takes its place, else its number.
@@ -131,25 +127,25 @@ export function EffectList<T extends EffectListItem>({
     if (drag.nudge(item.id, i, by)) refocus(e.target as HTMLElement);
   };
   const patch = (id: string, next: Partial<EffectListItem>): void => {
-    if (!held) onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));
+    onChange(items.map((it) => (it.id === id ? { ...it, ...next } : it)));
   };
   const solo = (id: string): void => {
-    if (held) return;
     const changes = soloChanges(new Map(items.map((it) => [it.id, it.on])), new Set([id]));
     onChange(items.map((it) => (Object.hasOwn(changes, it.id) ? { ...it, on: changes[it.id]! } : it)));
   };
   const remove = (item: T): void => {
+    // Read-only still folds the open card, which a refused removal must not.
     if (held) return;
     onChange(items.filter((it) => it.id !== item.id));
     if (selected === item.id) onSelectionChange?.(null);
   };
   const duplicate = onDuplicate
     ? (item: T, i: number): void => {
-      if (!held) onChange([...items.slice(0, i + 1), onDuplicate(item), ...items.slice(i + 1)]);
+      onChange([...items.slice(0, i + 1), onDuplicate(item), ...items.slice(i + 1)]);
     }
     : undefined;
 
-  return holdScope(hold, (
+  return holdScope(own, (
     <div
       className={[s.list, className].filter(Boolean).join(' ')}
       role="group"

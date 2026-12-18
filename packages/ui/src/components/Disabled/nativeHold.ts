@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { ControlAccess } from '@weasel-js/ui-logic';
 import { useControlAccess, useDisabledAccess, type HoldProps } from './Disabled';
+import { useHeldCallbacks, type HeldCallbacks } from './heldCallbacks';
 import { describedBy, useHoldReason } from './HoldReason';
 
 /** The attributes a held native control takes. */
@@ -19,7 +20,10 @@ export interface NativeHold {
   /** Spread onto the native element. Disabled with no reason is native `disabled`; held for a reason it stays
    *  focusable, `aria-disabled` and `data-disabled`; read-only is `aria-readonly`. */
   attrs: NativeHoldAttrs;
-  /** Whether the control must drop every change: it is disabled or read-only. */
+  /** The callbacks that report the control's value, refused as it is held. Only those: a native handler passed
+   *  through it would be refused too. */
+  callbacks: HeldCallbacks;
+  /** Disabled or read-only: no edit starts. */
   refuses: boolean;
   /** Wraps the control so it shows its reason in a tooltip. */
   wrap(node: ReactNode): ReactElement;
@@ -36,11 +40,12 @@ export function useNativeHold(
   const any = useControlAccess(own);
   const disabledOnly = useDisabledAccess(own);
   const access = readOnly ? any : disabledOnly;
+  const callbacks = useHeldCallbacks(access);
   const reason = useHoldReason(access.reason);
   const attrs: NativeHoldAttrs = { 'aria-describedby': describedBy(own['aria-describedby'], reason.describedBy) };
   if (access.state === 'disabled' || (changes && access.state === 'readOnly')) {
     if (access.reachable) Object.assign(attrs, { 'aria-disabled': true, 'data-disabled': '' });
     else attrs.disabled = true;
   } else if (access.state === 'readOnly' && readonlyRole) attrs['aria-readonly'] = true;
-  return { access, attrs, refuses: access.state !== 'enabled', wrap: reason.wrap };
+  return { access, attrs, callbacks, refuses: access.state !== 'enabled', wrap: reason.wrap };
 }

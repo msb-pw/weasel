@@ -102,6 +102,7 @@ function HeldLayerList(props: LayerListProps) {
 /** One of the add palette's buttons, held as the list is. */
 function AddButton({ kind, onAdd }: { kind: string; onAdd: LayerListProps['onAdd'] }) {
   const hold = useControlHold({});
+  const held = hold.callbacks({ onAdd });
   return hold.wrap(
     <button
       type="button"
@@ -110,9 +111,8 @@ function AddButton({ kind, onAdd }: { kind: string; onAdd: LayerListProps['onAdd
       aria-describedby={hold.focus['aria-describedby']}
       {...hold.button(true)}
       onClick={() => {
-        if (hold.refuses) return;
-        dlog('layer-list', 'onAdd', { kind });
-        onAdd?.(kind);
+        dlog('layer-list', 'onAdd', { kind, held: hold.refuses });
+        held.onAdd?.(kind);
       }}
     >
       {kind}

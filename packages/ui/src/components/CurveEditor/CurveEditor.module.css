@@ -14,20 +14,9 @@
    * fallbacks where they are read, so a --curve-line set on one layer's group recolors its anchors and fill too. */
 }
 
-/* A held plot moves nothing, so no mark in it invites a grab. */
-.root[data-held],
-.root[data-held] * {
-  cursor: default;
-}
-
 .root[data-held='disabled'] {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
-}
-
-.root[data-held='disabled'],
-.root[data-held='disabled'] * {
-  cursor: not-allowed;
 }
 
 .fill {
@@ -47,10 +36,10 @@
   fill: var(--curve-anchor-fill);
   stroke: var(--curve-anchor-stroke, var(--curve-line));
   stroke-width: 1.5;
-  cursor: grab;
+  cursor: var(--_held-cursor, grab);
 }
 
-.anchor:hover {
+.anchor:hover:not(:where([data-held] *)) {
   fill: var(--curve-anchor-active-fill, var(--curve-line));
 }
 
@@ -62,19 +51,18 @@
   fill: var(--curve-pinned-fill);
 }
 
-/* An anchor's cursor stays at one class's specificity, so a held plot's cursor wins over each. */
 .anchor:where(.active) {
-  cursor: grabbing;
+  cursor: var(--_held-cursor, grabbing);
 }
 
 .anchor:where(.pinned) {
-  cursor: default;
+  cursor: var(--_held-cursor, default);
 }
 
 /* Caller-set locked anchors share the gray pinned fill but signal
  * "not interactive at all" via the not-allowed cursor. */
 .anchor:where(.locked) {
-  cursor: not-allowed;
+  cursor: var(--_held-cursor, not-allowed);
 }
 
 /* Endpoint vertices render as diamonds (rotated squares) instead of
@@ -99,7 +87,7 @@
 
 .keyframe {
   fill: var(--curve-key-fill, var(--wzl-fg-muted));
-  cursor: grab;
+  cursor: var(--_held-cursor, grab);
 }
 
 .keyframe[aria-current='true'] { fill: var(--curve-selected, var(--wzl-accent-strong)); }
@@ -153,7 +141,7 @@
   fill: var(--wzl-surface);
   stroke: var(--curve-selected, var(--wzl-accent-strong));
   stroke-width: 1;
-  cursor: grab;
+  cursor: var(--_held-cursor, grab);
 }
 
 .handleStem {

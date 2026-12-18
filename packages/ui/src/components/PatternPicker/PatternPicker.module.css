@@ -23,7 +23,7 @@
   border-radius: 0;
   /* Not the UA's buttontext: the hover edge is --wzl-fg-muted, a step down from the text beside it. */
   color: inherit;
-  cursor: pointer;
+  cursor: var(--_held-cursor, pointer);
   background-color: var(--wzl-surface-sunken);
   background-image: var(--tile-preview);
   background-repeat: repeat;
@@ -31,7 +31,7 @@
   background-clip: padding-box;
 }
 
-.swatch:hover {
+.swatch:hover:not(:where([data-held] *)) {
   border-color: var(--wzl-fg-muted);
 }
 
@@ -55,17 +55,7 @@
   box-shadow: 0 0 0 1px var(--wzl-accent);
 }
 
-/* A held picker's swatches pick nothing, so they neither invite a click nor answer the pointer. */
-.swatch[aria-readonly] {
-  cursor: default;
-}
-
 .swatch[aria-disabled] {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
-  cursor: not-allowed;
-}
-
-.swatch:is([aria-disabled], [aria-readonly]):hover:not(.swatchActive) {
-  border-color: var(--wzl-border);
 }

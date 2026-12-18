@@ -46,10 +46,14 @@ const readsBackward = (tab: Element): boolean => inlineDirection(tab) === 'rtl';
 export function usePageTabs<P extends PageTabItem>(
   props: PageTabsProps<P>, line?: ReorderLine, backward: (tab: Element) => boolean = readsBackward,
 ): PageTabsParts {
+  // Tabs move between views, which no hold stops.
   const { pages, current, onSelect, onTabContextMenu } = props;
   const hold = useControlHold(props, { readonlyRole: false });
-  const onRename = hold.refuses ? undefined : props.onRename;
-  const onMove = hold.refuses ? undefined : props.onMove;
+  const edits = hold.callbacks({ onRename: props.onRename, onMove: props.onMove, onAdd: props.onAdd });
+  // Without them a held tab opens no rename field and leaves its press to what is around it.
+  const onRename = hold.refuses ? undefined : edits.onRename;
+  const onMove = hold.refuses ? undefined : edits.onMove;
+  const renames = onRename !== undefined;
   const { labelOf } = props;
   const [editing, setEditing] = useState<string | null>(null);
   // A hold ends a rename under way, as does its page leaving; lifting the hold or the page returning must not reopen it.
@@ -69,14 +73,14 @@ export function usePageTabs<P extends PageTabItem>(
     const now = performance.now();
     const { x, y } = pressPoint.current;
     lastPress.current = { id, at: now, x, y };
-    if (onRename && prev?.id === id && now - prev.at < doubleMs && Math.hypot(x - prev.x, y - prev.y) < doublePx) {
+    if (renames && prev?.id === id && now - prev.at < doubleMs && Math.hypot(x - prev.x, y - prev.y) < doublePx) {
       lastPress.current = null;
       setEditing(id);
       return;
     }
     if (selectedByPress.current !== id) onSelect(id);
     selectedByPress.current = null;
-  }, [onRename, onSelect, doubleMs, doublePx]);
+  }, [renames, onSelect, doubleMs, doublePx]);
 
   const items = pages.map((p, i) => ({ id: p.id, label: labelOf(p, i) }));
   // A drag a hold cut into is spent: lifting the hold before the release must not resume it.
@@ -157,7 +161,7 @@ export function usePageTabs<P extends PageTabItem>(
     add: {
       ...hold.button(true),
       'aria-describedby': hold.focus['aria-describedby'],
-      onClick: () => { if (!hold.refuses) props.onAdd?.(); },
+      onClick: () => edits.onAdd?.(),
     },
     ghost: ghost && listRef.current
       ? (

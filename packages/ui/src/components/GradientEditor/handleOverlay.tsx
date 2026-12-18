@@ -118,7 +118,6 @@ export function DragPoint<V, P>({
 }): ReactElement {
   const overlay = useContext(OverlayContext);
   const hold = overlay?.hold;
-  const refuses = hold?.refuses ?? false;
   const circle = useRef<SVGCircleElement | null>(null);
   const live = useLatest({ at, place });
   const begin = ({ element, at: down, event }: ControlPress) => {
@@ -128,7 +127,7 @@ export function DragPoint<V, P>({
     event.preventDefault();
     // A held point, or a second finger while one drags, starts no drag, so it takes no Escape from one either.
     const svg = circle.current?.ownerSVGElement;
-    const edit = taken || refuses || !svg ? null : edits.begin(part);
+    const edit = taken || !svg ? null : edits.begin(part);
     if (!edit || !svg) return null;
     onStart?.();
     const local = (p: { x: number; y: number }): OverlayPoint => {

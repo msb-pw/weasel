@@ -31,6 +31,7 @@ import { useControlEdits } from '../../useControlEdits';
 import { pointsPart, type PointsPart } from './pointsPart';
 import { useControlAccess, type HoldProps } from '../Disabled';
 import { ownHold } from '../Disabled/controlHold';
+import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 
 export type { GridSettings, AxesSettings, TickSettings };
 export type {
@@ -95,14 +96,15 @@ interface PointsEdit {
  */
 export function CurveEditor(props: CurveEditorProps) {
   const {
-    value, onInput, onChange, onCancel,
+    value,
     domain, endpoints, interpolation, constrain, addPointMode,
     minPoints, maxPoints, curve, fill, hideNonInteractive, renderAnchor,
     width, height, xRange, yRange, grid, axes, xTicks, yTicks, history,
     className, style, children,
   } = props;
 
-  const refuses = useControlAccess(ownHold(props)).state !== 'enabled';
+  const access = useControlAccess(ownHold(props));
+  const { onInput, onChange, onCancel } = useHeldCallbacks(access)(props);
   const driven = useRef<PointsEdit | null>(null);
   // The points a layer's edit began from, for `onChange`.
   const began = useRef<readonly ControlPoint[]>(value);
@@ -110,7 +112,7 @@ export function CurveEditor(props: CurveEditorProps) {
     onInput: onInput as ((next: readonly ControlPoint[]) => void) | undefined,
     onChange: (next) => onChange?.(next as ControlPoint[], began.current),
     onCancel,
-  }, { refuses });
+  }, { refuses: access.state !== 'enabled' });
 
   // The layer's state is local only while an anchor is held, so a drag advances without the consumer writing `value`
   // back on every move. Outside one, and once the drag's edit has ended under it, `value` is what is drawn, including

@@ -2,6 +2,7 @@ import { type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import type { ControlAccess } from '@weasel-js/ui-logic';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
+import type { HeldCallbacks } from '../Disabled/heldCallbacks';
 
 /** What a held thumb takes beyond its usual attributes. */
 export interface ThumbHoldAttrs {
@@ -14,7 +15,9 @@ export interface ThumbHoldAttrs {
 /** What {@link useSliderHold} gives a slider. */
 export interface SliderHold {
   access: ControlAccess;
-  /** Whether every drag, key step, and press is refused: disabled or read-only. */
+  /** The slider's callbacks, refused as it is held. */
+  callbacks: HeldCallbacks;
+  /** Disabled or read-only: no drag, key step, or press starts. */
   refuses: boolean;
   /** Spread onto each thumb. A thumb held with no reason leaves the tab order. */
   thumb: ThumbHoldAttrs;
@@ -35,6 +38,7 @@ export function useSliderHold(own: HoldProps): SliderHold {
   const thumb: ThumbHoldAttrs = { tabIndex: access.reachable ? 0 : -1, ...hold.focus };
   return {
     access,
+    callbacks: hold.callbacks,
     refuses,
     thumb,
     held: hold.held,
