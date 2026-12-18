@@ -6223,3 +6223,18 @@ Calls the lanes made without a ruling:
   drawings are laid over each other rather than mixed in a buffer, since a buffer for each fading node costs more than the fade is
   worth; a translucent node is denser halfway through.
 - 2026-12-17 (the builder's call): in 3D a folded container's own box is no snap target, only its contents' absence is honored.
+
+## The scour optimizations (2026-12-17)
+
+- 2026-12-17 (my call, delegated by Mike): a `number` is finite by contract. NaN and `Infinity` are checked only where outside data enters
+  (`isFiniteNumber`, `finiteOr`), `Infinity` is allowed only where a field's doc says so, and there is no branded type. `docs/conventions.md`
+  has the rule.
+- 2026-12-17 (my call): a labkit group whose function `enableIf` fails keeps its own switch live in the panel, as the rail already did. The panel
+  used to disable it.
+- 2026-12-17 (my call): a hold refuses an edit at its start, and still delivers the cancel that ends an edit already begun, with the preview
+  restoring the old value sent just before it. `FillStrokeSwatch` gained `onCancel(slot)` for this, and a text field held mid-typing now puts its
+  preview back.
+- 2026-12-17 (my call): every mark in a held control shows `not-allowed` while disabled and `default` while read-only. A disabled timeline's
+  ruler and a disabled gradient handle showed `default` before.
+- 2026-12-17 (my call): devtools' `ActionTable` still words its own key specs, since it shows forbidden and optional modifiers that
+  `describeGesture` leaves out.
