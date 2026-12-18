@@ -69,7 +69,7 @@ export function createCallbackGate(): { hold(state: ControlAccess['state']): voi
   const looking = (raw: Callback): Callback => (...args) => (state === 'disabled' ? undefined : raw(...args));
 
   const callbacks: HeldCallbacks = (given, { looks = [], free = [] } = {}) => {
-    const out: Record<string, unknown> = { ...given };
+    const out: Record<string, unknown> = Object.assign({}, given);
     onCancel = undefined;
     for (const [name, raw] of Object.entries(given) as [string, unknown][]) {
       if (typeof raw !== 'function' || !CALLBACK.test(name) || (free as readonly string[]).includes(name)) continue;
